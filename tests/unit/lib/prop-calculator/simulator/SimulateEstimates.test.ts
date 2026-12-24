@@ -51,18 +51,21 @@ const ADDED_KEYS: ReadonlySet<string> = new Set([
     'attemptPassProbability',
     'attemptPaysProbability',
     'costPerAttempt',
+    'creditInclusiveNetValues',
     'estimates',
     'expectedLiveTransferCapitalReturned',
     'expectedLiveTransferCash',
     'expectedLiveTransferLiquidationPayout',
     'expectedLiveTransferTransitionCredit',
     'expectedNetPerAttempt',
+    'fundedBustValues',
     'fundedPayoutCountDistribution',
     'fundedPayoutValues',
     'liveTransferContinuation',
     'liveTransferProbability',
     'netValues',
     'payoutsPerFundedAccount',
+    'slotDayValues',
 ]);
 
 const CASES: readonly PinnedCase[] = [

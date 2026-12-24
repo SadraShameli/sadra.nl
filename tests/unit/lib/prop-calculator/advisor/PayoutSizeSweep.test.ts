@@ -7,6 +7,7 @@ import {
     type DocumentedPolicySpec,
     fundedCycleSeedFromTracker,
     fundedRetainedCushionResolution,
+    isCashWithinSweepNoise,
     PAYOUT_SIZE_SWEEP_GRID,
     PAYOUT_SIZE_SWEEP_OBJECTIVE,
     type PayoutSizeSweepRequest,
@@ -27,11 +28,16 @@ import {
     newFundedCycleTracker,
     type Plan,
     points,
+    TRADING_DAYS_PER_MONTH,
     TradingPhase,
 } from '~/lib/prop-calculator/core';
 import { findFirm } from '~/lib/prop-calculator/firms';
 import { simulate } from '~/lib/prop-calculator/simulator';
-import { NOISE_STANDARD_ERRORS } from '~/lib/prop-calculator/stats';
+import {
+    NOISE_STANDARD_ERRORS,
+    pairedDifferenceStandardError,
+    ratioDifferenceStandardError,
+} from '~/lib/prop-calculator/stats';
 
 const PERSONAL_OVERRIDE_TRIALS = 150;
 const PERSONAL_OVERRIDE_WARNING_HORIZON_DAYS = 30;
@@ -66,20 +72,36 @@ function freshBandGaps(
             winner.out.fundedBustProbability,
         bustThreshold:
             NOISE_STANDARD_ERRORS *
-            Math.max(
-                overrideRow.out.estimates.fundedBustProbability.standardError,
-                winner.out.estimates.fundedBustProbability.standardError,
+            knownStandardError(
+                pairedDifferenceStandardError(
+                    overrideRow.out.fundedBustValues,
+                    winner.out.fundedBustValues,
+                ),
             ),
         monthlyGap: Math.abs(
             overrideRow.out.expectedMonthlyNet - winner.out.expectedMonthlyNet,
         ),
         monthlyThreshold:
             NOISE_STANDARD_ERRORS *
-            Math.max(
-                overrideRow.out.estimates.expectedMonthlyNet.standardError,
-                winner.out.estimates.expectedMonthlyNet.standardError,
+            TRADING_DAYS_PER_MONTH *
+            knownStandardError(
+                ratioDifferenceStandardError(
+                    {
+                        denominators: overrideRow.out.slotDayValues,
+                        numerators: overrideRow.out.creditInclusiveNetValues,
+                    },
+                    {
+                        denominators: winner.out.slotDayValues,
+                        numerators: winner.out.creditInclusiveNetValues,
+                    },
+                ),
             ),
     };
+}
+
+function knownStandardError(standardError: null | number): number {
+    if (standardError === null) throw new Error('expected paired trials');
+    return standardError;
 }
 
 function mffProPlan(): Plan {
@@ -100,6 +122,28 @@ function rapidEodPlan(): Plan {
     });
     if (!plan) throw new Error('MFF Rapid EOD 50K plan not found');
     return plan;
+}
+
+function rowWithCash(
+    winner: PayoutSizeSweepRow,
+    cash: readonly number[],
+    standardError: number,
+): PayoutSizeSweepRow {
+    const mean = cash.reduce((sum, value) => sum + value, 0) / cash.length;
+    return {
+        ...winner,
+        kind: StartBasis.Fresh,
+        out: {
+            ...winner.out,
+            creditInclusiveNetValues: [...cash],
+            estimates: {
+                ...winner.out.estimates,
+                expectedMonthlyNet: { standardError, value: mean },
+            },
+            expectedMonthlyNet: mean,
+            slotDayValues: cash.map(() => TRADING_DAYS_PER_MONTH),
+        },
+    } as PayoutSizeSweepRow;
 }
 
 function specFor(
@@ -551,5 +595,35 @@ describe('runPayoutSizeSweep (PT-32)', () => {
             spec: specFor(plan),
         };
         expect(structuredClone(request)).toStrictEqual(request);
+    });
+
+    describe('two sizes are compared trial by trial', () => {
+        it('calls a steady gap real though each run alone is far noisier than the gap', () => {
+            const { winner } = gridMinimumOverride().optimum;
+            const base = [0, 1000, 5000, 200, 3000];
+            const better = base.map(
+                (value, index) => value + 100 + (index % 2),
+            );
+
+            expect(
+                isCashWithinSweepNoise(
+                    rowWithCash(winner, better, 900),
+                    rowWithCash(winner, base, 900),
+                ),
+            ).toBe(false);
+        });
+
+        it('calls a gap noise when the per-trial differences scatter more than each run', () => {
+            const { winner } = gridMinimumOverride().optimum;
+            const up = [0, 1000, 0, 1000, 0, 1100];
+            const down = [1000, 0, 1000, 0, 1000, 0];
+
+            expect(
+                isCashWithinSweepNoise(
+                    rowWithCash(winner, up, 1),
+                    rowWithCash(winner, down, 1),
+                ),
+            ).toBe(true);
+        });
     });
 });

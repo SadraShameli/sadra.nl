@@ -362,8 +362,10 @@ export function simulateFromState(
 
     const shared = withoutKeys(base, [
         'costBreakdown',
+        'creditInclusiveNetValues',
         'expectedMonthlyNet',
         'expectedMonthlyRealizedNet',
+        'slotDayValues',
     ]);
     const sharedEstimates = withoutKeys(base.estimates, [
         'expectedMonthlyNet',
@@ -377,6 +379,7 @@ export function simulateFromState(
             fromStateExpectedCash: cashEstimate,
             fromStateExpectedRealizedCash: realizedCashEstimate,
         },
+        fromStateCashValues: cash,
         fromStateExpectedCash: cashEstimate.value,
         fromStateExpectedRealizedCash: realizedCashEstimate.value,
         fromStateWindowDays: windowDays,
@@ -1019,6 +1022,7 @@ function buildSimOutputs(
         costPerAttempt: estimates.costPerAttempt.value,
         costPerDrawdownDollar,
         costPerFundedAccount,
+        creditInclusiveNetValues: creditInclusiveNets.map((net) => net * m),
         daysToPassP5: percentile(daysToPassArray, 5),
         daysToPassP25: percentile(daysToPassArray, 25),
         daysToPassP50: percentile(daysToPassArray, 50),
@@ -1064,6 +1068,9 @@ function buildSimOutputs(
         finalBalanceP95: percentile(finalBalances, 95),
         finalBalances,
         fundedBustProbability,
+        fundedBustValues: trialResults.map((r) =>
+            r.outcome === 'bust-funded' ? 1 : 0,
+        ),
         fundedPayoutCountDistribution,
         fundedPayoutValues: fundedPayoutValues.map((payout) => payout * m),
         fundedSurvivalProbability,
@@ -1083,6 +1090,7 @@ function buildSimOutputs(
         risk10LossesPercent: had10LossCount / trials,
         roiOnCost,
         sampleEquityCurves,
+        slotDayValues: monthlySlotDays,
         timeoutProbability: counts['timeout-eval'] / trials,
         tradesPerSuccessfulAttempt,
     };

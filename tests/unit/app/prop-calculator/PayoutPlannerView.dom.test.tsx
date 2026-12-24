@@ -39,6 +39,7 @@ import {
     type Fraction0to1,
     PolicySourceKind,
     PolicyVerification,
+    TRADING_DAYS_PER_MONTH,
 } from '~/lib/prop-calculator';
 import {
     AccountReconstruction,
@@ -74,6 +75,7 @@ import {
     LiveTransferContinuationKind,
     liveTransferSentLiveText,
 } from '~/lib/prop-calculator/simulator';
+import { mean } from '~/lib/prop-calculator/stats';
 import { PayoutPlannerUrlParameter } from '~/lib/schemas/payoutPlannerUrlParameter';
 
 import { hasComputingIndicator } from './computingIndicator';
@@ -381,13 +383,16 @@ function rowWithMonthlyNet(
     patch: {
         requestSize?: number;
         standardError: null | number;
+        trialNets?: readonly number[];
         value: number;
     },
 ): PayoutSizeSweepRow {
+    const trialNets = patch.trialNets ?? [patch.value, patch.value];
     return {
         ...row,
         out: {
             ...row.out,
+            creditInclusiveNetValues: [...trialNets],
             estimates: {
                 ...row.out.estimates,
                 expectedMonthlyNet: {
@@ -396,6 +401,7 @@ function rowWithMonthlyNet(
                 },
             },
             expectedMonthlyNet: patch.value,
+            slotDayValues: trialNets.map(() => TRADING_DAYS_PER_MONTH),
         },
         requestSize: patch.requestSize ?? row.requestSize,
     } as PayoutSizeSweepRow;
@@ -585,10 +591,10 @@ describe('PayoutPlannerView (PT-31e)', () => {
     });
 
     function renderSweepOptimum(patch: {
-        documentedStandardError: null | number;
-        documentedValue: number;
-        winnerStandardError: null | number;
-        winnerValue: number;
+        documentedStandardError?: number;
+        documentedTrials: readonly number[];
+        winnerStandardError?: number;
+        winnerTrials: readonly number[];
     }) {
         render(<PayoutPlannerView />);
         const documented = documentedRow();
@@ -599,14 +605,16 @@ describe('PayoutPlannerView (PT-31e)', () => {
         const rows = BASE_OPTIMUM.rows.map((row) =>
             row.requestSize === documented.requestSize
                 ? rowWithMonthlyNet(row, {
-                      standardError: patch.documentedStandardError,
-                      value: patch.documentedValue,
+                      standardError: patch.documentedStandardError ?? 100,
+                      trialNets: patch.documentedTrials,
+                      value: mean(patch.documentedTrials),
                   })
                 : row,
         );
         const winner = rowWithMonthlyNet(other, {
-            standardError: patch.winnerStandardError,
-            value: patch.winnerValue,
+            standardError: patch.winnerStandardError ?? 100,
+            trialNets: patch.winnerTrials,
+            value: mean(patch.winnerTrials),
         });
         finish('sweep', sweepResult({ rows, winner }));
         return sectionText('Payout-size sweep');
@@ -1436,12 +1444,10 @@ describe('PayoutPlannerView (PT-31e)', () => {
         const WITHIN_NOISE_TEXT =
             'The engine optimum is within simulation noise of the documented size: treat the two as the same size.';
 
-        it('says a winner within the combined standard errors of the documented size is the same size', () => {
+        it('says a winner whose lead scatters around zero from trial to trial is the same size', () => {
             const text = renderSweepOptimum({
-                documentedStandardError: 100,
-                documentedValue: 1000,
-                winnerStandardError: 100,
-                winnerValue: 1050,
+                documentedTrials: [500, 1500, 500, 1500],
+                winnerTrials: [1500, 600, 1500, 600],
             });
 
             expect(text).toContain(WITHIN_NOISE_TEXT);
@@ -1449,10 +1455,8 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
         it('says no such thing when the winner leads by more than the noise', () => {
             const text = renderSweepOptimum({
-                documentedStandardError: 100,
-                documentedValue: 1000,
-                winnerStandardError: 100,
-                winnerValue: 5000,
+                documentedTrials: [500, 1500, 500, 1500],
+                winnerTrials: [4500, 5510, 4490, 5500],
             });
 
             expect(text).not.toContain(WITHIN_NOISE_TEXT);
@@ -1461,10 +1465,8 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
         it('makes no noise claim when a standard error is unknown', () => {
             const text = renderSweepOptimum({
-                documentedStandardError: null,
-                documentedValue: 1000,
-                winnerStandardError: 100,
-                winnerValue: 1050,
+                documentedTrials: [1000],
+                winnerTrials: [1050],
             });
 
             expect(text).not.toContain('within simulation noise');
@@ -1473,9 +1475,9 @@ describe('PayoutPlannerView (PT-31e)', () => {
         it('prints the credit-inclusive label and the standard error of both figures in the optimum sentence', () => {
             const text = renderSweepOptimum({
                 documentedStandardError: 111,
-                documentedValue: 1000,
+                documentedTrials: [1000, 1000],
                 winnerStandardError: 222,
-                winnerValue: 5000,
+                winnerTrials: [5000, 5000],
             });
 
             expect(text).toContain(

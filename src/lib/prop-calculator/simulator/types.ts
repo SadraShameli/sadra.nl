@@ -186,11 +186,14 @@ export interface FromStateSimInputs extends SimInputs {
 export interface FromStateSimOutputs extends Omit<
     SimOutputs,
     | 'costBreakdown'
+    | 'creditInclusiveNetValues'
     | 'estimates'
     | 'expectedMonthlyNet'
     | 'expectedMonthlyRealizedNet'
+    | 'slotDayValues'
 > {
     estimates: FromStateSimEstimates;
+    fromStateCashValues: number[];
     fromStateExpectedCash: number;
     fromStateExpectedRealizedCash: number;
     fromStateWindowDays: number;
@@ -440,6 +443,7 @@ export interface SimOutputs {
     costPerAttempt: number;
     costPerDrawdownDollar: number;
     costPerFundedAccount: number;
+    creditInclusiveNetValues: number[];
     daysToPassP5: number;
     daysToPassP25: number;
     daysToPassP50: number;
@@ -478,6 +482,7 @@ export interface SimOutputs {
     finalBalanceP95: number;
     finalBalances: number[];
     fundedBustProbability: number;
+    fundedBustValues: number[];
     fundedPayoutCountDistribution: number[];
     fundedPayoutValues: number[];
     fundedSurvivalProbability: number;
@@ -497,6 +502,7 @@ export interface SimOutputs {
     risk10LossesPercent: number;
     roiOnCost: Roi;
     sampleEquityCurves: number[][];
+    slotDayValues: number[];
     timeoutProbability: number;
     tradesPerSuccessfulAttempt: number;
 }

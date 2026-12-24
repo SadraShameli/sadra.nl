@@ -1,4 +1,8 @@
-import { effectivePayoutRequest, type Plan } from '~/lib/prop-calculator/core';
+import {
+    effectivePayoutRequest,
+    type Plan,
+    TRADING_DAYS_PER_MONTH,
+} from '~/lib/prop-calculator/core';
 import {
     type FromStateSimOutputs,
     SIM_INPUTS_REFUSAL_PREFIX,
@@ -6,7 +10,13 @@ import {
     simulate,
     simulateFromState,
 } from '~/lib/prop-calculator/simulator';
-import { noiseVerdict, NoiseVerdict } from '~/lib/prop-calculator/stats';
+import {
+    noiseVerdict,
+    NoiseVerdict,
+    pairedDifferenceStandardError,
+    type PairedRatioRun,
+    ratioDifferenceStandardError,
+} from '~/lib/prop-calculator/stats';
 
 import { type AdviceSource } from './AdviceSource';
 import {
@@ -113,6 +123,17 @@ export interface PersonalPayoutOverrideWarning {
     readonly retainedCushion: number;
     readonly retainedCushionBasis: RetainedCushionBasis;
     readonly startBasis: StartBasis;
+}
+
+export function isCashWithinSweepNoise(
+    a: PayoutSizeSweepRow,
+    b: PayoutSizeSweepRow,
+): boolean {
+    return isWithinPairedNoise(
+        creditInclusiveValue(a),
+        creditInclusiveValue(b),
+        cashDifferenceStandardError(a, b),
+    );
 }
 
 export function runPayoutSizeSweep(
@@ -240,6 +261,26 @@ function buildRow(
     };
 }
 
+function cashDifferenceStandardError(
+    a: PayoutSizeSweepRow,
+    b: PayoutSizeSweepRow,
+): null | number {
+    if (a.kind === StartBasis.FromState && b.kind === StartBasis.FromState) {
+        return pairedDifferenceStandardError(
+            a.out.fromStateCashValues,
+            b.out.fromStateCashValues,
+        );
+    }
+    if (a.kind === StartBasis.Fresh && b.kind === StartBasis.Fresh) {
+        const perSlotDay = ratioDifferenceStandardError(
+            slotDayRunOf(a),
+            slotDayRunOf(b),
+        );
+        return perSlotDay === null ? null : perSlotDay * TRADING_DAYS_PER_MONTH;
+    }
+    return null;
+}
+
 function creditFreeValue(row: PayoutSizeSweepRow): number {
     return row.kind === StartBasis.Fresh
         ? row.out.expectedMonthlyRealizedNet
@@ -277,32 +318,18 @@ function groupedSizes(
     return groups;
 }
 
-function isWithinSafeBand(
+function isWithinPairedNoise(
     a: number,
     b: number,
-    seA: null | number,
-    seB: null | number,
+    differenceStandardError: null | number,
 ): boolean {
     return (
         noiseVerdict(
             { standardError: null, value: a },
             { standardError: null, value: b },
-            {
-                differenceStandardError: pairedDifferenceStandardError(
-                    seA,
-                    seB,
-                ),
-                sharedSeed: true,
-            },
+            { differenceStandardError, sharedSeed: true },
         ) === NoiseVerdict.WithinNoise
     );
-}
-
-function pairedDifferenceStandardError(
-    seA: null | number,
-    seB: null | number,
-): null | number {
-    return seA === null || seB === null ? null : Math.max(seA, seB);
 }
 
 function refusalFrom(error: unknown): PayoutSizeSweepNoOptimumResult {
@@ -328,21 +355,16 @@ function safeBandWarning(
     const overrideBustProbability = overrideRow.out.fundedBustProbability;
     const optimumBustProbability = winner.out.fundedBustProbability;
 
-    const overrideSe = standardErrorOf(overrideRow);
-    const winnerSe = standardErrorOf(winner);
-    const isMonthlyWithinBand = isWithinSafeBand(
-        overrideMonthlyNet,
-        optimumMonthlyNet,
-        overrideSe.monthly,
-        winnerSe.monthly,
-    );
+    const isMonthlyWithinBand = isCashWithinSweepNoise(overrideRow, winner);
     const isBustNotWorse =
         overrideBustProbability <= optimumBustProbability ||
-        isWithinSafeBand(
+        isWithinPairedNoise(
             overrideBustProbability,
             optimumBustProbability,
-            overrideSe.bust,
-            winnerSe.bust,
+            pairedDifferenceStandardError(
+                overrideRow.out.fundedBustValues,
+                winner.out.fundedBustValues,
+            ),
         );
 
     if (isMonthlyWithinBand && isBustNotWorse) return null;
@@ -361,15 +383,9 @@ function safeBandWarning(
     };
 }
 
-function standardErrorOf(row: PayoutSizeSweepRow): {
-    bust: null | number;
-    monthly: null | number;
-} {
+function slotDayRunOf(row: PayoutSizeSweepFreshRow): PairedRatioRun {
     return {
-        bust: row.out.estimates.fundedBustProbability.standardError,
-        monthly:
-            row.kind === StartBasis.Fresh
-                ? row.out.estimates.expectedMonthlyNet.standardError
-                : row.out.estimates.fromStateExpectedCash.standardError,
+        denominators: row.out.slotDayValues,
+        numerators: row.out.creditInclusiveNetValues,
     };
 }

@@ -386,6 +386,7 @@ export {
 } from './PayoutRequestRule';
 export {
     type FirmMinimumAboveRequestNote,
+    isCashWithinSweepNoise,
     PAYOUT_SIZE_SWEEP_GRID,
     PAYOUT_SIZE_SWEEP_OBJECTIVE,
     type PayoutSizeSweepFoundResult,

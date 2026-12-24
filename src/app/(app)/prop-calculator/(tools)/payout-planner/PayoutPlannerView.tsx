@@ -91,6 +91,7 @@ import {
     DEFAULT_MAX_EVAL_DAYS,
     type DocumentedPolicySpec,
     HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS,
+    isCashWithinSweepNoise,
     MIN_RETAINED_CUSHION_TEXT,
     NEXT_PAYOUT_AMONG_PAYING_TEXT,
     NEXT_PAYOUT_ELIGIBLE_NOW_TEXT,
@@ -571,25 +572,6 @@ function isPlanned(
     return (
         result.kind === PayoutPlannerResultKind.Blocked ||
         result.kind === PayoutPlannerResultKind.Ready
-    );
-}
-
-function isWithinSimulationNoise(
-    a: PayoutSizeSweepRow,
-    b: PayoutSizeSweepRow,
-): boolean {
-    const seA = creditInclusiveStandardErrorOf(a);
-    const seB = creditInclusiveStandardErrorOf(b);
-    return (
-        noiseVerdict(
-            { standardError: seA, value: creditInclusiveOf(a) },
-            { standardError: seB, value: creditInclusiveOf(b) },
-            {
-                differenceStandardError:
-                    seA === null || seB === null ? null : Math.max(seA, seB),
-                sharedSeed: true,
-            },
-        ) === NoiseVerdict.WithinNoise
     );
 }
 
@@ -1526,7 +1508,7 @@ function sweepOptimumNotes(
     const notes = [
         `Engine optimum: ${formatWholeOrCentsCurrency(winner.requestSize)} at ${creditInclusiveFigureText(winner)} a month credit-inclusive and ${formatPercent(winner.out.fundedBustProbability)} bust probability, against ${formatWholeOrCentsCurrency(documented.requestSize)} at ${creditInclusiveFigureText(documented)} a month credit-inclusive and ${formatPercent(documented.out.fundedBustProbability)} bust probability at the documented size.`,
     ];
-    if (isWithinSimulationNoise(winner, documented)) {
+    if (isCashWithinSweepNoise(winner, documented)) {
         notes.push(SWEEP_WITHIN_NOISE_TEXT);
     }
     if (optimum.creditSensitive) {
