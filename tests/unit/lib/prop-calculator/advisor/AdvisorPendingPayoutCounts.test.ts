@@ -154,7 +154,7 @@ function payoutReadinessNettedWithoutCounts() {
     const options = {
         liveTrigger: LIVE_TRIGGER_NOT_CHECKED,
         minRetainedCushion: 0,
-        statePendingPayoutsNetted: true,
+        pendingPayouts: 0,
     } as const;
     // @ts-expect-error the pending payout counts are required when the state is netted
     return payoutReadiness(plan, state, tracker, options);
@@ -253,7 +253,7 @@ describe('the advisor payout rule counts several own requests like the board (PT
             minRetainedCushion: 0,
             otherAccountsPendingPayoutCount: 0,
             pendingPayoutCount: 2,
-            statePendingPayoutsNetted: true,
+            pendingPayouts: 0,
         });
         expect(board.kind).toBe(PayoutReadinessKind.Blocked);
         if (board.kind !== PayoutReadinessKind.Blocked) return;

@@ -217,6 +217,7 @@ describe('the live trigger is checked before every wait (PT-36f, step 4)', () =>
                 ...NO_PENDING_PAYOUT_COUNTS,
                 liveTrigger: LIVE_TRIGGER_NOT_CHECKED,
                 minRetainedCushion: 0,
+                pendingPayouts: 0,
             });
             const readiness = payoutReadiness(plan, state, tracker, {
                 ...NO_PENDING_PAYOUT_COUNTS,
@@ -228,6 +229,7 @@ describe('the live trigger is checked before every wait (PT-36f, step 4)', () =>
                     perAccountSource: null,
                 },
                 minRetainedCushion: 0,
+                pendingPayouts: 0,
             });
 
             expect(waiting.kind).toBe(PayoutReadinessKind.Blocked);
@@ -259,6 +261,7 @@ describe('the live trigger is checked before every wait (PT-36f, step 4)', () =>
                         perAccountSource: null,
                     },
                     minRetainedCushion: 0,
+                    pendingPayouts: 0,
                 },
             );
 

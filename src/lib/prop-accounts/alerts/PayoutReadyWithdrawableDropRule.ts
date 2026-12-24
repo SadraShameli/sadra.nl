@@ -23,7 +23,6 @@ import { CENTS_PER_DOLLAR, TradingPhase } from '~/lib/prop-calculator';
 import {
     type AccountPendingPayoutCounts,
     fundedRetainedCushionResolution,
-    grossStateOf,
     type LiveTriggerLimits,
     payoutReadiness,
     PayoutReadinessKind,
@@ -253,18 +252,16 @@ function wasPayoutEligible(
         account,
     );
     const rawRequest = rulebook.payout.requestCents / CENTS_PER_DOLLAR;
-    const pendingPayouts = account.pendingPayouts ?? 0;
     const readiness = payoutReadiness(
         account.plan,
-        grossStateOf(account.state, pendingPayouts),
+        account.state,
         account.fundedTracker,
         {
             ...pendingPayoutCounts,
             liveTrigger,
             minRetainedCushion,
             payoutRequestSize: rawRequest,
-            pendingPayouts,
-            statePendingPayoutsNetted: false,
+            pendingPayouts: account.pendingPayouts ?? 0,
         },
     );
     return readiness.kind === PayoutReadinessKind.Eligible;

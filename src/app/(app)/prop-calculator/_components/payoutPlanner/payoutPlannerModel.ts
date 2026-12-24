@@ -396,7 +396,7 @@ export function planPayoutReadiness(
         liveTrigger,
         minRetainedCushion: retainedCushion.amount,
         payoutRequestSize: input.requestSize,
-        statePendingPayoutsNetted: true,
+        pendingPayouts: 0,
     });
 
     const notice = firmMinimumNotice(

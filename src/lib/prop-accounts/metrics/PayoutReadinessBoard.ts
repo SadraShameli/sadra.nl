@@ -13,8 +13,8 @@ import {
     fundedPayoutRuleContextOf,
     type LiveTriggerCoverage,
     liveTriggerLimitsFor,
-    payoutAfterSnapshotReason,
     type PayoutBlockReason,
+    PayoutBlockReasonKind,
     payoutReadiness,
     PayoutReadinessKind,
     type PayoutWait,
@@ -163,17 +163,6 @@ function fundedRowOf(
             'a funded reconstructed account is missing its funded cycle tracker',
         );
     }
-    const newerPayout = payoutAfterSnapshotReason(pendingPayouts);
-    if (newerPayout !== null) {
-        return {
-            accountId,
-            asOf,
-            kind: PayoutReadinessRowKind.Blocked,
-            pendingAmountCents: usdCentsFromDollars(pendingPayouts),
-            reason: newerPayout,
-            wait: null,
-        };
-    }
     const liveTriggerLimits = liveTriggerLimitsFor(
         findFirm(plan.id.firm)?.accountPolicy,
         plan,
@@ -184,7 +173,7 @@ function fundedRowOf(
     const ruleContext = fundedPayoutRuleContextOf({
         ...pendingPayoutCounts,
         liveTrigger: liveTriggerLimits,
-        pendingPayouts: pendingPayouts,
+        pendingPayouts,
         personalRequestOverride: null,
         personalRetainedCushion:
             override?.personalRetainedCushion == null
@@ -206,6 +195,7 @@ function fundedRowOf(
         liveTrigger: liveTriggerLimits,
         minRetainedCushion,
         payoutRequestSize: rawRequest,
+        pendingPayouts,
     });
     switch (readiness.kind) {
         case PayoutReadinessKind.Blocked: {
@@ -213,7 +203,11 @@ function fundedRowOf(
                 accountId,
                 asOf,
                 kind: PayoutReadinessRowKind.Blocked,
-                pendingAmountCents: null,
+                pendingAmountCents:
+                    readiness.reason.kind ===
+                    PayoutBlockReasonKind.PayoutPending
+                        ? usdCentsFromDollars(pendingPayouts)
+                        : null,
                 reason: readiness.reason,
                 wait: readiness.wait,
             };

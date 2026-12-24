@@ -678,7 +678,7 @@ describe('PayoutReadyWithdrawableDropRule under a verified live trigger (PT-36g)
     it('counts the earlier pending payout toward a verified firm total, so the account was never payout-ready', () => {
         const { account, latest } = fixtures();
         const sibling = fundedAccountFor(plan);
-        const previous = eligibleFunded(plan, plan.accountSize + 20_000, 1000);
+        const previous = eligibleFunded(plan, plan.accountSize + 20_000, 0);
         const pendingEntry = reconstructedEntry(account.id, plan, latest, {
             previous,
             previousAsOf: '2026-09-16',

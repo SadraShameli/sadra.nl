@@ -75,8 +75,7 @@ describe('payoutReadiness counts the pending payouts it is given, not 0 or 1 (PT
             minRetainedCushion: 0,
             otherAccountsPendingPayoutCount: 0,
             pendingPayoutCount: 2,
-            pendingPayouts: 200,
-            statePendingPayoutsNetted: false,
+            pendingPayouts: 0,
         });
         expect(readiness).toMatchObject({
             kind: PayoutReadinessKind.Blocked,
@@ -98,8 +97,7 @@ describe('payoutReadiness counts the pending payouts it is given, not 0 or 1 (PT
             minRetainedCushion: 0,
             otherAccountsPendingPayoutCount: 0,
             pendingPayoutCount: 1,
-            pendingPayouts: 100,
-            statePendingPayoutsNetted: false,
+            pendingPayouts: 0,
         });
         expect(readiness.kind).toBe(PayoutReadinessKind.Eligible);
     });
@@ -112,7 +110,6 @@ describe('payoutReadiness counts the pending payouts it is given, not 0 or 1 (PT
             otherAccountsPendingPayoutCount: 0,
             pendingPayoutCount: 1,
             pendingPayouts: 0,
-            statePendingPayoutsNetted: false,
         });
         expect(readiness).toMatchObject({
             kind: PayoutReadinessKind.Blocked,
@@ -122,19 +119,6 @@ describe('payoutReadiness counts the pending payouts it is given, not 0 or 1 (PT
         });
     });
 
-    it('nets pending dollars off the balance without counting them as a request when no count is given', () => {
-        const state = fundedState();
-        const readiness = payoutReadiness(plan, state, trackerWith(state, 2), {
-            liveTrigger: perAccountFour,
-            minRetainedCushion: 0,
-            otherAccountsPendingPayoutCount: 0,
-            pendingPayoutCount: 0,
-            pendingPayouts: 100,
-            statePendingPayoutsNetted: false,
-        });
-        expect(readiness.kind).toBe(PayoutReadinessKind.Eligible);
-    });
-
     it('adds the other accounts pending requests to the firm-wide count only', () => {
         const state = fundedState();
         const underCap = payoutReadiness(plan, state, trackerWith(state, 0), {
@@ -142,8 +126,7 @@ describe('payoutReadiness counts the pending payouts it is given, not 0 or 1 (PT
             minRetainedCushion: 0,
             otherAccountsPendingPayoutCount: 2,
             pendingPayoutCount: 1,
-            pendingPayouts: 100,
-            statePendingPayoutsNetted: false,
+            pendingPayouts: 0,
         });
         expect(underCap.kind).toBe(PayoutReadinessKind.Eligible);
         const atCap = payoutReadiness(plan, state, trackerWith(state, 0), {
@@ -151,8 +134,7 @@ describe('payoutReadiness counts the pending payouts it is given, not 0 or 1 (PT
             minRetainedCushion: 0,
             otherAccountsPendingPayoutCount: 3,
             pendingPayoutCount: 1,
-            pendingPayouts: 100,
-            statePendingPayoutsNetted: false,
+            pendingPayouts: 0,
         });
         expect(atCap).toMatchObject({
             kind: PayoutReadinessKind.Blocked,
@@ -171,7 +153,6 @@ describe('payoutReadiness counts the pending payouts it is given, not 0 or 1 (PT
             otherAccountsPendingPayoutCount: 9,
             pendingPayoutCount: 0,
             pendingPayouts: 0,
-            statePendingPayoutsNetted: false,
         });
         expect(readiness.kind).toBe(PayoutReadinessKind.Eligible);
     });
@@ -182,6 +163,7 @@ describe('payoutReadiness counts the pending payouts it is given, not 0 or 1 (PT
             ...NO_PENDING_PAYOUT_COUNTS,
             liveTrigger: { ...LIVE_TRIGGER_NOT_CHECKED, perAccountCap: 5 },
             minRetainedCushion: 0,
+            pendingPayouts: 0,
         });
         expect(readiness.kind).toBe(PayoutReadinessKind.Eligible);
     });

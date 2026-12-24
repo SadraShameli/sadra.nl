@@ -89,85 +89,39 @@ describe('payoutReadiness: eligible at the effective request under FullRequestOn
             ...NO_PENDING_PAYOUT_COUNTS,
             liveTrigger: LIVE_TRIGGER_NOT_CHECKED,
             minRetainedCushion: 0,
+            pendingPayouts: 0,
         });
         expect(readiness.kind).toBe(PayoutReadinessKind.Eligible);
     });
 
-    it('nets pending payouts off the balance before evaluating, blocking with PayoutPending (F-138)', () => {
+    it('asks for a new snapshot when a payout is newer than the last one, whatever the balance allows', () => {
         const state = fundedState(53_000);
         const tracker = metCalendarTracker(state);
-        const withoutPending = payoutReadiness(plan, state, tracker, {
-            ...NO_PENDING_PAYOUT_COUNTS,
-            liveTrigger: LIVE_TRIGGER_NOT_CHECKED,
-            minRetainedCushion: 0,
-        });
-        expect(withoutPending.kind).toBe(PayoutReadinessKind.Eligible);
-
-        const withPending = payoutReadiness(plan, state, tracker, {
+        const options = {
             liveTrigger: LIVE_TRIGGER_NOT_CHECKED,
             minRetainedCushion: 0,
             otherAccountsPendingPayoutCount: 0,
-            pendingPayoutCount: 1,
-            pendingPayouts: 2900,
-            statePendingPayoutsNetted: false,
-        });
-        expect(withPending.kind).toBe(PayoutReadinessKind.Blocked);
-        if (withPending.kind !== PayoutReadinessKind.Blocked) return;
-        expect(withPending.reason).toEqual({
-            kind: PayoutBlockReasonKind.PayoutPending,
+        };
+
+        expect(
+            payoutReadiness(plan, state, tracker, {
+                ...options,
+                pendingPayoutCount: 0,
+                pendingPayouts: 0,
+            }).kind,
+        ).toBe(PayoutReadinessKind.Eligible);
+        expect(
+            payoutReadiness(plan, state, tracker, {
+                ...options,
+                pendingPayoutCount: 1,
+                pendingPayouts: 100,
+            }),
+        ).toEqual({
+            kind: PayoutReadinessKind.Blocked,
+            reason: { kind: PayoutBlockReasonKind.PayoutPending },
+            wait: null,
         });
         expect(state.balance).toBe(53_000);
-    });
-
-    it('keeps the real gate reason when blocked for another reason regardless of a pending payout', () => {
-        const state = fundedState(50_700);
-        const tracker = newFundedCycleTracker({ ...state, balance: 50_000 });
-        tracker.restoreCalendarDayGateProgress(1);
-        const readiness = payoutReadiness(plan, state, tracker, {
-            liveTrigger: LIVE_TRIGGER_NOT_CHECKED,
-            minRetainedCushion: 0,
-            otherAccountsPendingPayoutCount: 0,
-            pendingPayoutCount: 1,
-            pendingPayouts: 100,
-            statePendingPayoutsNetted: false,
-        });
-        expect(readiness.kind).toBe(PayoutReadinessKind.Blocked);
-        if (readiness.kind !== PayoutReadinessKind.Blocked) return;
-        expect(readiness.reason).toEqual({
-            gate: PayoutGate.DayGateNotMet,
-            kind: PayoutBlockReasonKind.Gate,
-        });
-    });
-
-    it('deducts a pending payout exactly once: the default trusts an already-netted state (F-138 contract)', () => {
-        const alreadyNettedState = fundedState(53_000);
-        const tracker = metCalendarTracker(alreadyNettedState);
-
-        const trusted = payoutReadiness(plan, alreadyNettedState, tracker, {
-            ...NO_PENDING_PAYOUT_COUNTS,
-            liveTrigger: LIVE_TRIGGER_NOT_CHECKED,
-            minRetainedCushion: 0,
-        });
-        expect(trusted.kind).toBe(PayoutReadinessKind.Eligible);
-
-        const doubleNetted = payoutReadiness(
-            plan,
-            alreadyNettedState,
-            tracker,
-            {
-                liveTrigger: LIVE_TRIGGER_NOT_CHECKED,
-                minRetainedCushion: 0,
-                otherAccountsPendingPayoutCount: 0,
-                pendingPayoutCount: 1,
-                pendingPayouts: 2000,
-                statePendingPayoutsNetted: false,
-            },
-        );
-        expect(doubleNetted.kind).toBe(PayoutReadinessKind.Blocked);
-        if (doubleNetted.kind !== PayoutReadinessKind.Blocked) return;
-        expect(doubleNetted.reason).toEqual({
-            kind: PayoutBlockReasonKind.PayoutPending,
-        });
     });
 
     it('reports profit still needed for BelowMinPayoutProfit on a closed-form pool', () => {
@@ -178,6 +132,7 @@ describe('payoutReadiness: eligible at the effective request under FullRequestOn
             ...NO_PENDING_PAYOUT_COUNTS,
             liveTrigger: LIVE_TRIGGER_NOT_CHECKED,
             minRetainedCushion: 0,
+            pendingPayouts: 0,
         });
         expect(readiness.kind).toBe(PayoutReadinessKind.Blocked);
         if (readiness.kind !== PayoutReadinessKind.Blocked) return;
@@ -199,6 +154,7 @@ describe('payoutReadiness: eligible at the effective request under FullRequestOn
             ...NO_PENDING_PAYOUT_COUNTS,
             liveTrigger: LIVE_TRIGGER_NOT_CHECKED,
             minRetainedCushion: 0,
+            pendingPayouts: 0,
         });
         expect(readiness.kind).toBe(PayoutReadinessKind.Blocked);
         if (readiness.kind !== PayoutReadinessKind.Blocked) return;
@@ -217,6 +173,7 @@ describe('payoutReadiness: eligible at the effective request under FullRequestOn
             ...NO_PENDING_PAYOUT_COUNTS,
             liveTrigger: LIVE_TRIGGER_NOT_CHECKED,
             minRetainedCushion: 0,
+            pendingPayouts: 0,
         });
         expect(readiness.kind).toBe(PayoutReadinessKind.Blocked);
         if (readiness.kind !== PayoutReadinessKind.Blocked) return;
@@ -244,6 +201,7 @@ describe('payoutReadiness: eligible at the effective request under FullRequestOn
             ...NO_PENDING_PAYOUT_COUNTS,
             liveTrigger: LIVE_TRIGGER_NOT_CHECKED,
             minRetainedCushion: 0,
+            pendingPayouts: 0,
         });
         expect(state).toEqual(before);
         expect(trackerSnapshotOf(tracker)).toEqual(trackerBefore);

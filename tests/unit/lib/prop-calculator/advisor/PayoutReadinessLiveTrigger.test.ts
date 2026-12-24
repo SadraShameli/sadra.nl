@@ -65,6 +65,7 @@ describe('payoutReadiness: live-trigger count limit (PT-36b)', () => {
             ...NO_PENDING_PAYOUT_COUNTS,
             liveTrigger: LIVE_TRIGGER_NOT_CHECKED,
             minRetainedCushion: 0,
+            pendingPayouts: 0,
         });
         expect(readiness.kind).toBe(PayoutReadinessKind.Eligible);
     });
@@ -83,6 +84,7 @@ describe('payoutReadiness: live-trigger count limit (PT-36b)', () => {
                 perAccountSource: null,
             },
             minRetainedCushion: 0,
+            pendingPayouts: 0,
         });
         expect(readiness.kind).toBe(PayoutReadinessKind.Blocked);
         if (readiness.kind !== PayoutReadinessKind.Blocked) return;
@@ -111,6 +113,7 @@ describe('payoutReadiness: live-trigger count limit (PT-36b)', () => {
                 perAccountSource: null,
             },
             minRetainedCushion: 0,
+            pendingPayouts: 0,
         });
         expect(readiness.kind).toBe(PayoutReadinessKind.Eligible);
     });
@@ -128,6 +131,7 @@ describe('payoutReadiness: live-trigger count limit (PT-36b)', () => {
                 perAccountSource: null,
             },
             minRetainedCushion: 0,
+            pendingPayouts: 0,
         });
         expect(readiness.kind).toBe(PayoutReadinessKind.Blocked);
         if (readiness.kind !== PayoutReadinessKind.Blocked) return;
@@ -154,6 +158,7 @@ describe('payoutReadiness: live-trigger count limit (PT-36b)', () => {
                 perAccountSource: null,
             },
             minRetainedCushion: 0,
+            pendingPayouts: 0,
         });
         expect(readiness.kind).toBe(PayoutReadinessKind.Eligible);
     });
