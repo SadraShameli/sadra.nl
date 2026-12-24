@@ -4,6 +4,7 @@ import { liftingAnalyticsRouter } from '~/server/api/routers/lifting/analytics';
 import { createCallerFactory, createTRPCRouter } from '~/server/api/trpc';
 
 import {
+    assertUserScopedWhere,
     createFakeDatabase,
     type FakeRow,
     type IssuedQuery,
@@ -25,6 +26,24 @@ const USER_ID = 'lifting-user';
 const NOW = new Date('2026-10-14T12:00:00Z');
 const WEEKS = 21;
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+function callerWith(respond: (query: IssuedQuery) => FakeRow[]) {
+    const { database, queries } = createFakeDatabase(respond);
+    const caller = createCallerFactory(
+        createTRPCRouter({ analytics: liftingAnalyticsRouter }),
+    )({
+        db: database,
+        headers: new Headers(),
+        session: {
+            user: {
+                email: 'lifter@example.com',
+                id: USER_ID,
+                role: 'user',
+            },
+        } as never,
+    });
+    return { caller, queries };
+}
 
 function limited(query: IssuedQuery, rows: FakeRow[]): FakeRow[] {
     const limit = /\slimit \$(\d+)/i.exec(query.text);
@@ -54,27 +73,38 @@ describe('lifting analytics summaryHero', () => {
         vi.useRealTimers();
     });
 
-    it('counts the weekly streak over the whole workout history, not only the latest 20 workouts', async () => {
-        const { database } = createFakeDatabase((query) =>
+    it('hands over every session time, not only the latest 20 workouts, for the browser to count weeks', async () => {
+        const { caller } = callerWith((query) =>
             readTable(query) === 'sadranl_lifting_workout'
                 ? limited(query, weeklyWorkouts())
                 : [],
         );
-        const caller = createCallerFactory(
-            createTRPCRouter({ analytics: liftingAnalyticsRouter }),
-        )({
-            db: database,
-            headers: new Headers(),
-            session: {
-                user: {
-                    email: 'lifter@example.com',
-                    id: USER_ID,
-                    role: 'user',
-                },
-            } as never,
-        });
         const summary = await caller.analytics.summaryHero();
-        expect(summary.currentStreak).toBe(WEEKS);
+        expect(summary.sessions).toHaveLength(WEEKS);
+        expect(summary.sessions[0]).toEqual(NOW);
+        expect(summary.weekStart).toBe('mon');
         expect(summary.lastWorkout?.name).toBe('Workout 0');
     });
+
+    it.each(['summaryHero', 'consistency'] as const)(
+        'bounds the session times of %s and reads only those of the user',
+        async (procedure) => {
+            const { caller, queries } = callerWith((query) =>
+                query.text.includes('lifting_settings')
+                    ? [{ week_start: 'sun' }]
+                    : [],
+            );
+            const result = await caller.analytics[procedure]();
+            expect(result).toMatchObject({ sessions: [], weekStart: 'sun' });
+            const history = queries.filter((query) =>
+                /^select "started_at" from/i.test(query.text),
+            );
+            expect(history).toHaveLength(1);
+            for (const query of history) {
+                assertUserScopedWhere(query, USER_ID);
+                expect(query.text).toMatch(/order by .*desc limit \$\d+/i);
+                expect(query.params).toContain(5000);
+            }
+        },
+    );
 });

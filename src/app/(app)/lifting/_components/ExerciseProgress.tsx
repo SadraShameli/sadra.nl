@@ -9,6 +9,7 @@ import { PrFiltersToolbar } from '~/app/(app)/lifting/_components/shared/PrFilte
 import { prTableColumns } from '~/app/(app)/lifting/_components/shared/prTableColumns';
 import { usePrFilters } from '~/app/(app)/lifting/_components/shared/usePrFilters';
 import { FilterToolbar } from '~/components/FilterToolbar';
+import { LoadedContent, LoadNotice } from '~/components/LoadedContent';
 import { ToolPanel } from '~/components/ToolPanel';
 import { DataTable } from '~/components/ui/data-table';
 import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
@@ -16,6 +17,7 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { formatDisplayDate } from '~/lib/format';
 import { WeightUnit } from '~/lib/lifting/format';
+import { bestE1rmByLocalDay } from '~/lib/lifting/localDayTrends';
 import { useTRPC } from '~/trpc/react';
 
 import { TrendChart } from './TrendChart';
@@ -52,34 +54,41 @@ export function ExerciseProgress({ initialTrend }: ExerciseProgressProperties) {
 
     return (
         <div className="flex flex-col gap-8">
+            <LoadNotice noun="your unit settings" query={settings} />
             <E1rmTrendChart
                 initialTrend={initialTrend}
                 unitWeight={unitWeight}
             />
 
             <ToolPanel title="Personal records">
-                {prs.data?.length === 0 ? (
-                    <EmptyState
-                        description="Log some sets of this exercise and your PRs will show up here."
-                        icon={Trophy}
-                        title="No PRs yet"
-                    />
-                ) : (
-                    <DataTable
-                        columns={columns}
-                        data={prFilters.filteredRows}
-                        emptyState={<NoMatchesState icon={Trophy} noun="PRs" />}
-                        filterPlaceholder="Search PRs"
-                        hasExternalFilters={prFilters.isActive}
-                        headerActions={<PrFiltersToolbar filters={prFilters} />}
-                        isLoading={prs.isLoading}
-                        onResetFilters={prFilters.reset}
-                        pageSize={null}
-                        rowId={(r) => r.id}
-                        showFilter
-                        skeletonRows={4}
-                    />
-                )}
+                <LoadedContent noun="personal records" query={prs}>
+                    {prs.data?.length === 0 ? (
+                        <EmptyState
+                            description="Log some sets of this exercise and your PRs will show up here."
+                            icon={Trophy}
+                            title="No PRs yet"
+                        />
+                    ) : (
+                        <DataTable
+                            columns={columns}
+                            data={prFilters.filteredRows}
+                            emptyState={
+                                <NoMatchesState icon={Trophy} noun="PRs" />
+                            }
+                            filterPlaceholder="Search PRs"
+                            hasExternalFilters={prFilters.isActive}
+                            headerActions={
+                                <PrFiltersToolbar filters={prFilters} />
+                            }
+                            isLoading={prs.isLoading}
+                            onResetFilters={prFilters.reset}
+                            pageSize={null}
+                            rowId={(r) => r.id}
+                            showFilter
+                            skeletonRows={4}
+                        />
+                    )}
+                </LoadedContent>
             </ToolPanel>
         </div>
     );
@@ -112,7 +121,7 @@ function E1rmTrendChart({
 
     const chartData = useMemo(
         () =>
-            (trend.data ?? []).map((d) => ({
+            bestE1rmByLocalDay(trend.data ?? []).map((d) => ({
                 date: formatDisplayDate(d.date),
                 e1rm:
                     Math.round(WeightUnit.toDisplay(d.e1rm, unitWeight) * 10) /
@@ -137,28 +146,31 @@ function E1rmTrendChart({
                     value={range}
                 />
             </FilterToolbar>
-            {trend.isLoading ? (
-                <Skeleton className="h-48 w-full rounded-md" />
-            ) : chartData.length === 0 ? (
-                <EmptyState
-                    description="Log some sets for this exercise to see the estimated 1RM chart."
-                    icon={TrendingUp}
-                    title="No data yet"
-                />
-            ) : (
-                <div className="h-48">
-                    <TrendChart
-                        area={{ dataKey: 'e1rm' }}
-                        config={E1RM_CHART_CONFIG}
-                        data={chartData}
-                        tooltip={{ labelKey: 'date', nameKey: 'e1rm' }}
-                        xAxis={{ dataKey: 'date' }}
-                        yAxis={{
-                            tickFormatter: (v: number) => `${v} ${unitWeight}`,
-                        }}
+            <LoadedContent noun="the 1RM trend" query={trend}>
+                {trend.isLoading ? (
+                    <Skeleton className="h-48 w-full rounded-md" />
+                ) : chartData.length === 0 ? (
+                    <EmptyState
+                        description="Log some sets for this exercise to see the estimated 1RM chart."
+                        icon={TrendingUp}
+                        title="No data yet"
                     />
-                </div>
-            )}
+                ) : (
+                    <div className="h-48">
+                        <TrendChart
+                            area={{ dataKey: 'e1rm' }}
+                            config={E1RM_CHART_CONFIG}
+                            data={chartData}
+                            tooltip={{ labelKey: 'date', nameKey: 'e1rm' }}
+                            xAxis={{ dataKey: 'date' }}
+                            yAxis={{
+                                tickFormatter: (v: number) =>
+                                    `${v} ${unitWeight}`,
+                            }}
+                        />
+                    </div>
+                )}
+            </LoadedContent>
         </ToolPanel>
     );
 }

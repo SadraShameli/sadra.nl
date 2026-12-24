@@ -7,10 +7,12 @@ import { useMemo, useState } from 'react';
 import type { LightAssessment } from '~/lib/trading/analytics';
 
 import { FilterToolbar } from '~/components/FilterToolbar';
+import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { FilterSelect } from '~/components/ui/filter-select';
+import { formatCountOf } from '~/lib/format';
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 
@@ -26,6 +28,7 @@ import { WinRateByGradeChart } from './analytics/WinRateByGradeChart';
 interface AnalyticsDashboardProperties {
     assessments: LightAssessment[];
     plans: { id: string; name: string }[];
+    unreadableCount: number;
 }
 
 const ALL_PLANS = 'all';
@@ -33,6 +36,7 @@ const ALL_PLANS = 'all';
 export function AnalyticsDashboard({
     assessments,
     plans,
+    unreadableCount,
 }: AnalyticsDashboardProperties) {
     const [planFilter, setPlanFilter] = useState<string>(ALL_PLANS);
 
@@ -63,6 +67,13 @@ export function AnalyticsDashboard({
                 'flex flex-col gap-6',
             )}
         >
+            {unreadableCount > 0 && (
+                <StatusRow
+                    detail="Their results still count. Where a detail is missing, the assessment is left out of the window, component and deviation charts."
+                    title={`The stored details of ${formatCountOf(unreadableCount, 'assessment')} could not be read in full`}
+                    tone={StatusTone.Warn}
+                />
+            )}
             {plans.length > 1 && (
                 <FilterToolbar label="Analytics filters">
                     <FilterSelect

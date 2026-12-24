@@ -15,8 +15,6 @@ export const metadata: Metadata = {
     title: 'Lifting history',
 };
 
-const MONTHS_BACK = 6;
-
 export default function LiftingHistoryPage() {
     return (
         <PageTransition>
@@ -41,13 +39,8 @@ export default function LiftingHistoryPage() {
 async function LiftingHistoryContent() {
     await requireSessionUser();
 
-    const from = new Date();
-    from.setMonth(from.getMonth() - MONTHS_BACK);
-    from.setHours(0, 0, 0, 0);
-
     await prefetch(
         trpc.lifting.workout.list.queryOptions({
-            from,
             limit: HISTORY_LIMIT,
             offset: 0,
         }),
@@ -55,7 +48,7 @@ async function LiftingHistoryContent() {
 
     return (
         <HydrateClient>
-            <HistoryView from={from} />
+            <HistoryView />
         </HydrateClient>
     );
 }

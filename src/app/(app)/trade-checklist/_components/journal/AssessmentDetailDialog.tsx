@@ -3,7 +3,7 @@
 import { Check, X } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
 
-import type { TradeAssessmentRow } from '~/lib/trading/types';
+import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 
 import {
     EXECUTION_DEVIATION_LABEL,
@@ -17,6 +17,7 @@ import {
 } from '~/app/(app)/trade-checklist/_components/ComponentScores';
 import { ReasonList } from '~/app/(app)/trade-checklist/_components/ReasonListPanel';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { Badge } from '~/components/ui/badge';
 import {
     Dialog,
@@ -32,11 +33,12 @@ import {
     formatWholeOrCentsCurrency,
 } from '~/lib/format';
 import { WEIGHT_CATEGORIES } from '~/lib/trading/defaults';
+import { hasUnreadableDetails } from '~/lib/trading/storedAssessment';
 import { cn } from '~/lib/utilities';
 
 interface AssessmentDetailDialogProperties {
     onClose: () => void;
-    row: null | TradeAssessmentRow;
+    row: null | StoredAssessment;
 }
 
 interface DialogSection {
@@ -53,8 +55,10 @@ export function AssessmentDetailDialog({
 
     const { answers, result } = row;
     const windowLabel = row.planSnapshot.windows.find(
-        (w) => w.id === answers.context.windowId,
+        (w) => w.id === answers.context?.windowId,
     )?.label;
+    const isPartial = hasUnreadableDetails(row);
+    const isScored = hasScoredComponents(result.componentScores);
     const deviations = row.executionDeviations ?? [];
     const hasExecution =
         row.actualRiskTaken !== null ||
@@ -131,27 +135,36 @@ export function AssessmentDetailDialog({
                   },
               ]
             : []),
-        {
-            content: hasScoredComponents(result.componentScores) ? (
-                <div className="grid gap-x-6 gap-y-3 md:grid-cols-2">
-                    {WEIGHT_CATEGORIES.map((category) => (
-                        <ComponentScoreMeter
-                            key={category.key}
-                            label={category.label}
-                            score={result.componentScores[category.key]}
-                        />
-                    ))}
-                </div>
-            ) : (
-                <ComponentScoresNotScored />
-            ),
-            key: 'components',
-            title: 'Component scores',
-        },
+        ...(isPartial && !isScored
+            ? []
+            : [
+                  {
+                      content: isScored ? (
+                          <div className="grid gap-x-6 gap-y-3 md:grid-cols-2">
+                              {WEIGHT_CATEGORIES.map(({ key, label }) => {
+                                  const score = result.componentScores[key];
+                                  return (
+                                      score && (
+                                          <ComponentScoreMeter
+                                              key={key}
+                                              label={label}
+                                              score={score}
+                                          />
+                                      )
+                                  );
+                              })}
+                          </div>
+                      ) : (
+                          <ComponentScoresNotScored />
+                      ),
+                      key: 'components',
+                      title: 'Component scores',
+                  },
+              ]),
         ...reasonSection('red-flags', 'Red flags', result.redFlags),
         ...reasonSection('strengths', 'Strengths', result.strengths),
         ...reasonSection('weaknesses', 'Weaknesses', result.weaknesses),
-        ...(answers.finals.notes
+        ...(answers.finals?.notes
             ? [
                   {
                       content: (
@@ -185,13 +198,18 @@ export function AssessmentDetailDialog({
                     <DialogDescription className="text-xs">
                         {formatDisplayDateTime(row.createdAt)}
                         {windowLabel && ` · ${windowLabel}`}
-                        {' · '}
-                        {answers.context.accountType === 'funded'
-                            ? 'Funded'
-                            : 'Eval'}
+                        {answers.context &&
+                            ` · ${answers.context.accountType === 'funded' ? 'Funded' : 'Eval'}`}
                     </DialogDescription>
                 </DialogHeader>
 
+                {isPartial && (
+                    <StatusRow
+                        detail="This assessment was stored in an older or damaged format. Its grade, score and outcome are complete."
+                        title="Some details could not be read"
+                        tone={StatusTone.Warn}
+                    />
+                )}
                 <ScrollArea className="max-h-[70vh]">
                     <div className="flex flex-col gap-4 pr-3">
                         {sections.map((section, index) => (

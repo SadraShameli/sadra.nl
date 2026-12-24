@@ -11,10 +11,12 @@ import {
     listWorkoutsInputSchema,
     reorderWorkoutExercisesInputSchema,
     startWorkoutInputSchema,
+    storedRoutineBlocksSchema,
     updateWorkoutInputSchema,
 } from '~/lib/lifting/schemas';
 import { createTRPCRouter, protectedProcedure } from '~/server/api/trpc';
 import {
+    type db,
     liftingExercise,
     liftingSet,
     liftingWorkout,
@@ -354,17 +356,38 @@ export const liftingWorkoutRouter = createTRPCRouter({
                 .limit(1);
             if (active[0]) return { id: active[0].id, resumed: true };
 
+            const exerciseIds =
+                input.routineId === undefined
+                    ? []
+                    : await loadRoutineExerciseIds(
+                          ctx.db,
+                          ctx.userId,
+                          input.routineId,
+                      );
+
             let row: undefined | { id: string };
             try {
-                [row] = await ctx.db
-                    .insert(liftingWorkout)
-                    .values({
-                        name: input.name ?? null,
-                        programDayRef: input.programDayRef ?? null,
-                        routineId: input.routineId ?? null,
-                        userId: ctx.userId,
-                    })
-                    .returning({ id: liftingWorkout.id });
+                row = await ctx.db.transaction(async (tx) => {
+                    const [workout] = await tx
+                        .insert(liftingWorkout)
+                        .values({
+                            name: input.name ?? null,
+                            programDayRef: input.programDayRef ?? null,
+                            routineId: input.routineId ?? null,
+                            userId: ctx.userId,
+                        })
+                        .returning({ id: liftingWorkout.id });
+                    if (workout && exerciseIds.length > 0) {
+                        await tx.insert(liftingWorkoutExercise).values(
+                            exerciseIds.map(({ exerciseId, order }) => ({
+                                exerciseId,
+                                order,
+                                workoutId: workout.id,
+                            })),
+                        );
+                    }
+                    return workout;
+                });
             } catch (error) {
                 if (!isUniqueViolation(error)) throw error;
                 const [existing] = await ctx.db
@@ -387,54 +410,6 @@ export const liftingWorkoutRouter = createTRPCRouter({
                 });
             }
 
-            const routineId = input.routineId;
-            if (routineId) {
-                const routine = await ctx.db.query.liftingRoutine.findFirst({
-                    where: (r, { and: a, eq: equals }) =>
-                        a(
-                            equals(r.id, routineId),
-                            equals(r.userId, ctx.userId),
-                        ),
-                });
-                if (routine) {
-                    const slugs = routine.blocks.map((b) => b.exerciseSlug);
-                    const exercises =
-                        slugs.length === 0
-                            ? []
-                            : await ctx.db
-                                  .select({
-                                      id: liftingExercise.id,
-                                      isCustom: liftingExercise.isCustom,
-                                      slug: liftingExercise.slug,
-                                  })
-                                  .from(liftingExercise)
-                                  .where(
-                                      and(
-                                          exerciseVisibleTo(ctx.userId),
-                                          inArray(liftingExercise.slug, slugs),
-                                      ),
-                                  );
-                    const wexRows = routine.blocks
-                        .map((block, index) => {
-                            const exId = routineExerciseId(block, exercises);
-                            return exId
-                                ? {
-                                      exerciseId: exId,
-                                      order: index + 1,
-                                      workoutId: row.id,
-                                  }
-                                : null;
-                        })
-                        .filter((r): r is NonNullable<typeof r> => r !== null);
-                    if (wexRows.length > 0) {
-                        const q = ctx.db
-                            .insert(liftingWorkoutExercise)
-                            .values(wexRows);
-                        await q;
-                    }
-                }
-            }
-
             return { id: row.id, resumed: false };
         }),
 
@@ -454,6 +429,43 @@ export const liftingWorkoutRouter = createTRPCRouter({
             return { ok: true };
         }),
 });
+
+async function loadRoutineExerciseIds(
+    database: typeof db,
+    userId: string,
+    routineId: string,
+): Promise<{ exerciseId: string; order: number }[]> {
+    const routine = await database.query.liftingRoutine.findFirst({
+        where: (r, { and: a, eq: equals }) =>
+            a(equals(r.id, routineId), equals(r.userId, userId)),
+    });
+    if (!routine) return [];
+    const blocks = storedRoutineBlocksSchema.safeParse(routine.blocks).data;
+    if (!blocks) {
+        throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: 'The exercises of this routine could not be read',
+        });
+    }
+    if (blocks.length === 0) return [];
+    const slugs = blocks.map((block) => block.exerciseSlug);
+    const isRequested = inArray(liftingExercise.slug, slugs);
+    const exercises = await database
+        .select({
+            id: liftingExercise.id,
+            isCustom: liftingExercise.isCustom,
+            slug: liftingExercise.slug,
+        })
+        .from(liftingExercise)
+        .where(and(exerciseVisibleTo(userId), isRequested));
+    const added: { exerciseId: string; order: number }[] = [];
+    for (const [index, block] of blocks.entries()) {
+        const exerciseId = routineExerciseId(block, exercises);
+        if (exerciseId !== undefined)
+            added.push({ exerciseId, order: index + 1 });
+    }
+    return added;
+}
 
 function routineExerciseId(
     block: RoutineBlock,

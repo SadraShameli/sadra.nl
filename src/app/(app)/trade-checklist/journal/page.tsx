@@ -1,16 +1,15 @@
 import { desc, eq } from 'drizzle-orm';
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
-import { z } from 'zod';
 
 import { JournalView } from '~/app/(app)/trade-checklist/_components/JournalView';
 import { TradeChecklistDataSkeleton } from '~/app/(app)/trade-checklist/_components/TradeChecklistDataSkeleton';
 import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
-import { tradeAssessmentRowSchema } from '~/lib/schemas/tradingRows';
 import { siteToolTitle, ToolTicker } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
+import { readStoredAssessment } from '~/lib/trading/readStoredRecords';
 import { cn } from '~/lib/utilities';
 import { db, tradeAssessments, tradingPlans } from '~/server/db';
 
@@ -58,7 +57,7 @@ async function TradeJournalContent() {
             .orderBy(desc(tradeAssessments.createdAt)),
     ]);
 
-    const history = z.array(tradeAssessmentRowSchema).parse(rawRows);
+    const history = rawRows.map((row) => readStoredAssessment(row));
 
     return <JournalView history={history} plans={plans} />;
 }

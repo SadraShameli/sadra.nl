@@ -8,7 +8,6 @@ import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { type z } from 'zod';
 
-import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
 import {
     MutedCell,
     PrimaryCell,
@@ -17,6 +16,8 @@ import {
 import { DashboardActions } from '~/components/dashboard';
 import { FormDialog } from '~/components/FormDialog';
 import { FormTextField } from '~/components/FormFields';
+import { ListLimitNote, ListLimitOrder } from '~/components/ListLimitNote';
+import { LoadedContent } from '~/components/LoadedContent';
 import {
     deleteRowAction,
     editRowAction,
@@ -78,6 +79,8 @@ interface ExerciseDialogProperties {
     title: string;
 }
 
+const EXERCISE_LIMIT = 500;
+
 export function ExercisesManager() {
     type ExerciseRow = RouterOutputs['lifting']['exercise']['list'][number];
     const api = useTRPC();
@@ -85,7 +88,7 @@ export function ExercisesManager() {
     const query = useQuery(
         api.lifting.exercise.list.queryOptions({
             includeCustom: true,
-            limit: 500,
+            limit: EXERCISE_LIMIT,
             offset: 0,
         }),
     );
@@ -232,6 +235,13 @@ export function ExercisesManager() {
                         showFilter
                     />
                 )}
+                <ListLimitNote
+                    className="mt-3"
+                    count={rows.length}
+                    limit={EXERCISE_LIMIT}
+                    noun="custom exercises"
+                    order={ListLimitOrder.First}
+                />
             </LoadedContent>
 
             <ExerciseDialog

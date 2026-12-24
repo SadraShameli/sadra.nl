@@ -8,6 +8,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { FilterToolbar } from '~/components/FilterToolbar';
+import { LoadedContent, LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import { deleteRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StatStrip } from '~/components/StatStrip';
@@ -113,9 +114,12 @@ export function BodyView() {
 
     const rows = useMemo(() => measurements.data ?? [], [measurements.data]);
     const stats = useStats(rows, unitWeight);
+    const areMeasurementsUnavailable =
+        measurements.isError && measurements.data === undefined;
 
     return (
         <div className="flex flex-col gap-6">
+            <LoadNotice noun="your unit settings" query={settings} />
             <AddMeasurementCard
                 onCreate={(v) => create.mutate(v)}
                 pending={create.isPending}
@@ -123,7 +127,12 @@ export function BodyView() {
                 unitWeight={unitWeight}
             />
 
-            <BodyStatStrip isLoading={measurements.isLoading} stats={stats} />
+            {!areMeasurementsUnavailable && (
+                <BodyStatStrip
+                    isLoading={measurements.isLoading}
+                    stats={stats}
+                />
+            )}
 
             <MeasurementTrendChart
                 unitLength={unitLength}
@@ -131,44 +140,46 @@ export function BodyView() {
             />
 
             <ToolPanel contentClassName="flex flex-col gap-4" title="History">
-                {!measurements.isLoading && rows.length === 0 ? (
-                    <EmptyState
-                        description="Log your first measurement above to start your history."
-                        icon={Ruler}
-                        title="No measurements yet"
-                    />
-                ) : (
-                    <MeasurementsHistoryTable
-                        headerActions={(table) => (
-                            <>
-                                <DataTableFacetSelect
-                                    column={table.getColumn('kind')}
-                                    format={(k) => (
-                                        <span className="capitalize">
-                                            {measurementKindName(k)}
-                                        </span>
-                                    )}
-                                    label="Kind"
-                                    placeholder="All kinds"
-                                />
-                                <DataTableFacetSelect
-                                    column={table.getColumn('unit')}
-                                    label="Unit"
-                                    placeholder="All units"
-                                />
-                                <DataTableDateRange
-                                    column={table.getColumn('takenAt')}
-                                    label="Logged date"
-                                    maxDate={new Date()}
-                                    placeholder="Any time"
-                                />
-                            </>
-                        )}
-                        isLoading={measurements.isLoading}
-                        onDelete={(id) => remove.mutate({ id })}
-                        rows={rows}
-                    />
-                )}
+                <LoadedContent noun="measurements" query={measurements}>
+                    {!measurements.isLoading && rows.length === 0 ? (
+                        <EmptyState
+                            description="Log your first measurement above to start your history."
+                            icon={Ruler}
+                            title="No measurements yet"
+                        />
+                    ) : (
+                        <MeasurementsHistoryTable
+                            headerActions={(table) => (
+                                <>
+                                    <DataTableFacetSelect
+                                        column={table.getColumn('kind')}
+                                        format={(k) => (
+                                            <span className="capitalize">
+                                                {measurementKindName(k)}
+                                            </span>
+                                        )}
+                                        label="Kind"
+                                        placeholder="All kinds"
+                                    />
+                                    <DataTableFacetSelect
+                                        column={table.getColumn('unit')}
+                                        label="Unit"
+                                        placeholder="All units"
+                                    />
+                                    <DataTableDateRange
+                                        column={table.getColumn('takenAt')}
+                                        label="Logged date"
+                                        maxDate={new Date()}
+                                        placeholder="Any time"
+                                    />
+                                </>
+                            )}
+                            isLoading={measurements.isLoading}
+                            onDelete={(id) => remove.mutate({ id })}
+                            rows={rows}
+                        />
+                    )}
+                </LoadedContent>
             </ToolPanel>
         </div>
     );
@@ -618,28 +629,31 @@ function MeasurementTrendChart({
                     value={chartKind}
                 />
             </FilterToolbar>
-            {trendData.isLoading ? (
-                <Skeleton className="h-48 w-full rounded-md" />
-            ) : chartPoints.length === 0 ? (
-                <EmptyState
-                    description="Log a measurement to see the trend chart."
-                    icon={LineChart}
-                    title="No data yet"
-                />
-            ) : (
-                <div className="h-48">
-                    <TrendChart
-                        area={{ dataKey: 'value' }}
-                        config={TREND_CHART_CONFIG}
-                        data={chartPoints}
-                        tooltip={{ labelKey: 'date', nameKey: 'value' }}
-                        xAxis={{ dataKey: 'date' }}
-                        yAxis={{
-                            tickFormatter: (v: number) => `${v} ${displayUnit}`,
-                        }}
+            <LoadedContent noun="the trend" query={trendData}>
+                {trendData.isLoading ? (
+                    <Skeleton className="h-48 w-full rounded-md" />
+                ) : chartPoints.length === 0 ? (
+                    <EmptyState
+                        description="Log a measurement to see the trend chart."
+                        icon={LineChart}
+                        title="No data yet"
                     />
-                </div>
-            )}
+                ) : (
+                    <div className="h-48">
+                        <TrendChart
+                            area={{ dataKey: 'value' }}
+                            config={TREND_CHART_CONFIG}
+                            data={chartPoints}
+                            tooltip={{ labelKey: 'date', nameKey: 'value' }}
+                            xAxis={{ dataKey: 'date' }}
+                            yAxis={{
+                                tickFormatter: (v: number) =>
+                                    `${v} ${displayUnit}`,
+                            }}
+                        />
+                    </div>
+                )}
+            </LoadedContent>
         </ToolPanel>
     );
 }

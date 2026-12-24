@@ -355,7 +355,7 @@ export async function updateTradingPlan(
 ): Promise<void> {
     const data = updateTradingPlanInputSchema.parse(input);
     const userId = await requireUserId();
-    await db
+    const updated = await db
         .update(tradingPlans)
         .set({ config: data.config, name: data.name, updatedAt: new Date() })
         .where(
@@ -363,7 +363,15 @@ export async function updateTradingPlan(
                 eq(tradingPlans.id, data.planId),
                 eq(tradingPlans.userId, userId),
             ),
+        )
+        .returning({ id: tradingPlans.id });
+    if (updated.length === 0) {
+        redirect(
+            withQuery(routes.profile.tradingPlans, {
+                error: 'plan_not_found',
+            }),
         );
+    }
     redirect(
         withQuery(routes.profile.tradingPlans, {
             plan: data.planId,

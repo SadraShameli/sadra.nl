@@ -38,6 +38,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { HEAT_LEVEL_CLASS } from '~/app/(app)/lifting/_components/shared/heatLevelClass';
+import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import {
     deleteRowAction,
@@ -76,7 +77,6 @@ import {
     TooltipTrigger,
 } from '~/components/ui/tooltip';
 import { formatDisplayDate } from '~/lib/format';
-import { localIsoDate } from '~/lib/lifting/date-range';
 import { WeightUnit } from '~/lib/lifting/format';
 import { type CreateGoalInput, goalInputSchema } from '~/lib/lifting/schemas';
 import {
@@ -87,6 +87,7 @@ import {
     type GoalStatus,
     type UnitWeight,
 } from '~/lib/lifting/types';
+import { localIsoDate } from '~/lib/localDate';
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
@@ -392,40 +393,46 @@ export function GoalsView() {
         [markAchieved, update, remove, setStatus, unitWeight],
     );
 
+    const areGoalsUnavailable =
+        goalsQuery.isError && goalsQuery.data === undefined;
     const achievementRate =
         stats.total > 0 ? Math.round((stats.achieved / stats.total) * 100) : 0;
 
     return (
         <div className="flex flex-col gap-6">
-            <StatStrip
-                isLoading={goalsQuery.isLoading}
-                items={[
-                    {
-                        id: 'active',
-                        label: 'Active',
-                        value: stats.active,
-                    },
-                    {
-                        caption:
-                            stats.total > 0
-                                ? `${achievementRate}% achievement rate`
-                                : undefined,
-                        id: 'achieved',
-                        label: 'Achieved',
-                        value: stats.achieved,
-                    },
-                    {
-                        id: 'failed',
-                        label: 'Failed',
-                        value: stats.failed,
-                    },
-                    {
-                        id: 'paused',
-                        label: 'Paused',
-                        value: stats.paused,
-                    },
-                ]}
-            />
+            <LoadNotice noun="your unit settings" query={settings} />
+            <LoadNotice noun="goals" query={goalsQuery} />
+            {!areGoalsUnavailable && (
+                <StatStrip
+                    isLoading={goalsQuery.isLoading}
+                    items={[
+                        {
+                            id: 'active',
+                            label: 'Active',
+                            value: stats.active,
+                        },
+                        {
+                            caption:
+                                stats.total > 0
+                                    ? `${achievementRate}% achievement rate`
+                                    : undefined,
+                            id: 'achieved',
+                            label: 'Achieved',
+                            value: stats.achieved,
+                        },
+                        {
+                            id: 'failed',
+                            label: 'Failed',
+                            value: stats.failed,
+                        },
+                        {
+                            id: 'paused',
+                            label: 'Paused',
+                            value: stats.paused,
+                        },
+                    ]}
+                />
+            )}
 
             {stats.total > 0 && (
                 <ToolPanel contentClassName="gap-3" title="Achievement rate">
@@ -551,82 +558,89 @@ export function GoalsView() {
                 </form>
             </ToolPanel>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
-                <ToolPanel
-                    className="h-full"
-                    contentClassName="flex flex-1 flex-col"
-                    title="Achievement heatmap"
-                >
-                    <AchievementHeatmap heatmap={heatmap} />
-                </ToolPanel>
-                <ToolPanel
-                    contentClassName="flex flex-col items-center gap-3"
-                    title="Target calendar"
-                >
-                    <Calendar
-                        components={{ DayButton: GoalCalendarDayButton }}
-                        labels={{ labelDayButton: labelGoalCalendarDay }}
-                        mode="single"
-                        modifiers={calendarMarkers}
-                        month={calendarMonth}
-                        onMonthChange={setCalendarMonth}
-                        selected={undefined}
-                    />
-                    <CalendarLegend />
-                </ToolPanel>
-            </div>
+            {!areGoalsUnavailable && (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
+                    <ToolPanel
+                        className="h-full"
+                        contentClassName="flex flex-1 flex-col"
+                        title="Achievement heatmap"
+                    >
+                        <AchievementHeatmap heatmap={heatmap} />
+                    </ToolPanel>
+                    <ToolPanel
+                        contentClassName="flex flex-col items-center gap-3"
+                        title="Target calendar"
+                    >
+                        <Calendar
+                            components={{ DayButton: GoalCalendarDayButton }}
+                            labels={{ labelDayButton: labelGoalCalendarDay }}
+                            mode="single"
+                            modifiers={calendarMarkers}
+                            month={calendarMonth}
+                            onMonthChange={setCalendarMonth}
+                            selected={undefined}
+                        />
+                        <CalendarLegend />
+                    </ToolPanel>
+                </div>
+            )}
 
-            <ToolPanel title="All goals">
-                {!goalsQuery.isLoading && goals.length === 0 ? (
-                    <EmptyState
-                        description="Set a target in New goal above so you have something to chase."
-                        icon={Target}
-                        title="No goals yet"
-                    />
-                ) : (
-                    <DataTable<GoalRow>
-                        columns={columns}
-                        data={goals}
-                        emptyState={
-                            <NoMatchesState icon={Target} noun="goals" />
-                        }
-                        headerActions={(table) => (
-                            <>
-                                <DataTableFacetSelect
-                                    column={table.getColumn('kind')}
-                                    format={(k) => KIND_LABEL[k as GoalKind]}
-                                    label="Kind"
-                                    placeholder="All kinds"
-                                />
-                                <DataTableFacetSelect
-                                    column={table.getColumn('exercise')}
-                                    format={(id) =>
-                                        id === EXERCISE_NONE
-                                            ? 'Unassigned'
-                                            : (exerciseNameById.get(id) ?? id)
-                                    }
-                                    label="Exercise"
-                                    placeholder="All exercises"
-                                />
-                                <DataTableFacetSelect
-                                    column={table.getColumn('status')}
-                                    format={goalStatusLabel}
-                                    label="Status"
-                                    placeholder="All statuses"
-                                />
-                                <DataTableDateRange
-                                    column={table.getColumn('targetDate')}
-                                    label="Target date"
-                                    placeholder="Any target date"
-                                />
-                            </>
-                        )}
-                        isLoading={goalsQuery.isLoading}
-                        rowId={(r) => r.id}
-                        showFilter
-                    />
-                )}
-            </ToolPanel>
+            {!areGoalsUnavailable && (
+                <ToolPanel title="All goals">
+                    {!goalsQuery.isLoading && goals.length === 0 ? (
+                        <EmptyState
+                            description="Set a target in New goal above so you have something to chase."
+                            icon={Target}
+                            title="No goals yet"
+                        />
+                    ) : (
+                        <DataTable<GoalRow>
+                            columns={columns}
+                            data={goals}
+                            emptyState={
+                                <NoMatchesState icon={Target} noun="goals" />
+                            }
+                            headerActions={(table) => (
+                                <>
+                                    <DataTableFacetSelect
+                                        column={table.getColumn('kind')}
+                                        format={(k) =>
+                                            KIND_LABEL[k as GoalKind]
+                                        }
+                                        label="Kind"
+                                        placeholder="All kinds"
+                                    />
+                                    <DataTableFacetSelect
+                                        column={table.getColumn('exercise')}
+                                        format={(id) =>
+                                            id === EXERCISE_NONE
+                                                ? 'Unassigned'
+                                                : (exerciseNameById.get(id) ??
+                                                  id)
+                                        }
+                                        label="Exercise"
+                                        placeholder="All exercises"
+                                    />
+                                    <DataTableFacetSelect
+                                        column={table.getColumn('status')}
+                                        format={goalStatusLabel}
+                                        label="Status"
+                                        placeholder="All statuses"
+                                    />
+                                    <DataTableDateRange
+                                        column={table.getColumn('targetDate')}
+                                        label="Target date"
+                                        placeholder="Any target date"
+                                    />
+                                </>
+                            )}
+                            isLoading={goalsQuery.isLoading}
+                            rowId={(r) => r.id}
+                            showFilter
+                        />
+                    )}
+                </ToolPanel>
+            )}
         </div>
     );
 }

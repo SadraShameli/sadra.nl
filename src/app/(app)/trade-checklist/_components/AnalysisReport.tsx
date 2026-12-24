@@ -2,13 +2,13 @@
 
 import { motion } from 'framer-motion';
 import { BookmarkCheck, RotateCcw, Save } from 'lucide-react';
-import { useMemo, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 
+import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 import type {
     Answers,
     AssessmentResult,
     Recommendation,
-    TradeAssessmentRow,
     TradingPlanConfig,
 } from '~/lib/trading/types';
 
@@ -17,6 +17,7 @@ import {
     outcomeCount,
 } from '~/app/(app)/trade-checklist/_components/analytics/outcomeStats';
 import { RECOMMENDATION_LABEL } from '~/app/(app)/trade-checklist/_components/AssessmentBadges';
+import { reportActionFailure } from '~/components/reportActionFailure';
 import { StatStrip, StatStripSize } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -29,7 +30,7 @@ import {
     formatWholeOrCentsCurrency,
 } from '~/lib/format';
 import { saveAssessment } from '~/lib/trading/actions';
-import { outcomeTally } from '~/lib/trading/analytics';
+import { type OutcomeTally } from '~/lib/trading/analytics';
 import { WEIGHT_CATEGORIES } from '~/lib/trading/defaults';
 import { cn } from '~/lib/utilities';
 
@@ -57,6 +58,7 @@ const RECOMMENDATION_TONE: Record<Recommendation, StatusTone> = {
 
 export function AnalysisReport({
     answers,
+    comparable,
     history,
     onRestart,
     onSaved,
@@ -65,7 +67,8 @@ export function AnalysisReport({
     savedId,
 }: {
     answers: Answers;
-    history: TradeAssessmentRow[];
+    comparable: OutcomeTally;
+    history: StoredAssessment[];
     onRestart: () => void;
     onSaved: (id: string) => void;
     plan: ReportPlan;
@@ -83,10 +86,6 @@ export function AnalysisReport({
         dollars * result.suggestedSizeMultiplier,
     );
 
-    const comparable = useMemo(
-        () => outcomeTally(history.filter((h) => h.grade === result.grade)),
-        [result.grade, history],
-    );
     const isRiskAllowed = result.suggestedSizeMultiplier > 0;
 
     const persist = (onComplete?: () => void) => {
@@ -95,14 +94,21 @@ export function AnalysisReport({
             return;
         }
         startSave(async () => {
-            const { id } = await saveAssessment({
-                answers,
-                planId: plan.id,
-                planSnapshot: plan.config,
-                result,
-            });
-            onSaved(id);
-            onComplete?.();
+            try {
+                const { id } = await saveAssessment({
+                    answers,
+                    planId: plan.id,
+                    planSnapshot: plan.config,
+                    result,
+                });
+                onSaved(id);
+                onComplete?.();
+            } catch (error) {
+                reportActionFailure(
+                    error,
+                    'The assessment could not be saved.',
+                );
+            }
         });
     };
 

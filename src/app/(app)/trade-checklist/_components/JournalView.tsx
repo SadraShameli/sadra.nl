@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { z } from 'zod';
 
-import type { Outcome, TradeAssessmentRow } from '~/lib/trading/types';
+import type { StoredAssessment } from '~/lib/trading/storedAssessment';
+import type { Outcome } from '~/lib/trading/types';
 
 import { RelativeTime } from '~/components/RelativeTime';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
@@ -37,7 +38,7 @@ import {
 const SINGLE_DATE_SCHEMA = z.iso.date();
 
 interface JournalViewProperties {
-    history: TradeAssessmentRow[];
+    history: StoredAssessment[];
     plans: { id: string; name: string }[];
 }
 
@@ -49,7 +50,7 @@ interface Row {
     notesSnippet: string;
     outcome: null | Outcome;
     outcomeR: null | number;
-    raw: TradeAssessmentRow;
+    raw: StoredAssessment;
     score: number;
     windowLabel: null | string;
 }
@@ -62,7 +63,7 @@ export function JournalView({ history, plans }: JournalViewProperties) {
             parseStateFromUrl(new URLSearchParams(searchParameters.toString())),
         [searchParameters],
     );
-    const [selectedRow, setSelectedRow] = useState<null | TradeAssessmentRow>(
+    const [selectedRow, setSelectedRow] = useState<null | StoredAssessment>(
         null,
     );
 
@@ -70,17 +71,17 @@ export function JournalView({ history, plans }: JournalViewProperties) {
         () =>
             history.map((r) => {
                 const mentalFlags = MENTAL_FLAGS.filter(
-                    (flag) => r.answers.mental[flag],
+                    (flag) => r.answers.mental?.[flag] === true,
                 );
                 const notesSnippet = [
-                    r.answers.finals.notes,
+                    r.answers.finals?.notes,
                     r.outcomeNotes ?? '',
                 ]
                     .filter(Boolean)
                     .join(' · ');
                 const windowLabel =
                     r.planSnapshot.windows.find(
-                        (w) => w.id === r.answers.context.windowId,
+                        (w) => w.id === r.answers.context?.windowId,
                     )?.label ?? null;
                 return {
                     componentScores: r.result.componentScores,
@@ -96,8 +97,8 @@ export function JournalView({ history, plans }: JournalViewProperties) {
                     planSnapshotWindows: r.planSnapshot.windows,
                     raw: r,
                     score: r.score,
-                    setupType: r.answers.state.setupType,
-                    windowId: r.answers.context.windowId,
+                    setupType: r.answers.state?.setupType ?? null,
+                    windowId: r.answers.context?.windowId ?? null,
                     windowLabel,
                 };
             }),

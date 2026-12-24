@@ -1,21 +1,22 @@
 import { desc, eq } from 'drizzle-orm';
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
-import { z } from 'zod';
 
 import { TradeChecklistDataSkeleton } from '~/app/(app)/trade-checklist/_components/TradeChecklistDataSkeleton';
 import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
-import { tradeAssessmentRowSchema } from '~/lib/schemas/tradingRows';
 import { siteToolTitle, ToolTicker } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
+import { loadGradeTallies } from '~/lib/trading/loadGradeTallies';
 import { loadTradingPlans } from '~/lib/trading/loadTradingPlans';
+import { readStoredAssessment } from '~/lib/trading/readStoredRecords';
 import { cn } from '~/lib/utilities';
 import { db, tradeAssessments } from '~/server/db';
 
 import { ChecklistShell } from './_components/ChecklistShell';
 import { DefaultTradingPlanSetup } from './_components/DefaultTradingPlanSetup';
+import { RECENT_ASSESSMENT_LIMIT } from './_components/recentAssessments';
 
 export const metadata: Metadata = {
     description:
@@ -56,21 +57,27 @@ async function TradeChecklistContent() {
     const user = await requireSessionUser(routes.auth.login);
     const userId = user.id;
 
-    const [plans, historyRows] = await Promise.all([
+    const [plans, gradeTallies, historyRows] = await Promise.all([
         loadTradingPlans(userId),
+        loadGradeTallies(userId),
         db
             .select()
             .from(tradeAssessments)
             .where(eq(tradeAssessments.userId, userId))
             .orderBy(desc(tradeAssessments.createdAt))
-            .limit(50),
+            .limit(RECENT_ASSESSMENT_LIMIT),
     ]);
 
-    const history = z.array(tradeAssessmentRowSchema).parse(historyRows);
+    const history = historyRows.map((row) => readStoredAssessment(row));
 
     const active = plans.find((p) => p.isActive) ?? plans[0];
     return active ? (
-        <ChecklistShell activePlan={active} history={history} plans={plans} />
+        <ChecklistShell
+            activePlan={active}
+            gradeTallies={gradeTallies}
+            history={history}
+            plans={plans}
+        />
     ) : (
         <DefaultTradingPlanSetup />
     );

@@ -70,34 +70,19 @@ async function TradeCalendarContent({
             ? requestedMonth
             : defaultMonth();
 
-    const rows = await db
+    const assessments: LightAssessment[] = await db
         .select({
-            answers: tradeAssessments.answers,
             createdAt: tradeAssessments.createdAt,
             grade: tradeAssessments.grade,
             id: tradeAssessments.id,
             outcome: tradeAssessments.outcome,
             outcomeR: tradeAssessments.outcomeR,
             planId: tradeAssessments.planId,
-            planSnapshot: tradeAssessments.planSnapshot,
             score: tradeAssessments.score,
         })
         .from(tradeAssessments)
         .where(eq(tradeAssessments.userId, userId))
         .orderBy(desc(tradeAssessments.createdAt));
-
-    const assessments: LightAssessment[] = rows.map((r) => ({
-        createdAt: r.createdAt,
-        grade: r.grade,
-        id: r.id,
-        outcome: r.outcome,
-        outcomeR: r.outcomeR,
-        planId: r.planId,
-        planSnapshotWindows: r.planSnapshot.windows,
-        score: r.score,
-        setupType: r.answers.state.setupType,
-        windowId: r.answers.context.windowId,
-    }));
 
     return <CalendarView assessments={assessments} month={month} />;
 }
