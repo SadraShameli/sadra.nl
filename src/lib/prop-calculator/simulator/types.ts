@@ -180,6 +180,7 @@ export interface FromStateSimEstimates extends Omit<
 }
 
 export interface FromStateSimInputs extends SimInputs {
+    isPairedByTrial?: boolean;
     start: SimStart;
 }
 
@@ -193,9 +194,12 @@ export interface FromStateSimOutputs extends Omit<
     | 'slotDayValues'
 > {
     estimates: FromStateSimEstimates;
+    freshCreditInclusiveNetValues: number[];
+    freshSlotDayValues: number[];
     fromStateCashValues: number[];
     fromStateExpectedCash: number;
     fromStateExpectedRealizedCash: number;
+    fromStateMeanRemainingDays: number;
     fromStateWindowDays: number;
 }
 
@@ -370,6 +374,7 @@ export interface PortfolioSimInputs extends SimInputs {
 }
 
 export interface ReplaySimInputs extends SimInputs {
+    isPairedByTrial?: boolean;
     recordLostDays?: (trial: number, days: readonly number[]) => void;
     replay?: TradeReplay;
     replayStream?: number;

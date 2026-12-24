@@ -78,6 +78,7 @@ function runSweep(request: PayoutSweepRequest): PayoutSweepResult {
         );
     }
     return runPayoutSizeSweep(plan, {
+        comparesDocumentedSize: true,
         personalOverrideRequest: request.personalOverrideRequest ?? null,
         source: AdviceSource.PayoutSizeSweep,
         spec: request.spec,

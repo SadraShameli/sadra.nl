@@ -17,8 +17,8 @@ import {
     percentile,
     propagatedStandardError,
     ProportionRangeError,
-    ratioDifferenceStandardError,
     ratioEstimate,
+    ratioInfluences,
     standardDeviation,
     wilsonInterval,
 } from '~/lib/prop-calculator/stats';
@@ -243,29 +243,20 @@ describe('pairedDifferenceStandardError', () => {
     });
 });
 
-describe('ratioDifferenceStandardError', () => {
-    const run = { denominators: [2, 3, 1, 4], numerators: [10, 12, 7, 21] };
+describe('ratioInfluences', () => {
+    it('spreads the error of a ratio over its trials, so it compares pairwise', () => {
+        const numerators = [10, 12, 7, 21];
+        const denominators = [2, 3, 1, 4];
+        const influences = ratioInfluences({ denominators, numerators });
 
-    it('against a run of zeros is the standard error of the ratio itself', () => {
+        expect(sumOf(influences)).toBeCloseTo(0, 12);
         expect(
-            ratioDifferenceStandardError(run, {
-                denominators: [1, 1, 1, 1],
-                numerators: [0, 0, 0, 0],
-            }),
+            pairedDifferenceStandardError(influences, [0, 0, 0, 0]),
         ).toBeCloseTo(
-            ratioEstimate(run.numerators, run.denominators).standardError,
+            ratioEstimate(numerators, denominators).standardError,
             12,
         );
-    });
-
-    it('is 0 for a run against itself and unknown for different trial counts', () => {
-        expect(ratioDifferenceStandardError(run, run)).toBe(0);
-        expect(
-            ratioDifferenceStandardError(run, {
-                denominators: [1, 1],
-                numerators: [1, 2],
-            }),
-        ).toBeNull();
+        expect(pairedDifferenceStandardError(influences, influences)).toBe(0);
     });
 });
 

@@ -7,18 +7,21 @@ import {
     type DocumentedPolicySpec,
     fundedCycleSeedFromTracker,
     fundedRetainedCushionResolution,
-    isCashWithinSweepNoise,
     PAYOUT_SIZE_SWEEP_GRID,
     PAYOUT_SIZE_SWEEP_OBJECTIVE,
     type PayoutSizeSweepRequest,
     type PayoutSizeSweepResult,
     PayoutSizeSweepResultKind,
-    type PayoutSizeSweepRow,
     RetainedCushionBasis,
     runPayoutSizeSweep,
     StartBasis,
     toSimInputs,
 } from '~/lib/prop-calculator/advisor';
+import {
+    comparePayoutRuns,
+    isClearlyAboveZero,
+    pairedPayoutRunOf,
+} from '~/lib/prop-calculator/advisor/PairedPayoutRuns';
 import {
     effectivePayoutRequest,
     FirmId,
@@ -28,26 +31,13 @@ import {
     newFundedCycleTracker,
     type Plan,
     points,
-    TRADING_DAYS_PER_MONTH,
     TradingPhase,
 } from '~/lib/prop-calculator/core';
 import { findFirm } from '~/lib/prop-calculator/firms';
 import { simulate } from '~/lib/prop-calculator/simulator';
-import {
-    NOISE_STANDARD_ERRORS,
-    pairedDifferenceStandardError,
-    ratioDifferenceStandardError,
-} from '~/lib/prop-calculator/stats';
 
 const PERSONAL_OVERRIDE_TRIALS = 150;
 const PERSONAL_OVERRIDE_WARNING_HORIZON_DAYS = 30;
-
-interface FreshBandGaps {
-    readonly bustGap: number;
-    readonly bustThreshold: number;
-    readonly monthlyGap: number;
-    readonly monthlyThreshold: number;
-}
 
 function bandSpec(plan: Plan): DocumentedPolicySpec {
     return specFor(plan, {
@@ -56,52 +46,27 @@ function bandSpec(plan: Plan): DocumentedPolicySpec {
     });
 }
 
-function freshBandGaps(
-    overrideRow: PayoutSizeSweepRow,
-    winner: PayoutSizeSweepRow,
-): FreshBandGaps {
-    if (
-        overrideRow.kind !== StartBasis.Fresh ||
-        winner.kind !== StartBasis.Fresh
-    ) {
-        throw new Error('expected fresh rows');
-    }
+function leadOf(
+    plan: Plan,
+    spec: DocumentedPolicySpec,
+    winnerSize: number,
+    overrideSize: number,
+): { readonly isBustWorse: boolean; readonly isCashWorse: boolean } {
+    const runAt = (payoutRequestOverride: number) =>
+        pairedPayoutRunOf(
+            toSimInputs(plan, {
+                ...spec,
+                enginePolicy: { ...spec.enginePolicy, payoutRequestOverride },
+            }),
+        );
+    const lead = comparePayoutRuns(runAt(winnerSize), runAt(overrideSize));
     return {
-        bustGap:
-            overrideRow.out.fundedBustProbability -
-            winner.out.fundedBustProbability,
-        bustThreshold:
-            NOISE_STANDARD_ERRORS *
-            knownStandardError(
-                pairedDifferenceStandardError(
-                    overrideRow.out.fundedBustValues,
-                    winner.out.fundedBustValues,
-                ),
-            ),
-        monthlyGap: Math.abs(
-            overrideRow.out.expectedMonthlyNet - winner.out.expectedMonthlyNet,
-        ),
-        monthlyThreshold:
-            NOISE_STANDARD_ERRORS *
-            TRADING_DAYS_PER_MONTH *
-            knownStandardError(
-                ratioDifferenceStandardError(
-                    {
-                        denominators: overrideRow.out.slotDayValues,
-                        numerators: overrideRow.out.creditInclusiveNetValues,
-                    },
-                    {
-                        denominators: winner.out.slotDayValues,
-                        numerators: winner.out.creditInclusiveNetValues,
-                    },
-                ),
-            ),
+        isBustWorse: isClearlyAboveZero({
+            ...lead.bust,
+            gap: -lead.bust.gap,
+        }),
+        isCashWorse: isClearlyAboveZero(lead.cash),
     };
-}
-
-function knownStandardError(standardError: null | number): number {
-    if (standardError === null) throw new Error('expected paired trials');
-    return standardError;
 }
 
 function mffProPlan(): Plan {
@@ -122,30 +87,6 @@ function rapidEodPlan(): Plan {
     });
     if (!plan) throw new Error('MFF Rapid EOD 50K plan not found');
     return plan;
-}
-
-function rowWithCash(
-    winner: PayoutSizeSweepRow,
-    cash: readonly number[],
-    standardError: number,
-): PayoutSizeSweepRow {
-    if (winner.kind !== StartBasis.Fresh) {
-        throw new Error('expected a fresh row');
-    }
-    const mean = cash.reduce((sum, value) => sum + value, 0) / cash.length;
-    return {
-        ...winner,
-        out: {
-            ...winner.out,
-            creditInclusiveNetValues: [...cash],
-            estimates: {
-                ...winner.out.estimates,
-                expectedMonthlyNet: { standardError, value: mean },
-            },
-            expectedMonthlyNet: mean,
-            slotDayValues: cash.map(() => TRADING_DAYS_PER_MONTH),
-        },
-    };
 }
 
 function specFor(
@@ -371,13 +312,11 @@ describe('runPayoutSizeSweep (PT-32)', () => {
         }
         const override = result.optimum.personalOverride;
         if (!override) throw new Error('expected a personal override result');
-        const gaps = freshBandGaps(override.row, result.optimum.winner);
+        const lead = leadOf(plan, spec, winnerSize, neighbourSize);
 
         expect(override.row.requestSize).toBe(neighbourSize);
         expect(override.row.requestSize).not.toBe(winnerSize);
-        expect(gaps.monthlyGap).toBeGreaterThan(0);
-        expect(gaps.monthlyGap).toBeLessThanOrEqual(gaps.monthlyThreshold);
-        expect(gaps.bustGap).toBeLessThanOrEqual(gaps.bustThreshold);
+        expect(lead).toEqual({ isBustWorse: false, isCashWorse: false });
         expect(override.warning).toBeNull();
     });
 
@@ -406,11 +345,13 @@ describe('runPayoutSizeSweep (PT-32)', () => {
             throw new Error('expected fresh rows');
         }
         expect(overrideRow.requestSize).not.toBe(winner.requestSize);
-        const gaps = freshBandGaps(overrideRow, winner);
-        expect(
-            gaps.monthlyGap > gaps.monthlyThreshold ||
-                gaps.bustGap > gaps.bustThreshold,
-        ).toBe(true);
+        const lead = leadOf(
+            rapidEodPlan(),
+            warningSpec,
+            winner.requestSize,
+            overrideRow.requestSize,
+        );
+        expect(lead.isCashWorse || lead.isBustWorse).toBe(true);
         const documentedCushion =
             fundedRetainedCushionResolution(DEFAULT_RULEBOOK);
         expect(override.warning).toStrictEqual({
@@ -599,33 +540,32 @@ describe('runPayoutSizeSweep (PT-32)', () => {
         expect(structuredClone(request)).toStrictEqual(request);
     });
 
-    describe('two sizes are compared trial by trial', () => {
-        it('calls a steady gap real though each run alone is far noisier than the gap', () => {
-            const { winner } = gridMinimumOverride().optimum;
-            const base = [0, 1000, 5000, 200, 3000];
-            const better = base.map(
-                (value, index) => value + 100 + (index % 2),
-            );
-
-            expect(
-                isCashWithinSweepNoise(
-                    rowWithCash(winner, better, 900),
-                    rowWithCash(winner, base, 900),
-                ),
-            ).toBe(false);
+    it('says whether the winner leads the documented size only when asked', () => {
+        const plan = rapidEodPlan();
+        const spec = specFor(plan);
+        const request: PayoutSizeSweepRequest = {
+            source: AdviceSource.PayoutSizeSweep,
+            spec,
+        };
+        const plain = runPayoutSizeSweep(plan, request);
+        const compared = runPayoutSizeSweep(plan, {
+            ...request,
+            comparesDocumentedSize: true,
         });
+        if (
+            plain.kind !== PayoutSizeSweepResultKind.Optimum ||
+            compared.kind !== PayoutSizeSweepResultKind.Optimum
+        ) {
+            throw new Error('expected two optima');
+        }
+        const { isDocumentedWithinNoise, ...rest } = compared.optimum;
+        const winnerSize = compared.optimum.winner.requestSize;
 
-        it('calls a gap noise when the per-trial differences scatter more than each run', () => {
-            const { winner } = gridMinimumOverride().optimum;
-            const up = [0, 1000, 0, 1000, 0, 1100];
-            const down = [1000, 0, 1000, 0, 1000, 0];
-
-            expect(
-                isCashWithinSweepNoise(
-                    rowWithCash(winner, up, 1),
-                    rowWithCash(winner, down, 1),
-                ),
-            ).toBe(true);
-        });
+        expect(rest).toEqual(plain.optimum);
+        expect(isDocumentedWithinNoise).toBe(
+            winnerSize === 500
+                ? undefined
+                : !leadOf(plan, spec, winnerSize, 500).isCashWorse,
+        );
     });
 });

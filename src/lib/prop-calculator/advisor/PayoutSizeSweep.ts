@@ -1,7 +1,7 @@
 import {
+    CENTS_PER_DOLLAR,
     effectivePayoutRequest,
     type Plan,
-    TRADING_DAYS_PER_MONTH,
 } from '~/lib/prop-calculator/core';
 import {
     type FromStateSimOutputs,
@@ -10,13 +10,6 @@ import {
     simulate,
     simulateFromState,
 } from '~/lib/prop-calculator/simulator';
-import {
-    noiseVerdict,
-    NoiseVerdict,
-    pairedDifferenceStandardError,
-    type PairedRatioRun,
-    ratioDifferenceStandardError,
-} from '~/lib/prop-calculator/stats';
 
 import { type AdviceSource } from './AdviceSource';
 import {
@@ -25,6 +18,12 @@ import {
     type LiveTransferHazardAssumption,
 } from './Assumption';
 import { documentedRetainedCushionResolution } from './DocumentedRetainedCushion';
+import {
+    comparePayoutRuns,
+    isClearlyAboveZero,
+    type PairedPayoutRun,
+    pairedPayoutRunOf,
+} from './PairedPayoutRuns';
 import { type RetainedCushionBasis } from './PayoutRequestDecision';
 import {
     type DocumentedPolicySpec,
@@ -88,6 +87,7 @@ export interface PayoutSizeSweepNoOptimumResult {
 export interface PayoutSizeSweepOptimum {
     readonly creditSensitive: boolean;
     readonly cumulativePayoutTrigger?: CumulativePayoutTriggerAssumption;
+    readonly isDocumentedWithinNoise?: boolean;
     readonly liveTransfer?: LiveTransferHazardAssumption;
     readonly objective: PayoutSizeSweepObjective;
     readonly personalOverride: null | PersonalPayoutOverrideResult;
@@ -96,6 +96,7 @@ export interface PayoutSizeSweepOptimum {
 }
 
 export interface PayoutSizeSweepRequest {
+    readonly comparesDocumentedSize?: boolean;
     readonly personalOverrideRequest?: null | number;
     readonly source: AdviceSource.PayoutSizeSweep;
     readonly spec: DocumentedPolicySpec;
@@ -123,17 +124,6 @@ export interface PersonalPayoutOverrideWarning {
     readonly retainedCushion: number;
     readonly retainedCushionBasis: RetainedCushionBasis;
     readonly startBasis: StartBasis;
-}
-
-export function isCashWithinSweepNoise(
-    a: PayoutSizeSweepRow,
-    b: PayoutSizeSweepRow,
-): boolean {
-    return isWithinPairedNoise(
-        creditInclusiveValue(a),
-        creditInclusiveValue(b),
-        cashDifferenceStandardError(a, b),
-    );
 }
 
 export function runPayoutSizeSweep(
@@ -191,10 +181,14 @@ export function runPayoutSizeSweep(
         }
         personalOverride = {
             row: overrideRow,
-            warning: safeBandWarning(overrideRow, winner, spec),
+            warning: safeBandWarning(plan, overrideRow, winner, spec),
         };
     }
 
+    const isDocumentedWithinNoise =
+        request.comparesDocumentedSize === true
+            ? documentedWithinNoise(plan, spec, rows, winner)
+            : undefined;
     const base = toSimInputs(plan, spec);
     const liveTransfer = liveTransferAssumptionOf(
         base,
@@ -207,6 +201,9 @@ export function runPayoutSizeSweep(
             creditSensitive: isCreditSensitive,
             ...(cumulativePayoutTrigger !== undefined && {
                 cumulativePayoutTrigger,
+            }),
+            ...(isDocumentedWithinNoise !== undefined && {
+                isDocumentedWithinNoise,
             }),
             ...(liveTransfer !== undefined && { liveTransfer }),
             objective: PAYOUT_SIZE_SWEEP_OBJECTIVE,
@@ -224,14 +221,7 @@ function buildRow(
     requestedSizes: readonly number[],
     isFromState: boolean,
 ): PayoutSizeSweepRow {
-    const candidateSpec: DocumentedPolicySpec = {
-        ...spec,
-        enginePolicy: {
-            ...spec.enginePolicy,
-            payoutRequestOverride: effectiveRequest,
-        },
-    };
-    const inputs = toSimInputs(plan, candidateSpec);
+    const inputs = sizedInputs(plan, spec, effectiveRequest);
     const firmMinimumAboveRequest = firmMinimumNoteFor(
         effectiveRequest,
         requestedSizes,
@@ -261,26 +251,6 @@ function buildRow(
     };
 }
 
-function cashDifferenceStandardError(
-    a: PayoutSizeSweepRow,
-    b: PayoutSizeSweepRow,
-): null | number {
-    if (a.kind === StartBasis.FromState && b.kind === StartBasis.FromState) {
-        return pairedDifferenceStandardError(
-            a.out.fromStateCashValues,
-            b.out.fromStateCashValues,
-        );
-    }
-    if (a.kind === StartBasis.Fresh && b.kind === StartBasis.Fresh) {
-        const perSlotDay = ratioDifferenceStandardError(
-            slotDayRunOf(a),
-            slotDayRunOf(b),
-        );
-        return perSlotDay === null ? null : perSlotDay * TRADING_DAYS_PER_MONTH;
-    }
-    return null;
-}
-
 function creditFreeValue(row: PayoutSizeSweepRow): number {
     return row.kind === StartBasis.Fresh
         ? row.out.expectedMonthlyRealizedNet
@@ -291,6 +261,27 @@ function creditInclusiveValue(row: PayoutSizeSweepRow): number {
     return row.kind === StartBasis.Fresh
         ? row.out.expectedMonthlyNet
         : row.out.fromStateExpectedCash;
+}
+
+function documentedWithinNoise(
+    plan: Plan,
+    spec: DocumentedPolicySpec,
+    rows: readonly PayoutSizeSweepRow[],
+    winner: PayoutSizeSweepRow,
+): boolean | undefined {
+    const documentedSize = effectivePayoutRequest(
+        plan,
+        spec.rulebook.payout.requestCents / CENTS_PER_DOLLAR,
+    );
+    const documented = rows.find((row) => row.requestSize === documentedSize);
+    if (documented === undefined || documentedSize === winner.requestSize) {
+        return undefined;
+    }
+    const { cash } = comparePayoutRuns(
+        pairedRunAt(plan, spec, winner.requestSize),
+        pairedRunAt(plan, spec, documentedSize),
+    );
+    return !isClearlyAboveZero(cash);
 }
 
 function firmMinimumNoteFor(
@@ -318,17 +309,14 @@ function groupedSizes(
     return groups;
 }
 
-function isWithinPairedNoise(
-    a: number,
-    b: number,
-    differenceStandardError: null | number,
-): boolean {
-    return (
-        noiseVerdict(
-            { standardError: null, value: a },
-            { standardError: null, value: b },
-            { differenceStandardError, sharedSeed: true },
-        ) === NoiseVerdict.WithinNoise
+function pairedRunAt(
+    plan: Plan,
+    spec: DocumentedPolicySpec,
+    requestSize: number,
+): PairedPayoutRun {
+    const inputs = sizedInputs(plan, spec, requestSize);
+    return pairedPayoutRunOf(
+        spec.start === undefined ? inputs : { ...inputs, start: spec.start },
     );
 }
 
@@ -346,36 +334,29 @@ function refusalFrom(error: unknown): PayoutSizeSweepNoOptimumResult {
 }
 
 function safeBandWarning(
+    plan: Plan,
     overrideRow: PayoutSizeSweepRow,
     winner: PayoutSizeSweepRow,
     spec: DocumentedPolicySpec,
 ): null | PersonalPayoutOverrideWarning {
-    const overrideMonthlyNet = creditInclusiveValue(overrideRow);
-    const optimumMonthlyNet = creditInclusiveValue(winner);
-    const overrideBustProbability = overrideRow.out.fundedBustProbability;
-    const optimumBustProbability = winner.out.fundedBustProbability;
-
-    const isMonthlyWithinBand = isCashWithinSweepNoise(overrideRow, winner);
-    const isBustNotWorse =
-        overrideBustProbability <= optimumBustProbability ||
-        isWithinPairedNoise(
-            overrideBustProbability,
-            optimumBustProbability,
-            pairedDifferenceStandardError(
-                overrideRow.out.fundedBustValues,
-                winner.out.fundedBustValues,
-            ),
-        );
-
-    if (isMonthlyWithinBand && isBustNotWorse) return null;
+    if (overrideRow.requestSize === winner.requestSize) return null;
+    const lead = comparePayoutRuns(
+        pairedRunAt(plan, spec, winner.requestSize),
+        pairedRunAt(plan, spec, overrideRow.requestSize),
+    );
+    const isBustWorse = isClearlyAboveZero({
+        ...lead.bust,
+        gap: -lead.bust.gap,
+    });
+    if (!isBustWorse && !isClearlyAboveZero(lead.cash)) return null;
     const cushion = documentedRetainedCushionResolution(spec);
     return {
         horizonDays: spec.enginePolicy.fundedHorizonDays,
-        optimumBustProbability,
-        optimumMonthlyNet,
+        optimumBustProbability: winner.out.fundedBustProbability,
+        optimumMonthlyNet: creditInclusiveValue(winner),
         optimumRequestSize: winner.requestSize,
-        overrideBustProbability,
-        overrideMonthlyNet,
+        overrideBustProbability: overrideRow.out.fundedBustProbability,
+        overrideMonthlyNet: creditInclusiveValue(overrideRow),
         overrideRequestSize: overrideRow.requestSize,
         retainedCushion: cushion.amount,
         retainedCushionBasis: cushion.basis,
@@ -383,9 +364,16 @@ function safeBandWarning(
     };
 }
 
-function slotDayRunOf(row: PayoutSizeSweepFreshRow): PairedRatioRun {
-    return {
-        denominators: row.out.slotDayValues,
-        numerators: row.out.creditInclusiveNetValues,
-    };
+function sizedInputs(
+    plan: Plan,
+    spec: DocumentedPolicySpec,
+    requestSize: number,
+) {
+    return toSimInputs(plan, {
+        ...spec,
+        enginePolicy: {
+            ...spec.enginePolicy,
+            payoutRequestOverride: requestSize,
+        },
+    });
 }

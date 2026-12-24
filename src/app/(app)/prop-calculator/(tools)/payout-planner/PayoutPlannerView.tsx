@@ -91,7 +91,6 @@ import {
     DEFAULT_MAX_EVAL_DAYS,
     type DocumentedPolicySpec,
     HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS,
-    isCashWithinSweepNoise,
     MIN_RETAINED_CUSHION_TEXT,
     NEXT_PAYOUT_AMONG_PAYING_TEXT,
     NEXT_PAYOUT_ELIGIBLE_NOW_TEXT,
@@ -1508,7 +1507,7 @@ function sweepOptimumNotes(
     const notes = [
         `Engine optimum: ${formatWholeOrCentsCurrency(winner.requestSize)} at ${creditInclusiveFigureText(winner)} a month credit-inclusive and ${formatPercent(winner.out.fundedBustProbability)} bust probability, against ${formatWholeOrCentsCurrency(documented.requestSize)} at ${creditInclusiveFigureText(documented)} a month credit-inclusive and ${formatPercent(documented.out.fundedBustProbability)} bust probability at the documented size.`,
     ];
-    if (isCashWithinSweepNoise(winner, documented)) {
+    if (optimum.isDocumentedWithinNoise === true) {
         notes.push(SWEEP_WITHIN_NOISE_TEXT);
     }
     if (optimum.creditSensitive) {

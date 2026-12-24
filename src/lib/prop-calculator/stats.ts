@@ -211,16 +211,6 @@ export function propagatedStandardError(
     return Math.sqrt(variance);
 }
 
-export function ratioDifferenceStandardError(
-    a: PairedRatioRun,
-    b: PairedRatioRun,
-): null | number {
-    return pairedDifferenceStandardError(
-        ratioInfluences(a),
-        ratioInfluences(b),
-    );
-}
-
 export function ratioEstimate(
     numerators: readonly number[],
     denominators: readonly number[],
@@ -242,6 +232,11 @@ export function ratioEstimate(
         ),
         value: ratio,
     };
+}
+
+export function ratioInfluences(run: PairedRatioRun): readonly number[] {
+    const { meanDenominator, residuals } = ratioResiduals(run);
+    return residuals.map((residual) => residual / meanDenominator);
 }
 
 export function standardDeviation(array: readonly number[]): number {
@@ -297,11 +292,6 @@ function independentGapStandardError(
     const first = validStandardError(a);
     const second = validStandardError(b);
     return first === null || second === null ? null : Math.hypot(first, second);
-}
-
-function ratioInfluences(run: PairedRatioRun): readonly number[] {
-    const { meanDenominator, residuals } = ratioResiduals(run);
-    return residuals.map((residual) => residual / meanDenominator);
 }
 
 function ratioResiduals({ denominators, numerators }: PairedRatioRun): {
