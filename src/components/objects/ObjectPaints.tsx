@@ -4,10 +4,9 @@ export enum ObjectPaint {
     Brass = 'brass',
     CardClip = 'card-clip',
     Cast = 'cast',
-    DialPlate = 'dial-plate',
+    Enamel = 'enamel',
     Flap = 'flap',
     Floor = 'floor',
-    KeyholePlate = 'keyhole-plate',
     Leather = 'leather',
     Paper = 'paper',
     PocketClip = 'pocket-clip',
@@ -74,6 +73,20 @@ export function CastPaint({ base }: PaintProps) {
                 />
             </radialGradient>
         </>
+    );
+}
+
+export function EnamelPaint({ base }: PaintProps) {
+    return (
+        <radialGradient
+            cx="0.5"
+            cy="0.3"
+            id={paintId(base, ObjectPaint.Enamel)}
+            r="0.8"
+        >
+            <stop offset="0" stopColor="var(--object-glint)" />
+            <stop offset="1" stopColor="var(--object-paper-light)" />
+        </radialGradient>
     );
 }
 

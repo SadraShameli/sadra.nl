@@ -2,15 +2,16 @@
 
 import { useId, useRef } from 'react';
 
+import { EnamelPlate } from './EnamelPlate';
 import { FloorShadow } from './FloorShadow';
 import { ObjectFrame, type ObjectProps } from './ObjectFrame';
 import { ObjectEasing, type ObjectMotion } from './ObjectMotion';
 import {
     BrassPaint,
     CastPaint,
+    EnamelPaint,
     LeatherPaint,
     ObjectPaint,
-    paintId,
     paintUrl,
 } from './ObjectPaints';
 import { ObjectKind, ObjectPart } from './ObjectPart';
@@ -51,15 +52,7 @@ export function Vault({ className, refusals }: ObjectProps) {
                 <BrassPaint base={base} isUpright />
                 <LeatherPaint base={base} />
                 <CastPaint base={base} />
-                <radialGradient
-                    cx="0.5"
-                    cy="0.3"
-                    id={paintId(base, ObjectPaint.DialPlate)}
-                    r="0.8"
-                >
-                    <stop offset="0" stopColor="var(--object-leather)" />
-                    <stop offset="1" stopColor="var(--object-leather-dark)" />
-                </radialGradient>
+                <EnamelPaint base={base} />
             </defs>
             <FloorShadow base={base} radius={150} y={380} />
             <g data-part={ObjectPart.Body} ref={body}>
@@ -185,16 +178,9 @@ function VaultDial({ base }: { readonly base: string }) {
                     />
                 ))}
             </g>
-            <circle
-                className="stroke-object-brass-light/80"
-                cx="200"
-                cy="204"
-                fill={paintUrl(base, ObjectPaint.DialPlate)}
-                r="25"
-                strokeWidth="2.5"
-            />
+            <EnamelPlate base={base} radius={25} y={204} />
             <path
-                className="stroke-object-engraving"
+                className="stroke-object-leather-dark"
                 d="M200 184v12"
                 strokeLinecap="round"
                 strokeWidth="4"
