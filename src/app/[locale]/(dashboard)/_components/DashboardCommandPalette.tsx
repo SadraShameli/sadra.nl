@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 
+import { subnavHref } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
 import { BlockableLink } from '~/components/NavigationBlocker';
 import {
     CommandDialog,
@@ -13,7 +14,12 @@ import {
     CommandList,
 } from '~/components/ui/command';
 
-import { type DashboardGroup, type DashboardItem } from './navigationItems';
+import { useCalculatorQuery } from './calculatorQuery';
+import {
+    type DashboardGroup,
+    type DashboardItem,
+    type DashboardPageLink,
+} from './navigationItems';
 
 const PALETTE_KEY = 'k';
 
@@ -27,6 +33,7 @@ export function DashboardCommandPalette({
     readonly onOpenChange: (isOpen: boolean) => void;
 }) {
     const t = useTranslations('profile');
+    const query = useCalculatorQuery();
     useEffect(() => {
         const openOnShortcut = (event: KeyboardEvent) => {
             if (
@@ -56,13 +63,24 @@ export function DashboardCommandPalette({
                         heading={t(`navigation.groups.${group.id}`)}
                         key={group.id}
                     >
-                        {group.items.map((entry) => (
+                        {group.items.flatMap((entry) => [
                             <PaletteItem
                                 entry={entry}
                                 key={entry.href}
                                 onChoose={() => onOpenChange(false)}
-                            />
-                        ))}
+                            />,
+                            ...entry
+                                .pages(query)
+                                .filter((page) => page.href !== entry.href)
+                                .map((page) => (
+                                    <PaletteItem
+                                        entry={entry}
+                                        key={page.href}
+                                        onChoose={() => onOpenChange(false)}
+                                        page={page}
+                                    />
+                                )),
+                        ])}
                     </CommandGroup>
                 ))}
             </CommandList>
@@ -73,13 +91,18 @@ export function DashboardCommandPalette({
 function PaletteItem({
     entry,
     onChoose,
+    page,
 }: {
     readonly entry: DashboardItem;
     readonly onChoose: () => void;
+    readonly page?: DashboardPageLink;
 }) {
+    const navigation = useTranslations('navigation');
     const t = useTranslations('profile.navigation.items');
     const item = useRef<HTMLDivElement>(null);
-    const label = t(entry.label);
+    const tool = t(entry.label);
+    const label =
+        page === undefined ? tool : `${tool} / ${navigation(page.labelKey)}`;
     return (
         <CommandItem
             onSelect={() => {
@@ -92,7 +115,7 @@ function PaletteItem({
             <entry.icon aria-hidden />
             <BlockableLink
                 className="pointer-events-none flex-1"
-                href={entry.href}
+                href={page === undefined ? entry.href : subnavHref(page, '')}
                 onClick={(event) => event.stopPropagation()}
                 tabIndex={-1}
             >

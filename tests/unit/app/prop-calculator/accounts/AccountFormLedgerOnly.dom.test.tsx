@@ -13,9 +13,9 @@ import {
 import {
     AccountCreator,
     AccountEditor,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountForm';
-import { accountStatusLabel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
-import { AccountDetailView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/AccountDetailView';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountForm';
+import { accountStatusLabel } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountListFilters';
+import { AccountDetailView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/AccountDetailView';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     AccountReadIssueKind,

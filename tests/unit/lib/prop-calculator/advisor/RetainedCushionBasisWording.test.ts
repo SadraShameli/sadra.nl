@@ -72,7 +72,7 @@ describe('one retained-cushion basis wording for the planner, the value chain an
         const source = sourceOf(
             'app',
             '[locale]',
-            '(app)',
+            '(dashboard)',
             'prop-calculator',
             '(tools)',
             'payout-planner',

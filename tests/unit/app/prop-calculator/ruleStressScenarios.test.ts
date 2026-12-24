@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     buildStressScenarios,
     StressScenarioKind,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ruleStressScenarios';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/ruleStressScenarios';
 import {
     FirmId,
     FundedNextVariant,

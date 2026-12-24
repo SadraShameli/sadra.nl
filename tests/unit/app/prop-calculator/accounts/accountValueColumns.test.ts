@@ -5,7 +5,7 @@ import {
     type DocumentedRunFigures,
     type PlanValuesFigures,
     ValueChainStepOutcomeKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     type AccountValueColumns,
     accountValueColumnsOf,
@@ -22,11 +22,11 @@ import {
     nextActionOf,
     NextActionSourceKind,
     NextPayoutKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountValueColumns';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountValueColumns';
 import {
     type EngineSlot,
     EngineSlotKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/engineSlot';
 import { formatCurrency } from '~/lib/format';
 import { AdviceUnavailableReason } from '~/lib/prop-accounts';
 import {

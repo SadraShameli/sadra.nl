@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { RulebookSource } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
-import { ToolsWorkerPhase } from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
+import { RulebookSource } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/rulebookSource';
+import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker';
 import {
     calculatorFieldLabelOf,
     dollarRangeText,
@@ -25,8 +25,8 @@ import {
     valueChainCardFailures,
     valueChainCardSteps,
     valueChainToolsRequest,
-} from '~/app/[locale]/(app)/prop-calculator/_components/value/valueCardsModel';
-import { ToolsRequestKind } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/value/valueCardsModel';
+import { ToolsRequestKind } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
 import { CENTS_PER_DOLLAR, findFirm, FirmId } from '~/lib/prop-calculator';
 import {
     AssumptionBias,
@@ -731,7 +731,7 @@ describe('valueChainCardSteps keeps each step live-transfer assumption (PT-63d, 
         const source = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/[locale]/(app)/prop-calculator/_components/value/ValueChainCard.tsx',
+                'src/app/[locale]/(dashboard)/prop-calculator/_components/value/ValueChainCard.tsx',
             ),
             'utf8',
         );

@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { portfolioRoiItem } from '~/app/[locale]/(app)/prop-calculator/_components/PortfolioPanel';
+import { portfolioRoiItem } from '~/app/[locale]/(dashboard)/prop-calculator/_components/PortfolioPanel';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
 import { annualisedRoiOnCost } from '~/lib/prop-calculator';
 

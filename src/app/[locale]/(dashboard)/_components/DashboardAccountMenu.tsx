@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronsUpDown, LogOut, Moon, Sun, User } from 'lucide-react';
+import { ChevronsUpDown, LogIn, LogOut, Moon, Sun, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 
@@ -29,15 +29,15 @@ export function DashboardAccountMenu({
     const t = useTranslations('profile.shell');
     const { isPending, label: signOutLabel, signOut } = useSignOut();
     const { resolvedTheme, setTheme } = useTheme();
+    const accountText = useTranslations('navigation.account');
     if (user === null) {
         return (
-            <div aria-busy="true" className="flex items-center gap-2.5 p-2">
-                <Skeleton className="size-8 shrink-0 rounded-full" />
-                <div className="flex flex-1 flex-col gap-1.5 group-data-[collapsible=icon]:hidden">
-                    <Skeleton className="h-3.5 w-24" />
-                    <Skeleton className="h-3 w-32" />
-                </div>
-            </div>
+            <SidebarMenuButton asChild tooltip={accountText('logIn')}>
+                <BlockableLink href={routes.auth.login}>
+                    <LogIn aria-hidden />
+                    <span>{accountText('logIn')}</span>
+                </BlockableLink>
+            </SidebarMenuButton>
         );
     }
     const name = accountLabel(user);
@@ -98,5 +98,17 @@ export function DashboardAccountMenu({
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
+    );
+}
+
+export function DashboardAccountMenuSkeleton() {
+    return (
+        <div aria-busy="true" className="flex items-center gap-2.5 p-2">
+            <Skeleton className="size-8 shrink-0 rounded-full" />
+            <div className="flex flex-1 flex-col gap-1.5 group-data-[collapsible=icon]:hidden">
+                <Skeleton className="h-3.5 w-24" />
+                <Skeleton className="h-3 w-32" />
+            </div>
+        </div>
     );
 }

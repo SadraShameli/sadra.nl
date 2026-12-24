@@ -5,11 +5,9 @@ import { describe, expect, it } from 'vitest';
 import {
     DashboardGroupId,
     dashboardGroupsFor,
-    dashboardPageLabel,
+    dashboardLocation,
 } from '~/app/[locale]/(dashboard)/_components/navigationItems';
 import { ROLE, type Role } from '~/lib/auth/roles';
-import { Locale } from '~/lib/i18n/Locale';
-import { textIn } from '~/lib/i18n/textIn';
 import { isPrivatePath } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
 
@@ -26,6 +24,11 @@ function hrefsFor(role: Role): string[] {
     return dashboardGroupsFor(role).flatMap((group) =>
         group.items.map((entry) => entry.href),
     );
+}
+
+function whereIs(pathname: string): null | readonly (null | string)[] {
+    const found = dashboardLocation(pathname);
+    return found === null ? null : [found.item.label, found.page?.href ?? null];
 }
 
 describe('dashboardGroupsFor', () => {
@@ -59,46 +62,68 @@ describe('dashboardGroupsFor', () => {
         expect(hrefsFor(ROLE.ROOT)).toEqual(expect.arrayContaining(pages));
     });
 
-    it('only links pages behind the login', () => {
+    it('opens the calculator to everyone and keeps the rest behind the login', () => {
         expect(
             hrefsFor(ROLE.ROOT).filter((href) => !isPrivatePath(href)),
-        ).toEqual([]);
+        ).toEqual([routes.propCalculator.index]);
     });
 
-    it('marks the tools outside the profile', () => {
+    it('marks what still opens outside the dashboard', () => {
         const outside = dashboardGroupsFor(ROLE.ROOT)
             .flatMap((group) => group.items)
             .filter((entry) => entry.isOutside)
             .map((entry) => entry.href);
-        expect(outside).toEqual([
-            routes.tradeChecklist.index,
-            routes.tradeChecklist.journal,
-            routes.propCalculator.accounts.index,
-            routes.accounting.index,
-            routes.resume.index,
-        ]);
+        expect(outside).toEqual([routes.resume.index]);
     });
 });
 
-describe('dashboardPageLabel', () => {
-    const { t } = textIn(Locale.English, 'profile');
-
-    it('names the open page', () => {
-        expect(dashboardPageLabel(t, routes.profile.index)).toBe('Overview');
-        expect(dashboardPageLabel(t, routes.lifting.settings)).toBe(
-            'Lifting settings',
-        );
+describe('dashboardLocation', () => {
+    it('finds a profile page', () => {
+        expect(whereIs(routes.profile.index)).toEqual(['overview', null]);
+        expect(whereIs(routes.lifting.settings)).toEqual([
+            'liftingSettings',
+            null,
+        ]);
+        expect(whereIs('/profile/unknown')).toBeNull();
     });
 
-    it('names the open page in Dutch', () => {
-        const dutch = textIn(Locale.Dutch, 'profile').t;
-        expect(dashboardPageLabel(dutch, routes.profile.index)).toBe(
-            'Overzicht',
-        );
-        expect(dashboardPageLabel(dutch, '/profile/unknown')).toBe('Profiel');
+    it('finds the tool and the page inside it', () => {
+        expect(whereIs(routes.accounting.index)).toEqual([
+            'accounting',
+            routes.accounting.index,
+        ]);
+        expect(whereIs(routes.propCalculator.index)).toEqual([
+            'propCalculator',
+            routes.propCalculator.index,
+        ]);
+        expect(whereIs(routes.propCalculator.simulator)).toEqual([
+            'propCalculator',
+            routes.propCalculator.simulator,
+        ]);
     });
 
-    it('falls back to the profile itself', () => {
-        expect(dashboardPageLabel(t, '/profile/unknown')).toBe('Profile');
+    it('keeps the prop accounts apart from the calculator above them', () => {
+        expect(whereIs(routes.propCalculator.accounts.ledger)).toEqual([
+            'propAccounts',
+            routes.propCalculator.accounts.ledger,
+        ]);
+        expect(
+            whereIs(`${routes.propCalculator.accounts.index}/one-account`),
+        ).toEqual(['propAccounts', routes.propCalculator.accounts.index]);
+    });
+
+    it('keeps the list current on a page below it', () => {
+        expect(whereIs(routes.accounting.run('run-1'))).toEqual([
+            'accounting',
+            routes.accounting.runs,
+        ]);
+        expect(whereIs(`${routes.lifting.programs}/five-by-five`)).toEqual([
+            'liftingTracker',
+            routes.lifting.programs,
+        ]);
+        expect(whereIs(`${routes.lifting.index}/workouts/1`)).toEqual([
+            'liftingTracker',
+            null,
+        ]);
     });
 });

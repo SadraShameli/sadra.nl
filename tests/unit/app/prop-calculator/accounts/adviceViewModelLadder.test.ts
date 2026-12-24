@@ -7,7 +7,7 @@ import {
     adviceViewModel,
     OptimumFigureKind,
     OptimumRowStatus,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     type AccountState,
     ApexVariant,
@@ -351,7 +351,7 @@ describe('the advice view model compares staleness through the enum (PT-104 adde
         'src',
         'app',
         '[locale]',
-        '(app)',
+        '(dashboard)',
         'prop-calculator',
         'accounts',
         '_components',

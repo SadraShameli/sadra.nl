@@ -2,8 +2,8 @@ import { act, type ComponentType } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CompareView } from '~/app/[locale]/(app)/prop-calculator/(tools)/compare/CompareView';
-import { CalculatorProvider } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
+import { CompareView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/compare/CompareView';
+import { CalculatorProvider } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider';
 import {
     DEFAULT_RULEBOOK,
     type RulebookParameters,
@@ -111,31 +111,31 @@ function stubTable(testId: string) {
 }
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/PlanComparisonTable',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/PlanComparisonTable',
     () => stubTable('plan-table'),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/FirmComparisonTable',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/FirmComparisonTable',
     () => stubTable('firm-table'),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CopySplitSection',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/CopySplitSection',
     () => ({
         default: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/InputsSummary',
     () => ({
         InputsSummary: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: () => null,
     }),

@@ -77,7 +77,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { GoalsView } =
-    await import('~/app/[locale]/(app)/lifting/_components/GoalsView');
+    await import('~/app/[locale]/(dashboard)/lifting/_components/GoalsView');
 
 describe('GoalsView row menu', () => {
     let container: HTMLDivElement;

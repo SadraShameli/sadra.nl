@@ -6,7 +6,7 @@ import {
     RulebookSource,
     rulebookSourceNotice,
     rulebookSourceOf,
-} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/rulebookSource';
 import { CopySplitFundedSource } from '~/lib/prop-calculator/advisor/policy';
 
 import { TOOL_PAGES_TEXT } from '../../../../stubs/toolPagesText';

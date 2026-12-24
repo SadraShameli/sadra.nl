@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     AdviceDisplayKind,
     adviceViewModel,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
-import { DailyPlanCardView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/DailyPlanCardView';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceViewModel';
+import { DailyPlanCardView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/DailyPlanCardView';
 import {
     type AccountState,
     dollars,

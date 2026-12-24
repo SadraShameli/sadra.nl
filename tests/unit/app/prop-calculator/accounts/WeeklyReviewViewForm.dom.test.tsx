@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { WeeklyReviewView } from '~/app/[locale]/(app)/prop-calculator/accounts/review/WeeklyReviewView';
+import { WeeklyReviewView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/review/WeeklyReviewView';
 import { formatDisplayDate } from '~/lib/format';
 import { Locale } from '~/lib/i18n/Locale';
 import {

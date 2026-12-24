@@ -2,11 +2,11 @@ import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useToolsRequest } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest';
+import { useToolsRequest } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/useToolsRequest';
 import {
     type ToolsWorker,
     ToolsWorkerPhase,
-} from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker';
 
 import {
     FakeWorker,

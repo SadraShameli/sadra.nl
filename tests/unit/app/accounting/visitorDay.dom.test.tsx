@@ -3,8 +3,8 @@ import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AccountingDashboard } from '~/app/[locale]/(app)/accounting/_components/AccountingDashboard';
-import { TransactionsBrowser } from '~/app/[locale]/(app)/accounting/_components/TransactionsBrowser';
+import { AccountingDashboard } from '~/app/[locale]/(dashboard)/accounting/_components/AccountingDashboard';
+import { TransactionsBrowser } from '~/app/[locale]/(dashboard)/accounting/_components/TransactionsBrowser';
 
 const HALF_PAST_MIDNIGHT = new Date('2027-01-01T00:30:00+01:00');
 

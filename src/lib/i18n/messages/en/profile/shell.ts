@@ -4,6 +4,7 @@ export const profileShellMessages = {
     menu: 'Menu',
     menuDescription: 'Every page of your profile and the tools beside it.',
     openNavigation: 'Open navigation',
+    pagesOf: 'Pages of {tool}',
     profile: 'Profile',
     section: 'Your profile',
     switchToDay: 'Switch to Day',

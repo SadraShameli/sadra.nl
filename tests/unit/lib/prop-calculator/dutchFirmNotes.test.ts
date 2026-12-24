@@ -199,7 +199,7 @@ describe('the Dutch firm notes', () => {
         expect(importers).toEqual([
             {
                 clause: '',
-                file: 'app/[locale]/(app)/prop-calculator/_components/FirmNotes.tsx',
+                file: 'app/[locale]/(dashboard)/prop-calculator/_components/FirmNotes.tsx',
             },
         ]);
     });

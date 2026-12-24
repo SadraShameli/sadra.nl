@@ -5,7 +5,7 @@ import {
     rulebookFormSchema,
     rulebookToFormValues,
     TEXT_FIELDS,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFormValues';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rulebook/rulebookFormValues';
 import { errorTextIn } from '~/lib/i18n/errorTextIn';
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import {

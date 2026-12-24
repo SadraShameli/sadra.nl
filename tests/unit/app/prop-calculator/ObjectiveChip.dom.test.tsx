@@ -2,13 +2,13 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ObjectiveSelect } from '~/app/[locale]/(app)/prop-calculator/_components/ObjectiveChip';
+import { ObjectiveSelect } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ObjectiveChip';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 
 import { objectiveSelect } from './objectiveSelect';
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
     () => ({}),
 );
 

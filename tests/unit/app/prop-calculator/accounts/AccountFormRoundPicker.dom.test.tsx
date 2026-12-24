@@ -14,7 +14,7 @@ import {
 import {
     AccountCreator,
     AccountEditor,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountForm';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountForm';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     AccountStage,

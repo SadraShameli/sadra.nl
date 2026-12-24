@@ -16,7 +16,7 @@ const CALLERS = [
     ['conjunctionPart(', 'src/lib/prop-accounts/alerts/TierChangeRule.ts'],
     [
         'conjunctionList(',
-        'src/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel.ts',
+        'src/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel.ts',
     ],
 ] as const;
 

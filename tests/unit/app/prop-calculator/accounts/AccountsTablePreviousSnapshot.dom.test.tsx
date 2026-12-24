@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
     OverviewRequest,
     OverviewResult,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
 
-import { OverviewRequestKind } from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+import { OverviewRequestKind } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     AccountEventKind,
     AccountStage,
@@ -71,17 +71,17 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/useTodayIsoDate',
     () => ({
         useTodayIsoDate: () => '2026-09-28',
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/useOverviewWorker',
+    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/useOverviewWorker',
     async () => {
         const { uniformSlotEngine } =
-            await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot');
+            await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/engineSlot');
         return {
             useOverviewWorker: (requests: readonly OverviewRequest[]) => {
                 for (const request of requests) harness.resultFor(request);

@@ -3,17 +3,17 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
     type CopyGroupAccount,
     copyGroupRows,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
 import {
     type OverviewAccountRow,
     type OverviewPayoutRow,
     type OverviewSnapshotRow,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     type CopyGroupSizingSection,
     copyGroupSizingSectionsOf,
     withPositionSizing,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
 import {
     AccountEventKind,
     AccountStage,

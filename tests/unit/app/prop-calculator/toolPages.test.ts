@@ -4,15 +4,15 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { hubCardHref } from '~/app/[locale]/(app)/prop-calculator/_components/HubToolCards';
+import { hubCardHref } from '~/app/[locale]/(dashboard)/prop-calculator/_components/HubToolCards';
 import {
     PanelSkeleton,
     PanelSkeletonSize,
-} from '~/app/[locale]/(app)/prop-calculator/_components/PanelSkeleton';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/PanelSkeleton';
 import {
     toolCatalogEntry,
     ToolId,
-} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
 import { sectionMessages } from '~/lib/i18n/messages/en/propToolPages/tools';
 import { propToolsMessages } from '~/lib/i18n/messages/en/propTools';
 import { indexableRoutes, routes } from '~/lib/site/routes';
@@ -31,7 +31,7 @@ const CALCULATOR_ROOT = path.join(
     'src',
     'app',
     '[locale]',
-    '(app)',
+    '(dashboard)',
     'prop-calculator',
 );
 const COMPONENTS_ROOT = path.join(CALCULATOR_ROOT, '_components');
@@ -297,7 +297,7 @@ const RESOLVED_IMPORTS = new Map<string, null | string>();
 const STATIC_IMPORTS = new Map<string, string[]>();
 
 const PANEL_SKELETON_IMPORT =
-    /^import \{[^}]*\bPanelSkeleton\b[^}]*\} from '~\/app\/\[locale\]\/\(app\)\/prop-calculator\/_components\/PanelSkeleton';$/m;
+    /^import \{[^}]*\bPanelSkeleton\b[^}]*\} from '~\/app\/\[locale\]\/\(dashboard\)\/prop-calculator\/_components\/PanelSkeleton';$/m;
 
 function actionHandlers(props: string): string[] {
     return props
@@ -743,7 +743,7 @@ describe.each(PAGES)('the $folder tool page', (spec) => {
         for (const panel of heavyPanels) {
             expect(view).toMatch(
                 new RegExp(
-                    String.raw`const ${panel} = dynamic\(\s*\(\) =>\s*import\(\s*'~/app/\[locale\]/\(app\)/prop-calculator/_components/${panel}',?\s*\),\s*\{\s*loading: \(\) => <\w*Skeleton`,
+                    String.raw`const ${panel} = dynamic\(\s*\(\) =>\s*import\(\s*'~/app/\[locale\]/\(dashboard\)/prop-calculator/_components/${panel}',?\s*\),\s*\{\s*loading: \(\) => <\w*Skeleton`,
                 ),
             );
             expect(view).not.toMatch(new RegExp(`^import ${panel} from`, 'm'));
@@ -1236,10 +1236,10 @@ describe('the ladder lab InfoPopover', () => {
 });
 
 describe('the hub page (F-8)', () => {
-    it('exports the hub metadata and renders its own <main> with one <h1>', () => {
+    it('exports the hub metadata, leaves <main> to the dashboard and has one <h1>', () => {
         const page = sourceText(HUB_PAGE_PATH);
         expect(page).toContain(metadataFunction('buildHubMetadata()'));
-        expect(page.match(/<main[\s>]/g)).toHaveLength(1);
+        expect(page).not.toMatch(/<main[\s>]/);
         expect(tagCount(page, PAGE_HEADING_TAG)).toBe(1);
         expect(page).toContain('<HubToolCards />');
     });

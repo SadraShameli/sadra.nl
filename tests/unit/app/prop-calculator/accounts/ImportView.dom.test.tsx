@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ImportView } from '~/app/[locale]/(app)/prop-calculator/accounts/import/ImportView';
+import { ImportView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/import/ImportView';
 
 interface FakeQuery {
     data: unknown;

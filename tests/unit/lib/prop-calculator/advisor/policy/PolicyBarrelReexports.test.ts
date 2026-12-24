@@ -9,24 +9,24 @@ const POLICY_SPECIFIER = '~/lib/prop-calculator/advisor/policy';
 const IMPORT_BLOCK = /import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*'([^']+)'/g;
 
 const LABEL_USERS = [
-    'src/app/[locale]/(app)/prop-calculator/_components/copySplitModel.ts',
-    'src/app/[locale]/(app)/prop-calculator/_components/objectiveRanking.ts',
+    'src/app/[locale]/(dashboard)/prop-calculator/_components/copySplitModel.ts',
+    'src/app/[locale]/(dashboard)/prop-calculator/_components/objectiveRanking.ts',
     'src/cli/commands/prop/ladder/command.ts',
     'src/cli/commands/prop/shared.ts',
 ];
 const RISK_FIGURES_IMPORTERS = [
     [
-        'src/app/[locale]/(app)/prop-calculator/_components/OptimalRiskTable.tsx',
+        'src/app/[locale]/(dashboard)/prop-calculator/_components/OptimalRiskTable.tsx',
         'BankrollRiskFigures',
     ],
     [
-        'src/app/[locale]/(app)/prop-calculator/_workers/simulationJobs.ts',
+        'src/app/[locale]/(dashboard)/prop-calculator/_workers/simulationJobs.ts',
         'bankrollRiskFigures',
     ],
 ];
 const ECONOMICS_SPECIFIER = '~/lib/prop-calculator/economics';
 const SHARED_PRICING_IMPORTERS = [
-    'src/app/[locale]/(app)/prop-calculator/_components/objectiveRanking.ts',
+    'src/app/[locale]/(dashboard)/prop-calculator/_components/objectiveRanking.ts',
     'src/cli/commands/prop/compare/command.ts',
 ];
 const SHARED_PRICING_NAMES = ['priceBatchLoss', 'rankRuinFirst'];

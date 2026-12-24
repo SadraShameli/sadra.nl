@@ -13,10 +13,10 @@ vi.mock('recharts', async (importOriginal) => {
     };
 });
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { kpiDescription } from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
-import ResultsPanel from '~/app/[locale]/(app)/prop-calculator/_components/ResultsPanel';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import { kpiDescription } from '~/app/[locale]/(dashboard)/prop-calculator/_components/kpiDescriptions';
+import ResultsPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/ResultsPanel';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
 import { formatPercent } from '~/lib/format';
 import { type SimOutputs, simulate } from '~/lib/prop-calculator';
 

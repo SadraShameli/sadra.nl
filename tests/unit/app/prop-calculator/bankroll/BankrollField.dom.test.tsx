@@ -5,12 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     BankrollField,
     BankrollFieldKind,
-} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/BankrollField';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/BankrollField';
 import {
     BankrollListIssue,
     bankrollListIssue,
     parseBankrollCountList,
-} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/bankrollModel';
 import { Locale } from '~/lib/i18n/Locale';
 import { readTypedNumber, TypedNumberShape } from '~/lib/i18n/typedNumber';
 

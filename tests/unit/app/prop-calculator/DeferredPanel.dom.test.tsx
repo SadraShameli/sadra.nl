@@ -2,9 +2,11 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 
-import { DeferredPanel } from '~/app/[locale]/(app)/prop-calculator/_components/DeferredPanel';
+import { DeferredPanel } from '~/app/[locale]/(dashboard)/prop-calculator/_components/DeferredPanel';
 
-vi.unmock('~/app/[locale]/(app)/prop-calculator/_components/DeferredPanel');
+vi.unmock(
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/DeferredPanel',
+);
 
 it.each(['Tab', 'find', 'print', 'anchor'])(
     'exposes an accessible heading before activation by %s',

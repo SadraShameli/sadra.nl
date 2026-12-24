@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 
-import { assessmentLabel } from '~/app/[locale]/(app)/trade-checklist/_components/AssessmentBadges';
-import { JournalView } from '~/app/[locale]/(app)/trade-checklist/_components/JournalView';
+import { assessmentLabel } from '~/app/[locale]/(dashboard)/trade-checklist/_components/AssessmentBadges';
+import { JournalView } from '~/app/[locale]/(dashboard)/trade-checklist/_components/JournalView';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 

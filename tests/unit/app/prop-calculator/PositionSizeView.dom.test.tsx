@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PositionSizeView } from '~/app/[locale]/(app)/prop-calculator/(tools)/position-size/PositionSizeView';
-import { PositionSizeUrlParameter } from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeUrlState';
+import { PositionSizeView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/position-size/PositionSizeView';
+import { PositionSizeUrlParameter } from '~/app/[locale]/(dashboard)/prop-calculator/_components/positionSize/positionSizeUrlState';
 import {
     DEFAULT_RULEBOOK,
     RiskDisplayUnit,
@@ -57,7 +57,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: ({ ownQuery }: { ownQuery: string }) => (
             <div className="own-query-under-test" data-own-query={ownQuery} />
@@ -66,7 +66,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/FirmPlanPicker',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/FirmPlanPicker',
     () => ({
         default: ({
             firms,

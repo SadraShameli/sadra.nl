@@ -6,11 +6,11 @@ import {
     type SetupChecklistCardModel,
     setupChecklistCardOf,
     SetupRowStatus,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     SetupChecklistCard,
     SetupChecklistCompact,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/SetupChecklistCard';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/SetupChecklistCard';
 import { BankrollTransferKind, FeeKind } from '~/lib/prop-accounts/core';
 import { setupChecklistOf, SetupStep } from '~/lib/prop-accounts/metrics';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';

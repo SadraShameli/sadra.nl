@@ -7,7 +7,7 @@ import {
     payoutSweepCacheKey,
     payoutSweepPlan,
     type PayoutSweepRequest,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/payoutSweepWorkerMessages';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/payoutSweepWorkerMessages';
 import { findFirm, FirmId, serializePlanId } from '~/lib/prop-calculator';
 import {
     AdviceSource,

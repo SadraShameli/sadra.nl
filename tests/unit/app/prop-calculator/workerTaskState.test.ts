@@ -7,7 +7,7 @@ import {
     WorkerTaskEventKind,
     WorkerTaskPhase,
     type WorkerTaskState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/workerTaskState';
 
 type Event = WorkerTaskEvent<Progress, string>;
 

@@ -2,15 +2,15 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
 import {
     describePlacedFundedRisk,
     placedFundedRisk,
-} from '~/app/[locale]/(app)/prop-calculator/_components/placedFundedRisk';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/placedFundedRisk';
 import {
     describeSimulationFailure,
     partitionBySizing,
-} from '~/app/[locale]/(app)/prop-calculator/_components/simulationFailure';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/simulationFailure';
 import {
     placedFundedRisk as enginePlacedFundedRisk,
     INSTRUMENTS,
@@ -25,7 +25,7 @@ import { TOOLS_TEXT } from '../../../stubs/toolsText';
 const PLAN = defaultCalculatorState().plan;
 const COMPONENTS_ROOT = path.join(
     process.cwd(),
-    'src/app/[locale]/(app)/prop-calculator/_components',
+    'src/app/[locale]/(dashboard)/prop-calculator/_components',
 );
 
 function componentSource(file: string): string {

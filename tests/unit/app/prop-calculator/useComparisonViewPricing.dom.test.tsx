@@ -30,10 +30,10 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
     async () => {
         const { defaultCalculatorState } =
-            await import('~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer');
+            await import('~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer');
         return {
             useCalculatorActions: () => ({ applyState: vi.fn() }),
             useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
@@ -44,12 +44,12 @@ vi.mock(
 import {
     type ComparisonViewRequest,
     useComparisonView,
-} from '~/app/[locale]/(app)/prop-calculator/_components/FirmComparisonTable';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/FirmComparisonTable';
 import {
     BatchLossCache,
     type PricedComparisonRow,
     type RankedComparison,
-} from '~/app/[locale]/(app)/prop-calculator/_components/objectiveRanking';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/objectiveRanking';
 import {
     dollars,
     findFirm,

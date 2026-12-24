@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
     compoundStartDollarsOf,
     tradingEdgePlausibilityNote,
-} from '~/app/[locale]/(app)/prop-calculator/_components/TradingInputs';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/TradingInputs';
 import { formatCurrency } from '~/lib/format';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import { fraction, TRADING_DAYS_PER_MONTH } from '~/lib/prop-calculator/core';
@@ -22,7 +22,7 @@ const COMPONENTS_ROOT = path.join(
     'src',
     'app',
     '[locale]',
-    '(app)',
+    '(dashboard)',
     'prop-calculator',
     '_components',
 );

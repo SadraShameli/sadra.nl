@@ -16,7 +16,7 @@ import {
     type WeeklyReviewSnapshotRow,
     type WeeklyReviewViolationRow,
     weeklyReviewWindowOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/review/weeklyReviewModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/review/weeklyReviewModel';
 import {
     AccountReadIssueKind,
     AccountStage,

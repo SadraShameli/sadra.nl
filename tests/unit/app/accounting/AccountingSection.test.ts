@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { activeSubnavGroup } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
 import {
     ACCOUNTING_NAV,
     AccountingSection,
     accountingSectionPage,
-} from '~/app/[locale]/(app)/accounting/_components/AccountingSection';
+} from '~/app/[locale]/(dashboard)/accounting/_components/AccountingSection';
 import { compareText } from '~/lib/prop-accounts';
 import { routes } from '~/lib/site/routes';
 
@@ -19,7 +18,7 @@ const STATIC_ACCOUNTING_ROUTES: readonly string[] = Object.values(
 ).filter((value) => typeof value === 'string');
 
 function currentLabels(pathname: string): string[] {
-    return currentSubnavLabels(pathname, ACCOUNTING_NAV);
+    return currentSubnavLabels(pathname);
 }
 
 describe('accounting page headers', () => {
@@ -189,23 +188,8 @@ describe('ACCOUNTING_NAV', () => {
         for (const pathname of STATIC_ACCOUNTING_ROUTES) {
             expect(currentLabels(pathname), pathname).toHaveLength(1);
         }
-        expect(currentLabels(accounting.mutations)).toEqual(['Data']);
-        expect(currentLabels(accounting.connections)).toEqual(['Setup']);
+        expect(currentLabels(accounting.mutations)).toEqual(['Mutations']);
+        expect(currentLabels(accounting.connections)).toEqual(['Connections']);
         expect(currentLabels(accounting.index)).toEqual(['Import']);
-    });
-
-    it('shows group tabs only on a grouped page', () => {
-        expect(
-            activeSubnavGroup(accounting.ledgers, ACCOUNTING_NAV)?.labelKey,
-        ).toBe('accounting.data');
-        expect(
-            activeSubnavGroup(accounting.rules, ACCOUNTING_NAV)?.labelKey,
-        ).toBe('accounting.setup');
-        expect(activeSubnavGroup(accounting.runs, ACCOUNTING_NAV)).toBe(
-            undefined,
-        );
-        expect(
-            activeSubnavGroup(accounting.run('run-1'), ACCOUNTING_NAV),
-        ).toBeUndefined();
     });
 });

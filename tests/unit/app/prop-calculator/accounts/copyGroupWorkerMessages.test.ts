@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { type WorkerTaskRequest } from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
+import { type WorkerTaskRequest } from '~/app/[locale]/(dashboard)/prop-calculator/_components/workerTaskState';
 import {
     copyGroupRequestCacheKey,
     type CopyGroupWorkerMember,
     CopyGroupWorkerOutcomeKind,
     type CopyGroupWorkerRequest,
     simulateGroupOutcomeOf,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/copyGroupWorkerMessages';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/copyGroupWorkerMessages';
 import {
     type AccountState,
     CENTS_PER_DOLLAR,

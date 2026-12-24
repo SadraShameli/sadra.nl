@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Recommendation, TradeAssessmentRow } from '~/lib/trading/types';
 
-import { AnalysisReport } from '~/app/[locale]/(app)/trade-checklist/_components/AnalysisReport';
+import { AnalysisReport } from '~/app/[locale]/(dashboard)/trade-checklist/_components/AnalysisReport';
 import { outcomeTally } from '~/lib/trading/analytics';
 
 import {

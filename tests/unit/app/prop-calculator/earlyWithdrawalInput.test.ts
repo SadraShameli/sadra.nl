@@ -4,12 +4,12 @@ import {
     CalculatorActionType,
     calculatorReducer,
     defaultCalculatorState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { simInputsCacheKey } from '~/app/[locale]/(app)/prop-calculator/_components/simInputsCacheKey';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import { simInputsCacheKey } from '~/app/[locale]/(dashboard)/prop-calculator/_components/simInputsCacheKey';
 import {
     decodeState,
     encodeState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
 import {
     FirmId,
     MffuVariant,

@@ -1,4 +1,4 @@
-import { objectiveOptions } from '~/app/[locale]/(app)/prop-calculator/_components/objectiveRanking';
+import { objectiveOptions } from '~/app/[locale]/(dashboard)/prop-calculator/_components/objectiveRanking';
 import { type SizingObjective } from '~/lib/prop-calculator/advisor';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';

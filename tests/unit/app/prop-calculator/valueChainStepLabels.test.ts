@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { stepAssumptionsHeading } from '~/app/[locale]/(app)/prop-calculator/_components/value/valueChainStepLabels';
+import { stepAssumptionsHeading } from '~/app/[locale]/(dashboard)/prop-calculator/_components/value/valueChainStepLabels';
 import { englishMessages } from '~/lib/i18n/messages/en';
 import { ValueChainStepKind } from '~/lib/prop-calculator/advisor/value';
 
@@ -18,7 +18,7 @@ const VALUE_MESSAGES_FILE = path.resolve(
     '../../../../src/lib/i18n/messages/en/propEngine/advisor/value.ts',
 );
 const LABEL_LEAF =
-    '[locale]/(app)/prop-calculator/_components/value/valueChainStepLabels.ts';
+    '[locale]/(dashboard)/prop-calculator/_components/value/valueChainStepLabels.ts';
 
 function compareText(a: string, b: string): number {
     return a.localeCompare(b);

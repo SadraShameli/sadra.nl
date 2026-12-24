@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type TradingPlanSource,
     TradingPlanSourceKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFromTradingPlan';
-import { RulebookView } from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/RulebookView';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rulebook/rulebookFromTradingPlan';
+import { RulebookView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rulebook/RulebookView';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
 import { LiveTransferRateUnavailable } from '~/lib/prop-accounts/firms';
@@ -91,7 +91,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/useMeasuredHazards',
+    '~/app/[locale]/(dashboard)/prop-calculator/accounts/rulebook/useMeasuredHazards',
     () => ({
         useMeasuredHazards: () => ({
             ...harness.measuredStatus,

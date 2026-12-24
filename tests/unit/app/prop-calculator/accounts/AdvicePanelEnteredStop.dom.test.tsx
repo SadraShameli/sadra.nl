@@ -2,9 +2,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseAccountAdviceModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice';
+import type * as UseAccountAdviceModule from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/useAccountAdvice';
 
-import { advisorWorkerCacheKey } from '~/app/[locale]/(app)/prop-calculator/_workers/advisorWorkerMessages';
+import { advisorWorkerCacheKey } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/advisorWorkerMessages';
 import {
     AccountEventKind,
     AccountStage,
@@ -101,7 +101,7 @@ const adviceBox = vi.hoisted(() => ({
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/useTodayIsoDate',
     () => ({
         useTodayIsoDate: () => '2026-09-28',
     }),
@@ -163,7 +163,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice',
+    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/useAccountAdvice',
     async (importOriginal) => {
         const actual = await importOriginal<typeof UseAccountAdviceModule>();
         return {
@@ -185,7 +185,7 @@ vi.mock(
 );
 
 const { AdvicePanel } =
-    await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/AdvicePanel');
+    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/AdvicePanel');
 
 function account(overrides: Record<string, unknown> = {}) {
     return {

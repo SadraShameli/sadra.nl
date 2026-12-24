@@ -1,9 +1,9 @@
-import { AccountsTableWithValues } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsTable';
-import { DetailHeaderFigures } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/DetailHeaderFigures';
+import { AccountsTableWithValues } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsTable';
+import { DetailHeaderFigures } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/DetailHeaderFigures';
 import {
     useAccountDetailValues,
     useAccountValuesWithEngine,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/useAccountValues';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/useAccountValues';
 
 export function AccountDetailValuesProbe({
     accountId,

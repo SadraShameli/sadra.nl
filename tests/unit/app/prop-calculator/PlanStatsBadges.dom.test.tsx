@@ -2,11 +2,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import PlanStatsBadges from '~/app/[locale]/(app)/prop-calculator/_components/PlanStatsBadges';
+import PlanStatsBadges from '~/app/[locale]/(dashboard)/prop-calculator/_components/PlanStatsBadges';
 import {
     formatPtdd,
     PtddBench,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ptddBench';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/ptddBench';
 import {
     ALL_FIRMS,
     dollars,

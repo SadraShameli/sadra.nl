@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     LiveTransitionPreviewCardKind,
     liveTransitionPreviewCardOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/liveTransitionPreviewModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/liveTransitionPreviewModel';
 import { dollars } from '~/lib/prop-calculator';
 import {
     type LiveTransitionPreview,

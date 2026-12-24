@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
     buildHubMetadata,
     buildToolMetadata,
-} from '~/app/[locale]/(app)/prop-calculator/_components/pageMetadata';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/pageMetadata';
 import {
     TOOL_CATALOG,
     toolCatalogEntry,
     ToolId,
-} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
 import { ALL_FIRMS } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
 

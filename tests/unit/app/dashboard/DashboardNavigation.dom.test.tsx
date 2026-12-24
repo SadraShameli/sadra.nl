@@ -20,9 +20,13 @@ const ROOT_USER: DashboardUser = {
     role: ROLE.ROOT,
 };
 
+const LIFTING_SETTINGS = '/profile/lifting-settings';
+
+const navigation = vi.hoisted(() => ({ pathname: '' }));
+
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/profile/lifting-settings',
+    usePathname: () => navigation.pathname,
     useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock('~/lib/auth/client', () => ({ authClient: { signOut: vi.fn() } }));
@@ -60,14 +64,20 @@ describe('the dashboard navigation', () => {
 
     async function render(
         locale: Locale,
-        { isPhone = false }: { readonly isPhone?: boolean } = {},
+        {
+            isPhone = false,
+            user: signedIn = ROOT_USER,
+        }: {
+            readonly isPhone?: boolean;
+            readonly user?: DashboardUser | null;
+        } = {},
     ): Promise<void> {
         vi.stubGlobal('matchMedia', () => ({
             addEventListener: vi.fn(),
             matches: isPhone,
             removeEventListener: vi.fn(),
         }));
-        const user = Promise.resolve(ROOT_USER);
+        const user = Promise.resolve(signedIn);
         await act(async () => {
             root.render(shell(locale, user));
             await user;
@@ -76,6 +86,7 @@ describe('the dashboard navigation', () => {
 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        navigation.pathname = LIFTING_SETTINGS;
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
@@ -92,17 +103,18 @@ describe('the dashboard navigation', () => {
         expect(navigationLinks()).toEqual([
             'Overview',
             'Account',
-            'Trading plans',
-            'Trade checklist',
-            'Journal',
+            'Prop calculator',
             'Prop accounts',
+            'Trade checklist',
+            'Trading plans',
+            'Lifting tracker',
             'Workouts',
             'Programs',
             'Exercises',
             'Lifting settings',
+            'Accounting',
             'Users',
             'Sensor Hub',
-            'Accounting',
             'Resumes',
         ]);
         expect(container.querySelector('header')?.textContent).toBe(
@@ -115,17 +127,18 @@ describe('the dashboard navigation', () => {
         expect(navigationLinks()).toEqual([
             'Overzicht',
             'Account',
-            'Tradingplannen',
-            'Trade-checklist',
-            'Journal',
+            'Prop-calculator',
             'Prop-accounts',
+            'Trade-checklist',
+            'Tradingplannen',
+            'Trainingstracker',
             'Trainingen',
             'Programma’s',
             'Oefeningen',
             'Instellingen krachttraining',
+            'Boekhouding',
             'Gebruikers',
             'Sensor Hub',
-            'Boekhouding',
             'Cv’s',
         ]);
         expect(container.textContent).toContain('Werkruimte');
@@ -163,5 +176,56 @@ describe('the dashboard navigation', () => {
                 `a[href="${CSS.escape(routes.profile.account)}"]`,
             )?.textContent,
         ).toBe('Account');
+    });
+
+    it('opens the tool of the page and marks the page inside it', async () => {
+        navigation.pathname = routes.accounting.rules;
+        await render(Locale.English);
+        const current = [
+            ...container.querySelectorAll(
+                ':scope [data-sidebar] [aria-current="page"]',
+            ),
+        ];
+        expect(current.map((link) => link.textContent)).toEqual([
+            'Booking rules',
+        ]);
+        expect(container.querySelector('header')?.textContent).toBe(
+            'AccountingBooking rulesView siteen',
+        );
+    });
+
+    it('opens and closes the pages of another tool without leaving the page', async () => {
+        await render(Locale.English);
+        const toggle = container.querySelector<HTMLButtonElement>(
+            ':scope [aria-label="Pages of Trade checklist"]',
+        );
+        const pages = () =>
+            [
+                ...container.querySelectorAll(
+                    ':scope [data-sidebar="menu-sub-button"]',
+                ),
+            ].map((link) => link.textContent);
+        expect(pages()).toEqual([]);
+        act(() => toggle?.click());
+        expect(pages()).toEqual([
+            'Checklist',
+            'Journal',
+            'Analytics',
+            'Calendar',
+            'Pre-market',
+        ]);
+        act(() => toggle?.click());
+        expect(pages()).toEqual([]);
+    });
+
+    it('offers a visitor the login instead of an account that never loads', async () => {
+        navigation.pathname = routes.propCalculator.simulator;
+        await render(Locale.English, { user: null });
+        const login = container.querySelector(
+            `a[href="${CSS.escape(routes.auth.login)}"]`,
+        );
+        expect(login?.textContent).toBe('Log in');
+        expect(container.querySelector('[aria-busy="true"]')).toBeNull();
+        expect(navigationLinks()).not.toContain('Accounting');
     });
 });

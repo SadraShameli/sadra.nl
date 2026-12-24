@@ -3,11 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 import {
     buildHubMetadata,
     buildToolMetadata,
-} from '~/app/[locale]/(app)/prop-calculator/_components/pageMetadata';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/pageMetadata';
 import {
     TOOL_CATALOG,
     ToolId,
-} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
 import { Locale } from '~/lib/i18n/Locale';
 import { languageAlternates } from '~/lib/i18n/localePath';
 import { dutchToolBlurbMessages } from '~/lib/i18n/messages/nl/propToolPages/tools';

@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
     attemptEconomicsCardModel,
     type AttemptEconomicsRunOutputs,
-} from '~/app/[locale]/(app)/prop-calculator/_components/economics/attemptEconomicsModel';
-import { kpiDescription } from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/economics/attemptEconomicsModel';
+import { kpiDescription } from '~/app/[locale]/(dashboard)/prop-calculator/_components/kpiDescriptions';
 import {
     EconomicsReason,
     fundedValueToAttemptCostLabel,

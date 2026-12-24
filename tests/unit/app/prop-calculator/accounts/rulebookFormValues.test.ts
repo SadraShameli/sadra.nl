@@ -18,7 +18,7 @@ import {
     TEXT_FIELDS,
     textFieldCopy,
     type TextFieldName,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFormValues';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rulebook/rulebookFormValues';
 import { LOCALES } from '~/lib/i18n/Locale';
 import { messagesIn } from '~/lib/i18n/messages';
 import {
@@ -669,7 +669,7 @@ describe('measuredHazardsOf: the count of accounts recorded straight at Live (PT
 describe('the modeled-firm loop of the measured hazards (PT-87b)', () => {
     const RULEBOOK_DIR = path.join(
         process.cwd(),
-        'src/app/[locale]/(app)/prop-calculator/accounts/rulebook',
+        'src/app/[locale]/(dashboard)/prop-calculator/accounts/rulebook',
     );
 
     it('parses a stored firm id against the FirmId enum in exactly one place', () => {

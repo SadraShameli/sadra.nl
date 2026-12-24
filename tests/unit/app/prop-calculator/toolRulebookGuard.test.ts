@@ -7,7 +7,7 @@ const CALCULATOR_ROOT = path.join(
     SRC_ROOT,
     'app',
     '[locale]',
-    '(app)',
+    '(dashboard)',
     'prop-calculator',
 );
 const COMPONENTS_ROOT = path.join(CALCULATOR_ROOT, '_components');

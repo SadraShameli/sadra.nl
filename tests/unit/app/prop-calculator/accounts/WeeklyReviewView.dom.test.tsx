@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { WeeklyReviewView } from '~/app/[locale]/(app)/prop-calculator/accounts/review/WeeklyReviewView';
+import { WeeklyReviewView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/review/WeeklyReviewView';
 import {
     AccountStage,
     AccountStatus,

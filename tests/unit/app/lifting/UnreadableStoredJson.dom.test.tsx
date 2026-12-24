@@ -62,9 +62,9 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { ProgramsLibrary } =
-    await import('~/app/[locale]/(app)/lifting/_components/ProgramsLibrary');
+    await import('~/app/[locale]/(dashboard)/lifting/_components/ProgramsLibrary');
 const { RoutinesView } =
-    await import('~/app/[locale]/(app)/lifting/_components/RoutinesView');
+    await import('~/app/[locale]/(dashboard)/lifting/_components/RoutinesView');
 
 describe('lifting pages with one unreadable stored row', () => {
     let container: HTMLDivElement;

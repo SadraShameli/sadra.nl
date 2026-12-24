@@ -10,7 +10,7 @@ const synthetic = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/useDebouncedSimulation',
     () => {
         const computed = new Map<string, unknown>();
         return {
@@ -52,10 +52,10 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
     async () => {
         const { defaultCalculatorState } =
-            await import('~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer');
+            await import('~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer');
         return {
             useCalculatorActions: () => ({ applyState: vi.fn() }),
             useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
@@ -63,13 +63,13 @@ vi.mock(
     },
 );
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import PlanComparisonTable from '~/app/[locale]/(app)/prop-calculator/_components/PlanComparisonTable';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import PlanComparisonTable from '~/app/[locale]/(dashboard)/prop-calculator/_components/PlanComparisonTable';
 import {
     formatPtdd,
     PtddBench,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ptddBench';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/ptddBench';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
 import { formatCurrency, formatPercent } from '~/lib/format';
 import {
     ALL_FIRMS,

@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 
-import { AccountingVisualizations } from '~/app/[locale]/(app)/accounting/visualizations/_components/AccountingVisualizations';
+import { AccountingVisualizations } from '~/app/[locale]/(dashboard)/accounting/visualizations/_components/AccountingVisualizations';
 import { LedgerId } from '~/lib/accounting/core/ids';
 import { LedgerMovementCategory } from '~/lib/accounting/core/LedgerMovement';
 import { MutationKind } from '~/lib/accounting/core/MutationKind';

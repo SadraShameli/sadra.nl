@@ -2,12 +2,12 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AnalysisReport } from '~/app/[locale]/(app)/trade-checklist/_components/AnalysisReport';
-import { assessmentLabel } from '~/app/[locale]/(app)/trade-checklist/_components/AssessmentBadges';
-import { ChecklistShell } from '~/app/[locale]/(app)/trade-checklist/_components/ChecklistShell';
-import { OutcomeDialog } from '~/app/[locale]/(app)/trade-checklist/_components/OutcomeDialog';
-import { PrepChecklist } from '~/app/[locale]/(app)/trade-checklist/_components/prep/PrepChecklist';
 import { TradingPlanTab } from '~/app/[locale]/(dashboard)/profile/_components/TradingPlanTab';
+import { AnalysisReport } from '~/app/[locale]/(dashboard)/trade-checklist/_components/AnalysisReport';
+import { assessmentLabel } from '~/app/[locale]/(dashboard)/trade-checklist/_components/AssessmentBadges';
+import { ChecklistShell } from '~/app/[locale]/(dashboard)/trade-checklist/_components/ChecklistShell';
+import { OutcomeDialog } from '~/app/[locale]/(dashboard)/trade-checklist/_components/OutcomeDialog';
+import { PrepChecklist } from '~/app/[locale]/(dashboard)/trade-checklist/_components/prep/PrepChecklist';
 import { DashboardPage } from '~/components/dashboard';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';

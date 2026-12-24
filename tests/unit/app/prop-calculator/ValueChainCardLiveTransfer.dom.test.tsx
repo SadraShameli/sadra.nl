@@ -2,14 +2,14 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseToolsWorkerModule from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
+import type * as UseToolsWorkerModule from '~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker';
 
 import {
     type ValueCardsInput,
     ValueCardsInputKind,
     type ValueCardsSpec,
-} from '~/app/[locale]/(app)/prop-calculator/_components/value/valueCardsModel';
-import { ToolsResponseKind } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/value/valueCardsModel';
+import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
 import { findFirm, FirmId, serializePlanId } from '~/lib/prop-calculator';
 import {
     AssumptionBias,
@@ -42,7 +42,7 @@ const toolsWorkerBox = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker',
     async (importOriginal) => {
         const React = await import('react');
         const actual = await importOriginal<typeof UseToolsWorkerModule>();
@@ -76,9 +76,9 @@ vi.mock(
 );
 
 const { ValueChainCard } =
-    await import('~/app/[locale]/(app)/prop-calculator/_components/value/ValueChainCard');
+    await import('~/app/[locale]/(dashboard)/prop-calculator/_components/value/ValueChainCard');
 const { ToolsWorkerPhase: RealToolsWorkerPhase } =
-    await import('~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker');
+    await import('~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker');
 
 function fakeCards(): ValueCardsSpec {
     const firm = findFirm(FirmId.Mffu);

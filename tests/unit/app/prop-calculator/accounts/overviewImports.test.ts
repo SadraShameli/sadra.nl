@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 const SRC_ROOT = path.resolve(import.meta.dirname, '../../../../../src');
 const ACCOUNTS_ROOT = path.join(
     SRC_ROOT,
-    'app/[locale]/(app)/prop-calculator/accounts',
+    'app/[locale]/(dashboard)/prop-calculator/accounts',
 );
 const OVERVIEW_ROOT = path.join(ACCOUNTS_ROOT, '_components/overview');
 const RULEBOOK_ROUTE = path.join(ACCOUNTS_ROOT, 'rulebook');

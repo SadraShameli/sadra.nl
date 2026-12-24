@@ -3,16 +3,16 @@ import { describe, expect, it } from 'vitest';
 import {
     parseBankrollCandidateList,
     parseBankrollDollarCandidateList,
-} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollModel';
-import { parseBankrollDollarsField } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollUrlState';
-import { parseCopySplitInputs } from '~/app/[locale]/(app)/prop-calculator/_components/copySplitModel';
-import { parsePositionSizeStop } from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeUrlState';
-import { compoundStartDollarsOf } from '~/app/[locale]/(app)/prop-calculator/_components/TradingInputs';
-import { enteredMonthlyBudgetCentsOf } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/bankrollModel';
+import { parseBankrollDollarsField } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/bankrollUrlState';
+import { parseCopySplitInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/copySplitModel';
+import { parsePositionSizeStop } from '~/app/[locale]/(dashboard)/prop-calculator/_components/positionSize/positionSizeUrlState';
+import { compoundStartDollarsOf } from '~/app/[locale]/(dashboard)/prop-calculator/_components/TradingInputs';
+import { enteredMonthlyBudgetCentsOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     FieldKind,
     parseText,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFormValues';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rulebook/rulebookFormValues';
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import { localeFormat } from '~/lib/i18n/LocaleFormat';
 import {

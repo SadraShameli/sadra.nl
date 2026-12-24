@@ -5,17 +5,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     CalculatorActionType,
     calculatorReducer,
-} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import StrategyLabPanel from '~/app/[locale]/(app)/prop-calculator/_components/StrategyLabPanel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import StrategyLabPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/StrategyLabPanel';
 import {
     type CalculatorState,
     type LabLinkOutcome,
     LabLinkStatus,
-} from '~/app/[locale]/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
 import {
     decodeState,
     encodeState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
 import { InstrumentSymbol } from '~/lib/prop-calculator';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 

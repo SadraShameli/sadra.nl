@@ -13,8 +13,8 @@ vi.mock('recharts', async (importOriginal) => {
     };
 });
 
-import { FundedPayoutsCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/FundedPayoutsCard';
-import { type FundedPayoutsCardModel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { FundedPayoutsCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/FundedPayoutsCard';
+import { type FundedPayoutsCardModel } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
 
 import { infoText } from '../infoPopover';
 import { inlineWarningNotes, warningNotes } from './warningNotes';
@@ -78,7 +78,7 @@ describe('FundedPayoutsCard', () => {
         vi.stubGlobal('IntersectionObserver', undefined);
         render(value);
         await act(async () => {
-            await import('~/app/[locale]/(app)/prop-calculator/_components/AccountsPassedDistributionChart');
+            await import('~/app/[locale]/(dashboard)/prop-calculator/_components/AccountsPassedDistributionChart');
         });
     }
 

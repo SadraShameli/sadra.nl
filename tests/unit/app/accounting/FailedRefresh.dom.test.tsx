@@ -2,11 +2,11 @@ import { act, type ComponentType } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LedgersBrowser } from '~/app/[locale]/(app)/accounting/_components/LedgersBrowser';
-import { MutationsBrowser } from '~/app/[locale]/(app)/accounting/_components/MutationsBrowser';
-import { RunsBrowser } from '~/app/[locale]/(app)/accounting/_components/RunsBrowser';
-import { TransactionsBrowser } from '~/app/[locale]/(app)/accounting/_components/TransactionsBrowser';
-import { AccountingVisualizations } from '~/app/[locale]/(app)/accounting/visualizations/_components/AccountingVisualizations';
+import { LedgersBrowser } from '~/app/[locale]/(dashboard)/accounting/_components/LedgersBrowser';
+import { MutationsBrowser } from '~/app/[locale]/(dashboard)/accounting/_components/MutationsBrowser';
+import { RunsBrowser } from '~/app/[locale]/(dashboard)/accounting/_components/RunsBrowser';
+import { TransactionsBrowser } from '~/app/[locale]/(dashboard)/accounting/_components/TransactionsBrowser';
+import { AccountingVisualizations } from '~/app/[locale]/(dashboard)/accounting/visualizations/_components/AccountingVisualizations';
 
 const harness = vi.hoisted(() => {
     const state = { hasData: true };

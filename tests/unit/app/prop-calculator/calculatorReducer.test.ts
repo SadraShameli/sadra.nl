@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import type { CalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
 
 import {
     buildDefaultLabScenarios,
@@ -8,9 +8,9 @@ import {
     CalculatorActionType,
     calculatorReducer,
     nextLabScenario,
-} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorSimInputs';
-import { SizingMode } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorSimInputs';
+import { SizingMode } from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
 import {
     ApexVariant,
     DayStopRuleKind,

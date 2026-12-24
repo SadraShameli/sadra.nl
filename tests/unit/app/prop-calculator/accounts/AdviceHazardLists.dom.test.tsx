@@ -9,10 +9,10 @@ import {
     type PayoutStakeView,
     type RiskCandidatesView,
     ValueSectionKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
-import { PayoutReadyBanner } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/PayoutReadyBanner';
-import { RiskCandidatesTable } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/RiskCandidatesTable';
-import { RiskCandidates } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/ValueSections';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceValueModel';
+import { PayoutReadyBanner } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/PayoutReadyBanner';
+import { RiskCandidatesTable } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/RiskCandidatesTable';
+import { RiskCandidates } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/ValueSections';
 
 const PAYOUT_LIST =
     'ul[aria-label="Live-transfer and payout-trigger assumptions behind the payout request"]';
@@ -160,7 +160,7 @@ describe('the advice panel keeps no hazard list of its own (PT-36k, F-V26)', () 
     const source = readFileSync(
         path.resolve(
             import.meta.dirname,
-            '../../../../../src/app/[locale]/(app)/prop-calculator/accounts/_components/advice/AdvicePanel.tsx',
+            '../../../../../src/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/AdvicePanel.tsx',
         ),
         'utf8',
     );

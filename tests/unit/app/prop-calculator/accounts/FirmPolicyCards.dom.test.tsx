@@ -2,13 +2,13 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LiveProximityCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/LiveProximityCard';
+import { LiveProximityCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/LiveProximityCard';
 import {
     type LiveProximityCardModel,
     type PooledCapCardModel,
     PooledCapScope,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { PooledCapCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/PooledCapCard';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
+import { PooledCapCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/PooledCapCard';
 
 import { infoText } from '../infoPopover';
 

@@ -5,7 +5,7 @@ import {
     adviceViewModel,
     OptimumFigureKind,
     type OptimumRowView,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceViewModel';
 import { formatCurrency } from '~/lib/format';
 import {
     type AccountState,

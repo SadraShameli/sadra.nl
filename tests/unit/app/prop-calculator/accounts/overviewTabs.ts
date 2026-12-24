@@ -1,6 +1,6 @@
 import { act, useSyncExternalStore } from 'react';
 
-import { type OverviewTab } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewSections';
+import { type OverviewTab } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewSections';
 
 import { OVERVIEW_TEXT } from '../../../../stubs/overviewText';
 

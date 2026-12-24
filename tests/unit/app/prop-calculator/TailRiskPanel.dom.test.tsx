@@ -2,9 +2,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import TailRiskPanel from '~/app/[locale]/(app)/prop-calculator/_components/TailRiskPanel';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import TailRiskPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/TailRiskPanel';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
 import { type SimOutputs, simulate } from '~/lib/prop-calculator';
 
 import { statStripCaption, statStripValue } from './statStripValue';

@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type AssumptionView,
     provenanceTextOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
-import { AssumptionsList } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/AssumptionsList';
-import { ProvenanceLine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/ProvenanceLine';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceViewModel';
+import { AssumptionsList } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/AssumptionsList';
+import { ProvenanceLine } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/ProvenanceLine';
 import { FirmId } from '~/lib/prop-calculator';
 import {
     type AdviceProvenance,

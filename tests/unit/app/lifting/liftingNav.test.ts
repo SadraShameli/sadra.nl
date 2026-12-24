@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { activeSubnavGroup } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
-import { LIFTING_NAV } from '~/app/[locale]/(app)/lifting/_components/liftingNav';
+import { LIFTING_NAV } from '~/app/[locale]/(dashboard)/lifting/_components/liftingNav';
 import { compareText } from '~/lib/prop-accounts';
 import { routes } from '~/lib/site/routes';
 
@@ -18,7 +17,7 @@ const STATIC_LIFTING_PAGES: readonly string[] = Object.values(lifting)
     );
 
 function currentLabels(pathname: string): string[] {
-    return currentSubnavLabels(pathname, LIFTING_NAV);
+    return currentSubnavLabels(pathname);
 }
 
 describe('LIFTING_NAV', () => {
@@ -86,20 +85,10 @@ describe('LIFTING_NAV', () => {
         }
     });
 
-    it('marks the group current on each of its pages', () => {
-        expect(currentLabels(lifting.routines)).toEqual(['Plans']);
-        expect(currentLabels(lifting.programs)).toEqual(['Plans']);
-        expect(currentLabels(lifting.goals)).toEqual(['Progress']);
+    it('marks a grouped page by its own name', () => {
+        expect(currentLabels(lifting.routines)).toEqual(['Routines']);
+        expect(currentLabels(lifting.programs)).toEqual(['Programs']);
+        expect(currentLabels(lifting.goals)).toEqual(['Goals']);
         expect(currentLabels(lifting.index)).toEqual(['Today']);
-    });
-
-    it('gives a page outside every group no group tabs', () => {
-        expect(activeSubnavGroup(lifting.index, LIFTING_NAV)).toBeUndefined();
-        expect(
-            activeSubnavGroup(lifting.exercises, LIFTING_NAV),
-        ).toBeUndefined();
-        expect(activeSubnavGroup(lifting.body, LIFTING_NAV)?.labelKey).toBe(
-            'lifting.progress',
-        );
     });
 });

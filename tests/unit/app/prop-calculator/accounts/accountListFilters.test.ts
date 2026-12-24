@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import * as accountListFilters from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
+import * as accountListFilters from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountListFilters';
 import {
     ACCOUNT_LIST_INPUT,
     type AccountListAccount,
@@ -22,8 +22,8 @@ import {
     readOnlyAccountNotice,
     sortAccountRows,
     SortDirection,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
-import { portfolioAlerts } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountListFilters';
+import { portfolioAlerts } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     type AccountReadIssue,
     AccountReadIssueKind,
@@ -552,7 +552,7 @@ describe('buildAccountListRows with read issues', () => {
         const table = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsTable.tsx',
+                'src/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsTable.tsx',
             ),
             'utf8',
         );

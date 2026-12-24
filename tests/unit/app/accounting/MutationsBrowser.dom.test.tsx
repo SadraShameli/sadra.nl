@@ -2,7 +2,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MutationsBrowser } from '~/app/[locale]/(app)/accounting/_components/MutationsBrowser';
+import { MutationsBrowser } from '~/app/[locale]/(dashboard)/accounting/_components/MutationsBrowser';
 import { DATA_TABLE_PAGE_SIZE } from '~/components/ui/data-table';
 import { MutationType } from '~/lib/accounting/providers/eboekhouden/enums';
 import { Locale } from '~/lib/i18n/Locale';

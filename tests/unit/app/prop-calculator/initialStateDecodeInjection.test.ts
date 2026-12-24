@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { LabLinkStatus } from '~/app/[locale]/(app)/prop-calculator/_components/types';
-import { encodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
-import { initialStateFromSearch } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import { LabLinkStatus } from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
+import { encodeState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
+import { initialStateFromSearch } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
 import { CorrelationMode, DayStopRuleKind } from '~/lib/prop-calculator';
 
 const SHARED_SCENARIO = {

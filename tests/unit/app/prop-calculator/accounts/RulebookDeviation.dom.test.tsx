@@ -2,12 +2,12 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ruleSourceListText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/ruleSourceText';
+import { ruleSourceListText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/ruleSourceText';
 import {
     type TradingPlanSource,
     TradingPlanSourceKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFromTradingPlan';
-import { RulebookView } from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/RulebookView';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rulebook/rulebookFromTradingPlan';
+import { RulebookView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rulebook/RulebookView';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     DEFAULT_RULEBOOK,
@@ -75,7 +75,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/useMeasuredHazards',
+    '~/app/[locale]/(dashboard)/prop-calculator/accounts/rulebook/useMeasuredHazards',
     () => ({
         useMeasuredHazards: () => ({
             failed: false,

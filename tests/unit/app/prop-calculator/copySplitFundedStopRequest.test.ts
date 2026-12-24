@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import {
     copySplitRequest,
     defaultCopySplitInputs,
-} from '~/app/[locale]/(app)/prop-calculator/_components/copySplitModel';
-import { computeToolsResult } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorker';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/copySplitModel';
+import { computeToolsResult } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorker';
 import {
     type BankrollPlanVariantInputs,
     parseToolsRequest,
     ToolsRequestKind,
     ToolsResponseKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
 import { DayStopRuleKind, FirmId } from '~/lib/prop-calculator';
 import {
     DEFAULT_RULEBOOK,

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { decodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import { decodeState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
 import {
     AccountCalculatorLinkFlag,
     calculatorLinkForAccount,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/calculatorLinkForAccount';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/calculatorLinkForAccount';
 import {
     ALL_FIRMS,
     DayStopRuleKind,

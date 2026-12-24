@@ -11,17 +11,17 @@ import {
     overviewRequestKey,
     OverviewRequestKind,
     ValueChainStepOutcomeKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { LiveTransitionPreviewCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/LiveTransitionPreviewCard';
-import { PlanPayoutLink } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/PlanPayoutLink';
-import { SimulateAccountLink } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/SimulateAccountLink';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
+import { LiveTransitionPreviewCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/LiveTransitionPreviewCard';
+import { PlanPayoutLink } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/PlanPayoutLink';
+import { SimulateAccountLink } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/SimulateAccountLink';
 import {
     AccountFromStateViewKind,
     accountFromStateViewOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/accountFromStateModel';
-import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
-import { NextPayoutCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/NextPayoutCard';
-import { type NextPayoutCardModel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/accountFromStateModel';
+import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/engineSlot';
+import { NextPayoutCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/NextPayoutCard';
+import { type NextPayoutCardModel } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
 import { Locale } from '~/lib/i18n/Locale';
 import { AccountReadIssueKind, usdCents } from '~/lib/prop-accounts';
 import {

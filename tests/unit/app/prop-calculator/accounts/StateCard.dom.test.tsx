@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { StateCardKind } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/detailState';
-import { StateCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/StateCard';
+import { StateCardKind } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/detailState';
+import { StateCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/StateCard';
 import {
     dollars,
     findFirm,

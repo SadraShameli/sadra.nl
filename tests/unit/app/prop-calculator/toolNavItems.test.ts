@@ -1,23 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import { type RouteSubnavItem } from '~/app/[locale]/(app)/_components/RouteSubnav';
-import {
-    activeSubnavGroup,
-    activeSubnavHref,
-    subnavHref,
-} from '~/app/[locale]/(app)/_components/routeSubnavLinks';
-import { withPageStateBlobsOnly } from '~/app/[locale]/(app)/prop-calculator/_components/pageQuery';
+import { type RouteSubnavItem } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
+import { subnavHref } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
+import { withPageStateBlobsOnly } from '~/app/[locale]/(dashboard)/prop-calculator/_components/pageQuery';
 import {
     LINKED_TOOL_CATALOG,
     pageStateBlobsOf,
     toolCatalogEntry,
     ToolId,
     toolsByGroup,
-} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
 import {
     toolNavItems,
     toolNavPage,
-} from '~/app/[locale]/(app)/prop-calculator/_components/toolNavItems';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolNavItems';
 
 import { navigationLabel } from '../navigationLabel';
 import { hasToolPage } from './toolPageFiles';
@@ -38,10 +34,9 @@ function itemLabelled(label: string): RouteSubnavItem {
 
 function tabHrefOf(id: ToolId): string {
     const entry = toolCatalogEntry(id);
-    const page = activeSubnavGroup(
-        entry.route,
-        toolNavItems(QUERY),
-    )?.pages?.find((candidate) => candidate.href === entry.route);
+    const page = toolNavItems(QUERY)
+        .flatMap((item) => item.pages ?? [item])
+        .find((candidate) => candidate.href === entry.route);
     if (page === undefined) throw new Error(`no tab for ${id}`);
     return subnavHref(page, '');
 }
@@ -106,17 +101,6 @@ describe('toolNavItems', () => {
             ...(item.pages?.map((page) => page.href) ?? []),
         ]);
         expect(hrefs.filter((href) => !hasToolPage(href))).toEqual([]);
-    });
-
-    it('marks the group of each tool route as the active section', () => {
-        const items = toolNavItems(QUERY);
-        for (const group of toolsByGroup(LINKED_TOOL_CATALOG)) {
-            for (const tool of group.tools) {
-                expect(activeSubnavHref(tool.route, items)).toBe(
-                    group.tools[0].route,
-                );
-            }
-        }
     });
 
     it('carries the calculator query to every tool page exactly as the flat nav did, without prefetch', () => {

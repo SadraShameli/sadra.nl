@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     AccountPlanIntent,
     type AccountPlanSelection,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountPlanOptions';
-import * as accountPlanOptionsModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountPlanOptions';
-import { AccountPlanPicker } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountPlanPicker';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountPlanOptions';
+import * as accountPlanOptionsModule from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountPlanOptions';
+import { AccountPlanPicker } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountPlanPicker';
 import {
     ALL_FIRMS,
     findFirm,

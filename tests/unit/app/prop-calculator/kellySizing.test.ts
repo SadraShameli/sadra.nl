@@ -4,7 +4,7 @@ import {
     averageTradeSize,
     KellyIndexStatus,
     kellySizing,
-} from '~/app/[locale]/(app)/prop-calculator/_components/kellySizing';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/kellySizing';
 import { dollars, type Dollars } from '~/lib/prop-calculator';
 
 describe('kellySizing (N-18, T22)', () => {

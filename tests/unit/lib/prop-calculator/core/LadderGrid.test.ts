@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { describeLadderGridFailure } from '~/app/[locale]/(app)/prop-calculator/_components/useLadderSearch';
+import { describeLadderGridFailure } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useLadderSearch';
 import { propToolsMessages } from '~/lib/i18n/messages/en/propTools';
 import {
     buildLadderGrid,

@@ -6,13 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     HubRecentTools,
     RecentToolRecorder,
-} from '~/app/[locale]/(app)/prop-calculator/_components/hub/HubRecentTools';
-import { readRecentTools } from '~/app/[locale]/(app)/prop-calculator/_components/hub/recentTools';
-import { writeLastToolQuery } from '~/app/[locale]/(app)/prop-calculator/_components/lastToolQuery';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/hub/HubRecentTools';
+import { readRecentTools } from '~/app/[locale]/(dashboard)/prop-calculator/_components/hub/recentTools';
+import { writeLastToolQuery } from '~/app/[locale]/(dashboard)/prop-calculator/_components/lastToolQuery';
 import {
     toolCatalogEntry,
     ToolId,
-} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
 import { routes } from '~/lib/site/routes';
 
 import { navigationLabel } from '../navigationLabel';

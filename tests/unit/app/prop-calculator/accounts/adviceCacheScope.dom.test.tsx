@@ -2,10 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ComputationCache } from '~/app/[locale]/(app)/prop-calculator/_components/computationCache';
-import { ComputationCacheContext } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
-import { AccountsCacheProvider } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsCacheProvider';
-import { AdvicePanel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/AdvicePanel';
+import { ComputationCache } from '~/app/[locale]/(dashboard)/prop-calculator/_components/computationCache';
+import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useDebouncedSimulation';
+import { AccountsCacheProvider } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsCacheProvider';
+import { AdvicePanel } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/AdvicePanel';
 import {
     AccountStage,
     AccountStatus,

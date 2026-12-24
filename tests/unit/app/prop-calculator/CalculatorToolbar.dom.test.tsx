@@ -2,9 +2,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CalculatorProvider } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
-import { CalculatorToolbar } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorToolbar';
-import { shareLinkForQuery } from '~/app/[locale]/(app)/prop-calculator/_components/shareLink';
+import { CalculatorProvider } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider';
+import { CalculatorToolbar } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorToolbar';
+import { shareLinkForQuery } from '~/app/[locale]/(dashboard)/prop-calculator/_components/shareLink';
 import { routes } from '~/lib/site/routes';
 
 const navigation = vi.hoisted(() => ({
@@ -39,7 +39,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ShareLinkButton',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/ShareLinkButton',
     () => ({
         default: ({
             buildLink,
@@ -56,7 +56,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/SavedScenarios',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/SavedScenarios',
     () => ({
         default: () => <div data-testid="saved-scenarios" />,
     }),

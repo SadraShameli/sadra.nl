@@ -4,7 +4,7 @@ import {
     type AccountListAccount,
     buildAccountListRows,
     readIssuesOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountListFilters';
 import {
     AccountReadIssueKind,
     AccountStage,

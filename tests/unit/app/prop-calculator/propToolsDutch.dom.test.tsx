@@ -2,16 +2,16 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { describeUnscorableLadderRun } from '~/app/[locale]/(app)/prop-calculator/_components/ladderUnscorable';
-import ResultsPanel from '~/app/[locale]/(app)/prop-calculator/_components/ResultsPanel';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import { describeUnscorableLadderRun } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ladderUnscorable';
+import ResultsPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/ResultsPanel';
 import {
     type CalculatorState,
     LabLinkStatus,
     LinkParameter,
-} from '~/app/[locale]/(app)/prop-calculator/_components/types';
-import { decodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
+import { decodeState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
 import { errorTextIn } from '~/lib/i18n/errorTextIn';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';

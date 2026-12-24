@@ -12,24 +12,24 @@ import {
 
 import type * as DataTableModule from '~/components/ui/data-table';
 
-import { type CalculatorAction } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import LadderLabPanel from '~/app/[locale]/(app)/prop-calculator/_components/LadderLabPanel';
+import { type CalculatorAction } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import LadderLabPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/LadderLabPanel';
 import {
     initialLadderLabForm,
     ladderSearchInputsFor,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ladderLabRestore';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/ladderLabRestore';
 import {
     type LadderDisplayInstrument,
     type LadderResultSlot,
     LadderSlotEvent,
     ladderSlotFor,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ladderResultSlot';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/ladderResultSlot';
 import {
     type LadderProgress,
     LadderRunPhase,
     type LadderSearchInputs,
     type LadderSearchState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ladderSearchTypes';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/ladderSearchTypes';
 import {
     ApexVariant,
     type DayPolicy,
@@ -91,7 +91,7 @@ vi.mock('~/components/ui/data-table', async (importOriginal) => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorActions: () => ({
             dispatch: harness.dispatch,
@@ -110,7 +110,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useLadderSearch',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/useLadderSearch',
     () => ({
         useLadderSearch: () => ({
             cancel: vi.fn(),
@@ -122,7 +122,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/charts/LadderFrontierChartView',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/charts/LadderFrontierChartView',
     () => ({ default: () => null }),
 );
 

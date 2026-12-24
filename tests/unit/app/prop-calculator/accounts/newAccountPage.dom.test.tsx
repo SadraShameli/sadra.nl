@@ -2,7 +2,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import NewPropAccountPage from '~/app/[locale]/(app)/prop-calculator/accounts/new/page';
+import NewPropAccountPage from '~/app/[locale]/(dashboard)/prop-calculator/accounts/new/page';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     ALL_FIRMS,
@@ -46,7 +46,7 @@ vi.mock('~/trpc/server', () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountForm',
+    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountForm',
     () => ({
         AccountCreator: (properties: Record<string, unknown>) => (
             <output className="account-creator-under-test">

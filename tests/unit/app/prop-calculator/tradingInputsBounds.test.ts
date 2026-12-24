@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import { tradingInputBounds } from '~/app/[locale]/(app)/prop-calculator/_components/tradingInputBounds';
+import { tradingInputBounds } from '~/app/[locale]/(dashboard)/prop-calculator/_components/tradingInputBounds';
 import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
 
 import { TOOLS_TEXT } from '../../../stubs/toolsText';
@@ -13,7 +13,7 @@ const COMPONENTS_ROOT = path.join(
     'src',
     'app',
     '[locale]',
-    '(app)',
+    '(dashboard)',
     'prop-calculator',
     '_components',
 );

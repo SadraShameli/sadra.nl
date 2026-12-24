@@ -61,7 +61,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { BodyView } =
-    await import('~/app/[locale]/(app)/lifting/_components/BodyView');
+    await import('~/app/[locale]/(dashboard)/lifting/_components/BodyView');
 const { TooltipProvider } = await import('~/components/ui/tooltip');
 
 function statValue(container: HTMLElement, label: string): string {

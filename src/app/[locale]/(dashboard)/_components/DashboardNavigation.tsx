@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpRight, ChevronDown, Search } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, ChevronRight, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Suspense, use, useState } from 'react';
 
@@ -20,6 +20,7 @@ import {
     SidebarGroupLabel,
     SidebarHeader,
     SidebarMenu,
+    SidebarMenuAction,
     SidebarMenuButton,
     SidebarMenuItem,
     useSidebar,
@@ -29,15 +30,21 @@ import { usePathname } from '~/lib/i18n/navigation';
 import { routes } from '~/lib/site/routes';
 import { SITE_NAME } from '~/lib/site/siteName';
 
-import { DashboardAccountMenu } from './DashboardAccountMenu';
+import {
+    DashboardAccountMenu,
+    DashboardAccountMenuSkeleton,
+} from './DashboardAccountMenu';
 import { DashboardCommandPalette } from './DashboardCommandPalette';
 import { DashboardMenuDialog } from './DashboardMenuDialog';
+import { DashboardToolPages } from './DashboardToolPages';
 import { type DashboardUser } from './DashboardUser';
 import {
     type DashboardGroup,
     DashboardGroupId,
     dashboardGroupsFor,
     type DashboardItem,
+    type DashboardLocation,
+    dashboardLocation,
 } from './navigationItems';
 
 interface SignedInProperties {
@@ -91,17 +98,17 @@ export function DashboardNavigation({ user }: SignedInProperties) {
                         </Button>
                     </SidebarHeader>
                     <SidebarContent className="scrollbar-none px-1">
-                        {EVERYONE_GROUPS.map((group) => (
-                            <NavigationGroup group={group} key={group.id} />
-                        ))}
+                        <Suspense
+                            fallback={<NavigationGroups location={null} />}
+                        >
+                            <NavigationGroupsAtPath />
+                        </Suspense>
                         <Suspense fallback={null}>
                             <StaffGroups user={user} />
                         </Suspense>
                     </SidebarContent>
                     <SidebarFooter className="mx-1 border-t border-line px-0 pt-2 pb-0">
-                        <Suspense
-                            fallback={<DashboardAccountMenu user={null} />}
-                        >
+                        <Suspense fallback={<DashboardAccountMenuSkeleton />}>
                             <SignedInAccountMenu user={user} />
                         </Suspense>
                     </SidebarFooter>
@@ -132,7 +139,13 @@ function NavigationDialogs({
     );
 }
 
-function NavigationGroup({ group }: { readonly group: DashboardGroup }) {
+function NavigationGroup({
+    group,
+    location,
+}: {
+    readonly group: DashboardGroup;
+    readonly location: DashboardLocation | null;
+}) {
     const t = useTranslations('profile.navigation.groups');
     const { state } = useSidebar();
     const [isOpen, setIsOpen] = useState(true);
@@ -158,7 +171,11 @@ function NavigationGroup({ group }: { readonly group: DashboardGroup }) {
                 <CollapsibleContent>
                     <SidebarMenu className="gap-0">
                         {group.items.map((entry) => (
-                            <NavigationItem entry={entry} key={entry.href} />
+                            <NavigationItem
+                                entry={entry}
+                                key={entry.href}
+                                location={location}
+                            />
                         ))}
                     </SidebarMenu>
                 </CollapsibleContent>
@@ -167,33 +184,121 @@ function NavigationGroup({ group }: { readonly group: DashboardGroup }) {
     );
 }
 
-function NavigationItem({ entry }: { readonly entry: DashboardItem }) {
-    const t = useTranslations('profile.navigation.items');
-    const isActive = usePathname() === entry.href;
-    const label = t(entry.label);
-    return (
+function NavigationGroups({
+    location,
+}: {
+    readonly location: DashboardLocation | null;
+}) {
+    return EVERYONE_GROUPS.map((group) => (
+        <NavigationGroup group={group} key={group.id} location={location} />
+    ));
+}
+
+function NavigationGroupsAtPath() {
+    return <NavigationGroups location={dashboardLocation(usePathname())} />;
+}
+
+function NavigationItem({
+    entry,
+    location,
+}: {
+    readonly entry: DashboardItem;
+    readonly location: DashboardLocation | null;
+}) {
+    const isHere = location?.item.href === entry.href;
+    return entry.pages('').length === 0 ? (
         <SidebarMenuItem>
-            <SidebarMenuButton
-                asChild
-                className="gap-2.5 rounded-full px-2.5 text-ink-nav data-[active=true]:font-semibold"
-                isActive={isActive}
-                tooltip={label}
-            >
-                <BlockableLink
-                    aria-current={isActive ? 'page' : undefined}
-                    href={entry.href}
-                >
-                    <entry.icon aria-hidden />
-                    <span>{label}</span>
-                    {entry.isOutside && (
-                        <ArrowUpRight
-                            aria-hidden
-                            className="ml-auto size-3.25! opacity-60 group-data-[collapsible=icon]:hidden"
-                        />
-                    )}
-                </BlockableLink>
-            </SidebarMenuButton>
+            <NavigationItemLink entry={entry} isActive={isHere} />
         </SidebarMenuItem>
+    ) : (
+        <NavigationTool
+            activePage={isHere ? (location.page?.href ?? null) : null}
+            entry={entry}
+            isHere={isHere}
+        />
+    );
+}
+
+function NavigationItemLink({
+    entry,
+    isActive,
+    onClick,
+}: {
+    readonly entry: DashboardItem;
+    readonly isActive: boolean;
+    readonly onClick?: () => void;
+}) {
+    const label = useTranslations('profile.navigation.items')(entry.label);
+    return (
+        <SidebarMenuButton
+            asChild
+            className="gap-2.5 px-2.5 text-ink-nav data-[active=true]:font-medium"
+            isActive={isActive}
+            tooltip={label}
+        >
+            <BlockableLink
+                aria-current={isActive ? 'page' : undefined}
+                href={entry.href}
+                onClick={onClick}
+            >
+                <entry.icon aria-hidden />
+                <span>{label}</span>
+                {entry.isOutside && (
+                    <ArrowUpRight
+                        aria-hidden
+                        className="ml-auto size-3.25! opacity-60 group-data-[collapsible=icon]:hidden"
+                    />
+                )}
+            </BlockableLink>
+        </SidebarMenuButton>
+    );
+}
+
+function NavigationTool({
+    activePage,
+    entry,
+    isHere,
+}: {
+    readonly activePage: null | string;
+    readonly entry: DashboardItem;
+    readonly isHere: boolean;
+}) {
+    const t = useTranslations('profile');
+    const { state } = useSidebar();
+    const [choice, setChoice] = useState<boolean | null>(null);
+    return (
+        <Collapsible
+            asChild
+            className="group/tool"
+            onOpenChange={setChoice}
+            open={choice ?? isHere}
+        >
+            <SidebarMenuItem>
+                <NavigationItemLink
+                    entry={entry}
+                    isActive={
+                        isHere && (activePage === null || state === 'collapsed')
+                    }
+                    onClick={() => setChoice(null)}
+                />
+                <CollapsibleTrigger asChild>
+                    <SidebarMenuAction
+                        aria-label={t('shell.pagesOf', {
+                            tool: t(`navigation.items.${entry.label}`),
+                        })}
+                        className="text-ink-muted"
+                    >
+                        <ChevronRight
+                            aria-hidden
+                            className="size-3.5! transition-transform group-data-[state=open]/tool:rotate-90 motion-reduce:transition-none"
+                        />
+                    </SidebarMenuAction>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                    <DashboardToolPages activeHref={activePage} tool={entry} />
+                </CollapsibleContent>
+            </SidebarMenuItem>
+        </Collapsible>
     );
 }
 
@@ -202,7 +307,10 @@ function SignedInAccountMenu({ user }: SignedInProperties) {
 }
 
 function StaffGroups({ user }: SignedInProperties) {
+    const location = dashboardLocation(usePathname());
     return dashboardGroupsFor(use(user)?.role ?? ROLE.USER)
         .filter((group) => group.id === DashboardGroupId.Admin)
-        .map((group) => <NavigationGroup group={group} key={group.id} />);
+        .map((group) => (
+            <NavigationGroup group={group} key={group.id} location={location} />
+        ));
 }

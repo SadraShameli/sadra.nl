@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
     type CalculatorAction,
     CalculatorActionType,
-} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
 import {
     createCalculatorActions,
     isObjectiveInSearch,
     signedInDefaultObjective,
-} from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
 import {
     type BankrollParameters,
     DEFAULT_RULEBOOK,

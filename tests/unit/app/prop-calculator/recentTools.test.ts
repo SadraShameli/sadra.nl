@@ -6,13 +6,13 @@ import {
     recentToolLinks,
     recordToolVisit,
     withRecentTool,
-} from '~/app/[locale]/(app)/prop-calculator/_components/hub/recentTools';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/hub/recentTools';
 import {
     TOOL_CATALOG,
     type ToolCatalogEntry,
     toolCatalogEntry,
     ToolId,
-} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
 import { type KeyValueStorage } from '~/lib/browserStorage';
 import { routes } from '~/lib/site/routes';
 

@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { emptySnapshotFormValues } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/snapshotFieldRules';
-import { SnapshotFields } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/SnapshotFields';
+import { emptySnapshotFormValues } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/snapshotFieldRules';
+import { SnapshotFields } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/SnapshotFields';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { Locale } from '~/lib/i18n/Locale';
 import {

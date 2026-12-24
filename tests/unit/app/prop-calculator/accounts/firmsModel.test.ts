@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { firmsModelOf } from '~/app/[locale]/(app)/prop-calculator/accounts/firms/firmsModel';
+import { firmsModelOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/firms/firmsModel';
 import {
     ScaleGateStatus,
     ScaleGateUnmetCondition,
@@ -210,7 +210,7 @@ describe('firmsModel duplication guard (PT-62e)', () => {
         const source = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/[locale]/(app)/prop-calculator/accounts/firms/firmsModel.ts',
+                'src/app/[locale]/(dashboard)/prop-calculator/accounts/firms/firmsModel.ts',
             ),
             'utf8',
         );

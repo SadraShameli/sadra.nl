@@ -2,10 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as ContractsSizingModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/contractsSizingModel';
-import type * as UseAccountAdviceModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice';
+import type * as ContractsSizingModule from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/contractsSizingModel';
+import type * as UseAccountAdviceModule from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/useAccountAdvice';
 
-import { AdvisorRequestOutcomeKind } from '~/app/[locale]/(app)/prop-calculator/_workers/advisorWorkerMessages';
+import { AdvisorRequestOutcomeKind } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/advisorWorkerMessages';
 import {
     AccountEventKind,
     AccountReadIssueKind,
@@ -214,7 +214,7 @@ const adviceBox = vi.hoisted(() => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice',
+    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/useAccountAdvice',
     async (importOriginal) => {
         const actual = await importOriginal<typeof UseAccountAdviceModule>();
         return {
@@ -240,7 +240,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/contractsSizingModel',
+    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/contractsSizingModel',
     async (importOriginal) => {
         const actual = await importOriginal<typeof ContractsSizingModule>();
         return {
@@ -251,11 +251,11 @@ vi.mock(
 );
 
 const { AccountAdvicePhase } =
-    await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice');
+    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/useAccountAdvice');
 const { contractsSizingOf } =
-    await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/contractsSizingModel');
+    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/contractsSizingModel');
 const { AdvicePanel } =
-    await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/AdvicePanel');
+    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/AdvicePanel');
 const { EvalSizingAdvisor, FundedSizingAdvisor } =
     await import('~/lib/prop-calculator/advisor');
 const { TradingPhase } = await import('~/lib/prop-calculator/core');

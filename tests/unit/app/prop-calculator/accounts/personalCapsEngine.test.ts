@@ -3,19 +3,19 @@ import { describe, expect, it } from 'vitest';
 import {
     advisorWorkerCacheKey,
     type AdvisorWorkerRequest,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/advisorWorkerMessages';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/advisorWorkerMessages';
 import {
     overviewPlanOptInsOf,
     type OverviewRequest,
     OverviewRequestKind,
     overviewRequestsFor,
     withPersonalPolicy,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { valueSpecOf } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
+import { valueSpecOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceValueModel';
 import {
     accountFromStateRequestOf,
     personalAccountRequestOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/personalRuleOptions';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import { usdCents } from '~/lib/prop-accounts';
 import {
     type AccountState,

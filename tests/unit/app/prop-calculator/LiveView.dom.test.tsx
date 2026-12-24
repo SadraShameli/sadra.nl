@@ -4,10 +4,10 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LiveView } from '~/app/[locale]/(app)/prop-calculator/(tools)/live/LiveView';
-import { EvalLadderScope } from '~/app/[locale]/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import { LiveView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/live/LiveView';
+import { EvalLadderScope } from '~/app/[locale]/(dashboard)/prop-calculator/_components/AppliedEvalLadderNotice';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import { type CalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
 import {
     ALL_FIRMS,
     FirmId,
@@ -61,7 +61,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: renderNothing,
     }),
@@ -72,7 +72,7 @@ const inputsSummaryProps = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/InputsSummary',
     () => ({
         InputsSummary: (props: { evalLadderScope?: unknown }) => {
             inputsSummaryProps.calls.push(props);
@@ -86,7 +86,7 @@ const currentState = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorInputs: () => ({ state: currentState.state }),
     }),
@@ -320,7 +320,7 @@ function readLiveViewSource(): string {
             'src',
             'app',
             '[locale]',
-            '(app)',
+            '(dashboard)',
             'prop-calculator',
             '(tools)',
             'live',

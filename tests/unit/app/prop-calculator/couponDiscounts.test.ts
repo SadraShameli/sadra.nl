@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { toCouponDiscounts } from '~/app/[locale]/(app)/prop-calculator/_components/couponDiscounts';
+import { toCouponDiscounts } from '~/app/[locale]/(dashboard)/prop-calculator/_components/couponDiscounts';
 
 const FIELDS = {
     activationDiscountPercent: 10,

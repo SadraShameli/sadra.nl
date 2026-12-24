@@ -5,15 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type CopyGroupAccount,
     copyGroupRows,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
 import {
     type CopyGroupSizingSection,
     withPositionSizing,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
 import {
     GroupSizingSection,
     GroupSizingViewKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/GroupSizingSection';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/copy-groups/GroupSizingSection';
 import {
     AccountStage,
     AccountStatus,

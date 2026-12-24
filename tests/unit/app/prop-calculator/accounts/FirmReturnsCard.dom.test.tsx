@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FirmReturnsCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/FirmReturnsCard';
-import { type FirmReturnsCardModel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { FirmReturnsCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/FirmReturnsCard';
+import { type FirmReturnsCardModel } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
 import { SampleLevel } from '~/lib/prop-accounts';
 
 type FirmReturnRow = FirmReturnsCardModel['rows'][number];

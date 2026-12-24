@@ -7,16 +7,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type CopyGroupAccount,
     copyGroupRows,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
 import {
     copyGroupRuleTermsOf,
     type CopyGroupSizingSection,
     withPositionSizing,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
 import {
     GroupSizingSection,
     GroupSizingViewKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/GroupSizingSection';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/copy-groups/GroupSizingSection';
 import { formatCurrency } from '~/lib/format';
 import {
     AccountStage,
@@ -54,7 +54,7 @@ const COPY_GROUPS_DIRECTORY = path.join(
     'src',
     'app',
     '[locale]',
-    '(app)',
+    '(dashboard)',
     'prop-calculator',
     'accounts',
     'copy-groups',

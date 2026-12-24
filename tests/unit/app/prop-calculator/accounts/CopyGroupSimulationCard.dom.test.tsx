@@ -2,18 +2,18 @@ import { act, Activity } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { WorkerTaskEventKind } from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
+import { WorkerTaskEventKind } from '~/app/[locale]/(dashboard)/prop-calculator/_components/workerTaskState';
 import {
     type CopyGroupWorkerMember,
     type CopyGroupWorkerOutcome,
     CopyGroupWorkerOutcomeKind,
     type CopyGroupWorkerRequest,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/copyGroupWorkerMessages';
-import { CopyGroupSimulationCard } from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/CopyGroupSimulationCard';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/copyGroupWorkerMessages';
+import { CopyGroupSimulationCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/copy-groups/CopyGroupSimulationCard';
 import {
     type CopyGroupSimulationPlan,
     CopyGroupSimulationPlanKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSimulationModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/copy-groups/copyGroupSimulationModel';
 import {
     CumulativeAmountTrigger,
     dollars,

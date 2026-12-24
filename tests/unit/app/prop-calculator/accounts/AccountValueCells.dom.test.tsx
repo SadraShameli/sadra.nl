@@ -2,13 +2,13 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ValueDetailLines } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountValueCells';
+import { ValueDetailLines } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountValueCells';
 import {
     type AccountValueColumns,
     EvPerAttemptKind,
     ExpectedPayoutsKind,
     NextPayoutKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountValueColumns';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountValueColumns';
 import { AccountAction } from '~/lib/prop-calculator/advisor';
 
 function pendingColumns(): AccountValueColumns {

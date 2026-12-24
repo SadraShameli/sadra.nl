@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
     measuredRebuyLagOf,
     RebuyLagLineKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/measuredRebuyLag';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/measuredRebuyLag';
 import {
     AccountEventKind,
     AccountStage,
@@ -175,7 +175,7 @@ describe('measuredRebuyLagOf (PT-34c)', () => {
 describe('the measured rebuy lag lives in one place (PT-34c)', () => {
     const ACCOUNTS_ROOT = path.resolve(
         import.meta.dirname,
-        '../../../../../src/app/[locale]/(app)/prop-calculator/accounts',
+        '../../../../../src/app/[locale]/(dashboard)/prop-calculator/accounts',
     );
     const ALLOWED = new Set([
         '_components/measuredRebuyLag.ts',
@@ -201,7 +201,7 @@ describe('the measured rebuy lag lives in one place (PT-34c)', () => {
 describe('the measured-to-advisor lag mapping lives in one place (PT-37b)', () => {
     const ACCOUNTS_ROOT = path.resolve(
         import.meta.dirname,
-        '../../../../../src/app/[locale]/(app)/prop-calculator/accounts',
+        '../../../../../src/app/[locale]/(dashboard)/prop-calculator/accounts',
     );
 
     function sourceOf(relative: string): string {

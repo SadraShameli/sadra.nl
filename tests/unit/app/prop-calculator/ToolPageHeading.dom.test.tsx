@@ -2,17 +2,16 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CalculatorProvider } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
+import { CalculatorProvider } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider';
 import {
     toolCatalogEntry,
     ToolId,
-} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
-import { ToolPageHeading } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
+import { ToolPageHeading } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading';
 import { toolBlurbMessages } from '~/lib/i18n/messages/en/propToolPages/tools';
 import { routes } from '~/lib/site/routes';
 
 import { navigationLabel } from '../navigationLabel';
-import { basePath } from './toolPageFiles';
 
 const navigation = vi.hoisted(() => ({
     pathname: '/',
@@ -46,14 +45,14 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ShareLinkButton',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/ShareLinkButton',
     () => ({
         default: () => <button data-testid="share-link" type="button" />,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/SavedScenarios',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/SavedScenarios',
     () => ({
         default: () => <div data-testid="saved-scenarios" />,
     }),
@@ -155,60 +154,6 @@ describe('ToolPageHeading', () => {
         ).toBeNull();
         expect(
             container.querySelector('[data-testid="saved-scenarios"]'),
-        ).toBeNull();
-    });
-
-    function tabs(): HTMLAnchorElement[] {
-        return [
-            ...container.querySelectorAll<HTMLAnchorElement>(
-                ':scope header nav[aria-label="Prop calculator tools in this group"] a',
-            ),
-        ];
-    }
-
-    it('shows the tools of its group as tabs under the heading, with its own tool current', () => {
-        navigation.pathname = routes.propCalculator.positionSize;
-        render(
-            <ToolPageHeading
-                ownQuery="risk=300"
-                toolId={ToolId.PositionSize}
-            />,
-        );
-        expect(tabs().map((tab) => tab.textContent)).toEqual([
-            navigationLabel(toolCatalogEntry(ToolId.Sizing).labelKey),
-            navigationLabel(toolCatalogEntry(ToolId.PositionSize).labelKey),
-        ]);
-        expect(
-            tabs()
-                .filter((tab) => tab.getAttribute('aria-current') === 'page')
-                .map((tab) => tab.textContent),
-        ).toEqual([
-            navigationLabel(toolCatalogEntry(ToolId.PositionSize).labelKey),
-        ]);
-        expect(basePath(tabs()[0]?.getAttribute('href') ?? '')).toBe(
-            routes.propCalculator.sizing,
-        );
-        expect(tabs()[1]?.getAttribute('href')).toBe(
-            routes.propCalculator.positionSize,
-        );
-    });
-
-    it('shows the rules browser beside the compare tool, though it shares no state itself', () => {
-        navigation.pathname = routes.propCalculator.rules;
-        render(<ToolPageHeading toolId={ToolId.Rules} />);
-        expect(tabs().map((tab) => tab.textContent)).toEqual([
-            navigationLabel(toolCatalogEntry(ToolId.Compare).labelKey),
-            navigationLabel(toolCatalogEntry(ToolId.Rules).labelKey),
-        ]);
-    });
-
-    it('shows no tabs for a tool that is alone in its group', () => {
-        navigation.pathname = routes.propCalculator.analysis;
-        render(<ToolPageHeading toolId={ToolId.Analysis} />);
-        expect(
-            container.querySelector(
-                'nav[aria-label="Prop calculator tools in this group"]',
-            ),
         ).toBeNull();
     });
 });

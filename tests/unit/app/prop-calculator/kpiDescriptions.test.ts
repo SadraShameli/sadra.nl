@@ -2,17 +2,17 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
 import {
     kpiDescription,
     panelDescription,
     planComparisonDescription,
-} from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/kpiDescriptions';
 import {
     PtddBench,
     ptddBenchScale,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ptddBench';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/ptddBench';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
 import { descriptionMessages } from '~/lib/i18n/messages/en/propToolPages/descriptions';
 import {
     ALL_FIRMS,
@@ -48,7 +48,7 @@ const PROP_CALCULATOR_WEB_ROOT = path.join(
     'src',
     'app',
     '[locale]',
-    '(app)',
+    '(dashboard)',
     'prop-calculator',
 );
 
@@ -170,7 +170,7 @@ describe('monthlyNet tooltip matches the engine for every plan and form input (T
             TRADING_DAYS_PER_MONTH: mockedTradingDaysPerMonth,
         }));
         const reloaded =
-            await import('~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions');
+            await import('~/app/[locale]/(dashboard)/prop-calculator/_components/kpiDescriptions');
         expect(
             reloaded.kpiDescription(TOOL_PAGES_TEXT, 'monthlyNet'),
         ).toContain(

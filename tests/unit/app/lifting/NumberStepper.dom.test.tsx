@@ -2,7 +2,7 @@ import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { NumberStepper } from '~/app/[locale]/(app)/lifting/_components/shared/NumberStepper';
+import { NumberStepper } from '~/app/[locale]/(dashboard)/lifting/_components/shared/NumberStepper';
 
 function ControlledStepper() {
     const [value, setValue] = useState(0);

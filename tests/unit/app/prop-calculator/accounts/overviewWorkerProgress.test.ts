@@ -3,15 +3,15 @@ import { describe, expect, it } from 'vitest';
 import {
     WorkerTaskEventKind,
     type WorkerTaskMessage,
-} from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
-import { runOverviewTask } from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorker';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/workerTaskState';
+import { runOverviewTask } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorker';
 import {
     mergeOverviewProgress,
     overviewAccountRequestsFor,
     type OverviewRequest,
     overviewRequestKey,
     type OverviewWorkerResult,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     dollars,
     findFirm,

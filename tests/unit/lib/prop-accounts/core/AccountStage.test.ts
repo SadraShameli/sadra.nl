@@ -18,7 +18,7 @@ const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..');
 const USER_TEXT_ROOTS = [
     'src/lib/prop-accounts',
     'src/server/api/routers/propAccounts',
-    'src/app/[locale]/(app)/prop-calculator/accounts',
+    'src/app/[locale]/(dashboard)/prop-calculator/accounts',
 ];
 
 const RAW_STAGE_INTERPOLATION =

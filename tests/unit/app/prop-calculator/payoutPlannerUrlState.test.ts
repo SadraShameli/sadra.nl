@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
 import {
     decodePayoutPlannerUrlState,
     defaultPayoutPlannerUrlState,
@@ -11,8 +11,8 @@ import {
     parsePayoutPlannerDate,
     parsePayoutPlannerOptionalDollars,
     type PayoutPlannerUrlState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
-import { encodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
+import { encodeState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
 import {
     ALL_FIRMS,
     dollars,

@@ -5,7 +5,7 @@
         "src/components/ui/**/*.{ts,tsx}",
         "src/lib/**/*.{ts,tsx}",
         "src/trpc/**/*.{ts,tsx}",
-        "src/app/\\[locale\\]/\\(app\\)/prop-calculator/_components/**/*.{ts,tsx}",
+        "src/app/\\[locale\\]/\\(dashboard\\)/prop-calculator/_components/**/*.{ts,tsx}",
         "src/server/db/relations.ts",
         "src/server/db/seeds/**/*.ts"
     ],

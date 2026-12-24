@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import { AnalysisReport } from '~/app/[locale]/(app)/trade-checklist/_components/AnalysisReport';
-import { WizardStepper } from '~/app/[locale]/(app)/trade-checklist/_components/WizardStepper';
+import { AnalysisReport } from '~/app/[locale]/(dashboard)/trade-checklist/_components/AnalysisReport';
+import { WizardStepper } from '~/app/[locale]/(dashboard)/trade-checklist/_components/WizardStepper';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
 import { outcomeTally } from '~/lib/trading/analytics';

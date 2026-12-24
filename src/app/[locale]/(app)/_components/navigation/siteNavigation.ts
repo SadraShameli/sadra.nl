@@ -4,11 +4,11 @@ import { type NavigationKey } from '~/app/[locale]/(app)/_components/routeSubnav
 import {
     ACCOUNTING_NAV,
     ACCOUNTING_TITLE_KEY,
-} from '~/app/[locale]/(app)/accounting/_components/AccountingSection';
-import { LIFTING_NAV } from '~/app/[locale]/(app)/lifting/_components/liftingNav';
-import { LINKED_TOOL_CATALOG } from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
-import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountsNavItems';
-import { TRADE_CHECKLIST_NAV } from '~/app/[locale]/(app)/trade-checklist/_components/tradeChecklistNav';
+} from '~/app/[locale]/(dashboard)/accounting/_components/AccountingSection';
+import { LIFTING_NAV } from '~/app/[locale]/(dashboard)/lifting/_components/liftingNav';
+import { LINKED_TOOL_CATALOG } from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
+import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountsNavItems';
+import { TRADE_CHECKLIST_NAV } from '~/app/[locale]/(dashboard)/trade-checklist/_components/tradeChecklistNav';
 import { type AppRoute } from '~/lib/i18n/AppRoute';
 import {
     type FeaturedPortfolioProject,

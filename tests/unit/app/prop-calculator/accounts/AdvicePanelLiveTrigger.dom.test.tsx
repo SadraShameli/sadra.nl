@@ -4,12 +4,12 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseAccountAdviceModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice';
+import type * as UseAccountAdviceModule from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/useAccountAdvice';
 
 import {
     AdviceValueRequestKind,
     adviceValueRequestOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceValueModel';
 import {
     AccountEventKind,
     AccountStage,
@@ -98,7 +98,7 @@ const adviceBox = vi.hoisted(() => ({ inputs: [] as unknown[] }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/useTodayIsoDate',
     () => ({
         useTodayIsoDate: () => '2026-09-28',
     }),
@@ -160,7 +160,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice',
+    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/useAccountAdvice',
     async (importOriginal) => {
         const actual = await importOriginal<typeof UseAccountAdviceModule>();
         return {
@@ -181,7 +181,7 @@ vi.mock(
 );
 
 const { AdvicePanel } =
-    await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/AdvicePanel');
+    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/AdvicePanel');
 
 const CONFIRMED_SOURCE = {
     fetchedOn: '2026-09-01',
@@ -511,7 +511,7 @@ describe('a suspended account never reaches the value request builder through a 
         const source = readFileSync(
             path.resolve(
                 import.meta.dirname,
-                '../../../../../src/app/[locale]/(app)/prop-calculator/accounts/_components/advice/AdvicePanel.tsx',
+                '../../../../../src/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/AdvicePanel.tsx',
             ),
             'utf8',
         );

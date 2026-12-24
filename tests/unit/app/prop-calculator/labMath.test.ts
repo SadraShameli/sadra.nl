@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import * as labMath from '~/app/[locale]/(app)/prop-calculator/_components/lab/labMath';
+import * as labMath from '~/app/[locale]/(dashboard)/prop-calculator/_components/lab/labMath';
 
 describe('lab math leaves the account group split to the engine', () => {
     it('has no grouped pass distribution of its own, so no silent group clamp can drift from the engine check', () => {

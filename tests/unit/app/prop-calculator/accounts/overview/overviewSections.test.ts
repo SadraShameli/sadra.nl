@@ -9,7 +9,7 @@ import {
     OverviewSectionId,
     OverviewTab,
     overviewTabSections,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewSections';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewSections';
 import { routes } from '~/lib/site/routes';
 
 import { OVERVIEW_TEXT } from '../../../../../stubs/overviewText';

@@ -4,14 +4,14 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RungTable } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/RungTable';
+import { RungTable } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/RungTable';
 
 const GROUP_SIZING_SECTION = path.join(
     process.cwd(),
     'src',
     'app',
     '[locale]',
-    '(app)',
+    '(dashboard)',
     'prop-calculator',
     'accounts',
     'copy-groups',

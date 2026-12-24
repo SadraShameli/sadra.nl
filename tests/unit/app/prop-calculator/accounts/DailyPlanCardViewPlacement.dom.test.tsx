@@ -4,11 +4,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type DailyPlanCardViewModel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+import { type DailyPlanCardViewModel } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     type DailyCardSizing,
     DailyPlanCardView,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/DailyPlanCardView';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/DailyPlanCardView';
 import {
     findFirm,
     FirmId,
@@ -427,7 +427,7 @@ describe('the daily plan card renders its rungs through the one shared rung tabl
         'src',
         'app',
         '[locale]',
-        '(app)',
+        '(dashboard)',
         'prop-calculator',
         'accounts',
         '_components',

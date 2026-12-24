@@ -2,14 +2,14 @@ import { type ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import { PositionSizeView } from '~/app/[locale]/(app)/prop-calculator/(tools)/position-size/PositionSizeView';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import DayStopRulePicker from '~/app/[locale]/(app)/prop-calculator/_components/DayStopRulePicker';
-import FirmPlanPicker from '~/app/[locale]/(app)/prop-calculator/_components/FirmPlanPicker';
-import { ObjectiveSelect } from '~/app/[locale]/(app)/prop-calculator/_components/ObjectiveChip';
-import { defaultPositionSize } from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeUrlState';
-import { formatRiskDisplay } from '~/app/[locale]/(app)/prop-calculator/_components/riskDisplay';
-import { ScreenHourInputs } from '~/app/[locale]/(app)/prop-calculator/_components/ScreenHourFilters';
+import { PositionSizeView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/position-size/PositionSizeView';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import DayStopRulePicker from '~/app/[locale]/(dashboard)/prop-calculator/_components/DayStopRulePicker';
+import FirmPlanPicker from '~/app/[locale]/(dashboard)/prop-calculator/_components/FirmPlanPicker';
+import { ObjectiveSelect } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ObjectiveChip';
+import { defaultPositionSize } from '~/app/[locale]/(dashboard)/prop-calculator/_components/positionSize/positionSizeUrlState';
+import { formatRiskDisplay } from '~/app/[locale]/(dashboard)/prop-calculator/_components/riskDisplay';
+import { ScreenHourInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ScreenHourFilters';
 import { ALL_FIRMS, DayStopRuleKind } from '~/lib/prop-calculator';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 
@@ -18,7 +18,7 @@ import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorInputs: () => ({ debouncedQuery: '' }),
     }),
@@ -46,7 +46,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: () => null,
     }),

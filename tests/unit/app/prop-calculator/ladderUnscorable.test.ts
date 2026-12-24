@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { describeUnscorableLadderRun } from '~/app/[locale]/(app)/prop-calculator/_components/ladderUnscorable';
+import { describeUnscorableLadderRun } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ladderUnscorable';
 import { formatPercent } from '~/lib/format';
 import { LADDER_EVAL_PASS_FLOOR } from '~/lib/prop-calculator';
 

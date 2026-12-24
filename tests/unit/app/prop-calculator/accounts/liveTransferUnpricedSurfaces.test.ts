@@ -4,7 +4,7 @@ import {
     type CopyGroupWorkerMember,
     CopyGroupWorkerOutcomeKind,
     simulateGroupOutcomeOf,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/copyGroupWorkerMessages';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/copyGroupWorkerMessages';
 import {
     type AccountState,
     findFirm,

@@ -5,18 +5,18 @@ import {
     type PayoutPlannerResult,
     PayoutPlannerResultKind,
     planPayoutReadiness,
-} from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
     decodePayoutPlannerUrlState,
     hasPayoutPlannerUrlRequest,
     payoutPlannerRulebookRequest,
-} from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
 import {
     payoutPlannerLinkForAccount,
     type PayoutPlannerLinkInput,
     PayoutPlannerLinkKind,
     PayoutPlannerLinkRefusal,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/payoutPlannerLinkForAccount';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/payoutPlannerLinkForAccount';
 import { AccountReadIssueKind } from '~/lib/prop-accounts';
 import {
     ALL_FIRMS,

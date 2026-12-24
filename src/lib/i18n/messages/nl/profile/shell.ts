@@ -9,6 +9,7 @@ export const dutchProfileShellMessages: Translated<
     menu: 'Menu',
     menuDescription: 'Alle pagina’s van je profiel en de tools ernaast.',
     openNavigation: 'Navigatie openen',
+    pagesOf: 'Pagina’s van {tool}',
     profile: 'Profiel',
     section: 'Je profiel',
     switchToDay: 'Naar de dagmodus',

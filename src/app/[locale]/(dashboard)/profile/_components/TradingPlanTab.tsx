@@ -24,7 +24,7 @@ import { toast } from 'sonner';
 
 import type { TradingPlanRow } from '~/lib/trading/types';
 
-import { DefaultTradingPlanSetup } from '~/app/[locale]/(app)/trade-checklist/_components/DefaultTradingPlanSetup';
+import { DefaultTradingPlanSetup } from '~/app/[locale]/(dashboard)/trade-checklist/_components/DefaultTradingPlanSetup';
 import { DashboardActions } from '~/components/dashboard';
 import { FormDialog } from '~/components/FormDialog';
 import { FormTextField } from '~/components/FormFields';

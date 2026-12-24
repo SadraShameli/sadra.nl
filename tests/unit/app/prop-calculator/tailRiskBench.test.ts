@@ -5,7 +5,7 @@ import {
     GainChanceBench,
     lossChanceBench,
     LossChanceBench,
-} from '~/app/[locale]/(app)/prop-calculator/_components/tailRiskBench';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/tailRiskBench';
 
 describe('lossChanceBench grades P(loss) on the thresholds the removed colours used', () => {
     it.each([

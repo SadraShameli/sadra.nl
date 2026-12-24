@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildAccountListRows } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
-import { portfolioAlerts } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { buildAccountListRows } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountListFilters';
+import { portfolioAlerts } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
 import { captureError } from '~/lib/observability/logger';
 import {
     AccountEventKind,

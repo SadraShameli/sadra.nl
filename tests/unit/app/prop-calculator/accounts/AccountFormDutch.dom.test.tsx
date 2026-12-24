@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AccountCreator } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountForm';
+import { AccountCreator } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountForm';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
 import {

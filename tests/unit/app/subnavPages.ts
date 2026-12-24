@@ -1,23 +1,14 @@
-import { type RouteSubnavItem } from '~/app/[locale]/(app)/_components/RouteSubnav';
 import {
-    activeSubnavHref,
-    subnavLinkAttributes,
+    type RouteSubnavItem,
     type SubnavPage,
 } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
+import { dashboardLocation } from '~/app/[locale]/(dashboard)/_components/navigationItems';
 
 import { navigationLabel } from './navigationLabel';
 
-export function currentSubnavLabels(
-    pathname: string,
-    items: readonly RouteSubnavItem[],
-): string[] {
-    const active = activeSubnavHref(pathname, items);
-    return items
-        .filter(
-            (item) =>
-                subnavLinkAttributes(item, active)['aria-current'] === 'page',
-        )
-        .map((item) => navigationLabel(item.labelKey));
+export function currentSubnavLabels(pathname: string): string[] {
+    const page = dashboardLocation(pathname)?.page ?? null;
+    return page === null ? [] : [navigationLabel(page.labelKey)];
 }
 
 export function subnavPages(items: readonly RouteSubnavItem[]): SubnavPage[] {

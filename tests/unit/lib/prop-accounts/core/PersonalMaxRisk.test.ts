@@ -7,7 +7,7 @@ import { personalMaxRiskOf, usdCents } from '~/lib/prop-accounts/core';
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..');
 const SCANNED_ROOT = 'src';
 const MAX_RISK_READERS = [
-    'src/app/[locale]/(app)/prop-calculator/accounts/_components/accountPlanOptions.ts',
+    'src/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountPlanOptions.ts',
     'src/lib/prop-accounts/core/PersonalRules.ts',
 ];
 

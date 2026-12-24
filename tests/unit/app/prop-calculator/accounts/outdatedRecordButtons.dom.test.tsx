@@ -2,9 +2,9 @@ import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { FeesSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/FeesSection';
-import { PayoutsSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/PayoutsSection';
-import { ViolationsSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/ViolationsSection';
+import { FeesSection } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/FeesSection';
+import { PayoutsSection } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/PayoutsSection';
+import { ViolationsSection } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/ViolationsSection';
 
 const harness = vi.hoisted(() => {
     function idle(): unknown {

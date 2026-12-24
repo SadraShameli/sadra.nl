@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type BankrollUrlState } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollUrlState';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { type BankrollUrlState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/bankrollUrlState';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
 import { dollars, fraction } from '~/lib/prop-calculator';
 import { type SimOutputs } from '~/lib/prop-calculator/simulator';
 
@@ -65,7 +65,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
     () => ({
         useBaseResult: () => ({
             error: harness.baseError,
@@ -82,7 +82,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/useToolsRequest',
     () => ({
         useToolsRequest: () => ({
             cancel: vi.fn(),
@@ -93,7 +93,7 @@ vi.mock(
 );
 
 const { SetupCard } =
-    await import('~/app/[locale]/(app)/prop-calculator/_components/bankroll/SetupCard');
+    await import('~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/SetupCard');
 
 const TWO_POINT_NETS = [900, -100, -100, -100, -100];
 const NEGATIVE_EDGE_NETS = [100, -100, -100, -100, -100];

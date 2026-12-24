@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 
-import { useWorkerTask } from '~/app/[locale]/(app)/prop-calculator/_components/useWorkerTask';
+import { useWorkerTask } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useWorkerTask';
 
 class TestWorker extends EventTarget {
     postMessage = vi.fn();

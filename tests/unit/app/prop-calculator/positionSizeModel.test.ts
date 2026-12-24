@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
 import {
     type ExactRiskStop,
     formatPoints,
@@ -16,7 +16,7 @@ import {
     positionSizeStatusText,
     siblingInstrumentSeverityText,
     siblingInstrumentText,
-} from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/positionSize/positionSizeModel';
 import { formatWholeOrCentsCurrency } from '~/lib/format';
 import { positionSizeMessages } from '~/lib/i18n/messages/en/propToolPages/positionSize';
 import {

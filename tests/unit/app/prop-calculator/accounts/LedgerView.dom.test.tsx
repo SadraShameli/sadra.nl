@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LedgerView } from '~/app/[locale]/(app)/prop-calculator/accounts/ledger/LedgerView';
+import { LedgerView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/ledger/LedgerView';
 import { Locale } from '~/lib/i18n/Locale';
 import {
     AccountStage,

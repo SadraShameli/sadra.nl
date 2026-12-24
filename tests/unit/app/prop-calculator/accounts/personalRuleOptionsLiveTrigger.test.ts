@@ -6,7 +6,7 @@ import {
     readinessBoardInputsOf,
     readinessOverridesOf,
     SizingAdvisorBuildKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/personalRuleOptions';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import {
     AccountStage,
     AccountStatus,

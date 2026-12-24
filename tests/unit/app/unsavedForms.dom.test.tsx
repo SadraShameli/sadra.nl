@@ -2,17 +2,20 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RouteSubnavLayout } from '~/app/[locale]/(app)/_components/RouteSubnav';
 import { ContactCard } from '~/app/[locale]/(app)/contact/ContactCard';
 import { CvEditor } from '~/app/[locale]/(app)/resume/_components/cvEditor/CvEditor';
-import { PrepChecklist } from '~/app/[locale]/(app)/trade-checklist/_components/prep/PrepChecklist';
-import { WizardStepper } from '~/app/[locale]/(app)/trade-checklist/_components/WizardStepper';
 import { AccountDetailsForm } from '~/app/[locale]/(dashboard)/profile/_components/AccountDetailsForm';
 import { LiftingSettingsForm } from '~/app/[locale]/(dashboard)/profile/_components/LiftingSettingsForm';
-import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
+import { PrepChecklist } from '~/app/[locale]/(dashboard)/trade-checklist/_components/prep/PrepChecklist';
+import { WizardStepper } from '~/app/[locale]/(dashboard)/trade-checklist/_components/WizardStepper';
+import {
+    BlockableLink,
+    NavigationBlockerProvider,
+} from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
 import { defaultCvSections } from '~/lib/resume';
 import { plainRichTextDocument } from '~/lib/schemas/richText';
+import { routes } from '~/lib/site/routes';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 
 import { typeInto } from '../components/formDialog';
@@ -202,13 +205,10 @@ describe('leaving a form with unsaved changes', () => {
         act(() => {
             root.render(
                 <NavigationBlockerProvider>
-                    <RouteSubnavLayout
-                        items={[
-                            { href: '/elsewhere', labelKey: 'accounts.edge' },
-                        ]}
-                    >
-                        <div id="form">{form}</div>
-                    </RouteSubnavLayout>
+                    <nav>
+                        <BlockableLink href={routes.home}>Edge</BlockableLink>
+                    </nav>
+                    <div id="form">{form}</div>
                 </NavigationBlockerProvider>,
             );
         });

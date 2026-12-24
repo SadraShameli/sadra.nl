@@ -4,7 +4,7 @@ import {
     AdviceDisplayKind,
     adviceViewModel,
     type PersonalLimits,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     type AccountState,
     findFirm,

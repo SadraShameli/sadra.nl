@@ -10,7 +10,7 @@ const VIEW_MODEL = path.join(
     'src',
     'app',
     '[locale]',
-    '(app)',
+    '(dashboard)',
     'prop-calculator',
     'accounts',
     '_components',

@@ -7,7 +7,7 @@ import {
     memberStateLabel,
     stageConflictsOf,
     stageRosterOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
 import {
     AccountStage,
     AccountStatus,

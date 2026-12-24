@@ -2,11 +2,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { EventsSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/EventsSection';
-import { FeesSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/FeesSection';
-import { LedgerOnlySnapshotForm } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/LedgerOnlySnapshotForm';
-import { PayoutsSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/PayoutsSection';
-import { ViolationsSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/ViolationsSection';
+import { EventsSection } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/EventsSection';
+import { FeesSection } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/FeesSection';
+import { LedgerOnlySnapshotForm } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/LedgerOnlySnapshotForm';
+import { PayoutsSection } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/PayoutsSection';
+import { ViolationsSection } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/ViolationsSection';
 import {
     AccountStage,
     AccountStatus,

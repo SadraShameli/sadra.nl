@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { EventsSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/EventsSection';
+import { EventsSection } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/EventsSection';
 import {
     AccountEventKind,
     AccountStage,

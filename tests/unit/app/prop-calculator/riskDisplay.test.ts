@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatRiskDisplay } from '~/app/[locale]/(app)/prop-calculator/_components/riskDisplay';
+import { formatRiskDisplay } from '~/app/[locale]/(dashboard)/prop-calculator/_components/riskDisplay';
 import { NOT_APPLICABLE } from '~/lib/format';
 import { RiskDisplayUnit } from '~/lib/prop-calculator/advisor';
 import { EconomicsDisclosure } from '~/lib/prop-calculator/economics';

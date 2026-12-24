@@ -6,7 +6,7 @@ import {
     inputHint,
     kpiDescription,
     panelDescription,
-} from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/kpiDescriptions';
 
 import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 
@@ -15,7 +15,7 @@ const COMPONENTS_ROOT = path.join(
     'src',
     'app',
     '[locale]',
-    '(app)',
+    '(dashboard)',
     'prop-calculator',
     '_components',
 );

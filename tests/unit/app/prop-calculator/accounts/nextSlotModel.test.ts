@@ -9,13 +9,13 @@ import {
     overviewRequestKey,
     OverviewRequestKind,
     type PayoutSizeOptimumFigures,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
-import { type OverviewEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
+import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/engineSlot';
+import { type OverviewEngine } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     nextSlotModelOf,
     nextSlotRequestsOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/next-slot/nextSlotModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/next-slot/nextSlotModel';
 import { formatCurrency, formatPercent } from '~/lib/format';
 import {
     AccountEventKind,

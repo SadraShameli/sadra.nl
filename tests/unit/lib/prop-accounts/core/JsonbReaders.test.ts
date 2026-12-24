@@ -291,7 +291,7 @@ describe('the account tag readers follow the barrel rule (PT-110b)', () => {
         'src/lib/prop-accounts',
         'src/lib/schemas',
         'src/server/api/routers/propAccounts',
-        'src/app/[locale]/(app)/prop-calculator/accounts',
+        'src/app/[locale]/(dashboard)/prop-calculator/accounts',
         'tests/unit/lib/prop-accounts',
     ];
     const DEEP_IMPORT = `'~/lib/prop-accounts/core/${READERS_MODULE}'`;

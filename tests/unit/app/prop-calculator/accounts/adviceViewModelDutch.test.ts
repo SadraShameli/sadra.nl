@@ -4,9 +4,9 @@ import {
     AdviceDisplayKind,
     adviceViewModel,
     type PersonalLimits,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
-import { ledgerOnlyPlanLabel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/externalFirmOptions';
-import { hasFigure } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/figureValues';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceViewModel';
+import { ledgerOnlyPlanLabel } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/externalFirmOptions';
+import { hasFigure } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/figureValues';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { Locale } from '~/lib/i18n/Locale';
 import {

@@ -2,26 +2,26 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import PropertyCalculatorPage from '~/app/[locale]/(app)/prop-calculator/page';
+import PropertyCalculatorPage from '~/app/[locale]/(dashboard)/prop-calculator/page';
 
 import { resolveServerTree } from '../resolveServerTree';
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/hub/HubAccountsTeaser',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/hub/HubAccountsTeaser',
     () => ({
         HubAccountsTeaser: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/hub/HubRecentTools',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/hub/HubRecentTools',
     () => ({
         HubRecentTools: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/HubToolCards',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/HubToolCards',
     () => ({
         HubToolCards: () => null,
     }),
@@ -58,8 +58,8 @@ describe('the hub page note', () => {
         );
     });
 
-    it('has one main landmark and one h1', () => {
-        expect(container.querySelectorAll(':scope main')).toHaveLength(1);
+    it('leaves the main landmark to the dashboard and has one h1', () => {
+        expect(container.querySelectorAll(':scope main')).toHaveLength(0);
         expect(container.querySelectorAll(':scope h1')).toHaveLength(1);
     });
 });

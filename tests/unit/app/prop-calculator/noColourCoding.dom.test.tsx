@@ -22,7 +22,7 @@ vi.mock('recharts', async (importOriginal) => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/useDebouncedSimulation',
     () => ({
         useDebouncedComputation: (
             _id: unknown,
@@ -41,20 +41,20 @@ vi.mock('~/components/ui/info-popover', () => ({
     default: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
-import AccountsPassedDistributionChart from '~/app/[locale]/(app)/prop-calculator/_components/AccountsPassedDistributionChart';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import DaysToPassHistogramView from '~/app/[locale]/(app)/prop-calculator/_components/charts/DaysToPassHistogramView';
-import DrawdownCurveChartView from '~/app/[locale]/(app)/prop-calculator/_components/charts/DrawdownCurveChartView';
-import EquityCurveChartView from '~/app/[locale]/(app)/prop-calculator/_components/charts/EquityCurveChartView';
-import FinalBalanceHistogramView from '~/app/[locale]/(app)/prop-calculator/_components/charts/FinalBalanceHistogramView';
-import PassRateByDayChartView from '~/app/[locale]/(app)/prop-calculator/_components/charts/PassRateByDayChartView';
-import RuleStressBarChartView from '~/app/[locale]/(app)/prop-calculator/_components/charts/RuleStressBarChartView';
-import DrawdownDurationPanel from '~/app/[locale]/(app)/prop-calculator/_components/DrawdownDurationPanel';
-import ResiliencePanel from '~/app/[locale]/(app)/prop-calculator/_components/ResiliencePanel';
-import RuleStressTestPanel from '~/app/[locale]/(app)/prop-calculator/_components/RuleStressTestPanel';
-import StrategyAnalysis from '~/app/[locale]/(app)/prop-calculator/_components/StrategyAnalysis';
-import TailRiskPanel from '~/app/[locale]/(app)/prop-calculator/_components/TailRiskPanel';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import AccountsPassedDistributionChart from '~/app/[locale]/(dashboard)/prop-calculator/_components/AccountsPassedDistributionChart';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import DaysToPassHistogramView from '~/app/[locale]/(dashboard)/prop-calculator/_components/charts/DaysToPassHistogramView';
+import DrawdownCurveChartView from '~/app/[locale]/(dashboard)/prop-calculator/_components/charts/DrawdownCurveChartView';
+import EquityCurveChartView from '~/app/[locale]/(dashboard)/prop-calculator/_components/charts/EquityCurveChartView';
+import FinalBalanceHistogramView from '~/app/[locale]/(dashboard)/prop-calculator/_components/charts/FinalBalanceHistogramView';
+import PassRateByDayChartView from '~/app/[locale]/(dashboard)/prop-calculator/_components/charts/PassRateByDayChartView';
+import RuleStressBarChartView from '~/app/[locale]/(dashboard)/prop-calculator/_components/charts/RuleStressBarChartView';
+import DrawdownDurationPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/DrawdownDurationPanel';
+import ResiliencePanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/ResiliencePanel';
+import RuleStressTestPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/RuleStressTestPanel';
+import StrategyAnalysis from '~/app/[locale]/(dashboard)/prop-calculator/_components/StrategyAnalysis';
+import TailRiskPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/TailRiskPanel';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
 import {
     type SimInputs,
     type SimOutputs,

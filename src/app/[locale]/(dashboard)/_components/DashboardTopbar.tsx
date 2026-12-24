@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, Menu, PanelLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Suspense } from 'react';
 
 import { LanguagePicker } from '~/app/[locale]/(app)/_components/LanguagePicker';
 import { ColorModeToggle } from '~/components/ColorModeToggle';
@@ -16,15 +17,15 @@ import {
 } from '~/components/ui/breadcrumb';
 import { Button } from '~/components/ui/button';
 import { useSidebar } from '~/components/ui/sidebar';
+import { type AppRoute } from '~/lib/i18n/AppRoute';
 import { usePathname } from '~/lib/i18n/navigation';
 import { routes } from '~/lib/site/routes';
 
-import { dashboardPageLabel } from './navigationItems';
+import { type DashboardLocation, dashboardLocation } from './navigationItems';
 
 export function DashboardTopbar() {
     const t = useTranslations('profile');
     const { toggleSidebar } = useSidebar();
-    const pathname = usePathname();
     return (
         <header className="app-dashboard__topbar sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-ground px-4 lg:h-12 lg:pr-5 print:hidden">
             <Button
@@ -47,23 +48,9 @@ export function DashboardTopbar() {
             >
                 <PanelLeft aria-hidden />
             </Button>
-            <Breadcrumb className="min-w-0">
-                <BreadcrumbList className="flex-nowrap gap-2 sm:gap-2">
-                    <BreadcrumbItem className="hidden lg:inline-flex">
-                        <BreadcrumbLink asChild>
-                            <BlockableLink href={routes.profile.index}>
-                                {t('shell.profile')}
-                            </BlockableLink>
-                        </BreadcrumbLink>
-                    </BreadcrumbItem>
-                    <BreadcrumbSeparator className="hidden lg:block" />
-                    <BreadcrumbItem className="min-w-0">
-                        <BreadcrumbPage className="truncate font-medium">
-                            {dashboardPageLabel(t, pathname)}
-                        </BreadcrumbPage>
-                    </BreadcrumbItem>
-                </BreadcrumbList>
-            </Breadcrumb>
+            <Suspense fallback={null}>
+                <DashboardCrumbs />
+            </Suspense>
             <div className="ml-auto flex shrink-0 items-center gap-1">
                 <Button
                     asChild
@@ -80,5 +67,55 @@ export function DashboardTopbar() {
                 <ColorModeToggle className="size-9 text-ink-muted lg:size-8" />
             </div>
         </header>
+    );
+}
+
+function crumbRootOf(
+    location: DashboardLocation | null,
+): null | { readonly href: AppRoute; readonly isProfile: boolean } {
+    if (location === null) return null;
+    if (location.item.pages('').length === 0)
+        return { href: routes.profile.index, isProfile: true };
+    return location.page === null
+        ? null
+        : { href: location.item.href, isProfile: false };
+}
+
+function DashboardCrumbs() {
+    const t = useTranslations('profile');
+    const navigation = useTranslations('navigation');
+    const location = dashboardLocation(usePathname());
+    const root = crumbRootOf(location);
+    const itemLabel = t(
+        location === null
+            ? 'shell.profile'
+            : `navigation.items.${location.item.label}`,
+    );
+    const pageLabel =
+        location?.page == null ? itemLabel : navigation(location.page.labelKey);
+    return (
+        <Breadcrumb className="min-w-0">
+            <BreadcrumbList className="flex-nowrap gap-2 sm:gap-2">
+                {root !== null && (
+                    <>
+                        <BreadcrumbItem className="hidden lg:inline-flex">
+                            <BreadcrumbLink asChild>
+                                <BlockableLink href={root.href}>
+                                    {root.isProfile
+                                        ? t('shell.profile')
+                                        : itemLabel}
+                                </BlockableLink>
+                            </BreadcrumbLink>
+                        </BreadcrumbItem>
+                        <BreadcrumbSeparator className="hidden lg:block" />
+                    </>
+                )}
+                <BreadcrumbItem className="min-w-0">
+                    <BreadcrumbPage className="truncate font-medium">
+                        {pageLabel}
+                    </BreadcrumbPage>
+                </BreadcrumbItem>
+            </BreadcrumbList>
+        </Breadcrumb>
     );
 }

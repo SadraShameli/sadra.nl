@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { TradeAssessmentRow, TradingPlanRow } from '~/lib/trading/types';
 
-import { assessmentLabel } from '~/app/[locale]/(app)/trade-checklist/_components/AssessmentBadges';
-import { ChecklistShell } from '~/app/[locale]/(app)/trade-checklist/_components/ChecklistShell';
+import { assessmentLabel } from '~/app/[locale]/(dashboard)/trade-checklist/_components/AssessmentBadges';
+import { ChecklistShell } from '~/app/[locale]/(dashboard)/trade-checklist/_components/ChecklistShell';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';

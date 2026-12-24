@@ -50,15 +50,15 @@ vi.mock('~/server/db', async () => {
 });
 
 const { default: AnalyticsPage } =
-    await import('~/app/[locale]/(app)/trade-checklist/analytics/page');
+    await import('~/app/[locale]/(dashboard)/trade-checklist/analytics/page');
 const { default: CalendarPage } =
-    await import('~/app/[locale]/(app)/trade-checklist/calendar/page');
+    await import('~/app/[locale]/(dashboard)/trade-checklist/calendar/page');
 const { default: JournalPage } =
-    await import('~/app/[locale]/(app)/trade-checklist/journal/page');
+    await import('~/app/[locale]/(dashboard)/trade-checklist/journal/page');
 const { default: ChecklistPage } =
-    await import('~/app/[locale]/(app)/trade-checklist/page');
+    await import('~/app/[locale]/(dashboard)/trade-checklist/page');
 const { default: PrepPage } =
-    await import('~/app/[locale]/(app)/trade-checklist/prep/page');
+    await import('~/app/[locale]/(dashboard)/trade-checklist/prep/page');
 
 function assessmentRow(id: string, overrides: FakeRow = {}): FakeRow {
     const row = assessment();

@@ -45,7 +45,7 @@ describe('one value chain assembly in src (PT-67e, F-V18)', () => {
             path.join(
                 'app',
                 '[locale]',
-                '(app)',
+                '(dashboard)',
                 'prop-calculator',
                 '_workers',
                 'overviewWorkerMessages.ts',
@@ -53,7 +53,7 @@ describe('one value chain assembly in src (PT-67e, F-V18)', () => {
             path.join(
                 'app',
                 '[locale]',
-                '(app)',
+                '(dashboard)',
                 'prop-calculator',
                 '_workers',
                 'toolsWorker.ts',

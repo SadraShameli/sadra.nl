@@ -7,13 +7,13 @@ import {
     OverviewOutcomeKind,
     overviewRequestKey,
     OverviewRequestKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     FromStateDetailKind,
     fromStateDetailRequestsOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
-import { NextPayoutSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/NextPayoutSection';
-import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/fromStateDetail';
+import { NextPayoutSection } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/NextPayoutSection';
+import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/engineSlot';
 import {
     dollars,
     findFirm,

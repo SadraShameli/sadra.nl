@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     payoutStakeViewOf,
     riskCandidatesViewOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceValueModel';
 import {
     findFirm,
     FirmId,

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { calculatorFieldLabelOf } from '~/app/[locale]/(app)/prop-calculator/_components/value/valueCardsModel';
+import { calculatorFieldLabelOf } from '~/app/[locale]/(dashboard)/prop-calculator/_components/value/valueCardsModel';
 import { propToolsMessages } from '~/lib/i18n/messages/en/propTools';
 
 import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
@@ -45,7 +45,7 @@ describe('calculator field labels (PT-67b step 5)', () => {
         const form = readFileSync(
             path.join(
                 SOURCE_ROOT,
-                'app/[locale]/(app)/prop-calculator/_components/CalculatorInputsForm.tsx',
+                'app/[locale]/(dashboard)/prop-calculator/_components/CalculatorInputsForm.tsx',
             ),
             'utf8',
         );
@@ -61,7 +61,7 @@ describe('calculator field labels (PT-67b step 5)', () => {
         const form = readFileSync(
             path.join(
                 SOURCE_ROOT,
-                'app/[locale]/(app)/prop-calculator/_components/CalculatorInputsForm.tsx',
+                'app/[locale]/(dashboard)/prop-calculator/_components/CalculatorInputsForm.tsx',
             ),
             'utf8',
         );

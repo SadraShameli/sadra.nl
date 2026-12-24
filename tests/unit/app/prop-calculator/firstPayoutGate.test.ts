@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { describeFirstPayoutGate } from '~/app/[locale]/(app)/prop-calculator/_components/firstPayoutGate';
+import { describeFirstPayoutGate } from '~/app/[locale]/(dashboard)/prop-calculator/_components/firstPayoutGate';
 import {
     dollars,
     FirmId,

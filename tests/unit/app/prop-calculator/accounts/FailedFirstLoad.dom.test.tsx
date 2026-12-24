@@ -7,17 +7,17 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { OverviewView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/OverviewView';
-import { QueryErrorNotice } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
-import { CopyGroupsView } from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/CopyGroupsView';
-import { EdgeView } from '~/app/[locale]/(app)/prop-calculator/accounts/edge/EdgeView';
-import { FirmsView } from '~/app/[locale]/(app)/prop-calculator/accounts/firms/FirmsView';
-import { ImportView } from '~/app/[locale]/(app)/prop-calculator/accounts/import/ImportView';
-import { LedgerView } from '~/app/[locale]/(app)/prop-calculator/accounts/ledger/LedgerView';
-import { NextSlotView } from '~/app/[locale]/(app)/prop-calculator/accounts/next-slot/NextSlotView';
-import { WeeklyReviewView } from '~/app/[locale]/(app)/prop-calculator/accounts/review/WeeklyReviewView';
-import { RoundsView } from '~/app/[locale]/(app)/prop-calculator/accounts/rounds/RoundsView';
-import { RulebookView } from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/RulebookView';
+import { OverviewView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/OverviewView';
+import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
+import { CopyGroupsView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/copy-groups/CopyGroupsView';
+import { EdgeView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/edge/EdgeView';
+import { FirmsView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/firms/FirmsView';
+import { ImportView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/import/ImportView';
+import { LedgerView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/ledger/LedgerView';
+import { NextSlotView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/next-slot/NextSlotView';
+import { WeeklyReviewView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/review/WeeklyReviewView';
+import { RoundsView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rounds/RoundsView';
+import { RulebookView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rulebook/RulebookView';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     StaleDataNotice,

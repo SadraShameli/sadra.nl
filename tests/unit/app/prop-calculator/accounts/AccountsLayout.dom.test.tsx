@@ -44,19 +44,15 @@ vi.mock('~/trpc/server', () => {
     };
 });
 
-vi.mock('~/app/[locale]/(app)/_components/RouteSubnav', () => ({
-    RouteSubnavLayout: ({ children }: { children: ReactNode }) => children,
-}));
-
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/OverviewView',
+    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/OverviewView',
     () => ({ OverviewView: () => null }),
 );
 
 const { default: PropAccountsLayout, generateMetadata } =
-    await import('~/app/[locale]/(app)/prop-calculator/accounts/layout');
+    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/layout');
 const { default: PropAccountsPage } =
-    await import('~/app/[locale]/(app)/prop-calculator/accounts/page');
+    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/page');
 
 const LOGIN_REDIRECT = '/login?callbackUrl=%2Fprop-calculator%2Faccounts';
 const TEMPORARY_REDIRECT = 307;

@@ -20,8 +20,8 @@ import {
     planTagLabel,
     upgradePlanSelection,
     usdCentsToText,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountPlanOptions';
-import * as accountPlanOptionsModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountPlanOptions';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountPlanOptions';
+import * as accountPlanOptionsModule from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountPlanOptions';
 import {
     AccountStage,
     compareText,

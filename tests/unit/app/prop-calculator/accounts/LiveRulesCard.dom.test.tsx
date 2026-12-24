@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     LiveRulesCardKind,
     type LiveRulesCardView,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/detailState';
-import { LiveRulesCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/LiveRulesCard';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/detailState';
+import { LiveRulesCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/LiveRulesCard';
 import { contracts, DrawdownKind, fraction } from '~/lib/prop-calculator';
 
 import { detailListEntries } from './detailListEntries';

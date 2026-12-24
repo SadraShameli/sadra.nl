@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type BankrollLeverRowSummary } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+import { type BankrollLeverRowSummary } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
 import { BankrollLeverKind } from '~/lib/prop-calculator/economics';
 
 import { missingValueText } from '../missingValue';
@@ -12,17 +12,17 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useBankrollVariant',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/useBankrollVariant',
     () => ({ useBankrollVariant: () => ({ variant: {} }) }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/useToolsRequest',
     async () => {
         const { ToolsWorkerPhase } =
-            await import('~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker');
+            await import('~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker');
         const { ToolsResponseKind } =
-            await import('~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages');
+            await import('~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages');
         return {
             useToolsRequest: () => ({
                 cancel: vi.fn(),
@@ -41,7 +41,7 @@ vi.mock(
 );
 
 const { LeversCard } =
-    await import('~/app/[locale]/(app)/prop-calculator/_components/bankroll/LeversCard');
+    await import('~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/LeversCard');
 
 function leverRow(
     overrides: Partial<BankrollLeverRowSummary>,

@@ -7,7 +7,7 @@ import {
     overviewOutcomeOf,
     type OverviewRequest,
     overviewRequestKey,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     dollars,
     findFirm,

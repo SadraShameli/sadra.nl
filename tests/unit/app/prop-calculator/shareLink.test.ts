@@ -5,16 +5,16 @@ import {
     CalculatorActionType,
     calculatorReducer,
     defaultCalculatorState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
 import {
     buildShareLink,
     shareLinkForQuery,
-} from '~/app/[locale]/(app)/prop-calculator/_components/shareLink';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/shareLink';
 import {
     encodeState,
     type EncodeStateOptions,
     ObjectiveUrlMode,
-} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { OBJECTIVE_URL_PARAMETER } from '~/lib/schemas/url';
 

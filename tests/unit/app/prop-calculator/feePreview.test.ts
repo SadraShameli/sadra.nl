@@ -5,8 +5,8 @@ import {
     describeEvalFee,
     describeMonthlySubscriptionFee,
     purchaseCouponDiscounts,
-} from '~/app/[locale]/(app)/prop-calculator/_components/feePreview';
-import { describeResetFee } from '~/app/[locale]/(app)/prop-calculator/_components/retryDescription';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/feePreview';
+import { describeResetFee } from '~/app/[locale]/(dashboard)/prop-calculator/_components/retryDescription';
 import {
     dollars,
     type FeeSchedule,

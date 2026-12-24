@@ -55,7 +55,7 @@ describe('bankroll risk helper duplication (PT-62d)', () => {
         const riskText = textOf('src/cli/commands/prop/bankroll/risk.ts');
         const batchText = textOf('src/cli/commands/prop/bankroll/batch.ts');
         const workerText = textOf(
-            'src/app/[locale]/(app)/prop-calculator/_workers/toolsWorker.ts',
+            'src/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorker.ts',
         );
 
         expect(
@@ -77,7 +77,7 @@ describe('bankroll risk helper duplication (PT-62d)', () => {
         );
         const projectText = textOf('src/cli/commands/prop/bankroll/project.ts');
         const modelText = textOf(
-            'src/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollModel.ts',
+            'src/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/bankrollModel.ts',
         );
 
         expect(
@@ -104,7 +104,7 @@ describe('bankroll risk helper duplication (PT-62d)', () => {
             'src/lib/prop-calculator/economics/BankrollCurve.ts',
         );
         const modelText = textOf(
-            'src/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollModel.ts',
+            'src/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/bankrollModel.ts',
         );
         for (const text of [curveText, modelText]) {
             expect(occurrences(text, /function meanOf\(/)).toBe(0);
@@ -127,9 +127,9 @@ describe('one bankroll loss-risk helper (PT-63b, PT-63d)', () => {
         'src/lib/prop-calculator/economics/LossRisk.ts',
     ];
     const CALLERS = [
-        'src/app/[locale]/(app)/prop-calculator/_components/OptimalRiskTable.tsx',
-        'src/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollModel.ts',
-        'src/app/[locale]/(app)/prop-calculator/_workers/toolsWorker.ts',
+        'src/app/[locale]/(dashboard)/prop-calculator/_components/OptimalRiskTable.tsx',
+        'src/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/bankrollModel.ts',
+        'src/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorker.ts',
         'src/cli/commands/prop/bankroll/batch.ts',
         'src/cli/commands/prop/bankroll/risk.ts',
         'src/cli/commands/prop/compare/command.ts',
@@ -179,7 +179,7 @@ describe('one bankroll loss-risk helper (PT-63b, PT-63d)', () => {
     });
 
     it.each([
-        'src/app/[locale]/(app)/prop-calculator/_workers/toolsWorker.ts',
+        'src/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorker.ts',
         'src/cli/commands/prop/bankroll/batch.ts',
         'src/lib/prop-accounts/bankroll/RealizedLossRisk.ts',
         'src/lib/prop-accounts/bankroll/RoundReturns.ts',
@@ -195,7 +195,7 @@ describe('one bankroll loss-risk helper (PT-63b, PT-63d)', () => {
 
     it('is the only place the tools worker prices a bankroll for the same-EV card', () => {
         const workerText = textOf(
-            'src/app/[locale]/(app)/prop-calculator/_workers/toolsWorker.ts',
+            'src/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorker.ts',
         );
         expect(workerText).not.toMatch(
             /\b(attemptsAffordable|noPayoutProbability)\(/,

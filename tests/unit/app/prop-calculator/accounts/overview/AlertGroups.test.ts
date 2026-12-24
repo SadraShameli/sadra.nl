@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { groupAlertsByKind } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/AlertGroups';
-import { type OverviewAlert } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { groupAlertsByKind } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/AlertGroups';
+import { type OverviewAlert } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
 import { AlertKind, alertKindLabel, AlertSeverity } from '~/lib/prop-accounts';
 import { routes } from '~/lib/site/routes';
 

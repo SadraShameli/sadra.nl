@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
 import {
     DayStopRuleStyle,
     describeDayStopRule,
-} from '~/app/[locale]/(app)/prop-calculator/_components/describeDayStopRule';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/describeDayStopRule';
 import {
     describeNonDefaultRungSizing,
     InputsSummaryField,
     inputsSummaryRows,
-} from '~/app/[locale]/(app)/prop-calculator/_components/inputsSummaryRows';
-import { RUNG_SIZING_OPTIONS } from '~/app/[locale]/(app)/prop-calculator/_components/rungSizingLabels';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/inputsSummaryRows';
+import { RUNG_SIZING_OPTIONS } from '~/app/[locale]/(dashboard)/prop-calculator/_components/rungSizingLabels';
 import {
     type CalculatorState,
     SizingMode,
-} from '~/app/[locale]/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
 import {
     formatCurrency,
     formatDays,

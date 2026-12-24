@@ -7,7 +7,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { NewCredentialDialog } from '~/app/[locale]/(app)/accounting/_components/NewCredentialDialog';
+import { NewCredentialDialog } from '~/app/[locale]/(dashboard)/accounting/_components/NewCredentialDialog';
 import {
     CredentialKind,
     CredentialRegistry,
@@ -28,7 +28,7 @@ const backend = vi.hoisted(() => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock(
-    '~/app/[locale]/(app)/accounting/_components/useRefreshCredentials',
+    '~/app/[locale]/(dashboard)/accounting/_components/useRefreshCredentials',
     () => ({
         useRefreshCredentials: () => () => Promise.resolve(),
     }),

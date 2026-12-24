@@ -5,28 +5,28 @@ import { describe, expect, it } from 'vitest';
 import {
     CopyGroupWorkerOutcomeKind,
     simulateGroupOutcomeOf,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/copyGroupWorkerMessages';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/copyGroupWorkerMessages';
 import {
     overviewPlanOptInsOf,
     overviewRequestsFor,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { accountStateUnavailableText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountStateReasonText';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
+import { accountStateUnavailableText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountStateReasonText';
 import {
     type CopyGroupAccount,
     copyGroupRows,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
-import { type OverviewAccountRow } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { type OverviewSnapshotRow } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
+import { type OverviewAccountRow } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
+import { type OverviewSnapshotRow } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     COPY_GROUP_SIMULATION_SEED,
     COPY_GROUP_SIMULATION_TRIALS,
     CopyGroupSimulationPlanKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSimulationModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/copy-groups/copyGroupSimulationModel';
 import {
     copyGroupRuleTermsOf,
     type CopyGroupSizingSection,
     copyGroupSizingSectionsOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
 import {
     AccountEventKind,
     AccountReadIssueKind,
@@ -789,7 +789,7 @@ describe('the shared account-state reason text', () => {
                 'src',
                 'app',
                 '[locale]',
-                '(app)',
+                '(dashboard)',
                 'prop-calculator',
                 'accounts',
                 'copy-groups',
@@ -807,7 +807,7 @@ describe('the shared account-state reason text', () => {
 
     it('gives the live and reconstruction exposure reasons from one module', async () => {
         const { exposureUnavailableText } =
-            await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/accountStateReasonText');
+            await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountStateReasonText');
         expect(
             exposureUnavailableText(ACCOUNTS_TEXT, undefined, {
                 kind: ExposureUnavailableKind.LiveNotModeled,

@@ -6,7 +6,7 @@ import {
     LedgerOnlyFirmGroup,
     ledgerOnlyFirmOptions,
     ledgerOnlyPlanLabel,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/externalFirmOptions';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/externalFirmOptions';
 import { firmKeyId, FirmKeyKind } from '~/lib/prop-accounts';
 import { ALL_FIRMS, FirmId } from '~/lib/prop-calculator';
 import { MAX_ACCOUNT_LABEL_LENGTH } from '~/lib/schemas/propAccounts';

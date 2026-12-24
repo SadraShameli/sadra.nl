@@ -2,13 +2,13 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FirmReturnsCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/FirmReturnsCard';
+import { FirmReturnsCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/FirmReturnsCard';
 import {
     type FirmReturnsCardModel,
     type PooledCapCardModel,
     PooledCapScope,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { PooledCapCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/PooledCapCard';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
+import { PooledCapCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/PooledCapCard';
 import { Locale } from '~/lib/i18n/Locale';
 import { localeFormat } from '~/lib/i18n/LocaleFormat';
 import { SampleLevel } from '~/lib/prop-accounts';

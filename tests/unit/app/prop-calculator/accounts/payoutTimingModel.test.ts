@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { payoutTimingCardOf } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/payoutTimingModel';
+import { payoutTimingCardOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/payoutTimingModel';
 import {
     AccountEventKind,
     AccountStatus,

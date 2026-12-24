@@ -15,12 +15,12 @@ import {
 import {
     AccountCreator,
     AccountEditor,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountForm';
-import { AccountDetailView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/AccountDetailView';
-import { OverviewTab } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewSections';
-import { OverviewView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/OverviewView';
-import { ImportView } from '~/app/[locale]/(app)/prop-calculator/accounts/import/ImportView';
-import { LedgerView } from '~/app/[locale]/(app)/prop-calculator/accounts/ledger/LedgerView';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountForm';
+import { AccountDetailView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/AccountDetailView';
+import { OverviewTab } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewSections';
+import { OverviewView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/OverviewView';
+import { ImportView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/import/ImportView';
+import { LedgerView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/ledger/LedgerView';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     AccountEventKind,
@@ -1056,7 +1056,7 @@ describe('the ledger page shares the library payout lag (PT-91, F-V32)', () => {
     const source = readFileSync(
         path.resolve(
             import.meta.dirname,
-            '../../../../../src/app/[locale]/(app)/prop-calculator/accounts/ledger/LedgerView.tsx',
+            '../../../../../src/app/[locale]/(dashboard)/prop-calculator/accounts/ledger/LedgerView.tsx',
         ),
         'utf8',
     );

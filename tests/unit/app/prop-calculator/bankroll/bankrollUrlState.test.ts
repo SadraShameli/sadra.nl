@@ -18,7 +18,7 @@ import {
     parseBankrollNonNegativeIntField,
     parseBankrollPositiveIntField,
     parseBankrollReinvestFractionField,
-} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollUrlState';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/bankrollUrlState';
 import { dollars, fraction } from '~/lib/prop-calculator';
 import { BankrollUrlParameter } from '~/lib/schemas/bankrollUrlParameter';
 

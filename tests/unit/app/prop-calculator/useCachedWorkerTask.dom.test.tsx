@@ -2,14 +2,14 @@ import { act, Activity, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ComputationCache } from '~/app/[locale]/(app)/prop-calculator/_components/computationCache';
-import { ComputationId } from '~/app/[locale]/(app)/prop-calculator/_components/ComputationId';
+import { ComputationCache } from '~/app/[locale]/(dashboard)/prop-calculator/_components/computationCache';
+import { ComputationId } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ComputationId';
 import {
     type CachedWorkerJob,
     type CachedWorkerTask,
     useCachedWorkerTask,
-} from '~/app/[locale]/(app)/prop-calculator/_components/useCachedWorkerTask';
-import { ComputationCacheContext } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCachedWorkerTask';
+import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useDebouncedSimulation';
 import {
     IDLE_WORKER_TASK,
     reduceWorkerTask,
@@ -17,8 +17,8 @@ import {
     WorkerTaskEventKind,
     WorkerTaskPhase,
     type WorkerTaskState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
-import { type PayoutSweepResult } from '~/app/[locale]/(app)/prop-calculator/_workers/payoutSweepWorkerMessages';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_components/workerTaskState';
+import { type PayoutSweepResult } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/payoutSweepWorkerMessages';
 import { PayoutSizeSweepResultKind } from '~/lib/prop-calculator/advisor';
 
 interface TestRequest {
@@ -34,7 +34,7 @@ const fakeWorker = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useWorkerTask',
+    '~/app/[locale]/(dashboard)/prop-calculator/_components/useWorkerTask',
     async () => {
         const React = await import('react');
         return {

@@ -5,13 +5,13 @@ import {
     OverviewOutcomeKind,
     overviewRequestKey,
     OverviewRequestKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     fromStateDetailRequestsOf,
     RetireViewKind,
     retireViewOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
-import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/fromStateDetail';
+import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/engineSlot';
 import {
     dollars,
     findFirm,

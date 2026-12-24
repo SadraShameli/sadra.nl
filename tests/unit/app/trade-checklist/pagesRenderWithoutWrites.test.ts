@@ -21,7 +21,7 @@ function pagesUnder(directory: string): string[] {
 }
 
 const TRADING_PAGES = [
-    ...pagesUnder(path.join(APP_ROOT, '(app)', 'trade-checklist')),
+    ...pagesUnder(path.join(APP_ROOT, '(dashboard)', 'trade-checklist')),
     ...pagesUnder(path.join(APP_ROOT, '(dashboard)', 'profile')),
 ];
 
