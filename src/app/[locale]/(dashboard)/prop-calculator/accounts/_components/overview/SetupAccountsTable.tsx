@@ -49,15 +49,21 @@ export function SetupAccountsTable({
                     ? (table) => (
                           <div className="flex flex-wrap items-center gap-2">
                               <DataTableFacetSelect
-                                  column={table.getColumn(SetupAccountColumn.Firm)}
+                                  column={table.getColumn(
+                                      SetupAccountColumn.Firm,
+                                  )}
                                   placeholder={t('setup.table.allFirms')}
                               />
                               <DataTableFacetSelect
-                                  column={table.getColumn(SetupAccountColumn.Plan)}
+                                  column={table.getColumn(
+                                      SetupAccountColumn.Plan,
+                                  )}
                                   placeholder={t('setup.table.allPlans')}
                               />
                               <DataTableFacetSelect
-                                  column={table.getColumn(SetupAccountColumn.Stage)}
+                                  column={table.getColumn(
+                                      SetupAccountColumn.Stage,
+                                  )}
                                   placeholder={t('setup.table.allStages')}
                               />
                           </div>

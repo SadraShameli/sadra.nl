@@ -64,7 +64,8 @@ describe('SetupAccountsTable', () => {
 
     function button(label: string): HTMLButtonElement {
         const found = [...container.querySelectorAll('button')].find(
-            (candidate) => candidate.textContent.trim() === label ||
+            (candidate) =>
+                candidate.textContent.trim() === label ||
                 candidate.getAttribute('aria-label') === label,
         );
         if (found === undefined) throw new Error(`no ${label} button`);

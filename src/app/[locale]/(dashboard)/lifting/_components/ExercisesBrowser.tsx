@@ -115,7 +115,7 @@ export function ExercisesBrowser() {
                         aria-label={t('exercises.openNamed', {
                             name: row.original.name,
                         })}
-                        className="inline-flex items-center text-muted-foreground hover:text-foreground"
+                        className="flex w-fit items-center text-muted-foreground hover:text-foreground"
                         href={routes.lifting.exercise(row.original.slug)}
                     >
                         <ChevronRight className="size-4" />
