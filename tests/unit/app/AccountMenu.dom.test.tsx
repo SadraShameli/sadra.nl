@@ -37,12 +37,37 @@ function isOpen(): boolean {
     return document.querySelector('[role="menu"]') !== null;
 }
 
+function menuButton(): HTMLElement {
+    const button = document.querySelector<HTMLElement>(
+        '.app-shell__account-menu',
+    );
+    if (button === null) throw new Error('no menu button');
+    return button;
+}
+
 function menuItems(): HTMLElement[] {
     return [
         ...document.querySelectorAll<HTMLElement>(
             '[role="menuitem"]:not([aria-haspopup])',
         ),
     ];
+}
+
+async function movePointer(
+    target: HTMLElement,
+    type: 'pointerout' | 'pointerover',
+    pointerType: 'mouse' | 'touch',
+) {
+    await act(async () => {
+        target.dispatchEvent(
+            new PointerEvent(type, {
+                bubbles: true,
+                pointerType,
+                relatedTarget: document.body,
+            }),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 260));
+    });
 }
 
 function nameOf(item: HTMLElement): null | string {
@@ -63,6 +88,15 @@ async function pressEnter(target: HTMLElement) {
         target.focus();
         target.dispatchEvent(
             new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+}
+
+async function pressEscape() {
+    await act(async () => {
+        document.activeElement?.dispatchEvent(
+            new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }),
         );
         await new Promise((resolve) => setTimeout(resolve, 0));
     });
@@ -128,6 +162,28 @@ describe('AccountMenu', () => {
         vi.clearAllMocks();
         vi.restoreAllMocks();
         vi.unstubAllGlobals();
+    });
+
+    it('opens under the mouse and closes when the mouse leaves', async () => {
+        await open(false);
+        const trigger = menuButton();
+        await pressEscape();
+        expect(menuItems()).toHaveLength(0);
+
+        await movePointer(trigger, 'pointerover', 'mouse');
+        expect(menuItems().length).toBeGreaterThan(0);
+
+        await movePointer(trigger, 'pointerout', 'mouse');
+        expect(menuItems()).toHaveLength(0);
+    });
+
+    it('waits for a tap on a touch screen', async () => {
+        await open(false);
+        const trigger = menuButton();
+        await pressEscape();
+
+        await movePointer(trigger, 'pointerover', 'touch');
+        expect(menuItems()).toHaveLength(0);
     });
 
     it('offers a visitor the login and the social profiles, and no log out', async () => {

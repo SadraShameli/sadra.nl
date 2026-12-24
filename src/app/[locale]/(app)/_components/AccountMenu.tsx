@@ -15,6 +15,7 @@ import {
     DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
 import { SocialIcon } from '~/components/ui/social-icon';
+import { useHoverMenu } from '~/components/useHoverMenu';
 import { useSignOut } from '~/lib/auth/useSignOut';
 import { LOCALES } from '~/lib/i18n/Locale';
 import { localeName } from '~/lib/i18n/localeName';
@@ -39,14 +40,15 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
     const { resolvedTheme, setTheme } = useTheme();
     const { isPending, label: signOutLabel, signOut } = useSignOut();
     const prefetch = useIntentPrefetch();
+    const { content, menu, trigger } = useHoverMenu();
     const colorMode = parseColorMode(resolvedTheme);
     const themeLabel: Readonly<Record<ColorMode, string>> = {
         [ColorMode.Dark]: t('night'),
         [ColorMode.Light]: t('day'),
     };
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+        <DropdownMenu {...menu}>
+            <DropdownMenuTrigger asChild {...trigger}>
                 <Button
                     aria-label={t('menu')}
                     className="app-shell__account-menu data-[state=open]:bg-surface-high data-[state=open]:text-ink"
@@ -63,6 +65,7 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                 aria-label={t('menu')}
                 className="w-58 rounded-2xl glass p-1.5"
                 sideOffset={18}
+                {...content}
             >
                 <DropdownMenuItem asChild className={ACCOUNT_MENU_ROW_CLASS}>
                     <BlockableLink
