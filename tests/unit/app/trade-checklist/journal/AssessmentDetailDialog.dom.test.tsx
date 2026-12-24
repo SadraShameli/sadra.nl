@@ -46,6 +46,8 @@ function mentalUnweighted(): TradeAssessmentRow {
     });
 }
 
+vi.mock('~/lib/trading/actions', () => ({}));
+
 describe('the assessment detail dialog', () => {
     let container: HTMLDivElement;
     let root: Root;

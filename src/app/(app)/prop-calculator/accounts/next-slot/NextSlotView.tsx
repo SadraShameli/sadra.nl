@@ -33,6 +33,7 @@ import {
 } from '~/app/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { FilterToolbar } from '~/components/FilterToolbar';
 import { InfoNote } from '~/components/InfoNote';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -183,7 +184,7 @@ export function NextSlotView({ userId }: { readonly userId: string }) {
         ],
     );
 
-    const failed = [
+    const required = [
         accountsQuery,
         eventsQuery,
         feesQuery,
@@ -191,11 +192,14 @@ export function NextSlotView({ userId }: { readonly userId: string }) {
         transfersQuery,
         engagementsQuery,
         rulebookQuery,
-    ].find((query) => query.isError && query.data === undefined);
+    ];
+    const failed = required.find(
+        (query) => query.isError && query.data === undefined,
+    );
     if (failed?.error) {
         return (
             <QueryErrorNotice
-                message={failed.error.message}
+                query={failed}
                 title="Next slot could not be loaded"
             />
         );
@@ -205,6 +209,10 @@ export function NextSlotView({ userId }: { readonly userId: string }) {
     }
     return (
         <div className="flex flex-col gap-8">
+            <StaleDataNotice
+                queries={[...required, edgeQuery]}
+                subject="next slot data"
+            />
             {edgeQuery.isError && edgeQuery.data === undefined && (
                 <JournalErrorNotice message={edgeQuery.error.message} />
             )}

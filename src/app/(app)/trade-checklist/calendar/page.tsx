@@ -11,6 +11,7 @@ import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { siteToolTitle, ToolTicker } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
+import { dateKey } from '~/lib/trading/analytics';
 import { cn } from '~/lib/utilities';
 import { db, tradeAssessments } from '~/server/db';
 
@@ -50,8 +51,7 @@ export default function TradeCalendarPage({
 }
 
 function defaultMonth(): string {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    return dateKey(new Date()).slice(0, 7);
 }
 
 function isValidMonth(s: string): boolean {
@@ -70,34 +70,19 @@ async function TradeCalendarContent({
             ? requestedMonth
             : defaultMonth();
 
-    const rows = await db
+    const assessments: LightAssessment[] = await db
         .select({
-            answers: tradeAssessments.answers,
             createdAt: tradeAssessments.createdAt,
             grade: tradeAssessments.grade,
             id: tradeAssessments.id,
             outcome: tradeAssessments.outcome,
             outcomeR: tradeAssessments.outcomeR,
             planId: tradeAssessments.planId,
-            planSnapshot: tradeAssessments.planSnapshot,
             score: tradeAssessments.score,
         })
         .from(tradeAssessments)
         .where(eq(tradeAssessments.userId, userId))
         .orderBy(desc(tradeAssessments.createdAt));
-
-    const assessments: LightAssessment[] = rows.map((r) => ({
-        createdAt: r.createdAt,
-        grade: r.grade,
-        id: r.id,
-        outcome: r.outcome,
-        outcomeR: r.outcomeR,
-        planId: r.planId,
-        planSnapshotWindows: r.planSnapshot.windows,
-        score: r.score,
-        setupType: r.answers.state.setupType,
-        windowId: r.answers.context.windowId,
-    }));
 
     return <CalendarView assessments={assessments} month={month} />;
 }

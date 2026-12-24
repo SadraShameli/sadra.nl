@@ -29,6 +29,7 @@ import { DashboardActions } from '~/components/dashboard';
 import { FormDialog } from '~/components/FormDialog';
 import { FormTextField } from '~/components/FormFields';
 import { BlockableLink } from '~/components/NavigationBlocker';
+import { reportActionFailure } from '~/components/reportActionFailure';
 import {
     deleteRowAction,
     linkRowAction,
@@ -106,7 +107,10 @@ export function TradingPlanTab({ plans }: { plans: TradingPlanRow[] }) {
             {editing === undefined ? (
                 <PlanList plans={plans} />
             ) : (
-                <PlanEditor key={editing.id} plan={editing} />
+                <PlanEditor
+                    key={`${editing.id}:${editing.updatedAt.toISOString()}`}
+                    plan={editing}
+                />
             )}
         </div>
     );
@@ -139,14 +143,24 @@ function PlanList({ plans }: { plans: TradingPlanRow[] }) {
             applyOptimisticChange((current) =>
                 reorderPlans(current, orderedIds),
             );
-            await reorderTradingPlans({ orderedIds });
+            try {
+                await reorderTradingPlans({ orderedIds });
+            } catch (error) {
+                reportActionFailure(
+                    error,
+                    'The new order of the plans could not be saved.',
+                );
+            }
         });
     };
 
     const create = (values: TradingPlanCreateInput) => {
         startCreate(async () => {
-            await createTradingPlan({ name: values.name });
-            newPlanForm.reset();
+            try {
+                await createTradingPlan({ name: values.name });
+            } catch (error) {
+                reportActionFailure(error, 'The plan could not be created.');
+            }
         });
     };
 
@@ -154,21 +168,33 @@ function PlanList({ plans }: { plans: TradingPlanRow[] }) {
         setPendingActionId(planId);
         startPlanAction(async () => {
             applyOptimisticChange((current) => activatePlan(current, planId));
-            await setActiveTradingPlan({ planId });
+            try {
+                await setActiveTradingPlan({ planId });
+            } catch (error) {
+                reportActionFailure(error, 'The plan could not be activated.');
+            }
         });
     };
 
     const clone = (planId: string) => {
         setPendingActionId(planId);
         startPlanAction(async () => {
-            await cloneTradingPlan({ planId });
+            try {
+                await cloneTradingPlan({ planId });
+            } catch (error) {
+                reportActionFailure(error, 'The plan could not be duplicated.');
+            }
         });
     };
 
     const remove = (planId: string) => {
         setPendingActionId(planId);
         startPlanAction(async () => {
-            await deleteTradingPlan({ planId });
+            try {
+                await deleteTradingPlan({ planId });
+            } catch (error) {
+                reportActionFailure(error, 'The plan could not be deleted.');
+            }
         });
     };
 

@@ -6,7 +6,9 @@ import { useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 import { z } from 'zod';
 
+import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -27,6 +29,7 @@ import {
     MutationType,
 } from '~/lib/accounting/providers/eboekhouden/enums';
 import { formatDisplayDate } from '~/lib/format';
+import { localIsoDate } from '~/lib/localDate';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { ActiveConnectionNote } from './ActiveConnectionNote';
@@ -36,13 +39,6 @@ import { useActiveCredentials } from './useActiveCredentials';
 
 const ALL = '__all__';
 
-const toIso = (d: Date): string => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-};
-
 const mutationTypeLabel = (type: string): string => {
     const known = z.enum(MutationType).safeParse(type);
     return known.success ? MUTATION_TYPE_LABEL[known.data] : type;
@@ -51,18 +47,22 @@ const mutationTypeLabel = (type: string): string => {
 export function MutationsBrowser() {
     type Mutation = RouterOutputs['accounting']['mutations']['list'][number];
     const api = useTRPC();
-    const { accounting, isLoading: isCredentialsLoading } =
-        useActiveCredentials();
+    const {
+        accounting,
+        connections,
+        isError: isConnectionsFailed,
+        isLoading: isCredentialsLoading,
+    } = useActiveCredentials();
     const credentialId = accounting?.id ?? '';
     const [typeFilter, setTypeFilter] = useState<string>(ALL);
     const [dateRange, setDateRange] = useState<DateRange | undefined>();
     const [offset, setOffset] = useState(0);
 
-    const dateFrom = dateRange?.from ? toIso(dateRange.from) : undefined;
+    const dateFrom = dateRange?.from ? localIsoDate(dateRange.from) : undefined;
     const dateTo = dateRange?.to
-        ? toIso(dateRange.to)
+        ? localIsoDate(dateRange.to)
         : dateRange?.from
-          ? toIso(dateRange.from)
+          ? localIsoDate(dateRange.from)
           : undefined;
 
     const mutationsQ = useQuery(
@@ -101,7 +101,8 @@ export function MutationsBrowser() {
         [ledgersQ.data],
     );
     const isLedgersPending = !!credentialId && ledgersQ.isPending;
-    const ledgersErrorMessage = ledgersQ.error?.message ?? null;
+    const ledgersErrorMessage =
+        ledgersQ.data === undefined ? (ledgersQ.error?.message ?? null) : null;
 
     const allMutations = useMemo(
         () => mutationsQ.data ?? [],
@@ -234,16 +235,20 @@ export function MutationsBrowser() {
     return (
         <ToolPanel
             description={
-                <ActiveConnectionNote
-                    credential={accounting}
-                    role={CredentialRole.Accounting}
-                />
+                isConnectionsFailed ? undefined : (
+                    <ActiveConnectionNote
+                        credential={accounting}
+                        role={CredentialRole.Accounting}
+                    />
+                )
             }
             title="Mutations"
         >
+            <LoadNotice noun="your connections" query={connections} />
             <StaleDataNotice queries={[mutationsQ]} subject="mutations" />
             {mutationsQ.error && mutationsQ.data === undefined ? (
                 <EmptyState
+                    action={<RetryFailedLoads />}
                     description={mutationsQ.error.message}
                     title="Could not fetch mutations"
                 />
@@ -320,7 +325,9 @@ export function MutationsBrowser() {
                     />
                 )
             ) : (
-                <NoConnectionState role={CredentialRole.Accounting} />
+                !isConnectionsFailed && (
+                    <NoConnectionState role={CredentialRole.Accounting} />
+                )
             )}
         </ToolPanel>
     );

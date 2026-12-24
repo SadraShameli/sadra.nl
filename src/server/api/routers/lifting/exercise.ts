@@ -14,7 +14,7 @@ import {
     updateCustomExerciseInputSchema,
 } from '~/lib/lifting/schemas';
 import { createTRPCRouter, protectedProcedure } from '~/server/api/trpc';
-import { liftingExercise } from '~/server/db';
+import { liftingExercise, liftingWorkoutExercise } from '~/server/db';
 
 import { exerciseVisibleTo } from './visibility';
 
@@ -66,15 +66,32 @@ export const liftingExerciseRouter = createTRPCRouter({
     deleteCustom: protectedProcedure
         .input(exerciseIdActionSchema)
         .mutation(async ({ ctx, input }) => {
-            await ctx.db
-                .delete(liftingExercise)
-                .where(
-                    and(
-                        eq(liftingExercise.id, input.id),
-                        eq(liftingExercise.ownerId, ctx.userId),
-                        eq(liftingExercise.isCustom, true),
-                    ),
-                );
+            const isOwnExercise = and(
+                eq(liftingExercise.id, input.id),
+                eq(liftingExercise.ownerId, ctx.userId),
+                eq(liftingExercise.isCustom, true),
+            );
+            await ctx.db.transaction(async (tx) => {
+                const [exercise] = await tx
+                    .select({ id: liftingExercise.id })
+                    .from(liftingExercise)
+                    .where(isOwnExercise)
+                    .for('update');
+                if (!exercise) return;
+                const [usage] = await tx
+                    .select({ id: liftingWorkoutExercise.id })
+                    .from(liftingWorkoutExercise)
+                    .where(eq(liftingWorkoutExercise.exerciseId, exercise.id))
+                    .limit(1);
+                if (usage) {
+                    throw new TRPCError({
+                        code: 'CONFLICT',
+                        message:
+                            'This exercise is used in a workout, so it stays.',
+                    });
+                }
+                await tx.delete(liftingExercise).where(isOwnExercise);
+            });
             return { ok: true };
         }),
 

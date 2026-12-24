@@ -355,6 +355,23 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
         expect(harness.spies.payout).not.toHaveBeenCalled();
     });
 
+    it('keeps the realized figures and says so when a list could not be refreshed', () => {
+        harness.queries = {
+            ...harness.queries,
+            payout: {
+                ...harness.queries.payout,
+                error: new Error('boom'),
+                isError: true,
+            },
+        };
+        render(stateOf({ budget: dollars(400) }));
+        expect(container.textContent).toContain('6 ended attempts');
+        expect(container.textContent).toContain(
+            'The realized figures could not be refreshed',
+        );
+        expect(container.textContent).toContain('boom');
+    });
+
     it('says so when a list fails to load', () => {
         harness.queries = {
             ...harness.queries,
@@ -367,7 +384,7 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
         render(stateOf({ budget: dollars(400) }));
         const alert = container.querySelector('[role="alert"]');
         expect(alert?.textContent).toBe(
-            'Your realized figures could not be loaded.',
+            'Your realized figures could not be loaded.Try again',
         );
         expect(container.textContent).not.toContain('Realized P(attempt pays)');
     });

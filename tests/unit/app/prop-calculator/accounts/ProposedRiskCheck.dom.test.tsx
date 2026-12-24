@@ -24,6 +24,7 @@ const harness = vi.hoisted(() => ({
     toastError: vi.fn(),
     toastSuccess: vi.fn(),
     violations: {
+        isError: false,
         isPending: false,
         rows: [] as { decisionId: null | string; kind: string }[],
     },
@@ -72,10 +73,14 @@ vi.mock('~/trpc/react', async () => {
                         query: (input: unknown) => {
                             harness.listInputs.push(input);
                             return {
-                                data: harness.violations.isPending
-                                    ? undefined
-                                    : harness.violations.rows,
+                                data:
+                                    harness.violations.isPending ||
+                                    harness.violations.isError
+                                        ? undefined
+                                        : harness.violations.rows,
+                                isError: harness.violations.isError,
                                 isPending: harness.violations.isPending,
+                                refetch: vi.fn(),
                             };
                         },
                     },
@@ -150,6 +155,7 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.mutate.mockClear();
         harness.listInputs.length = 0;
+        harness.violations.isError = false;
         harness.violations.isPending = false;
         harness.violations.rows = [];
         harness.invalidate.mockClear();
@@ -403,6 +409,17 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
             renderCheck({ recorded: recordedOf(ABOVE_AFTER_LOSS) });
 
             expect(button()?.disabled).toBe(true);
+        });
+
+        it('holds the button back and says so when the violations could not be loaded', () => {
+            harness.violations.isError = true;
+
+            renderCheck({ recorded: recordedOf(ABOVE_AFTER_LOSS) });
+
+            expect(button()?.disabled).toBe(true);
+            expect(container.textContent).toContain(
+                'Could not load the recorded violations.',
+            );
         });
 
         it('shows the verdict for the recorded actual risk with the day progress it was judged against', () => {

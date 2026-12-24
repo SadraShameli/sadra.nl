@@ -1,6 +1,5 @@
 import * as Sentry from '@sentry/nextjs';
 
-import { scrubQueryParameters } from '~/lib/observability/QueryParameters';
 import {
     sentryBaseOptions,
     sentryTunnel,
@@ -11,7 +10,6 @@ export async function register(): Promise<void> {
     if (!process.env.SENTRY_DSN) return;
 
     const common = {
-        beforeSend: scrubQueryParameters,
         dsn: process.env.SENTRY_DSN,
         ...sentryBaseOptions({
             nodeEnvironment: process.env.NODE_ENV,

@@ -9,6 +9,7 @@ import { type DateRange } from 'react-day-picker';
 import { toast } from 'sonner';
 
 import { ListLimitNote } from '~/components/ListLimitNote';
+import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import {
     deleteRowAction,
@@ -38,10 +39,6 @@ import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { HISTORY_LIMIT } from './initialQueries';
 
-interface HistoryViewProperties {
-    from: Date;
-}
-
 const FILTER_ALL = '__all__';
 
 const STATUS_OPTIONS = [
@@ -50,13 +47,13 @@ const STATUS_OPTIONS = [
     { label: 'In progress', value: 'in-progress' },
 ] as const;
 
-export function HistoryView({ from }: HistoryViewProperties) {
+export function HistoryView() {
     const formatDateTime = useDisplayDateTime();
     type WorkoutRow = RouterOutputs['lifting']['workout']['list'][number];
     const api = useTRPC();
     const [dateRange, setDateRange] = useState<DateRange | undefined>();
 
-    const queryFrom = dateRange?.from ? startOfDay(dateRange.from) : from;
+    const queryFrom = dateRange?.from ? startOfDay(dateRange.from) : undefined;
     const queryTo = dateRange?.to ? endOfDay(dateRange.to) : undefined;
 
     const queryClient = useQueryClient();
@@ -151,6 +148,10 @@ export function HistoryView({ from }: HistoryViewProperties) {
         [formatDateTime, remove],
     );
 
+    if (workouts.isError && workouts.data === undefined) {
+        return <LoadNotice noun="workouts" query={workouts} />;
+    }
+
     return !dateRange && !workouts.isLoading && allRows.length === 0 ? (
         <EmptyStatePanel
             action={
@@ -167,6 +168,7 @@ export function HistoryView({ from }: HistoryViewProperties) {
         />
     ) : (
         <ToolPanel contentClassName="flex flex-col gap-4" title="Workouts">
+            <LoadNotice noun="workouts" query={workouts} />
             <DataTable
                 columns={columns}
                 data={allRows}

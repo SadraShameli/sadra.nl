@@ -1,5 +1,4 @@
-import Link from 'next/link';
-
+import { BlockableLink } from '~/components/NavigationBlocker';
 import {
     Item,
     ItemContent,
@@ -19,12 +18,12 @@ export function NavProductCard({ product }: { readonly product: NavProduct }) {
         >
             <ItemContent className="gap-1.5">
                 <ItemTitle>
-                    <Link
+                    <BlockableLink
                         className="font-serif text-lg/tight text-ink focus-camel transition-colors hover:text-camel max-md:text-base/tight max-md:after:absolute max-md:after:inset-0"
                         href={product.href}
                     >
                         {product.label}
-                    </Link>
+                    </BlockableLink>
                 </ItemTitle>
                 <ItemDescription className="line-clamp-3 text-ink-muted max-md:text-xs">
                     {product.description}

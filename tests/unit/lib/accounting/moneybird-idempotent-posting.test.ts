@@ -5,8 +5,12 @@ import type { Booking } from '~/lib/accounting/core/types';
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
 import { LedgerId } from '~/lib/accounting/core/ids';
+import { AccountingProviderError } from '~/lib/accounting/core/provider-error';
 import { MoneybirdClient } from '~/lib/accounting/providers/moneybird/client';
 import { MoneybirdSession } from '~/lib/accounting/providers/moneybird/provider';
+
+import { moneybirdPeriodOf } from './moneybird-fake-api';
+import { firstAttempt } from './postingAttempt';
 
 const booking: Booking = {
     amountEur: 50,
@@ -43,7 +47,19 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-function postingFake(existing: readonly ReturnType<typeof invoiceJson>[]) {
+async function failureOf(posting: Promise<unknown>): Promise<unknown> {
+    try {
+        await posting;
+        return null;
+    } catch (error) {
+        return error;
+    }
+}
+
+function postingFake(
+    existing: readonly ReturnType<typeof invoiceJson>[],
+    sales: readonly ReturnType<typeof invoiceJson>[] = [],
+) {
     const created: string[] = [];
     vi.stubGlobal(
         'fetch',
@@ -52,21 +68,22 @@ function postingFake(existing: readonly ReturnType<typeof invoiceJson>[]) {
             const method = init?.method ?? 'GET';
             if (
                 method === 'GET' &&
+                path.endsWith('/external_sales_invoices.json')
+            ) {
+                return jsonResponse(200, sales);
+            }
+            if (
+                method === 'GET' &&
                 path.endsWith('/documents/purchase_invoices.json')
             ) {
-                const period = /period:(\d{8})\.\.(\d{8})/.exec(
-                    url.searchParams.get('filter') ?? '',
+                const { from, to } = moneybirdPeriodOf(
+                    url.searchParams.get('filter'),
                 );
                 return jsonResponse(
                     200,
-                    existing.filter((invoice) => {
-                        const day = invoice.date.replaceAll('-', '');
-                        return (
-                            period?.[1] !== undefined &&
-                            period[2] !== undefined &&
-                            day >= period[1] &&
-                            day <= period[2]
-                        );
+                    existing.filter(({ date }) => {
+                        const day = date.replaceAll('-', '');
+                        return day >= from && day <= to;
                     }),
                 );
             }
@@ -114,6 +131,12 @@ describe('MoneybirdSession.postBooking idempotency', () => {
 
                 if (
                     method === 'GET' &&
+                    path.endsWith('/external_sales_invoices.json')
+                ) {
+                    return jsonResponse(200, []);
+                }
+                if (
+                    method === 'GET' &&
                     path.endsWith('/documents/purchase_invoices.json')
                 ) {
                     return jsonResponse(
@@ -137,7 +160,7 @@ describe('MoneybirdSession.postBooking idempotency', () => {
                 ) {
                     paymentAttempts += 1;
                     return paymentAttempts === 1
-                        ? jsonResponse(500, {
+                        ? jsonResponse(422, {
                               error: 'temporary failure',
                           })
                         : jsonResponse(201, { id: 'pay-1' });
@@ -158,11 +181,16 @@ describe('MoneybirdSession.postBooking idempotency', () => {
         const client = new MoneybirdClient('tok', 'admin-1');
         const session = new MoneybirdSession(client);
 
-        await expect(session.postBooking(booking)).rejects.toThrow();
+        const failure = await failureOf(
+            session.postBooking(booking, firstAttempt()),
+        );
+        expect(failure).toBeInstanceOf(Error);
+        expect(failure).not.toBeInstanceOf(AccountingProviderError);
+        expect(String(failure)).toContain('inv-1');
         expect(invoiceCreationCount).toBe(1);
         expect(paymentAttempts).toBe(1);
 
-        const result = await session.postBooking(booking);
+        const result = await session.postBooking(booking, firstAttempt());
         expect(result.externalId).toBe('inv-1');
         expect(invoiceCreationCount).toBe(1);
         expect(paymentAttempts).toBe(2);
@@ -174,7 +202,7 @@ describe('MoneybirdSession.postBooking idempotency', () => {
         ]);
         const result = await new MoneybirdSession(
             new MoneybirdClient('tok', 'admin-1'),
-        ).postBooking(earlierYearBooking);
+        ).postBooking(earlierYearBooking, firstAttempt());
         expect(result.externalId).toBe('inv-2024');
         expect(created).toEqual([]);
     });
@@ -190,8 +218,94 @@ describe('MoneybirdSession.postBooking idempotency', () => {
         ]);
         const result = await new MoneybirdSession(
             new MoneybirdClient('tok', 'admin-1'),
-        ).postBooking(earlierYearBooking);
+        ).postBooking(earlierYearBooking, firstAttempt());
         expect(result.externalId).toBe('inv-new');
         expect(created).toEqual(['inv-new']);
+    });
+
+    it('posts nothing when two invoices carry the transaction id', async () => {
+        const created = postingFake([
+            { ...invoiceJson(), id: 'inv-1' },
+            { ...invoiceJson(), id: 'inv-2' },
+        ]);
+        const session = new MoneybirdSession(
+            new MoneybirdClient('tok', 'admin-1'),
+        );
+
+        await expect(
+            session.postBooking(booking, firstAttempt()),
+        ).rejects.toThrow('2 mutations');
+        expect(created).toEqual([]);
+    });
+
+    it('posts nothing when the lookup fails', async () => {
+        const requests: string[] = [];
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (_url: URL, init?: RequestInit) => {
+                requests.push(init?.method ?? 'GET');
+                return jsonResponse(400, { error: 'bad filter' });
+            }),
+        );
+        const session = new MoneybirdSession(
+            new MoneybirdClient('tok', 'admin-1'),
+        );
+
+        await expect(
+            session.postBooking(booking, firstAttempt()),
+        ).rejects.toThrow('could not be looked up');
+        expect(requests).not.toContain('POST');
+    });
+
+    it('finds an invoice that was moved to another date', async () => {
+        const created = postingFake([
+            { ...invoiceJson(), date: '2025-06-30', id: 'inv-moved' },
+        ]);
+        const session = new MoneybirdSession(
+            new MoneybirdClient('tok', 'admin-1'),
+        );
+
+        const { externalId } = await session.postBooking(
+            booking,
+            firstAttempt(),
+        );
+        expect(externalId).toBe('inv-moved');
+        expect(created).toEqual([]);
+    });
+
+    it('posts nothing when an invoice of the other type carries the transaction id', async () => {
+        const created = postingFake([], [{ ...invoiceJson(), id: 'inv-sale' }]);
+        const session = new MoneybirdSession(
+            new MoneybirdClient('tok', 'admin-1'),
+        );
+
+        await expect(
+            session.postBooking(booking, firstAttempt()),
+        ).rejects.toThrow('inv-sale');
+        expect(created).toEqual([]);
+    });
+
+    it('lists the invoices once for all bookings of a run', async () => {
+        postingFake([]);
+        const session = new MoneybirdSession(
+            new MoneybirdClient('tok', 'admin-1'),
+        );
+
+        await Promise.all(
+            ['TX-1', 'TX-2', 'TX-3'].map((txnId) =>
+                session.postBooking({ ...booking, txnId }, firstAttempt()),
+            ),
+        );
+
+        const lists = vi
+            .mocked(fetch)
+            .mock.calls.filter(
+                ([url, init]) =>
+                    init?.method === 'GET' &&
+                    String(url instanceof Request ? url.url : url).includes(
+                        'invoices.json',
+                    ),
+            );
+        expect(lists).toHaveLength(2);
     });
 });

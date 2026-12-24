@@ -20,6 +20,7 @@ import { type z } from 'zod';
 import { RoutineDraft } from '~/app/(app)/lifting/_components/RoutineDraft';
 import { FormDialog } from '~/components/FormDialog';
 import { FormTextField } from '~/components/FormFields';
+import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import { PageHeader } from '~/components/PageHeader';
 import { StatStrip } from '~/components/StatStrip';
@@ -267,6 +268,8 @@ export function WorkoutDetailView({ initial }: WorkoutDetailViewProperties) {
 
     return (
         <div className="flex flex-col gap-6">
+            <LoadNotice noun="your unit settings" query={settings} />
+            <LoadNotice noun="the workout" query={workout} />
             <div className="flex flex-col gap-3">
                 <PageHeader
                     actions={

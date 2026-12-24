@@ -20,6 +20,7 @@ import {
 } from '~/components/ui/tooltip';
 
 export function ConfirmDialog({
+    cancelLabel = 'Cancel',
     children,
     confirmLabel,
     description,
@@ -31,6 +32,7 @@ export function ConfirmDialog({
     title,
     tooltip,
 }: {
+    readonly cancelLabel?: string;
     readonly children?: ReactNode;
     readonly confirmLabel: ReactNode;
     readonly description: ReactNode;
@@ -65,7 +67,7 @@ export function ConfirmDialog({
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={isPending}>
-                        Cancel
+                        {cancelLabel}
                     </AlertDialogCancel>
                     <AlertDialogAction disabled={isPending} onClick={onConfirm}>
                         {confirmLabel}

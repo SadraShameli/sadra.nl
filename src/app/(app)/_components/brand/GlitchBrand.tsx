@@ -1,9 +1,9 @@
 'use client';
 
 import { type Route } from 'next';
-import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
+import { BlockableLink } from '~/components/NavigationBlocker';
 import { cn } from '~/lib/utilities';
 
 const CHARS = String.raw`!<>-\/[]{}=+*^?#@$%`;
@@ -65,9 +65,12 @@ export default function GlitchBrand({
     }, [runBurst, trigger]);
 
     return (
-        <Link className={cn('app-brand__glitch', className)} href={href}>
+        <BlockableLink
+            className={cn('app-brand__glitch', className)}
+            href={href}
+        >
             {display}
-        </Link>
+        </BlockableLink>
     );
 }
 

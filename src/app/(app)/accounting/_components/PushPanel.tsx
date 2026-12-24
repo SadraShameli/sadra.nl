@@ -8,10 +8,13 @@ import type { ExternalId, RunId } from '~/lib/accounting/core/ids';
 import type { Booking } from '~/lib/accounting/core/types';
 import type { ImportEvent } from '~/lib/accounting/runner-types';
 
+import { LoadNotice } from '~/components/LoadedContent';
+import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Card } from '~/components/ui/card';
+import { ConfirmDialog } from '~/components/ui/confirm-dialog';
 import { Progress } from '~/components/ui/progress';
 import { Spinner } from '~/components/ui/spinner';
 import { formatDisplayDate } from '~/lib/format';
@@ -25,6 +28,7 @@ type PostRowStatus = 'failed' | 'pending' | 'posted';
 interface Properties {
     accountingCredentialId: null | string;
     bookings: Booking[];
+    isContinuing?: boolean;
     onCompleted: (summary: { failed: number; posted: number }) => void;
     runId: null | RunId;
     targetLabel: string;
@@ -40,6 +44,7 @@ interface RowState {
 export function PushPanel({
     accountingCredentialId,
     bookings,
+    isContinuing = false,
     onCompleted,
     runId,
     targetLabel,
@@ -100,18 +105,10 @@ export function PushPanel({
                 setProgress({ current: event.current, total: event.total });
             }
             if (event.kind !== 'done') continue;
-            const posted = rowMap
-                .values()
-                .filter((r) => r.status === 'posted')
-                .toArray().length;
-            const failed = rowMap
-                .values()
-                .filter((r) => r.status === 'failed')
-                .toArray().length;
-            onCompleted({ failed, posted });
+            onCompleted(sentOutcomes(stream.events));
         }
         completedSeenReference.current = stream.events.length;
-    }, [onCompleted, rowMap, stream.events]);
+    }, [onCompleted, stream.events]);
 
     const handleSend = async () => {
         if (!accountingCredentialId || !runId) return;
@@ -136,25 +133,47 @@ export function PushPanel({
         .filter((r) => r.status === 'posted')
         .toArray().length;
     const isPending = stream.running;
+    const messages = stream.events.filter((event) => event.kind === 'log');
+    const sendButton = (
+        <Button
+            disabled={
+                isPending ||
+                !accountingCredentialId ||
+                !runId ||
+                runQ.data === undefined ||
+                runQ.isError
+            }
+            onClick={isContinuing ? undefined : handleSend}
+        >
+            {isPending ? (
+                <Spinner className="size-3" />
+            ) : (
+                <Send className="size-3" />
+            )}
+            {isContinuing ? 'Continue' : `Post to ${targetLabel}`}
+        </Button>
+    );
 
     return (
         <div className="flex flex-col gap-4">
+            <LoadNotice noun="what was already posted" query={runQ} />
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="text-sm">
                     Posting <strong>{bookings.length}</strong> booking
                     {bookings.length === 1 ? '' : 's'} to {targetLabel}.
                 </div>
-                <Button
-                    disabled={isPending || !accountingCredentialId || !runId}
-                    onClick={handleSend}
-                >
-                    {isPending ? (
-                        <Spinner className="size-3" />
-                    ) : (
-                        <Send className="size-3" />
-                    )}
-                    Post to {targetLabel}
-                </Button>
+                {isContinuing ? (
+                    <ConfirmDialog
+                        confirmLabel="Continue"
+                        description={`Every booking is looked up at ${targetLabel} first; only the missing ones are sent. A booking whose reference or description was changed there is not recognised.`}
+                        onConfirm={() => void handleSend()}
+                        title="Continue this run?"
+                    >
+                        {sendButton}
+                    </ConfirmDialog>
+                ) : (
+                    sendButton
+                )}
             </div>
 
             {progress && (
@@ -180,6 +199,16 @@ export function PushPanel({
                     />
                 </div>
             )}
+
+            {messages.map(({ level, message }, index) => (
+                <StatusRow
+                    key={index}
+                    title={message}
+                    tone={
+                        level === 'info' ? StatusTone.Neutral : StatusTone.Warn
+                    }
+                />
+            ))}
 
             {stream.error && (
                 <Alert variant="destructive">
@@ -259,4 +288,20 @@ function RowIcon({
     ) : (
         <Circle aria-hidden className="size-3.5 text-ink" />
     );
+}
+
+function sentOutcomes(events: readonly ImportEvent[]): {
+    failed: number;
+    posted: number;
+} {
+    const outcomes = events.filter(
+        (event) => event.kind === 'failed' || event.kind === 'posted',
+    );
+    const count = (kind: 'failed' | 'posted') =>
+        new Set(
+            outcomes
+                .filter((outcome) => outcome.kind === kind)
+                .map((outcome) => outcome.txnId),
+        ).size;
+    return { failed: count('failed'), posted: count('posted') };
 }

@@ -1,7 +1,6 @@
 import { and, desc, eq, gte } from 'drizzle-orm';
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
-import { z } from 'zod';
 
 import { DefaultTradingPlanSetup } from '~/app/(app)/trade-checklist/_components/DefaultTradingPlanSetup';
 import { PrepView } from '~/app/(app)/trade-checklist/_components/PrepView';
@@ -9,11 +8,11 @@ import { TradeChecklistDataSkeleton } from '~/app/(app)/trade-checklist/_compone
 import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
-import { dailyPreparationRowSchema } from '~/lib/schemas/tradingRows';
 import { siteToolTitle, ToolTicker } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 import { dateKey } from '~/lib/trading/analytics';
 import { loadActiveTradingPlan } from '~/lib/trading/loadActiveTradingPlan';
+import { readStoredPreparation } from '~/lib/trading/readStoredRecords';
 import { cn } from '~/lib/utilities';
 import { dailyPreparations, db } from '~/server/db';
 
@@ -74,7 +73,7 @@ async function PreMarketPrepContent() {
 
     if (!activePlan) return <DefaultTradingPlanSetup />;
 
-    const history = z.array(dailyPreparationRowSchema).parse(recent);
+    const history = recent.map((row) => readStoredPreparation(row));
 
     return (
         <PrepView

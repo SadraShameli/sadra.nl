@@ -9,8 +9,20 @@ const RUN_STATUS_LABEL: Readonly<Record<RunStatus, string>> = {
     posting: 'Posting',
 };
 
-export function RunStatusBadge({ status }: { status: RunStatus }) {
-    return <Badge>{runStatusLabel(status)}</Badge>;
+export function RunStatusBadge({
+    isInterrupted,
+    status,
+}: {
+    isInterrupted: boolean;
+    status: RunStatus;
+}) {
+    return (
+        <Badge>
+            {isInterrupted
+                ? 'Interrupted, may be posted'
+                : runStatusLabel(status)}
+        </Badge>
+    );
 }
 
 export function runStatusLabel(status: RunStatus): string {

@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import {
     deleteRowAction,
     RowActionKind,
@@ -473,6 +474,7 @@ function ScenarioPanel<TRecord extends SavedScenarioRecord>({
                 {loadError === null ? null : (
                     <Alert variant="destructive">
                         <AlertDescription>{loadError}</AlertDescription>
+                        <RetryFailedLoads className="mt-2" />
                     </Alert>
                 )}
                 {scenarios === null ? (

@@ -10,6 +10,8 @@ import type {
     TransactionMatch,
 } from '~/lib/accounting/core/types';
 
+import { LoadNotice } from '~/components/LoadedContent';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -26,6 +28,7 @@ import { FilterSelect } from '~/components/ui/filter-select';
 import { CurrencyAmount } from '~/lib/accounting/core/money';
 import { CredentialRole } from '~/lib/accounting/credentials/index';
 import { formatDisplayDate } from '~/lib/format';
+import { localIsoDate } from '~/lib/localDate';
 import { useTRPC } from '~/trpc/react';
 
 import { ActiveConnectionNote } from './ActiveConnectionNote';
@@ -37,8 +40,6 @@ import { useActiveCredentials } from './useActiveCredentials';
 const MATCHED = '__matched__';
 const UNKNOWN = '__unknown__';
 const LOOKBACK_DAYS = 90;
-
-const toIso = (d: Date): string => d.toISOString().slice(0, 10);
 
 const defaultRange = (): DateRange => {
     const to = new Date();
@@ -52,6 +53,8 @@ export function TransactionsBrowser() {
     const api = useTRPC();
     const {
         accounting,
+        connections,
+        isError: isConnectionsFailed,
         isLoading: isCredentialsLoading,
         source,
     } = useActiveCredentials();
@@ -65,8 +68,8 @@ export function TransactionsBrowser() {
     const range = useMemo(() => {
         return dateRange?.from
             ? {
-                  from: toIso(dateRange.from),
-                  to: toIso(dateRange.to ?? new Date()),
+                  from: localIsoDate(dateRange.from),
+                  to: localIsoDate(dateRange.to ?? new Date()),
               }
             : null;
     }, [dateRange]);
@@ -183,22 +186,26 @@ export function TransactionsBrowser() {
     return (
         <ToolPanel
             description={
-                <span className="inline-flex flex-wrap gap-x-4">
-                    <ActiveConnectionNote
-                        credential={source}
-                        role={CredentialRole.Transactions}
-                    />
-                    <ActiveConnectionNote
-                        credential={accounting}
-                        role={CredentialRole.Accounting}
-                    />
-                </span>
+                isConnectionsFailed ? undefined : (
+                    <span className="inline-flex flex-wrap gap-x-4">
+                        <ActiveConnectionNote
+                            credential={source}
+                            role={CredentialRole.Transactions}
+                        />
+                        <ActiveConnectionNote
+                            credential={accounting}
+                            role={CredentialRole.Accounting}
+                        />
+                    </span>
+                )
             }
             title="Transactions"
         >
+            <LoadNotice noun="your connections" query={connections} />
             <StaleDataNotice queries={[txnsQ]} subject="transactions" />
             {txnsQ.error && txnsQ.data === undefined ? (
                 <EmptyState
+                    action={<RetryFailedLoads />}
                     description={txnsQ.error.message}
                     title="Could not fetch transactions"
                 />
@@ -272,7 +279,9 @@ export function TransactionsBrowser() {
                     showFilter
                 />
             ) : (
-                <NoConnectionState role={CredentialRole.Transactions} />
+                !isConnectionsFailed && (
+                    <NoConnectionState role={CredentialRole.Transactions} />
+                )
             )}
         </ToolPanel>
     );

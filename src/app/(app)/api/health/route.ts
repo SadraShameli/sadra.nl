@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { connection, NextResponse } from 'next/server';
 
+import { captureError } from '~/lib/observability/logger';
 import { db } from '~/server/db';
 
 export async function GET() {
@@ -18,11 +19,10 @@ export async function GET() {
             { status: 200 },
         );
     } catch (error) {
+        captureError(error, { tag: 'health.db' });
         return NextResponse.json(
             {
-                checks: {
-                    db: error instanceof Error ? error.message : 'fail',
-                },
+                checks: { db: 'fail' },
                 latencyMs: Date.now() - startedAt,
                 status: 'degraded',
                 timestamp: new Date().toISOString(),

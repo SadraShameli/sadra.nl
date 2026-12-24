@@ -245,7 +245,11 @@ export function FeesSection({
                 />
             )}
             {canRecord && (
-                <AddRecordButton label="Add fee" onAdd={dialog.startAdding} />
+                <AddRecordButton
+                    isDisabled={query.error !== null}
+                    label="Add fee"
+                    onAdd={dialog.startAdding}
+                />
             )}
             <Dialog onOpenChange={dialog.onOpenChange} open={dialog.isOpen}>
                 {dialog.isOpen && (

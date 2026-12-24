@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { LabelWithInfo } from '~/components/LabelWithInfo';
+import { LoadNotice } from '~/components/LoadedContent';
 import {
     Select,
     SelectContent,
@@ -28,7 +29,7 @@ export function CounterpartNameSelect({
     value: unknown;
 }) {
     const api = useTRPC();
-    const { accounting } = useActiveCredentials();
+    const { accounting, connections } = useActiveCredentials();
     const credentialId = accounting?.id ?? '';
     const rulesQ = useQuery(
         api.accounting.rules.list.queryOptions(
@@ -59,6 +60,8 @@ export function CounterpartNameSelect({
                 info="Sourced from your booking rules' counterpart names, so a payout lands on the same counterpart as its purchase."
                 label={label}
             />
+            <LoadNotice noun="your connections" query={connections} />
+            <LoadNotice noun="the booking rules" query={rulesQ} />
             <Select
                 onValueChange={(v) =>
                     onChange(v === SENTINEL_NONE ? undefined : v)

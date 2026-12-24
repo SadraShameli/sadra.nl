@@ -2,11 +2,14 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FileText } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import {
+    BlockableLink,
+    useBlockNavigationWhile,
+} from '~/components/NavigationBlocker';
 import { Button } from '~/components/ui/button';
 import { type CvLanguageOption } from '~/lib/resume';
 import { schemaResolver } from '~/lib/schemaResolver';
@@ -32,6 +35,7 @@ export function CvEditor({
         defaultValues: initial,
         resolver: schemaResolver(cvInputSchema),
     });
+    useBlockNavigationWhile(form.formState.isDirty);
     const refreshList = () =>
         queryClient.invalidateQueries(api.resume.cvs.list.pathFilter());
     const creationMutation = useMutation(
@@ -101,7 +105,9 @@ export function CvEditor({
                 )}
                 <div className="ms-auto flex items-center gap-2">
                     <Button asChild type="button" variant="outline">
-                        <Link href={routes.resume.index}>Back</Link>
+                        <BlockableLink href={routes.resume.index}>
+                            Back
+                        </BlockableLink>
                     </Button>
                     <Button disabled={isPending} type="submit">
                         {isPending ? 'Saving…' : 'Save CV'}

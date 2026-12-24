@@ -43,6 +43,7 @@ import {
 } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     ErrorNoticeTitle,
+    FirmListNotice,
     QueryErrorNotice,
 } from '~/app/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { periodTerminated } from '~/app/(app)/prop-calculator/accounts/_components/sentenceText';
@@ -53,6 +54,7 @@ import { InfoNote } from '~/components/InfoNote';
 import { NearViewport } from '~/components/NearViewport';
 import { PageHeader } from '~/components/PageHeader';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { deleteRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard } from '~/components/ToggleCard';
@@ -410,7 +412,7 @@ export function AccountDetailView({
             <AccountDetailSkeleton />
         ) : (
             <QueryErrorNotice
-                message={accountQuery.error.message}
+                query={accountQuery}
                 title={ErrorNoticeTitle.Account}
                 titleAs="h2"
             />
@@ -438,16 +440,16 @@ export function AccountDetailView({
             />
             {accountQuery.error !== null && (
                 <StatusRow
+                    actions={<RetryFailedLoads />}
                     detail={accountQuery.error.message}
                     title="The account could not be refreshed"
                     tone={StatusTone.Warn}
                 />
             )}
-            {externalFirmsQuery.isError && account.externalFirmId !== null && (
-                <QueryErrorNotice
+            {account.externalFirmId !== null && (
+                <FirmListNotice
                     consequence="This account shows it as an unlisted firm until your firms load."
-                    message={externalFirmsQuery.error.message}
-                    title={ErrorNoticeTitle.Firms}
+                    query={externalFirmsQuery}
                 />
             )}
             {isReadOnly && (
@@ -825,6 +827,7 @@ function AccountStateSection({
     const firmCountFailure = firmPayoutCount.kind ===
         FirmPayoutCountKind.Failed && (
         <QueryErrorNotice
+            canRetry
             consequence="The account state is not shown, because it counts the payouts the whole firm has paid or requested toward a firm-wide live trigger."
             message={firmPayoutCount.message}
             title={ErrorNoticeTitle.FirmPayoutCount}
@@ -834,6 +837,7 @@ function AccountStateSection({
     const rulebookFailure = rulebook === undefined &&
         rulebookError !== null && (
             <QueryErrorNotice
+                canRetry
                 consequence="The account state is not shown, because a live account is sized from your rulebook's live cushion percent."
                 message={rulebookError}
                 title={ErrorNoticeTitle.Rulebook}

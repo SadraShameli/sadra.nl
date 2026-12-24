@@ -1,12 +1,16 @@
 import { Lettermint } from 'lettermint';
 import { Resend } from 'resend';
 
+import type { EmailKind } from '~/lib/email/EmailKind';
+
 import { captureError } from '~/lib/observability/logger';
 
 export interface EmailSendArguments {
     from: string;
     headers: Readonly<Record<string, string>>;
     html: string;
+    kind: EmailKind;
+    replyTo: null | string;
     subject: string;
     text: string;
     to: string;
@@ -36,14 +40,14 @@ export class FallbackEmailProvider extends EmailProvider {
             await this.primary.send(arguments_);
         } catch (primaryError) {
             captureError(primaryError, {
-                fields: { subject: arguments_.subject },
+                fields: { kind: arguments_.kind },
                 tag: 'email.primary',
             });
             try {
                 await this.fallback.send(arguments_);
             } catch (fallbackError) {
                 captureError(fallbackError, {
-                    fields: { subject: arguments_.subject },
+                    fields: { kind: arguments_.kind },
                     tag: 'email.fallback',
                 });
                 throw fallbackError;
@@ -63,6 +67,9 @@ export class LettermintProvider extends EmailProvider {
             from: arguments_.from,
             headers: { ...arguments_.headers },
             html: arguments_.html,
+            ...(arguments_.replyTo !== null && {
+                reply_to: [arguments_.replyTo],
+            }),
             subject: arguments_.subject,
             text: arguments_.text,
             to: [arguments_.to],
@@ -83,6 +90,9 @@ export class ResendProvider extends EmailProvider {
             from: arguments_.from,
             headers: { ...arguments_.headers },
             html: arguments_.html,
+            ...(arguments_.replyTo !== null && {
+                replyTo: arguments_.replyTo,
+            }),
             subject: arguments_.subject,
             text: arguments_.text,
             to: arguments_.to,

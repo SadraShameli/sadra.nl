@@ -464,10 +464,52 @@ describe('EventsSection live exclusivity preview and confirm', () => {
             },
         );
         expect(container.textContent).toContain(
-            "Your other accounts could not be loaded, so what the firm's rules do to them is not shown. Recording this event is refused if the firm's policy suspends another of your accounts; reload to see which.",
+            "Your other accounts could not be loaded, so what the firm's rules do to them is not shown. Recording waits until they load.",
         );
+        expect(recordButton().disabled).toBe(true);
+        await submitRecord();
+        expect(harness.mutateAsync).not.toHaveBeenCalled();
         expect(container.textContent).not.toContain('suspends nothing');
         expect(exclusivityCheckbox()).toBeNull();
+    });
+
+    it('keeps the loaded preview but holds the record button when the account list could not be refreshed', async () => {
+        const refetch = vi.fn(() => Promise.resolve());
+        harness.queries.set('account.list', {
+            ...(harness.queries.get('account.list') as FakeQuery),
+            error: new Error('list down'),
+            isError: true,
+            refetch,
+        });
+        await withPolicy(
+            new ExclusivityStub(SimAccountEffect.Dormant),
+            async () => {
+                render();
+                await recordMovedLive();
+                expect(container.textContent).toContain(
+                    'Bravo eval: suspended',
+                );
+                expect(container.textContent).toContain(
+                    'Your other accounts could not be refreshed',
+                );
+                expect(container.textContent).not.toContain(
+                    'could not be loaded',
+                );
+                act(() => {
+                    exclusivityCheckbox()?.click();
+                });
+                expect(recordButton().disabled).toBe(true);
+                await submitRecord();
+            },
+        );
+        expect(harness.mutateAsync).not.toHaveBeenCalled();
+        const retry = [...container.querySelectorAll('button')].find(
+            (candidate) => candidate.textContent.trim() === 'Try again',
+        );
+        act(() => {
+            retry?.click();
+        });
+        expect(refetch).toHaveBeenCalledOnce();
     });
 
     it('says the other accounts are still loading and holds the record button until the list settles, so a missing preview never means not loaded yet', async () => {

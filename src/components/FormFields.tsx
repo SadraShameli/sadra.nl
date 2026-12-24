@@ -1,6 +1,12 @@
 'use client';
 
-import { type ReactNode, useId } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import {
+    type HTMLInputAutoCompleteAttribute,
+    type ReactNode,
+    useId,
+    useState,
+} from 'react';
 import {
     type Control,
     Controller,
@@ -11,6 +17,7 @@ import {
     type FieldValues,
 } from 'react-hook-form';
 
+import { Button } from '~/components/ui/button';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import {
@@ -30,6 +37,7 @@ interface FormFieldControl<
     TFieldValues extends FieldValues,
     TName extends FieldPath<TFieldValues>,
 > {
+    readonly describedBy: string | undefined;
     readonly field: ControllerRenderProps<TFieldValues, TName>;
     readonly id: string;
     readonly isInvalid: boolean;
@@ -55,6 +63,7 @@ export function FormControlField<
     name: TName;
 }) {
     const id = useId();
+    const errorId = `${id}-error`;
     return (
         <Controller
             control={control}
@@ -65,8 +74,13 @@ export function FormControlField<
                     data-invalid={fieldState.invalid}
                 >
                     <FieldLabel htmlFor={id}>{label}</FieldLabel>
-                    {children({ field, id, isInvalid: fieldState.invalid })}
-                    <FieldError errors={[fieldState.error]} />
+                    {children({
+                        describedBy: fieldState.invalid ? errorId : undefined,
+                        field,
+                        id,
+                        isInvalid: fieldState.invalid,
+                    })}
+                    <FieldError errors={[fieldState.error]} id={errorId} />
                 </Field>
             )}
         />
@@ -127,6 +141,61 @@ export function FormNumberField<
                     type="number"
                     value={displayedNumber(field.value, scale)}
                 />
+            )}
+        </FormControlField>
+    );
+}
+
+export function FormPasswordField<
+    TFieldValues extends FieldValues,
+    TTransformedValues,
+>({
+    autoComplete,
+    control,
+    label,
+    name,
+    placeholder,
+}: {
+    autoComplete: 'current-password' | 'new-password';
+    control: Control<TFieldValues, unknown, TTransformedValues>;
+    label: string;
+    name: FieldPathByValue<TFieldValues, string>;
+    placeholder?: string;
+}) {
+    const [isShown, setIsShown] = useState(false);
+    const Icon = isShown ? EyeOff : Eye;
+    return (
+        <FormControlField control={control} label={label} name={name}>
+            {({ describedBy, field, id, isInvalid }) => (
+                <div className="relative">
+                    <Input
+                        aria-describedby={describedBy}
+                        aria-invalid={isInvalid}
+                        autoCapitalize="none"
+                        autoComplete={autoComplete}
+                        className="pr-11"
+                        id={id}
+                        name={field.name}
+                        onBlur={field.onBlur}
+                        onChange={field.onChange}
+                        placeholder={placeholder}
+                        ref={field.ref}
+                        spellCheck={false}
+                        type={isShown ? 'text' : 'password'}
+                        value={String(field.value)}
+                    />
+                    <Button
+                        aria-controls={id}
+                        aria-label={isShown ? 'Hide password' : 'Show password'}
+                        className="absolute inset-y-0 right-0 aspect-square h-full text-ink-muted hover:text-ink"
+                        onClick={() => setIsShown(!isShown)}
+                        size="icon"
+                        type="button"
+                        variant="capsule"
+                    >
+                        <Icon aria-hidden />
+                    </Button>
+                </div>
             )}
         </FormControlField>
     );
@@ -211,29 +280,34 @@ export function FormTextField<
     TFieldValues extends FieldValues,
     TTransformedValues,
 >({
+    autoComplete = 'off',
     control,
     label,
     name,
     placeholder,
+    type = 'text',
 }: {
+    autoComplete?: HTMLInputAutoCompleteAttribute;
     control: Control<TFieldValues, unknown, TTransformedValues>;
     label: string;
     name: FieldPathByValue<TFieldValues, string>;
     placeholder?: string;
+    type?: 'email' | 'text';
 }) {
     return (
         <FormControlField control={control} label={label} name={name}>
-            {({ field, id, isInvalid }) => (
+            {({ describedBy, field, id, isInvalid }) => (
                 <Input
+                    aria-describedby={describedBy}
                     aria-invalid={isInvalid}
-                    autoComplete="off"
+                    autoComplete={autoComplete}
                     id={id}
                     name={field.name}
                     onBlur={field.onBlur}
                     onChange={field.onChange}
                     placeholder={placeholder}
                     ref={field.ref}
-                    type="text"
+                    type={type}
                     value={String(field.value)}
                 />
             )}

@@ -7,5 +7,9 @@
 @import './components.css';
 @import './utilities.css';
 @import './home.css';
+@import './objects.css';
+@import './object-card.css';
+@import './contact-legal.css';
+@import './auth.css';
 @import './transitions.css';
 @import './sonner.css';

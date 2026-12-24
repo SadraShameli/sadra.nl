@@ -1,98 +1,85 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
-import { useId } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import { toast } from 'sonner';
+import { Send } from 'lucide-react';
+import { useEffect } from 'react';
+import { type UseFormReturn, useFormState } from 'react-hook-form';
 
+import { FormControlField, FormTextField } from '~/components/FormFields';
+import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
 import { Button } from '~/components/ui/button';
-import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
+import { Spinner } from '~/components/ui/spinner';
 import { Textarea } from '~/components/ui/textarea';
-import { type ContactInput, contactInputSchema } from '~/lib/schemas/contact';
-import { useTRPC } from '~/trpc/react';
+import { type ContactInput } from '~/lib/schemas/contact';
 
-export function ContactForm() {
-    const api = useTRPC();
-    const form = useForm<ContactInput>({
-        defaultValues: { email: '', honeypot: '', message: '', name: '' },
-        resolver: zodResolver(contactInputSchema),
-    });
-    const formId = useId();
+export function ContactForm({
+    form,
+    isPending,
+    onRefuse,
+    onSend,
+    startsAtMessage,
+}: {
+    readonly form: UseFormReturn<ContactInput>;
+    readonly isPending: boolean;
+    readonly onRefuse: () => void;
+    readonly onSend: (input: ContactInput) => void;
+    readonly startsAtMessage: boolean;
+}) {
+    const { control, handleSubmit, register, setFocus } = form;
+    const { isDirty } = useFormState({ control });
+    useBlockNavigationWhile(isDirty);
 
-    const send = useMutation(
-        api.contact.send.mutationOptions({
-            onError: (error) => toast.error(error.message),
-            onSuccess: () => {
-                toast.success("Thanks, I'll reply soon.");
-                form.reset();
-            },
-        }),
-    );
+    useEffect(() => {
+        if (startsAtMessage) setFocus('message');
+    }, [setFocus, startsAtMessage]);
 
-    const onSubmit = form.handleSubmit((values) => send.mutate(values));
+    const submit = handleSubmit((input) => {
+        if (!isPending) onSend(input);
+    }, onRefuse);
 
     return (
-        <form className="flex flex-col gap-4" noValidate onSubmit={onSubmit}>
-            <div className="grid gap-4 md:grid-cols-2">
-                <Controller
-                    control={form.control}
+        <form
+            className="contact-form"
+            method="post"
+            noValidate
+            onSubmit={submit}
+        >
+            <div className="contact-form__sender object-card__rise">
+                <FormTextField
+                    autoComplete="name"
+                    control={control}
+                    label="Name"
                     name="name"
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={`${formId}-name`}>
-                                Name
-                            </FieldLabel>
-                            <Input
-                                aria-invalid={fieldState.invalid}
-                                autoComplete="name"
-                                id={`${formId}-name`}
-                                {...field}
-                            />
-                            <FieldError errors={[fieldState.error]} />
-                        </Field>
-                    )}
+                    placeholder="Your name"
                 />
-                <Controller
-                    control={form.control}
+                <FormTextField
+                    autoComplete="email"
+                    control={control}
+                    label="Email"
                     name="email"
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={`${formId}-email`}>
-                                Email
-                            </FieldLabel>
-                            <Input
-                                aria-invalid={fieldState.invalid}
-                                autoComplete="email"
-                                id={`${formId}-email`}
-                                type="email"
-                                {...field}
-                            />
-                            <FieldError errors={[fieldState.error]} />
-                        </Field>
-                    )}
+                    placeholder="you@example.com"
+                    type="email"
                 />
             </div>
-            <Controller
-                control={form.control}
-                name="message"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-message`}>
-                            Message
-                        </FieldLabel>
+            <div className="object-card__rise">
+                <FormControlField
+                    control={control}
+                    label="Message"
+                    name="message"
+                >
+                    {({ describedBy, field, id, isInvalid }) => (
                         <Textarea
-                            aria-invalid={fieldState.invalid}
-                            className="min-h-32 md:min-h-56"
-                            id={`${formId}-message`}
+                            aria-describedby={describedBy}
+                            aria-invalid={isInvalid}
+                            autoComplete="off"
+                            id={id}
+                            placeholder="What is it about?"
                             {...field}
                         />
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
-            />
+                    )}
+                </FormControlField>
+            </div>
             <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -left-2499.75 size-0 overflow-hidden"
@@ -103,15 +90,18 @@ export function ContactForm() {
                         autoComplete="off"
                         tabIndex={-1}
                         type="text"
-                        {...form.register('honeypot')}
+                        {...register('honeypot')}
                     />
                 </Label>
             </div>
-            <div className="mt-2 flex justify-end">
-                <Button disabled={send.isPending} type="submit">
-                    {send.isPending ? 'Sending…' : 'Send'}
-                </Button>
-            </div>
+            <Button
+                aria-disabled={isPending}
+                className="object-card__rise"
+                type="submit"
+            >
+                {isPending ? <Spinner aria-hidden /> : <Send aria-hidden />}
+                {isPending ? 'Sending…' : 'Send'}
+            </Button>
         </form>
     );
 }

@@ -76,13 +76,10 @@ describe('eBoekhouden mutation rows', () => {
             secret: 'guard-real-shape',
         });
 
-        const guard = await ExistingMutationGuard.load(
-            session,
-            [payout()],
-            NONE,
-        );
+        const guard = new ExistingMutationGuard(session, [payout()], NONE);
+        const duplicate = await guard.findDuplicate(payout());
         await session.close();
 
-        expect(guard.findDuplicate(payout())?.externalId).toBe('1');
+        expect(duplicate?.externalId).toBe('1');
     });
 });

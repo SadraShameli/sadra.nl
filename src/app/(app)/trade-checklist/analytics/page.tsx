@@ -11,6 +11,8 @@ import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { siteToolTitle, ToolTicker } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
+import { readAssessmentDetails } from '~/lib/trading/readStoredRecords';
+import { hasUnreadableDetails } from '~/lib/trading/storedAssessment';
 import { cn } from '~/lib/utilities';
 import { db, tradeAssessments, tradingPlans } from '~/server/db';
 
@@ -79,22 +81,35 @@ async function TradeAnalyticsContent() {
             .orderBy(desc(tradeAssessments.createdAt)),
     ]);
 
-    const assessments: LightAssessment[] = rows.map((r) => ({
-        actualRiskTaken: r.actualRiskTaken,
-        componentScores: r.result.componentScores,
-        createdAt: r.createdAt,
-        executionDeviations: r.executionDeviations,
-        followedPlan: r.followedPlan,
-        grade: r.grade,
-        id: r.id,
-        outcome: r.outcome,
-        outcomeR: r.outcomeR,
-        planId: r.planId,
-        planSnapshotWindows: r.planSnapshot.windows,
-        score: r.score,
-        setupType: r.answers.state.setupType,
-        windowId: r.answers.context.windowId,
+    const stored = rows.map((row) => ({
+        details: readAssessmentDetails(row),
+        row,
+    }));
+    const assessments: LightAssessment[] = stored.map(({ details, row }) => ({
+        actualRiskTaken: row.actualRiskTaken,
+        componentScores: details.result.componentScores,
+        createdAt: row.createdAt,
+        executionDeviations: details.executionDeviations,
+        followedPlan: row.followedPlan,
+        grade: row.grade,
+        id: row.id,
+        outcome: row.outcome,
+        outcomeR: row.outcomeR,
+        planId: row.planId,
+        planSnapshotWindows: details.planSnapshot.windows,
+        score: row.score,
+        setupType: details.answers.state?.setupType ?? null,
+        windowId: details.answers.context?.windowId ?? null,
     }));
 
-    return <AnalyticsDashboard assessments={assessments} plans={plans} />;
+    return (
+        <AnalyticsDashboard
+            assessments={assessments}
+            plans={plans}
+            unreadableCount={
+                stored.filter(({ details }) => hasUnreadableDetails(details))
+                    .length
+            }
+        />
+    );
 }

@@ -1,0 +1,32 @@
+export enum ObjectKind {
+    Card = 'card',
+    CodeLock = 'code-lock',
+    Deed = 'deed',
+    Key = 'key',
+    Letter = 'letter',
+    Padlock = 'padlock',
+    Vault = 'vault',
+}
+
+export enum ObjectPart {
+    Back = 'back',
+    Body = 'body',
+    Cut = 'cut',
+    Dial = 'dial',
+    FlapBack = 'flap-back',
+    FlapFront = 'flap-front',
+    Floor = 'floor',
+    Handwheel = 'handwheel',
+    Keyhole = 'keyhole',
+    Page = 'page',
+    Pen = 'pen',
+    Ring = 'ring',
+    Seal = 'seal',
+    SealLeft = 'seal-left',
+    SealRight = 'seal-right',
+    Shackle = 'shackle',
+    Shaving = 'shaving',
+    Sheen = 'sheen',
+    Signature = 'signature',
+    Wheel = 'wheel',
+}

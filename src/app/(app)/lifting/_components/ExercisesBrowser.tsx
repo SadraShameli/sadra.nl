@@ -4,6 +4,8 @@ import { ChevronRight, Dumbbell } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
+import { ListLimitNote, ListLimitOrder } from '~/components/ListLimitNote';
+import { LoadNotice } from '~/components/LoadedContent';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -117,8 +119,13 @@ export function ExercisesBrowser() {
         [],
     );
 
+    if (exercises.isError && exercises.data === undefined) {
+        return <LoadNotice noun="exercises" query={exercises} />;
+    }
+
     return (
         <div className="flex flex-col gap-6">
+            <LoadNotice noun="exercises" query={exercises} />
             <StatStrip
                 isLoading={exercises.isLoading}
                 items={[
@@ -180,6 +187,13 @@ export function ExercisesBrowser() {
                     rowId={(r) => r.id}
                     search={{ onChange: setSearch, value: search }}
                     showFilter
+                />
+                <ListLimitNote
+                    count={allRows.length}
+                    hint="Search to find the others."
+                    limit={INITIAL_EXERCISES.limit}
+                    noun="exercises"
+                    order={ListLimitOrder.First}
                 />
             </ToolPanel>
         </div>

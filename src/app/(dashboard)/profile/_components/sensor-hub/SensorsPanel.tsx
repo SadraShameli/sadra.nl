@@ -4,18 +4,23 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Radio, Ruler } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useFormState } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
 import {
     MutedCell,
     PrimaryCell,
     ProfileDateCell,
     ProfileDatePrecision,
 } from '~/app/(dashboard)/profile/_components/ProfileTable';
+import { EditDialogContent } from '~/components/EditDialogContent';
 import { FormDialog } from '~/components/FormDialog';
 import { FormTextField } from '~/components/FormFields';
+import {
+    LoadedContent,
+    type LoadedQuery,
+    LoadNotice,
+} from '~/components/LoadedContent';
 import {
     deleteRowAction,
     editRowAction,
@@ -27,7 +32,6 @@ import { Button } from '~/components/ui/button';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import {
     Dialog,
-    DialogContent,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -219,6 +223,21 @@ export function SensorsPanel() {
             <Dialog onOpenChange={setNewOpen} open={newOpen}>
                 <NewItemAction noun="sensor" />
                 <LoadedContent noun="sensors" query={sensors}>
+                    <LoadNotice
+                        className="mb-3"
+                        noun="locations"
+                        query={locations}
+                    />
+                    <LoadNotice
+                        className="mb-3"
+                        noun="devices"
+                        query={devices}
+                    />
+                    <LoadNotice
+                        className="mb-3"
+                        noun="the sensors of each device"
+                        query={mappings}
+                    />
                     {!sensors.isLoading &&
                     !scope.isActive &&
                     rows.length === 0 ? (
@@ -265,15 +284,19 @@ export function SensorsPanel() {
                         }
                         pending={create.isPending}
                         units={unitOptions}
+                        unitsQuery={units}
                     />
                 )}
             </Dialog>
 
             <Dialog onOpenChange={setUnitsOpen} open={unitsOpen}>
-                <UnitsManagerDialog
-                    onClose={() => setUnitsOpen(false)}
-                    units={unitOptions}
-                />
+                {unitsOpen && (
+                    <UnitsManagerDialog
+                        onClose={() => setUnitsOpen(false)}
+                        units={unitOptions}
+                        unitsQuery={units}
+                    />
+                )}
             </Dialog>
 
             <Dialog
@@ -292,6 +315,7 @@ export function SensorsPanel() {
                         }
                         pending={update.isPending}
                         units={unitOptions}
+                        unitsQuery={units}
                     />
                 )}
             </Dialog>
@@ -334,12 +358,14 @@ function SensorDialog({
     onSubmit,
     pending,
     units,
+    unitsQuery,
 }: {
     initial: null | SensorRow;
     onClose: () => void;
     onSubmit: (v: SensorCreateInput) => void;
     pending: boolean;
     units: UnitRow[];
+    unitsQuery: LoadedQuery;
 }) {
     const form = useForm<SensorCreateInput>({
         defaultValues: {
@@ -359,6 +385,7 @@ function SensorDialog({
             submitLabel={initial ? 'Save' : 'Create'}
             title={initial ? 'Edit sensor' : 'New sensor'}
         >
+            <LoadNotice noun="units" query={unitsQuery} />
             <FormTextField
                 control={form.control}
                 label="Name"
@@ -406,9 +433,11 @@ function SensorDialog({
 function UnitsManagerDialog({
     onClose,
     units,
+    unitsQuery,
 }: {
     onClose: () => void;
     units: UnitRow[];
+    unitsQuery: LoadedQuery;
 }) {
     const api = useTRPC();
     const formId = useId();
@@ -451,6 +480,9 @@ function UnitsManagerDialog({
         defaultValues: { value: '' },
         resolver: zodResolver(sensorUnitCreateSchema),
     });
+    const { isDirty: isUnitTyped } = useFormState({
+        control: unitCreateForm.control,
+    });
     const onAdd = unitCreateForm.handleSubmit((values) => {
         create.mutate(values, {
             onSuccess: () => unitCreateForm.reset({ value: '' }),
@@ -458,7 +490,11 @@ function UnitsManagerDialog({
     });
 
     return (
-        <DialogContent>
+        <EditDialogContent
+            isDirty={isUnitTyped}
+            isSaving={create.isPending}
+            onDiscard={onClose}
+        >
             <DialogHeader>
                 <DialogTitle>Manage units</DialogTitle>
             </DialogHeader>
@@ -495,7 +531,8 @@ function UnitsManagerDialog({
             <Separator className="my-2" />
 
             <div className="flex max-h-80 flex-col gap-2 overflow-y-auto">
-                {units.length === 0 && (
+                <LoadNotice noun="units" query={unitsQuery} />
+                {unitsQuery.data !== undefined && units.length === 0 && (
                     <EmptyState
                         description="Add a unit above to use it on sensors."
                         icon={Ruler}
@@ -558,6 +595,6 @@ function UnitsManagerDialog({
                     Close
                 </Button>
             </DialogFooter>
-        </DialogContent>
+        </EditDialogContent>
     );
 }

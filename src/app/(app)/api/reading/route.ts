@@ -1,12 +1,18 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { ZodError } from 'zod';
 
 import {
+    MAX_READING_BYTES,
     parseSearchParameters,
     readingsPageQuerySchema,
-    zodErrorResponse,
 } from '~/lib/schemas/api';
 import { readingCreateProperties } from '~/lib/schemas/sensor';
+import { authenticateDevice } from '~/server/api/deviceAuthentication';
+import {
+    parseJsonBody,
+    readBodyWithin,
+    restErrorResponse,
+} from '~/server/api/restRequest';
+import { db } from '~/server/db';
 import { markIotReadingsStale } from '~/server/iot/IotPublicReads';
 import { caller } from '~/trpc/server';
 
@@ -20,20 +26,23 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
     try {
-        const body = readingCreateProperties.parse(await request.json());
+        await authenticateDevice({ db, headers: request.headers });
+        const body = readingCreateProperties.parse(
+            parseJsonBody(await readBodyWithin(request, MAX_READING_BYTES)),
+        );
         const result = await caller.reading.createReading(body);
 
-        const status =
-            'status' in result && typeof result.status === 'number'
-                ? result.status
-                : 500;
-
-        if (status !== 201) return NextResponse.json(result, { status });
+        if (result.status !== 201) {
+            return NextResponse.json(result, { status: result.status });
+        }
         markIotReadingsStale();
-        return new NextResponse(null, { status: 201 });
+        return result.skippedSensorIds?.length
+            ? NextResponse.json(
+                  { skipped_sensor_ids: result.skippedSensorIds },
+                  { status: 201 },
+              )
+            : new NextResponse(null, { status: 201 });
     } catch (error) {
-        return error instanceof ZodError
-            ? zodErrorResponse(error)
-            : NextResponse.json({ error: String(error) }, { status: 500 });
+        return restErrorResponse(error, 'iot.reading.create');
     }
 }

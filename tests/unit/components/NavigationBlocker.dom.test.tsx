@@ -112,6 +112,27 @@ function renderInProvider(root: Root, node: ReactNode): void {
     });
 }
 
+function SectionEditor() {
+    useBlockNavigationWhile(true);
+    return (
+        <BlockableLink href={{ hash: 'about', pathname: routes.home }}>
+            Leave
+        </BlockableLink>
+    );
+}
+
+function traverse({ cancelable = true, type = 'traverse' } = {}) {
+    const event = Object.assign(new Event('navigate', { cancelable }), {
+        destination: { key: 'earlier-entry' },
+        hashChange: false,
+        navigationType: type,
+    });
+    act(() => {
+        window.navigation.dispatchEvent(event);
+    });
+    return event;
+}
+
 describe('NavigationBlocker', () => {
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -126,6 +147,56 @@ describe('NavigationBlocker', () => {
         }
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
+    });
+
+    describe('the Back and Forward buttons', () => {
+        const traverseTo = vi.fn(() => ({
+            committed: Promise.resolve(),
+            finished: Promise.resolve(),
+        }));
+
+        beforeEach(() => {
+            traverseTo.mockClear();
+            vi.stubGlobal(
+                'navigation',
+                Object.assign(new EventTarget(), { traverseTo }),
+            );
+        });
+
+        it('stay on the page until leaving is confirmed, then go where they pointed', () => {
+            renderInProvider(mount(), <Editor isUnsaved />);
+            expect(traverse().defaultPrevented).toBe(true);
+            answerDialog('Cancel');
+            expect(leaveDialog()).toBeNull();
+            expect(traverseTo).not.toHaveBeenCalled();
+
+            traverse();
+            traverseTo.mockImplementationOnce(() => {
+                expect(traverse().defaultPrevented).toBe(false);
+                return {
+                    committed: Promise.resolve(),
+                    finished: Promise.resolve(),
+                };
+            });
+            answerDialog('Leave');
+            expect(traverseTo).toHaveBeenCalledExactlyOnceWith('earlier-entry');
+        });
+
+        it('are left alone without unsaved changes, and when the browser does not let a page hold them', () => {
+            const root = mount();
+            renderInProvider(root, <Editor isUnsaved={false} />);
+            expect(traverse().defaultPrevented).toBe(false);
+            renderInProvider(root, <Editor isUnsaved />);
+            traverse({ cancelable: false });
+            expect(leaveDialog()).toBeNull();
+            expect(traverse({ type: 'push' }).defaultPrevented).toBe(false);
+        });
+
+        it('change nothing in a browser without the Navigation API', () => {
+            Reflect.deleteProperty(globalThis, 'navigation');
+            renderInProvider(mount(), <Editor isUnsaved />);
+            expect(isUnloadPrevented()).toBe(true);
+        });
     });
 
     it('hands its element to a parent that needs it, like a tooltip', () => {
@@ -164,6 +235,13 @@ describe('NavigationBlocker', () => {
         expect(router.push).toHaveBeenCalledExactlyOnceWith(
             routes.tradeChecklist.index,
         );
+    });
+
+    it('leaves for the section a link names, not only its page', () => {
+        renderInProvider(mount(), <SectionEditor />);
+        clickLeave();
+        answerDialog('Leave');
+        expect(router.push).toHaveBeenCalledExactlyOnceWith('/#about');
     });
 
     it('still asks after the link itself is gone, as in a closing menu', () => {

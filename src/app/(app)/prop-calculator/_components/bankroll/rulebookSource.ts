@@ -7,6 +7,7 @@ export enum RulebookSource {
     DefaultSessionPending = 'default-session-pending',
     DefaultSignedOut = 'default-signed-out',
     User = 'user',
+    UserOutdated = 'user-outdated',
 }
 
 export interface RulebookSourceInputs {
@@ -45,18 +46,22 @@ const RULEBOOK_SOURCE_NOTICE: Readonly<
     },
     [RulebookSource.DefaultSignedOut]: null,
     [RulebookSource.User]: null,
+    [RulebookSource.UserOutdated]: {
+        isFailure: true,
+        text: 'Your rulebook could not be refreshed, so the version loaded earlier is used here.',
+    },
 };
 
 export function copySplitFundedSourceOf(
     source: RulebookSource,
 ): CopySplitFundedSource {
-    return source === RulebookSource.User
+    return isUserRulebook(source)
         ? CopySplitFundedSource.UserRulebook
         : CopySplitFundedSource.DefaultRulebook;
 }
 
 export function rulebookOwnerText(source: RulebookSource): string {
-    return source === RulebookSource.User
+    return isUserRulebook(source)
         ? 'your rulebook'
         : DEFAULT_RULEBOOK_OWNER_TEXT;
 }
@@ -75,8 +80,18 @@ export function rulebookSourceOf(inputs: RulebookSourceInputs): RulebookSource {
             ? RulebookSource.DefaultSessionFailed
             : RulebookSource.DefaultSignedOut;
     }
-    if (inputs.hasRulebook) return RulebookSource.User;
+    if (inputs.hasRulebook) {
+        return inputs.isFailed
+            ? RulebookSource.UserOutdated
+            : RulebookSource.User;
+    }
     return inputs.isFailed
         ? RulebookSource.DefaultFailed
         : RulebookSource.DefaultLoading;
+}
+
+function isUserRulebook(source: RulebookSource): boolean {
+    return (
+        source === RulebookSource.User || source === RulebookSource.UserOutdated
+    );
 }

@@ -4,6 +4,7 @@ import type {
     CreatePaymentRequest,
 } from '~/lib/accounting/providers/moneybird/schemas';
 
+import { bookingDescription } from '~/lib/accounting/core/BookingReference';
 import { ManualPaymentAction } from '~/lib/accounting/providers/moneybird/schemas';
 
 export function invoicePayload(
@@ -40,12 +41,4 @@ export function paymentPayload(booking: Booking): CreatePaymentRequest {
 
 function bookingAmount(booking: Booking): number {
     return booking.isRefund === true ? -booking.amountEur : booking.amountEur;
-}
-
-function bookingDescription(booking: Booking): string {
-    const conversion = booking.notes.join(' + ');
-    return `${booking.counterpartName} | ${booking.txnId} | ${booking.bank.label} | ${conversion}`.slice(
-        0,
-        255,
-    );
 }

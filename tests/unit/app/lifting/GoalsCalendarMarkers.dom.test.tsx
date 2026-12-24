@@ -107,7 +107,7 @@ describe('GoalsView target calendar', () => {
 
     function dayButton(day: number): Element | null {
         return container.querySelector(
-            `button[data-day="${CSS.escape(new Date(2026, 9, day).toLocaleDateString())}"]`,
+            `button[data-day="2026-10-${CSS.escape(String(day).padStart(2, '0'))}"]`,
         );
     }
 

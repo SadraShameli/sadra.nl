@@ -12,6 +12,17 @@ it('isolates PostCSS from source loaders during Turbopack builds', async () => {
     );
 });
 
+it('never sends the query of a page address as referrer', async () => {
+    const { default: config } = await import('../../next.config.js');
+    const rules = await config.headers?.();
+    const policies = rules
+        ?.flatMap(({ headers }) => headers)
+        .filter(({ key }) => key === 'Referrer-Policy');
+    expect(policies).toEqual([
+        { key: 'Referrer-Policy', value: 'strict-origin' },
+    ]);
+});
+
 it('keeps disk writes out of the read-only AOT filesystem', async () => {
     vi.stubEnv('SITE_AOT', '1');
     vi.resetModules();

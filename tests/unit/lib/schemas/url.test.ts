@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { readLadder, readStopRule } from '~/cli/commands/prop/shared';
+import { EmailLink } from '~/lib/auth/EmailLink';
 import { InstrumentSymbol } from '~/lib/prop-calculator';
 import {
     authErrorSearchSchema,
@@ -9,6 +10,7 @@ import {
     dayStopRuleSchema,
     forgotPasswordSearchSchema,
     INSTRUMENT_STOP_PAIR_RULE,
+    isExpiredLinkError,
     labScenarioSchema,
     loginSearchSchema,
     portfolioEntrySchema,
@@ -16,6 +18,7 @@ import {
     resetPasswordSearchSchema,
     signupSearchSchema,
     tradingPlanSearchSchema,
+    usableResetToken,
     verifyRequestSearchSchema,
 } from '~/lib/schemas/url';
 
@@ -71,6 +74,40 @@ describe('resetPasswordSearchSchema', () => {
                 token: 'abc',
             }).success,
         ).toBe(true);
+    });
+});
+
+describe('usableResetToken', () => {
+    it.each([
+        [{ token: 'abc' }, 'abc'],
+        [{}, null],
+        [{ token: '' }, null],
+        [{ error: 'INVALID_TOKEN' }, null],
+        [{ error: 'expired', token: 'abc' }, null],
+        [{ error: '', token: 'abc' }, null],
+        [{ error: ['mine', 'INVALID_TOKEN'] }, null],
+    ])('reads %j as %j', (search, token) => {
+        expect(usableResetToken(resetPasswordSearchSchema.parse(search))).toBe(
+            token,
+        );
+    });
+});
+
+describe('authentication link errors', () => {
+    it('recognises expired and used links only', () => {
+        expect(isExpiredLinkError('INVALID_TOKEN')).toBe(true);
+        expect(isExpiredLinkError('TOKEN_EXPIRED')).toBe(true);
+        expect(isExpiredLinkError('access_denied')).toBe(false);
+        expect(isExpiredLinkError(undefined)).toBe(false);
+    });
+
+    it('reads the kind of link, a sign-in link by default', () => {
+        expect(authErrorSearchSchema.parse({ link: 'email-change' }).link).toBe(
+            EmailLink.EmailChange,
+        );
+        expect(authErrorSearchSchema.parse({ link: 'nope' }).link).toBe(
+            EmailLink.SignIn,
+        );
     });
 });
 

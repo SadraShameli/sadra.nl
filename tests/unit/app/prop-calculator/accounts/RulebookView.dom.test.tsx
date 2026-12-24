@@ -7,6 +7,7 @@ import {
     TradingPlanSourceKind,
 } from '~/app/(app)/prop-calculator/accounts/rulebook/rulebookFromTradingPlan';
 import { RulebookView } from '~/app/(app)/prop-calculator/accounts/rulebook/RulebookView';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { LiveTransferRateUnavailable } from '~/lib/prop-accounts/firms';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import { fraction, TRADING_DAYS_PER_MONTH } from '~/lib/prop-calculator/core';
@@ -43,7 +44,7 @@ const harness = vi.hoisted(() => {
     return {
         invalidate: vi.fn(() => Promise.resolve()),
         measured: {},
-        measuredStatus: { failed: false, pending: false },
+        measuredStatus: { failed: false, pending: false, refreshFailed: false },
         reset: vi.fn(() => Promise.resolve({ ok: true })),
         rulebookQuery,
         toastError: vi.fn(),
@@ -163,6 +164,12 @@ function invalidStoredRulebookError(): Error {
     });
 }
 
+function isHeld(): boolean {
+    const event = new Event('beforeunload', { cancelable: true });
+    dispatchEvent(event);
+    return event.defaultPrevented;
+}
+
 function isLiveTransferCardBusy(scope: HTMLElement): boolean {
     const heading = [...scope.querySelectorAll('h2')].find(
         (candidate) =>
@@ -173,6 +180,16 @@ function isLiveTransferCardBusy(scope: HTMLElement): boolean {
         heading?.closest('[data-slot="card"]')?.getAttribute('aria-busy') ===
         'true'
     );
+}
+
+function renderReadyPlan(root: Root): void {
+    act(() => {
+        root.render(
+            <NavigationBlockerProvider>
+                <RulebookView tradingPlan={READY_PLAN} />
+            </NavigationBlockerProvider>,
+        );
+    });
 }
 
 function requireButton(scope: ParentNode, name: string): HTMLButtonElement {
@@ -194,7 +211,11 @@ describe('RulebookView import preview', () => {
         document.body.append(container);
         root = createRoot(container);
         act(() => {
-            root.render(<RulebookView tradingPlan={READY_PLAN} />);
+            root.render(
+                <NavigationBlockerProvider>
+                    <RulebookView tradingPlan={READY_PLAN} />
+                </NavigationBlockerProvider>,
+            );
         });
     });
 
@@ -242,6 +263,22 @@ describe('RulebookView import preview', () => {
         }
         return input;
     }
+
+    it('keeps the form but waits with saving while the rulebook could not be refreshed', () => {
+        harness.rulebookQuery = {
+            ...answered(DEFAULT_RULEBOOK),
+            error: new Error('down'),
+            isError: true,
+        };
+        renderReadyPlan(root);
+        expect(container.textContent).toContain(
+            'The rulebook could not be refreshed',
+        );
+        expect(buttonIn(container, 'Save rulebook')?.disabled).toBe(true);
+        harness.rulebookQuery = answered(DEFAULT_RULEBOOK);
+        renderReadyPlan(root);
+        expect(buttonIn(container, 'Save rulebook')?.disabled).toBe(false);
+    });
 
     it('opens and closes the preview, reporting its state through aria-expanded and aria-controls', () => {
         const button = toggle();
@@ -362,7 +399,11 @@ describe('RulebookView when the rulebook cannot be read', () => {
 
     function render() {
         act(() => {
-            root.render(<RulebookView tradingPlan={READY_PLAN} />);
+            root.render(
+                <NavigationBlockerProvider>
+                    <RulebookView tradingPlan={READY_PLAN} />
+                </NavigationBlockerProvider>,
+            );
         });
     }
 
@@ -635,7 +676,11 @@ describe('RulebookView v2 sections', () => {
         document.body.append(container);
         root = createRoot(container);
         act(() => {
-            root.render(<RulebookView tradingPlan={READY_PLAN} />);
+            root.render(
+                <NavigationBlockerProvider>
+                    <RulebookView tradingPlan={READY_PLAN} />
+                </NavigationBlockerProvider>,
+            );
         });
     });
 
@@ -872,7 +917,11 @@ describe('RulebookView measured live-transfer rates (PT-73, F-V26)', () => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.rulebookQuery = answered(DEFAULT_RULEBOOK);
         harness.measured = {};
-        harness.measuredStatus = { failed: false, pending: false };
+        harness.measuredStatus = {
+            failed: false,
+            pending: false,
+            refreshFailed: false,
+        };
         harness.unavailable = {};
         container = document.createElement('div');
         document.body.append(container);
@@ -886,13 +935,21 @@ describe('RulebookView measured live-transfer rates (PT-73, F-V26)', () => {
         container.remove();
         vi.unstubAllGlobals();
         harness.measured = {};
-        harness.measuredStatus = { failed: false, pending: false };
+        harness.measuredStatus = {
+            failed: false,
+            pending: false,
+            refreshFailed: false,
+        };
         harness.unavailable = {};
     });
 
     function render() {
         act(() => {
-            root.render(<RulebookView tradingPlan={READY_PLAN} />);
+            root.render(
+                <NavigationBlockerProvider>
+                    <RulebookView tradingPlan={READY_PLAN} />
+                </NavigationBlockerProvider>,
+            );
         });
     }
 
@@ -906,6 +963,15 @@ describe('RulebookView measured live-transfer rates (PT-73, F-V26)', () => {
         }
         return item;
     }
+
+    it('holds the page while the rulebook has unsaved changes', () => {
+        render();
+        expect(isHeld()).toBe(false);
+        const input = hazardItem('My Funded Futures').querySelector('input');
+        if (input === null) throw new TypeError('no hazard input');
+        typeInto(input, '10');
+        expect(isHeld()).toBe(true);
+    });
 
     it('shows no measured line while nothing was measured', () => {
         render();
@@ -969,6 +1035,32 @@ describe('RulebookView measured live-transfer rates (PT-73, F-V26)', () => {
                 button.textContent.startsWith('Use'),
             ),
         ).toEqual([]);
+    });
+
+    it('shows a measured rate that could not be refreshed with a warning and never offers it as a prefill', () => {
+        harness.measured = {
+            mffu: {
+                movedLiveCount: 3,
+                paidPayouts: 20,
+                rate: 0.15,
+                suggestedText: '15',
+            },
+        };
+        harness.measuredStatus = {
+            failed: false,
+            pending: false,
+            refreshFailed: true,
+        };
+        render();
+        expect(hazardItem('My Funded Futures').textContent).toContain(
+            'Measured: 15.0% per paid payout',
+        );
+        expect(container.textContent).toContain(
+            'The measured rates may be out of date',
+        );
+        expect(
+            requireButton(hazardItem('My Funded Futures'), 'Use 15%').disabled,
+        ).toBe(true);
     });
 
     it('says the measurement is history, not a firm rule', () => {
@@ -1044,7 +1136,11 @@ describe('RulebookView measured live-transfer rates (PT-73, F-V26)', () => {
     });
 
     it('says the measured rates are unavailable when the ledger could not be loaded', () => {
-        harness.measuredStatus = { failed: true, pending: false };
+        harness.measuredStatus = {
+            failed: true,
+            pending: false,
+            refreshFailed: false,
+        };
         render();
         expect(container.textContent).toContain(
             'Measured rates unavailable: your ledger could not be loaded',
@@ -1052,7 +1148,11 @@ describe('RulebookView measured live-transfer rates (PT-73, F-V26)', () => {
     });
 
     it('marks the live transfer card as computing while the ledger is read', () => {
-        harness.measuredStatus = { failed: false, pending: true };
+        harness.measuredStatus = {
+            failed: false,
+            pending: true,
+            refreshFailed: false,
+        };
         render();
         expect(isLiveTransferCardBusy(container)).toBe(true);
         expect(container.textContent).not.toContain(

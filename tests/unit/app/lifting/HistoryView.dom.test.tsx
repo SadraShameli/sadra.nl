@@ -13,6 +13,7 @@ const WORKOUT_ID = '00000000-0000-4000-8000-000000000061';
 
 const harness = vi.hoisted(() => ({
     deleted: [] as unknown[],
+    listed: [] as unknown[],
 }));
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
@@ -33,19 +34,26 @@ vi.mock('~/trpc/react', async () => {
                         }),
                     },
                     list: {
-                        query: () => ({
-                            data: [
-                                {
-                                    bodyweightKg: null,
-                                    endedAt: new Date('2026-10-01T10:00:00Z'),
-                                    id: WORKOUT_ID,
-                                    name: null,
-                                    notes: null,
-                                    startedAt: new Date('2026-10-01T09:00:00Z'),
-                                },
-                            ],
-                            isLoading: false,
-                        }),
+                        query: (input: unknown) => {
+                            harness.listed.push(input);
+                            return {
+                                data: [
+                                    {
+                                        bodyweightKg: null,
+                                        endedAt: new Date(
+                                            '2026-10-01T10:00:00Z',
+                                        ),
+                                        id: WORKOUT_ID,
+                                        name: null,
+                                        notes: null,
+                                        startedAt: new Date(
+                                            '2026-10-01T09:00:00Z',
+                                        ),
+                                    },
+                                ],
+                                isLoading: false,
+                            };
+                        },
                     },
                 },
             },
@@ -68,9 +76,7 @@ describe('HistoryView row menu', () => {
         document.body.append(container);
         root = createRoot(container);
         act(() => {
-            root.render(
-                <HistoryView from={new Date('2026-01-01T00:00:00Z')} />,
-            );
+            root.render(<HistoryView />);
         });
     });
 
@@ -80,6 +86,10 @@ describe('HistoryView row menu', () => {
         });
         document.body.replaceChildren();
         vi.unstubAllGlobals();
+    });
+
+    it('lists the newest workouts however old they are', () => {
+        expect(harness.listed[0]).toEqual({ limit: 200, offset: 0 });
     });
 
     it('links the workout page from the row menu', () => {

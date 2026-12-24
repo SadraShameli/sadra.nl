@@ -55,14 +55,17 @@ export const EXECUTION_DEVIATION_LABEL: Record<ExecutionDeviation, string> = {
     'sized-up': 'Sized up',
 };
 
-export function assessmentLabel({
-    createdAt,
-    grade,
-}: {
-    readonly createdAt: Date | string;
-    readonly grade: string;
-}): string {
-    return `${grade} assessment from ${formatDisplayDateTime(createdAt)}`;
+export function assessmentLabel(
+    {
+        createdAt,
+        grade,
+    }: {
+        readonly createdAt: Date | string;
+        readonly grade: string;
+    },
+    displayDateTime: (value: Date | string) => string = formatDisplayDateTime,
+): string {
+    return `${grade} assessment from ${displayDateTime(createdAt)}`;
 }
 
 export function executionDeviationLabel(value: string): string {

@@ -12,12 +12,13 @@ import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingR
 import { ToolsWorkerPhase } from '~/app/(app)/prop-calculator/_components/useToolsWorker';
 import { ValueOrMissing } from '~/app/(app)/prop-calculator/_components/ValueOrMissing';
 import { ToolsResponseKind } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+import { QueryErrorNotice } from '~/app/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
-import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Field } from '~/components/ui/field';
@@ -77,6 +78,7 @@ import {
 } from './bankrollUrlState';
 import { useBankrollVariant } from './useBankrollVariant';
 import {
+    type RealizedBankrollRiskState,
     RealizedBankrollRiskStatus,
     useRealizedBankrollRisk,
 } from './useRealizedBankrollRisk';
@@ -514,29 +516,19 @@ function realizedMinimumBudgetText(
         : null;
 }
 
-function RealizedRiskSection({
-    budget,
+function RealizedRiskOutcome({
     costPerAttempt,
-    lossThreshold,
-    samples,
-    userId,
-}: RealizedRiskSectionProperties) {
-    const realized = useRealizedBankrollRisk({
-        budget,
-        costPerAttempt,
-        lossThreshold,
-        samples,
-        userId,
-    });
-
+    realized,
+}: Pick<RealizedRiskSectionProperties, 'costPerAttempt'> & {
+    readonly realized: RealizedBankrollRiskState;
+}) {
     switch (realized.status) {
         case RealizedBankrollRiskStatus.Failed: {
             return (
-                <Alert variant="destructive">
-                    <AlertDescription>
-                        Your realized figures could not be loaded.
-                    </AlertDescription>
-                </Alert>
+                <QueryErrorNotice
+                    canRetry
+                    message="Your realized figures could not be loaded."
+                />
             );
         }
         case RealizedBankrollRiskStatus.Loading: {
@@ -590,4 +582,33 @@ function RealizedRiskSection({
             );
         }
     }
+}
+
+function RealizedRiskSection({
+    budget,
+    costPerAttempt,
+    lossThreshold,
+    samples,
+    userId,
+}: RealizedRiskSectionProperties) {
+    const realized = useRealizedBankrollRisk({
+        budget,
+        costPerAttempt,
+        lossThreshold,
+        samples,
+        userId,
+    });
+
+    return (
+        <>
+            <StaleDataNotice
+                queries={realized.queries}
+                subject="realized figures"
+            />
+            <RealizedRiskOutcome
+                costPerAttempt={costPerAttempt}
+                realized={realized}
+            />
+        </>
+    );
 }

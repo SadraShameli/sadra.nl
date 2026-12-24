@@ -6,6 +6,7 @@ import {
     idActionSchema,
     reorderRoutinesInputSchema,
     routineInputSchema,
+    storedRoutineBlocksSchema,
     updateRoutineInputSchema,
 } from '~/lib/lifting/schemas';
 import { createTRPCRouter, protectedProcedure } from '~/server/api/trpc';
@@ -47,11 +48,17 @@ export const liftingRoutineRouter = createTRPCRouter({
         }),
 
     list: protectedProcedure.query(async ({ ctx }) => {
-        return ctx.db
+        const routines = await ctx.db
             .select()
             .from(liftingRoutine)
             .where(eq(liftingRoutine.userId, ctx.userId))
             .orderBy(asc(liftingRoutine.sortOrder), asc(liftingRoutine.name));
+        return routines.map((routine) => ({
+            ...routine,
+            blocks:
+                storedRoutineBlocksSchema.safeParse(routine.blocks).data ??
+                null,
+        }));
     }),
 
     reorder: protectedProcedure

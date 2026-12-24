@@ -516,6 +516,32 @@ describe('RoundsView', () => {
         expect(container.querySelector('.animate-pulse')).toBeNull();
     });
 
+    it.each([
+        'account.list',
+        'externalFirm.list',
+        'round.list',
+        'rulebook.get',
+    ])(
+        'keeps the page and says it may be out of date when refreshing %s fails',
+        (name) => {
+            harness.queries.set(name, {
+                ...answer([]),
+                ...harness.queries.get(name),
+                error: { message: 'refresh down' },
+                isError: true,
+            });
+            render();
+            expect(container.textContent).toContain(
+                'The rounds data could not be refreshed',
+            );
+            expect(container.textContent).toContain('Your rounds');
+            const add = [...container.querySelectorAll('button')].find(
+                (button) => button.textContent === 'Add round',
+            );
+            expect(add?.disabled).toBe(true);
+        },
+    );
+
     it('warns when the external firms could not be loaded, without blocking the rest of the page', () => {
         harness.queries.set('externalFirm.list', failed('firms down'));
         render();

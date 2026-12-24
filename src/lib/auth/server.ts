@@ -1,5 +1,4 @@
-import { betterAuth, type BetterAuthOptions } from 'better-auth';
-import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { betterAuth } from 'better-auth';
 import { nextCookies } from 'better-auth/next-js';
 import { admin, magicLink } from 'better-auth/plugins';
 import { eq } from 'drizzle-orm';
@@ -9,14 +8,25 @@ import { cache } from 'react';
 
 import { developmentHosts } from '~/developmentHosts';
 import { environment } from '~/environment';
-import { authAccountOptions } from '~/lib/auth/accountOptions';
+import { nameNewAccount } from '~/lib/auth/accountName';
+import {
+    authAccountHooks,
+    authAccountOptions,
+} from '~/lib/auth/accountOptions';
 import { authAuditHooks } from '~/lib/auth/AuditTrail';
 import { authLogger } from '~/lib/auth/authLogger';
 import { authBackgroundTasks } from '~/lib/auth/backgroundTasks';
 import { authBaseUrl } from '~/lib/auth/baseUrl';
 import { authCookiePrefix } from '~/lib/auth/cookiePrefix';
+import { authDatabaseAdapter } from '~/lib/auth/databaseAdapter';
 import { authEmailAndPasswordOptions } from '~/lib/auth/emailAndPasswordOptions';
-import { EMAIL_LINK_LIFETIME_SECONDS, EmailLink } from '~/lib/auth/EmailLink';
+import { emailCodeSecurity } from '~/lib/auth/emailCodeOptions';
+import {
+    authEmailVerificationOptions,
+    authMagicLinkOptions,
+} from '~/lib/auth/emailLinkOptions';
+import { linkErrorRedirect } from '~/lib/auth/linkErrorRedirect';
+import { type CodeEmailLink, issueMailProof } from '~/lib/auth/mailProofs';
 import { adminPluginOptions } from '~/lib/auth/permissions';
 import {
     authIpAddressOptions,
@@ -25,7 +35,6 @@ import {
 } from '~/lib/auth/rateLimitOptions';
 import { enforceRoleHierarchy } from '~/lib/auth/RoleHierarchy';
 import { ROLE, ROOT_EMAIL } from '~/lib/auth/roles';
-import { withSessionReadRetry } from '~/lib/auth/sessionRead';
 import { retireReplacedSession } from '~/lib/auth/sessionReplacement';
 import { authUserOptions } from '~/lib/auth/userOptions';
 import {
@@ -39,6 +48,7 @@ import {
 } from '~/lib/email';
 import { captureError } from '~/lib/observability/logger';
 import { isWithinRateLimit } from '~/lib/observability/rate-limit';
+import { routes } from '~/lib/site/routes';
 import { getPublicSiteOrigin } from '~/lib/site/url';
 import { db } from '~/server/db';
 import { user as userTable } from '~/server/db/schemas/auth';
@@ -46,7 +56,7 @@ import { user as userTable } from '~/server/db/schemas/auth';
 const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 export const SESSION_UPDATE_INTERVAL_SECONDS = 60 * 60;
 
-const createAdapter = drizzleAdapter(db, { provider: 'pg' });
+const emailCode = emailCodeSecurity(environment.AUTH_SECRET, isWithinRateLimit);
 
 export const auth = betterAuth({
     account: authAccountOptions,
@@ -60,10 +70,15 @@ export const auth = betterAuth({
         environment.NEXT_PUBLIC_SERVER_URL,
         environment.NODE_ENV === 'development' ? developmentHosts() : [],
     ),
-    database: (options: BetterAuthOptions) =>
-        withSessionReadRetry(createAdapter(options)),
+    database: authDatabaseAdapter(db),
     databaseHooks: {
-        account: authAuditHooks.account,
+        account: {
+            create: {
+                ...authAuditHooks.account.create,
+                ...authAccountHooks.create,
+            },
+            update: authAccountHooks.update,
+        },
         session: authAuditHooks.session,
         user: {
             ...authAuditHooks.user,
@@ -92,29 +107,32 @@ export const auth = betterAuth({
                         }
                     });
                 },
+                before: nameNewAccount,
             },
         },
     },
+    disabledPaths: emailCode.disabledPaths,
     emailAndPassword: authEmailAndPasswordOptions(async (to, url) => {
         await mailer.send(new PasswordResetEmail(to, url));
     }),
-    emailVerification: {
-        autoSignInAfterVerification: true,
-        expiresIn: EMAIL_LINK_LIFETIME_SECONDS[EmailLink.Verification],
-        sendOnSignUp: true,
-        sendVerificationEmail: async ({ url, user }) => {
-            await mailer.send(new EmailVerificationEmail(user.email, url));
+    emailVerification: authEmailVerificationOptions(
+        issueEmailCode,
+        async (to, url, signUp) => {
+            await mailer.send(new EmailVerificationEmail(to, url, signUp));
         },
-    },
+    ),
     hooks: { after: retireReplacedSession, before: enforceRoleHierarchy },
     logger: authLogger,
+    onAPIError: { errorURL: routes.auth.error },
     plugins: [
-        magicLink({
-            expiresIn: EMAIL_LINK_LIFETIME_SECONDS[EmailLink.SignIn],
-            sendMagicLink: async ({ email, url }) => {
-                await mailer.send(new MagicLinkEmail(email, url));
-            },
-        }),
+        magicLink(
+            authMagicLinkOptions(issueEmailCode, async (to, url, code) => {
+                await mailer.send(new MagicLinkEmail(to, url, code));
+            }),
+        ),
+        emailCode.plugin,
+        emailCode.guard,
+        linkErrorRedirect(),
         admin(adminPluginOptions),
         sessionRateLimit(isWithinRateLimit),
         nextCookies(),
@@ -156,6 +174,14 @@ export const auth = betterAuth({
 });
 
 export type Session = typeof auth.$Infer.Session;
+
+function issueEmailCode(
+    link: CodeEmailLink,
+    email: string,
+    token: string,
+): Promise<string> {
+    return issueMailProof(auth, link, email, token);
+}
 
 export const getServerSession = cache(async () => {
     await connection();

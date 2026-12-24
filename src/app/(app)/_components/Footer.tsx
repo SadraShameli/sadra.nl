@@ -1,7 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import { cacheLife } from 'next/cache';
-import Link from 'next/link';
 
+import { BlockableLink } from '~/components/NavigationBlocker';
 import { SocialIcon } from '~/components/ui/social-icon';
 import { homepageContent, siteContent, siteTools } from '~/lib/site/content';
 import { FOOTER_SECTION_NUMBER, HOME_SECTIONS } from '~/lib/site/homeSections';
@@ -69,7 +69,7 @@ export default async function Footer() {
                     <div className="flex max-w-115 flex-col gap-8">
                         <p className="m-0 type-body text-ink-muted">{body}</p>
                         <div className="flex flex-wrap gap-3">
-                            <Link
+                            <BlockableLink
                                 className="inline-flex h-14.5 items-center gap-3 rounded-full selected-pill px-7 text-base font-semibold focus-camel"
                                 href={routes.contact}
                             >
@@ -79,15 +79,15 @@ export default async function Footer() {
                                     className="size-4.5"
                                     strokeWidth={1.8}
                                 />
-                            </Link>
+                            </BlockableLink>
                             {instagram === undefined ? null : (
-                                <Link
+                                <BlockableLink
                                     className="inline-flex h-14.5 items-center gap-3 rounded-full border border-line-strong px-6.5 text-base font-medium text-ink focus-camel transition-colors hover:border-line-hover hover:bg-surface-raised [&_svg]:size-4.5"
                                     href={instagram.url}
                                 >
                                     <SocialIcon platform={instagram.platform} />
                                     {directMessageLabel}
-                                </Link>
+                                </BlockableLink>
                             )}
                         </div>
                     </div>
@@ -127,7 +127,7 @@ export default async function Footer() {
                     >
                         <FooterHeading>The desk</FooterHeading>
                         {siteTools.map((tool) => (
-                            <Link
+                            <BlockableLink
                                 className={cn(
                                     INDEX_LINK_CLASS,
                                     'font-serif text-2xl italic',
@@ -136,7 +136,7 @@ export default async function Footer() {
                                 key={tool.ticker}
                             >
                                 {tool.shortTitle}
-                            </Link>
+                            </BlockableLink>
                         ))}
                     </nav>
 
@@ -148,7 +148,7 @@ export default async function Footer() {
                             {FooterNavLabel.Elsewhere}
                         </FooterHeading>
                         {socialLinks.map((profile) => (
-                            <Link
+                            <BlockableLink
                                 className={cn(
                                     INDEX_LINK_CLASS,
                                     'flex-col gap-0.5',
@@ -159,7 +159,7 @@ export default async function Footer() {
                                 target="_blank"
                             >
                                 {profile.title}
-                            </Link>
+                            </BlockableLink>
                         ))}
                     </nav>
 
@@ -172,7 +172,7 @@ export default async function Footer() {
                                 {FooterNavLabel.FinePrint}
                             </FooterHeading>
                             {FINE_PRINT.map((link) => (
-                                <Link
+                                <BlockableLink
                                     className={cn(
                                         INDEX_LINK_CLASS,
                                         'text-base font-light',
@@ -181,7 +181,7 @@ export default async function Footer() {
                                     key={link.href}
                                 >
                                     {link.label}
-                                </Link>
+                                </BlockableLink>
                             ))}
                         </nav>
                     </div>

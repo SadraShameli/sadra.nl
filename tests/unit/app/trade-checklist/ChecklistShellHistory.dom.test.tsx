@@ -6,6 +6,7 @@ import type { TradeAssessmentRow, TradingPlanRow } from '~/lib/trading/types';
 
 import { assessmentLabel } from '~/app/(app)/trade-checklist/_components/AssessmentBadges';
 import { ChecklistShell } from '~/app/(app)/trade-checklist/_components/ChecklistShell';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 
 import {
@@ -88,11 +89,14 @@ describe('ChecklistShell history', () => {
     function render(history: TradeAssessmentRow[]): void {
         act(() => {
             root.render(
-                <ChecklistShell
-                    activePlan={ACTIVE_PLAN}
-                    history={history}
-                    plans={[ACTIVE_PLAN]}
-                />,
+                <NavigationBlockerProvider>
+                    <ChecklistShell
+                        activePlan={ACTIVE_PLAN}
+                        gradeTallies={{}}
+                        history={history}
+                        plans={[ACTIVE_PLAN]}
+                    />
+                </NavigationBlockerProvider>,
             );
         });
     }

@@ -1,69 +1,46 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'next/navigation';
-import { useId, useTransition } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-
-import { Button } from '~/components/ui/button';
-import { Field, FieldError, FieldLabel } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
-import { authClient } from '~/lib/auth/client';
+import { AuthCard } from '~/app/(auth)/_components/AuthCard';
+import { AuthLink } from '~/app/(auth)/_components/AuthLink';
 import {
-    type ForgotPasswordInput,
-    forgotPasswordInputSchema,
-} from '~/lib/schemas/auth';
-import { routes, withQuery } from '~/lib/site/routes';
+    EmailRequestForm,
+    useEmailRequest,
+} from '~/app/(auth)/_components/EmailRequestForm';
+import { ObjectCardNotice } from '~/components/ObjectCardNotice';
+import { Letter, LetterState } from '~/components/objects';
+import { EmailLink } from '~/lib/auth/EmailLink';
+import { routes } from '~/lib/site/routes';
 
-export function ForgotPasswordForm() {
-    const router = useRouter();
-    const [pending, startTransition] = useTransition();
-    const form = useForm<ForgotPasswordInput>({
-        defaultValues: { email: '' },
-        mode: 'onTouched',
-        resolver: zodResolver(forgotPasswordInputSchema),
-    });
-    const formId = useId();
-
-    const onSubmit = (data: ForgotPasswordInput) => {
-        startTransition(async () => {
-            await authClient.requestPasswordReset({
-                email: data.email,
-                redirectTo: routes.auth.resetPassword,
-            });
-            router.push(withQuery(routes.auth.forgotPassword, { sent: 1 }));
-        });
-    };
-
+export function ForgotPasswordForm({
+    onSent,
+}: {
+    readonly onSent: () => void;
+}) {
+    const request = useEmailRequest(EmailLink.PasswordReset, onSent);
     return (
-        <form
-            className={`app-auth__forgot-form flex flex-col gap-3`}
-            method="post"
-            onSubmit={form.handleSubmit(onSubmit)}
+        <AuthCard
+            footer={
+                <AuthLink href={routes.auth.login}>Back to sign in</AuthLink>
+            }
+            heading={{ before: 'Forgot', emphasis: 'password?' }}
+            object={
+                <Letter
+                    email={request.email}
+                    refusals={request.attempt.refusals}
+                    state={LetterState.Open}
+                />
+            }
+            refusals={request.attempt.refusals}
         >
-            <Controller
-                control={form.control}
-                name="email"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-email`}>
-                            Email
-                        </FieldLabel>
-                        <Input
-                            aria-invalid={fieldState.invalid}
-                            autoComplete="email"
-                            id={`${formId}-email`}
-                            placeholder="you@example.com"
-                            type="email"
-                            {...field}
-                        />
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
+            <ObjectCardNotice>{request.attempt.failure}</ObjectCardNotice>
+            <p className="object-card__lead">
+                Enter your email and we&apos;ll send you a reset link.
+            </p>
+            <EmailRequestForm
+                label="Send reset link"
+                pendingLabel="Sending…"
+                request={request}
             />
-            <Button className="mt-7 w-full" disabled={pending} type="submit">
-                {pending ? 'Sending…' : 'Send reset link'}
-            </Button>
-        </form>
+        </AuthCard>
     );
 }

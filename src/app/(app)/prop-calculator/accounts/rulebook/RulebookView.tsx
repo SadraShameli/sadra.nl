@@ -2,7 +2,6 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { type Control, Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -12,6 +11,12 @@ import { DAY_STOP_KIND_LABELS } from '~/app/(app)/prop-calculator/_components/de
 import { RulebookSkeleton } from '~/app/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { QueryErrorNotice } from '~/app/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { ruleSourceListText } from '~/app/(app)/prop-calculator/accounts/_components/ruleSourceText';
+import {
+    BlockableLink,
+    useBlockNavigationWhile,
+} from '~/components/NavigationBlocker';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { SwitchCard } from '~/components/ToggleCard';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -176,10 +181,18 @@ export function RulebookView({
     if (rulebookQuery.data !== undefined) {
         if (isOverwriting) setIsOverwriting(false);
         return (
-            <RulebookForm
-                stored={rulebookQuery.data}
-                tradingPlan={tradingPlan}
-            />
+            <>
+                <StaleDataNotice
+                    className="mb-6"
+                    queries={[rulebookQuery]}
+                    subject="rulebook"
+                />
+                <RulebookForm
+                    isOutdated={rulebookQuery.isError}
+                    stored={rulebookQuery.data}
+                    tradingPlan={tradingPlan}
+                />
+            </>
         );
     }
     if (
@@ -570,11 +583,13 @@ function FundedCard({ control }: { control: Control<RulebookFormValues> }) {
 function HazardField({
     control,
     firmId,
+    isOutdated,
     measured,
     unavailableText,
 }: {
     control: Control<RulebookFormValues>;
     firmId: FirmId;
+    isOutdated: boolean;
     measured: MeasuredHazard | undefined;
     unavailableText: string | undefined;
 }) {
@@ -587,6 +602,7 @@ function HazardField({
                     return (
                         <MeasuredHazardNote
                             firmName={hazardFieldSpec(firmId).label}
+                            isOutdated={isOutdated}
                             measured={measured}
                             setText={setText}
                         />
@@ -640,12 +656,12 @@ function ImportCard({
             {tradingPlan.kind === TradingPlanSourceKind.Missing && (
                 <p className="text-muted-foreground">
                     You have no trading plan yet.{' '}
-                    <Link
+                    <BlockableLink
                         className="underline"
                         href={routes.profile.tradingPlans}
                     >
                         Create one on your profile
-                    </Link>{' '}
+                    </BlockableLink>{' '}
                     to import its risk settings.
                 </p>
             )}
@@ -809,7 +825,8 @@ function LiveTransferCard({
 }: {
     control: Control<RulebookFormValues>;
 }) {
-    const { failed, measured, pending, unavailable } = useMeasuredHazards();
+    const { failed, measured, pending, refreshFailed, unavailable } =
+        useMeasuredHazards();
     return (
         <SectionCard
             info={
@@ -834,14 +851,25 @@ function LiveTransferCard({
         >
             {failed && (
                 <QueryErrorNotice
+                    canRetry
                     className="md:col-span-2"
                     message="Measured rates unavailable: your ledger could not be loaded, so no measured rate is suggested."
+                />
+            )}
+            {refreshFailed && (
+                <StatusRow
+                    actions={<RetryFailedLoads />}
+                    className="md:col-span-2"
+                    detail="Your ledger could not be refreshed. The rates below come from the version loaded earlier, so they cannot be filled in until it loads again."
+                    title="The measured rates may be out of date"
+                    tone={StatusTone.Warn}
                 />
             )}
             {LISTED_FIRM_IDS.map((firmId) => (
                 <HazardField
                     control={control}
                     firmId={firmId}
+                    isOutdated={refreshFailed}
                     key={firmId}
                     measured={measured[firmId]}
                     unavailableText={unavailable[firmId]?.text}
@@ -853,10 +881,12 @@ function LiveTransferCard({
 
 function MeasuredHazardNote({
     firmName,
+    isOutdated,
     measured,
     setText,
 }: {
     firmName: string;
+    isOutdated: boolean;
     measured: MeasuredHazard;
     setText: (text: string) => void;
 }) {
@@ -874,6 +904,7 @@ function MeasuredHazardNote({
             {suggestedText !== null && (
                 <Button
                     aria-label={`Use ${suggestedText}% for ${firmName}`}
+                    disabled={isOutdated}
                     onClick={() => {
                         setText(suggestedText);
                     }}
@@ -900,7 +931,11 @@ function OverwriteRulebook({
                 title="Starting from the skill defaults"
                 tone={StatusTone.Warn}
             />
-            <RulebookForm stored={DEFAULT_RULEBOOK} tradingPlan={tradingPlan} />
+            <RulebookForm
+                isOutdated={false}
+                stored={DEFAULT_RULEBOOK}
+                tradingPlan={tradingPlan}
+            />
         </div>
     );
 }
@@ -1083,9 +1118,11 @@ function rulebookEdgePlausibilityNote(
 }
 
 function RulebookForm({
+    isOutdated,
     stored,
     tradingPlan,
 }: {
+    isOutdated: boolean;
     stored: StoredRulebook;
     tradingPlan: TradingPlanSource;
 }) {
@@ -1099,6 +1136,7 @@ function RulebookForm({
         defaultValues: rulebookToFormValues(stored),
         resolver: zodResolver(rulebookFormSchema, undefined, { raw: true }),
     });
+    useBlockNavigationWhile(form.formState.isDirty);
     const values = useWatch({ control: form.control });
     const current = rulebookFormSchema.safeParse(values);
     const parsed = current.success ? current.data : null;
@@ -1177,7 +1215,7 @@ function RulebookForm({
                 className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t border-border bg-background/95 py-3 backdrop-blur-sm"
                 {...STICKY_ACTION_BAR_PROPS}
             >
-                <Button disabled={isSaving} type="submit">
+                <Button disabled={isSaving || isOutdated} type="submit">
                     Save rulebook
                 </Button>
                 <Button
@@ -1211,6 +1249,7 @@ function RulebookForm({
 function RulebookLoadError({ message }: { readonly message: string }) {
     return (
         <QueryErrorNotice
+            canRetry
             message={message}
             title="The rulebook could not be loaded"
         />

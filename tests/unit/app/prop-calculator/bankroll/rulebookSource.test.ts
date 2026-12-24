@@ -19,7 +19,11 @@ describe('rulebookSourceOf (PT-63d)', () => {
                 isSessionFailed: false,
                 isSessionPending: false,
             }),
-        ).toBe(RulebookSource.User);
+        ).toBe(RulebookSource.UserOutdated);
+        expect(rulebookSourceNotice(RulebookSource.UserOutdated)).toEqual({
+            isFailure: true,
+            text: 'Your rulebook could not be refreshed, so the version loaded earlier is used here.',
+        });
     });
 
     it('is the default because signed out, whatever the query says', () => {

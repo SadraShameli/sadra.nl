@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 
 import { Heading, Text } from 'react-email';
 
+import { EmailKind } from '~/lib/email/EmailKind';
 import {
     NotificationEmail,
     notificationSettingsUrl,
@@ -21,6 +22,7 @@ interface SensorReading {
 }
 
 export class ReadingCreatedEmail extends NotificationEmail {
+    readonly kind = EmailKind.ReadingCreated;
     readonly subject = 'New reading';
     readonly to: string;
 

@@ -1,19 +1,21 @@
 import { prKindLabel } from '~/app/(app)/lifting/_components/shared/prKindLabel';
+import { DisplayDate } from '~/components/DisplayDate';
 import { Badge } from '~/components/ui/badge';
 import {
     DataTableAlign,
     type DataTableColumn,
 } from '~/components/ui/data-table';
-import { formatDisplayDate } from '~/lib/format';
 import { WeightUnit } from '~/lib/lifting/format';
 import { type UnitWeight } from '~/lib/lifting/types';
 import { type RouterOutputs } from '~/trpc/react';
 
 type PrTableRow = RouterOutputs['lifting']['analytics']['prTimeline'][number];
+type RecentPrRow =
+    RouterOutputs['lifting']['analytics']['summaryHero']['recentPrs'][number];
 
-export function prTableColumns(
+export function prTableColumns<Row extends PrTableRow>(
     unitWeight: UnitWeight,
-): DataTableColumn<PrTableRow>[] {
+): DataTableColumn<Row>[] {
     return [
         {
             accessorKey: 'kind',
@@ -35,11 +37,20 @@ export function prTableColumns(
             accessorKey: 'achievedAt',
             cell: ({ row }) => (
                 <span className="text-muted-foreground tabular-nums">
-                    {formatDisplayDate(row.original.achievedAt)}
+                    <DisplayDate value={row.original.achievedAt} />
                 </span>
             ),
             header: 'Date',
             meta: { align: DataTableAlign.End },
         },
+    ];
+}
+
+export function recentPrTableColumns(
+    unitWeight: UnitWeight,
+): DataTableColumn<RecentPrRow>[] {
+    return [
+        { accessorKey: 'exerciseName', header: 'Exercise' },
+        ...prTableColumns<RecentPrRow>(unitWeight),
     ];
 }

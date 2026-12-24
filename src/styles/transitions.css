@@ -15,6 +15,22 @@
     animation: var(--page-transition-enter) ease-out both page-fade-in;
 }
 
+::view-transition-group(.auth-card),
+::view-transition-group(.auth-footer) {
+    animation-duration: 520ms;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+::view-transition-old(.auth-card),
+::view-transition-old(.auth-footer) {
+    animation-duration: 180ms;
+}
+
+::view-transition-new(.auth-card),
+::view-transition-new(.auth-footer) {
+    animation-duration: 420ms;
+}
+
 @keyframes page-fade-out {
     from {
         opacity: 1;

@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { z } from 'zod';
 
-import type { Outcome, TradeAssessmentRow } from '~/lib/trading/types';
+import type { StoredAssessment } from '~/lib/trading/storedAssessment';
+import type { Outcome } from '~/lib/trading/types';
 
 import { RelativeTime } from '~/components/RelativeTime';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
@@ -15,6 +16,7 @@ import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { routes } from '~/lib/site/routes';
 import { dateKey, filterAssessments } from '~/lib/trading/analytics';
 import { cn } from '~/lib/utilities';
@@ -37,19 +39,21 @@ import {
 const SINGLE_DATE_SCHEMA = z.iso.date();
 
 interface JournalViewProperties {
-    history: TradeAssessmentRow[];
+    history: StoredAssessment[];
     plans: { id: string; name: string }[];
 }
 
 interface Row {
     createdAt: Date | string;
     grade: string;
+    hasReadableMental: boolean;
+    hasReadableNotes: boolean;
+    hasReadableWindow: boolean;
     id: string;
     mentalFlags: MentalFlag[];
     notesSnippet: string;
     outcome: null | Outcome;
     outcomeR: null | number;
-    raw: TradeAssessmentRow;
     score: number;
     windowLabel: null | string;
 }
@@ -62,30 +66,32 @@ export function JournalView({ history, plans }: JournalViewProperties) {
             parseStateFromUrl(new URLSearchParams(searchParameters.toString())),
         [searchParameters],
     );
-    const [selectedRow, setSelectedRow] = useState<null | TradeAssessmentRow>(
-        null,
-    );
+    const displayDateTime = useDisplayDateTime();
+    const [selectedId, setSelectedId] = useState<null | string>(null);
 
     const projected = useMemo(
         () =>
             history.map((r) => {
+                const { context, finals, mental } = r.answers;
                 const mentalFlags = MENTAL_FLAGS.filter(
-                    (flag) => r.answers.mental[flag],
+                    (flag) => mental?.[flag] === true,
                 );
-                const notesSnippet = [
-                    r.answers.finals.notes,
-                    r.outcomeNotes ?? '',
-                ]
+                const notesSnippet = [finals?.notes, r.outcomeNotes ?? '']
                     .filter(Boolean)
                     .join(' · ');
                 const windowLabel =
                     r.planSnapshot.windows.find(
-                        (w) => w.id === r.answers.context.windowId,
+                        (w) => w.id === context?.windowId,
                     )?.label ?? null;
                 return {
                     componentScores: r.result.componentScores,
                     createdAt: r.createdAt,
                     grade: r.grade,
+                    hasReadableMental: mental !== null,
+                    hasReadableNotes: finals !== null,
+                    hasReadableWindow:
+                        context !== null &&
+                        (context.windowId === null || windowLabel !== null),
                     id: r.id,
                     mentalFlags,
                     notesSnippet,
@@ -94,10 +100,9 @@ export function JournalView({ history, plans }: JournalViewProperties) {
                     outcomeR: r.outcomeR,
                     planId: r.planId,
                     planSnapshotWindows: r.planSnapshot.windows,
-                    raw: r,
                     score: r.score,
-                    setupType: r.answers.state.setupType,
-                    windowId: r.answers.context.windowId,
+                    setupType: r.answers.state?.setupType ?? null,
+                    windowId: context?.windowId ?? null,
                     windowLabel,
                 };
             }),
@@ -183,44 +188,55 @@ export function JournalView({ history, plans }: JournalViewProperties) {
                 id: 'outcome',
             },
             {
-                cell: ({ row }) => (
-                    <span
-                        className={cn(
-                            'whitespace-nowrap',
-                            row.original.windowLabel === null &&
-                                'text-muted-foreground',
-                        )}
-                    >
-                        {row.original.windowLabel ?? 'Outside window'}
-                    </span>
-                ),
+                cell: ({ row }) =>
+                    row.original.hasReadableWindow ? (
+                        <span
+                            className={cn(
+                                'whitespace-nowrap',
+                                row.original.windowLabel === null &&
+                                    'text-muted-foreground',
+                            )}
+                        >
+                            {row.original.windowLabel ?? 'Outside window'}
+                        </span>
+                    ) : (
+                        <UnreadableDetail />
+                    ),
                 enableSorting: false,
                 header: 'Window',
                 id: 'window',
             },
             {
                 cell: ({ row }) =>
-                    row.original.mentalFlags.length === 0 ? (
-                        <span className="text-muted-foreground">None</span>
+                    row.original.hasReadableMental ? (
+                        row.original.mentalFlags.length === 0 ? (
+                            <span className="text-muted-foreground">None</span>
+                        ) : (
+                            <div className="flex flex-wrap gap-1">
+                                {row.original.mentalFlags.map((flag) => (
+                                    <Badge key={flag}>
+                                        {MENTAL_FLAG_LABEL[flag]}
+                                    </Badge>
+                                ))}
+                            </div>
+                        )
                     ) : (
-                        <div className="flex flex-wrap gap-1">
-                            {row.original.mentalFlags.map((flag) => (
-                                <Badge key={flag}>
-                                    {MENTAL_FLAG_LABEL[flag]}
-                                </Badge>
-                            ))}
-                        </div>
+                        <UnreadableDetail />
                     ),
                 enableSorting: false,
                 header: 'Mental flags',
                 id: 'mental',
             },
             {
-                cell: ({ row }) => (
-                    <p className="m-0 line-clamp-2 max-w-80 text-muted-foreground">
-                        {row.original.notesSnippet || 'No notes'}
-                    </p>
-                ),
+                cell: ({ row }) =>
+                    row.original.notesSnippet ||
+                    row.original.hasReadableNotes ? (
+                        <p className="m-0 line-clamp-2 max-w-80 text-muted-foreground">
+                            {row.original.notesSnippet || 'No notes'}
+                        </p>
+                    ) : (
+                        <UnreadableDetail />
+                    ),
                 enableSorting: false,
                 header: 'Notes',
                 id: 'notes',
@@ -243,13 +259,13 @@ export function JournalView({ history, plans }: JournalViewProperties) {
                         icon: Eye,
                         kind: RowActionKind.Select,
                         label: 'View',
-                        onSelect: () => setSelectedRow(row.raw),
+                        onSelect: () => setSelectedId(row.id),
                     },
                 ],
-                labelOf: assessmentLabel,
+                labelOf: (row) => assessmentLabel(row, displayDateTime),
             }),
         ],
-        [],
+        [displayDateTime],
     );
 
     if (history.length === 0) {
@@ -311,8 +327,8 @@ export function JournalView({ history, plans }: JournalViewProperties) {
             />
 
             <AssessmentDetailDialog
-                onClose={() => setSelectedRow(null)}
-                row={selectedRow}
+                onClose={() => setSelectedId(null)}
+                row={history.find(({ id }) => id === selectedId) ?? null}
             />
         </ToolPanel>
     );
@@ -360,4 +376,12 @@ function parseStateFromUrl(sp: URLSearchParams): JournalFilterState {
 function singleDateParameter(raw: null | string): null | string {
     const parsed = SINGLE_DATE_SCHEMA.safeParse(raw);
     return parsed.success ? parsed.data : null;
+}
+
+function UnreadableDetail() {
+    return (
+        <span className="whitespace-nowrap text-muted-foreground">
+            Could not be read
+        </span>
+    );
 }

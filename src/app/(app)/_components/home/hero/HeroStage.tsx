@@ -3,7 +3,6 @@
 import { useMotionValueEvent } from 'framer-motion';
 import { useRef, useState } from 'react';
 
-import { RevealWord } from '~/app/(app)/_components/home/chapter/RevealWord';
 import { RevealState } from '~/app/(app)/_components/home/chapter/useReveal';
 import { useTitleReveal } from '~/app/(app)/_components/home/chapter/useTitleReveal';
 import {
@@ -12,6 +11,7 @@ import {
     useStage,
 } from '~/app/(app)/_components/home/stage/useStage';
 import { useStageProgress } from '~/app/(app)/_components/home/stage/useStageProgress';
+import { RevealWord } from '~/components/RevealWord';
 import { Toggle } from '~/components/ui/toggle';
 import { HeroMode, homepageContent, siteContent } from '~/lib/site/content';
 import { StageKind } from '~/lib/site/stage/StageRecipe';

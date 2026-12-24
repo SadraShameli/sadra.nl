@@ -7,9 +7,9 @@ export type GetDeviceProperties = PublicDevice & {
 
 export interface GetReadingsRecord {
     highest: number;
+    is_truncated: boolean;
     latestReading: ReadingRecord;
     lowest: number;
-    period: number;
     period_label: string;
     readings: ReadingRecord[];
     sensor: typeof sensor.$inferSelect;

@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 
 import { Heading, Text } from 'react-email';
 
+import { EmailKind } from '~/lib/email/EmailKind';
 import {
     NotificationEmail,
     notificationSettingsUrl,
@@ -16,6 +17,7 @@ interface LoudnessAlertTemplateProperties {
 }
 
 export class LoudnessAlertEmail extends NotificationEmail {
+    readonly kind = EmailKind.LoudnessAlert;
     readonly subject = 'Loudness alert';
     readonly to: string;
 

@@ -26,6 +26,9 @@ vi.mock('~/lib/auth/server', () => ({
 vi.mock('~/lib/email', () => ({}));
 vi.mock('~/lib/notify', () => ({ scheduleFanOut: vi.fn() }));
 vi.mock('~/server/api/root', () => ({ createCaller: mocks.createCaller }));
+vi.mock('~/server/api/deviceAuthentication', () => ({
+    authenticateDevice: () => Promise.resolve({ device_id: 42 }),
+}));
 vi.mock('~/server/helpers/audio', () => ({
     applyAudioFilters: (buffer: Buffer) => ({ buffer, durationSeconds: 1 }),
 }));

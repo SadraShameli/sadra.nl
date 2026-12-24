@@ -15,6 +15,7 @@ import { useMemo, useState } from 'react';
 import { FilterToolbar } from '~/components/FilterToolbar';
 import { InfoNote } from '~/components/InfoNote';
 import { MissingValue } from '~/components/MissingValue';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import {
     deleteRowAction,
     linkRowAction,
@@ -22,6 +23,7 @@ import {
     RowActionKind,
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -87,7 +89,11 @@ import {
     ledgerOnlyFirmOptions,
 } from './externalFirmOptions';
 import { ComputingFigure } from './FigureText';
-import { ErrorNoticeTitle, QueryErrorNotice } from './QueryErrorNotice';
+import {
+    ErrorNoticeTitle,
+    FirmListNotice,
+    QueryErrorNotice,
+} from './QueryErrorNotice';
 import { messageWithConsequence } from './sentenceText';
 import {
     ACCOUNT_DELETE_DESCRIPTION,
@@ -207,7 +213,7 @@ export function AccountsTableWithValues({
     if (accounts === undefined) {
         return (
             <QueryErrorNotice
-                message={accountsQuery.error.message}
+                query={accountsQuery}
                 title={ErrorNoticeTitle.Accounts}
                 titleAs="h2"
             />
@@ -262,6 +268,7 @@ export function AccountsTableWithValues({
             >
                 {accountsQuery.isError && (
                     <StatusRow
+                        actions={<RetryFailedLoads />}
                         detail={messageWithConsequence(
                             accountsQuery.error.message,
                             'The table shows the last loaded accounts.',
@@ -270,17 +277,28 @@ export function AccountsTableWithValues({
                         tone={StatusTone.Warn}
                     />
                 )}
-                {snapshotsQuery.isError && (
+                <StaleDataNotice
+                    queries={[snapshotsQuery]}
+                    subject="balances"
+                />
+                {snapshotsQuery.isError && snapshots === undefined && (
                     <QueryErrorNotice
-                        message={snapshotsQuery.error.message}
+                        query={snapshotsQuery}
                         title="Balances could not be loaded"
                     />
                 )}
-                {externalFirmsQuery.isError && (
+                <FirmListNotice
+                    consequence="Accounts at a firm you added show it as an unlisted firm until your firms load."
+                    query={externalFirmsQuery}
+                />
+                <StaleDataNotice
+                    queries={[groupsQuery]}
+                    subject="copy groups"
+                />
+                {groupsQuery.isError && groupsQuery.data === undefined && (
                     <QueryErrorNotice
-                        consequence="Accounts at a firm you added show it as an unlisted firm until your firms load."
-                        message={externalFirmsQuery.error.message}
-                        title={ErrorNoticeTitle.Firms}
+                        query={groupsQuery}
+                        title="Your copy groups could not be loaded"
                     />
                 )}
                 <AccountListFilterBar

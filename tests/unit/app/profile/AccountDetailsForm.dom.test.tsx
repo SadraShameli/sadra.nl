@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { routes } from '~/lib/site/routes';
 
 import { typeInto } from '../../components/formDialog';
@@ -77,15 +78,17 @@ describe('AccountDetailsForm', () => {
         return found;
     }
 
-    async function render(hasPassword: boolean) {
+    async function render(hasPassword: boolean, name = CURRENT.name) {
         await act(async () => {
             root.render(
                 <QueryClientProvider client={new QueryClient()}>
-                    <AccountDetailsForm
-                        currentName={CURRENT.name}
-                        email={CURRENT.email}
-                        hasPassword={hasPassword}
-                    />
+                    <NavigationBlockerProvider>
+                        <AccountDetailsForm
+                            currentName={name}
+                            email={CURRENT.email}
+                            hasPassword={hasPassword}
+                        />
+                    </NavigationBlockerProvider>
                 </QueryClientProvider>,
             );
             await settle();
@@ -120,6 +123,17 @@ describe('AccountDetailsForm', () => {
         expect(input('name').value).toBe(CURRENT.name);
         expect(container.textContent).not.toContain('Unsaved changes');
         expect(auth.updateUser).not.toHaveBeenCalled();
+    });
+
+    it('saves an account without a name under the start of its address', async () => {
+        await render(true, '');
+        expect(input('name').value).toBe('member');
+        typeInto(input('email'), 'new@example.test');
+        await click('Save');
+        await eventually(() => {
+            expect(auth.changeEmail).toHaveBeenCalledTimes(1);
+        });
+        expect(auth.updateUser).toHaveBeenCalledWith({ name: 'member' });
     });
 
     it('asks for approval of a new email address', async () => {

@@ -24,6 +24,8 @@ import {
 } from '~/app/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { messageWithConsequence } from '~/app/(app)/prop-calculator/accounts/_components/sentenceText';
 import { DetailList, DetailListLayout } from '~/components/DetailList';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -102,6 +104,7 @@ interface ImportPanelProperties<Column extends string, Value> {
     readonly commitError: null | string;
     readonly describeColumn: (column: Column) => string;
     readonly isCommitting: boolean;
+    readonly isOutdated: boolean;
     readonly kind: ImportKind;
     readonly noun: ImportNoun;
     readonly onCommit: (values: readonly Value[]) => void;
@@ -221,7 +224,7 @@ export function ImportView() {
         return accountsQuery.isError ? (
             <QueryErrorNotice
                 consequence="Import needs them to check labels, so it is paused."
-                message={accountsQuery.error.message}
+                query={accountsQuery}
                 title={ErrorNoticeTitle.Accounts}
             />
         ) : (
@@ -240,9 +243,10 @@ export function ImportView() {
         >
             {accountsQuery.isError && (
                 <StatusRow
+                    actions={<RetryFailedLoads />}
                     detail={messageWithConsequence(
                         accountsQuery.error.message,
-                        'Labels are checked against the list loaded earlier, which may be out of date. Reload the page before importing if you changed an account since then.',
+                        'Labels are checked against the list loaded earlier, which may be out of date. Try again before importing if you changed an account since then.',
                     )}
                     title="The account list could not be refreshed"
                     tone={StatusTone.Warn}
@@ -255,10 +259,16 @@ export function ImportView() {
                 </TabsTrigger>
             </TabsList>
             <TabsContent value={ImportKind.Accounts}>
-                <AccountImportTab accounts={accountsQuery.data} />
+                <AccountImportTab
+                    accounts={accountsQuery.data}
+                    isOutdated={accountsQuery.isError}
+                />
             </TabsContent>
             <TabsContent value={ImportKind.Snapshots}>
-                <SnapshotImport accounts={accountsQuery.data} />
+                <SnapshotImport
+                    accounts={accountsQuery.data}
+                    isOutdated={accountsQuery.isError}
+                />
             </TabsContent>
         </Tabs>
     );
@@ -267,9 +277,11 @@ export function ImportView() {
 function AccountImport({
     accounts,
     externalFirms,
+    isOutdated,
 }: {
     accounts: readonly ExistingAccountLabel[];
     externalFirms: readonly ExternalFirmName[];
+    isOutdated: boolean;
 }) {
     const api = useTRPC();
     const { clearCommitted, markCommitted, setText, text } = useImportText();
@@ -303,6 +315,7 @@ function AccountImport({
                 commitError={importMany.error?.message ?? null}
                 describeColumn={(column) => ACCOUNT_COLUMN_HINTS[column]}
                 isCommitting={importMany.isPending}
+                isOutdated={isOutdated}
                 kind={ImportKind.Accounts}
                 noun={ACCOUNT_NOUN}
                 onCommit={(values) => {
@@ -327,8 +340,10 @@ function AccountImport({
 
 function AccountImportTab({
     accounts,
+    isOutdated,
 }: {
     accounts: readonly ExistingAccountLabel[];
+    isOutdated: boolean;
 }) {
     const api = useTRPC();
     const externalFirmsQuery = useQuery(
@@ -336,16 +351,24 @@ function AccountImportTab({
     );
     if (externalFirmsQuery.data !== undefined) {
         return (
-            <AccountImport
-                accounts={accounts}
-                externalFirms={externalFirmsQuery.data}
-            />
+            <>
+                <StaleDataNotice
+                    className="mb-4"
+                    queries={[externalFirmsQuery]}
+                    subject="firm list"
+                />
+                <AccountImport
+                    accounts={accounts}
+                    externalFirms={externalFirmsQuery.data}
+                    isOutdated={isOutdated || externalFirmsQuery.isError}
+                />
+            </>
         );
     }
     return externalFirmsQuery.isError ? (
         <QueryErrorNotice
             consequence="Account import needs them to check firm names, so it is paused."
-            message={externalFirmsQuery.error.message}
+            query={externalFirmsQuery}
             title={ErrorNoticeTitle.Firms}
         />
     ) : (
@@ -396,6 +419,7 @@ function CsvImportPanel<Column extends string, Value>({
     commitError,
     describeColumn,
     isCommitting,
+    isOutdated,
     kind,
     noun,
     onCommit,
@@ -414,7 +438,8 @@ function CsvImportPanel<Column extends string, Value>({
     const [fileError, setFileError] = useState<null | string>(null);
     const payload = preview === null ? null : csvCommitPayload(preview);
     const issues = preview === null ? [] : csvIssues(preview);
-    const canCommit = payload !== null && previewIsCurrent && !isCommitting;
+    const canCommit =
+        payload !== null && previewIsCurrent && !isCommitting && !isOutdated;
 
     const readFile = async (file: File) => {
         if (file.size > MAX_CSV_BYTES) {
@@ -760,8 +785,10 @@ function RowWarnings({ warnings }: { warnings: readonly CsvIssue[] }) {
 
 function SnapshotImport({
     accounts,
+    isOutdated,
 }: {
     accounts: readonly SnapshotCsvAccount[];
+    isOutdated: boolean;
 }) {
     const api = useTRPC();
     const { clearCommitted, markCommitted, setText, text } = useImportText();
@@ -803,7 +830,7 @@ function SnapshotImport({
         return storedQuery.isError ? (
             <QueryErrorNotice
                 consequence="Snapshot import needs them to avoid saving a second snapshot for the same account and date, so it is paused."
-                message={storedQuery.error.message}
+                query={storedQuery}
                 title="The stored snapshots could not be loaded"
             />
         ) : (
@@ -817,6 +844,10 @@ function SnapshotImport({
 
     return (
         <div className="flex flex-col gap-4">
+            <StaleDataNotice
+                queries={[storedQuery]}
+                subject="stored snapshots"
+            />
             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 The import saves nothing if a single row fails.
                 <InfoPopover title="What the preview checks">
@@ -845,6 +876,7 @@ function SnapshotImport({
                 commitError={bulkCreate.error?.message ?? null}
                 describeColumn={(column) => SNAPSHOT_COLUMN_HINTS[column]}
                 isCommitting={bulkCreate.isPending}
+                isOutdated={isOutdated || storedQuery.isError}
                 kind={ImportKind.Snapshots}
                 noun={SNAPSHOT_NOUN}
                 onCommit={(values) => {

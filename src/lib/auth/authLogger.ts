@@ -1,11 +1,8 @@
 import 'server-only';
 import type { BetterAuthOptions } from 'better-auth';
 
-import {
-    type Fields,
-    logger,
-    serializeError,
-} from '~/lib/observability/logger';
+import { type Fields, logger } from '~/lib/observability/logger';
+import { serializeError } from '~/lib/observability/Redaction';
 
 type AuthLogger = NonNullable<BetterAuthOptions['logger']>;
 type AuthLogLevel = Parameters<NonNullable<AuthLogger['log']>>[0];

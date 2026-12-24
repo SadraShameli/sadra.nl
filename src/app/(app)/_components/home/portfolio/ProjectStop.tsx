@@ -9,8 +9,8 @@ import {
 import Image from 'next/image';
 import { Fragment, useRef } from 'react';
 
-import { RevealWord } from '~/app/(app)/_components/home/chapter/RevealWord';
 import { useTitleReveal } from '~/app/(app)/_components/home/chapter/useTitleReveal';
+import { RevealWord } from '~/components/RevealWord';
 import { type FeaturedPortfolioProject } from '~/lib/site/content';
 import { type DriveTimeline } from '~/lib/site/drive/driveTimeline';
 import { featuredProjectAnchor } from '~/lib/site/featuredProject';

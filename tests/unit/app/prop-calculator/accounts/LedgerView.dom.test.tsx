@@ -481,7 +481,9 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
             '#prop-reconciliation-heading',
         ).closest('section');
         if (section === null) throw new Error('no reconciliation section');
-        expect(section.textContent).toContain('accounts down');
+        expect(section.textContent).toContain(
+            'once your accounts and payouts load',
+        );
         expect(section.querySelector('table')).toBeNull();
     });
 
@@ -509,7 +511,9 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
             '#prop-reconciliation-heading',
         ).closest('section');
         if (section === null) throw new Error('no reconciliation section');
-        expect(section.textContent).toContain('payouts down');
+        expect(section.textContent).toContain(
+            'once your accounts and payouts load',
+        );
         expect(section.querySelector('table')).toBeNull();
     });
 
@@ -531,6 +535,22 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         expect(section?.textContent).not.toContain(
             'The ledger could not be loaded',
         );
+    });
+
+    it.each([
+        ['bankroll.list', 'Add transfer'],
+        ['firmStatement.list', 'Add statement'],
+    ])('waits after a failed refresh of %s with %s', (list, label) => {
+        harness.queries.set(list, {
+            ...answer([]),
+            error: { message: 'down' },
+            isError: true,
+        });
+        render();
+        const add = [...container.querySelectorAll('button')].find(
+            (button) => button.textContent === label,
+        );
+        expect(add?.disabled).toBe(true);
     });
 
     it('ends the firms load error with a full stop before saying the export is paused', () => {

@@ -28,6 +28,7 @@ interface FieldOption {
 interface Properties {
     credentialId?: string;
     credentialKind: string;
+    error?: string;
     field: CredentialMetaField;
     meta: Record<string, unknown>;
     onChange: (value?: string) => void;
@@ -41,6 +42,7 @@ const SENTINEL_NONE = '__none__';
 export function SelectFieldInput({
     credentialId,
     credentialKind,
+    error,
     field,
     meta,
     onChange,
@@ -51,7 +53,7 @@ export function SelectFieldInput({
     const fieldId = useId();
     const [options, setOptions] = useState<FieldOption[]>([]);
     const loadMut = useMutation(
-        api.accounting.fieldOptions.load.mutationOptions(),
+        api.accounting.fieldOptions.load.mutationOptions({ gcTime: 0 }),
     );
     const loadForCredentialMut = useMutation(
         api.accounting.fieldOptions.loadForCredential.mutationOptions(),
@@ -119,7 +121,11 @@ export function SelectFieldInput({
                     }
                     value={selectedValue}
                 >
-                    <SelectTrigger className="flex-1" id={fieldId}>
+                    <SelectTrigger
+                        aria-invalid={error !== undefined}
+                        className="flex-1"
+                        id={fieldId}
+                    >
                         <SelectValue placeholder={placeholderLabel}>
                             {
                                 choices.find((o) => o.value === selectedValue)
@@ -154,7 +160,7 @@ export function SelectFieldInput({
                 </Button>
             </div>
 
-            <FieldError errors={[lastError ?? undefined]} />
+            <FieldError errors={[{ message: error }, lastError ?? undefined]} />
         </div>
     );
 }

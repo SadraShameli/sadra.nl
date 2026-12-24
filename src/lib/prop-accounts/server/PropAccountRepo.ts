@@ -55,6 +55,7 @@ import {
     STORED_DATA_OWNER_REPAIR,
 } from '~/lib/schemas/propAccountOutputs';
 import { stableJson } from '~/lib/stableJson';
+import { unreadableValuesText } from '~/lib/validationMessage';
 import { type db } from '~/server/db';
 import {
     propAccount,
@@ -1161,12 +1162,12 @@ export class PropInvalidStoredRecordError
 
     constructor(
         readonly record: PropRecord,
-        detail: string,
+        detail: null | string,
         recordId: null | string,
         label: null | string,
     ) {
         super(
-            `Your stored ${record}${label === null ? '' : ` "${label}"`} is not valid: ${detail}. ${storedRecordRemedy(record)}`,
+            `Your stored ${record}${label === null ? '' : ` "${label}"`} is not valid${detail === null ? '' : `: ${detail}`}. ${storedRecordRemedy(record)}`,
         );
         this.name = 'PropInvalidStoredRecordError';
         this.propRejection = {
@@ -1404,7 +1405,7 @@ function readStored<Value>(
         if (error instanceof ZodError) {
             throw new PropInvalidStoredRecordError(
                 record,
-                error.issues.map((issue) => issue.message).join('; '),
+                unreadableValuesText(error),
                 recordId,
                 label,
             );

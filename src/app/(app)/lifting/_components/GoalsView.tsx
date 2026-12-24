@@ -4,8 +4,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     differenceInCalendarDays,
-    eachDayOfInterval,
-    getDay,
     isBefore,
     parseISO,
     startOfDay,
@@ -37,7 +35,14 @@ import { labelDayButton, type Modifiers } from 'react-day-picker';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { HEAT_LEVEL_CLASS } from '~/app/(app)/lifting/_components/shared/heatLevelClass';
+import {
+    DayHeatmap,
+    DayHeatmapSkeleton,
+    type HeatmapDays,
+    heatmapDays,
+} from '~/app/(app)/lifting/_components/shared/DayHeatmap';
+import { DisplayDate } from '~/components/DisplayDate';
+import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import {
     deleteRowAction,
@@ -69,14 +74,9 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from '~/components/ui/tooltip';
+import { Skeleton } from '~/components/ui/skeleton';
+import { useIsClient } from '~/components/useIsClient';
 import { formatDisplayDate } from '~/lib/format';
-import { localIsoDate } from '~/lib/lifting/date-range';
 import { WeightUnit } from '~/lib/lifting/format';
 import { type CreateGoalInput, goalInputSchema } from '~/lib/lifting/schemas';
 import {
@@ -86,9 +86,10 @@ import {
     type GoalKind,
     type GoalStatus,
     type UnitWeight,
+    type WeekStart,
 } from '~/lib/lifting/types';
+import { localIsoDate } from '~/lib/localDate';
 import { routes } from '~/lib/site/routes';
-import { cn } from '~/lib/utilities';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 type GoalRow = RouterOutputs['lifting']['goal']['list'][number];
@@ -128,7 +129,7 @@ function formatGoalTarget(
     return kind === 'streak' ? `${value} wk` : String(value);
 }
 
-const WEEKDAY_HINTS = ['Mon', 'Wed', 'Fri'] as const;
+const HEATMAP_PAST_DAYS = 364;
 
 enum GoalCalendarMarker {
     Achieved = 'achieved',
@@ -160,17 +161,6 @@ const GOAL_CALENDAR_MARKERS: readonly {
 
 type CalendarMarkers = Record<GoalCalendarMarker, Date[]>;
 
-interface HeatmapCell {
-    count: number;
-    date: string;
-    level: number;
-}
-
-interface HeatmapGrid {
-    hasAny: boolean;
-    weeks: (HeatmapCell | null)[][];
-}
-
 interface Stats {
     achieved: number;
     active: number;
@@ -185,6 +175,7 @@ export function GoalsView() {
     const queryClient = useQueryClient();
     const goalsQuery = useQuery(api.lifting.goal.list.queryOptions({}));
     const settings = useQuery(api.lifting.settings.get.queryOptions());
+    const isClient = useIsClient();
     const unitWeight = settings.data?.unitWeight ?? 'kg';
     const goals = useMemo<GoalRow[]>(
         () => goalsQuery.data ?? [],
@@ -238,7 +229,6 @@ export function GoalsView() {
     const [calendarMonth, setCalendarMonth] = useState<Date>(new Date());
 
     const stats = useMemo(() => computeStats(goals), [goals]);
-    const heatmap = useMemo(() => buildHeatmap(goals), [goals]);
     const calendarMarkers = useMemo(() => buildCalendarMarkers(goals), [goals]);
 
     const exerciseNameById = useMemo(() => {
@@ -349,7 +339,7 @@ export function GoalsView() {
                 accessorFn: (row) => new Date(row.createdAt).getTime(),
                 cell: ({ row }) => (
                     <span className="text-xs text-muted-foreground tabular-nums">
-                        {formatDisplayDate(row.original.createdAt)}
+                        <DisplayDate value={row.original.createdAt} />
                     </span>
                 ),
                 header: 'Created',
@@ -361,7 +351,7 @@ export function GoalsView() {
                 cell: ({ row }) =>
                     row.original.achievedAt ? (
                         <span className="text-xs text-muted-foreground tabular-nums">
-                            {formatDisplayDate(row.original.achievedAt)}
+                            <DisplayDate value={row.original.achievedAt} />
                         </span>
                     ) : (
                         <MissingValue />
@@ -392,40 +382,46 @@ export function GoalsView() {
         [markAchieved, update, remove, setStatus, unitWeight],
     );
 
+    const areGoalsUnavailable =
+        goalsQuery.isError && goalsQuery.data === undefined;
     const achievementRate =
         stats.total > 0 ? Math.round((stats.achieved / stats.total) * 100) : 0;
 
     return (
         <div className="flex flex-col gap-6">
-            <StatStrip
-                isLoading={goalsQuery.isLoading}
-                items={[
-                    {
-                        id: 'active',
-                        label: 'Active',
-                        value: stats.active,
-                    },
-                    {
-                        caption:
-                            stats.total > 0
-                                ? `${achievementRate}% achievement rate`
-                                : undefined,
-                        id: 'achieved',
-                        label: 'Achieved',
-                        value: stats.achieved,
-                    },
-                    {
-                        id: 'failed',
-                        label: 'Failed',
-                        value: stats.failed,
-                    },
-                    {
-                        id: 'paused',
-                        label: 'Paused',
-                        value: stats.paused,
-                    },
-                ]}
-            />
+            <LoadNotice noun="your unit settings" query={settings} />
+            <LoadNotice noun="goals" query={goalsQuery} />
+            {!areGoalsUnavailable && (
+                <StatStrip
+                    isLoading={goalsQuery.isLoading}
+                    items={[
+                        {
+                            id: 'active',
+                            label: 'Active',
+                            value: stats.active,
+                        },
+                        {
+                            caption:
+                                stats.total > 0
+                                    ? `${achievementRate}% achievement rate`
+                                    : undefined,
+                            id: 'achieved',
+                            label: 'Achieved',
+                            value: stats.achieved,
+                        },
+                        {
+                            id: 'failed',
+                            label: 'Failed',
+                            value: stats.failed,
+                        },
+                        {
+                            id: 'paused',
+                            label: 'Paused',
+                            value: stats.paused,
+                        },
+                    ]}
+                />
+            )}
 
             {stats.total > 0 && (
                 <ToolPanel contentClassName="gap-3" title="Achievement rate">
@@ -551,146 +547,143 @@ export function GoalsView() {
                 </form>
             </ToolPanel>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
-                <ToolPanel
-                    className="h-full"
-                    contentClassName="flex flex-1 flex-col"
-                    title="Achievement heatmap"
-                >
-                    <AchievementHeatmap heatmap={heatmap} />
-                </ToolPanel>
-                <ToolPanel
-                    contentClassName="flex flex-col items-center gap-3"
-                    title="Target calendar"
-                >
-                    <Calendar
-                        components={{ DayButton: GoalCalendarDayButton }}
-                        labels={{ labelDayButton: labelGoalCalendarDay }}
-                        mode="single"
-                        modifiers={calendarMarkers}
-                        month={calendarMonth}
-                        onMonthChange={setCalendarMonth}
-                        selected={undefined}
-                    />
-                    <CalendarLegend />
-                </ToolPanel>
-            </div>
-
-            <ToolPanel title="All goals">
-                {!goalsQuery.isLoading && goals.length === 0 ? (
-                    <EmptyState
-                        description="Set a target in New goal above so you have something to chase."
-                        icon={Target}
-                        title="No goals yet"
-                    />
-                ) : (
-                    <DataTable<GoalRow>
-                        columns={columns}
-                        data={goals}
-                        emptyState={
-                            <NoMatchesState icon={Target} noun="goals" />
-                        }
-                        headerActions={(table) => (
-                            <>
-                                <DataTableFacetSelect
-                                    column={table.getColumn('kind')}
-                                    format={(k) => KIND_LABEL[k as GoalKind]}
-                                    label="Kind"
-                                    placeholder="All kinds"
-                                />
-                                <DataTableFacetSelect
-                                    column={table.getColumn('exercise')}
-                                    format={(id) =>
-                                        id === EXERCISE_NONE
-                                            ? 'Unassigned'
-                                            : (exerciseNameById.get(id) ?? id)
-                                    }
-                                    label="Exercise"
-                                    placeholder="All exercises"
-                                />
-                                <DataTableFacetSelect
-                                    column={table.getColumn('status')}
-                                    format={goalStatusLabel}
-                                    label="Status"
-                                    placeholder="All statuses"
-                                />
-                                <DataTableDateRange
-                                    column={table.getColumn('targetDate')}
-                                    label="Target date"
-                                    placeholder="Any target date"
-                                />
-                            </>
+            {!areGoalsUnavailable && (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
+                    <ToolPanel
+                        className="h-full"
+                        contentClassName="flex flex-1 flex-col"
+                        title="Achievement heatmap"
+                    >
+                        <AchievementHeatmap
+                            goals={goals}
+                            isLoading={!isClient || goalsQuery.isLoading}
+                            weekStart={settings.data?.weekStart ?? 'mon'}
+                        />
+                    </ToolPanel>
+                    <ToolPanel
+                        contentClassName="flex flex-col items-center gap-3"
+                        title="Target calendar"
+                    >
+                        {isClient ? (
+                            <Calendar
+                                components={{
+                                    DayButton: GoalCalendarDayButton,
+                                }}
+                                labels={{
+                                    labelDayButton: labelGoalCalendarDay,
+                                }}
+                                mode="single"
+                                modifiers={calendarMarkers}
+                                month={calendarMonth}
+                                onMonthChange={setCalendarMonth}
+                                selected={undefined}
+                            />
+                        ) : (
+                            <Skeleton className="h-72 w-64" />
                         )}
-                        isLoading={goalsQuery.isLoading}
-                        rowId={(r) => r.id}
-                        showFilter
-                    />
-                )}
-            </ToolPanel>
+                        <CalendarLegend />
+                    </ToolPanel>
+                </div>
+            )}
+
+            {!areGoalsUnavailable && (
+                <ToolPanel title="All goals">
+                    {!goalsQuery.isLoading && goals.length === 0 ? (
+                        <EmptyState
+                            description="Set a target in New goal above so you have something to chase."
+                            icon={Target}
+                            title="No goals yet"
+                        />
+                    ) : (
+                        <DataTable<GoalRow>
+                            columns={columns}
+                            data={goals}
+                            emptyState={
+                                <NoMatchesState icon={Target} noun="goals" />
+                            }
+                            headerActions={(table) => (
+                                <>
+                                    <DataTableFacetSelect
+                                        column={table.getColumn('kind')}
+                                        format={(k) =>
+                                            KIND_LABEL[k as GoalKind]
+                                        }
+                                        label="Kind"
+                                        placeholder="All kinds"
+                                    />
+                                    <DataTableFacetSelect
+                                        column={table.getColumn('exercise')}
+                                        format={(id) =>
+                                            id === EXERCISE_NONE
+                                                ? 'Unassigned'
+                                                : (exerciseNameById.get(id) ??
+                                                  id)
+                                        }
+                                        label="Exercise"
+                                        placeholder="All exercises"
+                                    />
+                                    <DataTableFacetSelect
+                                        column={table.getColumn('status')}
+                                        format={goalStatusLabel}
+                                        label="Status"
+                                        placeholder="All statuses"
+                                    />
+                                    <DataTableDateRange
+                                        column={table.getColumn('targetDate')}
+                                        label="Target date"
+                                        placeholder="Any target date"
+                                    />
+                                </>
+                            )}
+                            isLoading={goalsQuery.isLoading}
+                            rowId={(r) => r.id}
+                            showFilter
+                        />
+                    )}
+                </ToolPanel>
+            )}
         </div>
     );
 }
 
-function AchievementHeatmap({ heatmap }: { heatmap: HeatmapGrid }) {
-    return heatmap.hasAny ? (
-        <TooltipProvider delayDuration={100}>
-            <div className="flex h-full flex-col gap-2">
-                <div className="flex items-stretch gap-2">
-                    <div className="flex flex-col justify-between py-0.5 type-micro text-muted-foreground">
-                        {WEEKDAY_HINTS.map((d) => (
-                            <span key={d}>{d}</span>
-                        ))}
-                    </div>
-                    <div className="flex flex-1 gap-1">
-                        {heatmap.weeks.map((week, wi) => (
-                            <div
-                                className="flex flex-1 flex-col gap-1"
-                                key={wi}
-                            >
-                                {week.map((cell, di) =>
-                                    cell ? (
-                                        <Tooltip key={cell.date}>
-                                            <TooltipTrigger asChild>
-                                                <div
-                                                    className={cn(
-                                                        'aspect-square rounded-sm',
-                                                        HEAT_LEVEL_CLASS[
-                                                            cell.level
-                                                        ],
-                                                    )}
-                                                />
-                                            </TooltipTrigger>
-                                            <TooltipContent
-                                                className="text-xs"
-                                                side="top"
-                                            >
-                                                {formatDisplayDate(cell.date)} ·{' '}
-                                                {cell.count} achieved
-                                            </TooltipContent>
-                                        </Tooltip>
-                                    ) : (
-                                        <div
-                                            className="aspect-square"
-                                            key={`pad-${wi}-${di}`}
-                                        />
-                                    ),
-                                )}
-                            </div>
-                        ))}
-                    </div>
-                </div>
-                <div className="flex items-center justify-end gap-1 type-micro text-muted-foreground">
-                    <span>Less</span>
-                    {HEAT_LEVEL_CLASS.map((c, index) => (
-                        <span
-                            className={cn('size-3 rounded-sm', c)}
-                            key={index}
-                        />
-                    ))}
-                    <span>More</span>
-                </div>
-            </div>
-        </TooltipProvider>
+function achievementDays(goals: GoalRow[], weekStart: WeekStart): HeatmapDays {
+    const today = startOfDay(new Date());
+    const valueByDate = new Map<string, number>();
+    for (const { achievedAt } of goals) {
+        if (!achievedAt) continue;
+        const date = localIsoDate(achievedAt);
+        valueByDate.set(date, (valueByDate.get(date) ?? 0) + 1);
+    }
+    return heatmapDays({
+        from: subDays(today, HEATMAP_PAST_DAYS),
+        to: today,
+        valueByDate,
+        weekStart,
+    });
+}
+
+function AchievementHeatmap({
+    goals,
+    isLoading,
+    weekStart,
+}: {
+    readonly goals: GoalRow[];
+    readonly isLoading: boolean;
+    readonly weekStart: WeekStart;
+}) {
+    const days = useMemo(
+        () => achievementDays(goals, weekStart),
+        [goals, weekStart],
+    );
+
+    if (isLoading) return <DayHeatmapSkeleton />;
+
+    return days.hasAny ? (
+        <DayHeatmap
+            describe={(count) => `${count} achieved`}
+            weeks={days.weeks}
+            weekStart={weekStart}
+        />
     ) : (
         <EmptyState
             description="Mark goals as achieved to fill this heatmap."
@@ -722,45 +715,6 @@ function buildCalendarMarkers(goals: GoalRow[]): CalendarMarkers {
         ].push(d);
     }
     return markers;
-}
-
-function buildHeatmap(goals: GoalRow[]): HeatmapGrid {
-    const today = startOfDay(new Date());
-    const start = subDays(today, 364);
-    const days = eachDayOfInterval({ end: today, start });
-
-    const byDate = new Map<string, number>();
-    for (const g of goals) {
-        if (!g.achievedAt) continue;
-        const d = startOfDay(new Date(g.achievedAt));
-        if (isBefore(d, start)) continue;
-        const key = localIsoDate(d);
-        byDate.set(key, (byDate.get(key) ?? 0) + 1);
-    }
-
-    const max = Math.max(0, ...byDate.values());
-    const levelFor = (count: number): number => {
-        if (count <= 0 || max <= 0) return 0;
-        const pct = count / max;
-        if (pct < 0.25) return 1;
-        if (pct < 0.5) return 2;
-        return pct < 0.75 ? 3 : 4;
-    };
-
-    const padDays = (getDay(start) + 6) % 7;
-    const cells: (HeatmapCell | null)[] = [];
-    for (let index = 0; index < padDays; index++) cells.push(null);
-    for (const d of days) {
-        const key = localIsoDate(d);
-        const count = byDate.get(key) ?? 0;
-        cells.push({ count, date: key, level: levelFor(count) });
-    }
-    while (cells.length % 7 !== 0) cells.push(null);
-    const weeks: (HeatmapCell | null)[][] = [];
-    for (let index = 0; index < cells.length; index += 7) {
-        weeks.push(cells.slice(index, index + 7));
-    }
-    return { hasAny: max > 0, weeks };
 }
 
 function CalendarLegend() {
@@ -898,8 +852,9 @@ function TargetDateCell({
     status: GoalStatus;
     targetDate: null | string;
 }) {
+    const isClient = useIsClient();
     if (!targetDate) return <MissingValue />;
-    if (status !== GOAL_STATUS.ACTIVE) {
+    if (!isClient || status !== GOAL_STATUS.ACTIVE) {
         return (
             <span className="text-xs text-muted-foreground tabular-nums">
                 {formatDisplayDate(targetDate)}

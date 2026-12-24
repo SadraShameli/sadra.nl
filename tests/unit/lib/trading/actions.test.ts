@@ -10,6 +10,7 @@ import {
     reorderTradingPlans,
     savePrep,
     setActiveTradingPlan,
+    updateTradingPlan,
 } from '~/lib/trading/actions';
 import { DEFAULT_PLAN, DEFAULT_PLAN_NAME } from '~/lib/trading/defaults';
 
@@ -86,6 +87,33 @@ describe('deleteTradingPlan', () => {
         expect(writes).toHaveLength(2);
         for (const write of writes) assertUserScopedWhere(write, USER_ID);
         expect(writes.at(1)?.params).toContain(OTHER_PLAN_ID);
+    });
+});
+
+describe('updateTradingPlan', () => {
+    const input = { config: DEFAULT_PLAN, name: 'Winter', planId: PLAN_ID };
+
+    async function redirectDigest(): Promise<string> {
+        try {
+            await updateTradingPlan(input);
+        } catch (error) {
+            return error instanceof Error && 'digest' in error
+                ? String(error.digest)
+                : '';
+        }
+        return '';
+    }
+
+    it('confirms a plan it has updated', async () => {
+        fake.respond = () => [{ id: PLAN_ID }];
+        expect(await redirectDigest()).toContain('success=plan_saved');
+    });
+
+    it('does not claim a save when no plan was updated', async () => {
+        fake.respond = () => [];
+        const digest = await redirectDigest();
+        expect(digest).toContain('error=plan_not_found');
+        expect(digest).not.toContain('plan_saved');
     });
 });
 

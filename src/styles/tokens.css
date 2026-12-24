@@ -41,6 +41,23 @@
         --shadow-capsule: 0 12px 48px rgba(60, 45, 20, 0.14);
         --shadow-watch: 0 40px 90px rgba(60, 45, 20, 0.22);
         --glass-blur: blur(18px) saturate(140%);
+        --object-brass-light: #fff0cd;
+        --object-brass: #cda56a;
+        --object-brass-dark: #8d6334;
+        --object-leather-light: #8a6543;
+        --object-leather: #5f4229;
+        --object-leather-dark: #43301f;
+        --object-paper-light: #fffdf7;
+        --object-paper: #ece0c9;
+        --object-paper-ink: #3a2b1c;
+        --object-paper-line: #b9a583;
+        --object-engraving: #f0d29c;
+        --object-keyhole: #23170d;
+        --object-drum: #1d130a;
+        --object-digit: #f0d6a4;
+        --object-glint: #ffffff;
+        --object-shadow: #000000;
+        --object-floor-opacity: 0.4;
     }
 
     .dark {
@@ -84,5 +101,16 @@
         --shadow-float: 0 30px 70px rgba(0, 0, 0, 0.65);
         --shadow-capsule: 0 12px 48px rgba(0, 0, 0, 0.55);
         --shadow-watch: 0 40px 90px rgba(0, 0, 0, 0.7);
+        --object-brass-light: #fbe6bd;
+        --object-brass: #cba063;
+        --object-brass-dark: #83592c;
+        --object-leather-light: #6a4a2c;
+        --object-leather: #432c19;
+        --object-leather-dark: #26180d;
+        --object-paper-light: #f6eedf;
+        --object-paper: #d9c9ac;
+        --object-engraving: #eccb93;
+        --object-keyhole: #140c06;
+        --object-floor-opacity: 1;
     }
 }

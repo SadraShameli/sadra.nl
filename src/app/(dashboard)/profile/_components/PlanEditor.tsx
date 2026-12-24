@@ -15,9 +15,11 @@ import type {
 
 import { ProfileFormFooter } from '~/app/(dashboard)/profile/_components/ProfileFormFooter';
 import { SettingsSection } from '~/components/dashboard';
+import { DefaultedPlanNotice } from '~/components/DefaultedPlanNotice';
 import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { reportActionFailure } from '~/components/reportActionFailure';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard, SwitchCard } from '~/components/ToggleCard';
 import { Badge } from '~/components/ui/badge';
@@ -108,14 +110,21 @@ export function PlanEditor({ plan }: { plan: TradingPlanRow }) {
             return;
         }
         const saved = { ...values, name: values.name.trim() };
-        form.reset(saved);
         startTransition(async () => {
-            await updateTradingPlan(saved);
+            try {
+                await updateTradingPlan(saved);
+            } catch (error) {
+                reportActionFailure(
+                    error,
+                    'The plan could not be saved. Your changes are still here.',
+                );
+            }
         });
     });
 
     return (
         <form className="app-profile__plan-editor" onSubmit={onSubmit}>
+            <DefaultedPlanNotice plan={plan} />
             <SettingsSection
                 description={plan.isActive ? ACTIVE_PLAN_NOTE : undefined}
                 title="Name"

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET as getRecordingRoute } from '~/app/(app)/api/recording/[id]/route';
 
-const mocks = vi.hoisted(() => ({ getRecording: vi.fn() }));
+const mocks = vi.hoisted(() => ({ findRecordingFile: vi.fn() }));
 
 vi.mock('next/cache', () => ({
     cacheLife: vi.fn(),
@@ -15,8 +15,9 @@ vi.mock('~/server/db', () => ({ db: {} }));
 vi.mock('~/lib/email', () => ({}));
 vi.mock('~/lib/notify', () => ({ scheduleFanOut: vi.fn() }));
 vi.mock('~/server/api/root', () => ({ createCaller: vi.fn() }));
-vi.mock('~/trpc/server', () => ({
-    caller: { recording: { getRecording: mocks.getRecording } },
+vi.mock('~/trpc/server', () => ({ caller: {} }));
+vi.mock('~/server/iot/RecordingFile', () => ({
+    findRecordingFile: mocks.findRecordingFile,
 }));
 
 const PARTIAL_CONTENT = 206;
@@ -31,10 +32,10 @@ async function requestRange(range: string): Promise<Response> {
 }
 
 beforeEach(() => {
-    mocks.getRecording.mockReset();
-    mocks.getRecording.mockResolvedValue({
-        data: { file: Buffer.alloc(FILE_SIZE, 1), file_name: 'clip.wav' },
-        status: 200,
+    mocks.findRecordingFile.mockReset();
+    mocks.findRecordingFile.mockResolvedValue({
+        file: Buffer.alloc(FILE_SIZE, 1),
+        file_name: 'clip.wav',
     });
 });
 

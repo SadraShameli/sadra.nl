@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import type { ProgramBlock } from '~/lib/lifting/types';
 
 import { InfoNote } from '~/components/InfoNote';
+import { LoadNotice } from '~/components/LoadedContent';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
@@ -19,6 +20,7 @@ import {
     type EnrollProgramInput,
     enrollProgramInputSchema,
 } from '~/lib/lifting/schemas';
+import { localIsoDate } from '~/lib/localDate';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 type Program = RouterOutputs['lifting']['program']['get'];
@@ -85,7 +87,7 @@ export function ProgramEnrollCard({ program }: ProgramEnrollCardProperties) {
         defaultValues: {
             oneRepMaxes: Object.fromEntries(liftSlugs.map((k) => [k, 0])),
             programId: program.id,
-            startDate: new Date().toISOString().slice(0, 10),
+            startDate: localIsoDate(new Date()),
         },
         resolver: zodResolver(enrollProgramInputSchema),
     });
@@ -96,6 +98,8 @@ export function ProgramEnrollCard({ program }: ProgramEnrollCardProperties) {
 
     return (
         <ToolPanel title="Enroll">
+            <LoadNotice noun="your unit settings" query={settings} />
+            <LoadNotice noun="your programs" query={mine} />
             <form className="flex flex-col gap-4" onSubmit={onEnroll}>
                 {liftSlugs.length === 0 ? (
                     <InfoNote>
@@ -165,7 +169,11 @@ export function ProgramEnrollCard({ program }: ProgramEnrollCardProperties) {
                 <div className="flex flex-wrap gap-3">
                     <Button
                         className="gap-2"
-                        disabled={enroll.isPending || isEnrolled}
+                        disabled={
+                            mine.data === undefined ||
+                            enroll.isPending ||
+                            isEnrolled
+                        }
                         type="submit"
                     >
                         {isEnrolled ? (
@@ -181,7 +189,11 @@ export function ProgramEnrollCard({ program }: ProgramEnrollCardProperties) {
                     </Button>
                     <Button
                         className="gap-2"
-                        disabled={clone.isPending || isCloned}
+                        disabled={
+                            mine.data === undefined ||
+                            clone.isPending ||
+                            isCloned
+                        }
                         onClick={() => clone.mutate({ id: program.id })}
                         type="button"
                         variant="outline"

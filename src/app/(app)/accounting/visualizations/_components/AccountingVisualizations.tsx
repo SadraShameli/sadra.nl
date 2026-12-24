@@ -9,12 +9,12 @@ import { AccountingDataSkeleton } from '~/app/(app)/accounting/_components/Accou
 import { NoConnectionState } from '~/app/(app)/accounting/_components/NoConnectionState';
 import { useActiveCredentials } from '~/app/(app)/accounting/_components/useActiveCredentials';
 import { ChartSkeleton } from '~/components/ChartSkeleton';
+import { LoadErrorNotice, LoadNotice } from '~/components/LoadedContent';
 import {
     type StaleCheckQuery,
     StaleDataNotice,
 } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
-import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
 import { EmptyState } from '~/components/ui/empty-state';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
@@ -87,15 +87,11 @@ const PANEL_CLASS =
     'mt-0 min-h-svh [overflow-anchor:none] motion-reduce:data-[state=active]:animate-none';
 
 export function AccountingVisualizations() {
-    const { accounting, isError, isLoading, retry } = useActiveCredentials();
+    const { accounting, connections, isError, isLoading } =
+        useActiveCredentials();
     if (isLoading) return <AccountingDataSkeleton />;
     if (isError)
-        return (
-            <ReadError
-                action={retry}
-                title="Could not load accounting connections"
-            />
-        );
+        return <LoadNotice noun="your connections" query={connections} />;
     if (accounting === undefined)
         return <NoConnectionState role={CredentialRole.Accounting} />;
 
@@ -129,10 +125,7 @@ function ConnectedVisualizations({
     };
     if (historyQuery.data === undefined)
         return (
-            <ReadError
-                action={refresh}
-                title="Could not read mutation history"
-            />
+            <LoadErrorNotice noun="the mutation history" onRetry={refresh} />
         );
 
     const history = historyQuery.data;
@@ -189,11 +182,11 @@ function LedgerVisualizations({
     );
     if (missing.length > 0) {
         return (
-            <ReadError
-                action={() => {
+            <LoadErrorNotice
+                noun="the ledger movements"
+                onRetry={() => {
                     for (const query of missing) void query.refetch();
                 }}
-                title="Could not read ledger movements"
             />
         );
     }
@@ -220,11 +213,11 @@ function LedgerVisualizations({
     }
 
     const flowFallback = lifetime.isError ? (
-        <ReadError
-            action={() => {
+        <LoadErrorNotice
+            noun="the income and spending filters"
+            onRetry={() => {
                 void lifetime.refetch();
             }}
-            title="Could not load the income and spending filters"
         />
     ) : (
         <AccountingDataSkeleton />
@@ -241,31 +234,6 @@ function LedgerVisualizations({
             ledgers={history.ledgerNames}
             view={view}
         />
-    );
-}
-
-function ReadError({
-    action,
-    title,
-}: {
-    readonly action: () => void;
-    readonly title: string;
-}) {
-    return (
-        <Alert variant="destructive">
-            <AlertTitle>{title}</AlertTitle>
-            <AlertDescription>
-                <Button
-                    className="mt-2"
-                    onClick={action}
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                >
-                    Try again
-                </Button>
-            </AlertDescription>
-        </Alert>
     );
 }
 

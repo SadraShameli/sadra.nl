@@ -386,6 +386,43 @@ describe('FirmsView', () => {
         expect(container.querySelector('.animate-pulse')).toBeNull();
     });
 
+    it.each(['account.list', 'externalFirm.list', 'rulebook.get'])(
+        'keeps the roster and says it may be out of date when refreshing %s fails',
+        (name) => {
+            harness.queries.set(
+                'account.list',
+                answer([account(ALPHA_ID, 'Alpha')]),
+            );
+            harness.queries.set(name, {
+                ...answer([]),
+                ...harness.queries.get(name),
+                error: { message: 'refresh down' },
+                isError: true,
+            });
+            render();
+            expect(container.textContent).toContain(
+                'The firms data could not be refreshed',
+            );
+            expect(container.textContent).toContain(FIRST_FIRM.displayName);
+        },
+    );
+
+    it('does not save a status over firm statuses that could not be refreshed', async () => {
+        harness.queries.set(
+            'account.list',
+            answer([account(ALPHA_ID, 'Alpha')]),
+        );
+        harness.queries.set('firmEngagement.list', {
+            ...answer([]),
+            error: { message: 'refresh down' },
+            isError: true,
+        });
+        render();
+        openFirmForm();
+        await submitFirmForm();
+        expect(harness.set).not.toHaveBeenCalled();
+    });
+
     it('warns when the firm status could not be loaded, without blocking the roster', () => {
         harness.queries.set(
             'account.list',

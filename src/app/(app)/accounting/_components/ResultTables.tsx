@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus } from 'lucide-react';
+import { Lock, Plus } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -14,6 +14,10 @@ import type {
     UnknownMerchant,
 } from '~/lib/accounting/core/types';
 
+import {
+    LedgerLoadNotice,
+    TaxCodeLoadNotice,
+} from '~/app/(app)/accounting/_components/AccountingLoadNotices';
 import { DetailList } from '~/components/DetailList';
 import { FormDialog } from '~/components/FormDialog';
 import {
@@ -45,8 +49,14 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '~/components/ui/tooltip';
 import { Eur } from '~/lib/accounting/core/money';
 import { formatDisplayDate } from '~/lib/format';
+import { isIsoDateInRange } from '~/lib/localDate';
 
 import { ConversionNotes } from './ConversionNotes';
 import { DialogMode, dialogSubmitLabels } from './dialogSubmitLabels';
@@ -80,13 +90,17 @@ interface RuleView {
     taxCode: string;
 }
 
+const NO_LOCKS: Readonly<Record<string, string>> = {};
+
 export function BookingsTable({
+    bookingLocks = NO_LOCKS,
     bookings,
     credentialId,
     ledgerOptions,
     onEdit,
     rules,
 }: {
+    bookingLocks?: Readonly<Record<string, string>>;
     bookings: Booking[];
     credentialId: string;
     ledgerOptions: LedgerReference[];
@@ -105,7 +119,7 @@ export function BookingsTable({
                 return (
                     (direction === ALL || b.direction === direction) &&
                     (taxCode === ALL || b.taxCode === taxCode) &&
-                    isIsoInRange(b.date, dateRange)
+                    isIsoDateInRange(b.date, dateRange)
                 );
             }),
         [bookings, direction, taxCode, dateRange],
@@ -145,8 +159,11 @@ export function BookingsTable({
             {
                 accessorKey: 'counterpartName',
                 cell: ({ row }) => (
-                    <span className="text-xs">
+                    <span className="inline-flex items-center gap-1.5 text-xs">
                         {row.original.counterpartName}
+                        <BookingLock
+                            reason={bookingLocks[row.original.txnId]}
+                        />
                     </span>
                 ),
                 filterFn: DataTableFilterFunction.Equals,
@@ -190,13 +207,16 @@ export function BookingsTable({
             },
             rowActionsColumn<Booking>({
                 actionsOf: (booking) => [
-                    editRowAction(() => setEditing(booking)),
+                    editRowAction(
+                        () => setEditing(booking),
+                        bookingLocks[booking.txnId] !== undefined,
+                    ),
                 ],
                 labelOf: (booking) =>
                     `${booking.counterpartName} booking ${booking.txnId}`,
             }),
         ],
-        [labelOf],
+        [bookingLocks, labelOf],
     );
 
     return bookings.length === 0 ? (
@@ -206,6 +226,8 @@ export function BookingsTable({
         />
     ) : (
         <>
+            <LedgerLoadNotice credentialId={credentialId} />
+            <TaxCodeLoadNotice credentialId={credentialId} />
             <DataTable
                 columns={columns}
                 data={rows}
@@ -263,7 +285,10 @@ export function BookingsTable({
                 }}
                 onResetFilters={reset}
                 renderExpanded={(row) => (
-                    <BookingDetail booking={row.original} />
+                    <BookingDetail
+                        booking={row.original}
+                        lock={bookingLocks[row.original.txnId]}
+                    />
                 )}
                 rowId={(r) => r.txnId}
                 showFilter
@@ -277,6 +302,7 @@ export function BookingsTable({
                 {editing && (
                     <BookingEditDialog
                         booking={editing}
+                        credentialId={credentialId}
                         ledgerOptions={ledgerOptions}
                         onClose={() => setEditing(null)}
                         onSave={(patch) => onEdit(editing.txnId, patch)}
@@ -563,7 +589,7 @@ export function UnknownsTable({
             result.unknowns.filter((u) => {
                 return (
                     (direction === ALL || u.direction === direction) &&
-                    isIsoInRange(u.firstSeen, dateRange)
+                    isIsoDateInRange(u.firstSeen, dateRange)
                 );
             }),
         [result.unknowns, direction, dateRange],
@@ -703,7 +729,13 @@ export function UnknownsTable({
     );
 }
 
-function BookingDetail({ booking }: { readonly booking: Booking }) {
+function BookingDetail({
+    booking,
+    lock,
+}: {
+    readonly booking: Booking;
+    readonly lock: string | undefined;
+}) {
     return (
         <DetailList
             className="bg-surface-sunken px-4 py-3 text-xs"
@@ -722,6 +754,9 @@ function BookingDetail({ booking }: { readonly booking: Booking }) {
                         </span>
                     ),
                 },
+                ...(lock === undefined
+                    ? []
+                    : [{ id: 'lock', label: 'Editing', value: lock }]),
             ]}
             label={`Details of the ${booking.counterpartName} booking`}
         />
@@ -730,6 +765,7 @@ function BookingDetail({ booking }: { readonly booking: Booking }) {
 
 function BookingEditDialog({
     booking,
+    credentialId,
     ledgerOptions,
     onClose,
     onSave,
@@ -737,6 +773,7 @@ function BookingEditDialog({
     taxCodeOptions,
 }: {
     booking: Booking;
+    credentialId: string;
     ledgerOptions: LedgerReference[];
     onClose: () => void;
     onSave: (patch: Partial<Booking>) => void;
@@ -773,22 +810,30 @@ function BookingEditDialog({
     });
     const direction = useWatch({ control: form.control, name: 'direction' });
     const fieldId = useId();
+    const ledgerId = useId();
     const directionId = `${fieldId}-direction`;
     const refundId = `${fieldId}-refund`;
     const counterpartId = `${fieldId}-counterpart`;
     const taxCodeId = `${fieldId}-tax-code`;
 
     const toggleRefund = (isChecked: boolean) => {
-        form.setValue('isRefund', isChecked);
+        form.setValue('isRefund', isChecked, { shouldDirty: true });
         if (isChecked && purchaseRule) {
-            form.setValue('counterpartLedger', purchaseRule.ledger);
-            form.setValue('taxCode', purchaseRule.taxCode);
+            form.setValue('counterpartLedger', purchaseRule.ledger, {
+                shouldDirty: true,
+            });
+            form.setValue('taxCode', purchaseRule.taxCode, {
+                shouldDirty: true,
+            });
         } else if (!isChecked) {
             form.setValue(
                 'counterpartLedger',
                 payoutRule?.ledger ?? booking.counterpartLedger,
+                { shouldDirty: true },
             );
-            form.setValue('taxCode', payoutRule?.taxCode ?? booking.taxCode);
+            form.setValue('taxCode', payoutRule?.taxCode ?? booking.taxCode, {
+                shouldDirty: true,
+            });
         }
     };
 
@@ -813,6 +858,8 @@ function BookingEditDialog({
             title="Edit booking"
             {...dialogSubmitLabels(DialogMode.Edit)}
         >
+            <LedgerLoadNotice credentialId={credentialId} />
+            <TaxCodeLoadNotice credentialId={credentialId} />
             <Controller
                 control={form.control}
                 name="direction"
@@ -828,11 +875,7 @@ function BookingEditDialog({
                             }
                             value={field.value}
                         >
-                            <SelectTrigger
-                                className="w-full text-xs"
-                                id={directionId}
-                                size="sm"
-                            >
+                            <SelectTrigger id={directionId}>
                                 <SelectValue>
                                     {
                                         DIRECTION_OPTIONS.find(
@@ -881,7 +924,6 @@ function BookingEditDialog({
                             Counterpart
                         </FieldLabel>
                         <Input
-                            className="h-8 text-xs"
                             id={counterpartId}
                             onChange={field.onChange}
                             ref={field.ref}
@@ -895,8 +937,9 @@ function BookingEditDialog({
                 name="counterpartLedger"
                 render={({ field }) => (
                     <Field>
-                        <FieldLabel>Ledger</FieldLabel>
+                        <FieldLabel htmlFor={ledgerId}>Ledger</FieldLabel>
                         <LedgerCombobox
+                            id={ledgerId}
                             onChange={field.onChange}
                             options={ledgerOptions}
                             value={field.value}
@@ -914,11 +957,7 @@ function BookingEditDialog({
                             onValueChange={field.onChange}
                             value={field.value}
                         >
-                            <SelectTrigger
-                                className="w-full text-xs"
-                                id={taxCodeId}
-                                size="sm"
-                            >
+                            <SelectTrigger id={taxCodeId}>
                                 <SelectValue>
                                     {
                                         taxCodeOptions.find(
@@ -942,6 +981,22 @@ function BookingEditDialog({
     );
 }
 
+function BookingLock({ reason }: { readonly reason: string | undefined }) {
+    if (reason === undefined) return null;
+    return (
+        <Tooltip>
+            <TooltipTrigger
+                aria-label={reason}
+                className="text-ink-muted"
+                type="button"
+            >
+                <Lock aria-hidden className="size-3" />
+            </TooltipTrigger>
+            <TooltipContent className="max-w-64">{reason}</TooltipContent>
+        </Tooltip>
+    );
+}
+
 function DirectionSelect({
     onChange,
     value,
@@ -958,18 +1013,4 @@ function DirectionSelect({
             value={value === ALL ? undefined : value}
         />
     );
-}
-
-function isIsoInRange(iso: string, range: DateRange | undefined): boolean {
-    if (!range?.from) return true;
-    const d = new Date(iso);
-    const from = new Date(range.from);
-    from.setHours(0, 0, 0, 0);
-    if (d < from) return false;
-    if (range.to) {
-        const to = new Date(range.to);
-        to.setHours(23, 59, 59, 999);
-        if (d > to) return false;
-    }
-    return true;
 }

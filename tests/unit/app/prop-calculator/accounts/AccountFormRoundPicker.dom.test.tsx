@@ -15,6 +15,7 @@ import {
     AccountCreator,
     AccountEditor,
 } from '~/app/(app)/prop-calculator/accounts/_components/AccountForm';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     AccountStage,
     AccountStatus,
@@ -256,11 +257,13 @@ describe('the account form round picker (PT-58a3)', () => {
     function renderCreator() {
         act(() => {
             root.render(
-                <AccountCreator
-                    initialFirm={FIFTY_K.firm.id}
-                    initialOptIns={NO_PLAN_OPT_INS}
-                    initialPlan={serializePlanId(FIFTY_K.plan.id)}
-                />,
+                <NavigationBlockerProvider>
+                    <AccountCreator
+                        initialFirm={FIFTY_K.firm.id}
+                        initialOptIns={NO_PLAN_OPT_INS}
+                        initialPlan={serializePlanId(FIFTY_K.plan.id)}
+                    />
+                </NavigationBlockerProvider>,
             );
         });
     }
@@ -338,7 +341,11 @@ describe('the account form round picker (PT-58a3)', () => {
             query(storedAccount({ roundId: OPEN_ROUND_ID })),
         );
         act(() => {
-            root.render(<AccountEditor id={ACCOUNT_ID} />);
+            root.render(
+                <NavigationBlockerProvider>
+                    <AccountEditor id={ACCOUNT_ID} />
+                </NavigationBlockerProvider>,
+            );
         });
         const round = fieldScope(container);
         const select = [...round.querySelectorAll('select')].find((candidate) =>

@@ -6,6 +6,7 @@ import {
     formNumberSchema,
     formPositiveWholeNumberSchema,
 } from '~/lib/schemas/formNumber';
+import { serialIdSchema } from '~/lib/schemas/sensor';
 
 const unitValueSchema = z.string().min(1).max(32);
 
@@ -15,13 +16,13 @@ export const sensorUnitCreateSchema = z.object({
 export type SensorUnitCreateInput = z.infer<typeof sensorUnitCreateSchema>;
 
 export const sensorUnitUpdateSchema = z.object({
-    id: z.number().int().positive(),
+    id: serialIdSchema,
     value: unitValueSchema,
 });
 export type SensorUnitUpdateInput = z.infer<typeof sensorUnitUpdateSchema>;
 
 export const sensorUnitIdSchema = z.object({
-    id: z.number().int().positive(),
+    id: serialIdSchema,
 });
 
 export const locationCreateSchema = z.object({
@@ -32,7 +33,7 @@ export const locationCreateSchema = z.object({
 export type LocationCreateInput = z.infer<typeof locationCreateSchema>;
 
 export const locationUpdateSchema = z.object({
-    id: z.number().int().positive(),
+    id: serialIdSchema,
     location_name: z.string().min(1).max(256),
     name: z.string().min(1).max(256),
 });
@@ -48,7 +49,7 @@ export const deviceCreateSchema = z.object({
 export type DeviceCreateInput = z.infer<typeof deviceCreateSchema>;
 
 export const deviceUpdateSchema = z.object({
-    id: z.number().int().positive(),
+    id: serialIdSchema,
     location_id: formChoiceIdSchema(),
     loudness_threshold: formNonNegativeWholeNumberSchema(),
     name: z.string().min(1).max(256),
@@ -63,7 +64,7 @@ export const sensorCreateSchema = z.object({
 export type SensorCreateInput = z.infer<typeof sensorCreateSchema>;
 
 export const sensorUpdateSchema = z.object({
-    id: z.number().int().positive(),
+    id: serialIdSchema,
     name: z.string().min(1).max(256),
     unit: unitValueSchema,
 });
@@ -71,7 +72,7 @@ export type SensorUpdateInput = z.infer<typeof sensorUpdateSchema>;
 
 export const recordingRenameSchema = z.object({
     file_name: z.string().min(1).max(256),
-    id: z.number().int().positive(),
+    id: serialIdSchema,
 });
 export type RecordingRenameInput = z.infer<typeof recordingRenameSchema>;
 

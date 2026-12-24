@@ -25,6 +25,14 @@ const baseBooking: Booking = {
     txnId: 'TX-1234567890',
 };
 
+function long(end: string) {
+    return bookingToMutationPayload({
+        ...baseBooking,
+        counterpartName: 'X'.repeat(250),
+        txnId: `${'Y'.repeat(99)}${end}`,
+    });
+}
+
 describe('bookingToMutationPayload', () => {
     it('emits MONEY_SENT for OUT and MONEY_RECEIVED for IN', () => {
         expect(bookingToMutationPayload(baseBooking).type).toBe(
@@ -43,39 +51,31 @@ describe('bookingToMutationPayload', () => {
         expect(payload.inExVat).toBe(InExVat.Excluding);
     });
 
-    it('description matches row description: counterpart, txnId, source bank, conversion note', () => {
+    it('puts the transaction id first in both descriptions', () => {
         const payload = bookingToMutationPayload(baseBooking);
         expect(payload.description).toBe(
-            'Anthropic Ireland | TX-1234567890 | Wise EUR | EUR+fee0.50',
+            'TX-1234567890 | Anthropic Ireland | Wise EUR | EUR',
         );
-        expect(payload.description).toBe(payload.rows[0]?.description);
-    });
-
-    it('row description includes counterpart, txnId, source bank, and conversion note', () => {
-        const payload = bookingToMutationPayload(baseBooking);
         expect(payload.rows[0]?.description).toBe(
-            'Anthropic Ireland | TX-1234567890 | Wise EUR | EUR+fee0.50',
+            'TX-1234567890 | Anthropic Ireland | Wise EUR | EUR+fee0.50',
         );
     });
 
-    it('description includes all notes when multiple conversions are joined', () => {
+    it('row description includes all notes when multiple conversions are joined', () => {
         const payload = bookingToMutationPayload({
             ...baseBooking,
             notes: ['USD@ECB1.1595', 'EUR+fee0.00'],
         });
-        expect(payload.description).toBe(
-            'Anthropic Ireland | TX-1234567890 | Wise EUR | USD@ECB1.1595 + EUR+fee0.00',
+        expect(payload.rows[0]?.description).toContain(
+            'USD@ECB1.1595 + EUR+fee0.00',
         );
     });
 
-    it('truncates description to 255 chars and paymentReference to 50 chars', () => {
-        const long = bookingToMutationPayload({
-            ...baseBooking,
-            counterpartName: 'X'.repeat(250),
-            txnId: 'Y'.repeat(100),
-        });
-        expect(long.description?.length).toBeLessThanOrEqual(255);
-        expect(long.paymentReference?.length).toBe(50);
+    it('keeps the description and paymentReference within 50 characters, and two long ids apart', () => {
+        expect(long('1').description).toHaveLength(50);
+        expect(long('1').description).not.toBe(long('2').description);
+        expect(long('1').paymentReference).toHaveLength(50);
+        expect(long('1').rows[0]?.description).toHaveLength(255);
     });
 
     it('always sets checkPaymentReference', () => {

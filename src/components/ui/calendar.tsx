@@ -1,5 +1,6 @@
 'use client';
 
+import { format } from 'date-fns';
 import {
     ChevronDownIcon,
     ChevronLeftIcon,
@@ -13,6 +14,7 @@ import {
 } from 'react-day-picker';
 
 import { Button, buttonVariants } from '~/components/ui/button';
+import { localIsoDate } from '~/lib/localDate';
 import { cn } from '~/lib/utilities';
 
 function Calendar({
@@ -180,8 +182,7 @@ function Calendar({
                 ...components,
             }}
             formatters={{
-                formatMonthDropdown: (date) =>
-                    date.toLocaleString('default', { month: 'short' }),
+                formatMonthDropdown: (date) => format(date, 'LLL'),
                 ...formatters,
             }}
             showOutsideDays={showOutsideDays}
@@ -210,7 +211,7 @@ function CalendarDayButton({
                 defaultClassNames.day,
                 className,
             )}
-            data-day={day.date.toLocaleDateString()}
+            data-day={localIsoDate(day.date)}
             data-range-end={modifiers.range_end}
             data-range-middle={modifiers.range_middle}
             data-range-start={modifiers.range_start}

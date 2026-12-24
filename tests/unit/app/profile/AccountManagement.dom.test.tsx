@@ -183,6 +183,19 @@ describe('AccountManagement row menu', () => {
         ]);
     });
 
+    it('names a user without a name by the address', async () => {
+        harness.users = [{ ...USERS[2], name: '' }];
+        await renderAs(ROLE.ROOT);
+        expect(
+            container.querySelector(':scope tbody :is(th, td)')?.textContent,
+        ).toBe('user@example.test');
+        chooseRowAction('user@example.test', 'Delete');
+        await act(settle);
+        expect(
+            document.querySelector('[role="alertdialog"]')?.textContent,
+        ).toContain('Delete “user@example.test”?');
+    });
+
     it('labels the create button as creating while the new user is saved', async () => {
         await renderAs(ROLE.ROOT);
         const newUser = [...container.querySelectorAll('button')].find(

@@ -250,7 +250,7 @@ export const liftingWorkoutExercise = createTable(
     {
         exerciseId: uuid('exercise_id')
             .notNull()
-            .references(() => liftingExercise.id, { onDelete: 'restrict' }),
+            .references(() => liftingExercise.id, { onDelete: 'cascade' }),
         id: uuid('id').primaryKey().defaultRandom(),
         notes: text('notes'),
         order: integer('order').notNull(),

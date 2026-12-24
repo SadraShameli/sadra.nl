@@ -717,6 +717,33 @@ describe('AccountDetailView', () => {
         );
     });
 
+    it('says the firm list is out of date, not missing, when only its refresh failed', () => {
+        answerEverything({
+            'account.get': answer(
+                account(BRAVO_ID, 'Bravo', {
+                    externalFirmId: 'e1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
+                    firmId: null,
+                    planLabel: 'Hola 100K',
+                    planSerial: null,
+                    tracking: AccountTracking.LedgerOnly,
+                }),
+            ),
+            'externalFirm.list': {
+                data: [],
+                error: new Error('Failed to fetch'),
+                isError: true,
+                isPending: false,
+            },
+        });
+        render();
+        expect(container.textContent).toContain(
+            'The firm list could not be refreshed',
+        );
+        expect(container.textContent).not.toContain(
+            'Your firms could not be loaded',
+        );
+    });
+
     it('asks through an AlertDialog before deleting a payout from its row menu, returns focus to the menu on cancel and deletes on confirm', async () => {
         answerEverything();
         render();

@@ -2,14 +2,13 @@ import { AccountingProviderError } from '~/lib/accounting/core/provider-error';
 
 export class MoneybirdApiError extends AccountingProviderError {
     readonly raw: unknown;
-    readonly status: number;
 
     constructor(status: number, body: unknown) {
         super(
             `Moneybird API error (status=${status}): ${extractMessage(body)}`,
+            status,
         );
         this.name = 'MoneybirdApiError';
-        this.status = status;
         this.raw = body;
     }
 }

@@ -14,6 +14,7 @@ import {
     AccountCreator,
     AccountEditor,
 } from '~/app/(app)/prop-calculator/accounts/_components/AccountForm';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     AccountStage,
     AccountStatus,
@@ -194,7 +195,9 @@ function mountForm(element: ReactNode) {
     document.body.append(container);
     const root = createRoot(container);
     act(() => {
-        root.render(element);
+        root.render(
+            <NavigationBlockerProvider>{element}</NavigationBlockerProvider>,
+        );
     });
     return { container, root };
 }
@@ -335,6 +338,42 @@ describe('the account form replaces field on a new account (F-68)', () => {
     });
 });
 
+describe('an edited account that could not be refreshed', () => {
+    it('keeps what was typed but cannot be saved', () => {
+        const { container, root } = mountForm(
+            <AccountEditor id={ACCOUNT_ID} />,
+        );
+        const save = () =>
+            [...container.querySelectorAll('button')].find(
+                (button) => button.textContent === 'Save changes',
+            );
+        const label = container.querySelector<HTMLInputElement>(
+            ':scope input[name="label"]',
+        );
+        if (label === null) throw new Error('no label field');
+        typeInto(label, 'Renamed eval');
+        expect(save()?.disabled).toBe(false);
+        const loaded = harness.queries.get('propAccounts.account.get');
+        if (loaded === undefined) throw new Error('no loaded account');
+        harness.queries.set('propAccounts.account.get', {
+            ...loaded,
+            error: new Error('down'),
+            isError: true,
+        });
+        act(() => {
+            root.render(
+                <NavigationBlockerProvider>
+                    <AccountEditor id={ACCOUNT_ID} />
+                </NavigationBlockerProvider>,
+            );
+        });
+        expect(save()?.disabled).toBe(true);
+        expect(label.value).toBe('Renamed eval');
+        expect(container.textContent).toContain('Try again');
+        unmountForm(root);
+    });
+});
+
 describe('the account form replaces field on an edited account (F-68)', () => {
     let container: HTMLDivElement;
     let root: Root;
@@ -380,7 +419,11 @@ describe('the account editor when a refresh fails', () => {
                 isError: true,
             });
             act(() => {
-                root.render(<AccountEditor id={ACCOUNT_ID} />);
+                root.render(
+                    <NavigationBlockerProvider>
+                        <AccountEditor id={ACCOUNT_ID} />
+                    </NavigationBlockerProvider>,
+                );
             });
             expect(labelInput(container).value).toBe('Half typed');
             expect(container.textContent).toContain(

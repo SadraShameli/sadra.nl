@@ -1,11 +1,11 @@
 'use client';
 
 import { House, Menu, X } from 'lucide-react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, Suspense, useRef, useState } from 'react';
 
 import { ColorModeToggle } from '~/components/ColorModeToggle';
+import { BlockableLink } from '~/components/NavigationBlocker';
 import {
     Accordion,
     AccordionItem,
@@ -186,7 +186,7 @@ function NavbarView({
                                     size="icon-tap"
                                     variant="capsule"
                                 >
-                                    <Link
+                                    <BlockableLink
                                         aria-current={
                                             activeItem === HomeNavTarget.Top
                                                 ? 'location'
@@ -198,7 +198,7 @@ function NavbarView({
                                         onClick={() => pin(HomeNavTarget.Top)}
                                     >
                                         <House aria-hidden strokeWidth={1.6} />
-                                    </Link>
+                                    </BlockableLink>
                                 </Button>
                                 <div className="hidden items-center gap-1 md:flex">
                                     <SocialLinkButtons className="app-shell__social-link" />

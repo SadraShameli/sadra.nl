@@ -1,6 +1,9 @@
 import 'server-only';
 
-import { updateSettingsInputSchema } from '~/lib/lifting/schemas';
+import {
+    availablePlatesSchema,
+    updateSettingsInputSchema,
+} from '~/lib/lifting/schemas';
 import { createTRPCRouter, protectedProcedure } from '~/server/api/trpc';
 import { liftingSettings } from '~/server/db';
 
@@ -9,7 +12,14 @@ export const liftingSettingsRouter = createTRPCRouter({
         const existing = await ctx.db.query.liftingSettings.findFirst({
             where: (s, { eq: equals }) => equals(s.userId, ctx.userId),
         });
-        if (existing) return existing;
+        if (existing) {
+            return {
+                ...existing,
+                availablePlatesKg:
+                    availablePlatesSchema.safeParse(existing.availablePlatesKg)
+                        .data ?? [],
+            };
+        }
 
         const [created] = await ctx.db
             .insert(liftingSettings)

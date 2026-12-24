@@ -1,0 +1,3 @@
+ALTER TABLE "sadranl_lifting_workout_exercise" DROP CONSTRAINT "sadranl_lifting_workout_exercise_exercise_id_sadranl_lifting_exercise_id_fk";
+--> statement-breakpoint
+ALTER TABLE "sadranl_lifting_workout_exercise" ADD CONSTRAINT "sadranl_lifting_workout_exercise_exercise_id_sadranl_lifting_exercise_id_fk" FOREIGN KEY ("exercise_id") REFERENCES "public"."sadranl_lifting_exercise"("id") ON DELETE cascade ON UPDATE no action;

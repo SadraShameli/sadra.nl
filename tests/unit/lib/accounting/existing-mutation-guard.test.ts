@@ -84,8 +84,8 @@ function load(
     mutations: ProviderMutation[],
     bookings: Booking[],
     own: ReadonlySet<string> = NONE,
-): Promise<ExistingMutationGuard> {
-    return ExistingMutationGuard.load(
+): ExistingMutationGuard {
+    return new ExistingMutationGuard(
         new ListingSession(mutations),
         bookings,
         own,
@@ -115,13 +115,14 @@ function mutation(fields: Partial<ProviderMutation> = {}): ProviderMutation {
 
 describe('ExistingMutationGuard', () => {
     it('flags a payout the backend already holds under a different reference', async () => {
-        const guard = await load([mutation()], [booking()]);
+        const guard = load([mutation()], [booking()]);
 
-        expect(guard.findDuplicate(booking())?.externalId).toBe('99');
+        const duplicate = await guard.findDuplicate(booking());
+        expect(duplicate?.externalId).toBe('99');
     });
 
     it('ignores mutations on another ledger, with another amount, or outside the window', async () => {
-        const guard = await load(
+        const guard = load(
             [
                 mutation({
                     rows: [
@@ -148,40 +149,64 @@ describe('ExistingMutationGuard', () => {
             [booking()],
         );
 
-        expect(guard.findDuplicate(booking())).toBeUndefined();
+        expect(await guard.findDuplicate(booking())).toBeUndefined();
     });
 
     it('does not check outgoing bookings', async () => {
         const out = booking({ direction: 'OUT' });
-        const guard = await load([mutation()], [out]);
+        const guard = load([mutation()], [out]);
 
-        expect(guard.findDuplicate(out)).toBeUndefined();
+        expect(await guard.findDuplicate(out)).toBeUndefined();
     });
 
     it('does not block a booking on the mutation its own earlier attempt created', async () => {
-        const guard = await load(
+        const guard = load(
             [mutation({ externalId: ExternalId('55') })],
             [booking()],
             new Set(['55']),
         );
 
-        expect(guard.findDuplicate(booking())).toBeUndefined();
+        expect(await guard.findDuplicate(booking())).toBeUndefined();
     });
 
     it('does not block a booking on a mutation that carries its own txnId as reference', async () => {
-        const guard = await load(
+        const guard = load(
             [mutation({ paymentReference: 'rise:1' })],
             [booking()],
         );
 
-        expect(guard.findDuplicate(booking())).toBeUndefined();
+        expect(await guard.findDuplicate(booking())).toBeUndefined();
+    });
+
+    it('does not block a booking on a mutation that names its txnId in the description', async () => {
+        const guard = load(
+            [
+                mutation({
+                    description: 'Tradeify | rise:1 | Wise USD | EUR',
+                    paymentReference: null,
+                }),
+            ],
+            [booking()],
+        );
+
+        expect(await guard.findDuplicate(booking())).toBeUndefined();
     });
 
     it('refuses to check when the lookup is as large as its cap, instead of missing duplicates', async () => {
         const many = Array.from({ length: 2000 }, () => mutation());
 
-        await expect(load(many, [booking()])).rejects.toThrow(
-            /more than can be checked/,
+        await expect(
+            load(many, [booking()]).findDuplicate(booking()),
+        ).rejects.toThrow(/more than can be checked/);
+    });
+
+    it('ignores what another booking of the same run posted', async () => {
+        const other = booking({ txnId: 'rise:2' });
+        const guard = load(
+            [mutation({ paymentReference: 'rise:2' })],
+            [booking(), other],
         );
+
+        expect(await guard.findDuplicate(booking())).toBeUndefined();
     });
 });

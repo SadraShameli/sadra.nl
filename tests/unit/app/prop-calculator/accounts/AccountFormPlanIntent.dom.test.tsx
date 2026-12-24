@@ -14,6 +14,7 @@ import {
     AccountCreator,
     AccountEditor,
 } from '~/app/(app)/prop-calculator/accounts/_components/AccountForm';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     AccountStage,
     AccountStatus,
@@ -233,11 +234,13 @@ describe('the account form threads the new-purchase intent (PT-71f)', () => {
     it('does not offer a discontinued plan when creating a modeled account', () => {
         act(() => {
             root.render(
-                <AccountCreator
-                    initialFirm={DISCONTINUED.firm.id}
-                    initialOptIns={NO_PLAN_OPT_INS}
-                    initialPlan={serializePlanId(PURCHASABLE_SIBLING.id)}
-                />,
+                <NavigationBlockerProvider>
+                    <AccountCreator
+                        initialFirm={DISCONTINUED.firm.id}
+                        initialOptIns={NO_PLAN_OPT_INS}
+                        initialPlan={serializePlanId(PURCHASABLE_SIBLING.id)}
+                    />
+                </NavigationBlockerProvider>,
             );
         });
         expect(optionValues(container)).not.toContain(
@@ -248,11 +251,13 @@ describe('the account form threads the new-purchase intent (PT-71f)', () => {
     it('does not offer a discontinued plan in the ledger-only new-purchase flow', () => {
         act(() => {
             root.render(
-                <AccountCreator
-                    initialFirm={DISCONTINUED.firm.id}
-                    initialOptIns={NO_PLAN_OPT_INS}
-                    initialPlan={serializePlanId(PURCHASABLE_SIBLING.id)}
-                />,
+                <NavigationBlockerProvider>
+                    <AccountCreator
+                        initialFirm={DISCONTINUED.firm.id}
+                        initialOptIns={NO_PLAN_OPT_INS}
+                        initialPlan={serializePlanId(PURCHASABLE_SIBLING.id)}
+                    />
+                </NavigationBlockerProvider>,
             );
         });
         act(() => {
@@ -274,11 +279,13 @@ describe('the account form threads the new-purchase intent (PT-71f)', () => {
         reorderState.enabled = true;
         act(() => {
             root.render(
-                <AccountCreator
-                    initialFirm={OTHER_FIRM_PLAN.firm.id}
-                    initialOptIns={NO_PLAN_OPT_INS}
-                    initialPlan={serializePlanId(OTHER_FIRM_PLAN.plan.id)}
-                />,
+                <NavigationBlockerProvider>
+                    <AccountCreator
+                        initialFirm={OTHER_FIRM_PLAN.firm.id}
+                        initialOptIns={NO_PLAN_OPT_INS}
+                        initialPlan={serializePlanId(OTHER_FIRM_PLAN.plan.id)}
+                    />
+                </NavigationBlockerProvider>,
             );
         });
         act(() => {
@@ -333,7 +340,9 @@ describe('the account form threads the new-purchase intent (PT-71f)', () => {
         harness.queries.set('propAccounts.account.get', query(stored));
         act(() => {
             root.render(
-                <AccountEditor id="a2c1e4b6-9d3f-4a7e-8b2c-1d3e5f6a7b8c" />,
+                <NavigationBlockerProvider>
+                    <AccountEditor id="a2c1e4b6-9d3f-4a7e-8b2c-1d3e5f6a7b8c" />
+                </NavigationBlockerProvider>,
             );
         });
         expect(optionValues(container)).toContain(

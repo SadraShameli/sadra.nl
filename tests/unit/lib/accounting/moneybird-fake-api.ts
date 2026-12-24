@@ -9,6 +9,11 @@ const KEY_SEPARATOR = ':';
 const CUSTOM_PERIOD = /^(?<from>\d{8})\.\.(?<to>\d{8})$/;
 const DOCUMENTED_DEFAULT_FILTER = 'period:this_year';
 
+const EARLIEST_PERIOD = '20000101';
+const LATEST_PERIOD = '21000101';
+const TEN_YEARS = 100_000;
+const UNLIMITED_PERIOD: FakePeriod = { from: '', to: '99999999' };
+
 enum FakeFilterKey {
     Period = 'period',
     State = 'state',
@@ -72,7 +77,9 @@ export class FakeMoneybirdApi {
     constructor(private readonly ledger: FakeMoneybirdLedger) {}
 
     private page(url: URL, invoices: readonly FakeInvoice[]): object[] {
-        const period = periodOf(url.searchParams.get(FakeQueryKey.Filter));
+        const period = moneybirdPeriodOf(
+            url.searchParams.get(FakeQueryKey.Filter),
+        );
         this.periods.push(period);
         const perPage = Number(
             url.searchParams.get(FakeQueryKey.PerPage) ?? DEFAULT_PER_PAGE,
@@ -123,6 +130,41 @@ export class FakeMoneybirdApi {
     }
 }
 
+export function moneybirdPeriodOf(filter: null | string): FakePeriod {
+    const terms = new Map(
+        (filter ?? DOCUMENTED_DEFAULT_FILTER)
+            .split(TERM_SEPARATOR)
+            .map((term) => {
+                const [key = '', ...value] = term.split(KEY_SEPARATOR);
+                return [
+                    z.enum(FakeFilterKey).parse(key),
+                    value.join(KEY_SEPARATOR),
+                ] as const;
+            }),
+    );
+    const state = terms.get(FakeFilterKey.State);
+    if (state !== undefined) z.enum(FakeState).parse(state);
+    const period = terms.get(FakeFilterKey.Period);
+    if (period === undefined) return UNLIMITED_PERIOD;
+    const custom = CUSTOM_PERIOD.exec(period)?.groups;
+    if (custom?.from !== undefined && custom.to !== undefined) {
+        const { from, to } = custom;
+        if (
+            from < EARLIEST_PERIOD ||
+            to > LATEST_PERIOD ||
+            Number(to) - Number(from) > TEN_YEARS
+        ) {
+            throw new Error(
+                `Moneybird documents at most 10 years between 2000 and 2100, not ${period}`,
+            );
+        }
+        return { from, to };
+    }
+    z.enum(FakeNamedPeriod).parse(period);
+    const year = String(new Date().getFullYear());
+    return { from: `${year}0101`, to: `${year}1231` };
+}
+
 function compactDate(date: string): string {
     return date.replaceAll('-', '');
 }
@@ -143,30 +185,6 @@ function invoiceJson(invoice: FakeInvoice): object {
         reference: invoice.id,
         total_price_incl_tax: invoice.totalPriceInclTax ?? '121.0',
     };
-}
-
-function periodOf(filter: null | string): FakePeriod {
-    const terms = new Map(
-        (filter ?? DOCUMENTED_DEFAULT_FILTER)
-            .split(TERM_SEPARATOR)
-            .map((term) => {
-                const [key = '', ...value] = term.split(KEY_SEPARATOR);
-                return [
-                    z.enum(FakeFilterKey).parse(key),
-                    value.join(KEY_SEPARATOR),
-                ] as const;
-            }),
-    );
-    const state = terms.get(FakeFilterKey.State);
-    if (state !== undefined) z.enum(FakeState).parse(state);
-    const period = terms.get(FakeFilterKey.Period) ?? FakeNamedPeriod.ThisYear;
-    const custom = CUSTOM_PERIOD.exec(period)?.groups;
-    if (custom?.from !== undefined && custom.to !== undefined) {
-        return { from: custom.from, to: custom.to };
-    }
-    z.enum(FakeNamedPeriod).parse(period);
-    const year = String(new Date().getFullYear());
-    return { from: `${year}0101`, to: `${year}1231` };
 }
 
 function sortedByDate(

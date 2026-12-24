@@ -1,15 +1,13 @@
 import 'server-only';
-import { and, asc, desc, eq, gte, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, gte, lt } from 'drizzle-orm';
 
 import type { WeekStart } from '~/lib/lifting/types';
 import type { db as Database } from '~/server/db';
 
 import { rangeEnd } from '~/lib/lifting/date-range';
 import { oneRepMaxCalculator } from '~/lib/lifting/math/one-rep-max';
-import { StreakAnalyzer } from '~/lib/lifting/math/streak';
 import { VolumeAnalyzer, type VolumeSet } from '~/lib/lifting/math/volume';
 import {
-    consistencyInputSchema,
     dateRangeInputSchema,
     exerciseRangeInputSchema,
     idActionSchema,
@@ -24,6 +22,8 @@ import {
     liftingWorkoutExercise,
 } from '~/server/db';
 
+const TRAINING_SESSIONS_MAX = 5000;
+
 async function getUserWeekStart(context: {
     db: typeof Database;
     userId: string;
@@ -36,29 +36,26 @@ async function getUserWeekStart(context: {
     return (WEEK_START_VALUES as readonly string[]).includes(raw) ? raw : 'mon';
 }
 
+async function loadTrainingSessions(context: {
+    db: typeof Database;
+    userId: string;
+}): Promise<{ sessions: Date[]; weekStart: WeekStart }> {
+    const [workouts, weekStart] = await Promise.all([
+        context.db
+            .select({ startedAt: liftingWorkout.startedAt })
+            .from(liftingWorkout)
+            .where(eq(liftingWorkout.userId, context.userId))
+            .orderBy(desc(liftingWorkout.startedAt))
+            .limit(TRAINING_SESSIONS_MAX),
+        getUserWeekStart(context),
+    ]);
+    return { sessions: workouts.map((w) => w.startedAt), weekStart };
+}
+
 export const liftingAnalyticsRouter = createTRPCRouter({
-    consistency: protectedProcedure
-        .input(consistencyInputSchema)
-        .query(async ({ ctx, input }) => {
-            const [workouts, weekStart] = await Promise.all([
-                ctx.db
-                    .select({ startedAt: liftingWorkout.startedAt })
-                    .from(liftingWorkout)
-                    .where(eq(liftingWorkout.userId, ctx.userId))
-                    .orderBy(desc(liftingWorkout.startedAt)),
-                getUserWeekStart(ctx),
-            ]);
-            const dates = workouts.map((w) => w.startedAt);
-            const analyzer = new StreakAnalyzer(weekStart);
-            return {
-                currentStreak: analyzer.currentStreak(dates),
-                longestStreak: analyzer.longestStreak(dates),
-                sessionsPerWeek: analyzer.sessionsPerWeek(
-                    dates,
-                    input.trailingWeeks,
-                ),
-            };
-        }),
+    consistency: protectedProcedure.query(async ({ ctx }) => {
+        return loadTrainingSessions(ctx);
+    }),
 
     e1rmTrend: protectedProcedure
         .input(exerciseRangeInputSchema)
@@ -93,7 +90,7 @@ export const liftingAnalyticsRouter = createTRPCRouter({
                 )
                 .orderBy(asc(liftingWorkout.startedAt));
 
-            const bySession = new Map<string, number>();
+            const bySession = new Map<number, number>();
             for (const row of rows) {
                 if (row.weightKg === null || row.reps === null) continue;
                 const oneRepMax = oneRepMaxCalculator.estimate(
@@ -101,13 +98,16 @@ export const liftingAnalyticsRouter = createTRPCRouter({
                     row.reps,
                 );
                 if (oneRepMax <= 0) continue;
-                const dayKey = row.startedAt.toISOString().slice(0, 10);
-                const previous = bySession.get(dayKey) ?? 0;
-                if (oneRepMax > previous) bySession.set(dayKey, oneRepMax);
+                const session = row.startedAt.getTime();
+                const previous = bySession.get(session) ?? 0;
+                if (oneRepMax > previous) bySession.set(session, oneRepMax);
             }
             return [...bySession]
-                .map(([date, oneRepMax]) => ({ date, e1rm: oneRepMax }))
-                .toSorted((a, b) => a.date.localeCompare(b.date));
+                .toSorted(([a], [b]) => a - b)
+                .map(([session, oneRepMax]) => ({
+                    e1rm: oneRepMax,
+                    startedAt: new Date(session),
+                }));
         }),
 
     frequencyHeatmap: protectedProcedure
@@ -136,17 +136,17 @@ export const liftingAnalyticsRouter = createTRPCRouter({
                         lt(liftingWorkout.startedAt, toExclusive),
                     ),
                 );
-            const byDate = new Map<string, number>();
+            const bySession = new Map<number, number>();
             for (const r of rows) {
                 if (r.weightKg === null || r.reps === null) continue;
-                const dayKey = r.startedAt.toISOString().slice(0, 10);
-                byDate.set(
-                    dayKey,
-                    (byDate.get(dayKey) ?? 0) + r.weightKg * r.reps,
+                const session = r.startedAt.getTime();
+                bySession.set(
+                    session,
+                    (bySession.get(session) ?? 0) + r.weightKg * r.reps,
                 );
             }
-            return [...byDate].map(([date, tonnageKg]) => ({
-                date,
+            return [...bySession].map(([session, tonnageKg]) => ({
+                startedAt: new Date(session),
                 tonnageKg,
             }));
         }),
@@ -167,39 +167,34 @@ export const liftingAnalyticsRouter = createTRPCRouter({
         }),
 
     summaryHero: protectedProcedure.query(async ({ ctx }) => {
-        const [[lastWorkout = null], history, recentPrs, weekStart] =
-            await Promise.all([
-                ctx.db
-                    .select({
-                        endedAt: liftingWorkout.endedAt,
-                        id: liftingWorkout.id,
-                        name: liftingWorkout.name,
-                        startedAt: liftingWorkout.startedAt,
-                    })
-                    .from(liftingWorkout)
-                    .where(eq(liftingWorkout.userId, ctx.userId))
-                    .orderBy(desc(liftingWorkout.startedAt))
-                    .limit(1),
-                ctx.db
-                    .select({ startedAt: liftingWorkout.startedAt })
-                    .from(liftingWorkout)
-                    .where(eq(liftingWorkout.userId, ctx.userId)),
-                ctx.db
-                    .select()
-                    .from(liftingPersonalRecord)
-                    .where(eq(liftingPersonalRecord.userId, ctx.userId))
-                    .orderBy(desc(liftingPersonalRecord.achievedAt))
-                    .limit(3),
-                getUserWeekStart(ctx),
-            ]);
-        const analyzer = new StreakAnalyzer(weekStart);
-        const dates = history.map((w) => w.startedAt);
-        return {
-            currentStreak: analyzer.currentStreak(dates),
-            lastWorkout,
-            recentPrs,
-            sessionsThisWeek: analyzer.sessionsPerWeek(dates, 1),
-        };
+        const [[lastWorkout = null], recentPrs, training] = await Promise.all([
+            ctx.db
+                .select({
+                    endedAt: liftingWorkout.endedAt,
+                    id: liftingWorkout.id,
+                    name: liftingWorkout.name,
+                    startedAt: liftingWorkout.startedAt,
+                })
+                .from(liftingWorkout)
+                .where(eq(liftingWorkout.userId, ctx.userId))
+                .orderBy(desc(liftingWorkout.startedAt))
+                .limit(1),
+            ctx.db
+                .select({
+                    ...getTableColumns(liftingPersonalRecord),
+                    exerciseName: liftingExercise.name,
+                })
+                .from(liftingPersonalRecord)
+                .innerJoin(
+                    liftingExercise,
+                    eq(liftingExercise.id, liftingPersonalRecord.exerciseId),
+                )
+                .where(eq(liftingPersonalRecord.userId, ctx.userId))
+                .orderBy(desc(liftingPersonalRecord.achievedAt))
+                .limit(3),
+            loadTrainingSessions(ctx),
+        ]);
+        return { lastWorkout, recentPrs, ...training };
     }),
 
     volumePerMuscle: protectedProcedure

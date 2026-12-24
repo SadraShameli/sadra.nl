@@ -9,6 +9,7 @@ import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
 } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { type StaleCheckQuery } from '~/components/StaleDataNotice';
 import { IsoDateError, PortfolioLedger } from '~/lib/prop-accounts';
 import {
     REALIZED_LOSS_RISK_SEED,
@@ -39,7 +40,11 @@ export interface RealizedBankrollRiskInputs {
     readonly userId: string;
 }
 
-export type RealizedBankrollRiskState =
+export type RealizedBankrollRiskState = RealizedBankrollRiskOutcome & {
+    readonly queries: readonly StaleCheckQuery[];
+};
+
+type RealizedBankrollRiskOutcome =
     | {
           readonly risk: RealizedLossRisk;
           readonly status: RealizedBankrollRiskStatus.Ready;
@@ -83,7 +88,7 @@ export function useRealizedBankrollRisk({
         payoutsQuery,
     ].some((query) => query.isError && query.data === undefined);
 
-    return useMemo((): RealizedBankrollRiskState => {
+    const outcome = useMemo((): RealizedBankrollRiskOutcome => {
         if (hasFailure) return { status: RealizedBankrollRiskStatus.Failed };
         if (
             accounts === undefined ||
@@ -136,4 +141,8 @@ export function useRealizedBankrollRisk({
         today,
         userId,
     ]);
+    return {
+        ...outcome,
+        queries: [accountsQuery, eventsQuery, feesQuery, payoutsQuery],
+    };
 }
