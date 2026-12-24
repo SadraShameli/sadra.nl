@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountMenu } from '~/app/[locale]/(app)/_components/AccountMenu';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
-import { accountMenuProfiles } from '~/lib/site/content';
+import { siteContent } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 
 import { withMessages } from '../../stubs/withMessages';
@@ -140,7 +140,7 @@ describe('AccountMenu', () => {
             ]),
         ).toEqual([
             ['Log in', routes.auth.login],
-            ...accountMenuProfiles.map(({ title, url }) => [title, url]),
+            ...siteContent.socialLinks.map(({ title, url }) => [title, url]),
         ]);
     });
 
@@ -155,9 +155,7 @@ describe('AccountMenu', () => {
                     item.textContent,
                     item.querySelectorAll('svg').length,
                 ]),
-        ).toEqual(
-            ['GitHub', 'Instagram', 'YouTube'].map((title) => [title, '', 1]),
-        );
+        ).toEqual(['Instagram', 'YouTube'].map((title) => [title, '', 1]));
     });
 
     it('links a signed-in user to the profile and logs out', async () => {
@@ -168,7 +166,7 @@ describe('AccountMenu', () => {
         expect(items.map(nameOf)).toEqual([
             'Profile',
             'Log out',
-            ...accountMenuProfiles.map(({ title }) => title),
+            ...siteContent.socialLinks.map(({ title }) => title),
         ]);
         expect(items[0]?.getAttribute('href')).toBe(routes.profile.index);
 

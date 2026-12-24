@@ -19,7 +19,7 @@ import { useSignOut } from '~/lib/auth/useSignOut';
 import { LOCALES } from '~/lib/i18n/Locale';
 import { localeName } from '~/lib/i18n/localeName';
 import { useSwitchLanguage } from '~/lib/i18n/useSwitchLanguage';
-import { accountMenuProfiles } from '~/lib/site/content';
+import { siteContent } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 import { ColorMode, parseColorMode } from '~/lib/theme';
 
@@ -131,7 +131,7 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                         />
                         {t('socials')}
                     </span>
-                    {accountMenuProfiles.map((profile) => (
+                    {siteContent.socialLinks.map((profile) => (
                         <DropdownMenuItem
                             asChild
                             className="size-7.5 justify-center rounded-full p-0 text-ink-nav"

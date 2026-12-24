@@ -162,11 +162,6 @@ export const siteContent: SiteData = {
     ],
 };
 
-export const accountMenuProfiles: readonly SocialProfile[] = [
-    { platform: 'github', title: 'GitHub', url: GITHUB_PROFILE_URL },
-    ...siteContent.socialLinks,
-];
-
 class UnknownSiteToolError extends Error {
     constructor(ticker: ToolTicker) {
         super(`No site tool is registered for ${ticker}`);
