@@ -9,7 +9,7 @@ import {
     subnavItemKey,
     subnavLinkAttributes,
     SubnavMatch,
-} from '~/app/(app)/_components/routeSubnavLinks';
+} from '~/app/[locale]/(app)/_components/routeSubnavLinks';
 
 describe('isSubnavItemActive', () => {
     it('matches the exact href by default', () => {
@@ -327,11 +327,11 @@ describe('subnavHref', () => {
 });
 
 describe('a nav item that groups several pages', () => {
-    const progress = subnavGroup('Progress', [
-        { href: '/lifting/analytics', label: 'Analytics' },
-        { href: '/lifting/body', label: 'Body' },
+    const progress = subnavGroup('lifting.progress', [
+        { href: '/lifting/analytics', labelKey: 'lifting.analytics' },
+        { href: '/lifting/body', labelKey: 'lifting.body' },
     ]);
-    const items = [{ href: '/lifting', label: 'Today' }, progress];
+    const items = [{ href: '/lifting', labelKey: 'lifting.today' }, progress];
 
     it('links to its first page', () => {
         expect(progress.href).toBe('/lifting/analytics');

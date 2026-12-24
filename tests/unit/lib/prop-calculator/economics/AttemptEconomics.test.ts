@@ -18,13 +18,16 @@ import {
     attemptEconomicsOfRun,
     EconomicsReason,
     fundedValueFrom,
+    fundedValueToAttemptCostLabel,
     NetBasis,
+    ratioToOneText,
     type RunAttemptEconomics,
     type RunAttemptOutputs,
 } from '~/lib/prop-calculator/economics';
 import { findFirm } from '~/lib/prop-calculator/firms';
 import { type SimOutputs, simulate } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { payoutCapToyPlan } from '../simulator/toyPlans';
 
 const videoFiftyK = {
@@ -73,9 +76,12 @@ describe('attemptEconomics (video 50K worked example)', () => {
         const ratio = result.value?.fundedValueToAttemptCost;
         expect(ratio?.value?.ratio).toBeCloseTo(10, 12);
         expect(ratio?.value?.netToOne).toBeCloseTo(9, 12);
-        expect(ratio?.value?.label).toBe(
-            'funded value / attempt cost; net 9:1',
-        );
+        expect(
+            fundedValueToAttemptCostLabel(
+                ENGINE_TEXT,
+                ratio?.value?.netToOne ?? NaN,
+            ),
+        ).toBe('funded value / attempt cost; net 9:1');
     });
 
     it('gives the breakeven pass rate as attempt cost / funded value (0.10)', () => {
@@ -339,8 +345,18 @@ describe('attemptEconomicsOfRun (one EV-per-attempt definition, VD-28)', () => {
             1600 / 300,
             9,
         );
-        expect(run.fundedValueToAttemptCost.value?.ratioText).toBe('5.33:1');
-        expect(run.fundedValueToAttemptCost.value?.netText).toBe('4.33:1');
+        expect(
+            ratioToOneText(
+                ENGINE_TEXT,
+                run.fundedValueToAttemptCost.value?.ratio ?? NaN,
+            ),
+        ).toBe('5.33:1');
+        expect(
+            ratioToOneText(
+                ENGINE_TEXT,
+                run.fundedValueToAttemptCost.value?.netToOne ?? NaN,
+            ),
+        ).toBe('4.33:1');
     });
 
     it('keeps the breakeven pass rate and the ratio unchanged on a run without a transfer', () => {

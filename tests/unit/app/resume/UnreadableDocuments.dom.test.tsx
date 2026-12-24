@@ -2,7 +2,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ResumeLocale } from '~/lib/schemas/resume';
+import { Locale } from '~/lib/i18n/Locale';
 
 import {
     openRowActions,
@@ -51,8 +51,9 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { CoverLetters } =
-    await import('~/app/(app)/resume/_components/CoverLetters');
-const { CvList } = await import('~/app/(app)/resume/_components/CvList');
+    await import('~/app/[locale]/(app)/resume/_components/CoverLetters');
+const { CvList } =
+    await import('~/app/[locale]/(app)/resume/_components/CvList');
 
 const LISTS: readonly [string, ReactNode][] = [
     ['cover letter', <CoverLetters key="letters" resumeName="sadra" />],
@@ -81,7 +82,7 @@ describe('a stored resume document that cannot be read', () => {
     it.each(LISTS)(
         'is listed as a %s that can only be deleted',
         (_noun, list) => {
-            expect(ResumeLocale.English).toBe('en');
+            expect(Locale.English).toBe('en');
             act(() => {
                 root.render(list);
             });

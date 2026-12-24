@@ -5,7 +5,7 @@ import {
     type DocumentedRunFigures,
     type PlanValuesFigures,
     ValueChainStepOutcomeKind,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     type AccountValueColumns,
     accountValueColumnsOf,
@@ -22,12 +22,11 @@ import {
     nextActionOf,
     NextActionSourceKind,
     NextPayoutKind,
-} from '~/app/(app)/prop-calculator/accounts/_components/accountValueColumns';
-import { ACCOUNT_ACTION_TEXT } from '~/app/(app)/prop-calculator/accounts/_components/advice/accountActionModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountValueColumns';
 import {
     type EngineSlot,
     EngineSlotKind,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
 import { formatCurrency } from '~/lib/format';
 import { AdviceUnavailableReason } from '~/lib/prop-accounts';
 import {
@@ -43,15 +42,10 @@ import {
     AdviceStalenessKind,
     AdviceStalenessReason,
     DEFAULT_RULEBOOK,
-    NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT,
-    NEXT_PAYOUT_ELIGIBLE_NOW_TEXT,
-    NEXT_PAYOUT_NO_TRIAL_PAID_TEXT,
     type NextPayoutProjection,
     PayoutRequestDecisionKind,
     RetainedCushionBasis,
     RuleSource,
-    SIZING_ASSUMPTION_TEXT,
-    SIZING_CONSTRAINT_TEXT,
     SizingAssumption,
     SizingConstraint,
     SizingProvenance,
@@ -68,6 +62,8 @@ import {
 } from '~/lib/prop-calculator/advisor/value';
 import { findFirm } from '~/lib/prop-calculator/firms';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { payoutAdviceOf } from '../../../lib/prop-calculator/fixtures/advisorCardFixtures';
 
 const TODAY = '2026-09-28';
@@ -140,7 +136,10 @@ function columnsOf(
     input: AccountValueInput,
     options: Partial<AccountValueOptions> = {},
 ): AccountValueColumns {
-    return accountValueColumnsOf(input, { ...OPTIONS, ...options });
+    return accountValueColumnsOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, input, {
+        ...OPTIONS,
+        ...options,
+    });
 }
 
 function documented(
@@ -246,7 +245,7 @@ function modeled(
     overrides: Partial<AccountValueModeledInput> = {},
 ): AccountValueModeledInput {
     return {
-        action: nextActionOf({
+        action: nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advice: adviceOf(SizingStage.Funded, AccountSubstate.Fresh),
             kind: NextActionSourceKind.Advice,
         }),
@@ -295,12 +294,12 @@ function projection(
 describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
     it('says Trade at the documented rung for a fresh funded account', () => {
         const advice = adviceOf(SizingStage.Funded, AccountSubstate.Fresh);
-        const view = nextActionOf({
+        const view = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advice,
             kind: NextActionSourceKind.Advice,
         });
         expect(view.action).toBe(AccountAction.Trade);
-        expect(view.text).toBe(ACCOUNT_ACTION_TEXT[AccountAction.Trade]);
+        expect(view.text).toBe('Trade at the documented rung');
         const risk = advice.documented?.rungs[0]?.risk;
         expect(risk).toBeGreaterThan(0);
         expect(view.reason).toContain(`$${String(risk)}`);
@@ -325,35 +324,37 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
                 ],
             },
         };
-        const { reason } = nextActionOf({
+        const { reason } = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advice,
             kind: NextActionSourceKind.Advice,
         });
         expect(reason).toContain(SizingProvenance.MaxRisk);
         expect(reason).toContain(
-            SIZING_CONSTRAINT_TEXT[SizingConstraint.CushionCap],
+            ENGINE_TEXT.t(
+                `advisor.sizing.constraint.${SizingConstraint.CushionCap}`,
+            ),
         );
         expect(reason).toContain(
-            SIZING_ASSUMPTION_TEXT[SizingAssumption.NoCommission],
+            ENGINE_TEXT.t(
+                `advisor.assumption.sizing.${SizingAssumption.NoCommission}`,
+            ),
         );
     });
 
     it('says RequestPayout for a payout-eligible account and leaves the documented rung in view', () => {
         const advice = payoutEligibleAdvice();
-        const view = nextActionOf({
+        const view = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advice,
             kind: NextActionSourceKind.Advice,
         });
         expect(view.action).toBe(AccountAction.RequestPayout);
-        expect(view.text).toBe(
-            ACCOUNT_ACTION_TEXT[AccountAction.RequestPayout],
-        );
+        expect(view.text).toBe('Request payout');
         const risk = advice.documented?.rungs[0]?.risk;
         expect(view.reason).toContain(`$${String(risk)}`);
     });
 
     it('shows the requested amount, what the trader receives and the cushion the request leaves behind', () => {
-        const { reason } = nextActionOf({
+        const { reason } = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advice: payoutEligibleAdvice(),
             kind: NextActionSourceKind.Advice,
         });
@@ -372,7 +373,7 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
                 snapshotAsOf: '2026-08-01',
             },
         };
-        const view = nextActionOf({
+        const view = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advice,
             kind: NextActionSourceKind.Advice,
         });
@@ -387,7 +388,7 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
             ...fresh,
             dailyPlanCard: { ...fresh.dailyPlanCard, rungs: [] },
         };
-        const view = nextActionOf({
+        const view = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advice,
             kind: NextActionSourceKind.Advice,
         });
@@ -397,7 +398,7 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
 
     it('says NotModeled when the engine documents no sizing', () => {
         const fresh = adviceOf(SizingStage.Funded, AccountSubstate.Fresh);
-        const view = nextActionOf({
+        const view = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advice: { ...fresh, dailyPlanCard: null, documented: null },
             kind: NextActionSourceKind.Advice,
         });
@@ -406,7 +407,7 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
     });
 
     it('says NotModeled with the ledger reason for a ledger-only account', () => {
-        const view = nextActionOf({
+        const view = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             kind: NextActionSourceKind.LedgerOnly,
             reason: AdviceUnavailableReason.LedgerOnly,
         });
@@ -416,16 +417,16 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
 
     it('passes a typed unavailable state through with its reason', () => {
         expect(
-            nextActionOf({
+            nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
                 kind: NextActionSourceKind.EnterSnapshot,
                 reason: 'it has no snapshot yet',
             }),
         ).toStrictEqual({
             action: AccountAction.EnterSnapshot,
             reason: 'it has no snapshot yet',
-            text: ACCOUNT_ACTION_TEXT[AccountAction.EnterSnapshot],
+            text: "Enter today's balance",
         });
-        const notModeled = nextActionOf({
+        const notModeled = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             kind: NextActionSourceKind.NotModeled,
             reason: 'this firm is no longer modeled',
         });
@@ -444,7 +445,7 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
                     AccountSubstate.PostPayout,
                 ].map(
                     (substate) =>
-                        nextActionOf({
+                        nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
                             advice: adviceOf(stage, substate),
                             kind: NextActionSourceKind.Advice,
                         }).action,
@@ -514,7 +515,7 @@ describe('accountValueColumnsOf: expected payouts (Q1, V-70)', () => {
 
     it('is not valued for an account the engine cannot value, keeping its next action', () => {
         const columns = columnsOf({
-            action: nextActionOf({
+            action: nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
                 kind: NextActionSourceKind.EnterSnapshot,
                 reason: 'it has no snapshot yet',
             }),
@@ -610,7 +611,7 @@ describe('accountValueColumnsOf: next payout and its highlight', () => {
             days: 0,
             isSoon: false,
             kind: NextPayoutKind.Now,
-            text: NEXT_PAYOUT_ELIGIBLE_NOW_TEXT,
+            text: ENGINE_TEXT.t('advisor.nextPayout.eligibleNow'),
         });
         expect(nextPayout.note).toContain("the engine's payout check");
     });
@@ -627,7 +628,7 @@ describe('accountValueColumnsOf: next payout and its highlight', () => {
 
     it('puts the shared eligible-now caveat in the note of an eligible account (PT-68e, F-V18)', () => {
         expect(columnsOf(fundedEligibleNow()).nextPayout.note).toContain(
-            NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT,
+            ENGINE_TEXT.t('advisor.nextPayout.eligibleNowCaveat'),
         );
     });
 
@@ -653,7 +654,7 @@ describe('accountValueColumnsOf: next payout and its highlight', () => {
         const { nextPayout } = columnsOf(account);
         expect(nextPayout).toMatchObject({
             kind: NextPayoutKind.Now,
-            text: NEXT_PAYOUT_ELIGIBLE_NOW_TEXT,
+            text: ENGINE_TEXT.t('advisor.nextPayout.eligibleNow'),
         });
         expect(nextPayout.text).not.toContain('0.0 calendar days');
     });
@@ -665,7 +666,7 @@ describe('accountValueColumnsOf: next payout and its highlight', () => {
             kind: NextPayoutKind.NoPayout,
             note: null,
             payingShare: 0,
-            text: NEXT_PAYOUT_NO_TRIAL_PAID_TEXT,
+            text: ENGINE_TEXT.t('advisor.nextPayout.noTrialPaid'),
         });
     });
 

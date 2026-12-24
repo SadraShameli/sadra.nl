@@ -1,4 +1,4 @@
-import { type CopyGroupSizingSection } from '~/app/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
+import { type CopyGroupSizingSection } from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
 import {
     type CopyGroupSizingMember,
     documentedSizingOf,

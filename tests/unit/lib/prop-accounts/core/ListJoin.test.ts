@@ -4,13 +4,21 @@ import { describe, expect, it } from 'vitest';
 
 import { joinWithAnd } from '~/lib/prop-accounts/core';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+
 const ROOT = path.resolve(import.meta.dirname, '../../../../..');
 
 const CALLERS = [
-    'src/lib/prop-accounts/alerts/LifetimeDollarCapRule.ts',
-    'src/lib/prop-accounts/alerts/TierChangeRule.ts',
-    'src/app/(app)/prop-calculator/accounts/_components/overview/overviewModel.ts',
-];
+    [
+        'conjunctionPart(',
+        'src/lib/prop-accounts/alerts/LifetimeDollarCapRule.ts',
+    ],
+    ['conjunctionPart(', 'src/lib/prop-accounts/alerts/TierChangeRule.ts'],
+    [
+        'conjunctionList(',
+        'src/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel.ts',
+    ],
+] as const;
 
 describe('joinWithAnd', () => {
     it('joins no, one, two and three parts the way the alert and overview text reads', () => {
@@ -26,6 +34,20 @@ describe('joinWithAnd', () => {
         );
     });
 
+    it('reads like the list the locale format writes in English', () => {
+        for (const parts of [
+            [],
+            ['one'],
+            ['one', 'two'],
+            ['one', 'two', 'three'],
+            ['one', 'two', 'three', 'four'],
+        ]) {
+            expect(ACCOUNTS_TEXT.format.conjunctionList(parts)).toBe(
+                joinWithAnd(parts),
+            );
+        }
+    });
+
     it('keeps a part that contains a comma whole', () => {
         expect(joinWithAnd(['a, b', 'c'])).toBe('a, b and c');
     });
@@ -33,10 +55,10 @@ describe('joinWithAnd', () => {
 
 describe('one list-join helper', () => {
     it.each(CALLERS)(
-        '%s joins through joinWithAnd and has no copy of its own',
-        (file) => {
+        '%s joins the list in %s, which has no copy of its own',
+        (join, file) => {
             const source = readFileSync(path.resolve(ROOT, file), 'utf8');
-            expect(source.includes('joinWithAnd(')).toBe(true);
+            expect(source.includes(join)).toBe(true);
             expect(source.includes("slice(0, -1).join(', ')")).toBe(false);
             expect(source.includes('function joinWithAnd')).toBe(false);
             expect(source.includes('function listOf')).toBe(false);

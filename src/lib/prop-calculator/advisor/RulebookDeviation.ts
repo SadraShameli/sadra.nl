@@ -1,3 +1,5 @@
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
+
 import {
     DEFAULT_RULEBOOK,
     EvalSizingMode,
@@ -5,7 +7,7 @@ import {
     LadderFractionSource,
     type RulebookParameters,
 } from './Rulebook';
-import { RULE_SOURCE_LABEL, RuleSource } from './RuleSource';
+import { RuleSource } from './RuleSource';
 
 interface ParameterCheck {
     readonly isActive: (rulebook: RulebookParameters) => boolean;
@@ -83,10 +85,17 @@ const CHECKS_BY_SOURCE: Readonly<
     ],
 };
 
-export function documentedRuleLabel(deviation: readonly RuleSource[]): string {
+export function documentedRuleLabel(
+    { t }: EngineText,
+    deviation: readonly RuleSource[],
+): string {
     return deviation.length === 0
-        ? 'your documented rule'
-        : `your custom rule (differs from ${deviation.map((source) => RULE_SOURCE_LABEL[source]).join(', ')})`;
+        ? t('advisor.rulebook.documentedRule')
+        : t('advisor.rulebook.customRule', {
+              sources: deviation
+                  .map((source) => t(`advisor.rulebook.ruleSource.${source}`))
+                  .join(', '),
+          });
 }
 
 export function rulebookDeviation(

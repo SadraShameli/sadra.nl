@@ -2,30 +2,30 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseToolsWorkerModule from '~/app/(app)/prop-calculator/_components/useToolsWorker';
+import type * as UseToolsWorkerModule from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
 
-import { AnalysisView } from '~/app/(app)/prop-calculator/(tools)/analysis/AnalysisView';
-import { SimulatorView } from '~/app/(app)/prop-calculator/(tools)/simulator/SimulatorView';
-import { CalculatorInputsForm } from '~/app/(app)/prop-calculator/_components/CalculatorInputsForm';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import CashFlowPanel from '~/app/(app)/prop-calculator/_components/CashFlowPanel';
-import FirmComparisonTable from '~/app/(app)/prop-calculator/_components/FirmComparisonTable';
-import { funnelWhatIfFromForm } from '~/app/(app)/prop-calculator/_components/FunnelWhatIfSection';
-import OptimalRiskTable from '~/app/(app)/prop-calculator/_components/OptimalRiskTable';
-import PlanComparisonTable from '~/app/(app)/prop-calculator/_components/PlanComparisonTable';
-import PortfolioPanel from '~/app/(app)/prop-calculator/_components/PortfolioPanel';
-import RuleStressTestPanel from '~/app/(app)/prop-calculator/_components/RuleStressTestPanel';
-import SensitivityHeatmap from '~/app/(app)/prop-calculator/_components/SensitivityHeatmap';
-import StrategyLabPanel from '~/app/(app)/prop-calculator/_components/StrategyLabPanel';
+import { AnalysisView } from '~/app/[locale]/(app)/prop-calculator/(tools)/analysis/AnalysisView';
+import { SimulatorView } from '~/app/[locale]/(app)/prop-calculator/(tools)/simulator/SimulatorView';
+import { CalculatorInputsForm } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorInputsForm';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import CashFlowPanel from '~/app/[locale]/(app)/prop-calculator/_components/CashFlowPanel';
+import FirmComparisonTable from '~/app/[locale]/(app)/prop-calculator/_components/FirmComparisonTable';
+import { funnelWhatIfFromForm } from '~/app/[locale]/(app)/prop-calculator/_components/FunnelWhatIfSection';
+import OptimalRiskTable from '~/app/[locale]/(app)/prop-calculator/_components/OptimalRiskTable';
+import PlanComparisonTable from '~/app/[locale]/(app)/prop-calculator/_components/PlanComparisonTable';
+import PortfolioPanel from '~/app/[locale]/(app)/prop-calculator/_components/PortfolioPanel';
+import RuleStressTestPanel from '~/app/[locale]/(app)/prop-calculator/_components/RuleStressTestPanel';
+import SensitivityHeatmap from '~/app/[locale]/(app)/prop-calculator/_components/SensitivityHeatmap';
+import StrategyLabPanel from '~/app/[locale]/(app)/prop-calculator/_components/StrategyLabPanel';
 import {
     type CalculatorState,
     ChartType,
     LabLinkStatus,
     type LabScenario,
     type PortfolioEntry,
-} from '~/app/(app)/prop-calculator/_components/types';
-import { buildSimInputs } from '~/app/(app)/prop-calculator/_components/useCalculator';
-import { useCashFlowSimulation } from '~/app/(app)/prop-calculator/_components/useCashFlowSimulation';
+} from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import { useCashFlowSimulation } from '~/app/[locale]/(app)/prop-calculator/_components/useCashFlowSimulation';
 import { formatCompactCurrency } from '~/lib/format';
 import {
     ALL_FIRMS,
@@ -40,7 +40,6 @@ import {
     simulatePortfolio,
 } from '~/lib/prop-calculator';
 import {
-    ECONOMICS_DISCLOSURE_TEXT,
     EconomicsDisclosure,
     fundedValueToAttemptCostLabel,
     funnelWhatIf,
@@ -51,6 +50,7 @@ import {
     simInputsSizingIssue,
 } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT, englishOf } from '../../../stubs/engineText';
 import { InlineToolsWorker } from './labWorkerFixtures';
 import { statStripValue } from './statStripValue';
 
@@ -113,7 +113,7 @@ vi.mock(import('@hookform/resolvers/zod'), async (importOriginal) => {
 });
 
 vi.mock(
-    import('~/app/(app)/prop-calculator/_components/useCashFlowSimulation'),
+    import('~/app/[locale]/(app)/prop-calculator/_components/useCashFlowSimulation'),
     async (importOriginal) => {
         const actual = await importOriginal();
         return {
@@ -131,16 +131,22 @@ vi.mock('next/navigation', () => ({
     useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/ToolPageHeading', () => ({
-    ToolPageHeading: renderNothing,
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/InputsSummary', () => ({
-    InputsSummary: renderNothing,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    () => ({
+        ToolPageHeading: renderNothing,
+    }),
+);
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/useToolsWorker',
+    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    () => ({
+        InputsSummary: renderNothing,
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker',
     async (importOriginal) => {
         const actual = await importOriginal<typeof UseToolsWorkerModule>();
         return {
@@ -173,17 +179,23 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useBaseResult: () => currentProvider().base,
-    useCalculatorActions: () => harness.actions,
-    useCalculatorInputs: () => currentProvider().inputs,
-    useLabSlots: () => ({
-        chartType: ChartType.DaysToPassHistogram,
-        ladderSlot: null,
-        pinned: null,
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useBaseResult: () => currentProvider().base,
+        useCalculatorActions: () => harness.actions,
+        useCalculatorInputs: () => currentProvider().inputs,
+        useLabSlots: () => ({
+            chartType: ChartType.DaysToPassHistogram,
+            ladderSlot: null,
+            pinned: null,
+        }),
+        useObjectiveChoice: () => ({
+            automaticBasis: null,
+            queryFailure: null,
+        }),
     }),
-    useObjectiveChoice: () => ({ automaticBasis: null, queryFailure: null }),
-}));
+);
 
 const SMALL_TRIALS = 4;
 const NO_OPT_INS: PlanOptIns = {
@@ -280,7 +292,7 @@ function renderNothing(): null {
 function requiredIssue(inputs: SimInputsSizingInputs): string {
     const issue = simInputsSizingIssue(inputs);
     if (issue === null) throw new Error('expected a refused input');
-    return issue;
+    return englishOf(issue);
 }
 
 async function setNumberInput(
@@ -854,18 +866,18 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             it('states the one payout per paying account assumption and the funded value / attempt cost label under the result (PT-93, F-V11)', async () => {
                 await render(cashFlowPanelWithoutTimeline());
                 expect(container.textContent).not.toContain(
-                    ECONOMICS_DISCLOSURE_TEXT[
-                        EconomicsDisclosure.OnePayoutPerPayingAccount
-                    ],
+                    ENGINE_TEXT.t(
+                        `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
+                    ),
                 );
                 await fillWhatIf(container, '60');
                 expect(container.textContent).toContain(
-                    ECONOMICS_DISCLOSURE_TEXT[
-                        EconomicsDisclosure.OnePayoutPerPayingAccount
-                    ],
+                    ENGINE_TEXT.t(
+                        `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
+                    ),
                 );
                 expect(container.textContent).toContain(
-                    fundedValueToAttemptCostLabel(1000 / 165 - 1),
+                    fundedValueToAttemptCostLabel(ENGINE_TEXT, 1000 / 165 - 1),
                 );
             });
 
@@ -876,9 +888,9 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                     'enter a valid pass rate',
                 );
                 expect(container.textContent).not.toContain(
-                    ECONOMICS_DISCLOSURE_TEXT[
-                        EconomicsDisclosure.OnePayoutPerPayingAccount
-                    ],
+                    ENGINE_TEXT.t(
+                        `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
+                    ),
                 );
                 expect(container.textContent).not.toContain(
                     'funded value / attempt cost',
@@ -902,9 +914,9 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                     'enter a valid pass rate',
                 );
                 expect(container.textContent).toContain(
-                    ECONOMICS_DISCLOSURE_TEXT[
-                        EconomicsDisclosure.OnePayoutPerPayingAccount
-                    ],
+                    ENGINE_TEXT.t(
+                        `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
+                    ),
                 );
             });
 
@@ -914,9 +926,9 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                     .calls.length;
                 await fillWhatIf(container, '60');
                 expect(container.textContent).toContain(
-                    ECONOMICS_DISCLOSURE_TEXT[
-                        EconomicsDisclosure.OnePayoutPerPayingAccount
-                    ],
+                    ENGINE_TEXT.t(
+                        `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
+                    ),
                 );
                 expect(
                     vi.mocked(useCashFlowSimulation).mock.calls,

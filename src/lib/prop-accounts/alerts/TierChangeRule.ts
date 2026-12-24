@@ -1,7 +1,9 @@
 import {
-    formatUsdCents,
-    joinWithAnd,
-    usdCentsFromDollars,
+    type AccountsMessage,
+    accountsMessage,
+    type AccountsPart,
+    conjunctionPart,
+    dollarsPart,
 } from '~/lib/prop-accounts/core';
 import { AccountStateKind } from '~/lib/prop-accounts/metrics';
 import { TradingPhase } from '~/lib/prop-calculator';
@@ -50,14 +52,6 @@ export class TierChangeRule extends AccountAlertRule {
     }
 }
 
-function formatContractLimit(value: null | number): string {
-    return value === null ? 'none' : String(value);
-}
-
-function formatDailyLossLimit(value: null | number): string {
-    return value === null ? 'none' : formatUsdCents(usdCentsFromDollars(value));
-}
-
 function isSameSignature(left: TierSignature, right: TierSignature): boolean {
     return (
         left.dailyLossLimit === right.dailyLossLimit &&
@@ -66,27 +60,48 @@ function isSameSignature(left: TierSignature, right: TierSignature): boolean {
     );
 }
 
+function limitPart(value: null | number): AccountsPart | number {
+    return value ?? accountsMessage('alerts.tierChange.noLimit');
+}
+
+function lossLimitPart(value: null | number): AccountsPart {
+    return value === null
+        ? accountsMessage('alerts.tierChange.noLimit')
+        : dollarsPart(value);
+}
+
 function tierChangeMessage(
     previous: TierSignature,
     latest: TierSignature,
-): string {
-    const changes: string[] = [];
+): AccountsMessage {
+    const changes: AccountsPart[] = [];
     if (previous.dailyLossLimit !== latest.dailyLossLimit) {
         changes.push(
-            `the daily loss limit (${formatDailyLossLimit(previous.dailyLossLimit)} to ${formatDailyLossLimit(latest.dailyLossLimit)})`,
+            accountsMessage('alerts.tierChange.dailyLossLimit', {
+                from: lossLimitPart(previous.dailyLossLimit),
+                to: lossLimitPart(latest.dailyLossLimit),
+            }),
         );
     }
     if (previous.miniContractLimit !== latest.miniContractLimit) {
         changes.push(
-            `the mini contract limit (${formatContractLimit(previous.miniContractLimit)} to ${formatContractLimit(latest.miniContractLimit)})`,
+            accountsMessage('alerts.tierChange.miniContracts', {
+                from: limitPart(previous.miniContractLimit),
+                to: limitPart(latest.miniContractLimit),
+            }),
         );
     }
     if (previous.microContractLimit !== latest.microContractLimit) {
         changes.push(
-            `the micro contract limit (${formatContractLimit(previous.microContractLimit)} to ${formatContractLimit(latest.microContractLimit)})`,
+            accountsMessage('alerts.tierChange.microContracts', {
+                from: limitPart(previous.microContractLimit),
+                to: limitPart(latest.microContractLimit),
+            }),
         );
     }
-    return `Since the previous snapshot, ${joinWithAnd(changes)} changed`;
+    return accountsMessage('alerts.tierChange.message', {
+        changes: conjunctionPart(changes),
+    });
 }
 
 function tierSignatureOf(account: ReconstructedAccount): null | TierSignature {

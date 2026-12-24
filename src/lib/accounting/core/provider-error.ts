@@ -1,15 +1,19 @@
+import { errorText } from '~/lib/i18n/ErrorText';
+
+import { ExplainedError } from './ExplainedError';
+
 const FIRST_CLIENT_ERROR = 400;
 const REQUEST_TIMEOUT = 408;
 export const TOO_MANY_REQUESTS = 429;
 const FIRST_SERVER_ERROR = 500;
 const MINUTE_MS = 60_000;
 
-export abstract class AccountingProviderError extends Error {
+export abstract class AccountingProviderError extends ExplainedError {
     protected constructor(
-        message: string,
+        explanation: string,
         readonly status: number,
     ) {
-        super(message);
+        super(explanation);
     }
 
     get isRefusal(): boolean {
@@ -23,8 +27,11 @@ export abstract class AccountingProviderError extends Error {
 
 export class RateLimitError extends AccountingProviderError {
     constructor(retryAfterMs: number) {
+        const minutes = Math.max(1, Math.ceil(retryAfterMs / MINUTE_MS));
         super(
-            `the request limit was reached; try again in ${Math.max(1, Math.ceil(retryAfterMs / MINUTE_MS))} min`,
+            errorText('accounting.posting.requestLimit', {
+                minutes: String(minutes),
+            }),
             TOO_MANY_REQUESTS,
         );
         this.name = 'RateLimitError';

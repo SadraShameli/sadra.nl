@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
+
 export enum RichTextLinkProtocol {
     Http = 'http:',
     Https = 'https:',
@@ -32,7 +34,7 @@ export function isAllowedRichTextHref(href: string): boolean {
 
 const richTextHrefSchema = z
     .string()
-    .refine(isAllowedRichTextHref, 'Use a web or email link');
+    .refine(isAllowedRichTextHref, errorText('resume.linkProtocol'));
 
 const richTextLinkMarkSchema = z.object({
     attrs: z.object({ href: richTextHrefSchema }),
@@ -141,10 +143,10 @@ export function richTextText(text: string): RichTextInline {
     return { text, type: RichTextNodeType.Text };
 }
 
-export function richTextWithin(max: number, noun: string) {
+export function richTextWithin(max: number, message: string) {
     return richTextDocumentSchema.refine(
         (document) => richTextPlainText(document).length <= max,
-        `Keep the ${noun} under ${max.toLocaleString('en')} characters`,
+        message,
     );
 }
 

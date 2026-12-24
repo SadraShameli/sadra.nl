@@ -15,6 +15,8 @@ import {
     type PlausibilityThresholds,
 } from '~/lib/prop-calculator/economics';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 const plannerThresholds: PlausibilityThresholds = {
     strongMaxExpectancyR: 0.35,
     typicalMaxExpectancyR: 0.3,
@@ -133,7 +135,11 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
     const inputs = { rrRatio: 1, winrate: fraction(0.7) };
 
     it('appends the full-Kelly growth per trade, labelled information, to an Implausible note', () => {
-        const note = edgePlausibilityNoteText(inputs, plannerThresholds);
+        const note = edgePlausibilityNoteText(
+            ENGINE_TEXT,
+            inputs,
+            plannerThresholds,
+        );
         expect(note).toContain('Implausible edge');
         expect(note).toContain(
             `${formatPercent(Math.expm1(growth), 2)} per trade`,
@@ -152,13 +158,18 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
         expect(formatPercent(geometric, 2)).not.toBe(
             formatPercent(logGrowth, 2),
         );
-        const note = edgePlausibilityNoteText(highEdge, plannerThresholds);
+        const note = edgePlausibilityNoteText(
+            ENGINE_TEXT,
+            highEdge,
+            plannerThresholds,
+        );
         expect(note).toContain(`${formatPercent(geometric, 2)} per trade`);
         expect(note).not.toContain(`${formatPercent(logGrowth, 2)} per trade`);
     });
 
     it('shows the compounded multiple over one trading month at the entered pace', () => {
         const note = edgePlausibilityNoteText(
+            ENGINE_TEXT,
             { ...inputs, tradesPerDay: 3 },
             plannerThresholds,
         );
@@ -177,6 +188,7 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
 
     it('shows the amount from a start in dollars', () => {
         const note = edgePlausibilityNoteText(
+            ENGINE_TEXT,
             { ...inputs, compoundStartDollars: 5000, tradesPerDay: 3 },
             plannerThresholds,
         );
@@ -190,6 +202,7 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
 
     it('leaves the pace sentence out without trades per day, and the start without a pace', () => {
         const note = edgePlausibilityNoteText(
+            ENGINE_TEXT,
             { ...inputs, compoundStartDollars: 5000 },
             plannerThresholds,
         );
@@ -205,6 +218,7 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
         'leaves the pace sentence out for trades per day %s',
         (tradesPerDay) => {
             const note = edgePlausibilityNoteText(
+                ENGINE_TEXT,
                 { ...inputs, tradesPerDay },
                 plannerThresholds,
             );
@@ -216,6 +230,7 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
         'leaves the amount out for a start of %s',
         (compoundStartDollars) => {
             const note = edgePlausibilityNoteText(
+                ENGINE_TEXT,
                 { ...inputs, compoundStartDollars, tradesPerDay: 3 },
                 plannerThresholds,
             );
@@ -227,6 +242,7 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
     it('still shows no note for a Typical edge, pace or not', () => {
         expect(
             edgePlausibilityNoteText(
+                ENGINE_TEXT,
                 {
                     compoundStartDollars: 5000,
                     rrRatio: 2,
@@ -240,6 +256,7 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
 
     it('says there is no growth for a No edge note instead of a figure', () => {
         const note = edgePlausibilityNoteText(
+            ENGINE_TEXT,
             { rrRatio: 1, tradesPerDay: 4, winrate: fraction(0.3) },
             plannerThresholds,
         );
@@ -255,6 +272,7 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
         ).value;
         expect(uncapped).toBeGreaterThan(1000);
         const note = edgePlausibilityNoteText(
+            ENGINE_TEXT,
             { ...inputs, compoundStartDollars: 5000, tradesPerDay: 4 },
             plannerThresholds,
         );
@@ -268,6 +286,7 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
 
     it('caps the 90% at 1:2 multiple instead of printing a 26-digit number', () => {
         const note = edgePlausibilityNoteText(
+            ENGINE_TEXT,
             {
                 compoundStartDollars: 5000,
                 rrRatio: 2,
@@ -283,6 +302,7 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
 
     it('says the multiple is too large to show instead of printing Infinity', () => {
         const note = edgePlausibilityNoteText(
+            ENGINE_TEXT,
             { rrRatio: 5, tradesPerDay: 50, winrate: fraction(0.95) },
             plannerThresholds,
         );
@@ -292,6 +312,7 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
 
     it('has no em dash', () => {
         const note = edgePlausibilityNoteText(
+            ENGINE_TEXT,
             { ...inputs, compoundStartDollars: 5000, tradesPerDay: 4 },
             plannerThresholds,
         );
@@ -309,6 +330,7 @@ describe('edgePlausibilityNoteText second expectancy source', () => {
 
     it('adds the trading skill figure in plain words when the note is about 40% at 1:2', () => {
         const note = edgePlausibilityNoteText(
+            ENGINE_TEXT,
             { rrRatio: 2, winrate: fraction(0.4) },
             flaggingThresholds,
         );
@@ -319,6 +341,7 @@ describe('edgePlausibilityNoteText second expectancy source', () => {
     it('matches 40% at 1:2 within the shared comparison tolerance', () => {
         expect(
             edgePlausibilityNoteText(
+                ENGINE_TEXT,
                 { rrRatio: 2 + 1e-12, winrate: fraction(0.4 - 1e-12) },
                 flaggingThresholds,
             ),
@@ -337,6 +360,7 @@ describe('edgePlausibilityNoteText second expectancy source', () => {
         'shows no second-source sentence at $winrate and 1:$rrRatio',
         ({ rrRatio, winrate }) => {
             const note = edgePlausibilityNoteText(
+                ENGINE_TEXT,
                 { rrRatio, winrate: fraction(winrate) },
                 flaggingThresholds,
             );
@@ -355,6 +379,7 @@ describe('edgePlausibilityNoteText second expectancy source', () => {
         'never shows the ticket id or the internal wording at $winrate and 1:$rrRatio',
         ({ rrRatio, winrate }) => {
             const note = edgePlausibilityNoteText(
+                ENGINE_TEXT,
                 { rrRatio, tradesPerDay: 4, winrate: fraction(winrate) },
                 flaggingThresholds,
             );

@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import type { isWithinRateLimit } from '~/lib/observability/rate-limit';
 
+import { AuthErrorCode } from '~/lib/auth/AuthErrorCode';
 import {
     EMAIL_CODE_LENGTH,
     EMAIL_CODE_LIFETIME_SECONDS,
@@ -156,6 +157,7 @@ function emailCodeGuard(consume: typeof isWithinRateLimit) {
                         throw new APIError(
                             'TOO_MANY_REQUESTS',
                             {
+                                code: AuthErrorCode.TooManyCodes,
                                 message:
                                     'Too many codes tried. Use the link in the email.',
                             },

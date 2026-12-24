@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { savePendingEmail } from '~/app/(auth)/_components/pendingEmail';
-import VerifyRequestPage from '~/app/(auth)/verify-request/page';
+import { savePendingEmail } from '~/app/[locale]/(auth)/_components/pendingEmail';
+import VerifyRequestPage from '~/app/[locale]/(auth)/verify-request/page';
 import { EmailLink } from '~/lib/auth/EmailLink';
 
 import { render, unmountAll } from './authScreen';

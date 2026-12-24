@@ -30,6 +30,7 @@ import {
     isMutationOf,
     shortPaymentReference,
 } from '~/lib/accounting/core/BookingReference';
+import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
 import {
     type LedgerMovement,
     LedgerMovementCategory,
@@ -59,6 +60,7 @@ import {
     ProviderRegistry,
     ProviderSessionBase,
 } from '~/lib/accounting/providers/provider';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 const MUTATION_PAGE_SIZE = 2000;
 const DETAIL_BATCH_SIZE = 6;
@@ -109,11 +111,9 @@ interface SharedSession {
     readonly session: Promise<EBoekhoudenSession>;
 }
 
-class DuplicateMutationPageError extends Error {
+class DuplicateMutationPageError extends ExplainedError {
     constructor() {
-        super(
-            'eBoekhouden returned duplicate mutations across the requested pages.',
-        );
+        super(errorText('accounting.duplicateMutationPages'));
     }
 }
 
@@ -204,8 +204,11 @@ class EBoekhoudenSession extends ProviderSessionBase {
             limit: DESCRIPTION_MATCH_LIMIT,
         });
         if (mutations.length >= DESCRIPTION_MATCH_LIMIT) {
-            throw new Error(
-                `the search for ${text} returned ${mutations.length} or more mutations`,
+            throw new ExplainedError(
+                errorText('accounting.posting.searchTooWide', {
+                    count: String(mutations.length),
+                    text,
+                }),
             );
         }
         return this.withRows(
@@ -383,10 +386,10 @@ class EBoekhoudenSessionLease extends ProviderSessionBase {
             if (!isKnownPaymentReference(error)) throw error;
             const arrived = await this.postedMutation(booking);
             if (arrived !== null) return { externalId: arrived.externalId };
-            throw new HeldBookingError(
-                `a mutation there already has this payment reference: ${knownReferenceCause(booking)}; check it there`,
-                { cause: error, isThere: true },
-            );
+            throw new HeldBookingError(knownReferenceText(booking), {
+                cause: error,
+                isThere: true,
+            });
         }
     }
 
@@ -447,12 +450,13 @@ async function closeShared(shared: SharedSession): Promise<void> {
     await session.close();
 }
 
-function knownReferenceCause(booking: Booking): string {
-    const changed =
-        'this booking is probably posted and its description was changed';
-    return shortPaymentReference(booking) === booking.txnId
-        ? changed
-        : `either ${changed}, or another booking has the same first ${shortPaymentReference(booking).length} characters in its id and this one has to be entered by hand`;
+function knownReferenceText(booking: Booking): string {
+    const reference = shortPaymentReference(booking);
+    return reference === booking.txnId
+        ? errorText('accounting.posting.knownReference')
+        : errorText('accounting.posting.knownReferenceStart', {
+              length: String(reference.length),
+          });
 }
 
 async function settle(closing: Promise<void>): Promise<void> {

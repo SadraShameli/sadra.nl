@@ -2,7 +2,10 @@ import { skipToken } from '@tanstack/react-query';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import ReadingSection from '~/app/(app)/_components/Reading/Reading';
+import ReadingSection from '~/app/[locale]/(app)/_components/Reading/Reading';
+import { Locale } from '~/lib/i18n/Locale';
+
+import { withMessages } from '../../../stubs/withMessages';
 
 const LOCATION = {
     id: 7,
@@ -12,9 +15,10 @@ const LOCATION = {
 
 const AIR_PRESSURE = {
     highest: 1014,
+    is_truncated: false,
     latestReading: { at: Date.parse('2026-05-15T10:00:00Z'), value: 1012.19 },
     lowest: 1010,
-    period_label: '24h',
+    period: { count: 24, unit: 'hour' },
     readings: [{ at: Date.parse('2026-05-15T10:00:00Z'), value: 1012.19 }],
     sensor: { name: 'Air Pressure', unit: 'hPa' },
 };
@@ -84,7 +88,18 @@ describe('ReadingSection', () => {
 
         expect(html).toContain('Air Pressure');
         expect(html).toContain('Latest');
+        expect(html).toContain('24h high');
         expect(html).toContain('1012.19');
+    });
+
+    it('reads in Dutch with Dutch figures', () => {
+        const html = renderToString(
+            withMessages(Locale.Dutch, <ReadingSection />),
+        );
+
+        expect(html).toContain('Laatste');
+        expect(html).toContain('Hoogste in 24 u');
+        expect(html).toContain('1012,19');
     });
 
     it('asks for readings only once a location is known, never with a missing location', () => {

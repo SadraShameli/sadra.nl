@@ -1,5 +1,9 @@
-import { formatDisplayDate } from '~/lib/format';
-import { AccountEventKind, isAccountDate } from '~/lib/prop-accounts/core';
+import {
+    AccountEventKind,
+    accountsMessage,
+    datePart,
+    isAccountDate,
+} from '~/lib/prop-accounts/core';
 import {
     type ConductPattern,
     type ConfirmedFirmPolicySource,
@@ -15,6 +19,7 @@ import {
     resolvedFirmAccountsOf,
 } from './AlertContext';
 import { AlertKind } from './AlertKind';
+import { type AlertMessage } from './AlertMessage';
 import { AlertRule } from './AlertRule';
 import { AlertSeverity } from './AlertSeverity';
 
@@ -40,13 +45,16 @@ export class ConductPatternRule extends AlertRule {
         const alerts: AccountAlert[] = [];
         const sameDayBust = findSameDayMultiBust(group);
         if (sameDayBust !== null) {
-            alerts.push(
-                alertFor(
-                    this.kind,
-                    sameDayBust.accountIds,
-                    `${sameDayBust.accountIds.length} accounts at this firm were busted on ${formatDisplayDate(sameDayBust.on)}, matching "${rebuyPattern.consequence}"; the firm publishes no numeric threshold for this pattern (quote: "${rebuyPattern.source.quote}")`,
-                ),
+            const message = accountsMessage(
+                'alerts.conductPattern.sameDayBusts',
+                {
+                    consequence: rebuyPattern.consequence,
+                    count: sameDayBust.accountIds.length,
+                    date: datePart(sameDayBust.on),
+                    quote: rebuyPattern.source.quote,
+                },
             );
+            alerts.push(alertFor(this.kind, sameDayBust.accountIds, message));
         }
         const rebuy = findRebuyWithinWindow(group, REBUY_WINDOW_DAYS);
         if (rebuy !== null) {
@@ -54,7 +62,11 @@ export class ConductPatternRule extends AlertRule {
                 alertFor(
                     this.kind,
                     rebuy.accountIds,
-                    `a new account was purchased at this firm within ${REBUY_WINDOW_DAYS} days of a bust, matching "${rebuyPattern.consequence}"; the firm publishes no numeric threshold for this pattern (quote: "${rebuyPattern.source.quote}")`,
+                    accountsMessage('alerts.conductPattern.rebuy', {
+                        consequence: rebuyPattern.consequence,
+                        days: REBUY_WINDOW_DAYS,
+                        quote: rebuyPattern.source.quote,
+                    }),
                 ),
             );
         }
@@ -76,7 +88,7 @@ export class ConductPatternRule extends AlertRule {
 function alertFor(
     kind: AlertKind,
     accountIds: readonly string[],
-    message: string,
+    message: AlertMessage,
 ): AccountAlert {
     return {
         disclosures: [],

@@ -2,12 +2,14 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RootAccountingProduct } from '~/app/(app)/_components/navigation/RootNavigationGroups';
+import { RootAccountingProduct } from '~/app/[locale]/(app)/_components/navigation/RootNavigationGroups';
 import {
     ACCOUNTING_NAV_PRODUCT,
     NavProductId,
-} from '~/app/(app)/_components/navigation/siteNavigation';
+} from '~/app/[locale]/(app)/_components/navigation/siteNavigation';
 import { ROLE } from '~/lib/auth/roles';
+
+import { navigationLabel } from '../navigationLabel';
 
 interface SessionStub {
     current: null | { readonly user: { readonly role: string } };
@@ -51,8 +53,12 @@ describe('RootAccountingProduct', () => {
         await render();
         const card = container.querySelector<HTMLElement>('[data-product]');
         expect(card?.dataset.product).toBe(NavProductId.Accounting);
-        expect(card?.textContent).toContain(ACCOUNTING_NAV_PRODUCT.label);
-        expect(card?.textContent).toContain(ACCOUNTING_NAV_PRODUCT.description);
+        expect(card?.textContent).toContain(
+            navigationLabel(ACCOUNTING_NAV_PRODUCT.labelKey),
+        );
+        expect(card?.textContent).toContain(
+            navigationLabel(ACCOUNTING_NAV_PRODUCT.descriptionKey),
+        );
     });
 
     it.each([

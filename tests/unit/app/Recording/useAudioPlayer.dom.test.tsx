@@ -10,8 +10,8 @@ import {
     vi,
 } from 'vitest';
 
-import { type RecordingSummary } from '~/app/(app)/_components/Recording/types';
-import { useAudioPlayer } from '~/app/(app)/_components/Recording/useAudioPlayer';
+import { type RecordingSummary } from '~/app/[locale]/(app)/_components/Recording/types';
+import { useAudioPlayer } from '~/app/[locale]/(app)/_components/Recording/useAudioPlayer';
 
 const RECORDINGS: RecordingSummary[] = [
     {

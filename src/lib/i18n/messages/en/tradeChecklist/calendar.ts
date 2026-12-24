@@ -1,0 +1,20 @@
+export const tradeChecklistCalendarMessages = {
+    bestEver: 'best ever',
+    currentLossRun: 'current loss run',
+    currentWinRun: 'current win run',
+    dayLabel: '{date}: {trades}',
+    dayOfWeekEmptyDescription:
+        'Record outcomes across weekdays to see day-of-week edge.',
+    dayOfWeekTitle: 'Day-of-week edge',
+    longestLoss: 'Longest loss',
+    longestWin: 'Longest win',
+    lossStreak: 'Loss streak',
+    tallyBreakevens: '{count, number}BE',
+    tallyLosses: '{count, number}L',
+    tallyWins: '{count, number}W',
+    tradeCount: '{count, plural, one {# trade} other {# trades}}',
+    tradingDays: 'Trading days',
+    weekdaysInARow: 'weekdays in a row',
+    winStreak: 'Win streak',
+    worstEver: 'worst ever',
+} as const;

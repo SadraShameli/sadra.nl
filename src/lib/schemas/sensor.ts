@@ -5,6 +5,8 @@ import type { DeviceRow, RecordingRow } from '~/lib/schemas/sensorRows';
 
 export const serialIdSchema = z.int32().positive();
 
+import { errorText } from '~/lib/i18n/ErrorText';
+
 export const publicDeviceColumns = {
     device_id: true,
     id: true,
@@ -72,6 +74,11 @@ export const readingsPageProperties = z.object({
         .max(READINGS_PAGE_MAX_LIMIT)
         .default(READINGS_PAGE_DEFAULT_LIMIT),
 });
+
+export interface ReadingsPeriod {
+    readonly count: number;
+    readonly unit: 'day' | 'hour' | 'month' | 'year';
+}
 
 export const recordingsPageProperties = z.object({
     cursor: serialIdSchema.optional(),
@@ -156,7 +163,7 @@ export const readingsQueryProperties = z
         ) {
             context.addIssue({
                 code: 'custom',
-                message: 'The end date must not be before the start date',
+                message: errorText('sensorHub.endBeforeStart'),
                 path: ['date_to'],
             });
             return;
@@ -170,7 +177,9 @@ export const readingsQueryProperties = z
         ) {
             context.addIssue({
                 code: 'custom',
-                message: `The date range is too long for ${value.granularity} granularity`,
+                message: errorText('sensorHub.rangeTooLong', {
+                    granularity: value.granularity,
+                }),
                 path: ['date_to'],
             });
         }

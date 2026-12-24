@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
     PayoutPlannerResultKind,
     planPayoutReadiness,
-} from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+} from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
     adviceReportLines,
     adviseArguments,
@@ -30,6 +30,9 @@ import {
     serializePlanId,
     TradingPhase,
 } from '~/lib/prop-calculator/core';
+
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../../../../../stubs/toolPagesText';
 
 const RETAINED_CUSHION = 2000;
 
@@ -232,7 +235,7 @@ describe('Tradeify Select Flex sizes a payout on the total profit (article 12853
         const first = CASES[0] ?? failCase();
         const { plan } = adviseCase(first, 2300);
         const plannedAt = (requestSize: number) =>
-            planPayoutReadiness({
+            planPayoutReadiness(TOOL_PAGES_TEXT, ENGINE_TEXT, {
                 asOf: '2026-12-24',
                 balance: dollars(first.balance),
                 balanceAtLastPayout: null,

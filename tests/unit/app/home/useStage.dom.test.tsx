@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type StageLoader,
     useStage,
-} from '~/app/(app)/_components/home/stage/useStage';
+} from '~/app/[locale]/(app)/_components/home/stage/useStage';
 import { type Stage } from '~/lib/site/stage/StageOptions';
 import { ColorMode } from '~/lib/theme';
 

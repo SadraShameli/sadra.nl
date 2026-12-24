@@ -1,6 +1,7 @@
 import {
+    accountsMessage,
     CentsDisplay,
-    formatUsdCents,
+    centsPart,
     RoundStatus,
     usdCents,
 } from '~/lib/prop-accounts/core';
@@ -20,7 +21,17 @@ export class RoundBudgetReachedRule extends AlertRule {
             return {
                 disclosures: [],
                 kind: this.kind,
-                message: `Round "${round.label}" has spent ${formatUsdCents(usdCents(round.budget.spentCents), CentsDisplay.Always)} of its ${formatUsdCents(usdCents(round.budget.budgetCents ?? 0), CentsDisplay.Always)} budget`,
+                message: accountsMessage('alerts.roundBudgetReached', {
+                    budget: centsPart(
+                        usdCents(round.budget.budgetCents ?? 0),
+                        CentsDisplay.Always,
+                    ),
+                    round: round.label,
+                    spent: centsPart(
+                        usdCents(round.budget.spentCents),
+                        CentsDisplay.Always,
+                    ),
+                }),
                 severity: AlertSeverity.Info,
                 subject: {
                     accountIds: [],

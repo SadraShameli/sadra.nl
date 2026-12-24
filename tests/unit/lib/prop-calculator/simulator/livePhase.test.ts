@@ -44,6 +44,7 @@ import {
     simulateLiveAccount,
 } from '~/lib/prop-calculator/simulator';
 
+import { inEnglish } from '../../../../stubs/engineText';
 import { scriptedRng } from '../scriptedRng';
 
 const alwaysLoses: Rng = () => 0.999;
@@ -2395,8 +2396,10 @@ describe('N-76: simulateLiveAccount refuses percent-of-cushion live risk without
             const plan = buildApexLivePlan();
             const initialState = vi.spyOn(plan, 'initialState');
 
-            expect(() =>
-                simulateLiveAccount(mnqApexLiveInputs(plan, stopPoints)),
+            expect(
+                inEnglish(() =>
+                    simulateLiveAccount(mnqApexLiveInputs(plan, stopPoints)),
+                ),
             ).toThrow(LIVE_SIZING_REFUSAL);
             expect(initialState).not.toHaveBeenCalled();
         },

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import { liftingExerciseRouter } from '~/server/api/routers/lifting/exercise';
 import { createCallerFactory } from '~/server/api/trpc';
 
@@ -51,7 +52,7 @@ describe('deleting an own exercise', () => {
         const { queries, result } = deleteWith({ exercise: true, usage: true });
         await expect(result).rejects.toMatchObject({
             code: 'CONFLICT',
-            message: 'This exercise is used in a workout, so it stays.',
+            message: errorText('lifting.exerciseInUse'),
         });
         expect(queries.filter((query) => writeTable(query) !== null)).toEqual(
             [],

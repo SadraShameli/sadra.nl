@@ -1,3 +1,5 @@
+import { errorMessage } from '~/lib/errorMessage';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { type AccountState } from '~/lib/prop-calculator/core/AccountState';
 import {
     evalStartStateIssue,
@@ -39,7 +41,11 @@ export function payoutRequestPolicyIssue(
     }
     const minimum = minimumPayoutRequest(plan);
     return payoutRequestSize < minimum
-        ? `payoutRequestPolicy is FullRequestOnly with payoutRequestSize ${payoutRequestSize}, below ${plan.label}'s minimum payout request of ${minimum}`
+        ? errorText('propEngine.start.payoutRequestBelowMinimum', {
+              minimum: String(minimum),
+              plan: plan.label,
+              request: String(payoutRequestSize),
+          })
         : null;
 }
 
@@ -85,7 +91,7 @@ function fundedSimStartIssue(
     seed: FundedCycleSeed,
 ): null | string {
     if (plan.isBust(state, TradingPhase.Funded)) {
-        return 'the funded account is already busted';
+        return errorText('propEngine.start.fundedBusted');
     }
     const inactivityIssue = inactivityClosedIssue(
         plan,
@@ -96,14 +102,14 @@ function fundedSimStartIssue(
     try {
         restoreFundedCycleTracker({ ...state }, seed);
     } catch (error) {
-        return error instanceof Error ? error.message : String(error);
+        return errorMessage(error);
     }
     if (
         Number.isFinite(seed.payoutsIssued) &&
         Number.isFinite(seed.cumulativePayout) &&
         plan.isAccountConcluded(seed.payoutsIssued, seed.cumulativePayout)
     ) {
-        return 'the funded account has already concluded';
+        return errorText('propEngine.start.fundedConcluded');
     }
     if (seed.fundedResetsUsed > 0 && plan.fundedReset === null) {
         return `fundedResetsUsed is ${seed.fundedResetsUsed}, but ${plan.label} has no funded reset`;
@@ -121,6 +127,11 @@ function inactivityClosedIssue(
 ): null | string {
     const limit = plan.maxConsecutiveIdleDaysFor(phase);
     return limit !== null && state.consecutiveIdleDays >= limit
-        ? `consecutiveIdleDays (${state.consecutiveIdleDays}) is at or beyond ${plan.label}'s inactivity limit of ${limit} for the ${phase} phase: the account is already closed for inactivity`
+        ? errorText('propEngine.start.closedForInactivity', {
+              days: String(state.consecutiveIdleDays),
+              limit: String(limit),
+              phase,
+              plan: plan.label,
+          })
         : null;
 }

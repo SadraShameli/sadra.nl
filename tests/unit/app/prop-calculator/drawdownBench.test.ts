@@ -7,11 +7,11 @@ import {
     underwaterBench,
     VShapeBench,
     vShapeBench,
-} from '~/app/(app)/prop-calculator/_components/drawdownBench';
+} from '~/app/[locale]/(app)/prop-calculator/_components/drawdownBench';
 import {
     TailRatioBench,
     tailRatioBench,
-} from '~/app/(app)/prop-calculator/_components/tailRiskBench';
+} from '~/app/[locale]/(app)/prop-calculator/_components/tailRiskBench';
 
 describe('the drawdown and tail grades in words', () => {
     it.each([

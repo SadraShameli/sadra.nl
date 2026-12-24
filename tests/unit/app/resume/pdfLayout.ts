@@ -2,8 +2,9 @@ import { pdf } from '@react-pdf/renderer';
 import { getDocumentProxy } from 'unpdf';
 
 import { resumePdfDocument } from '~/app/(app)/resume/_pdf/resumePdfDocument';
+import { type Locale } from '~/lib/i18n/Locale';
 import { ResumeFormat, ResumePdfKind } from '~/lib/resume';
-import { type CvDocument, type ResumeLocale } from '~/lib/schemas/resume';
+import { type CvDocument } from '~/lib/schemas/resume';
 
 const PAGE_HORIZONTAL_PADDING = 36;
 const EDGE_TOLERANCE = 0.01;
@@ -56,7 +57,7 @@ export async function pdfLayout(buffer: Buffer): Promise<PdfLayout> {
 
 export async function renderCvPdf(
     document: CvDocument,
-    locale: ResumeLocale,
+    locale: Locale,
 ): Promise<Buffer> {
     const rendered = await resumePdfDocument(
         { cv: document, kind: ResumePdfKind.Cv },

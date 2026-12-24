@@ -1,14 +1,12 @@
 import {
+    accountsMessage,
+    joinedParts,
     MAX_ACCOUNT_DATE_YEAR,
     MIN_ACCOUNT_DATE_YEAR,
 } from '~/lib/prop-accounts/core';
 
 import { type AccountAlert } from './AccountAlert';
-import {
-    type InvalidStoredDate,
-    type MonitoredAccount,
-    StoredDateField,
-} from './AlertContext';
+import { type MonitoredAccount } from './AlertContext';
 import { AlertKind } from './AlertKind';
 import { AccountAlertRule } from './AlertRule';
 import { AlertSeverity } from './AlertSeverity';
@@ -21,35 +19,19 @@ export class InvalidStoredDateRule extends AccountAlertRule {
     }
 
     protected evaluateAccount(monitored: MonitoredAccount): AccountAlert {
-        const listed = monitored.invalidDates.map(describeDate).join(', ');
+        const dates = monitored.invalidDates.map(({ field, value }) =>
+            accountsMessage(`alerts.invalidStoredDate.field.${field}`, {
+                value,
+            }),
+        );
         return this.alertFor(
             monitored,
             AlertSeverity.Warning,
-            `Stored dates of this account are not real calendar dates from ${MIN_ACCOUNT_DATE_YEAR} through ${MAX_ACCOUNT_DATE_YEAR}: ${listed}; its other alerts are not checked until the stored data is fixed`,
+            accountsMessage('alerts.invalidStoredDate.message', {
+                dates: joinedParts(dates, ', '),
+                firstYear: MIN_ACCOUNT_DATE_YEAR,
+                lastYear: MAX_ACCOUNT_DATE_YEAR,
+            }),
         );
-    }
-}
-
-function describeDate(invalid: InvalidStoredDate): string {
-    return `${fieldLabel(invalid.field)} "${invalid.value}"`;
-}
-
-function fieldLabel(field: StoredDateField): string {
-    switch (field) {
-        case StoredDateField.MovedLiveOn: {
-            return 'move-live date';
-        }
-        case StoredDateField.PayoutPaidOn: {
-            return 'payout paid date';
-        }
-        case StoredDateField.PayoutRequestedOn: {
-            return 'payout request date';
-        }
-        case StoredDateField.PurchasedOn: {
-            return 'purchase date';
-        }
-        case StoredDateField.SnapshotAsOf: {
-            return 'snapshot date';
-        }
     }
 }

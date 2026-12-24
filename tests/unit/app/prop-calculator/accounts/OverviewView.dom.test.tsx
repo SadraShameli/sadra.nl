@@ -2,9 +2,9 @@ import { act, type ReactNode, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ComputationCache } from '~/app/(app)/prop-calculator/_components/computationCache';
-import { ComputationId } from '~/app/(app)/prop-calculator/_components/ComputationId';
-import { ComputationCacheContext } from '~/app/(app)/prop-calculator/_components/useDebouncedSimulation';
+import { ComputationCache } from '~/app/[locale]/(app)/prop-calculator/_components/computationCache';
+import { ComputationId } from '~/app/[locale]/(app)/prop-calculator/_components/ComputationId';
+import { ComputationCacheContext } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
 import {
     type AccountFromStateFigures,
     type DocumentedRunFigures,
@@ -15,15 +15,15 @@ import {
     OverviewRequestKind,
     overviewRequestsKey,
     ValueChainStepOutcomeKind,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { type AccountListAccount } from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+import { type AccountListAccount } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
 import {
     overviewSectionHref,
     OverviewSectionId,
     OverviewTab,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewSections';
-import { OverviewView } from '~/app/(app)/prop-calculator/accounts/_components/overview/OverviewView';
-import PropAccountsPage from '~/app/(app)/prop-calculator/accounts/page';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewSections';
+import { OverviewView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/OverviewView';
+import PropAccountsPage from '~/app/[locale]/(app)/prop-calculator/accounts/page';
 import { formatDisplayDate } from '~/lib/format';
 import {
     AccountEventKind,

@@ -1,6 +1,7 @@
 'use client';
 
 import { X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 import { Button } from '~/components/ui/button';
 import { FILTER_CONTROL_CLASS } from '~/components/ui/filter-control';
@@ -13,6 +14,7 @@ interface Properties {
 }
 
 export function ClearFiltersButton({ active, className, onReset }: Properties) {
+    const t = useTranslations('common.table');
     return active ? (
         <Button
             className={cn(
@@ -24,7 +26,7 @@ export function ClearFiltersButton({ active, className, onReset }: Properties) {
             type="button"
             variant="ghost"
         >
-            <X className="size-3.5" /> Clear filters
+            <X className="size-3.5" /> {t('clearFilters')}
         </Button>
     ) : null;
 }

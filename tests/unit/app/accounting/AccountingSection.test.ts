@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { activeSubnavGroup } from '~/app/(app)/_components/routeSubnavLinks';
+import { activeSubnavGroup } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
 import {
     ACCOUNTING_NAV,
     AccountingSection,
     accountingSectionPage,
-} from '~/app/(app)/accounting/_components/AccountingSection';
+} from '~/app/[locale]/(app)/accounting/_components/AccountingSection';
 import { compareText } from '~/lib/prop-accounts';
 import { routes } from '~/lib/site/routes';
 
+import { navigationLabel } from '../navigationLabel';
 import { currentSubnavLabels, subnavPages } from '../subnavPages';
 
 const { accounting } = routes;
@@ -25,10 +26,11 @@ describe('accounting page headers', () => {
     it('links the run detail page back to the runs page, under the runs page name', () => {
         expect(
             accountingSectionPage(AccountingSection.RunDetail).backLink,
-        ).toEqual({ href: accounting.runs, label: 'Runs' });
+        ).toEqual({ href: accounting.runs, labelKey: 'accounting.runs' });
         expect(
-            accountingSectionPage(AccountingSection.RunDetail).backLink?.label,
-        ).toBe(accountingSectionPage(AccountingSection.Runs).title);
+            accountingSectionPage(AccountingSection.RunDetail).backLink
+                ?.labelKey,
+        ).toBe(accountingSectionPage(AccountingSection.Runs).titleKey);
     });
 
     it('gives every other section no back link, so it keeps the importer eyebrow', () => {
@@ -54,7 +56,9 @@ describe('accounting page headers', () => {
                 AccountingSection.Ledgers,
                 AccountingSection.Rules,
                 AccountingSection.Connections,
-            ].map((section) => accountingSectionPage(section).title),
+            ].map((section) =>
+                navigationLabel(accountingSectionPage(section).titleKey),
+            ),
         ).toEqual([
             'Import',
             'Visualizations',
@@ -70,13 +74,9 @@ describe('accounting page headers', () => {
 
 describe('ACCOUNTING_NAV', () => {
     it('lists the short section nav in order', () => {
-        expect(ACCOUNTING_NAV.map((item) => item.label)).toEqual([
-            'Import',
-            'Visualizations',
-            'Runs',
-            'Data',
-            'Setup',
-        ]);
+        expect(
+            ACCOUNTING_NAV.map((item) => navigationLabel(item.labelKey)),
+        ).toEqual(['Import', 'Visualizations', 'Runs', 'Data', 'Setup']);
         expect(ACCOUNTING_NAV.map((item) => item.href)).toEqual([
             accounting.index,
             accounting.visualizations,
@@ -90,8 +90,11 @@ describe('ACCOUNTING_NAV', () => {
         expect(
             ACCOUNTING_NAV.filter((item) => item.pages !== undefined).map(
                 (item) => [
-                    item.label,
-                    item.pages?.map((page) => [page.label, page.href]),
+                    navigationLabel(item.labelKey),
+                    item.pages?.map((page) => [
+                        navigationLabel(page.labelKey),
+                        page.href,
+                    ]),
                 ],
             ),
         ).toEqual([
@@ -117,39 +120,60 @@ describe('ACCOUNTING_NAV', () => {
         const titleByHref = new Map<string, string>([
             [
                 accounting.connections,
-                accountingSectionPage(AccountingSection.Connections).title,
+                navigationLabel(
+                    accountingSectionPage(AccountingSection.Connections)
+                        .titleKey,
+                ),
             ],
             [
                 accounting.index,
-                accountingSectionPage(AccountingSection.Dashboard).title,
+                navigationLabel(
+                    accountingSectionPage(AccountingSection.Dashboard).titleKey,
+                ),
             ],
             [
                 accounting.ledgers,
-                accountingSectionPage(AccountingSection.Ledgers).title,
+                navigationLabel(
+                    accountingSectionPage(AccountingSection.Ledgers).titleKey,
+                ),
             ],
             [
                 accounting.mutations,
-                accountingSectionPage(AccountingSection.Mutations).title,
+                navigationLabel(
+                    accountingSectionPage(AccountingSection.Mutations).titleKey,
+                ),
             ],
             [
                 accounting.rules,
-                accountingSectionPage(AccountingSection.Rules).title,
+                navigationLabel(
+                    accountingSectionPage(AccountingSection.Rules).titleKey,
+                ),
             ],
             [
                 accounting.runs,
-                accountingSectionPage(AccountingSection.Runs).title,
+                navigationLabel(
+                    accountingSectionPage(AccountingSection.Runs).titleKey,
+                ),
             ],
             [
                 accounting.transactions,
-                accountingSectionPage(AccountingSection.Transactions).title,
+                navigationLabel(
+                    accountingSectionPage(AccountingSection.Transactions)
+                        .titleKey,
+                ),
             ],
             [
                 accounting.visualizations,
-                accountingSectionPage(AccountingSection.Visualizations).title,
+                navigationLabel(
+                    accountingSectionPage(AccountingSection.Visualizations)
+                        .titleKey,
+                ),
             ],
         ]);
         for (const page of subnavPages(ACCOUNTING_NAV)) {
-            expect(page.label, page.href).toBe(titleByHref.get(page.href));
+            expect(navigationLabel(page.labelKey), page.href).toBe(
+                titleByHref.get(page.href),
+            );
         }
     });
 
@@ -172,11 +196,11 @@ describe('ACCOUNTING_NAV', () => {
 
     it('shows group tabs only on a grouped page', () => {
         expect(
-            activeSubnavGroup(accounting.ledgers, ACCOUNTING_NAV)?.label,
-        ).toBe('Data');
-        expect(activeSubnavGroup(accounting.rules, ACCOUNTING_NAV)?.label).toBe(
-            'Setup',
-        );
+            activeSubnavGroup(accounting.ledgers, ACCOUNTING_NAV)?.labelKey,
+        ).toBe('accounting.data');
+        expect(
+            activeSubnavGroup(accounting.rules, ACCOUNTING_NAV)?.labelKey,
+        ).toBe('accounting.setup');
         expect(activeSubnavGroup(accounting.runs, ACCOUNTING_NAV)).toBe(
             undefined,
         );

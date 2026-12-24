@@ -4,13 +4,13 @@ import { act, cloneElement, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseToolsWorkerModule from '~/app/(app)/prop-calculator/_components/useToolsWorker';
+import type * as UseToolsWorkerModule from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     ToolsRequestKind,
     ToolsResponseKind,
-} from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import { NOT_APPLICABLE } from '~/lib/format';
 import {
     BankrollLeverKind,
@@ -75,25 +75,34 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
-vi.mock('~/app/(app)/prop-calculator/_components/ToolPageHeading', () => ({
-    ToolPageHeading: () => null,
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/InputsSummary', () => ({
-    InputsSummary: () => null,
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useBaseResult: () => ({
-        error: null,
-        isPending: currentState.isPending,
-        result: currentState.result,
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    () => ({
+        ToolPageHeading: () => null,
     }),
-    useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
-}));
+);
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/useToolsWorker',
+    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    () => ({
+        InputsSummary: () => null,
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useBaseResult: () => ({
+            error: null,
+            isPending: currentState.isPending,
+            result: currentState.result,
+        }),
+        useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker',
     async (importOriginal) => {
         const React = await import('react');
         const actual = await importOriginal<typeof UseToolsWorkerModule>();
@@ -126,9 +135,9 @@ vi.mock(
 );
 
 const { BankrollView } =
-    await import('~/app/(app)/prop-calculator/(tools)/bankroll/BankrollView');
+    await import('~/app/[locale]/(app)/prop-calculator/(tools)/bankroll/BankrollView');
 const { ToolsWorkerPhase: RealToolsWorkerPhase } =
-    await import('~/app/(app)/prop-calculator/_components/useToolsWorker');
+    await import('~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker');
 
 function fakeSimOutputs(): SimOutputs {
     return {
@@ -532,7 +541,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         ).toBeNull();
         await act(async () => {
             succeedProjection();
-            await import('~/app/(app)/prop-calculator/_components/bankroll/MonthEndChart');
+            await import('~/app/[locale]/(app)/prop-calculator/_components/bankroll/MonthEndChart');
         });
 
         const table = container.querySelector(

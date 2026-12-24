@@ -5,6 +5,7 @@ import {
     INTERRUPTED_RUN,
     isInterruptedRun,
 } from '~/lib/accounting/runs/PostingLease';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 export const LOCKED_RUN_STATUSES = [
     'posted',
@@ -13,11 +14,11 @@ export const LOCKED_RUN_STATUSES = [
 
 export const POSTED_OUTCOME = 'posted' satisfies RunOutcome['status'];
 
-const POSTED_BOOKING =
-    'This booking is already posted, so an edit here would not reach the accounting backend. Change it there.';
+const POSTED_BOOKING = errorText('accounting.bookingLock.posted');
 
-const UNCERTAIN_BOOKING =
-    'This booking may already be posted, so an edit here might not reach the accounting backend. Send the run again first.';
+const POSTING_RUN = errorText('accounting.bookingLock.posting');
+
+const UNCERTAIN_BOOKING = errorText('accounting.bookingLock.uncertain');
 
 export interface EditableRun {
     outcomes: Record<string, RunOutcome>;
@@ -31,7 +32,7 @@ export function bookingLock(run: EditableRun, txnId: string): null | string {
         return POSTED_BOOKING;
     }
     if (isInterruptedRun(run)) return INTERRUPTED_RUN;
-    if (run.status === 'posting') return 'This run is being posted right now.';
+    if (run.status === 'posting') return POSTING_RUN;
     return outcome?.mayBePosted === true ? UNCERTAIN_BOOKING : null;
 }
 

@@ -4,6 +4,7 @@ import { AccountStage, accountStageLabel } from '~/lib/prop-accounts';
 import { AdviceSource } from '~/lib/prop-calculator/advisor';
 import { PropMutationRejection } from '~/lib/schemas/propAccountOutputs';
 
+import { ACCOUNTS_TEXT } from '../../../stubs/accountsText';
 import {
     assertUserScopedWhere,
     insertedColumnValues,
@@ -84,7 +85,9 @@ describe('propAccounts.decision', () => {
             );
             expect(shape.data.code).toBe('CONFLICT');
             expect(shape.message).toContain('Eval');
-            expect(shape.message).toContain(accountStageLabel(stage));
+            expect(shape.message).toContain(
+                accountStageLabel(ACCOUNTS_TEXT, stage),
+            );
             expect(shape.data.propRejection).toEqual(
                 mutationRejection(PropMutationRejection.StageMismatch),
             );

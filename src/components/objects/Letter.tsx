@@ -1,6 +1,7 @@
+import { useTranslations } from 'next-intl';
 import { type ReactNode, useId } from 'react';
 
-import { EXAMPLE_EMAIL, FittedText } from './FittedText';
+import { FittedText } from './FittedText';
 import { FloorShadow } from './FloorShadow';
 import { lastLines } from './lastLines';
 import { LetterState } from './LetterState';
@@ -155,6 +156,7 @@ export function Letter({
 }
 
 function AddressLines({ email }: { readonly email: string | undefined }) {
+    const t = useTranslations('common.objects');
     return (
         <>
             <path
@@ -166,7 +168,7 @@ function AddressLines({ email }: { readonly email: string | undefined }) {
             <FittedText
                 className="fill-object-paper-ink font-serif italic"
                 fontSize={21}
-                placeholder={EXAMPLE_EMAIL}
+                placeholder={t('exampleEmail')}
                 text={email}
                 width={224}
                 x={88}

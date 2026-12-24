@@ -1,5 +1,7 @@
 import { defineCommand } from 'citty';
 
+import { ENGINE_TEXT } from '~/cli/commands/prop/engineText';
+import { failureText } from '~/cli/commands/prop/engineText';
 import {
     readReplayRun,
     readTradeStreams,
@@ -146,9 +148,16 @@ const command = defineCommand({
                     ...timelineInputs,
                     riskPerTrade: risk,
                 });
-                assumptionTexts.add(projectionAssumptionsText(out.assumptions));
-                policyTexts.add(bankrollPolicyText(out.buyingPolicy));
-                const nothingBought = nothingBoughtText(out.buyingPolicy);
+                assumptionTexts.add(
+                    projectionAssumptionsText(ENGINE_TEXT, out.assumptions),
+                );
+                policyTexts.add(
+                    bankrollPolicyText(ENGINE_TEXT, out.buyingPolicy),
+                );
+                const nothingBought = nothingBoughtText(
+                    ENGINE_TEXT,
+                    out.buyingPolicy,
+                );
                 if (nothingBought !== null) {
                     table.printRow([
                         String(risk),
@@ -196,7 +205,7 @@ const command = defineCommand({
             for (const text of assumptionTexts) ui.muted(`  ${text}`);
             for (const text of policyTexts) ui.muted(`  ${text}`);
         } catch (error) {
-            ui.fail(error instanceof Error ? error.message : String(error));
+            ui.fail(failureText(error));
             process.exitCode = 1;
         }
     },

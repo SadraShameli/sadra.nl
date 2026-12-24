@@ -1,6 +1,7 @@
 import { TRPCError } from '@trpc/server';
 import { count, eq } from 'drizzle-orm';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     sensorUnitCreateSchema,
     sensorUnitIdSchema,
@@ -24,7 +25,9 @@ export const sensorUnitRouter = createTRPCRouter({
             if (existing) {
                 throw new TRPCError({
                     code: 'CONFLICT',
-                    message: `Unit "${input.value}" already exists`,
+                    message: errorText('sensorHub.unitExists', {
+                        unit: input.value,
+                    }),
                 });
             }
             const [row] = await ctx.db
@@ -43,17 +46,21 @@ export const sensorUnitRouter = createTRPCRouter({
             if (!existing) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Unit not found',
+                    message: errorText('sensorHub.unitNotFound'),
                 });
             }
             const [usage] = await ctx.db
                 .select({ n: count() })
                 .from(sensor)
                 .where(eq(sensor.unit, existing.value));
-            if ((usage?.n ?? 0) > 0) {
+            const usedBy = usage?.n ?? 0;
+            if (usedBy > 0) {
                 throw new TRPCError({
                     code: 'CONFLICT',
-                    message: `Unit "${existing.value}" is used by ${usage?.n} sensor(s)`,
+                    message: errorText('sensorHub.unitInUse', {
+                        count: usedBy,
+                        unit: existing.value,
+                    }),
                 });
             }
             await ctx.db.delete(sensorUnit).where(eq(sensorUnit.id, input.id));
@@ -76,7 +83,7 @@ export const sensorUnitRouter = createTRPCRouter({
                 if (!existing) {
                     throw new TRPCError({
                         code: 'NOT_FOUND',
-                        message: 'Unit not found',
+                        message: errorText('sensorHub.unitNotFound'),
                     });
                 }
                 if (existing.value === input.value) return { ok: true };
@@ -88,7 +95,9 @@ export const sensorUnitRouter = createTRPCRouter({
                 if (conflict) {
                     throw new TRPCError({
                         code: 'CONFLICT',
-                        message: `Unit "${input.value}" already exists`,
+                        message: errorText('sensorHub.unitExists', {
+                            unit: input.value,
+                        }),
                     });
                 }
 

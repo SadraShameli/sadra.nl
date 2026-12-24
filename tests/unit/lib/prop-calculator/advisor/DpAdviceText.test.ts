@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { englishMessages } from '~/lib/i18n/messages/en';
 import { dollars, FundedDpModelGapKind } from '~/lib/prop-calculator';
 import {
     DpAdviceGap,
@@ -10,8 +11,6 @@ import {
     DpSamplesUnavailableReason,
 } from '~/lib/prop-calculator/advisor/DpAdviceRow';
 import {
-    DP_GATE_FAILURE_TEXT,
-    DP_SAMPLES_UNAVAILABLE_TEXT,
     dpAdviceGapText,
     dpGateFailureText,
     dpMoney,
@@ -20,7 +19,14 @@ import {
     isFundedDpModelGap,
 } from '~/lib/prop-calculator/advisor/DpAdviceText';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { moduleGraphFrom } from '../../../importSpecifiers';
+
+const DP_GATE_FAILURE_TEXT =
+    englishMessages.propEngine.advisor.dpAdvice.gateFailure;
+
+const DP_SAMPLES_UNAVAILABLE_TEXT =
+    englishMessages.propEngine.advisor.dpAdvice.samplesUnavailable;
 
 const SOURCE_ROOT = path.join(process.cwd(), 'src');
 const TEXT_MODULE = path.join(
@@ -29,6 +35,16 @@ const TEXT_MODULE = path.join(
     'prop-calculator',
     'advisor',
     'DpAdviceText.ts',
+);
+const MESSAGES_FILE = path.join(
+    SOURCE_ROOT,
+    'lib',
+    'i18n',
+    'messages',
+    'en',
+    'propEngine',
+    'advisor',
+    'dpAdvice.ts',
 );
 const DP_PREFIX = `${path.join(SOURCE_ROOT, 'lib', 'prop-calculator', 'advisor', 'dp')}${path.sep}`;
 const FORBIDDEN_FILES = new Set(
@@ -107,7 +123,7 @@ describe('the DP text module is browser-safe (F-147)', () => {
 describe('the gate failure texts', () => {
     it('word every failure code once', () => {
         for (const code of Object.values(DpGateFailureCode)) {
-            const text = DP_GATE_FAILURE_TEXT[code];
+            const text = ENGINE_TEXT.t(`advisor.dpAdvice.gateFailure.${code}`);
             expect(text.length, code).toBeGreaterThan(0);
         }
         expect(
@@ -122,11 +138,12 @@ describe('the gate failure texts', () => {
     });
 
     it('append the stored result text after a colon, and say nothing more without one', () => {
-        expect(dpGateFailureText(DpGateFailureCode.NoGateRun, null)).toBe(
-            'no gate run is recorded for this plan',
-        );
+        expect(
+            dpGateFailureText(ENGINE_TEXT, DpGateFailureCode.NoGateRun, null),
+        ).toBe('no gate run is recorded for this plan');
         expect(
             dpGateFailureText(
+                ENGINE_TEXT,
                 DpGateFailureCode.BelowBestFlat,
                 '0.99x best flat (credit-free)',
             ),
@@ -135,6 +152,7 @@ describe('the gate failure texts', () => {
         );
         expect(
             dpGateFailureText(
+                ENGINE_TEXT,
                 DpGateFailureCode.SolveNotConverged,
                 'solve-cap-reached',
             ),
@@ -179,28 +197,35 @@ describe('the gap texts', () => {
             'Your state sits at the top of the DP grid, so its risk is clamped there.',
         ],
     ])('words the own gap %j', (gap, text) => {
-        expect(dpOwnGapText(gap)).toBe(text);
-        expect(dpAdviceGapText(gap)).toBe(text);
+        expect(dpOwnGapText(ENGINE_TEXT, gap)).toBe(text);
+        expect(dpAdviceGapText(ENGINE_TEXT, gap)).toBe(text);
     });
 
     it('words every funded model gap as a clause, and the web sentence is that clause behind "This plan:"', () => {
         for (const gap of FUNDED_GAPS) {
-            const clause = fundedDpModelGapClause(gap);
+            const clause = fundedDpModelGapClause(ENGINE_TEXT, gap);
             expect(clause.length, gap.kind).toBeGreaterThan(0);
-            expect(dpAdviceGapText(gap), gap.kind).toBe(
+            expect(dpAdviceGapText(ENGINE_TEXT, gap), gap.kind).toBe(
                 `This plan: ${clause}.`,
             );
         }
-        expect(fundedDpModelGapClause(FUNDED_GAPS[1])).toContain('2.5%');
-        expect(fundedDpModelGapClause(FUNDED_GAPS[2])).toContain('$100,000');
-        expect(fundedDpModelGapClause(FUNDED_GAPS[3])).toContain('payout #5');
+        expect(fundedDpModelGapClause(ENGINE_TEXT, FUNDED_GAPS[1])).toContain(
+            '2.5%',
+        );
+        expect(fundedDpModelGapClause(ENGINE_TEXT, FUNDED_GAPS[2])).toContain(
+            '$100,000',
+        );
+        expect(fundedDpModelGapClause(ENGINE_TEXT, FUNDED_GAPS[3])).toContain(
+            'payout #5',
+        );
     });
 
     it('never points at a CLI output line, since the web shows the same text', () => {
         for (const gap of FUNDED_GAPS) {
-            expect(fundedDpModelGapClause(gap), gap.kind).not.toMatch(
-                /\bbelow\b/,
-            );
+            expect(
+                fundedDpModelGapClause(ENGINE_TEXT, gap),
+                gap.kind,
+            ).not.toMatch(/\bbelow\b/);
         }
     });
 
@@ -212,7 +237,7 @@ describe('the gap texts', () => {
     });
 
     it('formats cents as dollars with cents', () => {
-        expect(dpMoney(250_050)).toBe('$2,500.50');
+        expect(dpMoney(ENGINE_TEXT, 250_050)).toBe('$2,500.50');
     });
 });
 
@@ -228,9 +253,9 @@ describe('one copy of each DP text table (PT-30e)', () => {
     ];
 
     it.each(fragments.map((fragment) => [fragment]))(
-        'defines %j in the DP text module only',
+        'defines %j in the English DP messages only',
         (fragment) => {
-            expect(filesContaining(fragment)).toEqual([TEXT_MODULE]);
+            expect(filesContaining(fragment)).toEqual([MESSAGES_FILE]);
         },
     );
 });

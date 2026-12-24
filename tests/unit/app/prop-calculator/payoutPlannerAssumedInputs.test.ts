@@ -5,7 +5,7 @@ import {
     PayoutPlannerMissingInput,
     PayoutPlannerResultKind,
     planPayoutReadiness,
-} from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+} from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
     ALL_FIRMS,
     dollars,
@@ -34,6 +34,9 @@ import {
     payoutInputsRead,
     TradingPhase,
 } from '~/lib/prop-calculator/core';
+
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 
 const AS_OF = '2026-12-24';
 const CUSHION = 2000;
@@ -240,6 +243,8 @@ describe('the planner gives the verdict of the engine, the readiness and the adv
                 today: AS_OF,
             }).assemble([]).payoutAdvice?.documented;
             const planned = planPayoutReadiness(
+                TOOL_PAGES_TEXT,
+                ENGINE_TEXT,
                 plannerInput(plan, {
                     balance: dollars(payout.balance),
                     balanceAtLastPayout:
@@ -281,6 +286,8 @@ describe('the planner gives the verdict of the engine, the readiness and the adv
                 ({ payoutsTaken }) => payoutsTaken > 0,
             ).map(({ balance, balanceAtLastPayout, payoutsTaken }) =>
                 planPayoutReadiness(
+                    TOOL_PAGES_TEXT,
+                    ENGINE_TEXT,
                     plannerInput(plan, {
                         balance: dollars(balance),
                         balanceAtLastPayout: dollars(balanceAtLastPayout ?? 0),
@@ -304,15 +311,23 @@ describe('the planner gives no verdict from an assumption', () => {
         (_label, plan) => {
             for (const payoutsTaken of [1, 2]) {
                 expect(
-                    planPayoutReadiness(plannerInput(plan, { payoutsTaken })),
+                    planPayoutReadiness(
+                        TOOL_PAGES_TEXT,
+                        ENGINE_TEXT,
+                        plannerInput(plan, { payoutsTaken }),
+                    ),
                 ).toEqual({
                     kind: PayoutPlannerResultKind.NeedsInput,
                     missing: [PayoutPlannerMissingInput.BalanceAtLastPayout],
                 });
             }
-            expect(planPayoutReadiness(plannerInput(plan, {})).kind).toBe(
-                PayoutPlannerResultKind.Ready,
-            );
+            expect(
+                planPayoutReadiness(
+                    TOOL_PAGES_TEXT,
+                    ENGINE_TEXT,
+                    plannerInput(plan, {}),
+                ).kind,
+            ).toBe(PayoutPlannerResultKind.Ready);
         },
     );
 
@@ -320,17 +335,23 @@ describe('the planner gives no verdict from an assumption', () => {
         const plan = planOf(FirmId.Apex, 'apex-50000-eod');
         const input = plannerInput(plan, { peak: dollars(54_600) });
 
-        expect(planPayoutReadiness(input)).toEqual({
+        expect(
+            planPayoutReadiness(TOOL_PAGES_TEXT, ENGINE_TEXT, input),
+        ).toEqual({
             kind: PayoutPlannerResultKind.NeedsInput,
             missing: [PayoutPlannerMissingInput.CycleBestDayProfit],
         });
         expect(
-            planPayoutReadiness({ ...input, cycleBestDayProfit: dollars(800) })
-                .kind,
+            planPayoutReadiness(TOOL_PAGES_TEXT, ENGINE_TEXT, {
+                ...input,
+                cycleBestDayProfit: dollars(800),
+            }).kind,
         ).toBe(PayoutPlannerResultKind.Ready);
         expect(
-            planPayoutReadiness({ ...input, cycleBestDayProfit: dollars(4000) })
-                .kind,
+            planPayoutReadiness(TOOL_PAGES_TEXT, ENGINE_TEXT, {
+                ...input,
+                cycleBestDayProfit: dollars(4000),
+            }).kind,
         ).toBe(PayoutPlannerResultKind.Blocked);
     });
 
@@ -341,15 +362,24 @@ describe('the planner gives no verdict from an assumption', () => {
         if (plan === undefined) throw new Error('no plan with a calendar gate');
         const first = plannerInput(plan, {});
 
-        expect(planPayoutReadiness(first)).toEqual({
+        expect(
+            planPayoutReadiness(TOOL_PAGES_TEXT, ENGINE_TEXT, first),
+        ).toEqual({
             kind: PayoutPlannerResultKind.NeedsInput,
             missing: [PayoutPlannerMissingInput.FirstFundedTradeOn],
         });
         expect(
-            planPayoutReadiness({ ...first, firstFundedTradeOn: '2026-10-01' })
-                .kind,
+            planPayoutReadiness(TOOL_PAGES_TEXT, ENGINE_TEXT, {
+                ...first,
+                firstFundedTradeOn: '2026-10-01',
+            }).kind,
         ).toBe(PayoutPlannerResultKind.Ready);
-        expect(planPayoutReadiness({ ...first, payoutsTaken: 1 })).toEqual({
+        expect(
+            planPayoutReadiness(TOOL_PAGES_TEXT, ENGINE_TEXT, {
+                ...first,
+                payoutsTaken: 1,
+            }),
+        ).toEqual({
             kind: PayoutPlannerResultKind.NeedsInput,
             missing: [
                 PayoutPlannerMissingInput.BalanceAtLastPayout,
@@ -362,10 +392,14 @@ describe('the planner gives no verdict from an assumption', () => {
         const [plan] = PLANS;
         if (plan === undefined) throw new Error('no plan');
         const input = plannerInput(plan, {});
-        const withStaleBalance = planPayoutReadiness({
-            ...input,
-            balanceAtLastPayout: dollars(54_600),
-        });
+        const withStaleBalance = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            {
+                ...input,
+                balanceAtLastPayout: dollars(54_600),
+            },
+        );
 
         expect(withStaleBalance.kind).toBe(PayoutPlannerResultKind.Ready);
     });

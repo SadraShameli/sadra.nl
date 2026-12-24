@@ -1,4 +1,5 @@
-import { AccountStage } from '~/lib/prop-accounts/core';
+import { type MessageKey } from '~/lib/i18n/Translator';
+import { AccountStage, type AccountsText } from '~/lib/prop-accounts/core';
 import { DrawdownKind, type Plan, TradingPhase } from '~/lib/prop-calculator';
 
 export enum SnapshotField {
@@ -33,30 +34,19 @@ export enum SnapshotInputKind {
 }
 
 export interface MissingSnapshotField {
-    readonly alternative: null | SnapshotFieldLabel;
+    readonly alternative: null | SnapshotField;
     readonly field: SnapshotField;
-    readonly label: string;
-}
-
-export interface SnapshotFieldLabel {
-    readonly field: SnapshotField;
-    readonly label: string;
 }
 
 export interface SnapshotFieldRule {
     readonly alternative: null | SnapshotField;
     readonly field: SnapshotField;
-    readonly hint: null | string;
+    readonly hint: null | SnapshotHint;
     readonly input: SnapshotInputKind;
-    readonly label: string;
     readonly requirement: SnapshotFieldRequirement;
 }
 
-interface FieldText {
-    readonly hint: null | string;
-    readonly input: SnapshotInputKind;
-    readonly label: string;
-}
+export type SnapshotHint = MessageKey<'propAccounts.snapshotHint'>;
 
 interface PeakRequirements {
     readonly [SnapshotField.DashboardFloor]: Requirement;
@@ -69,82 +59,57 @@ interface Requirement {
     readonly requirement: SnapshotFieldRequirement;
 }
 
-const FIELD_TEXT: Readonly<Record<SnapshotField, FieldText>> = {
-    [SnapshotField.AsOf]: {
-        hint: null,
-        input: SnapshotInputKind.Date,
-        label: 'Snapshot date',
-    },
+const FIELD_ENTRY: Readonly<
+    Record<SnapshotField, Pick<SnapshotFieldRule, 'hint' | 'input'>>
+> = {
+    [SnapshotField.AsOf]: { hint: null, input: SnapshotInputKind.Date },
     [SnapshotField.Balance]: {
-        hint: 'As the firm dashboard shows it, in this account’s dashboard convention.',
+        hint: 'balanceCents',
         input: SnapshotInputKind.Money,
-        label: 'Balance',
     },
     [SnapshotField.BalanceAtLastPayout]: {
         hint: null,
         input: SnapshotInputKind.Money,
-        label: 'Balance at the last payout',
     },
     [SnapshotField.CumulativePayout]: {
-        hint: 'What you were paid, after the profit split, not the gross amount debited.',
+        hint: 'cumulativePayoutCents',
         input: SnapshotInputKind.Money,
-        label: 'Cumulative payouts received after split',
     },
     [SnapshotField.CycleBestDayProfit]: {
-        hint: 'For consistency rules in the current payout cycle.',
+        hint: 'cycleBestDayProfitCents',
         input: SnapshotInputKind.Money,
-        label: 'Best day profit this payout cycle',
     },
     [SnapshotField.DashboardFloor]: {
-        hint: 'The max loss level the firm dashboard shows. When you enter it, it decides the floor instead of the peak.',
+        hint: 'dashboardFloorCents',
         input: SnapshotInputKind.Money,
-        label: 'Drawdown floor on the dashboard',
     },
     [SnapshotField.EvalBestDayProfit]: {
-        hint: 'For evaluation consistency rules.',
+        hint: 'evalBestDayProfitCents',
         input: SnapshotInputKind.Money,
-        label: 'Best day profit in the evaluation',
     },
     [SnapshotField.FloorAtLastPayout]: {
-        hint: 'Settles where the floor locked if the plan locks it on a payout.',
+        hint: 'floorAtLastPayoutCents',
         input: SnapshotInputKind.Money,
-        label: 'Floor at the last payout',
     },
     [SnapshotField.HighestEodBalance]: {
-        hint: 'The highest end-of-day balance so far.',
+        hint: 'highestEodBalanceCents',
         input: SnapshotInputKind.Money,
-        label: 'Highest end-of-day balance',
     },
     [SnapshotField.HighestIntradayBalance]: {
-        hint: 'The highest balance reached during any session, including open profit.',
+        hint: 'highestIntradayBalanceCents',
         input: SnapshotInputKind.Money,
-        label: 'Highest intraday balance',
     },
-    [SnapshotField.LastPayoutOn]: {
-        hint: null,
-        input: SnapshotInputKind.Date,
-        label: 'Last payout date',
-    },
-    [SnapshotField.LastTradedOn]: {
-        hint: null,
-        input: SnapshotInputKind.Date,
-        label: 'Last traded date',
-    },
+    [SnapshotField.LastPayoutOn]: { hint: null, input: SnapshotInputKind.Date },
+    [SnapshotField.LastTradedOn]: { hint: null, input: SnapshotInputKind.Date },
     [SnapshotField.PayoutsTaken]: {
         hint: null,
         input: SnapshotInputKind.Count,
-        label: 'Payouts taken',
     },
     [SnapshotField.QualifyingDaysSinceLastPayout]: {
         hint: null,
         input: SnapshotInputKind.Count,
-        label: 'Qualifying days since the last payout',
     },
-    [SnapshotField.TradingDays]: {
-        hint: null,
-        input: SnapshotInputKind.Count,
-        label: 'Trading days',
-    },
+    [SnapshotField.TradingDays]: { hint: null, input: SnapshotInputKind.Count },
 };
 
 const HIDDEN: Requirement = {
@@ -171,13 +136,20 @@ export function missingSnapshotFields(
     });
 }
 
+export function snapshotFieldLabel(
+    text: AccountsText,
+    field: SnapshotField,
+): string {
+    return text.t(`snapshotField.${field}`);
+}
+
 export function snapshotFieldRules(
     plan: Plan,
     stage: AccountStage,
 ): readonly SnapshotFieldRule[] {
     const peaks = peakRequirements(stageDrawdownKind(plan, stage));
     return Object.values(SnapshotField).map((field) => ({
-        ...FIELD_TEXT[field],
+        ...FIELD_ENTRY[field],
         ...requirementFor(field, stage, peaks),
         field,
     }));
@@ -195,17 +167,10 @@ function missingFieldOf(
         case SnapshotFieldRequirement.OneOf: {
             return rule.alternative === null || isFilled(rule.alternative)
                 ? null
-                : {
-                      alternative: {
-                          field: rule.alternative,
-                          label: FIELD_TEXT[rule.alternative].label,
-                      },
-                      field: rule.field,
-                      label: rule.label,
-                  };
+                : { alternative: rule.alternative, field: rule.field };
         }
         case SnapshotFieldRequirement.Required: {
-            return { alternative: null, field: rule.field, label: rule.label };
+            return { alternative: null, field: rule.field };
         }
     }
 }

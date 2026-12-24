@@ -10,6 +10,7 @@ import {
 import { BOOKING_DIRECTIONS } from '~/lib/accounting/core/types';
 import { CredentialRegistry } from '~/lib/accounting/credentials/index';
 import { CredentialKind } from '~/lib/accounting/credentials/registry';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 function hasValidAmountRange(v: {
     maxAmount?: null | number;
@@ -27,6 +28,7 @@ function hasValidDateRange(v: {
     return v.dateFrom == null || v.dateTo == null || v.dateFrom <= v.dateTo;
 }
 
+const SECRET_MIN = 8;
 const SMALLEST_RULE_AMOUNT = 0.01;
 
 const ruleAmountSchema = z.number().positive().multipleOf(SMALLEST_RULE_AMOUNT);
@@ -34,7 +36,10 @@ const ruleAmountSchema = z.number().positive().multipleOf(SMALLEST_RULE_AMOUNT);
 export const credentialKindSchema = z
     .enum(CredentialKind)
     .refine((id) => CredentialRegistry.instance.get(id) !== undefined, {
-        error: (issue) => `Unknown credential kind "${String(issue.input)}"`,
+        error: (issue) =>
+            errorText('accounting.credentialKindUnknown', {
+                kind: String(issue.input),
+            }),
     });
 
 export const credentialMetaSchema = z.record(z.string(), z.unknown());
@@ -55,7 +60,11 @@ export function credentialMetaProblems(
         const field = descriptor.metaFields.find(({ key }) => key === path[0]);
         const isMissing = field !== undefined && meta[field.key] === undefined;
         return {
-            message: isMissing ? `${field.label} is required` : message,
+            message: isMissing
+                ? errorText('accounting.metaFieldRequired', {
+                      field: field.labelKey,
+                  })
+                : message,
             path,
         };
     });
@@ -83,10 +92,10 @@ export const credentialCreateSchema = z
             const requiresSecret =
                 CredentialRegistry.instance.get(value.kind)?.requiresSecret !==
                 false;
-            return !requiresSecret || (value.secret?.length ?? 0) >= 8;
+            return !requiresSecret || (value.secret?.length ?? 0) >= SECRET_MIN;
         },
         {
-            error: 'Secret must be at least 8 characters',
+            error: errorText('accounting.secretTooShort', { min: SECRET_MIN }),
             path: ['secret'],
         },
     )
@@ -99,7 +108,13 @@ export const credentialUpdateSchema = z.object({
     id: z.uuid(),
     label: z.string().min(1).max(64).optional(),
     meta: credentialMetaSchema.optional(),
-    secret: z.string().min(8).optional(),
+    secret: z
+        .string()
+        .min(
+            SECRET_MIN,
+            errorText('accounting.secretTooShort', { min: SECRET_MIN }),
+        )
+        .optional(),
 });
 export type CredentialUpdateInput = z.infer<typeof credentialUpdateSchema>;
 
@@ -150,11 +165,11 @@ export const ruleCreateSchema = z
         taxCode: z.string().min(1).max(32),
     })
     .refine(hasValidAmountRange, {
-        error: 'Minimum amount must not exceed maximum amount',
+        error: errorText('accounting.amountRangeReversed'),
         path: ['minAmount'],
     })
     .refine(hasValidDateRange, {
-        error: 'Date-from must not be after date-to',
+        error: errorText('accounting.ruleDateRangeReversed'),
         path: ['dateFrom'],
     })
     .superRefine((input, context) => {
@@ -188,11 +203,11 @@ export const ruleUpdateSchema = z
         taxCode: z.string().min(1).max(32).optional(),
     })
     .refine(hasValidAmountRange, {
-        error: 'Minimum amount must not exceed maximum amount',
+        error: errorText('accounting.amountRangeReversed'),
         path: ['minAmount'],
     })
     .refine(hasValidDateRange, {
-        error: 'Date-from must not be after date-to',
+        error: errorText('accounting.ruleDateRangeReversed'),
         path: ['dateFrom'],
     });
 export type RuleUpdateInput = z.infer<typeof ruleUpdateSchema>;
@@ -218,11 +233,11 @@ export const ruleBacktestSchema = z
         to: isoDateSchema,
     })
     .refine(hasValidAmountRange, {
-        error: 'Minimum amount must not exceed maximum amount',
+        error: errorText('accounting.amountRangeReversed'),
         path: ['minAmount'],
     })
     .refine(hasValidDateRange, {
-        error: 'Date-from must not be after date-to',
+        error: errorText('accounting.ruleDateRangeReversed'),
         path: ['dateFrom'],
     });
 export type RuleBacktestInput = z.infer<typeof ruleBacktestSchema>;

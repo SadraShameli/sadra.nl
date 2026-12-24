@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import type { RunOutcome, RunStatus } from '~/lib/accounting/runs/types';
 
 import { bookingLock } from '~/lib/accounting/runs/edit-policy';
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { Locale } from '~/lib/i18n/Locale';
 
 const MINUTE = 60_000;
+const inEnglish = errorTextIn(Locale.English);
 
 function lockOf(
     status: RunStatus,
@@ -12,7 +15,8 @@ function lockOf(
     idleMinutes = 0,
 ): null | string {
     const updatedAt = new Date(Date.now() - idleMinutes * MINUTE);
-    return bookingLock({ outcomes, status, updatedAt }, 't-1');
+    const lock = bookingLock({ outcomes, status, updatedAt }, 't-1');
+    return lock === null ? null : inEnglish(lock);
 }
 
 describe('bookingLock', () => {

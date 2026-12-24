@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { EdgeView } from '~/app/(app)/prop-calculator/accounts/edge/EdgeView';
+import { EdgeView } from '~/app/[locale]/(app)/prop-calculator/accounts/edge/EdgeView';
 import { EdgeDrift, type EdgeSummary } from '~/lib/prop-accounts/edge';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import { routes } from '~/lib/site/routes';

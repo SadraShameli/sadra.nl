@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { errorText } from '~/lib/i18n/ErrorText';
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { Locale } from '~/lib/i18n/Locale';
 import { readingRouter } from '~/server/api/routers/iot/reading';
 import { recordingsRouter } from '~/server/api/routers/iot/recording';
 import { createCallerFactory, createTRPCRouter } from '~/server/api/trpc';
@@ -18,6 +21,8 @@ vi.mock('~/lib/auth/server', () => ({
 }));
 vi.mock('~/lib/email', () => ({}));
 vi.mock('~/lib/notify', () => ({ scheduleFanOut: vi.fn() }));
+
+const english = errorTextIn(Locale.English);
 
 const ADMIN = {
     user: { email: 'admin@x.test', id: 'admin-1', role: 'admin' },
@@ -45,7 +50,9 @@ function callerOn(database: ReturnType<typeof createFakeDatabase>['database']) {
 describe('admin creates with bad input', () => {
     it('name the missing device', async () => {
         const caller = adminCaller([]);
-        const missing = { code: 'NOT_FOUND', message: 'Device 7 not found' };
+        const message = errorText('sensorHub.deviceNotFoundById', { id: '7' });
+        expect(english(message)).toBe('Device 7 not found');
+        const missing = { code: 'NOT_FOUND', message };
         await expect(
             caller.reading.createAdmin({ deviceId: 7, sensorId: 1, value: 1 }),
         ).rejects.toMatchObject(missing);
@@ -55,6 +62,11 @@ describe('admin creates with bad input', () => {
     });
 
     it('refuse a reading for a sensor the device does not have', async () => {
+        const message = errorText('sensorHub.sensorNotOnDevice', {
+            device: 'Kitchen',
+            id: '9',
+        });
+        expect(english(message)).toBe('Sensor id 9 is not set up for Kitchen');
         const { database, queries } = createFakeDatabase((query) =>
             readTable(query) === 'sadranl_device' ? [DEVICE] : [],
         );
@@ -66,7 +78,7 @@ describe('admin creates with bad input', () => {
             }),
         ).rejects.toMatchObject({
             code: 'BAD_REQUEST',
-            message: 'Sensor id 9 is not set up for Kitchen',
+            message,
         });
         expect(queries.some((query) => writeTable(query) !== null)).toBe(false);
     });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
     type ReactNode,
     startTransition,
@@ -15,6 +15,7 @@ import {
     scrollStripFadeClass,
     useScrollStrip,
 } from '~/components/useScrollStrip';
+import { useRouter } from '~/lib/i18n/navigation';
 import { cn } from '~/lib/utilities';
 
 const ACTIVE_TAB_SELECTOR = '[role="tab"][data-state="active"]';

@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ProgramsManager } from '~/app/(dashboard)/profile/_components/lifting/ProgramsManager';
+import { ProgramsManager } from '~/app/[locale]/(dashboard)/profile/_components/lifting/ProgramsManager';
 
 vi.mock('~/trpc/react', async () => {
     const { trpcDoubleReact } = await import('../../../stubs/trpcDouble');

@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { describe, expect, it } from 'vitest';
 
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { Locale } from '~/lib/i18n/Locale';
 import {
     callbackUrlSchema,
     displayNameSchema,
@@ -9,6 +11,7 @@ import {
     forgotPasswordInputSchema,
     loginInputSchema,
     PASSWORD_RULES,
+    PasswordRuleName,
     passwordSchema,
     resetPasswordInputSchema,
     signupInputSchema,
@@ -91,11 +94,11 @@ describe('passwordSchema', () => {
 
 describe('PASSWORD_RULES', () => {
     it('names the four rules and drives the schema errors', async () => {
-        expect(PASSWORD_RULES.map(({ label }) => label)).toEqual([
-            '12 characters',
-            'A lowercase letter',
-            'An uppercase letter',
-            'A digit',
+        expect(PASSWORD_RULES.map(({ name }) => name)).toEqual([
+            PasswordRuleName.Length,
+            PasswordRuleName.Lowercase,
+            PasswordRuleName.Uppercase,
+            PasswordRuleName.Digit,
         ]);
         expect(PASSWORD_RULES.map(({ isMet }) => isMet('abc'))).toEqual([
             false,
@@ -104,7 +107,9 @@ describe('PASSWORD_RULES', () => {
             false,
         ]);
         const result = await passwordSchema.safeParseAsync('abc');
-        const messages = result.error?.issues.map(({ message }) => message);
+        const messages = result.error?.issues.map(({ message }) =>
+            errorTextIn(Locale.English)(message),
+        );
         expect(messages).toEqual(
             expect.arrayContaining([
                 'Password must be at least 12 characters',
@@ -122,8 +127,10 @@ describe('emailCodeInputSchema', () => {
         });
         for (const code of ['', '12345', '1234567', '12345a', '123456\n']) {
             expect(
-                emailCodeInputSchema.safeParse({ code }).error?.issues[0]
-                    ?.message,
+                errorTextIn(Locale.English)(
+                    emailCodeInputSchema.safeParse({ code }).error?.issues[0]
+                        ?.message ?? '',
+                ),
             ).toBe('Enter all 6 digits');
         }
     });
@@ -220,9 +227,9 @@ describe('signupInputSchema', () => {
             undefined,
             { fields: {}, shouldUseNativeValidation: false },
         );
-        expect(result.errors.password?.message).toBe(
-            'Password is too weak or too common',
-        );
+        expect(
+            errorTextIn(Locale.English)(result.errors.password?.message ?? ''),
+        ).toBe('Password is too weak or too common');
     });
 
     it('rejects mismatched passwords', async () => {

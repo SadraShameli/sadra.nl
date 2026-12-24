@@ -7,9 +7,12 @@ import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
 import { LedgerId } from '~/lib/accounting/core/ids';
 import { PostingLease } from '~/lib/accounting/runs/PostingLease';
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { Locale } from '~/lib/i18n/Locale';
 
 vi.mock('server-only', () => ({}));
 
+const inEnglish = errorTextIn(Locale.English);
 const LEDGER = { id: LedgerId('1'), label: 'Ledger' };
 const BOOKING = {
     amountEur: 10,
@@ -70,7 +73,7 @@ describe('BookingPoster at the time limit', () => {
         });
 
         expect(await poster.post(BOOKING)).toBeNull();
-        expect(poster.pausedBecause).toContain('time limit');
+        expect(inEnglish(poster.pausedBecause ?? '')).toContain('time limit');
 
         vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 26_000);
         expect(() => lateAttempt?.assertMaySend()).toThrow('time limit');

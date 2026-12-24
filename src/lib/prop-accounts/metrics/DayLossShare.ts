@@ -1,6 +1,9 @@
 import {
+    accountsMessage,
+    type AccountsPart,
+    bothParts,
+    centsPart,
     compareText,
-    formatUsdCents,
     sumUsdCents,
     UNKNOWN_PERSONAL_CUSHION_NOTE,
     type UsdCents,
@@ -48,15 +51,6 @@ export enum DayLossUnmeasuredReason {
 }
 
 export const DAY_LOSS_MAX_WEEKDAYS_APART = 1;
-
-export const DAY_LOSS_EVAL_NOTE =
-    'an eval loss is an approximation scaled to the retry fee, valid near a fresh eval; the fees already paid are never counted';
-
-export const DAY_LOSS_EVAL_FROM_STATE_NOTE =
-    'an eval loss priced from the account state is the drop in its from-state value between the two snapshots, from the same simulated trials and seed';
-
-export const DAY_LOSS_FUNDED_NOTE =
-    'a funded loss is the withdrawable above the retained cushion that was lost, so a loss that stays below the cushion shows as zero';
 
 export interface DayLoss {
     readonly date: string;
@@ -122,25 +116,25 @@ const INCOMPARABLE_REASON: Readonly<
         DayLossUnmeasuredReason.StageChange,
 };
 
-export function dayLossBasisNotes(day: DayLoss): readonly string[] {
+export function dayLossBasisNotes(day: DayLoss): readonly AccountsPart[] {
     const bases = new Set(day.entries.map((entry) => entry.basis));
     return [
         ...(bases.has(DayLossBasis.FundedWithdrawable)
-            ? [DAY_LOSS_FUNDED_NOTE]
+            ? [accountsMessage('dayLoss.fundedWithdrawableNote')]
             : []),
         ...(day.entries.some((entry) => entry.isPersonalCushionUnknown)
             ? [UNKNOWN_PERSONAL_CUSHION_NOTE]
             : []),
         ...(bases.has(DayLossBasis.EvalFeeHeuristic)
-            ? [DAY_LOSS_EVAL_NOTE]
+            ? [accountsMessage('dayLoss.evalFeeHeuristicNote')]
             : []),
         ...(bases.has(DayLossBasis.EvalFromStateValue)
-            ? [DAY_LOSS_EVAL_FROM_STATE_NOTE]
+            ? [accountsMessage('dayLoss.evalFromStateValueNote')]
             : []),
     ];
 }
 
-export function dayLossBreakdownText(day: DayLoss): string {
+export function dayLossBreakdown(day: DayLoss): AccountsPart {
     const totalOf = (basis: DayLossBasis): UsdCents =>
         sumUsdCents(
             day.entries
@@ -150,19 +144,29 @@ export function dayLossBreakdownText(day: DayLoss): string {
     const funded = totalOf(DayLossBasis.FundedWithdrawable);
     const heuristic = totalOf(DayLossBasis.EvalFeeHeuristic);
     const fromState = totalOf(DayLossBasis.EvalFromStateValue);
-    return [
+    return bothParts([
         ...(funded > 0
-            ? [`${formatUsdCents(funded)} of withdrawable on funded accounts`]
+            ? [
+                  accountsMessage('dayLoss.fundedWithdrawable', {
+                      amount: centsPart(funded),
+                  }),
+              ]
             : []),
         ...(heuristic > 0
-            ? [`${formatUsdCents(heuristic)} of estimated eval value`]
+            ? [
+                  accountsMessage('dayLoss.evalFeeHeuristic', {
+                      amount: centsPart(heuristic),
+                  }),
+              ]
             : []),
         ...(fromState > 0
             ? [
-                  `${formatUsdCents(fromState)} of eval value lost between the two snapshots`,
+                  accountsMessage('dayLoss.evalFromStateValue', {
+                      amount: centsPart(fromState),
+                  }),
               ]
             : []),
-    ].join(' and ');
+    ]);
 }
 
 export function dayLossShareOf(inputs: DayLossShareInputs): DayLossShare {

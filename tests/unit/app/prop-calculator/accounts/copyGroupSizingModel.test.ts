@@ -5,28 +5,28 @@ import { describe, expect, it } from 'vitest';
 import {
     CopyGroupWorkerOutcomeKind,
     simulateGroupOutcomeOf,
-} from '~/app/(app)/prop-calculator/_workers/copyGroupWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/copyGroupWorkerMessages';
 import {
     overviewPlanOptInsOf,
     overviewRequestsFor,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { accountStateUnavailableText } from '~/app/(app)/prop-calculator/accounts/_components/accountStateReasonText';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+import { accountStateUnavailableText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountStateReasonText';
 import {
     type CopyGroupAccount,
     copyGroupRows,
-} from '~/app/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
-import { type OverviewAccountRow } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { type OverviewSnapshotRow } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
+import { type OverviewAccountRow } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { type OverviewSnapshotRow } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     COPY_GROUP_SIMULATION_SEED,
     COPY_GROUP_SIMULATION_TRIALS,
     CopyGroupSimulationPlanKind,
-} from '~/app/(app)/prop-calculator/accounts/copy-groups/copyGroupSimulationModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSimulationModel';
 import {
     copyGroupRuleTermsOf,
     type CopyGroupSizingSection,
     copyGroupSizingSectionsOf,
-} from '~/app/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
 import {
     AccountEventKind,
     AccountReadIssueKind,
@@ -57,11 +57,14 @@ import {
     DailyProfitCapKind,
     DEFAULT_RULEBOOK,
     type DocumentedSizing,
-    SIZING_CONSTRAINT_TEXT,
     SizingAssumption,
     SizingConstraint,
 } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
+import { COPY_GROUPS_TEXT } from '../../../../stubs/accountPagesText';
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { soloRungSumOf } from './copyGroupSizedRungs';
 
 const USER_ID = 'user-a';
@@ -141,8 +144,16 @@ function sectionFor(
     rulebook = DEFAULT_RULEBOOK,
     events: readonly LedgerEventRow[] = [],
 ): CopyGroupSizingSection {
-    const groups = copyGroupRows([GROUP], accounts).groups;
+    const groups = copyGroupRows(
+        ACCOUNT_DETAIL_TEXT,
+        ACCOUNTS_TEXT,
+        [GROUP],
+        accounts,
+    ).groups;
     const sections = copyGroupSizingSectionsOf(
+        COPY_GROUPS_TEXT,
+        ACCOUNTS_TEXT,
+        ENGINE_TEXT,
         rulebook,
         USER_ID,
         TODAY,
@@ -213,7 +224,9 @@ describe('the copy group simulation plan', () => {
                 assumption.kind === AssumptionKind.LiveTransferHazardNotPriced,
         );
         expect(
-            notPriced.map((assumption) => assumptionText(assumption)),
+            notPriced.map((assumption) =>
+                assumptionText(ENGINE_TEXT, assumption),
+            ),
         ).toEqual([
             expect.stringContaining('runs as if no account is ever sent live'),
         ]);
@@ -335,7 +348,7 @@ describe('the copy group simulation plan', () => {
         );
         expect(noCommission).toHaveLength(1);
         const texts = plan.assumptions.map((assumption) =>
-            assumptionText(assumption),
+            assumptionText(ENGINE_TEXT, assumption),
         );
         expect(new Set(texts).size).toBe(texts.length);
     });
@@ -537,8 +550,16 @@ describe('the copy group sizing is withheld for a stale balance (PT-101)', () =>
         dates: Readonly<Record<string, string>>,
     ): CopyGroupSizingSection {
         const accounts = [loose(), tight()];
-        const groups = copyGroupRows([GROUP], accounts).groups;
+        const groups = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
+            [GROUP],
+            accounts,
+        ).groups;
         const sections = copyGroupSizingSectionsOf(
+            COPY_GROUPS_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
             DEFAULT_RULEBOOK,
             USER_ID,
             TODAY,
@@ -598,8 +619,16 @@ describe('the copy group sizing is withheld for a stale eval balance (PT-101b, F
         dates: Readonly<Record<string, string>>,
     ): CopyGroupSizingSection {
         const accounts = [evalAccountRow('fresh'), evalAccountRow('old')];
-        const groups = copyGroupRows([GROUP], accounts).groups;
+        const groups = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
+            [GROUP],
+            accounts,
+        ).groups;
         const sections = copyGroupSizingSectionsOf(
+            COPY_GROUPS_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
             DEFAULT_RULEBOOK,
             USER_ID,
             WEDNESDAY,
@@ -653,7 +682,7 @@ describe('the copy group rule terms (PT-101)', () => {
         const base = sizingOf();
 
         expect(
-            copyGroupRuleTermsOf({
+            copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
                 ...base,
                 dailyProfitCap: {
                     ceiling: dollars(400),
@@ -662,7 +691,7 @@ describe('the copy group rule terms (PT-101)', () => {
             }),
         ).toContain('Daily profit ceiling: $400.00.');
         expect(
-            copyGroupRuleTermsOf({
+            copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
                 ...base,
                 dailyProfitCap: {
                     kind: DailyProfitCapKind.StopTrigger,
@@ -673,7 +702,7 @@ describe('the copy group rule terms (PT-101)', () => {
     });
 
     it('omits the daily profit cap line when the group has none', () => {
-        const terms = copyGroupRuleTermsOf({
+        const terms = copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
             ...sizingOf(),
             dailyProfitCap: null,
         });
@@ -685,7 +714,7 @@ describe('the copy group rule terms (PT-101)', () => {
         const base = sizingOf();
 
         expect(
-            copyGroupRuleTermsOf({
+            copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
                 ...base,
                 profitCeiling: {
                     amount: dollars(200),
@@ -693,24 +722,31 @@ describe('the copy group rule terms (PT-101)', () => {
                 },
             }),
         ).toContain(
-            `Profit ceiling today: $200.00. ${SIZING_CONSTRAINT_TEXT[SizingConstraint.ConsistencyCap]}`,
+            `Profit ceiling today: $200.00. ${ENGINE_TEXT.t(`advisor.sizing.constraint.${SizingConstraint.ConsistencyCap}`)}`,
         );
         expect(
-            copyGroupRuleTermsOf({ ...base, profitCeiling: null }).some(
-                (line) => line.startsWith('Profit ceiling'),
-            ),
+            copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
+                ...base,
+                profitCeiling: null,
+            }).some((line) => line.startsWith('Profit ceiling')),
         ).toBe(false);
     });
 
     it('states the maximum trades a day in the singular and the plural', () => {
         const base = sizingOf();
 
-        expect(copyGroupRuleTermsOf({ ...base, maxTrades: 1 })).toContain(
-            'At most 1 trade a day.',
-        );
-        expect(copyGroupRuleTermsOf({ ...base, maxTrades: 4 })).toContain(
-            'At most 4 trades a day.',
-        );
+        expect(
+            copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
+                ...base,
+                maxTrades: 1,
+            }),
+        ).toContain('At most 1 trade a day.');
+        expect(
+            copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
+                ...base,
+                maxTrades: 4,
+            }),
+        ).toContain('At most 4 trades a day.');
     });
 
     it.each([
@@ -736,9 +772,12 @@ describe('the copy group rule terms (PT-101)', () => {
         ],
         [{ kind: DayStopRuleKind.None }, 'Stop rule: none.'],
     ] as const)('states the stop rule %j', (stopRule, text) => {
-        expect(copyGroupRuleTermsOf({ ...sizingOf(), stopRule })).toContain(
-            text,
-        );
+        expect(
+            copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
+                ...sizingOf(),
+                stopRule,
+            }),
+        ).toContain(text);
     });
 });
 
@@ -749,6 +788,7 @@ describe('the shared account-state reason text', () => {
                 process.cwd(),
                 'src',
                 'app',
+                '[locale]',
                 '(app)',
                 'prop-calculator',
                 'accounts',
@@ -767,9 +807,9 @@ describe('the shared account-state reason text', () => {
 
     it('gives the live and reconstruction exposure reasons from one module', async () => {
         const { exposureUnavailableText } =
-            await import('~/app/(app)/prop-calculator/accounts/_components/accountStateReasonText');
+            await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/accountStateReasonText');
         expect(
-            exposureUnavailableText(undefined, {
+            exposureUnavailableText(ACCOUNTS_TEXT, undefined, {
                 kind: ExposureUnavailableKind.LiveNotModeled,
             }),
         ).toBe('sizing is not modeled yet for live accounts');
@@ -777,10 +817,10 @@ describe('the shared account-state reason text', () => {
             kind: AccountStateUnavailableKind.NoSnapshot,
         } as const;
         expect(
-            exposureUnavailableText(undefined, {
+            exposureUnavailableText(ACCOUNTS_TEXT, undefined, {
                 kind: ExposureUnavailableKind.Reconstruction,
                 reason,
             }),
-        ).toBe(accountStateUnavailableText(undefined, reason));
+        ).toBe(accountStateUnavailableText(ACCOUNTS_TEXT, undefined, reason));
     });
 });

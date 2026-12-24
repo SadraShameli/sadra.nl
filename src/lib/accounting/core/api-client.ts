@@ -1,9 +1,11 @@
 import 'server-only';
 
+import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
 import {
     RateLimitError,
     TOO_MANY_REQUESTS,
 } from '~/lib/accounting/core/provider-error';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 const LONGEST_WAIT_MS = 5000;
 const DEFAULT_RETRY_AFTER_MS = 1000;
@@ -53,7 +55,10 @@ export abstract class AccountingApiClientBase {
 
         const controller = new AbortController();
         const timeout = setTimeout(
-            () => controller.abort(new Error('Request timed out')),
+            () =>
+                controller.abort(
+                    new ExplainedError(errorText('accounting.requestTimedOut')),
+                ),
             this.timeoutMs,
         );
         try {

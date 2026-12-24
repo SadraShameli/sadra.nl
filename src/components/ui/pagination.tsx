@@ -5,6 +5,7 @@ import {
     ChevronRightIcon,
     MoreHorizontalIcon,
 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 import { type Button, buttonVariants } from '~/components/ui/button';
 import { cn } from '~/lib/utilities';
@@ -18,9 +19,10 @@ type PaginationLinkProperties = Pick<
     };
 
 function Pagination({ className, ...properties }: React.ComponentProps<'nav'>) {
+    const t = useTranslations('common.pagination');
     return (
         <nav
-            aria-label="pagination"
+            aria-label={t('label')}
             className={cn('mx-auto flex w-full justify-center', className)}
             data-slot="pagination"
             role="navigation"
@@ -46,6 +48,7 @@ function PaginationEllipsis({
     className,
     ...properties
 }: React.ComponentProps<'span'>) {
+    const t = useTranslations('common.pagination');
     return (
         <span
             aria-hidden
@@ -54,7 +57,7 @@ function PaginationEllipsis({
             {...properties}
         >
             <MoreHorizontalIcon className="size-4" />
-            <span className="sr-only">More pages</span>
+            <span className="sr-only">{t('morePages')}</span>
         </span>
     );
 }
@@ -93,14 +96,15 @@ function PaginationNext({
     className,
     ...properties
 }: React.ComponentProps<typeof PaginationLink>) {
+    const t = useTranslations('common');
     return (
         <PaginationLink
-            aria-label="Go to next page"
+            aria-label={t('pagination.next')}
             className={cn('gap-1 px-2.5 sm:pr-2.5', className)}
             size="default"
             {...properties}
         >
-            <span className="hidden sm:block">Next</span>
+            <span className="hidden sm:block">{t('actions.next')}</span>
             <ChevronRightIcon />
         </PaginationLink>
     );
@@ -110,15 +114,16 @@ function PaginationPrevious({
     className,
     ...properties
 }: React.ComponentProps<typeof PaginationLink>) {
+    const t = useTranslations('common');
     return (
         <PaginationLink
-            aria-label="Go to previous page"
+            aria-label={t('pagination.previous')}
             className={cn('gap-1 px-2.5 sm:pl-2.5', className)}
             size="default"
             {...properties}
         >
             <ChevronLeftIcon />
-            <span className="hidden sm:block">Previous</span>
+            <span className="hidden sm:block">{t('actions.previous')}</span>
         </PaginationLink>
     );
 }

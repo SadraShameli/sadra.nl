@@ -1,5 +1,6 @@
 import { type ArgsDef, defineCommand } from 'citty';
 
+import { ENGINE_TEXT, failureText } from '~/cli/commands/prop/engineText';
 import {
     commonSimArguments,
     copyAccountsArgument,
@@ -323,9 +324,9 @@ export function empiricalSummaryLines(
 ): string[] {
     const monthlyNetPerSlot = out.expectedMonthlyNet / copyAccounts;
     const lines = [
-        `eventual eval pass within the ${EMPIRICAL_MAX_ATTEMPTS}-attempt retry cap: ${shareOfTrialsText(out, out.evalPassProbability)}`,
-        `funded survive: ${shareOfTrialsText(out, out.fundedSurvivalProbability)}`,
-        `funded bust probability: ${shareOfTrialsText(out, out.fundedBustProbability)}`,
+        `eventual eval pass within the ${EMPIRICAL_MAX_ATTEMPTS}-attempt retry cap: ${shareOfTrialsText(ENGINE_TEXT.format, out, out.evalPassProbability)}`,
+        `funded survive: ${shareOfTrialsText(ENGINE_TEXT.format, out, out.fundedSurvivalProbability)}`,
+        `funded bust probability: ${shareOfTrialsText(ENGINE_TEXT.format, out, out.fundedBustProbability)}`,
         `expected monthly net per account slot: ${formatCurrency(monthlyNetPerSlot)}`,
         `expected monthly net per account slot without the horizon credit: ${formatCurrency(out.expectedMonthlyRealizedNet / copyAccounts)}`,
         `expected horizon credit per cycle: ${formatCurrency(out.expectedHorizonCredit / copyAccounts)}`,
@@ -359,7 +360,7 @@ export function fundedConsistencyGridNote(
         lockedTop > fineTop
             ? `a fine grid up to ${fineTop}, then a coarse tail past it`
             : `a uniform grid up to ${lockedTop}`;
-    return `${plan.label}: its funded best-day consistency rule (${rule.shareLabel()}) makes the account build up profit before each payout, but this DP's locked cushion grid stops at ${lockedTop} drawdowns (${gridShape}) and truncates any balance above that. The best day is tracked on the cushion grid and rounded up between grid steps, but a day that ends above the grid top is truncated like the balance, which shrinks both that day's P&L and the cycle profit the rule compares it with. In those states the DP can pay out less than the real account, and it can also allow a payout the real rule denies or deny one it allows: neither direction is guaranteed there, so trust the empirical run below over the DP-predicted rate. The best day is also capped at the largest swing one trading day can produce on this grid (trades per day times the largest position times the reward-to-risk ratio, at least 1, plus one grid step per trade for rounding, the larger tail step where the grid has a tail), and a day that rounds past that cap is not clamped down to it: it moves the account into an overflow bucket whose best day exceeds what any reachable cycle profit can cover, so the rule denies every payout from then on. That can only make the DP pay out less, never more than the real account, for any day that passes the cap.`;
+    return `${plan.label}: its funded best-day consistency rule (${rule.shareLabel(ENGINE_TEXT)}) makes the account build up profit before each payout, but this DP's locked cushion grid stops at ${lockedTop} drawdowns (${gridShape}) and truncates any balance above that. The best day is tracked on the cushion grid and rounded up between grid steps, but a day that ends above the grid top is truncated like the balance, which shrinks both that day's P&L and the cycle profit the rule compares it with. In those states the DP can pay out less than the real account, and it can also allow a payout the real rule denies or deny one it allows: neither direction is guaranteed there, so trust the empirical run below over the DP-predicted rate. The best day is also capped at the largest swing one trading day can produce on this grid (trades per day times the largest position times the reward-to-risk ratio, at least 1, plus one grid step per trade for rounding, the larger tail step where the grid has a tail), and a day that rounds past that cap is not clamped down to it: it moves the account into an overflow bucket whose best day exceeds what any reachable cycle profit can cover, so the rule denies every payout from then on. That can only make the DP pay out less, never more than the real account, for any day that passes the cap.`;
 }
 
 export function fundedCycleBaselineGapWarning(
@@ -375,7 +376,9 @@ export function fundedCycleBaselineGapWarning(
 export function fundedDpModelGapWarning(plan: Plan): null | string {
     const gaps = fundedDpModelGaps(plan);
     if (gaps.length === 0) return null;
-    const described = gaps.map(fundedDpModelGapClause).join('; ');
+    const described = gaps
+        .map((gap) => fundedDpModelGapClause(ENGINE_TEXT, gap))
+        .join('; ');
     return `${plan.label}: ${described}.`;
 }
 
@@ -390,7 +393,7 @@ export function fundedGridSaturationWarning(
     const gap = fundedGridSaturationGap(shareAtOrAboveTop);
     return gap === null
         ? null
-        : `${plan.label}: ${fundedDpModelGapClause(gap)}.`;
+        : `${plan.label}: ${fundedDpModelGapClause(ENGINE_TEXT, gap)}.`;
 }
 
 export function fundedIneligibilityMessage(plan: Plan): string {
@@ -401,7 +404,7 @@ export function fundedResetModelNote(plan: Plan): null | string {
     const policy = plan.fundedReset;
     return policy === null || fundedResetsBeforeFirstPayout(plan) === 0
         ? null
-        : `${plan.label}: takes the ${describeFundedResetTerms(policy)}. ${fundedResetDpModelSentence('This DP values every reset exactly')}`;
+        : `${plan.label}: takes the ${describeFundedResetTerms(ENGINE_TEXT, policy)}. ${fundedResetDpModelSentence('This DP values every reset exactly')}`;
 }
 
 export function fundedValueIterationLine(
@@ -961,7 +964,7 @@ const command = defineCommand({
             }
         } catch (error) {
             spinner?.fail();
-            ui.fail(error instanceof Error ? error.message : String(error));
+            ui.fail(failureText(error));
             process.exitCode = 1;
         }
     },

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { RoutineBlock } from '~/lib/lifting/types';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import { liftingWorkoutRouter } from '~/server/api/routers/lifting/workout';
 import { createCallerFactory, createTRPCRouter } from '~/server/api/trpc';
 
@@ -121,7 +122,7 @@ describe('starting a workout from a routine', () => {
         const { queries, start } = startFrom(blocks, []);
         await expect(start()).rejects.toMatchObject({
             code: 'BAD_REQUEST',
-            message: 'The exercises of this routine could not be read',
+            message: errorText('lifting.routineUnreadable'),
         });
         expect(queries.filter((query) => writeTable(query) !== null)).toEqual(
             [],

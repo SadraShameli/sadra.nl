@@ -2,6 +2,7 @@ import { type z } from 'zod';
 
 import type { PropAccountRow, PropRoundRow } from '~/server/db/schemas/prop';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     AccountStage,
     AccountTracking,
@@ -177,7 +178,7 @@ function flagLedgerOnlyOptIns(reader: CsvRowReader<AccountCsvColumn>): void {
             reader.addIssue(
                 OPT_IN_COLUMNS[optIn],
                 CsvIssueKind.Cell,
-                'opt-ins apply to modeled plans only; leave it empty on a ledger-only row',
+                errorText('propAccounts.csv.ledgerOnlyOptIn'),
             );
         }
     }
@@ -200,10 +201,13 @@ function labelIssues(
         if (label === '') continue;
         const firstRow = firstRowOfLabel.get(label);
         const message = activeLabels.has(label)
-            ? `an active account is already labeled "${label}"`
+            ? errorText('propAccounts.csv.accountLabelTaken', { label })
             : firstRow === undefined
               ? null
-              : `repeats the label "${label}" from row ${firstRow}`;
+              : errorText('propAccounts.csv.labelRepeated', {
+                    label,
+                    row: String(firstRow),
+                });
         if (firstRow === undefined) firstRowOfLabel.set(label, row.rowNumber);
         if (message === null) continue;
         issues.push({
@@ -322,7 +326,7 @@ function readLedgerOnlyFirm(
     reader.addIssue(
         AccountCsvColumn.Firm,
         CsvIssueKind.Cell,
-        `no listed firm and none of your own firms is named "${name}"; add the firm first`,
+        errorText('propAccounts.csv.firmUnknown', { name }),
     );
     return {};
 }
@@ -366,7 +370,7 @@ function readRound(
         reader.addIssue(
             AccountCsvColumn.Round,
             CsvIssueKind.Cell,
-            `more than one of your rounds is named "${label}" (case-insensitively); rename one of them before importing`,
+            errorText('propAccounts.csv.roundAmbiguous', { label }),
         );
         return undefined;
     }
@@ -375,7 +379,7 @@ function readRound(
     reader.addIssue(
         AccountCsvColumn.Round,
         CsvIssueKind.Cell,
-        `none of your rounds is named "${label}"; add the round first`,
+        errorText('propAccounts.csv.roundUnknown', { label }),
     );
     return undefined;
 }

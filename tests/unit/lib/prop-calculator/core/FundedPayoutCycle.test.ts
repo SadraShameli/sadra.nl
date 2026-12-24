@@ -37,6 +37,7 @@ import { MyFundedFutures } from '~/lib/prop-calculator/firms/mffu/MyFundedFuture
 import { TopStep } from '~/lib/prop-calculator/firms/topstep/TopStep';
 import { Tradeify } from '~/lib/prop-calculator/firms/tradeify/Tradeify';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { withSeptemberRules } from '../fixtures/septemberRules';
 
 const mffu = new MyFundedFutures();
@@ -1719,14 +1720,15 @@ describe('PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout (N-7)', () => {
     });
 
     it('describes the payout day gate in its own unit, so MFF Pro reads as calendar days from the first trade that restart at each payout, not qualifying days', () => {
-        expect(describePayoutDayGate(plan(MffuVariant.Pro))).toBe(
+        expect(describePayoutDayGate(ENGINE_TEXT, plan(MffuVariant.Pro))).toBe(
             '14 calendar days from first trade, restarting at each payout',
         );
-        expect(describePayoutDayGate(calendarGatedPlan())).toBe(
+        expect(describePayoutDayGate(ENGINE_TEXT, calendarGatedPlan())).toBe(
             '7 calendar days from first trade, then 14 from each payout',
         );
         expect(
             describePayoutDayGate(
+                ENGINE_TEXT,
                 plan(MffuVariant.RapidEod).withOverrides({
                     minDaysAfterPassForPayout: 5,
                 }),
@@ -1734,6 +1736,7 @@ describe('PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout (N-7)', () => {
         ).toBe('5 qualifying days');
         expect(
             describePayoutDayGate(
+                ENGINE_TEXT,
                 plan(MffuVariant.RapidEod).withOverrides({
                     minDaysAfterPassForPayout: 5,
                     minDaysAfterPassForPayoutPerCycle: 3,

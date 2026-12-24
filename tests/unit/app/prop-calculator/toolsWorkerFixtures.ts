@@ -3,7 +3,7 @@ import {
     ToolsResponseKind,
     type ToolsWorkerRequest,
     type ToolsWorkerResult,
-} from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import { dollars, FirmId, fraction } from '~/lib/prop-calculator';
 import {
     LifetimePayoutCapBasis,

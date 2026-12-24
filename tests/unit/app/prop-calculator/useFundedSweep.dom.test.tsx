@@ -2,30 +2,30 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     ComputationCache,
     initialFor,
-} from '~/app/(app)/prop-calculator/_components/computationCache';
-import { ComputationId } from '~/app/(app)/prop-calculator/_components/ComputationId';
+} from '~/app/[locale]/(app)/prop-calculator/_components/computationCache';
+import { ComputationId } from '~/app/[locale]/(app)/prop-calculator/_components/ComputationId';
 import {
     type FundedOptimizerCalculatorInputs,
     fundedOptimizerRequest,
-} from '~/app/(app)/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
-import { useFundedSweep } from '~/app/(app)/prop-calculator/_components/fundedOptimizer/useFundedSweep';
-import { ComputationCacheContext } from '~/app/(app)/prop-calculator/_components/useDebouncedSimulation';
+} from '~/app/[locale]/(app)/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
+import { useFundedSweep } from '~/app/[locale]/(app)/prop-calculator/_components/fundedOptimizer/useFundedSweep';
+import { ComputationCacheContext } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
 import {
     IDLE_WORKER_TASK,
     reduceWorkerTask,
     type WorkerTaskEvent,
     WorkerTaskEventKind,
     type WorkerTaskState,
-} from '~/app/(app)/prop-calculator/_components/workerTaskState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
 import {
     fundedSweepCacheKey,
     type FundedSweepRequest,
     type FundedSweepResult,
-} from '~/app/(app)/prop-calculator/_workers/fundedSweepWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/fundedSweepWorkerMessages';
 import { findFirm, FirmId, serializePlanId } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import { type Plan, TopStepVariant } from '~/lib/prop-calculator/core';
@@ -41,32 +41,35 @@ const fakeWorker = vi.hoisted(() => ({
     runSpy: vi.fn<(request: FundedSweepRequest) => void>(),
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/useWorkerTask', async () => {
-    const React = await import('react');
-    return {
-        useWorkerTask: () => {
-            const [state, dispatch] = React.useReducer<
-                WorkerTaskState<never, FundedSweepResult>,
-                [WorkerTaskEvent<never, FundedSweepResult>]
-            >(reduceWorkerTask, IDLE_WORKER_TASK);
-            fakeWorker.dispatch = dispatch;
-            const runIdReference = React.useRef(0);
-            const run = React.useCallback((request: FundedSweepRequest) => {
-                runIdReference.current += 1;
-                fakeWorker.runId = runIdReference.current;
-                fakeWorker.runSpy(request);
-                dispatch({
-                    kind: WorkerTaskEventKind.Start,
-                    runId: runIdReference.current,
-                });
-            }, []);
-            const cancel = React.useCallback(() => {
-                dispatch({ kind: WorkerTaskEventKind.Cancel });
-            }, []);
-            return { cancel, run, state };
-        },
-    };
-});
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/useWorkerTask',
+    async () => {
+        const React = await import('react');
+        return {
+            useWorkerTask: () => {
+                const [state, dispatch] = React.useReducer<
+                    WorkerTaskState<never, FundedSweepResult>,
+                    [WorkerTaskEvent<never, FundedSweepResult>]
+                >(reduceWorkerTask, IDLE_WORKER_TASK);
+                fakeWorker.dispatch = dispatch;
+                const runIdReference = React.useRef(0);
+                const run = React.useCallback((request: FundedSweepRequest) => {
+                    runIdReference.current += 1;
+                    fakeWorker.runId = runIdReference.current;
+                    fakeWorker.runSpy(request);
+                    dispatch({
+                        kind: WorkerTaskEventKind.Start,
+                        runId: runIdReference.current,
+                    });
+                }, []);
+                const cancel = React.useCallback(() => {
+                    dispatch({ kind: WorkerTaskEventKind.Cancel });
+                }, []);
+                return { cancel, run, state };
+            },
+        };
+    },
+);
 
 function requirePlan(value: null | Plan | undefined, message: string): Plan {
     if (value === null || value === undefined) throw new Error(message);

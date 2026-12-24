@@ -1,8 +1,5 @@
 import { type UsdCents } from '~/lib/prop-accounts/core';
 
-export const ADHERENCE_STEP_REASON =
-    'one rounding step, because a decision records no stop';
-
 export interface AdherenceDecision {
     readonly acceptedRiskCents: UsdCents;
     readonly accountId: string;

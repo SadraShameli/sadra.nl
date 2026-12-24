@@ -126,7 +126,7 @@ test('password login, aged sessions, revocation and logout share one account', a
             .click();
         await expect(current).toBeVisible();
         const revokeOthers = page.getByRole('button', {
-            name: 'Sign out everywhere else',
+            name: 'Log out everywhere else',
         });
         await page.getByRole('button', { name: /Actions for/u }).click();
         await page.getByRole('menuitem', { name: 'Revoke' }).click();
@@ -156,7 +156,7 @@ test('password login, aged sessions, revocation and logout share one account', a
         expect((await revoked.json()) === null).toBe(true);
         await page.getByRole('button', { name: /Account menu for/u }).click();
         await page
-            .getByRole('menuitem', { exact: true, name: 'Sign out' })
+            .getByRole('menuitem', { exact: true, name: 'Log out' })
             .click();
         await expect(page).toHaveURL('/');
         const remaining = await db

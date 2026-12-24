@@ -78,7 +78,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { DevicesPanel } =
-    await import('~/app/(dashboard)/profile/_components/sensor-hub/DevicesPanel');
+    await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/DevicesPanel');
 
 describe('DevicesPanel row menu', () => {
     let container: HTMLDivElement;

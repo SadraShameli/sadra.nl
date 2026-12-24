@@ -44,7 +44,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { default: ReadingSection } =
-    await import('~/app/(app)/_components/Reading/Reading');
+    await import('~/app/[locale]/(app)/_components/Reading/Reading');
 
 describe('the reading section whose requests failed', () => {
     beforeEach(() => {

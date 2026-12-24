@@ -7,22 +7,18 @@ import {
     ResumeDocumentList,
     type ResumeDocumentRowActions,
     type ResumeDocumentVersion,
-    ResumeLocaleSelect,
     ResumePdfParameter,
-} from '~/app/(app)/resume/_components/ResumeDocumentList';
+} from '~/app/[locale]/(app)/resume/_components/ResumeDocumentList';
 import { type RowAction } from '~/components/RowActionsMenu';
-import { ResumeLocale } from '~/lib/schemas/resume';
+import { Locale } from '~/lib/i18n/Locale';
 
 import {
     clickRowAction,
     openRowActions,
 } from '../../components/rowActionsMenu';
-import { pickOption } from '../prop-calculator/accounts/pickOption';
 import {
-    ariaLabelledSelect,
     labelledSelect,
     optionTexts,
-    selectedText,
 } from '../prop-calculator/labelledControl';
 
 vi.mock('next/link', () => ({
@@ -37,14 +33,14 @@ const RESUME_NAME = 'sadra-shameli';
 const ENGLISH: ResumeDocumentVersion = {
     id: 'letter-en',
     isReadable: true,
-    locale: ResumeLocale.English,
+    locale: Locale.English,
     subtitle: null,
     title: 'Trading roles',
 };
 const DUTCH: ResumeDocumentVersion = {
     id: 'letter-nl',
     isReadable: true,
-    locale: ResumeLocale.Dutch,
+    locale: Locale.Dutch,
     subtitle: null,
     title: 'Backendfuncties',
 };
@@ -75,7 +71,7 @@ function viewHref(rowTitle: string): null | string {
 describe('ResumeDocumentList', () => {
     let container: HTMLDivElement;
     let root: Root;
-    const onAddLanguage = vi.fn<(id: string, locale: ResumeLocale) => void>();
+    const onAddLanguage = vi.fn<(id: string, locale: Locale) => void>();
     const actionsOf = vi.fn(
         ({ languageAddition }: ResumeDocumentRowActions): RowAction[] =>
             languageAddition === null ? [] : [languageAddition],
@@ -83,7 +79,7 @@ describe('ResumeDocumentList', () => {
 
     async function render(
         versions: readonly ResumeDocumentVersion[],
-        locale = ResumeLocale.English,
+        locale = Locale.English,
     ) {
         const item: ResumeDocumentItem = {
             actionsOf,
@@ -128,8 +124,8 @@ describe('ResumeDocumentList', () => {
         vi.unstubAllGlobals();
     });
 
-    it('shows one row per document in the language the panel picked', async () => {
-        await render([ENGLISH, DUTCH], ResumeLocale.Dutch);
+    it('shows one row per document in the language of the site', async () => {
+        await render([ENGLISH, DUTCH], Locale.Dutch);
 
         expect(container.querySelectorAll('[role="listitem"]')).toHaveLength(1);
         expect(container.querySelector('button[role="combobox"]')).toBeNull();
@@ -141,7 +137,7 @@ describe('ResumeDocumentList', () => {
     });
 
     it('falls back to another language with a note when the picked one is missing', async () => {
-        await render([ENGLISH], ResumeLocale.Dutch);
+        await render([ENGLISH], Locale.Dutch);
 
         expect(container.textContent).toContain(ENGLISH.title);
         expect(container.textContent).toContain(
@@ -178,39 +174,6 @@ describe('ResumeDocumentList', () => {
         await act(async () => {
             submitButton('Add language').click();
         });
-        expect(onAddLanguage).toHaveBeenCalledWith(
-            ENGLISH.id,
-            ResumeLocale.Dutch,
-        );
-    });
-});
-
-describe('ResumeLocaleSelect', () => {
-    it('offers every language and reports the one picked', async () => {
-        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-        const container = document.createElement('div');
-        document.body.append(container);
-        const root = createRoot(container);
-        const onValueChange = vi.fn<(locale: ResumeLocale) => void>();
-        await act(async () => {
-            root.render(
-                <ResumeLocaleSelect
-                    onValueChange={onValueChange}
-                    value={ResumeLocale.English}
-                />,
-            );
-        });
-        const language = ariaLabelledSelect(container, 'Language');
-
-        expect(selectedText(language)).toBe('English');
-        expect(await optionTexts(language)).toEqual(['Dutch', 'English']);
-        await pickOption(language, 'Dutch');
-        expect(onValueChange).toHaveBeenCalledWith(ResumeLocale.Dutch);
-
-        act(() => {
-            root.unmount();
-        });
-        document.body.replaceChildren();
-        vi.unstubAllGlobals();
+        expect(onAddLanguage).toHaveBeenCalledWith(ENGLISH.id, Locale.Dutch);
     });
 });

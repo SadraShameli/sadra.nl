@@ -1,3 +1,4 @@
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     type AccountState,
     applyPayoutFloorEffect,
@@ -159,7 +160,7 @@ function afterNewerPayout<
     ) {
         throw new AccountReconstructionError(
             ReconstructionErrorReason.NewSnapshotRequired,
-            'A payout is newer than the last snapshot and the snapshot has no highest EOD balance, so the floor after the payout is unknown; enter a new snapshot',
+            errorText('propEngine.reconstruction.newSnapshot'),
         );
     }
     const balance = dollars(input.balance - pendingPayouts);
@@ -873,7 +874,7 @@ function replayDrawdownPeak(
                     nominal,
                     assumptions,
                     ReconstructionErrorReason.EodPeakRequired,
-                    'An EOD-trailing drawdown needs the highest EOD balance to reconstruct the threshold',
+                    errorText('propEngine.reconstruction.highestEod'),
                 );
                 return;
             }
@@ -892,7 +893,7 @@ function replayDrawdownPeak(
                     nominal,
                     assumptions,
                     ReconstructionErrorReason.IntradayPeakRequired,
-                    'An intraday-trailing drawdown needs the highest intraday balance to reconstruct the threshold',
+                    errorText('propEngine.reconstruction.highestIntraday'),
                 );
                 return;
             }

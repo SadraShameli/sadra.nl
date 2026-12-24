@@ -4,7 +4,6 @@ import {
     emptySnapshotFormValues,
     initialSnapshotRules,
     initialSnapshotStage,
-    LEDGER_ONLY_SNAPSHOT_NOTICE,
     ledgerOnlySnapshotRules,
     parseSnapshotForm,
     parseTagsText,
@@ -14,9 +13,9 @@ import {
     SnapshotFormResultKind,
     type SnapshotFormValues,
     validateSnapshotDraft,
-} from '~/app/(app)/prop-calculator/accounts/_components/snapshotFieldRules';
-import * as snapshotFieldRulesModule from '~/app/(app)/prop-calculator/accounts/_components/snapshotFieldRules';
-import { type SnapshotPlausibilityContext } from '~/app/(app)/prop-calculator/accounts/_components/snapshotPlausibilityIssues';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/snapshotFieldRules';
+import * as snapshotFieldRulesModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/snapshotFieldRules';
+import { type SnapshotPlausibilityContext } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/snapshotPlausibilityIssues';
 import {
     AccountStage,
     compareText,
@@ -29,6 +28,7 @@ import {
     snapshotFieldRules,
     SnapshotSource,
 } from '~/lib/prop-accounts';
+import { snapshotFieldLabel } from '~/lib/prop-accounts/snapshots';
 import {
     ALL_FIRMS,
     DrawdownKind,
@@ -39,6 +39,12 @@ import {
     MAX_ACCOUNT_TAG_LENGTH,
     MAX_ACCOUNT_TAGS,
 } from '~/lib/schemas/propAccounts';
+
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { englishErrorText } from '../../../../stubs/engineText';
+
+const LEDGER_ONLY_SNAPSHOT_NOTICE =
+    'This account is ledger-only, so no plan plausibility check runs on this snapshot: it is stored as you enter it. A modeled plan needs fields a ledger-only snapshot cannot hold, such as trading days, so remove its snapshots before you upgrade it to a modeled plan.';
 
 const AS_OF = '2026-09-25';
 
@@ -71,8 +77,8 @@ function issueFields(result: SnapshotFormResult): readonly SnapshotField[] {
 function requiredLabels(
     rules: ReturnType<typeof initialSnapshotRules>,
 ): string[] {
-    return missingSnapshotFields(rules, () => false).map(
-        (field) => field.label,
+    return missingSnapshotFields(rules, () => false).map((field) =>
+        snapshotFieldLabel(ACCOUNTS_TEXT, field.field),
     );
 }
 
@@ -183,7 +189,10 @@ describe('parseSnapshotForm', () => {
         expect(result.kind).toBe(SnapshotFormResultKind.Invalid);
         if (result.kind !== SnapshotFormResultKind.Invalid) return;
         const messages = new Map(
-            result.issues.map((issue) => [issue.field, issue.message]),
+            result.issues.map((issue) => [
+                issue.field,
+                englishErrorText(issue.message),
+            ]),
         );
         expect(messages.get(SnapshotField.TradingDays)).toBe(
             'Trading days is required',
@@ -442,7 +451,7 @@ describe('validateSnapshotDraft', () => {
         const balance = result.issues.find(
             (issue) => issue.field === SnapshotField.Balance,
         );
-        expect(balance?.message).toContain(
+        expect(englishErrorText(balance?.message ?? '')).toContain(
             'set the dashboard convention to $0-based',
         );
         expect(result.formIssues).toEqual([]);
@@ -456,10 +465,12 @@ describe('validateSnapshotDraft', () => {
         );
         expect(result.kind).toBe(SnapshotFormResultKind.Invalid);
         if (result.kind !== SnapshotFormResultKind.Invalid) return;
-        expect(
-            result.issues.find((issue) => issue.field === SnapshotField.Balance)
-                ?.message,
-        ).toContain('set the dashboard convention to nominal');
+        const balance = result.issues.find(
+            (issue) => issue.field === SnapshotField.Balance,
+        );
+        expect(englishErrorText(balance?.message ?? '')).toContain(
+            'set the dashboard convention to nominal',
+        );
     });
 
     it('accepts the same 2,400 once the account is $0-based', () => {
@@ -545,7 +556,7 @@ describe('ledgerOnlySnapshotRules', () => {
         );
     });
 
-    it('labels each offered field as the modeled snapshot form does', () => {
+    it('reads each offered field as the modeled snapshot form does', () => {
         const modeled = new Map(
             snapshotFieldRules(eodPlan, AccountStage.Funded).map((rule) => [
                 rule.field,
@@ -553,7 +564,6 @@ describe('ledgerOnlySnapshotRules', () => {
             ]),
         );
         for (const rule of ledgerOnlySnapshotRules()) {
-            expect(rule.label).toBe(modeled.get(rule.field)?.label);
             expect(rule.input).toBe(modeled.get(rule.field)?.input);
         }
     });
@@ -562,7 +572,10 @@ describe('ledgerOnlySnapshotRules', () => {
         const floor = ledgerOnlySnapshotRules().find(
             (rule) => rule.field === SnapshotField.DashboardFloor,
         );
-        expect(floor?.hint).not.toContain('peak');
+        expect(floor?.hint).toBe('ledgerOnlyDashboardFloor');
+        expect(
+            ACCOUNTS_TEXT.t('snapshotHint.ledgerOnlyDashboardFloor'),
+        ).not.toContain('peak');
     });
 
     it('builds a ledger-only snapshot with only the offered fields and nulls every other one', () => {

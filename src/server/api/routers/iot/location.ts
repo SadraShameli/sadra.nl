@@ -59,8 +59,8 @@ export const locationRouter = createTRPCRouter({
                 .returning({ id: location.id });
             scheduleFanOut(
                 'location_created',
-                (to) =>
-                    new LocationCreatedEmail(to, {
+                (text, to) =>
+                    new LocationCreatedEmail(text, to, {
                         locationId: input.location_id,
                         locationName: input.name,
                     }),

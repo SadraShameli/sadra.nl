@@ -4,6 +4,7 @@ import { and, desc, eq, lt, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { RecordingCreatedEmail } from '~/lib/email';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { scheduleFanOut } from '~/lib/notify';
 import { recordingRenameSchema } from '~/lib/schemas/sensor-hub';
 import { DEVICE_MISMATCH_MESSAGE } from '~/server/api/deviceAuthentication';
@@ -112,15 +113,16 @@ export const recordingsRouter = createTRPCRouter({
             if (!development)
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: `Device ${input.deviceId} not found`,
+                    message: errorText('sensorHub.deviceNotFoundById', {
+                        id: String(input.deviceId),
+                    }),
                 });
             const buffer = Buffer.from(input.fileBase64, 'base64');
             const { durationSeconds } = filterAudio(buffer);
             if (durationSeconds === null) {
                 throw new TRPCError({
                     code: 'BAD_REQUEST',
-                    message:
-                        'Could not read WAV header; the file may be corrupted or not a PCM WAV.',
+                    message: errorText('sensorHub.wavUnreadable'),
                 });
             }
             const fileName = input.fileName ?? getRecordingFileName(new Date());
@@ -169,8 +171,8 @@ export const recordingsRouter = createTRPCRouter({
 
             scheduleFanOut(
                 'recording_created',
-                (to) =>
-                    new RecordingCreatedEmail(to, {
+                (text, to) =>
+                    new RecordingCreatedEmail(text, to, {
                         deviceName: ctx.device.name,
                         durationSeconds,
                         fileName,

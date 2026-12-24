@@ -1,12 +1,11 @@
 import { type Fraction0to1 } from '~/lib/prop-calculator/core';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
 import {
     MAX_WALK_CELLS,
     MAX_WALK_RATIO_DENOMINATOR,
     MAX_WALK_WORK,
 } from './WalkLimits';
-
-const GROUPED_COUNT = new Intl.NumberFormat('en-US');
 
 export enum EconomicsDisclosure {
     DeterministicIllustration = 'deterministic-illustration',
@@ -19,29 +18,6 @@ export enum EconomicsDisclosure {
     RandomWalkApproximation = 'random-walk-approximation',
     RebuyLagNotPriced = 'rebuy-lag-not-priced',
 }
-
-export const ECONOMICS_DISCLOSURE_TEXT: Readonly<
-    Record<EconomicsDisclosure, string>
-> = {
-    [EconomicsDisclosure.DeterministicIllustration]:
-        'not a forecast: all payouts inside the cycle, constant multiple, no caps, no variance',
-    [EconomicsDisclosure.DiscreteSawtooth]:
-        'the loss probability is a sawtooth in the attempt count; the minimum holds for every count from it up to the cap',
-    [EconomicsDisclosure.KellyNotPropSizing]:
-        'growth optimum for an irreplaceable bankroll; not the prop eval or funded sizing rule',
-    [EconomicsDisclosure.NearFreshEvalApproximation]:
-        'approximation, valid near a fresh eval',
-    [EconomicsDisclosure.NoPayoutIgnoresPayoutSize]:
-        'P(no payout from N attempts); ignores payout size',
-    [EconomicsDisclosure.OnePayoutPerPayingAccount]:
-        'one payout per paying account',
-    [EconomicsDisclosure.OneValuePerPayingAttempt]:
-        'one value per paying attempt; cross-check only',
-    [EconomicsDisclosure.RandomWalkApproximation]:
-        'random-walk approximation with a fixed drawdown floor at the starting balance minus the drawdown, so a trailing or end-of-day drawdown is not modelled and the value is optimistic for it; it uses a flat risk per trade with no eval ladder, commissions or contract rounding, and a trade taken with less than one risk of cushion left still wins the full reward, where the simulation by default caps that trade to the remaining cushion, so the value is also optimistic when the drawdown is not a whole multiple of the risk or the reward:risk is not a whole number; it ignores the consistency rule, daily loss limit, daily profit cap, day-stop rule, trades per day and contract limits; the simulated pass rate and trades per pass stay authoritative',
-    [EconomicsDisclosure.RebuyLagNotPriced]:
-        'the wait before a rebought eval starts is not priced in',
-};
 
 export enum EconomicsReason {
     AboveCap = 'above-cap',
@@ -56,28 +32,6 @@ export enum EconomicsReason {
     WalkGridTooLarge = 'walk-grid-too-large',
     ZeroAttemptCost = 'zero-attempt-cost',
 }
-
-export const ECONOMICS_REASON_TEXT: Readonly<Record<EconomicsReason, string>> =
-    {
-        [EconomicsReason.AboveCap]:
-            'no attempt count up to the cap meets the loss target',
-        [EconomicsReason.InvalidInput]:
-            'an input is missing, negative or out of range',
-        [EconomicsReason.NoFundedValue]:
-            'the funded account has no positive expected value',
-        [EconomicsReason.NoPayoutChance]: 'the chance of a payout is zero',
-        [EconomicsReason.NoPositiveEdge]:
-            'the expected net result is not positive',
-        [EconomicsReason.ThresholdNotSet]: 'no loss target is set',
-        [EconomicsReason.TooFewAttempts]:
-            'too few ended attempts to measure it',
-        [EconomicsReason.Unreachable]:
-            'the target cannot be reached with these inputs',
-        [EconomicsReason.UnsupportedRatio]: `the exact walk only represents a reward:risk that is a fraction with a denominator of at most ${String(MAX_WALK_RATIO_DENOMINATOR)}, which covers every value with at most two decimals; round it to one decimal, such as 1.3 instead of 1.333, which also keeps the walk small enough to solve`,
-        [EconomicsReason.WalkGridTooLarge]: `the reward:risk has too many decimals, or the target and drawdown span too many steps of the risk per trade, for the walk to solve exactly within its limits of ${GROUPED_COUNT.format(MAX_WALK_WORK)} solver steps and ${GROUPED_COUNT.format(MAX_WALK_CELLS)} stored values; a reward:risk with fewer decimals, such as 2.4 instead of 2.37, shrinks the walk, and the simulated pass rate stays authoritative`,
-        [EconomicsReason.ZeroAttemptCost]:
-            'the attempt costs nothing, so there is no cost to compare with',
-    };
 
 const KELLY_DISCLOSURES: readonly EconomicsDisclosure[] = [
     EconomicsDisclosure.KellyNotPropSizing,
@@ -107,6 +61,36 @@ export function compoundedMultiple(
     return Number.isFinite(growthPerTrade) && isCount(trades)
         ? quantityOf(Math.exp(trades * growthPerTrade))
         : missingQuantity(EconomicsReason.InvalidInput);
+}
+
+export function economicsReasonText(
+    { format, t }: EngineText,
+    reason: EconomicsReason,
+): string {
+    switch (reason) {
+        case EconomicsReason.AboveCap:
+        case EconomicsReason.InvalidInput:
+        case EconomicsReason.NoFundedValue:
+        case EconomicsReason.NoPayoutChance:
+        case EconomicsReason.NoPositiveEdge:
+        case EconomicsReason.ThresholdNotSet:
+        case EconomicsReason.TooFewAttempts:
+        case EconomicsReason.Unreachable:
+        case EconomicsReason.ZeroAttemptCost: {
+            return t(`economics.reason.${reason}`);
+        }
+        case EconomicsReason.UnsupportedRatio: {
+            return t('economics.reasonWithLimits.unsupportedRatio', {
+                denominator: format.exact(MAX_WALK_RATIO_DENOMINATOR),
+            });
+        }
+        case EconomicsReason.WalkGridTooLarge: {
+            return t('economics.reasonWithLimits.walkGridTooLarge', {
+                cells: format.count(MAX_WALK_CELLS),
+                steps: format.count(MAX_WALK_WORK),
+            });
+        }
+    }
 }
 
 export function expectancyPerTradeR(

@@ -32,9 +32,6 @@ import {
 } from './RuleContext';
 import { SizingStage } from './SizingStage';
 
-export const BELOW_ONE_CONTRACT_TEXT =
-    'cannot be placed: it is below one contract at the entered stop';
-
 export const LIVE_TRIGGER_CEILING_MARGIN_DOLLARS = 50;
 
 export interface DailyPlanCard {

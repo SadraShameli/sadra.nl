@@ -10,6 +10,7 @@ import {
     type RealizedLossRisk,
     RealizedSampleKind,
 } from '~/lib/prop-accounts/bankroll';
+import { accountsMessage } from '~/lib/prop-accounts/core';
 import { dollars } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import { EconomicsReason } from '~/lib/prop-calculator/economics';
@@ -152,7 +153,9 @@ describe('BankrollLossRiskAboveThresholdRule', () => {
                 realizedLossRisk: noEdgeRisk({
                     sampleNote: {
                         kind: RealizedSampleKind.AllLost,
-                        text: 'All 20 attempts lost money',
+                        message: accountsMessage('sampleNote.allLost', {
+                            count: 20,
+                        }),
                     },
                 }),
                 rulebook: {
@@ -162,7 +165,7 @@ describe('BankrollLossRiskAboveThresholdRule', () => {
             });
             expect(alert?.severity).toBe(AlertSeverity.Warning);
             expect(alert?.message).toBe(
-                'All 20 attempts lost money, so no bankroll can be shown to meet your 5.0% loss-risk threshold',
+                'All 20 attempts lost money (copied accounts count once), so no bankroll can be shown to meet your 5.0% loss-risk threshold',
             );
         },
     );
@@ -173,7 +176,12 @@ describe('BankrollLossRiskAboveThresholdRule', () => {
             const [alert] = alertsOf(rule, {
                 realizedLossRisk: riskOf({
                     batchLossProbability: null,
-                    sampleNote: { kind, text: 'NOTE' },
+                    sampleNote: {
+                        kind,
+                        message: accountsMessage('sampleNote.tooFewForRate', {
+                            count: '4',
+                        }),
+                    },
                 }),
                 rulebook: {
                     ...RULEBOOK_WITH_THRESHOLD,
@@ -183,7 +191,7 @@ describe('BankrollLossRiskAboveThresholdRule', () => {
             expect(alert?.severity).toBe(AlertSeverity.Info);
             expect(alert?.kind).toBe(AlertKind.BankrollLossRiskNotChecked);
             expect(alert?.message).toBe(
-                'NOTE; your 5.0% loss-risk threshold cannot be checked yet',
+                'n = 4, too few for a rate; your 5.0% loss-risk threshold cannot be checked yet',
             );
         },
     );

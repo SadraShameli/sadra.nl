@@ -4,8 +4,11 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
+import { AuthErrorCode } from '~/lib/auth/AuthErrorCode';
+import { Locale } from '~/lib/i18n/Locale';
 import { routes } from '~/lib/site/routes';
 
+import { withPageMessages } from '../../../stubs/withMessages';
 import { typeInto } from '../../components/formDialog';
 
 const CURRENT = { email: 'member@example.test', name: 'Mia Member' };
@@ -38,7 +41,7 @@ vi.mock('~/trpc/react', () => ({
 }));
 
 const { AccountDetailsForm } =
-    await import('~/app/(dashboard)/profile/_components/AccountDetailsForm');
+    await import('~/app/[locale]/(dashboard)/profile/_components/AccountDetailsForm');
 
 async function eventually(assertion: () => void) {
     await act(() => vi.waitFor(assertion));
@@ -142,7 +145,7 @@ describe('AccountDetailsForm', () => {
         await click('Save');
         await eventually(() => {
             expect(auth.changeEmail).toHaveBeenCalledWith({
-                callbackURL: routes.profile.account,
+                callbackURL: `/en${routes.profile.account}`,
                 newEmail: 'new@example.test',
             });
         });
@@ -171,7 +174,10 @@ describe('AccountDetailsForm', () => {
         await render(true);
         auth.updateUser.mockResolvedValueOnce({
             data: null,
-            error: { message: 'Name service is down.' },
+            error: {
+                code: AuthErrorCode.ServerUnreachable,
+                message: 'Could not reach the server. Please try again.',
+            },
         });
         typeInto(input('name'), 'Mia Renamed');
         typeInto(input('email'), 'new@example.test');
@@ -180,9 +186,10 @@ describe('AccountDetailsForm', () => {
         typeInto(input('confirm'), PASSWORDS.next);
         await click('Save');
         await eventually(() => {
-            expect(toast.error).toHaveBeenCalledWith('Name service is down.', {
-                description: 'Your password was saved.',
-            });
+            expect(toast.error).toHaveBeenCalledWith(
+                'Could not reach the server. Please try again.',
+                { description: 'Your password was saved.' },
+            );
         });
         expect(toast.success).not.toHaveBeenCalled();
         expect(auth.changeEmail).not.toHaveBeenCalled();
@@ -219,7 +226,10 @@ describe('AccountDetailsForm', () => {
         await render(true);
         auth.changePassword.mockResolvedValueOnce({
             data: null,
-            error: { message: 'Invalid password' },
+            error: {
+                code: AuthErrorCode.InvalidPassword,
+                message: 'Invalid password',
+            },
         });
         typeInto(input('name'), 'Mia Renamed');
         typeInto(input('current'), PASSWORDS.current);
@@ -230,6 +240,58 @@ describe('AccountDetailsForm', () => {
             expect(toast.error).toHaveBeenCalledWith('Invalid password');
         });
         expect(auth.updateUser).not.toHaveBeenCalled();
+    });
+
+    it('names every part that was saved before a later one failed', async () => {
+        await render(true);
+        auth.changeEmail.mockResolvedValueOnce({ data: null, error: {} });
+        typeInto(input('name'), 'Mia Renamed');
+        typeInto(input('email'), 'new@example.test');
+        typeInto(input('current'), PASSWORDS.current);
+        typeInto(input('password'), PASSWORDS.next);
+        typeInto(input('confirm'), PASSWORDS.next);
+        await click('Save');
+        await eventually(() => {
+            expect(toast.error).toHaveBeenCalledWith(
+                'Could not update email.',
+                { description: 'Your password and name were saved.' },
+            );
+        });
+    });
+
+    it('reads in Dutch on the Dutch site', async () => {
+        await act(async () => {
+            root.render(
+                <QueryClientProvider client={new QueryClient()}>
+                    {withPageMessages(
+                        Locale.Dutch,
+                        ['profile'],
+                        <NavigationBlockerProvider>
+                            <AccountDetailsForm
+                                currentName={CURRENT.name}
+                                email={CURRENT.email}
+                                hasPassword
+                            />
+                        </NavigationBlockerProvider>,
+                    )}
+                </QueryClientProvider>,
+            );
+            await settle();
+        });
+        expect(container.textContent).toContain('Weergavenaam');
+        expect(container.textContent).toContain(
+            'Als je het wijzigt, worden je andere sessies uitgelogd.',
+        );
+        auth.changePassword.mockResolvedValueOnce({ data: null, error: {} });
+        typeInto(input('current'), PASSWORDS.current);
+        typeInto(input('password'), PASSWORDS.next);
+        typeInto(input('confirm'), PASSWORDS.next);
+        await click('Opslaan');
+        await eventually(() => {
+            expect(toast.error).toHaveBeenCalledWith(
+                'Je wachtwoord kon niet worden gewijzigd.',
+            );
+        });
     });
 
     it('refuses passwords that do not match', async () => {
@@ -251,7 +313,7 @@ describe('AccountDetailsForm', () => {
         await eventually(() => {
             expect(auth.requestPasswordReset).toHaveBeenCalledWith({
                 email: CURRENT.email,
-                redirectTo: routes.auth.resetPassword,
+                redirectTo: `/en${routes.auth.resetPassword}`,
             });
         });
     });

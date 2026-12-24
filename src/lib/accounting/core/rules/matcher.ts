@@ -1,3 +1,5 @@
+import { errorText } from '~/lib/i18n/ErrorText';
+
 const normalise = (s: string): string => s.toLowerCase().replaceAll(' ', '');
 
 const MAX_MATCHED_MERCHANT_LENGTH = 512;
@@ -5,10 +7,9 @@ const MAX_MATCHED_MERCHANT_LENGTH = 512;
 const PATTERN_TOKEN =
     /\\.|\[(?:[^\]\\]|\\.)*\]|\((?:\?(?:<?[!=]|<[^>]*>|[a-z-]*:))?|(?:[*+?]|\{\d+(?:,\d*)?\})\??|[\s\S]/gu;
 
-const INVALID_PATTERN = 'Match is not a valid regular expression';
+const INVALID_PATTERN = errorText('accounting.rulePatternInvalid');
 
-const SLOW_PATTERN =
-    'Match repeats a group that can match in more than one way, such as (a+)+ or (a|b)+, which can stall an import. Repeat a character class such as [ab]+ instead, or remove the repetition.';
+const SLOW_PATTERN = errorText('accounting.rulePatternSlow');
 
 const COUNTED_QUANTIFIER = /^\{(\d+)(?:(,)(\d*))?\}/u;
 

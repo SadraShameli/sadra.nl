@@ -1,13 +1,12 @@
 import { useMemo } from 'react';
 
 import {
-    FROM_STATE_NOT_MODELED_TEXT,
     type FromStateDetail,
     FromStateDetailKind,
     fromStateDetailRequestsOf,
-} from '~/app/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
-import { NextPayoutSection } from '~/app/(app)/prop-calculator/accounts/_components/detail/NextPayoutSection';
-import { useOverviewWorker } from '~/app/(app)/prop-calculator/accounts/_components/overview/useOverviewWorker';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
+import { NextPayoutSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/NextPayoutSection';
+import { useOverviewWorker } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/useOverviewWorker';
 import { type PersonalRules } from '~/lib/prop-accounts';
 import { type Plan } from '~/lib/prop-calculator';
 import {
@@ -17,6 +16,9 @@ import {
     type ReconstructedAccount,
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
+
+const FROM_STATE_NOT_MODELED_TEXT =
+    'The plan of this account is not modeled by the engine, so no figures from this state can be computed.';
 
 export function NextPayoutSectionWithWorker({
     account,

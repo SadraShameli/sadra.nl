@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { Locale } from '~/lib/i18n/Locale';
 import {
     unreadableValuesText,
     validationMessage,
 } from '~/lib/validationMessage';
+
+const inEnglish = errorTextIn(Locale.English);
 
 function errorFor(schema: z.ZodType, input: unknown): z.ZodError {
     const parsed = schema.safeParse(input);
@@ -13,11 +17,12 @@ function errorFor(schema: z.ZodType, input: unknown): z.ZodError {
 }
 
 function messageFor(schema: z.ZodType, input: unknown): string {
-    return validationMessage(errorFor(schema, input));
+    return validationMessage(errorFor(schema, input), inEnglish);
 }
 
 function unreadableTextFor(schema: z.ZodType, input: unknown): null | string {
-    return unreadableValuesText(errorFor(schema, input));
+    const text = unreadableValuesText(errorFor(schema, input));
+    return text === null ? null : inEnglish(text);
 }
 
 describe('validationMessage', () => {

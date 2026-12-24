@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import FirmPlanPicker from '~/app/(app)/prop-calculator/_components/FirmPlanPicker';
+import FirmPlanPicker from '~/app/[locale]/(app)/prop-calculator/_components/FirmPlanPicker';
 import { formatCompactCurrency } from '~/lib/format';
 import { ALL_FIRMS } from '~/lib/prop-calculator';
 

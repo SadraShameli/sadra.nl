@@ -93,7 +93,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { ReadingsPanel } =
-    await import('~/app/(dashboard)/profile/_components/sensor-hub/ReadingsPanel');
+    await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/ReadingsPanel');
 
 function choose(label: string, value: string) {
     const select = selectOf(label);

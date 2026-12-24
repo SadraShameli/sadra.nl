@@ -40,6 +40,8 @@ import {
     type ReconstructedFundedOrEvalAccount,
 } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..');
 
 const MFF_PRO_ID: PlanId = {
@@ -208,7 +210,9 @@ describe('the suspended risk-check reason is the typed Suspended text (PT-36f, P
         expect(report.kind).toBe(NextTradeRiskReportKind.NotRun);
         if (report.kind !== NextTradeRiskReportKind.NotRun) return;
         expect(report.reason).toBe(
-            differenceReasonText({ kind: DifferenceReason.Suspended }),
+            differenceReasonText(ENGINE_TEXT, {
+                kind: DifferenceReason.Suspended,
+            }),
         );
     });
 

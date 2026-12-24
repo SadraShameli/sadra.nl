@@ -10,15 +10,15 @@ import {
     vi,
 } from 'vitest';
 
-import { EvalLadderScope } from '~/app/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { InputsSummary } from '~/app/(app)/prop-calculator/_components/InputsSummary';
+import { EvalLadderScope } from '~/app/[locale]/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { InputsSummary } from '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary';
 import {
     describeAppliedEvalLadder,
     InputsSummaryField,
     inputsSummaryRows,
-} from '~/app/(app)/prop-calculator/_components/inputsSummaryRows';
-import { type CalculatorState } from '~/app/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(app)/prop-calculator/_components/inputsSummaryRows';
+import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import { formatCurrency } from '~/lib/format';
 import {
     type DayPolicy,
@@ -29,6 +29,8 @@ import {
     RungSizing,
 } from '~/lib/prop-calculator';
 
+import { ACCOUNTS_TEXT } from '../../../stubs/accountsText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import { EM_DASH } from '../../proseDashes';
 
 interface SummaryHarness {
@@ -45,24 +47,30 @@ const harness = vi.hoisted((): SummaryHarness => ({
     state: null,
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorActions: () => ({
-        setEvalDayPolicy: harness.setEvalDayPolicy,
-        setRungSizing: harness.setRungSizing,
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorActions: () => ({
+            setEvalDayPolicy: harness.setEvalDayPolicy,
+            setRungSizing: harness.setRungSizing,
+        }),
+        useCalculatorInputs: () => ({ state: harness.state }),
     }),
-    useCalculatorInputs: () => ({ state: harness.state }),
-}));
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/EditInputsDialog', () => ({
-    EditInputsDialog: ({
-        evalLadderScope,
-    }: {
-        evalLadderScope?: EvalLadderScope;
-    }) => {
-        harness.dialogScope = evalLadderScope;
-        return <span data-testid="edit-inputs-dialog" />;
-    },
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/EditInputsDialog',
+    () => ({
+        EditInputsDialog: ({
+            evalLadderScope,
+        }: {
+            evalLadderScope?: EvalLadderScope;
+        }) => {
+            harness.dialogScope = evalLadderScope;
+            return <span data-testid="edit-inputs-dialog" />;
+        },
+    }),
+);
 
 const LADDER: DayPolicy = {
     ladder: [200, 300, 400],
@@ -80,11 +88,14 @@ function stateWith(
 
 describe('describeAppliedEvalLadder', () => {
     it('is null when no eval ladder is applied', () => {
-        expect(describeAppliedEvalLadder(stateWith(null))).toBeNull();
+        expect(
+            describeAppliedEvalLadder(TOOLS_TEXT, stateWith(null)),
+        ).toBeNull();
     });
 
     it('lists every rung in dollars, in order', () => {
-        const text = describeAppliedEvalLadder(stateWith(LADDER)) ?? '';
+        const text =
+            describeAppliedEvalLadder(TOOLS_TEXT, stateWith(LADDER)) ?? '';
         const at = [200, 300, 400].map((rung) =>
             text.indexOf(formatCurrency(rung)),
         );
@@ -104,26 +115,33 @@ describe('describeAppliedEvalLadder', () => {
         [{ kind: DayStopRuleKind.None }, 'no day stop'],
     ])('names the stop rule it was applied with (%o)', (stopRule, words) => {
         expect(
-            describeAppliedEvalLadder(stateWith({ ...LADDER, stopRule })),
+            describeAppliedEvalLadder(
+                TOOLS_TEXT,
+                stateWith({ ...LADDER, stopRule }),
+            ),
         ).toContain(words);
     });
 
     it('names a max losses cap when the policy has one', () => {
         expect(
             describeAppliedEvalLadder(
+                TOOLS_TEXT,
                 stateWith({ ...LADDER, maxLossesPerDay: 3 }),
             ),
         ).toContain('at most 3 losses a day');
-        expect(describeAppliedEvalLadder(stateWith(LADDER))).not.toContain(
-            'at most',
-        );
+        expect(
+            describeAppliedEvalLadder(TOOLS_TEXT, stateWith(LADDER)),
+        ).not.toContain('at most');
     });
 
     it.each([RungSizing.CapToCushion, RungSizing.SkipIfUnaffordable])(
         'leaves the rung sizing out, since it is a calculator input for every trade and not part of the ladder (%s)',
         (rungSizing) => {
             const text = (
-                describeAppliedEvalLadder(stateWith(LADDER, rungSizing)) ?? ''
+                describeAppliedEvalLadder(
+                    TOOLS_TEXT,
+                    stateWith(LADDER, rungSizing),
+                ) ?? ''
             ).toLowerCase();
             expect(text).not.toContain('cushion');
             expect(text).not.toContain('skip');
@@ -132,14 +150,14 @@ describe('describeAppliedEvalLadder', () => {
     );
 
     it('has no em dash', () => {
-        expect(describeAppliedEvalLadder(stateWith(LADDER))).not.toContain(
-            EM_DASH,
-        );
+        expect(
+            describeAppliedEvalLadder(TOOLS_TEXT, stateWith(LADDER)),
+        ).not.toContain(EM_DASH);
     });
 });
 
 function rungSizingRow(state: CalculatorState) {
-    return inputsSummaryRows(state).find(
+    return inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state).find(
         (row) => row.label === 'Unaffordable rung',
     );
 }
@@ -168,11 +186,15 @@ describe('the unaffordable rung summary row', () => {
 
     it('comes after every other row, so the fixed rows keep their order', () => {
         const fields = inputsSummaryRows(
+            TOOLS_TEXT,
+            ACCOUNTS_TEXT,
             stateWith(null, RungSizing.SkipIfUnaffordable),
         ).map((row) => row.field);
         expect(fields.at(-1)).toBe(InputsSummaryField.RungSizing);
         expect(fields.slice(0, -1)).toEqual(
-            inputsSummaryRows(stateWith(null)).map((row) => row.field),
+            inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, stateWith(null)).map(
+                (row) => row.field,
+            ),
         );
     });
 });
@@ -221,7 +243,7 @@ describe('InputsSummary', () => {
         const state = stateWith(LADDER, RungSizing.SkipIfUnaffordable);
         render(state);
         expect(container.textContent).toContain(
-            describeAppliedEvalLadder(state),
+            describeAppliedEvalLadder(TOOLS_TEXT, state),
         );
     });
 
@@ -278,7 +300,7 @@ describe('InputsSummary', () => {
         render(state);
         const strips = container.querySelectorAll('.app-stat-strip');
         expect(strips).toHaveLength(1);
-        const rows = inputsSummaryRows(state);
+        const rows = inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state);
         expect(
             [...(strips[0]?.querySelectorAll('dt') ?? [])].map(
                 (term) => term.textContent,

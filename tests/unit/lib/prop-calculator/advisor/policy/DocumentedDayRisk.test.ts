@@ -24,7 +24,6 @@ import {
     SizingStage,
 } from '~/lib/prop-calculator/advisor';
 import {
-    DOCUMENTED_POLICY_DISCLOSURE_TEXT,
     documentedDayRisk,
     DocumentedPolicyDisclosure,
     type EnginePolicy,
@@ -33,6 +32,7 @@ import {
 } from '~/lib/prop-calculator/advisor/policy';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
 import { EM_DASH } from '../../../../proseDashes';
 import { withFreshFundedCycle } from '../../freshFundedCycle';
 
@@ -389,9 +389,9 @@ describe('documentedDayRisk: commission covers the target (review of F-148)', ()
 
     it('is disclosed', () => {
         expect(
-            DOCUMENTED_POLICY_DISCLOSURE_TEXT[
-                DocumentedPolicyDisclosure.CommissionCoveredTarget
-            ],
+            ENGINE_TEXT.t(
+                `advisor.policy.disclosure.${DocumentedPolicyDisclosure.CommissionCoveredTarget}`,
+            ),
         ).toMatch(/commission/);
     });
 });
@@ -458,14 +458,16 @@ describe('documentedDayRisk: after the target (Q17 default)', () => {
 
     it('is disclosed in plain text without em dashes', () => {
         for (const disclosure of Object.values(DocumentedPolicyDisclosure)) {
-            const text = DOCUMENTED_POLICY_DISCLOSURE_TEXT[disclosure];
+            const text = ENGINE_TEXT.t(
+                `advisor.policy.disclosure.${disclosure}`,
+            );
             expect(text.length).toBeGreaterThan(20);
             expect(text).not.toContain(EM_DASH);
         }
         expect(
-            DOCUMENTED_POLICY_DISCLOSURE_TEXT[
-                DocumentedPolicyDisclosure.PostTargetSmallestPlaceableRisk
-            ],
+            ENGINE_TEXT.t(
+                `advisor.policy.disclosure.${DocumentedPolicyDisclosure.PostTargetSmallestPlaceableRisk}`,
+            ),
         ).toMatch(/smallest placeable risk/);
     });
 });

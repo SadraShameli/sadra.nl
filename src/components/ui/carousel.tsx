@@ -4,6 +4,7 @@ import useEmblaCarousel, {
     type UseEmblaCarouselType,
 } from 'embla-carousel-react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 
 import { Button } from '~/components/ui/button';
@@ -57,6 +58,7 @@ const Carousel = React.forwardRef<
         },
         reference,
     ) => {
+        const t = useTranslations('common.carousel');
         const [carouselReference, api] = useEmblaCarousel(
             {
                 ...opts,
@@ -121,7 +123,7 @@ const Carousel = React.forwardRef<
                 }}
             >
                 <div
-                    aria-roledescription="carousel"
+                    aria-roledescription={t('role')}
                     className={cn('relative', className)}
                     data-slot="carousel"
                     onKeyDownCapture={handleKeyDown}
@@ -166,10 +168,11 @@ const CarouselItem = React.forwardRef<
     HTMLDivElement,
     React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...properties }, reference) => {
+    const t = useTranslations('common.carousel');
     const { orientation } = useCarousel();
     return (
         <div
-            aria-roledescription="slide"
+            aria-roledescription={t('slide')}
             className={cn(
                 'min-w-0 shrink-0 grow-0 basis-full',
                 orientation === 'horizontal' ? 'pl-4' : 'pt-4',
@@ -192,6 +195,7 @@ const CarouselPrevious = React.forwardRef<
         { className, size = 'icon', variant = 'outline', ...properties },
         reference,
     ) => {
+        const t = useTranslations('common.carousel');
         const { canScrollPrev, orientation, scrollPrev } = useCarousel();
         return (
             <Button
@@ -211,7 +215,7 @@ const CarouselPrevious = React.forwardRef<
                 {...properties}
             >
                 <ArrowLeft className="size-4" />
-                <span className="sr-only">Previous slide</span>
+                <span className="sr-only">{t('previous')}</span>
             </Button>
         );
     },
@@ -226,6 +230,7 @@ const CarouselNext = React.forwardRef<
         { className, size = 'icon', variant = 'outline', ...properties },
         reference,
     ) => {
+        const t = useTranslations('common.carousel');
         const { canScrollNext, orientation, scrollNext } = useCarousel();
         return (
             <Button
@@ -245,7 +250,7 @@ const CarouselNext = React.forwardRef<
                 {...properties}
             >
                 <ArrowRight className="size-4" />
-                <span className="sr-only">Next slide</span>
+                <span className="sr-only">{t('next')}</span>
             </Button>
         );
     },

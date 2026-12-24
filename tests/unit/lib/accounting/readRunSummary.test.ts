@@ -16,6 +16,11 @@ describe('readRunSummary', () => {
         expect(readRunSummary(SUMMARY)).toEqual(SUMMARY);
     });
 
+    it('keeps the saved reason, so it can be shown in either language', () => {
+        const summary = { ...SUMMARY, errorText: 'error-text:[]' };
+        expect(readRunSummary(summary)).toEqual(summary);
+    });
+
     it.each([
         ['null', null],
         ['empty', {}],

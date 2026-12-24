@@ -2,6 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import 'server-only';
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     PROP_QUOTA_LIMITS,
     PropAccountRepo,
@@ -36,7 +37,9 @@ const scenarioImportManySchema = z
             if (seen.has(scenario.name)) {
                 context.addIssue({
                     code: 'custom',
-                    message: 'one import holds each scenario name only once',
+                    message: errorText(
+                        'propAccounts.recordField.scenarioNameTwice',
+                    ),
                     path: [index, 'name'],
                 });
             }

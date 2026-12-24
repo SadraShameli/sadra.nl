@@ -18,6 +18,8 @@ import SuperJSON from 'superjson';
 import type { AppRouter } from '~/server/api/root';
 
 import { isAbortError } from '~/lib/abort';
+import { documentLocale } from '~/lib/i18n/documentLocale';
+import { LOCALE_HEADER } from '~/lib/i18n/localeHeader';
 import { apiRoutes } from '~/lib/site/routes';
 import { getPublicSiteOrigin } from '~/lib/site/url';
 
@@ -56,7 +58,11 @@ export function TRPCReactProvider(properties: { children: React.ReactNode }) {
 
 function createClient() {
     const options = {
-        headers: () => new Headers({ 'x-trpc-source': 'nextjs-react' }),
+        headers: () =>
+            new Headers({
+                [LOCALE_HEADER]: documentLocale(),
+                'x-trpc-source': 'nextjs-react',
+            }),
         transformer: SuperJSON,
         url: getBaseUrl() + apiRoutes.trpc,
     };

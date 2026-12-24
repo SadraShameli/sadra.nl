@@ -1,6 +1,7 @@
 'use client';
 
 import { Moon, Sun } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 
 import { Button } from '~/components/ui/button';
@@ -11,10 +12,11 @@ export function ColorModeToggle({
 }: {
     readonly className?: string;
 }) {
+    const t = useTranslations('common.colorMode');
     const { resolvedTheme, setTheme } = useTheme();
     return (
         <Button
-            aria-label="Toggle light and dark mode"
+            aria-label={t('toggle')}
             className={className}
             onClick={() => {
                 setTheme(oppositeColorMode(parseColorMode(resolvedTheme)));

@@ -14,20 +14,3 @@ export enum RuleSource {
     PayoutSize = 'PAYOUT SIZING',
     ReassessmentCadence = 'Reassessment cadence',
 }
-
-export const RULE_SOURCE_LABEL: Readonly<Record<RuleSource, string>> = {
-    [RuleSource.EvalLadder]: 'your evaluation ladder',
-    [RuleSource.GeneralDerivation]: 'the general sizing derivation',
-    [RuleSource.HardRule1]: 'your exit rule (take profit or stop only)',
-    [RuleSource.HardRule2]: 'your standard minimum cushion',
-    [RuleSource.HardRule3]: 'your eval sizing rule',
-    [RuleSource.HardRule4]: 'your daily profit cap rule',
-    [RuleSource.HardRule5]: 'your fixed funded risk',
-    [RuleSource.HardRule6]: 'your one-trade-per-window rule',
-    [RuleSource.HardRule7]: 'your stay-funded rule',
-    [RuleSource.HardRule8]: 'your funded monthly-net goal',
-    [RuleSource.HisNumbers]: 'your tested edge',
-    [RuleSource.LiveSizing]: 'your live account sizing',
-    [RuleSource.PayoutSize]: 'your payout sizing',
-    [RuleSource.ReassessmentCadence]: 'your reassessment cadence',
-};

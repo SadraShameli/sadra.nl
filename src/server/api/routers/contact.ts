@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { authIpAddressOptions } from '~/lib/auth/rateLimitOptions';
 import { ROOT_EMAIL } from '~/lib/auth/roles';
 import { ContactFormEmail, mailer } from '~/lib/email';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { captureError } from '~/lib/observability/logger';
 import { isWithinRateLimit } from '~/lib/observability/rate-limit';
 import { contactInputSchema } from '~/lib/schemas/contact';
@@ -42,12 +43,12 @@ export const contactRouter = createTRPCRouter({
                 captureError(error, { tag: 'contact.send' });
                 throw new TRPCError({
                     code: 'INTERNAL_SERVER_ERROR',
-                    message: 'Could not send your message right now.',
+                    message: errorText('contact.sendFailed'),
                 });
             }
             throw new TRPCError({
                 code: 'TOO_MANY_REQUESTS',
-                message: 'Too many messages. Try again later.',
+                message: errorText('contact.tooMany'),
             });
         }),
 });

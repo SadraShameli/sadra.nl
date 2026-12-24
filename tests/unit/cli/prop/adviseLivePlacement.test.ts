@@ -10,11 +10,12 @@ import {
 import {
     AccountReconstruction,
     createSizingAdvisor,
-    DAY_STOP_REASON_TEXT,
     DayStopReason,
     DEFAULT_RULEBOOK,
     NO_PENDING_PAYOUT_COUNTS,
 } from '~/lib/prop-calculator/advisor';
+
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 
 const LIVE_APEX_EOD = [
     '--firm',
@@ -66,7 +67,11 @@ describe('prop advise places a live rung at the entered instrument and stop (PT-
         const lines = reportLinesFor([...LIVE_APEX_EOD, ...NQ_AT_300_POINTS]);
 
         expect(lines.filter((line) => line.startsWith('rung '))).toEqual([]);
-        expect(lines).toContain(DAY_STOP_REASON_TEXT[DayStopReason.NoLossRoom]);
+        expect(lines).toContain(
+            ENGINE_TEXT.t(
+                `advisor.sizing.dayStopReason.${DayStopReason.NoLossRoom}`,
+            ),
+        );
     });
 
     it('says nothing when one live contract fits inside the rung', () => {

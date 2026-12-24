@@ -6,14 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     HubRecentTools,
     RecentToolRecorder,
-} from '~/app/(app)/prop-calculator/_components/hub/HubRecentTools';
-import { readRecentTools } from '~/app/(app)/prop-calculator/_components/hub/recentTools';
-import { writeLastToolQuery } from '~/app/(app)/prop-calculator/_components/lastToolQuery';
+} from '~/app/[locale]/(app)/prop-calculator/_components/hub/HubRecentTools';
+import { readRecentTools } from '~/app/[locale]/(app)/prop-calculator/_components/hub/recentTools';
+import { writeLastToolQuery } from '~/app/[locale]/(app)/prop-calculator/_components/lastToolQuery';
 import {
     toolCatalogEntry,
     ToolId,
-} from '~/app/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
 import { routes } from '~/lib/site/routes';
+
+import { navigationLabel } from '../navigationLabel';
 
 const navigation = vi.hoisted(() => ({ pathname: '/' }));
 
@@ -119,11 +121,11 @@ describe('recently used tools on the hub', () => {
         expect(recentLinks()).toEqual([
             {
                 href: `${compare.route}?firm=alphafutures`,
-                label: compare.label,
+                label: navigationLabel(compare.labelKey),
             },
             {
                 href: `${simulator.route}?firm=alphafutures`,
-                label: simulator.label,
+                label: navigationLabel(simulator.labelKey),
             },
         ]);
         expect(container.querySelector('#hub-recent-tools')?.textContent).toBe(

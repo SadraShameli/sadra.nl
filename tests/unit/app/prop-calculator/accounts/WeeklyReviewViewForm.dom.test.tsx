@@ -4,8 +4,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { WeeklyReviewView } from '~/app/(app)/prop-calculator/accounts/review/WeeklyReviewView';
+import { WeeklyReviewView } from '~/app/[locale]/(app)/prop-calculator/accounts/review/WeeklyReviewView';
 import { formatDisplayDate } from '~/lib/format';
+import { Locale } from '~/lib/i18n/Locale';
 import {
     AccountStage,
     AccountStatus,
@@ -24,6 +25,8 @@ import {
 } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
+import { englishErrorText } from '../../../../stubs/engineText';
+import { withMessages } from '../../../../stubs/withMessages';
 import { typeInto } from '../../../components/formDialog';
 import { infoText } from '../infoPopover';
 
@@ -417,6 +420,35 @@ describe('WeeklyReviewView form', () => {
         ).not.toBeNull();
     });
 
+    it('names the day of the balance in Dutch when a payout came after the review date', () => {
+        vi.setSystemTime(new Date('2026-09-24T12:00:00Z'));
+        harness.queries.set(
+            'payout.list',
+            answer([
+                {
+                    accountId: FIRST_ID,
+                    approvedOn: '2026-09-23',
+                    grossCents: 60_000,
+                    netCents: null,
+                    paidOn: '2026-09-23',
+                    requestedOn: '2026-09-23',
+                    status: 'paid',
+                },
+            ]),
+        );
+        act(() => {
+            root.unmount();
+        });
+        root = createRoot(container);
+        act(() => {
+            root.render(withMessages(Locale.Dutch, <WeeklyReviewView />));
+        });
+        const first = cardOf('Eval one');
+        expect(first.textContent).toContain('Saldo op 24 sep. 2026');
+        expect(first.textContent).toContain('opgeslagen onder 24 sep. 2026');
+        expect(cardOf('Eval two').textContent).not.toContain('Saldo op');
+    });
+
     it('asks for the balance of today, and stores it under today, when a payout came after the review date', async () => {
         vi.setSystemTime(new Date('2026-09-24T12:00:00Z'));
         harness.queries.set(
@@ -493,7 +525,9 @@ describe('WeeklyReviewView form', () => {
     it('shows the parse issue when Balance is typed as text and leaves that row out of the submission', async () => {
         const first = cardOf('Eval one');
         typeInto(fieldIn(first, snapshotIdOf(FIRST_ID, 'balanceCents')), 'abc');
-        expect(cardOf('Eval one').textContent).toContain(MONEY_ENTRY_MESSAGE);
+        expect(cardOf('Eval one').textContent).toContain(
+            englishErrorText(MONEY_ENTRY_MESSAGE),
+        );
         expect(cardOf('Eval one').textContent).toContain(
             'Complete the entry above to size it',
         );
@@ -507,7 +541,9 @@ describe('WeeklyReviewView form', () => {
             fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'balanceCents'))
                 .value,
         ).toBe('abc');
-        expect(cardOf('Eval one').textContent).toContain(MONEY_ENTRY_MESSAGE);
+        expect(cardOf('Eval one').textContent).toContain(
+            englishErrorText(MONEY_ENTRY_MESSAGE),
+        );
     });
 
     it('blocks a row whose required field was emptied and never posts last week values for it', async () => {

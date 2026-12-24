@@ -2,17 +2,17 @@ import { act, Activity } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ladderSearchInputsFor } from '~/app/(app)/prop-calculator/_components/ladderLabRestore';
+import { ladderSearchInputsFor } from '~/app/[locale]/(app)/prop-calculator/_components/ladderLabRestore';
 import {
     LadderRunPhase,
     type LadderSearchInputs,
     type LadderSearchState,
-} from '~/app/(app)/prop-calculator/_components/ladderSearchTypes';
-import { useLadderSearch } from '~/app/(app)/prop-calculator/_components/useLadderSearch';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ladderSearchTypes';
+import { useLadderSearch } from '~/app/[locale]/(app)/prop-calculator/_components/useLadderSearch';
 import {
     type LadderWorkerRequest,
     LadderWorkerResponseKind,
-} from '~/app/(app)/prop-calculator/_workers/ladderWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/ladderWorkerMessages';
 import {
     ApexVariant,
     DayStopRuleKind,
@@ -84,6 +84,13 @@ function searchInputs(): LadderSearchInputs {
     );
 }
 
+const GRID_LABELS = {
+    lo: 'Min rung',
+    max: 'Max rung',
+    slots: 'Rungs',
+    step: 'Step',
+};
+
 describe('useLadderSearch', () => {
     let container: HTMLDivElement;
     let root: Root;
@@ -91,7 +98,7 @@ describe('useLadderSearch', () => {
     let renders: number;
 
     function Harness() {
-        latest = useLadderSearch();
+        latest = useLadderSearch(GRID_LABELS);
         renders += 1;
         return null;
     }

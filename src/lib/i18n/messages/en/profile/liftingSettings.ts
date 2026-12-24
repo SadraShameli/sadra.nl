@@ -1,0 +1,20 @@
+export const profileLiftingSettingsMessages = {
+    add: 'Add',
+    addPlate: 'Add a plate ({unit})',
+    barAndPlates: 'Bar and plates',
+    barWeight: 'Bar weight ({unit})',
+    defaultRest: 'Default rest (seconds)',
+    distance: 'Distance',
+    length: 'Length',
+    platesPerSide: 'Plates per side ({unit})',
+    removePlate: 'Remove {weight} {unit} plate',
+    restAndWeek: 'Rest and week',
+    saved: 'Settings saved',
+    units: 'Units',
+    weekStart: 'Week starts on',
+    weekStarts: {
+        mon: 'Monday',
+        sun: 'Sunday',
+    },
+    weight: 'Weight',
+} as const;

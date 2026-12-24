@@ -1,10 +1,15 @@
-import { formatPercent, formatSimulatedShare } from '~/lib/format';
 import {
     type RealizedLossRisk,
     RealizedSampleKind,
     type RealizedSampleNote,
 } from '~/lib/prop-accounts/bankroll';
-import { formatUsdCents } from '~/lib/prop-accounts/core';
+import {
+    type AccountsMessage,
+    accountsMessage,
+    centsPart,
+    percentPart,
+    simulatedSharePart,
+} from '~/lib/prop-accounts/core';
 import { roundCents } from '~/lib/prop-accounts/metrics';
 import {
     EconomicsReason,
@@ -50,30 +55,48 @@ export class BankrollLossRiskAboveThresholdRule extends AlertRule {
     }
 }
 
-function messageOf(result: RealizedLossRisk, threshold: number): null | string {
-    const sample = `(n=${String(result.sampleCount)}, copied accounts count once)`;
+function messageOf(
+    result: RealizedLossRisk,
+    threshold: number,
+): AccountsMessage | null {
+    const sample = result.sampleCount;
     if (result.reason === EconomicsReason.NoPositiveEdge) {
-        return `Your realized net is ${formatUsdCents(roundCents(result.meanNetPerAttemptCents))} per attempt ${sample}, so there is no positive edge: more attempts are not expected to make money, and no minimum bankroll can be given for your ${formatPercent(threshold)} loss-risk threshold`;
+        return accountsMessage('alerts.bankrollLossRisk.noPositiveEdge', {
+            net: centsPart(roundCents(result.meanNetPerAttemptCents)),
+            sample,
+            threshold: percentPart(threshold),
+        });
     }
     const { batchLossProbability } = result;
     return batchLossProbability === null ||
         batchLossProbability.value <= threshold
         ? null
-        : `Your realized P(batch net < 0) is ${formatSimulatedShare(batchLossProbability.value, independentBatches(result.sampleCount, result.attempts ?? 1))} at the ${String(result.attempts ?? 0)} attempts your available bankroll buys ${sample}, above your ${formatPercent(threshold)} threshold`;
+        : accountsMessage('alerts.bankrollLossRisk.aboveThreshold', {
+              attempts: result.attempts ?? 0,
+              risk: simulatedSharePart(
+                  batchLossProbability.value,
+                  independentBatches(sample, result.attempts ?? 1),
+              ),
+              sample,
+              threshold: percentPart(threshold),
+          });
 }
 
 function sampleNoteMessageOf(
     note: RealizedSampleNote,
     threshold: number,
-): string {
-    const limit = `your ${formatPercent(threshold)} loss-risk threshold`;
+): AccountsMessage {
+    const values = { note: note.message, threshold: percentPart(threshold) };
     switch (note.kind) {
         case RealizedSampleKind.AllLost: {
-            return `${note.text}, so no bankroll can be shown to meet ${limit}`;
+            return accountsMessage('alerts.bankrollLossRisk.allLost', values);
         }
         case RealizedSampleKind.NoneLost:
         case RealizedSampleKind.TooFew: {
-            return `${note.text}; ${limit} cannot be checked yet`;
+            return accountsMessage(
+                'alerts.bankrollLossRisk.notChecked',
+                values,
+            );
         }
     }
 }

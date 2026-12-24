@@ -29,6 +29,9 @@ import {
     survivorCount,
 } from '~/lib/prop-calculator/optimize';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { flatLabel, labelText } from '../../../../stubs/fundedCandidateLabels';
+
 const stopRule = { kind: DayStopRuleKind.DayGreen } as const;
 
 function baseSimInputs(overrides: Partial<SimInputs> = {}): SimInputs {
@@ -78,9 +81,9 @@ function rapidEodPlan(): Plan {
     return plan;
 }
 
-function row(label: string, expectedNet: number, expectedMonthlyNet: number) {
+function row(dollars: number, expectedNet: number, expectedMonthlyNet: number) {
     return {
-        candidate: { label, overrides: {} },
+        candidate: { label: flatLabel(dollars), overrides: {} },
         out: { expectedMonthlyNet, expectedNet },
     };
 }
@@ -97,49 +100,52 @@ describe('FundedSortKey and FUNDED_SORT_KEYS', () => {
 });
 
 describe('sortFundedResults', () => {
-    const rows = [row('a', 100, 900), row('b', 300, 100), row('c', 200, 500)];
+    const rows = [row(100, 100, 900), row(200, 300, 100), row(300, 200, 500)];
 
     it('ranks cycle descending on the per-cycle expected net', () => {
         expect(
-            sortFundedResults(rows, FundedSortKey.Cycle).map(
-                (entry) => entry.candidate.label,
+            sortFundedResults(rows, FundedSortKey.Cycle).map((entry) =>
+                labelText(entry.candidate.label),
             ),
-        ).toStrictEqual(['b', 'c', 'a']);
+        ).toStrictEqual(['flat $200', 'flat $300', 'flat $100']);
     });
 
     it('ranks monthly descending on the credit-inclusive expectedMonthlyNet (T32)', () => {
         expect(
-            sortFundedResults(rows, FundedSortKey.Monthly).map(
-                (entry) => entry.candidate.label,
+            sortFundedResults(rows, FundedSortKey.Monthly).map((entry) =>
+                labelText(entry.candidate.label),
             ),
-        ).toStrictEqual(['a', 'c', 'b']);
+        ).toStrictEqual(['flat $100', 'flat $300', 'flat $200']);
     });
 
     it('returns a sorted copy and leaves its input in place', () => {
         const input = [...rows];
         const sorted = sortFundedResults(input, FundedSortKey.Cycle);
         expect(sorted).not.toBe(input);
-        expect(input.map((entry) => entry.candidate.label)).toStrictEqual([
-            'a',
-            'b',
-            'c',
-        ]);
+        expect(
+            input.map((entry) => labelText(entry.candidate.label)),
+        ).toStrictEqual(['flat $100', 'flat $200', 'flat $300']);
     });
 
     it.each(FUNDED_SORT_KEYS)(
         'keeps tied rows in input order under %s',
         (sort) => {
             const tied = [
-                row('first', 50, 50),
-                row('top', 90, 90),
-                row('second', 50, 50),
-                row('third', 50, 50),
+                row(400, 50, 50),
+                row(100, 90, 90),
+                row(300, 50, 50),
+                row(200, 50, 50),
             ];
             expect(
-                sortFundedResults(tied, sort).map(
-                    (entry) => entry.candidate.label,
+                sortFundedResults(tied, sort).map((entry) =>
+                    labelText(entry.candidate.label),
                 ),
-            ).toStrictEqual(['top', 'first', 'second', 'third']);
+            ).toStrictEqual([
+                'flat $100',
+                'flat $400',
+                'flat $300',
+                'flat $200',
+            ]);
         },
     );
 });
@@ -189,10 +195,12 @@ describe('runFundedCandidateSweep', () => {
             candidatesFor(nqAtTen, { flat: [250], percent: [] }),
             FundedSortKey.Monthly,
         );
-        expect(ladder?.candidate.label).toBe(
+        expect(ladder && labelText(ladder.candidate.label)).toBe(
             'ladder 250/250/250/250 (1/1/1/1 NQ = $200/$200/$200/$200)',
         );
-        expect(flat?.candidate.label).toBe('flat $250 (1 NQ = $200)');
+        expect(flat && labelText(flat.candidate.label)).toBe(
+            'flat $250 (1 NQ = $200)',
+        );
         expect(ladder?.out).toStrictEqual(flat?.out);
     });
 });
@@ -227,7 +235,9 @@ describe('fundedRowCells', () => {
             fundedBustProbability: 0.25,
             fundedSurvivalProbability: 0.054,
         } satisfies SimOutputs;
-        expect(fundedRowCells('flat $1000', out, 2000)).toStrictEqual([
+        expect(
+            fundedRowCells(ENGINE_TEXT, 'flat $1000', out, 2000),
+        ).toStrictEqual([
             'flat $1000',
             formatCurrency(1987.1),
             formatCurrency(4012.4),
@@ -236,7 +246,9 @@ describe('fundedRowCells', () => {
             formatPercent(0.25),
             '108/2000',
         ]);
-        expect(fundedRowCells('flat $1000', out, 2000).slice(1)).toStrictEqual([
+        expect(
+            fundedRowCells(ENGINE_TEXT, 'flat $1000', out, 2000).slice(1),
+        ).toStrictEqual([
             '$1,987',
             '$4,012',
             '$7,129',
@@ -247,39 +259,49 @@ describe('fundedRowCells', () => {
     });
 });
 
-const MONTHLY_TAIL = `monthly net = (per-cycle net + horizon credit) x ${TRADING_DAYS_PER_MONTH} / slot days, where slot days are the expected days per run (slot refilled after every failed eval, funded bust or 252-day horizon end, plus 0 rebuy-lag-days of empty slot time per eval attempt); the horizon credit is one more payout request for an account still open at the horizon, net of the split and the payout method fee: its withdrawable balance capped by the ladder step, request size, profit share and request caps, and capped by the payout profit pool (cycle profit since funding, a funded reset or the last payout on cycle-pool plans, account profit on account-profit plans) only when there is no payout ladder and no payout profit share; a payout ladder that denies an unaffordable step credits 0 when the step is above what the account could withdraw (its withdrawable balance, or its profit share if lower), and the credit is 0 once a lifetime payout cap is reached or the payout ladder is exhausted; the credit ignores the payout day and qualifying-day gate, the consistency rule, the minimum payout profit and the minimum request, since continued trading would clear them; monthly ex-credit = per-cycle net x ${TRADING_DAYS_PER_MONTH} / slot days, leaving the horizon credit out\n`;
+const MONTHLY_TAIL = `monthly net = (per-cycle net + horizon credit) x ${TRADING_DAYS_PER_MONTH} / slot days, where slot days are the expected days per run (slot refilled after every failed eval, funded bust or 252-day horizon end, plus 0 rebuy-lag-days of empty slot time per eval attempt); the horizon credit is one more payout request for an account still open at the horizon, net of the split and the payout method fee: its withdrawable balance capped by the ladder step, request size, profit share and request caps, and capped by the payout profit pool (cycle profit since funding, a funded reset or the last payout on cycle-pool plans, account profit on account-profit plans) only when there is no payout ladder and no payout profit share; a payout ladder that denies an unaffordable step credits 0 when the step is above what the account could withdraw (its withdrawable balance, or its profit share if lower), and the credit is 0 once a lifetime payout cap is reached or the payout ladder is exhausted; the credit ignores the payout day and qualifying-day gate, the consistency rule, the minimum payout profit and the minimum request, since continued trading would clear them; monthly ex-credit = per-cycle net x ${TRADING_DAYS_PER_MONTH} / slot days, leaving the horizon credit out`;
 
 describe('fundedSortDescription', () => {
     it('describes the cycle ranking with the eval cap and funded horizon', () => {
         expect(
-            fundedSortDescription(FundedSortKey.Cycle, baseSimInputs()),
+            fundedSortDescription(
+                ENGINE_TEXT,
+                FundedSortKey.Cycle,
+                baseSimInputs(),
+            ),
         ).toBe(
-            '  ranked by per-cycle expected net for THIS run only (40-day eval cap + 252-day funded horizon, no assumption you repeat this indefinitely)\n',
+            'ranked by per-cycle expected net for THIS run only (40-day eval cap + 252-day funded horizon, no assumption you repeat this indefinitely)',
         );
     });
 
     it('describes the monthly ranking for one account slot', () => {
         expect(
-            fundedSortDescription(FundedSortKey.Monthly, baseSimInputs()),
+            fundedSortDescription(
+                ENGINE_TEXT,
+                FundedSortKey.Monthly,
+                baseSimInputs(),
+            ),
         ).toBe(
-            `  ranked by steady-state expected net per month for one account slot: ${MONTHLY_TAIL}`,
+            `ranked by steady-state expected net per month for one account slot: ${MONTHLY_TAIL}`,
         );
     });
 
     it('names the copy-traded slots when --copy-accounts is above one', () => {
         expect(
             fundedSortDescription(
+                ENGINE_TEXT,
                 FundedSortKey.Monthly,
                 baseSimInputs({ copyAccounts: 3 }),
             ),
         ).toBe(
-            `  ranked by steady-state expected net per month for 3 copy-traded account slots together (the per-cycle net, horizon credit and monthly figures are one slot x 3): ${MONTHLY_TAIL}`,
+            `ranked by steady-state expected net per month for 3 copy-traded account slots together (the per-cycle net, horizon credit and monthly figures are one slot x 3): ${MONTHLY_TAIL}`,
         );
     });
 
     it('states the configured rebuy lag, and 0 when the input omits it', () => {
         expect(
             fundedSortDescription(
+                ENGINE_TEXT,
                 FundedSortKey.Monthly,
                 baseSimInputs({ rebuyLagDays: 3 }),
             ),
@@ -288,6 +310,7 @@ describe('fundedSortDescription', () => {
         );
         expect(
             fundedSortDescription(
+                ENGINE_TEXT,
                 FundedSortKey.Monthly,
                 baseSimInputs({ rebuyLagDays: undefined }),
             ),

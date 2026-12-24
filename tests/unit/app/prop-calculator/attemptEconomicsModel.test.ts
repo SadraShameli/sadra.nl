@@ -3,9 +3,15 @@ import { describe, expect, it } from 'vitest';
 import {
     attemptEconomicsCardModel,
     type AttemptEconomicsRunOutputs,
-} from '~/app/(app)/prop-calculator/_components/economics/attemptEconomicsModel';
-import { kpiDescriptions } from '~/app/(app)/prop-calculator/_components/kpiDescriptions';
-import { EconomicsReason } from '~/lib/prop-calculator/economics';
+} from '~/app/[locale]/(app)/prop-calculator/_components/economics/attemptEconomicsModel';
+import { kpiDescription } from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
+import {
+    EconomicsReason,
+    fundedValueToAttemptCostLabel,
+} from '~/lib/prop-calculator/economics';
+
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 
 const FUNDED_TRIALS = 90;
 const TRIALS = 200;
@@ -42,7 +48,12 @@ function sentinelOutputs(
 
 describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
     it('builds the decomposition rows from typed fields only, with an SE or an n on every row', () => {
-        const model = attemptEconomicsCardModel(sentinelOutputs(), 63);
+        const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            sentinelOutputs(),
+            63,
+        );
         if (model.reason !== null) throw new Error('expected a value');
         expect(
             model.decomposition.map(({ label, valueText }) => ({
@@ -78,6 +89,8 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
 
     it('scales the funded value standard error by the copy accounts like the funded value itself', () => {
         const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
             sentinelOutputs({ copyAccounts: 3, costPerAttempt: 420 }),
             63,
         );
@@ -91,6 +104,8 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
     it('falls back to n when the engine carries no standard error for a row', () => {
         const base = sentinelOutputs();
         const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
             sentinelOutputs({
                 estimates: {
                     ...base.estimates,
@@ -119,7 +134,12 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
     });
 
     it('gives every decomposition row a standard error or an n', () => {
-        const model = attemptEconomicsCardModel(sentinelOutputs(), 63);
+        const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            sentinelOutputs(),
+            63,
+        );
         if (model.reason !== null) throw new Error('expected a value');
         for (const row of model.decomposition) {
             expect(row.valueText).toMatch(/\(± .+\)|\(n = \d+ .*\)/);
@@ -127,16 +147,25 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
     });
 
     it('explains the breakeven pass rate with the shared KPI text', () => {
-        const model = attemptEconomicsCardModel(sentinelOutputs(), 63);
+        const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            sentinelOutputs(),
+            63,
+        );
         if (model.reason !== null) throw new Error('expected a value');
         const row = model.decomposition.find(
             (candidate) => candidate.label === 'Breakeven pass rate',
         );
-        expect(row?.infoText).toBe(kpiDescriptions.breakevenPassRate);
+        expect(row?.infoText).toBe(
+            kpiDescription(TOOL_PAGES_TEXT, 'breakevenPassRate'),
+        );
     });
 
     it('leaves the breakeven and the ratio rows empty, not n/a text, when the funded value is zero or the attempt costs nothing', () => {
         const free = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
             sentinelOutputs({ costPerAttempt: 0 }),
             63,
         );
@@ -147,6 +176,8 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
             )?.valueText,
         ).toBeNull();
         const worthless = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
             sentinelOutputs({ expectedPayoutPerFundedAccount: 0 }),
             63,
         );
@@ -159,7 +190,12 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
     });
 
     it('fills the formula text from typed numeric fields only (PD-32 style sentinels)', () => {
-        const model = attemptEconomicsCardModel(sentinelOutputs(), 63);
+        const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            sentinelOutputs(),
+            63,
+        );
         if (model.reason !== null) throw new Error('expected a value');
         expect(model.formula).toBe(
             'EV per attempt = pass 40.0% × funded value $900 − attempt cost $140 = $220 (± $10)',
@@ -168,6 +204,8 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
 
     it('adds the live transfer cash per attempt to the formula so its terms sum to the printed EV', () => {
         const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
             sentinelOutputs({
                 expectedLiveTransferCash: 60,
                 expectedNetPerAttempt: 250,
@@ -182,6 +220,8 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
 
     it('prints the breakeven pass rate and the ratio rows with the live transfer cash folded in on a live-transfer run', () => {
         const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
             sentinelOutputs({
                 expectedLiveTransferCash: 60,
                 expectedNetPerAttempt: 250,
@@ -199,7 +239,7 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
         expect(
             byLabel.get('Breakeven pass rate (incl. live transfer cash)')
                 ?.infoText,
-        ).toBe(kpiDescriptions.breakevenPassRate);
+        ).toBe(kpiDescription(TOOL_PAGES_TEXT, 'breakevenPassRate'));
         expect(
             byLabel.get(
                 'Funded value / attempt cost (incl. live transfer cash)',
@@ -211,6 +251,8 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
 
     it('makes the breakeven pass rate the pass rate where the printed EV identity is zero on a live-transfer run', () => {
         const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
             sentinelOutputs({
                 expectedLiveTransferCash: 60,
                 expectedNetPerAttempt: 250,
@@ -229,15 +271,25 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
     });
 
     it('labels funded value / attempt cost with its net form', () => {
-        const model = attemptEconomicsCardModel(sentinelOutputs(), 63);
-        if (model.reason !== null) throw new Error('expected a value');
-        expect(model.economics.fundedValueToAttemptCost.value?.label).toBe(
-            'funded value / attempt cost; net 5.43:1',
+        const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            sentinelOutputs(),
+            63,
         );
+        if (model.reason !== null) throw new Error('expected a value');
+        expect(
+            fundedValueToAttemptCostLabel(
+                ENGINE_TEXT,
+                model.economics.fundedValueToAttemptCost.value?.netToOne ?? NaN,
+            ),
+        ).toBe('funded value / attempt cost; net 5.43:1');
     });
 
     it('carries no funded value to attempt cost ratio when the attempt costs nothing', () => {
         const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
             sentinelOutputs({
                 costPerAttempt: 0,
                 estimates: {
@@ -256,6 +308,8 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
 
     it('leaves payouts per paid funded empty, not n/a text, when P(payout | funded) is zero', () => {
         const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
             sentinelOutputs({
                 anyPayoutGivenFundedProbability: 0,
                 estimates: {
@@ -277,6 +331,8 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
 
     it('leaves average payout empty, not n/a text, when payouts per funded account is zero', () => {
         const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
             sentinelOutputs({
                 estimates: {
                     ...sentinelOutputs().estimates,
@@ -295,6 +351,8 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
 
     it('carries a reason instead of a value on invalid input', () => {
         const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
             sentinelOutputs({ copyAccounts: 0 }),
             63,
         );
@@ -305,6 +363,8 @@ describe('attemptEconomicsCardModel (F-V9, PT-61)', () => {
 
     it('reports the InvalidInput reason from the shared economics text, not a duplicated string', () => {
         const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
             sentinelOutputs({ copyAccounts: 0 }),
             63,
         );

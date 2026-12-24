@@ -1,0 +1,31 @@
+export const propOverviewStatementMessages = {
+    caveat: 'calendar months mix purchase cohorts',
+    chart: {
+        emptyTitle: 'No month recorded yet',
+        section: 'Monthly payout chart',
+        target: 'Target',
+    },
+    cohort: '{multiple} (P10-P90 {lower} to {upper}), n = {n}',
+    cohorts: {
+        emptyTitle: 'No purchase recorded yet',
+        inProgress: 'In progress',
+        month: 'Purchase month',
+        realizedMultiple: 'Realized multiple (ended)',
+        section: 'Purchase cohorts',
+        tab: 'By purchase cohort',
+        toDate: 'To-date multiple',
+    },
+    cumulativeNet: 'Cumulative net',
+    emptyTitle: 'No fee, payout or event recorded yet',
+    grossOnly:
+        '{paid} ({count, plural, one {{count, number} payout} other {{count, number} payouts}} gross only)',
+    growth: 'Growth',
+    meetsTarget: 'Meets target',
+    met: 'Yes',
+    monthTab: 'Cash by month',
+    notMet: 'No',
+    partial: '(partial)',
+    payoutCount: 'Payout count',
+    payoutsReceived: 'Payouts received',
+    trailingMultiple: 'Trailing 3-month multiple',
+} as const;

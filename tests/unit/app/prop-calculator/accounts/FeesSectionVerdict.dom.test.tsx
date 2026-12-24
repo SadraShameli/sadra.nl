@@ -4,7 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FeesSection } from '~/app/(app)/prop-calculator/accounts/_components/detail/FeesSection';
+import { FeesSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/FeesSection';
 import {
     FeeKind,
     feePrefillCents,
@@ -171,7 +171,7 @@ describe('the list price of a fee is computed in one place (PT-91, F-V32)', () =
     const metrics = path.join(src, 'lib/prop-accounts/metrics');
     const feesSection = path.join(
         src,
-        'app/(app)/prop-calculator/accounts/_components/detail/FeesSection.tsx',
+        'app/[locale]/(app)/prop-calculator/accounts/_components/detail/FeesSection.tsx',
     );
 
     it('finds feePrefillCents among the fee and reconciliation metrics files only in FeeReconciliation.ts', () => {

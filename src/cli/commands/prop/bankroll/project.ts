@@ -1,5 +1,7 @@
 import { defineCommand } from 'citty';
 
+import { ENGINE_TEXT } from '~/cli/commands/prop/engineText';
+import { failureText } from '~/cli/commands/prop/engineText';
 import {
     readReplayRun,
     readTradeStreams,
@@ -107,13 +109,15 @@ const command = defineCommand({
                 for (const line of replayHeaderLines(run)) ui.muted(line);
             }
 
-            const outlook = purchaseOutlookText(out.buyingPolicy);
+            const outlook = purchaseOutlookText(ENGINE_TEXT, out.buyingPolicy);
             const isNothingBought =
-                nothingBoughtText(out.buyingPolicy) !== null;
+                nothingBoughtText(ENGINE_TEXT, out.buyingPolicy) !== null;
             if (!isNothingBought) printSummary(out);
             if (outlook !== null) ui.warn(outlook);
-            ui.muted(`  ${projectionAssumptionsText(out.assumptions)}`);
-            ui.muted(`  ${bankrollPolicyText(out.buyingPolicy)}`);
+            ui.muted(
+                `  ${projectionAssumptionsText(ENGINE_TEXT, out.assumptions)}`,
+            );
+            ui.muted(`  ${bankrollPolicyText(ENGINE_TEXT, out.buyingPolicy)}`);
             if (timelineInputs.replayTally !== undefined) {
                 for (const line of replayTallyLines(
                     timelineInputs.replayTally,
@@ -145,7 +149,7 @@ const command = defineCommand({
             const illustration = closedFormIllustration(project);
             ui.note(illustration);
         } catch (error) {
-            ui.fail(error instanceof Error ? error.message : String(error));
+            ui.fail(failureText(error));
             process.exitCode = 1;
         }
     },

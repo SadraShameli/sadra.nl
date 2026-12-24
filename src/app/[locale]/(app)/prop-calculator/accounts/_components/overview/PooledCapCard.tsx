@@ -1,0 +1,115 @@
+import { Layers } from 'lucide-react';
+import { memo } from 'react';
+
+import { figureColumns } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
+import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { useText } from '~/lib/i18n/useText';
+
+import { type PooledCapCardModel } from './overviewModel';
+import { InfoStack, OverviewPanel } from './OverviewPanel';
+import { OverviewSectionId } from './overviewSections';
+
+enum PooledCapCardColumn {
+    CapScope = 'cap-scope',
+    FreeSlots = 'free-slots',
+    FundedInUse = 'funded-in-use',
+    Note = 'note',
+    Plan = 'plan',
+    PlanCap = 'plan-cap',
+    PoolFreeSlots = 'pool-free-slots',
+}
+
+export const PooledCapCard = memo(function PooledCapCard({
+    model,
+}: {
+    readonly model: PooledCapCardModel;
+}) {
+    const { t } = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
+    return (
+        <OverviewPanel
+            info={
+                <InfoStack>
+                    <p>{model.disclosure}</p>
+                    <p>{model.countingNote}</p>
+                    {model.householdNote !== null && (
+                        <p>{model.householdNote}</p>
+                    )}
+                </InfoStack>
+            }
+            section={OverviewSectionId.PooledCaps}
+        >
+            {model.rows.length === 0 ? (
+                <EmptyState
+                    icon={Layers}
+                    size={EmptyStateSize.Compact}
+                    title={t('caps.emptyTitle')}
+                />
+            ) : (
+                <DataTable
+                    columns={figureColumns(
+                        [
+                            {
+                                header: t('columns.plan'),
+                                id: PooledCapCardColumn.Plan,
+                                isRowHeader: true,
+                                textOf: (row) => row.plan,
+                            },
+                            {
+                                header: t('caps.capScope'),
+                                id: PooledCapCardColumn.CapScope,
+                                textOf: (row) => t(`caps.scope.${row.scope}`),
+                            },
+                            {
+                                align: DataTableAlign.End,
+                                header: t('columns.fundedInUse'),
+                                id: PooledCapCardColumn.FundedInUse,
+                                textOf: (row) => row.used,
+                            },
+                            {
+                                align: DataTableAlign.End,
+                                header: t('caps.planCap'),
+                                id: PooledCapCardColumn.PlanCap,
+                                textOf: (row) => row.cap,
+                            },
+                            {
+                                align: DataTableAlign.End,
+                                header: t('caps.poolFreeSlots'),
+                                id: PooledCapCardColumn.PoolFreeSlots,
+                                missingReason: toolsT('missingReason.planCap'),
+                                textOf: (row) => row.poolFreeSlots,
+                            },
+                            {
+                                align: DataTableAlign.End,
+                                header: t('columns.freeSlots'),
+                                id: PooledCapCardColumn.FreeSlots,
+                                textOf: (row) => row.freeSlots,
+                            },
+                            {
+                                header: t('columns.note'),
+                                id: PooledCapCardColumn.Note,
+                                textOf: (row) => row.note ?? '',
+                            },
+                        ],
+                        model.rows,
+                    )}
+                    data={[...model.rows]}
+                    isSortable={false}
+                    pageSize={null}
+                    rowId={(row) => row.key}
+                />
+            )}
+            {model.unverifiedFirms.length > 0 && (
+                <ul
+                    aria-label={t('caps.unverifiedFirmsLabel')}
+                    className="flex list-disc flex-col gap-1 pl-5 text-xs text-muted-foreground"
+                >
+                    {model.unverifiedFirms.map((firm) => (
+                        <li key={firm}>{t('caps.unverifiedFirm', { firm })}</li>
+                    ))}
+                </ul>
+            )}
+        </OverviewPanel>
+    );
+});

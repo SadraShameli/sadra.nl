@@ -17,6 +17,7 @@ import { type Dollars } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import { type Quantity } from '~/lib/prop-calculator/economics';
 
+import { englishPart } from '../../../../stubs/accountsText';
 import {
     account,
     EVAL_PLAN,
@@ -90,7 +91,8 @@ function textOf(relativePath: string): string {
 }
 
 function textOfNets(nets: readonly number[], min: null | number = null) {
-    return riskOfNets(nets, min).sampleNote?.text;
+    const note = riskOfNets(nets, min).sampleNote;
+    return note === null ? undefined : englishPart(note.message);
 }
 
 function won(count: number): readonly number[] {

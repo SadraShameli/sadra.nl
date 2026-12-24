@@ -1,7 +1,8 @@
 import {
     AccountEventKind,
+    accountsMessage,
+    centsPart,
     compareText,
-    formatUsdCents,
     hasUnreadablePersonalRules,
     UNKNOWN_PERSONAL_CUSHION_NOTE,
     type UsdCents,
@@ -40,7 +41,7 @@ import {
     liveTriggerLimitsIn,
     type MonitoredAccount,
     pendingPayoutCountsIn,
-    personalCushionSourceOf,
+    personalCushionPart,
     personalPolicyIn,
     personalRulebookOf,
 } from './AlertContext';
@@ -136,26 +137,32 @@ export class PayoutReadyWithdrawableDropRule extends AccountAlertRule {
         if (loss === null || loss.lostCents / previousCents <= lossFraction) {
             return null;
         }
-        const afterPayout =
-            loss.paidCents > 0
-                ? ` after the ${formatUsdCents(loss.paidCents)} taken out in between`
-                : '';
-        const cushionSource = personalCushionSourceOf(
-            fundedRetainedCushionResolution(
-                context.rulebook,
-                policy.retainedCushionRequest ?? 0,
-            ),
-        );
-        const source = hasUnreadablePersonalRules(monitored.account)
+        const cushion = hasUnreadablePersonalRules(monitored.account)
             ? UNKNOWN_PERSONAL_CUSHION_NOTE
-            : cushionSource;
-        const sourceText = source === null ? '' : ` (${source})`;
+            : personalCushionPart(
+                  fundedRetainedCushionResolution(
+                      context.rulebook,
+                      policy.retainedCushionRequest ?? 0,
+                  ),
+              );
+        const values = {
+            cushion: cushion ?? 'none',
+            lost: centsPart(loss.lostCents),
+            paid: loss.paidCents > 0 ? centsPart(loss.paidCents) : 'none',
+            previous: centsPart(previousCents),
+        };
         return this.alertFor(
             monitored,
             AlertSeverity.Critical,
             loss.isReset
-                ? `The account was reset after it was payout-ready, so ${formatUsdCents(loss.lostCents)} of the ${formatUsdCents(previousCents)} withdrawable was lost${afterPayout}${sourceText}`
-                : `The withdrawable amount fell from ${formatUsdCents(previousCents)} to ${formatUsdCents(latestCents)} since the account was last payout-ready${loss.paidCents > 0 ? `, ${formatUsdCents(loss.lostCents)} of it lost trading${afterPayout}` : ''}${sourceText}`,
+                ? accountsMessage(
+                      'alerts.payoutReadyWithdrawableDrop.reset',
+                      values,
+                  )
+                : accountsMessage('alerts.payoutReadyWithdrawableDrop.fell', {
+                      ...values,
+                      latest: centsPart(latestCents),
+                  }),
             liveTriggerDisclosuresOf(liveTrigger.coverage, pendingPayoutCounts),
         );
     }

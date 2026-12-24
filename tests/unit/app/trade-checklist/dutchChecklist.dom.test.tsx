@@ -1,0 +1,88 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+
+import { AnalysisReport } from '~/app/[locale]/(app)/trade-checklist/_components/AnalysisReport';
+import { WizardStepper } from '~/app/[locale]/(app)/trade-checklist/_components/WizardStepper';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
+import { Locale } from '~/lib/i18n/Locale';
+import { outcomeTally } from '~/lib/trading/analytics';
+import { DEFAULT_PLAN } from '~/lib/trading/defaults';
+
+import { withMessages } from '../../../stubs/withMessages';
+import { assessment } from './assessmentFixture';
+
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
+vi.mock('~/lib/trading/actions', () => ({
+    recordAssessmentOutcome: vi.fn(),
+    saveAssessment: vi.fn(),
+}));
+
+function textOf(markup: string): string {
+    const container = document.createElement('div');
+    container.innerHTML = markup;
+    return container.textContent;
+}
+
+describe('the trade checklist in Dutch', () => {
+    it('writes the report, the stored reasons and the figures in Dutch', () => {
+        const row = assessment();
+        const text = textOf(
+            renderToStaticMarkup(
+                withMessages(
+                    Locale.Dutch,
+                    <AnalysisReport
+                        answers={row.answers}
+                        comparable={outcomeTally([])}
+                        history={[]}
+                        onRestart={vi.fn()}
+                        onSaved={vi.fn()}
+                        plan={{
+                            config: row.planSnapshot,
+                            id: 'plan',
+                            name: 'Plan',
+                        }}
+                        result={row.result}
+                        savedId={null}
+                    />,
+                ),
+            ),
+        );
+        expect(text).toContain('Aanbevolen risico');
+        expect(text).toContain('Entry op een Fair Value Gap.');
+        expect(text).toContain('Geen duidelijke draw on liquidity.');
+        expect(text).toContain('3,0R netto');
+        expect(text).not.toContain('Entering on a Fair Value Gap.');
+        expect(text).not.toContain('assessment-text:');
+    });
+
+    it('opens the wizard on the Dutch mental-state step', () => {
+        const text = textOf(
+            renderToStaticMarkup(
+                withMessages(
+                    Locale.Dutch,
+                    <NavigationBlockerProvider>
+                        <WizardStepper
+                            onSubmit={vi.fn()}
+                            plan={{
+                                config: DEFAULT_PLAN,
+                                createdAt: new Date('2026-10-01T00:00:00Z'),
+                                id: 'plan',
+                                isActive: true,
+                                name: 'Plan',
+                                sortOrder: 0,
+                                updatedAt: new Date('2026-10-01T00:00:00Z'),
+                                userId: 'user',
+                            }}
+                        />
+                    </NavigationBlockerProvider>,
+                ),
+            ),
+        );
+        expect(text).toContain('Stap 1 van 9');
+        expect(text).toContain('Voor de start: mentale staat');
+        expect(text).toContain('Ergens door afgeleid?');
+        expect(text).toContain('Volgende');
+    });
+});

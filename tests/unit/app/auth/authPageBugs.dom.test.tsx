@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EmailLink } from '~/lib/auth/EmailLink';
 import { routes } from '~/lib/site/routes';
 
+import { withEnglishMessages } from '../../../stubs/withMessages';
 import { render, unmountAll } from './authScreen';
 
 const navigation = vi.hoisted(() => ({
@@ -24,30 +25,37 @@ vi.mock('~/lib/auth/session', () => ({
     readSession: () => Promise.resolve(null),
 }));
 
-const { default: AuthErrorPage } = await import('~/app/(auth)/auth-error/page');
+const { default: AuthErrorPage } =
+    await import('~/app/[locale]/(auth)/auth-error/page');
 const { default: ForgotPasswordPage, generateMetadata: forgotMetadata } =
-    await import('~/app/(auth)/forgot-password/page');
-const { default: LoginPage } = await import('~/app/(auth)/login/page');
+    await import('~/app/[locale]/(auth)/forgot-password/page');
+const { default: LoginPage } = await import('~/app/[locale]/(auth)/login/page');
 const { default: ResetPasswordPage, generateMetadata: resetMetadata } =
-    await import('~/app/(auth)/reset-password/page');
+    await import('~/app/[locale]/(auth)/reset-password/page');
 const { default: VerifyRequestPage } =
-    await import('~/app/(auth)/verify-request/page');
-const { default: SignupPage } = await import('~/app/(auth)/signup/page');
+    await import('~/app/[locale]/(auth)/verify-request/page');
+const { default: SignupPage } =
+    await import('~/app/[locale]/(auth)/signup/page');
 
-const PAGE_MODULES: Readonly<Record<string, () => Promise<object>>> = {
-    '/auth-error/page': () => import('~/app/(auth)/auth-error/page'),
-    '/login/code/page': () => import('~/app/(auth)/login/code/page'),
-    '/login/email/page': () => import('~/app/(auth)/login/email/page'),
-    '/login/page': () => import('~/app/(auth)/login/page'),
-    '/signup/page': () => import('~/app/(auth)/signup/page'),
-    '/verify-request/page': () => import('~/app/(auth)/verify-request/page'),
+interface TitledPage {
+    readonly generateMetadata: () => Promise<object>;
+}
+
+const PAGE_MODULES: Readonly<Record<string, () => Promise<TitledPage>>> = {
+    '/auth-error/page': () => import('~/app/[locale]/(auth)/auth-error/page'),
+    '/login/code/page': () => import('~/app/[locale]/(auth)/login/code/page'),
+    '/login/email/page': () => import('~/app/[locale]/(auth)/login/email/page'),
+    '/login/page': () => import('~/app/[locale]/(auth)/login/page'),
+    '/signup/page': () => import('~/app/[locale]/(auth)/signup/page'),
+    '/verify-request/page': () =>
+        import('~/app/[locale]/(auth)/verify-request/page'),
 };
 
 const CALLBACK_URL = '/prop-calculator/accounts/new?firm=apex';
 const LINK_EXPIRED_TEXT = 'This reset link has expired or already been used.';
 
 async function htmlOf(page: ReactNode): Promise<string> {
-    const stream = await renderToReadableStream(page);
+    const stream = await renderToReadableStream(withEnglishMessages(page));
     await stream.allReady;
     return new Response(stream).text();
 }
@@ -229,8 +237,8 @@ describe('browser tab titles', () => {
         ['/signup/page', 'Create account'],
         ['/verify-request/page', 'Check your email'],
     ])('names %s', async (path, title) => {
-        const page = PAGE_MODULES[path];
-        expect(await page?.()).toMatchObject({ metadata: { title } });
+        const page = await PAGE_MODULES[path]?.();
+        expect(await page?.generateMetadata()).toEqual({ title });
     });
 
     it('names the state of the password screens', async () => {

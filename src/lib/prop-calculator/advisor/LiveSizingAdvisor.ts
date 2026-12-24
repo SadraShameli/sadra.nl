@@ -39,7 +39,7 @@ import {
 import { type ReconstructedLiveAccount } from './ReconstructedAccount';
 import { riskCaps, type RiskCaps } from './RiskCaps';
 import { type RulebookParameters } from './Rulebook';
-import { documentedRuleLabel, rulebookDeviation } from './RulebookDeviation';
+import { rulebookDeviation } from './RulebookDeviation';
 import { type LiveRuleContext } from './RuleContext';
 import { SizingAdvisor } from './SizingAdvisor';
 import { SizingObjective } from './SizingObjective';
@@ -159,7 +159,7 @@ export class LiveSizingAdvisor extends SizingAdvisor<LiveRuleContext> {
             dailyPlanCard: this.dailyPlanCard(),
             differenceReasons: this.differenceReasons(),
             documented: this.documented(),
-            headline: documentedRuleLabel(rulebookDeviation(rulebook)),
+            headline: rulebookDeviation(rulebook),
             optima: results,
             payoutAdvice:
                 payoutRuleContext === null

@@ -14,7 +14,6 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import {
     applicableTimelineGaps,
-    DOCUMENTED_POLICY_TIMELINE_GAP_TEXT,
     type DocumentedPolicySpec,
     DocumentedPolicyTimelineGap,
     documentedPolicyTimelineInputs,
@@ -29,6 +28,8 @@ import {
     valueAtState,
 } from '~/lib/prop-calculator/advisor/value';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
+
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
 
 function registryPlan(id: PlanId): Plan {
     const firm = ALL_FIRMS.find((candidate) => candidate.id === id.firm);
@@ -164,10 +165,10 @@ describe('the portfolio timeline prices the live-transfer hazard and says what i
             applicableTimelineGaps(specOf({ [FirmId.Mffu]: 0.3 }), mffuRapid),
         ).toEqual([DocumentedPolicyTimelineGap.LiveAccountMoney]);
         expect(applicableTimelineGaps(specOf(), mffuRapid)).toEqual([]);
-        expect(
-            DOCUMENTED_POLICY_TIMELINE_GAP_TEXT[
-                DocumentedPolicyTimelineGap.LiveAccountMoney
-            ],
-        ).toContain('counts nothing');
+        const text = ENGINE_TEXT.t(
+            `advisor.policy.timelineGap.${DocumentedPolicyTimelineGap.LiveAccountMoney}`,
+        );
+        expect(text).toContain('counts nothing');
+        expect(text).not.toContain('\u{2014}');
     });
 });

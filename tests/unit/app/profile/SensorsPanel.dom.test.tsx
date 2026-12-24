@@ -71,7 +71,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { SensorsPanel } =
-    await import('~/app/(dashboard)/profile/_components/sensor-hub/SensorsPanel');
+    await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/SensorsPanel');
 
 function newUnitField(): HTMLInputElement {
     const field = document.querySelector<HTMLInputElement>(

@@ -37,6 +37,7 @@ import {
     TradeTotals,
 } from '~/lib/prop-calculator/simulator';
 
+import { englishOf } from '../../../../stubs/engineText';
 import { dayRunOptionsFor } from '../dayRunOptions';
 import {
     fundedResetToyPlan,
@@ -462,7 +463,7 @@ describe('simulateCopyGroup rejects a group it cannot simulate', () => {
             return;
         }
         expect(result.rejection.memberId).toBe('busted-member');
-        expect(result.rejection.message).not.toMatch(/^refused:/);
+        expect(englishOf(result.rejection.message)).not.toMatch(/^refused:/);
     });
 });
 
@@ -863,8 +864,12 @@ describe('simulateCopyGroup refuses a member it cannot simulate honestly', () =>
             return;
         }
         expect(result.rejection.memberId).toBe('too-small');
-        expect(result.rejection.message).toMatch(/below one ES contract/);
-        expect(result.rejection.message).not.toMatch(/^Invalid SimInputs/);
+        expect(englishOf(result.rejection.message)).toMatch(
+            /below one ES contract/,
+        );
+        expect(englishOf(result.rejection.message)).not.toMatch(
+            /^Invalid SimInputs/,
+        );
     });
 
     it('rejects a member whose declared policy sizing does not match the funded placement', () => {
@@ -886,7 +891,9 @@ describe('simulateCopyGroup refuses a member it cannot simulate honestly', () =>
             return;
         }
         expect(result.rejection.message).toMatch(/wholeContracts/);
-        expect(result.rejection.message).not.toMatch(/^Invalid SimInputs/);
+        expect(englishOf(result.rejection.message)).not.toMatch(
+            /^Invalid SimInputs/,
+        );
     });
 
     it('simulates a whole-contract member whose risk covers at least one contract', () => {

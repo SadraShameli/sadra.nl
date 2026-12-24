@@ -4,15 +4,15 @@ import { createRoot, type Root } from 'react-dom/client';
 import { useForm } from 'react-hook-form';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CvEditorFields } from '~/app/(app)/resume/_components/cvEditor/CvEditorFields';
-import { EMPTY_CV_ENTRY } from '~/app/(app)/resume/_components/cvEditor/cvPaths';
+import { CvEditorFields } from '~/app/[locale]/(app)/resume/_components/cvEditor/CvEditorFields';
+import { EMPTY_CV_ENTRY } from '~/app/[locale]/(app)/resume/_components/cvEditor/cvPaths';
+import { Locale } from '~/lib/i18n/Locale';
 import { defaultCvSections } from '~/lib/resume';
 import { schemaResolver } from '~/lib/schemaResolver';
 import {
     type CvInput,
     cvInputSchema,
     CvSectionKind,
-    ResumeLocale,
 } from '~/lib/schemas/resume';
 import {
     plainRichTextDocument,
@@ -54,12 +54,12 @@ const CUSTOM_SECTIONS: CvInput['document']['sections'] = [
 
 function EditorForm({
     isLanguageFixed = false,
-    locale = ResumeLocale.Dutch,
+    locale = Locale.Dutch,
     onSave,
     sections = CUSTOM_SECTIONS,
 }: {
     isLanguageFixed?: boolean;
-    locale?: ResumeLocale;
+    locale?: Locale;
     onSave: (cv: CvInput) => void;
     sections?: CvInput['document']['sections'];
 }) {
@@ -239,12 +239,9 @@ describe('CvEditorFields', () => {
             root.render(
                 <EditorForm
                     key="new-cv"
-                    locale={ResumeLocale.English}
+                    locale={Locale.English}
                     onSave={onSave}
-                    sections={[
-                        ...defaultCvSections(ResumeLocale.English),
-                        systems,
-                    ]}
+                    sections={[...defaultCvSections(Locale.English), systems]}
                 />,
             ),
         );

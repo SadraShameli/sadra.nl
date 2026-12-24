@@ -2,8 +2,11 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AnalyticsDashboard } from '~/app/(app)/lifting/_components/AnalyticsDashboard';
-import { GoalsView } from '~/app/(app)/lifting/_components/GoalsView';
+import { AnalyticsDashboard } from '~/app/[locale]/(app)/lifting/_components/AnalyticsDashboard';
+import { GoalsView } from '~/app/[locale]/(app)/lifting/_components/GoalsView';
+import { Locale } from '~/lib/i18n/Locale';
+
+import { withPageMessages } from '../../../stubs/withMessages';
 
 const NOW = new Date('2026-12-24T12:00:00');
 
@@ -156,6 +159,19 @@ describe('day heatmaps', () => {
                 (day) => day.dataset.date,
             );
             expect(labels[week.indexOf('2026-12-16')]).toBe('Wed');
+        },
+    );
+
+    it.each(VIEWS)(
+        'writes the %s in Dutch on the Dutch site',
+        (_name, view) => {
+            render(withPageMessages(Locale.Dutch, ['lifting'], view()));
+            expect(
+                rowsOf('[data-slot="heatmap-weekday"]').map(
+                    (label) => label.textContent,
+                ),
+            ).toEqual(['ma', '', 'wo', '', 'vr', '', '']);
+            expect(container.textContent).toContain('Minder');
         },
     );
 

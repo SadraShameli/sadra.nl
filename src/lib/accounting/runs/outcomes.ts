@@ -2,10 +2,12 @@ import type { Booking } from '~/lib/accounting/core/types';
 import type { RunOutcome, RunStatus } from '~/lib/accounting/runs/types';
 
 import { POSTED_OUTCOME } from '~/lib/accounting/runs/edit-policy';
+import { failureOf } from '~/lib/accounting/runs/failureOf';
 import {
     INTERRUPTED_RUN,
     minutesUntilSettled,
 } from '~/lib/accounting/runs/PostingLease';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 export type RunOutcomes = Readonly<Record<string, RunOutcome>>;
 
@@ -76,19 +78,25 @@ export function uncertainElsewhere(
     return uncertainOutcomes(
         outcomes,
         attempts,
-        'Another run sent this booking a moment ago, so it may be posted.',
+        errorText('accounting.posting.sentByAnotherRun'),
     );
 }
 
 function uncertainOutcomes(
     stored: RunOutcomes,
     attempts: readonly (readonly [txnId: string, at: string])[],
-    error: string,
+    reason: string,
 ): RunOutcomes {
+    const failure = failureOf(reason);
     const uncertain = attempts.map(
         ([txnId, uncertainAt]): [string, RunOutcome] => [
             txnId,
-            { error, mayBePosted: true, status: 'failed', uncertainAt },
+            {
+                ...failure,
+                mayBePosted: true,
+                status: 'failed',
+                uncertainAt,
+            },
         ],
     );
     return mergedOutcomes(stored, Object.fromEntries(uncertain));

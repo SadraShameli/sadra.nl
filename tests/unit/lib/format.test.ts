@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
     formatConjunctionList,
     formatCount,
-    formatCountOf,
     formatCurrency,
     formatDays,
     formatFiniteCurrency,
@@ -46,14 +45,6 @@ describe('formatSimulatedShare: no simulated chance reads as certain', () => {
             '50.0% (SE 2.0%)',
         );
         expect(formatSimulatedShareWithError(0.5, null, 500)).toBe('50.0%');
-    });
-});
-
-describe('formatCountOf', () => {
-    it('counts in singular and plural', () => {
-        expect(formatCountOf(1, 'check')).toBe('1 check');
-        expect(formatCountOf(0, 'check')).toBe('0 checks');
-        expect(formatCountOf(1200, 'set')).toBe('1,200 sets');
     });
 });
 

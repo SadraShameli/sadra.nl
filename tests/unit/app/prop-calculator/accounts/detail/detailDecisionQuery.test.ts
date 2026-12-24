@@ -6,6 +6,7 @@ const ACCOUNTS = path.join(
     process.cwd(),
     'src',
     'app',
+    '[locale]',
     '(app)',
     'prop-calculator',
     'accounts',

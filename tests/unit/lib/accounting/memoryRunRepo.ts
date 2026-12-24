@@ -1,5 +1,5 @@
 import type { AccountingRun } from '~/lib/accounting/runs/repo';
-import type { RunOutcome } from '~/lib/accounting/runs/types';
+import type { RunFailure, RunOutcome } from '~/lib/accounting/runs/types';
 
 export function memoryRunRepo(store: { run: unknown }) {
     const read = () => store.run as AccountingRun;
@@ -16,20 +16,25 @@ export function memoryRunRepo(store: { run: unknown }) {
             _id: string,
             _userId: string,
             outcomes: Record<string, RunOutcome>,
-            errorMessage: null | string = null,
+            failure: null | RunFailure = null,
         ) => {
+            const { summary } = read();
             const merged = { ...read().outcomes, ...outcomes };
             const posted = read().bookings.filter(
                 ({ txnId }) => merged[txnId]?.status === 'posted',
             );
             const unfinished = posted.length > 0 ? 'partial' : 'failed';
             write({
-                errorMessage,
+                errorMessage: failure?.error ?? null,
                 outcomes: merged,
                 status:
                     posted.length === read().bookings.length
                         ? 'posted'
                         : unfinished,
+                summary: summary && {
+                    ...summary,
+                    errorText: failure?.errorText,
+                },
             });
             return Promise.resolve();
         },

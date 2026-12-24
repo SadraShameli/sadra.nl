@@ -38,7 +38,10 @@ import {
     runEngineOptimum,
     StartBasis,
 } from '~/lib/prop-calculator/advisor';
-import { FundedCandidateRefusal } from '~/lib/prop-calculator/optimize';
+import {
+    FundedCandidateLabelKind,
+    FundedCandidateRefusal,
+} from '~/lib/prop-calculator/optimize';
 import { stableJson } from '~/lib/stableJson';
 
 const TOPSTEP_ID: PlanId = {
@@ -348,7 +351,11 @@ describe('FundedSizingAdvisor.assemble reasons when the from-state sweep is the 
                         ...optimum.rows,
                         {
                             kind: EngineOptimumRowKind.Refused,
-                            label: 'flat $100',
+                            label: {
+                                dollars: 100,
+                                kind: FundedCandidateLabelKind.Flat,
+                                placement: null,
+                            },
                             reason: {
                                 dollar: 100,
                                 kind: EngineOptimumRefusalKind.FlatBelowOneContract,

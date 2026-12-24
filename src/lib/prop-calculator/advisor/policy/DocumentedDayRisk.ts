@@ -44,17 +44,6 @@ export enum DocumentedPolicyDisclosure {
 
 const SMALLEST_UNSIZED_RISK = dollars(1);
 
-export const DOCUMENTED_POLICY_DISCLOSURE_TEXT: Readonly<
-    Record<DocumentedPolicyDisclosure, string>
-> = {
-    [DocumentedPolicyDisclosure.CommissionCoveredTarget]:
-        'With a commission above zero, a simulated evaluation trade capped by the target left is sized so that its win also pays the commission of every trade placed that day plus a cent of rounding, so the net profit reaches the target; this trade can be a few dollars above the commission-free documented rung.',
-    [DocumentedPolicyDisclosure.DayStartContext]:
-        'Each simulated day sizes from the cushion, daily loss room and target left at the day start, then follows the rule through that day; an intraday-trailing floor that moves during the day is not re-read until the next day.',
-    [DocumentedPolicyDisclosure.PostTargetSmallestPlaceableRisk]:
-        'Once the evaluation target is reached but the pass is still waiting on days or consistency, the simulation places one trade a day at the smallest placeable risk: one contract of the engine instrument at its stop, or $1 without one.',
-};
-
 interface DayMemo {
     readonly context: EvalRuleContext | FundedRuleContext;
     readonly dayPlan: DocumentedDayPlan<RuleContext>;

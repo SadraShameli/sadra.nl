@@ -2,8 +2,10 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { recentPrTableColumns } from '~/app/(app)/lifting/_components/shared/prTableColumns';
+import { recentPrTableColumns } from '~/app/[locale]/(app)/lifting/_components/shared/prTableColumns';
 import { DataTable } from '~/components/ui/data-table';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
 
 afterEach(() => {
     document.body.replaceChildren();
@@ -18,7 +20,10 @@ it('names the exercise of a recent record', () => {
     act(() => {
         root.render(
             <DataTable
-                columns={recentPrTableColumns('kg')}
+                columns={recentPrTableColumns(
+                    textIn(Locale.English, 'lifting'),
+                    'kg',
+                )}
                 data={[
                     {
                         achievedAt: new Date('2026-12-19T12:00:00Z'),

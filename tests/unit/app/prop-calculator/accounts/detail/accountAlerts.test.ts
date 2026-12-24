@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { accountAlerts } from '~/app/(app)/prop-calculator/accounts/_components/detail/accountAlerts';
+import { accountAlerts } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/accountAlerts';
 import {
     type OverviewAccountRow,
     type OverviewAlerts,
@@ -10,7 +10,7 @@ import {
     type OverviewSnapshotRow,
     type PortfolioQueries,
     PortfolioSource,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     AccountEventKind,
     AccountStage,
@@ -34,6 +34,10 @@ import {
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../../stubs/accountDetailText';
+import { ACCOUNTS_TEXT } from '../../../../../stubs/accountsText';
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
+import { OVERVIEW_TEXT } from '../../../../../stubs/overviewText';
 import {
     account,
     EVAL_PLAN,
@@ -70,7 +74,8 @@ function capAlertIn(alerts: OverviewAlerts): string {
     }
     const capAlert = alerts.alerts.find(
         (alert) =>
-            alert.kindLabel === alertKindLabel(AlertKind.LifetimeDollarCapNear),
+            alert.kindLabel ===
+            alertKindLabel(ACCOUNTS_TEXT, AlertKind.LifetimeDollarCapNear),
     );
     if (capAlert === undefined) {
         throw new Error('expected a lifetime dollar cap alert');
@@ -165,11 +170,17 @@ describe('accountAlerts', () => {
             '2026-09-15',
         );
         const message = capAlertIn(
-            accountAlerts({
-                accountId: bravo.id,
-                queries: queriesFor(bravo, charlie, [movedLiveEvent]),
-                today: TODAY,
-            }),
+            accountAlerts(
+                ACCOUNT_DETAIL_TEXT,
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accountId: bravo.id,
+                    queries: queriesFor(bravo, charlie, [movedLiveEvent]),
+                    today: TODAY,
+                },
+            ),
         );
         expect(message).toContain('no further payout fits under the cap');
         expect(message).toContain(
@@ -180,11 +191,17 @@ describe('accountAlerts', () => {
     it('falls back to the unconfirmed moved-live treatment when no events query is wired in', () => {
         const { bravo, charlie } = fixtures();
         const message = capAlertIn(
-            accountAlerts({
-                accountId: bravo.id,
-                queries: queriesFor(bravo, charlie, undefined),
-                today: TODAY,
-            }),
+            accountAlerts(
+                ACCOUNT_DETAIL_TEXT,
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accountId: bravo.id,
+                    queries: queriesFor(bravo, charlie, undefined),
+                    today: TODAY,
+                },
+            ),
         );
         expect(message).toContain(
             'which may include live payouts the cap does not count, because the alert does not know when each account moved live',
@@ -310,13 +327,24 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
 
     it('raises the large day loss alert on the detail page once the ledger, the bankroll and two snapshots are loaded', () => {
         const { accountId, queries } = evalQueries(dayLossRulebook);
-        const alerts = accountAlerts({ accountId, queries, today: TODAY });
+        const alerts = accountAlerts(
+            ACCOUNT_DETAIL_TEXT,
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accountId,
+                queries,
+                today: TODAY,
+            },
+        );
         expect(labelsOf(alerts)).toContain(
-            alertKindLabel(AlertKind.LargeDayLoss),
+            alertKindLabel(ACCOUNTS_TEXT, AlertKind.LargeDayLoss),
         );
         const dayLoss = readyAlertsOf(alerts).alerts.find(
             (alert) =>
-                alert.kindLabel === alertKindLabel(AlertKind.LargeDayLoss),
+                alert.kindLabel ===
+                alertKindLabel(ACCOUNTS_TEXT, AlertKind.LargeDayLoss),
         );
         expect(dayLoss?.severity).toBe(AlertSeverity.Warning);
         expect(dayLoss?.message).toContain('of your available bankroll');
@@ -327,10 +355,20 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
             [PortfolioSource.Transfers]: { data: undefined, error: null },
         });
         const alerts = readyAlertsOf(
-            accountAlerts({ accountId, queries, today: TODAY }),
+            accountAlerts(
+                ACCOUNT_DETAIL_TEXT,
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accountId,
+                    queries,
+                    today: TODAY,
+                },
+            ),
         );
         expect(alerts.alerts.map((alert) => alert.kindLabel)).not.toContain(
-            alertKindLabel(AlertKind.LargeDayLoss),
+            alertKindLabel(ACCOUNTS_TEXT, AlertKind.LargeDayLoss),
         );
         expect(alerts.accountStatesCaveat).toContain('still loading');
     });
@@ -343,7 +381,17 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
             },
         });
         const alerts = readyAlertsOf(
-            accountAlerts({ accountId, queries, today: TODAY }),
+            accountAlerts(
+                ACCOUNT_DETAIL_TEXT,
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accountId,
+                    queries,
+                    today: TODAY,
+                },
+            ),
         );
         expect(alerts.accountStatesCaveat).toContain('could not be loaded');
         expect(alerts.accountStatesCaveat).toContain('fees');
@@ -355,7 +403,17 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
             PortfolioSource.Transfers,
         ]);
         const alerts = readyAlertsOf(
-            accountAlerts({ accountId, queries, today: TODAY }),
+            accountAlerts(
+                ACCOUNT_DETAIL_TEXT,
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accountId,
+                    queries,
+                    today: TODAY,
+                },
+            ),
         );
         expect(alerts.accountStatesCaveat).toContain('day loss');
         expect(alerts.accountStatesCaveat).toContain('not loaded on this page');
@@ -424,10 +482,20 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
             },
         };
         const alerts = readyAlertsOf(
-            accountAlerts({ accountId: owner.id, queries, today: TODAY }),
+            accountAlerts(
+                ACCOUNT_DETAIL_TEXT,
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accountId: owner.id,
+                    queries,
+                    today: TODAY,
+                },
+            ),
         );
         expect(labelsOf(alerts)).toContain(
-            alertKindLabel(AlertKind.PayoutReadyOpenRisk),
+            alertKindLabel(ACCOUNTS_TEXT, AlertKind.PayoutReadyOpenRisk),
         );
         expect(alerts.accountStatesCaveat).toBeNull();
     });
@@ -439,7 +507,17 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
             [PortfolioSource.Fees, PortfolioSource.Transfers],
         );
         const alerts = readyAlertsOf(
-            accountAlerts({ accountId, queries, today: TODAY }),
+            accountAlerts(
+                ACCOUNT_DETAIL_TEXT,
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accountId,
+                    queries,
+                    today: TODAY,
+                },
+            ),
         );
         expect(alerts.accountStatesCaveat).toContain('withdrawable');
         expect(alerts.accountStatesCaveat).toContain('not loaded on this page');
@@ -456,7 +534,17 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
             [PortfolioSource.Fees, PortfolioSource.Transfers],
         );
         const alerts = readyAlertsOf(
-            accountAlerts({ accountId, queries, today: TODAY }),
+            accountAlerts(
+                ACCOUNT_DETAIL_TEXT,
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accountId,
+                    queries,
+                    today: TODAY,
+                },
+            ),
         );
         expect(alerts.accountStatesCaveat).toContain('day loss');
         expect(alerts.accountStatesCaveat).toContain('withdrawable');
@@ -467,7 +555,17 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
             rulebookWith({ payoutReadyLossFraction: 0.2 }),
         );
         const alerts = readyAlertsOf(
-            accountAlerts({ accountId, queries, today: TODAY }),
+            accountAlerts(
+                ACCOUNT_DETAIL_TEXT,
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accountId,
+                    queries,
+                    today: TODAY,
+                },
+            ),
         );
         expect(alerts.accountStatesCaveat).toBeNull();
     });
@@ -487,7 +585,17 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
                 omitted,
             );
             const alerts = readyAlertsOf(
-                accountAlerts({ accountId, queries, today: TODAY }),
+                accountAlerts(
+                    ACCOUNT_DETAIL_TEXT,
+                    OVERVIEW_TEXT,
+                    ACCOUNTS_TEXT,
+                    ENGINE_TEXT,
+                    {
+                        accountId,
+                        queries,
+                        today: TODAY,
+                    },
+                ),
             );
             expect(alerts.accountStatesCaveat).toBeNull();
         }
@@ -496,7 +604,17 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
     it('stays quiet about the payout-ready risk alert when the decisions loaded', () => {
         const { accountId, queries } = evalQueries(riskRulebook);
         const alerts = readyAlertsOf(
-            accountAlerts({ accountId, queries, today: TODAY }),
+            accountAlerts(
+                ACCOUNT_DETAIL_TEXT,
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accountId,
+                    queries,
+                    today: TODAY,
+                },
+            ),
         );
         expect(alerts.accountStatesCaveat).toBeNull();
     });
@@ -506,7 +624,17 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
             [PortfolioSource.Decisions]: { data: undefined, error: null },
         });
         const alerts = readyAlertsOf(
-            accountAlerts({ accountId, queries, today: TODAY }),
+            accountAlerts(
+                ACCOUNT_DETAIL_TEXT,
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accountId,
+                    queries,
+                    today: TODAY,
+                },
+            ),
         );
         expect(alerts.accountStatesCaveat).toContain(
             'risk above the documented rung',
@@ -522,7 +650,17 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
             },
         });
         const alerts = readyAlertsOf(
-            accountAlerts({ accountId, queries, today: TODAY }),
+            accountAlerts(
+                ACCOUNT_DETAIL_TEXT,
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accountId,
+                    queries,
+                    today: TODAY,
+                },
+            ),
         );
         expect(alerts.accountStatesCaveat).toContain(
             'risk above the documented rung',
@@ -535,7 +673,17 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
             PortfolioSource.Decisions,
         ]);
         const alerts = readyAlertsOf(
-            accountAlerts({ accountId, queries, today: TODAY }),
+            accountAlerts(
+                ACCOUNT_DETAIL_TEXT,
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accountId,
+                    queries,
+                    today: TODAY,
+                },
+            ),
         );
         expect(alerts.accountStatesCaveat).toContain(
             'risk above the documented rung',
@@ -547,7 +695,7 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
 describe('the alert-extras helpers have one copy (PT-69c, F-V29)', () => {
     const accountsRoot = path.resolve(
         import.meta.dirname,
-        '../../../../../../src/app/(app)/prop-calculator/accounts',
+        '../../../../../../src/app/[locale]/(app)/prop-calculator/accounts',
     );
     const sources = readdirSync(accountsRoot, {
         recursive: true,

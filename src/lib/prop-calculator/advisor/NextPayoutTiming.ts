@@ -1,4 +1,4 @@
-import { formatPercent } from '~/lib/format';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import { type UncertainValue } from '~/lib/prop-calculator/stats';
 
 import { type NextPayoutProjection } from './NextPayoutProjection';
@@ -20,34 +20,20 @@ type NextPayoutTiming =
     | { readonly kind: NextPayoutTimingKind.NeedsNewSnapshot }
     | { readonly kind: NextPayoutTimingKind.NoTrialPaid };
 
-export const NEXT_PAYOUT_ELIGIBLE_NOW_TEXT = 'Eligible now';
-
-export const NEXT_PAYOUT_NO_TRIAL_PAID_TEXT =
-    'No simulated trial reached a payout within the horizon';
-
-export const NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT =
-    "the firm's live trigger and payout count limits are not applied, see the payout readiness on the advice panel";
-
-export const NEXT_PAYOUT_ELIGIBILITY_CHECK_TEXT = `from the engine's payout eligibility check, no trials were simulated; ${NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT}`;
-
-const NEXT_PAYOUT_NOT_SIMULATED_TEXT =
-    'not simulated, because the qualifying days and the payout count are from before the payout';
-
-export const NEXT_PAYOUT_AMONG_PAYING_TEXT = 'among the trials that paid';
-
 export function nextPayoutEvidenceText(
+    text: EngineText,
     projection: NextPayoutProjection,
 ): string {
     switch (nextPayoutTimingOf(projection).kind) {
         case NextPayoutTimingKind.AlreadyEligible: {
-            return NEXT_PAYOUT_ELIGIBILITY_CHECK_TEXT;
+            return text.t('advisor.nextPayout.eligibilityCheck');
         }
         case NextPayoutTimingKind.InDays:
         case NextPayoutTimingKind.NoTrialPaid: {
-            return nextPayoutPayingTrialsText(projection);
+            return nextPayoutPayingTrialsText(text, projection);
         }
         case NextPayoutTimingKind.NeedsNewSnapshot: {
-            return NEXT_PAYOUT_NOT_SIMULATED_TEXT;
+            return text.t('advisor.nextPayout.notSimulated');
         }
     }
 }
@@ -71,7 +57,13 @@ export function nextPayoutTimingOf(
     };
 }
 
-function nextPayoutPayingTrialsText(projection: NextPayoutProjection): string {
-    const { payingTrials, trials } = projection;
-    return `${payingTrials.toLocaleString('en-US')} of ${trials.toLocaleString('en-US')} trials reached a payout (${formatPercent(payingTrials / trials)})`;
+function nextPayoutPayingTrialsText(
+    { format, t }: EngineText,
+    { payingTrials, trials }: NextPayoutProjection,
+): string {
+    return t('advisor.nextPayout.payingTrials', {
+        paying: format.count(payingTrials),
+        share: format.percent(payingTrials / trials),
+        trials: format.count(trials),
+    });
 }

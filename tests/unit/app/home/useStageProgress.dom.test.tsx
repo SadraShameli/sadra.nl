@@ -6,7 +6,7 @@ import {
     FlatStage,
     type StageProgress,
     useStageProgress,
-} from '~/app/(app)/_components/home/stage/useStageProgress';
+} from '~/app/[locale]/(app)/_components/home/stage/useStageProgress';
 
 const RESTING_AT = 0.86;
 

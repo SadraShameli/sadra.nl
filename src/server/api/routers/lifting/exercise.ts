@@ -2,6 +2,9 @@ import 'server-only';
 import { TRPCError } from '@trpc/server';
 import { and, eq } from 'drizzle-orm';
 
+import { errorText } from '~/lib/i18n/ErrorText';
+import { localeFromHeaders } from '~/lib/i18n/requestLocale';
+import { textIn } from '~/lib/i18n/textIn';
 import {
     type ExerciseRow,
     loadOfficialExercises,
@@ -57,7 +60,7 @@ export const liftingExerciseRouter = createTRPCRouter({
             if (!inserted) {
                 throw new TRPCError({
                     code: 'INTERNAL_SERVER_ERROR',
-                    message: 'Could not create exercise',
+                    message: errorText('lifting.exerciseNotCreated'),
                 });
             }
             return inserted;
@@ -86,8 +89,7 @@ export const liftingExerciseRouter = createTRPCRouter({
                 if (usage) {
                     throw new TRPCError({
                         code: 'CONFLICT',
-                        message:
-                            'This exercise is used in a workout, so it stays.',
+                        message: errorText('lifting.exerciseInUse'),
                     });
                 }
                 await tx.delete(liftingExercise).where(isOwnExercise);
@@ -107,7 +109,7 @@ export const liftingExerciseRouter = createTRPCRouter({
             if (!row) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Exercise not found',
+                    message: errorText('lifting.exerciseNotFound'),
                 });
             }
             return row;
@@ -127,6 +129,7 @@ export const liftingExerciseRouter = createTRPCRouter({
 
             const merged: ExerciseRow[] = [...officialRows, ...customRows];
             const term = input.search?.trim().toLowerCase();
+            const { t } = textIn(localeFromHeaders(ctx.headers), 'lifting');
             const filtered = merged.filter((row) => {
                 if (
                     (input.muscle && row.primaryMuscle !== input.muscle) ||
@@ -138,7 +141,11 @@ export const liftingExerciseRouter = createTRPCRouter({
                     const isAliasHit = (aliases[row.id] ?? []).some((a) =>
                         a.includes(term),
                     );
-                    if (!isNameHit && !isAliasHit) return false;
+                    const isLabelHit = [
+                        t(`labels.muscles.${row.primaryMuscle}`),
+                        t(`labels.equipment.${row.equipment}`),
+                    ].some((label) => label.includes(term));
+                    if (!isNameHit && !isAliasHit && !isLabelHit) return false;
                 }
                 return true;
             });

@@ -9,7 +9,11 @@ import type {
     PushInput,
 } from '~/lib/accounting/runner-types';
 import type { AccountingRun } from '~/lib/accounting/runs/repo';
-import type { RunOutcome, RunSummary } from '~/lib/accounting/runs/types';
+import type {
+    RunFailure,
+    RunOutcome,
+    RunSummary,
+} from '~/lib/accounting/runs/types';
 
 import { BookingPoster } from '~/lib/accounting/BookingPoster';
 import {
@@ -20,6 +24,7 @@ import {
 import { mapWithConcurrency } from '~/lib/accounting/core/concurrency';
 import { CrossSourceDeduplicator } from '~/lib/accounting/core/CrossSourceDeduplicator';
 import { IsoDate } from '~/lib/accounting/core/date';
+import { reasonOf } from '~/lib/accounting/core/ExplainedError';
 import { type ExternalId, type RunId, UserId } from '~/lib/accounting/core/ids';
 import { CurrencyConverter, Eur } from '~/lib/accounting/core/money';
 import { RetryPolicy } from '~/lib/accounting/core/retry-policy';
@@ -35,11 +40,12 @@ import {
     type ProviderSession,
 } from '~/lib/accounting/providers/provider';
 import { EcbRateProvider } from '~/lib/accounting/rates/ecb';
+import { failureOf } from '~/lib/accounting/runs/failureOf';
 import { PostingLease } from '~/lib/accounting/runs/PostingLease';
 import { accountingRunRepo } from '~/lib/accounting/runs/repo';
 import '~/lib/accounting/sources/index';
 import { SourceRegistry } from '~/lib/accounting/sources/source';
-import { errorMessage } from '~/lib/errorMessage';
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import { captureError } from '~/lib/observability/logger';
 
 interface PostResult {
@@ -91,7 +97,15 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'warn',
-            message: `Skipped ${tx.sourceId} payout of ${tx.sourceAmount} ${tx.sourceCurrency} on ${tx.date} (${tx.merchant}): the same payout is already imported from ${keptBy.sourceId} on ${keptBy.date}.`,
+            message: errorText('accounting.runLog.duplicatePayoutSkipped', {
+                amount: String(tx.sourceAmount),
+                currency: tx.sourceCurrency,
+                date: tx.date,
+                keptDate: keptBy.date,
+                keptSource: keptBy.sourceId,
+                merchant: tx.merchant,
+                source: tx.sourceId,
+            }),
         };
     }
     all.splice(0, all.length, ...kept);
@@ -99,7 +113,15 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
     yield {
         durationMs: Date.now() - sourcesStart,
         kind: 'stage',
-        message: `Total transactions: ${all.length}${dropped.length > 0 ? ` (${dropped.length} duplicate payout(s) skipped)` : ''}`,
+        message:
+            dropped.length > 0
+                ? errorText('accounting.runLog.transactionsDeduplicated', {
+                      duplicates: dropped.length,
+                      total: String(all.length),
+                  })
+                : errorText('accounting.runLog.transactionsCollected', {
+                      total: String(all.length),
+                  }),
         stage: 'sources',
         status: 'finished',
     };
@@ -109,7 +131,7 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'warn',
-            message: 'No transactions found.',
+            message: errorText('accounting.runLog.noTransactions'),
         };
         yield await persistRun(input, result);
         yield { kind: 'preview', result };
@@ -126,7 +148,11 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
         const fxStart = Date.now();
         yield {
             kind: 'stage',
-            message: `Fetching ECB rates ${range.start} → ${range.end} for ${fxCurrencies.join(', ')}`,
+            message: errorText('accounting.runLog.ratesFetchStarted', {
+                currencies: fxCurrencies.join(', '),
+                end: range.end,
+                start: range.start,
+            }),
             stage: 'fetch-fx',
             status: 'started',
         };
@@ -145,12 +171,12 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
                 status: 'finished',
             };
         } catch (error) {
-            const message =
-                error instanceof Error ? error.message : String(error);
             yield {
                 kind: 'log',
                 level: 'error',
-                message: `ECB rate fetch failed: ${message}`,
+                message: errorText('accounting.runLog.ratesFetchFailed', {
+                    reason: reasonOf(error),
+                }),
             };
             yield { kind: 'done' };
             return;
@@ -159,7 +185,7 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'info',
-            message: 'No bookable transactions in range; skipping FX fetch.',
+            message: errorText('accounting.runLog.fxSkipped'),
         };
     }
     const buildStart = Date.now();
@@ -179,13 +205,20 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'warn',
-            message: `Skipped ${result.skippedNoBank} transaction(s): no bank account configured for ${result.missingBankCurrencies.join(', ')}. Add it under Booking rules.`,
+            message: errorText('accounting.runLog.bankAccountsMissing', {
+                currencies: result.missingBankCurrencies.join(', '),
+                skipped: result.skippedNoBank,
+            }),
         };
     }
     yield {
         durationMs: Date.now() - buildStart,
         kind: 'stage',
-        message: `${result.bookings.length} booking(s), ${result.unknowns.length} unknown counterpart(s), ${result.skippedCurrency} skipped.`,
+        message: errorText('accounting.runLog.bookingsBuilt', {
+            bookings: result.bookings.length,
+            skipped: String(result.skippedCurrency),
+            unknowns: result.unknowns.length,
+        }),
         stage: 'build',
         status: 'finished',
     };
@@ -201,7 +234,9 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'error',
-            message: `Run ${input.runId} not found.`,
+            message: errorText('accounting.runLog.runNotFound', {
+                runId: input.runId,
+            }),
         };
         yield { kind: 'done' };
         return;
@@ -211,8 +246,7 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'error',
-            message:
-                'This run was planned for a different accounting connection. Plan a new run for the active connection.',
+            message: errorText('accounting.runLog.otherConnection'),
         };
         yield { kind: 'done' };
         return;
@@ -222,7 +256,7 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'warn',
-            message: 'No bookings to post.',
+            message: errorText('accounting.runLog.nothingToPost'),
         };
         yield { kind: 'done' };
         return;
@@ -235,7 +269,9 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'error',
-            message: `Credential kind "${input.accountingCredential.kind}" has no accounting provider attached.`,
+            message: errorText('accounting.runLog.credentialWithoutProvider', {
+                credentialKind: input.accountingCredential.kind,
+            }),
         };
         yield { kind: 'done' };
         return;
@@ -247,7 +283,9 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'error',
-            message: `Accounting provider "${descriptor.accountingProviderId}" not registered.`,
+            message: errorText('accounting.runLog.providerNotRegistered', {
+                provider: descriptor.accountingProviderId,
+            }),
         };
         yield { kind: 'done' };
         return;
@@ -262,8 +300,7 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'error',
-            message:
-                'This run or another run is being posted right now. Try again when it is finished.',
+            message: errorText('accounting.runLog.alreadyPosting'),
         };
         yield { kind: 'done' };
         return;
@@ -274,7 +311,7 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'info',
-            message: 'Every booking of this run was already posted.',
+            message: errorText('accounting.runLog.allPosted'),
         };
         yield { kind: 'done' };
         return;
@@ -283,7 +320,10 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
     const postStart = Date.now();
     yield {
         kind: 'stage',
-        message: `Posting ${bookingsToPost.length} mutation(s) to ${descriptor.label}…`,
+        message: errorText('accounting.runLog.postingStarted', {
+            count: bookingsToPost.length,
+            label: descriptor.label,
+        }),
         stage: 'post',
         status: 'started',
     };
@@ -295,9 +335,12 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
             secret: input.accountingCredential.secret,
         });
     } catch (error) {
-        const text = `Could not connect to ${descriptor.label}: ${errorMessage(error)}`;
-        await didFinishRun(lease, input.runId, userId, [], text);
-        yield { kind: 'log', level: 'error', message: text };
+        const message = errorText('accounting.runLog.connectFailed', {
+            label: descriptor.label,
+            reason: reasonOf(error),
+        });
+        await didFinishRun(lease, input.runId, userId, [], failureOf(message));
+        yield { kind: 'log', level: 'error', message };
         yield { kind: 'done' };
         return;
     }
@@ -333,13 +376,22 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         const pause =
             waiting === 0
                 ? null
-                : `${waiting} booking(s) were not sent yet, because ${poster.pausedBecause ?? 'the run stopped'}. Send the run again to continue.`;
+                : errorText('accounting.runLog.notSentYet', {
+                      count: String(waiting),
+                      reason: errorTextList(
+                          [
+                              poster.pausedBecause ??
+                                  errorText('accounting.runLog.runStopped'),
+                          ],
+                          '',
+                      ),
+                  });
         const isFinished = await didFinishRun(
             lease,
             input.runId,
             userId,
             results,
-            pause,
+            pause === null ? null : failureOf(pause),
         );
         for (const [index, result] of results.entries()) {
             yield postEvent(result, descriptor.label, isFinished);
@@ -372,7 +424,7 @@ async function didFinishRun(
     runId: RunId,
     userId: UserId,
     results: readonly PostResult[],
-    errorMessage: null | string,
+    failure: null | RunFailure,
 ): Promise<boolean> {
     if (lease.isExpired) return false;
     try {
@@ -383,7 +435,7 @@ async function didFinishRun(
                 Object.fromEntries(
                     results.map(({ outcome, txnId }) => [txnId, outcome]),
                 ),
-                errorMessage,
+                failure,
             ),
         );
         return true;
@@ -438,7 +490,9 @@ async function fetchFromApiCredential(
         events.push({
             kind: 'log',
             level: 'warn',
-            message: `No API source registered for credential kind "${credential.kind}"; skipping.`,
+            message: errorText('accounting.runLog.apiSourceMissing', {
+                credentialKind: credential.kind,
+            }),
         });
         return { events, txns: [] };
     }
@@ -446,7 +500,7 @@ async function fetchFromApiCredential(
     events.push({
         kind: 'log',
         level: 'info',
-        message: `Fetching ${label} transactions via API…`,
+        message: errorText('accounting.runLog.apiFetchStarted', { label }),
     });
     try {
         const txns = await source.fetch({
@@ -459,15 +513,20 @@ async function fetchFromApiCredential(
         events.push({
             kind: 'log',
             level: 'info',
-            message: `${label} API returned ${txns.length} transaction(s).`,
+            message: errorText('accounting.runLog.apiReturned', {
+                count: txns.length,
+                label,
+            }),
         });
         return { events, txns };
     } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
         events.push({
             kind: 'log',
             level: 'error',
-            message: `${label} API fetch failed: ${message}`,
+            message: errorText('accounting.runLog.apiFetchFailed', {
+                label,
+                reason: reasonOf(error),
+            }),
         });
         return { events, txns: [] };
     }
@@ -490,7 +549,9 @@ function parseFromFileInput(fileInput: FileInput): {
         events.push({
             kind: 'log',
             level: 'warn',
-            message: `No file source registered for credential kind "${fileInput.credential.kind}"; skipping.`,
+            message: errorText('accounting.runLog.fileSourceMissing', {
+                credentialKind: fileInput.credential.kind,
+            }),
         });
         return { events, txns: [] };
     }
@@ -502,15 +563,20 @@ function parseFromFileInput(fileInput: FileInput): {
         events.push({
             kind: 'log',
             level: 'info',
-            message: `${label} file provided ${txns.length} transaction(s).`,
+            message: errorText('accounting.runLog.fileParsed', {
+                count: txns.length,
+                label,
+            }),
         });
         return { events, txns };
     } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
         events.push({
             kind: 'log',
             level: 'error',
-            message: `${label} file parse failed: ${message}`,
+            message: errorText('accounting.runLog.fileParseFailed', {
+                label,
+                reason: reasonOf(error),
+            }),
         });
         return { events, txns: [] };
     }
@@ -546,13 +612,20 @@ function postEvent(
 ): ImportEvent {
     if (!isRecorded && !isFinished && outcome.status === 'posted') {
         return {
-            error: `Posted to ${label} as ${outcome.externalId ?? ''}, but not recorded here. The run stays locked and can be continued after 15 minutes; the booking is looked up by its id first.`,
+            error: errorText('accounting.runLog.notRecorded', {
+                externalId: outcome.externalId ?? '',
+                label,
+            }),
             kind: 'failed',
             txnId,
         };
     }
     return outcome.externalId === undefined
-        ? { error: outcome.error ?? '', kind: 'failed', txnId }
+        ? {
+              error: outcome.errorText ?? outcome.error ?? '',
+              kind: 'failed',
+              txnId,
+          }
         : { externalId: outcome.externalId, kind: 'posted', txnId };
 }
 

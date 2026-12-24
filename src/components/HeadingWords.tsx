@@ -31,13 +31,12 @@ export function HeadingWords({
 }
 
 function headingWords(heading: EmphasisHeading): HeadingWord[] {
-    const { after, before, emphasis } = heading;
+    const { before, emphasis } = heading;
     return [
         { isEmphasis: false, text: before },
         { isEmphasis: true, text: emphasis },
-        { isEmphasis: false, text: after },
     ].flatMap(({ isEmphasis, text }) =>
-        (text ?? '')
+        text
             .split(' ')
             .filter((word) => word !== '')
             .map((word) => ({ isEmphasis, text: word })),

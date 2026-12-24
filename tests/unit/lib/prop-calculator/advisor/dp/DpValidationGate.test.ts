@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     DpGateFailureCode,
+    dpGateFailureText,
     DpNotValidatedCause,
 } from '~/lib/prop-calculator/advisor';
 import {
@@ -17,6 +18,19 @@ import {
     PayoutRequestPolicy,
 } from '~/lib/prop-calculator/core';
 import { RateSearchStatus } from '~/lib/prop-calculator/core/AverageRewardSolver';
+
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
+
+function writtenVerdict(verdict: ReturnType<typeof evaluateDpGateRun>) {
+    if (verdict.validated) return verdict;
+    const failure = dpGateFailureText(ENGINE_TEXT, verdict.failure, null);
+    const written = dpGateFailureText(
+        ENGINE_TEXT,
+        verdict.failure,
+        verdict.result,
+    );
+    return { ...verdict, result: written.slice(`${failure}: `.length) };
+}
 
 const G2 = '2026-10-01';
 
@@ -88,7 +102,7 @@ describe('evaluateDpGateRun', () => {
             G2,
         );
 
-        expect(verdict).toEqual({
+        expect(writtenVerdict(verdict)).toEqual({
             citation: run().citation,
             failure: DpGateFailureCode.BelowBestFlat,
             result: '0.99x best flat (credit-inclusive)',
@@ -105,7 +119,7 @@ describe('evaluateDpGateRun', () => {
             G2,
         );
 
-        expect(verdict).toMatchObject({
+        expect(writtenVerdict(verdict)).toMatchObject({
             failure: DpGateFailureCode.BelowBestFlat,
             result: '0.94x best flat (credit-free)',
             validated: false,
@@ -121,7 +135,7 @@ describe('evaluateDpGateRun', () => {
             G2,
         );
 
-        expect(verdict).toMatchObject({
+        expect(writtenVerdict(verdict)).toMatchObject({
             failure: DpGateFailureCode.BelowBestFlat,
             result: '-$100 against a best flat of -$40 (credit-inclusive)',
             validated: false,
@@ -153,7 +167,7 @@ describe('evaluateDpGateRun', () => {
                 G2,
             );
 
-            expect(verdict).toEqual({
+            expect(writtenVerdict(verdict)).toEqual({
                 citation: run().citation,
                 failure: DpGateFailureCode.SolveNotConverged,
                 result: expectedResult,
@@ -175,7 +189,7 @@ describe('evaluateDpGateRun', () => {
             G2,
         );
 
-        expect(verdict).toEqual({
+        expect(writtenVerdict(verdict)).toEqual({
             citation: run().citation,
             failure: DpGateFailureCode.RetainedCushionMismatch,
             result: 'DP retained cushion $0 against the flat baseline $2,000',

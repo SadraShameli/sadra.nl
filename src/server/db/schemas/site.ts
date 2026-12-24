@@ -8,8 +8,10 @@ import {
     uuid,
 } from 'drizzle-orm/pg-core';
 
-import type { CvDocument, ResumeLocale } from '~/lib/schemas/resume';
+import type { CvDocument } from '~/lib/schemas/resume';
 import type { RichTextDocument } from '~/lib/schemas/richText';
+
+import { type Locale } from '~/lib/i18n/Locale';
 
 import { user } from './auth';
 import { createTable } from './main';
@@ -23,7 +25,7 @@ export const resumeCoverLetter = createTable(
             .default(sql`CURRENT_TIMESTAMP`)
             .notNull(),
         id: uuid('id').primaryKey().defaultRandom(),
-        locale: text('locale').$type<ResumeLocale>().notNull(),
+        locale: text('locale').$type<Locale>().notNull(),
         title: text('title').notNull(),
         translationGroupId: uuid('translation_group_id')
             .notNull()
@@ -52,7 +54,7 @@ export const resumeCv = createTable(
             .notNull(),
         document: jsonb('document').$type<CvDocument>().notNull(),
         id: uuid('id').primaryKey().defaultRandom(),
-        locale: text('locale').$type<ResumeLocale>().notNull(),
+        locale: text('locale').$type<Locale>().notNull(),
         title: text('title').notNull(),
         translationGroupId: uuid('translation_group_id')
             .notNull()

@@ -11,7 +11,9 @@ import {
     isIncomingPayout,
 } from '~/lib/accounting/core/CrossSourceDeduplicator';
 import { type ISODate, IsoDate } from '~/lib/accounting/core/date';
+import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
 import { toCents } from '~/lib/accounting/core/money';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 const MUTATION_LOOKUP_LIMIT = 2000;
 
@@ -41,8 +43,12 @@ export class ExistingMutationGuard {
             limit: MUTATION_LOOKUP_LIMIT,
         });
         if (mutations.length >= MUTATION_LOOKUP_LIMIT) {
-            throw new Error(
-                `${mutations.length} mutations fall in ${dateFrom} to ${dateTo}, which is more than can be checked for duplicates`,
+            throw new ExplainedError(
+                errorText('accounting.posting.tooManyToCheck', {
+                    count: String(mutations.length),
+                    end: dateTo,
+                    start: dateFrom,
+                }),
             );
         }
         return mutations;

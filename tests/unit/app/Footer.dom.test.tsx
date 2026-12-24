@@ -2,8 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import Footer from '~/app/(app)/_components/Footer';
-import { homepageContent, siteContent } from '~/lib/site/content';
+import Footer from '~/app/[locale]/(app)/_components/Footer';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
+import { siteContent } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 
 import { resolveServerTree } from './resolveServerTree';
@@ -14,7 +16,7 @@ vi.mock('next/cache', () => ({ cacheLife: vi.fn() }));
 const FROZEN_NOW = new Date('2026-10-18T12:00:00Z');
 const COPYRIGHT = `© 2026 ${siteContent.manifest.name}`;
 
-const { closing } = homepageContent;
+const { t } = textIn(Locale.English, 'site.footer');
 
 describe('Footer', () => {
     let container: HTMLDivElement;
@@ -66,14 +68,14 @@ describe('Footer', () => {
         const element = footer();
         const contact = [
             ...element.querySelectorAll<HTMLAnchorElement>('a'),
-        ].find((link) => link.textContent === closing.contactLabel);
+        ].find((link) => link.textContent === t('contactMe'));
         expect(contact?.getAttribute('href')).toBe(routes.contact);
         for (const label of ['Index', 'Tools', 'Elsewhere', 'Fine print']) {
             expect(linksIn(label).length).toBeGreaterThan(0);
         }
         expect(element.textContent).toContain(COPYRIGHT);
-        expect(element.textContent).toContain(closing.madeBy);
-        for (const word of closing.marquee) {
+        expect(element.textContent).toContain(t('madeBy'));
+        for (const word of [t('marqueeTrader'), t('marqueeEngineer')]) {
             expect(element.textContent).toContain(word);
         }
     });

@@ -1,4 +1,6 @@
 import {
+    type AccountsMessage,
+    accountsMessage,
     type FirmKey,
     isoMonthOf,
     type RuleViolationKind,
@@ -6,8 +8,9 @@ import {
     type ViolationSource,
 } from '~/lib/prop-accounts/core';
 
-export const NOT_PATH_ADJUSTED_DISCLOSURE =
-    'Not path-adjusted: a skipped trade changes later drawdown and bust paths, so this is a cash-basis estimate only.';
+export const NOT_PATH_ADJUSTED_DISCLOSURE = accountsMessage(
+    'metricNote.notPathAdjusted',
+);
 
 export interface NetCashBucket {
     readonly accountId: string;
@@ -33,7 +36,7 @@ export interface TiltVarianceRow {
 }
 
 export interface TiltVarianceSplit {
-    readonly disclosure: string;
+    readonly disclosure: AccountsMessage;
     readonly droppedViolations: number;
     readonly rows: readonly TiltVarianceRow[];
 }

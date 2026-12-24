@@ -1,7 +1,8 @@
-import { formatDisplayDate } from '~/lib/format';
 import {
+    accountsMessage,
     CentsDisplay,
-    formatUsdCents,
+    centsPart,
+    datePart,
     isWithinPayoutTolerance,
 } from '~/lib/prop-accounts/core';
 
@@ -34,7 +35,15 @@ export class PayoutDollarMismatchRule extends AccountAlertRule {
             : this.alertFor(
                   monitored,
                   AlertSeverity.Warning,
-                  `Snapshot from ${formatDisplayDate(snapshot.asOf)} records ${formatUsdCents(snapshot.cumulativePayoutCents, CentsDisplay.Always)} received in payouts, the ledger's paid payouts on or before that date sum to ${formatUsdCents(ledger.cents, CentsDisplay.Always)} (${ledger.grossCounted} counted at gross)`,
+                  accountsMessage('alerts.payoutDollarMismatch', {
+                      asOf: datePart(snapshot.asOf),
+                      grossCounted: ledger.grossCounted,
+                      ledger: centsPart(ledger.cents, CentsDisplay.Always),
+                      received: centsPart(
+                          snapshot.cumulativePayoutCents,
+                          CentsDisplay.Always,
+                      ),
+                  }),
                   grossDisclosureOf(ledger.grossCounted),
               );
     }

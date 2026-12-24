@@ -1,0 +1,5 @@
+export const DUTCH_FLEX_PAYOUT_BASE_NOTE =
+    'De Flex-limiet van 50% na de eerste payout is gelezen als de helft van de accountwinst en nooit meer dan de nieuwe winst van de cyclus. De firm schrijft "up to 50% of your accumulated profit per cycle", wat ook de helft van de hele winst toelaat; die lezing zou grotere aanvragen toestaan (helpfutures.fundednext.com artikel 17229848, gelezen op 2026-12-24; .claude/prop-firms/fundednext/flex.md, Not Confirmed)';
+
+export const DUTCH_KEPT_PASS_NOTE =
+    "Een geslaagde evaluatie kun je bewaren, op basis van een citaat van 18 september 2026 dat niet opnieuw is gelezen, omdat de site direct lezen weigert (HTTP 403 op 2026-12-24): 'You can pass as many evaluations as you want and bank those completions for later.' Er staat geen tijdslimiet bij, en geen gelezen pagina zegt of de wekelijkse traderegel ook geldt voor een bewaarde geslaagde evaluatie (help.tradeify.co artikel 10468251-how-many-simulated-funded-accounts-can-i-have-at-once; .claude/prop-firms/tradeify/README.md)";

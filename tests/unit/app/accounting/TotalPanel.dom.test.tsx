@@ -8,11 +8,12 @@ import type {
     ConversionResult,
 } from '~/lib/accounting/core/types';
 
-import { TotalPanel } from '~/app/(app)/accounting/_components/ResultTables';
+import { TotalPanel } from '~/app/[locale]/(app)/accounting/_components/ResultTables';
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
 import { LedgerId } from '~/lib/accounting/core/ids';
-import { Eur } from '~/lib/accounting/core/money';
+import { Locale } from '~/lib/i18n/Locale';
+import { localeFormat } from '~/lib/i18n/LocaleFormat';
 
 vi.mock('~/trpc/react', async () => {
     const { trpcDoubleReact } = await import('../../../stubs/trpcDouble');
@@ -102,8 +103,12 @@ describe('the run totals strip', () => {
         const container = render();
 
         expect(figureFor(container, 'Bookings').textContent).toBe('3');
-        expect(figureFor(container, 'In').textContent).toBe(Eur.format(30));
-        expect(figureFor(container, 'Out').textContent).toBe(Eur.format(12));
+        expect(figureFor(container, 'In').textContent).toBe(
+            localeFormat(Locale.English).euros(30),
+        );
+        expect(figureFor(container, 'Out').textContent).toBe(
+            localeFormat(Locale.English).euros(12),
+        );
         expect(figureFor(container, 'Unknown txns').textContent).toBe(
             '3 / 1 names',
         );

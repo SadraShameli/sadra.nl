@@ -1,12 +1,7 @@
 'use client';
 
-import type { UrlObject } from 'node:url';
-
-import { type Route } from 'next';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import {
-    type ComponentProps,
     createContext,
     type ReactNode,
     type RefObject,
@@ -17,10 +12,13 @@ import {
 } from 'react';
 
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
+import { type AppHref, type AppRoute } from '~/lib/i18n/AppRoute';
+import { splitLocale } from '~/lib/i18n/localePath';
+import { Link, type LinkProperties, useRouter } from '~/lib/i18n/navigation';
 import { parseSameOriginRoute } from '~/lib/site/routes';
 
 interface Leave {
-    readonly destination?: Route;
+    readonly destination?: AppRoute;
     readonly isLeavingSite?: boolean;
     readonly run?: () => void;
 }
@@ -47,9 +45,7 @@ export function BlockableLink({
     href,
     onNavigate,
     ...properties
-}: Omit<ComponentProps<typeof Link>, 'href'> & {
-    readonly href: Route | UrlObject;
-}) {
+}: LinkProperties) {
     const blocker = useContext(NavigationBlockerContext);
     return (
         <Link
@@ -73,6 +69,7 @@ export function NavigationBlockerProvider({
     readonly children: ReactNode;
 }) {
     const router = useRouter();
+    const t = useTranslations('common.navigationBlocker');
     const [isBlocked, setIsBlocked] = useState(false);
     const [leave, askToLeave] = useState<Leave | null>(null);
     const isLeavingSite = useRef(false);
@@ -82,8 +79,8 @@ export function NavigationBlockerProvider({
         >
             {children}
             <ConfirmDialog
-                confirmLabel="Leave"
-                description="You have unsaved changes. Leaving now discards them."
+                confirmLabel={t('confirm')}
+                description={t('description')}
                 onConfirm={() => {
                     isLeavingSite.current = leave?.isLeavingSite === true;
                     leave?.run?.();
@@ -95,7 +92,7 @@ export function NavigationBlockerProvider({
                     if (!isOpen) askToLeave(null);
                 }}
                 open={leave !== null}
-                title="Leave without saving?"
+                title={t('title')}
             />
         </NavigationBlockerContext>
     );
@@ -173,15 +170,24 @@ function holdHistoryTraversal(askToLeave: (leave: Leave) => void): () => void {
     return () => navigation.removeEventListener('navigate', hold);
 }
 
-function routeOf(href: Route | UrlObject): Route {
-    if (typeof href === 'string') return href;
-    const { hash, pathname, search } = href;
-    const target = new URL(pathname ?? '', window.location.href);
-    target.search = search ?? '';
-    target.hash = hash ?? '';
+function routeOf(href: AppHref): AppRoute {
+    const target = targetOf(href);
     return parseSameOriginRoute(
         `${target.pathname}${target.search}${target.hash}`,
     );
+}
+
+function targetOf(href: AppHref): URL {
+    const { hash, origin, search } = window.location;
+    const here = new URL(
+        `${splitLocale(window.location.pathname).pathname}${search}${hash}`,
+        origin,
+    );
+    if (typeof href === 'string') return new URL(href, here);
+    const target = new URL(href.pathname ?? here.pathname, here);
+    target.search = href.search ?? '';
+    target.hash = href.hash ?? '';
+    return target;
 }
 
 function useNavigationBlocker(): NavigationBlockerState {

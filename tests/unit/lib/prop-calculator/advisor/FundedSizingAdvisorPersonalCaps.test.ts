@@ -35,6 +35,9 @@ import {
 import { documentedFundedRisk } from '~/lib/prop-calculator/advisor/policy';
 import { DEFAULT_FUNDED_FLAT_CANDIDATES } from '~/lib/prop-calculator/optimize';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { labelText } from '../../../../stubs/fundedCandidateLabels';
+
 const TOPSTEP_ID: PlanId = {
     accountSize: 50_000,
     firm: FirmId.TopStep,
@@ -195,7 +198,7 @@ describe('the funded sweep candidates stop at the personal max risk per trade (P
         const loose = advisorWith({ maxRiskPerTrade: dollars(900) });
 
         expect(personalCapReasons(capped)).toEqual([reason]);
-        expect(differenceReasonText(reason)).toContain('$250.00');
+        expect(differenceReasonText(ENGINE_TEXT, reason)).toContain('$250.00');
         expect(personalCapReasons(loose)).toEqual([]);
         expect(personalCapReasons(advisorWith({}))).toEqual([]);
     });
@@ -212,7 +215,7 @@ describe('the funded sweep candidates stop at the personal max risk per trade (P
         }
         const labels = result.sweep.optimum.rows
             .filter((row) => row.kind === EngineOptimumRowKind.Placed)
-            .map((row) => row.label);
+            .map((row) => labelText(row.label));
         expect(labels).toEqual(
             expect.arrayContaining(['flat $150', 'flat $200', 'flat $250']),
         );
@@ -291,7 +294,7 @@ describe('the funded sweep stays ordered and bounded at the personal max risk (P
 
     it('names the limit in the personal cap reason text', () => {
         expect(
-            differenceReasonText({
+            differenceReasonText(ENGINE_TEXT, {
                 cap: dollars(150),
                 kind: DifferenceReason.PersonalCap,
             }),

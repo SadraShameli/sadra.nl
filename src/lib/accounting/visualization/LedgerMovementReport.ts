@@ -7,13 +7,13 @@ import { ledgerMovementSchema } from '~/lib/accounting/core/LedgerMovement';
 
 import {
     type AccountingChartPeriod,
+    type AccountingDateRange,
     accountingDateRangeSchema,
 } from './AccountingPeriod';
 
 const PROVIDER_BATCH_SIZE = 4;
 
 const periodMovementsSchema = z.object({
-    label: z.string(),
     movements: z.array(ledgerMovementSchema),
 });
 const ledgerMovementPeriodSchema = accountingDateRangeSchema.and(
@@ -21,10 +21,29 @@ const ledgerMovementPeriodSchema = accountingDateRangeSchema.and(
 );
 export const ledgerMovementReportSchema = z.array(ledgerMovementPeriodSchema);
 
+export type LabelledLedgerMovementReport = readonly (AccountingChartPeriod &
+    LedgerMovementReport[number])[];
+
 export type LedgerMovementReport = z.infer<typeof ledgerMovementReportSchema>;
 
-export async function readLedgerMovementReport(
+export function labelLedgerMovements(
     periods: readonly AccountingChartPeriod[],
+    report: LedgerMovementReport,
+): LabelledLedgerMovementReport {
+    const labels = new Map(periods.map(({ from, label }) => [from, label]));
+    return report.map((entry) => {
+        const label = labels.get(entry.from);
+        if (label === undefined) {
+            throw new RangeError(
+                `No chart period starts on ${entry.from} for these ledger movements`,
+            );
+        }
+        return { ...entry, label };
+    });
+}
+
+export async function readLedgerMovementReport(
+    periods: readonly AccountingDateRange[],
     read: (
         range: Required<MutationDateRange>,
         signal?: AbortSignal,

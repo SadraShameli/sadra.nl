@@ -1313,7 +1313,7 @@ rules = {
 
 [[lint.overrides]]
 files = [
-    "src/app/(app)/_components/home/**/*.tsx",
+    "src/app/[[]locale]/(app)/_components/home/**/*.tsx",
     "src/app/(app)/_components/Portfolio/**/*.tsx",
 ]
 rules = {

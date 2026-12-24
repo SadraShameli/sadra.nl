@@ -1,6 +1,12 @@
 import { type ArgsDef, defineCommand } from 'citty';
 import { z } from 'zod';
 
+import { ACCOUNTS_TEXT } from '~/cli/commands/prop/accountsText';
+import {
+    ENGINE_TEXT,
+    englishErrorText,
+    failureText,
+} from '~/cli/commands/prop/engineText';
 import {
     commissionArgument,
     describeStopRule,
@@ -66,19 +72,17 @@ import {
     AdviceStalenessReason,
     assertPlausibleSnapshot,
     assumptionText,
-    BELOW_ONE_CONTRACT_TEXT,
     buildEnginePolicy,
-    CONSISTENCY_CEILING_NOTE_TEXT,
     createSizingAdvisor,
     type DailyPlanCard,
     DailyProfitCapKind,
     DashboardBalanceConvention,
-    DAY_STOP_REASON_TEXT,
     type DayProgress,
     DEFAULT_MAX_EVAL_DAYS,
     DEFAULT_RULEBOOK,
     DifferenceReason,
     differenceReasonText,
+    documentedRuleLabel,
     type DocumentedSizing,
     type EngineOptimum,
     type EngineOptimumRequest,
@@ -100,16 +104,12 @@ import {
     ledgerRecordedLadderFor,
     liveTriggerCountText,
     liveTriggerLimitsFor,
-    MIN_RETAINED_CUSHION_TEXT,
-    NEXT_PAYOUT_AMONG_PAYING_TEXT,
-    NEXT_PAYOUT_ELIGIBLE_NOW_TEXT,
-    NEXT_PAYOUT_NO_TRIAL_PAID_TEXT,
+    minRetainedCushionText,
     nextPayoutEvidenceText,
     type NextPayoutProjection,
     NextPayoutTimingKind,
     nextPayoutTimingOf,
     NO_PENDING_PAYOUT_COUNTS,
-    PAYOUT_AFTER_SNAPSHOT_TEXT,
     type PayoutAdvice,
     type PayoutBlockReason,
     PayoutBlockReasonKind,
@@ -125,19 +125,16 @@ import {
     type PersonalPayoutOverrideResult,
     personalPayoutOverrideWarningText,
     type ReconstructedAccount,
-    RETAINED_CUSHION_BASIS_TEXT,
     type RulebookParameters,
     rulebookSchema,
+    RuleSource,
     runEngineOptimum,
     RungPlacement,
     rungPlacementOf,
-    SIZING_ASSUMPTION_TEXT,
-    SIZING_CONSTRAINT_TEXT,
     type SizingAdvisor,
     type SizingAdvisorCreateOptions,
     SizingAssumption,
     SizingConstraint,
-    sizingObjectiveText,
     type SizingPlacement,
     SizingStage,
     SnapshotInputField,
@@ -165,8 +162,17 @@ import {
 import { withRegistryPlanOptIns } from '~/lib/prop-calculator/core/FundedStateValue';
 import {
     firmDataProvenance,
+    type FirmOpenItem,
     planRulesFingerprint,
 } from '~/lib/prop-calculator/describe';
+import {
+    fundedCandidateLabelSchema,
+    fundedCandidateLabelText,
+} from '~/lib/prop-calculator/optimize';
+import {
+    liveTransferNoteSchema,
+    liveTransferNoteText,
+} from '~/lib/prop-calculator/simulator';
 import { type UncertainValue } from '~/lib/prop-calculator/stats';
 
 import {
@@ -306,7 +312,7 @@ export const adviseArguments = {
     ...adviseDpArguments,
     'allow-below-hard-rule-2': {
         default: false,
-        description: `Allow a --retain-cushion below ${MIN_RETAINED_CUSHION_TEXT}`,
+        description: `Allow a --retain-cushion below ${minRetainedCushionText(ENGINE_TEXT)}`,
         type: 'boolean',
     },
     balance: {
@@ -445,7 +451,7 @@ export const adviseArguments = {
         type: 'string',
     },
     'retain-cushion': {
-        description: `Personal minimum cushion to leave on payout, never below the plan's floor or ${MIN_RETAINED_CUSHION_TEXT} (pass --allow-below-hard-rule-2 to go lower). Omit to use the rulebook default`,
+        description: `Personal minimum cushion to leave on payout, never below the plan's floor or ${minRetainedCushionText(ENGINE_TEXT)} (pass --allow-below-hard-rule-2 to go lower). Omit to use the rulebook default`,
         type: 'string',
     },
     risk: {
@@ -508,6 +514,10 @@ export interface NotRunNextTradeRiskReport {
     readonly reason: string;
 }
 
+const adviceHeadlineSchema = z.array(z.enum(RuleSource));
+
+const liveTransferNotesSchema = z.array(liveTransferNoteSchema);
+
 export function adviceJson(
     advice: Advice,
     riskCheck: NextTradeRiskReport | null = null,
@@ -516,7 +526,7 @@ export function adviceJson(
         riskCheck === null
             ? advice
             : { ...advice, nextTradeRiskCheck: riskCheck },
-        null,
+        adviceJsonValue,
         2,
     );
 }
@@ -527,7 +537,7 @@ export function adviceReportLines(
     enteredInstrument: InstrumentSymbol | null = null,
     plan: null | Plan = null,
 ): string[] {
-    const lines: string[] = [advice.headline];
+    const lines: string[] = [documentedRuleLabel(ENGINE_TEXT, advice.headline)];
     const openItems =
         plan === null
             ? []
@@ -576,10 +586,10 @@ export function adviceReportLines(
         if (row !== null) lines.push(ledgerLadderLine(row));
     }
     for (const reason of advice.differenceReasons) {
-        lines.push(differenceReasonText(reason));
+        lines.push(differenceReasonText(ENGINE_TEXT, reason));
     }
     for (const assumption of advice.assumptions) {
-        lines.push(assumptionText(assumption));
+        lines.push(assumptionText(ENGINE_TEXT, assumption));
     }
     lines.push(provenanceLine(advice.provenance), ...openItems);
     return lines;
@@ -611,6 +621,34 @@ export function engineResultsFor(
         : advisor
               .optimumRequests()
               .map((request) => runEngineOptimum(plan, request));
+}
+
+function adviceJsonValue(key: string, value: unknown): unknown {
+    switch (key) {
+        case 'headline': {
+            const headline = adviceHeadlineSchema.safeParse(value);
+            return headline.success
+                ? documentedRuleLabel(ENGINE_TEXT, headline.data)
+                : value;
+        }
+        case 'label': {
+            const label = fundedCandidateLabelSchema.safeParse(value);
+            return label.success
+                ? fundedCandidateLabelText(ENGINE_TEXT, label.data)
+                : value;
+        }
+        case 'notes': {
+            const notes = liveTransferNotesSchema.safeParse(value);
+            return notes.success
+                ? notes.data.map((note) =>
+                      liveTransferNoteText(ENGINE_TEXT, note),
+                  )
+                : value;
+        }
+        default: {
+            return value;
+        }
+    }
 }
 
 const command = defineCommand({
@@ -725,7 +763,7 @@ const command = defineCommand({
             }
         } catch (error) {
             spinner?.fail();
-            ui.fail(error instanceof Error ? error.message : String(error));
+            ui.fail(failureText(error));
             process.exitCode = 1;
         }
     },
@@ -770,7 +808,7 @@ export function readAdviseInputs(arguments_: AdviseArguments): AdviseInputs {
     const lifecycleRejection = validateStageForPlan(stage, listedPlan);
     if (lifecycleRejection !== null) {
         throw new Error(
-            describeLifecycleRejection(lifecycleRejection, {
+            describeLifecycleRejection(ACCOUNTS_TEXT, lifecycleRejection, {
                 facts: listedPlan,
                 stage,
             }),
@@ -803,7 +841,7 @@ export function readAdviseInputs(arguments_: AdviseArguments): AdviseInputs {
             error.issues
                 .map(
                     (issue) =>
-                        `--${PLAUSIBILITY_FIELD_FLAG[issue.field]}: ${issue.message}`,
+                        `--${PLAUSIBILITY_FIELD_FLAG[issue.field]}: ${englishErrorText(issue.message)}`,
                 )
                 .join(' '),
             { cause: error },
@@ -909,7 +947,7 @@ export function swingLines(
     const delta = (to: typeof now) =>
         uncertainCurrency(valueGap(now, to, CreditBasis.CreditFree));
     return [
-        `EV swing at 1:${rr}${whatIf}, credit-free, ${outcome.assumption}: now ${uncertainCurrency(now.creditFree)}, after a win ${uncertainCurrency(afterWin.creditFree)} (${delta(afterWin)}), after a loss ${uncertainCurrency(afterLoss.creditFree)} (${delta(afterLoss)})${bustNote}, win probability ${formatPercent(outcome.winProbability)}`,
+        `EV swing at 1:${rr}${whatIf}, credit-free, ${ENGINE_TEXT.t('advisor.value.tradeSwing')}: now ${uncertainCurrency(now.creditFree)}, after a win ${uncertainCurrency(afterWin.creditFree)} (${delta(afterWin)}), after a loss ${uncertainCurrency(afterLoss.creditFree)} (${delta(afterLoss)})${bustNote}, win probability ${formatPercent(outcome.winProbability)}`,
     ];
 }
 
@@ -921,7 +959,7 @@ function checkOptIn(
 ): void {
     if (!isTaken || offeredPlanOptIns(plan).includes(optIn)) return;
     throw new Error(
-        `--${flagName} is not offered on ${plan.label} (${describePlanOptIn(optIn)})`,
+        `--${flagName} is not offered on ${plan.label} (${describePlanOptIn(ACCOUNTS_TEXT, optIn)})`,
     );
 }
 
@@ -939,7 +977,7 @@ function checkRequiredSnapshotFields(
             const flag = `--${SNAPSHOT_FIELD_FLAG[field.field]}`;
             return field.alternative === null
                 ? flag
-                : `${flag} (or --${SNAPSHOT_FIELD_FLAG[field.alternative.field]})`;
+                : `${flag} (or --${SNAPSHOT_FIELD_FLAG[field.alternative]})`;
         });
         throw new Error(`Missing required flags: ${names.join(', ')}`);
     }
@@ -986,10 +1024,15 @@ const COVERAGE_UNSUPPORTED_REASON_TEXT: Readonly<
     [AdviceCoverageUnsupportedReason.Suspended]: 'suspended',
 };
 
-export function firmOpenItemLines(openItems: readonly string[]): string[] {
+export function firmOpenItemLines(
+    openItems: readonly FirmOpenItem[],
+): string[] {
     return openItems.length === 0
         ? ['firm data: no open items']
-        : openItems.map((item) => `firm data open item: ${item}`);
+        : openItems.map(
+              (item) =>
+                  `firm data open item: ${ENGINE_TEXT.t(`describe.firmOpenItem.${item}`)}`,
+          );
 }
 
 export function firmPayoutCountLines(
@@ -1038,12 +1081,14 @@ export function nextTradeRiskCheckLines(
         lines.push(`documented rung: ${formatCurrency(result.documentedRung)}`);
     }
     if (result.documentedRungPlacement === RungPlacement.BelowOneContract) {
-        lines.push(`the documented rung ${BELOW_ONE_CONTRACT_TEXT}`);
+        lines.push(
+            `the documented rung ${ENGINE_TEXT.t('advisor.engine.belowOneContract')}`,
+        );
     }
     if (result.stopReason !== null) {
         lines.push(
             'the documented plan is to stop for today, so no risk is within the plan',
-            DAY_STOP_REASON_TEXT[result.stopReason],
+            ENGINE_TEXT.t(`advisor.sizing.dayStopReason.${result.stopReason}`),
         );
     }
     if (result.dpRisk !== null) {
@@ -1061,8 +1106,12 @@ export function nextTradeRiskCheckLines(
     }
     if (day !== undefined && (day.wins > 0 || day.losses > 0)) {
         lines.push(
-            SIZING_ASSUMPTION_TEXT[SizingAssumption.RungsAssumeEarlierLosses],
-            SIZING_ASSUMPTION_TEXT[SizingAssumption.WinsAddNoLossRoom],
+            ENGINE_TEXT.t(
+                `advisor.assumption.sizing.${SizingAssumption.RungsAssumeEarlierLosses}`,
+            ),
+            ENGINE_TEXT.t(
+                `advisor.assumption.sizing.${SizingAssumption.WinsAddNoLossRoom}`,
+            ),
         );
     }
     return lines;
@@ -1122,7 +1171,7 @@ function coverageLineFor(
     const label = `${plan.label} x ${stage} x ${substate}`;
     const outcome = adviceCoverageOf(plan, stage, substate, today);
     return outcome.kind === AdviceCoverageOutcomeKind.Advice
-        ? `${label}: advice (${outcome.advice.headline})`
+        ? `${label}: advice (${documentedRuleLabel(ENGINE_TEXT, outcome.advice.headline)})`
         : `${label}: unsupported (${COVERAGE_UNSUPPORTED_REASON_TEXT[outcome.reason]})`;
 }
 
@@ -1131,7 +1180,7 @@ function dailyPlanCardLines(card: DailyPlanCard): string[] {
         card.maxTradesPerWindow === 1
             ? 'window rule: one trade per window'
             : `window rule: ${card.maxTradesPerWindow} trades per window`,
-        `daily loss cap: ${formatCurrency(card.dailyLossCap.amount, 2)} (${SIZING_CONSTRAINT_TEXT[card.dailyLossCap.constraint]})`,
+        `daily loss cap: ${formatCurrency(card.dailyLossCap.amount, 2)} (${ENGINE_TEXT.t(`advisor.sizing.constraint.${card.dailyLossCap.constraint}`)})`,
     ];
     if (card.dailyLossRoom !== null) {
         lines.push(
@@ -1140,7 +1189,7 @@ function dailyPlanCardLines(card: DailyPlanCard): string[] {
     }
     if (card.profitCeiling !== null) {
         lines.push(
-            `profit ceiling today: ${formatCurrency(card.profitCeiling.amount, 2)} (${SIZING_CONSTRAINT_TEXT[card.profitCeiling.constraint]})`,
+            `profit ceiling today: ${formatCurrency(card.profitCeiling.amount, 2)} (${ENGINE_TEXT.t(`advisor.sizing.constraint.${card.profitCeiling.constraint}`)})`,
         );
     }
     if (card.dailyProfitCeiling?.constraint === SizingConstraint.PersonalCap) {
@@ -1149,9 +1198,15 @@ function dailyPlanCardLines(card: DailyPlanCard): string[] {
         );
     }
     if (card.consistencyNote !== null) {
-        lines.push(CONSISTENCY_CEILING_NOTE_TEXT[card.consistencyNote]);
+        lines.push(
+            ENGINE_TEXT.t(
+                `advisor.sizing.consistencyCeilingNote.${card.consistencyNote}`,
+            ),
+        );
     }
-    lines.push(DAY_STOP_REASON_TEXT[card.stopReason]);
+    lines.push(
+        ENGINE_TEXT.t(`advisor.sizing.dayStopReason.${card.stopReason}`),
+    );
     return lines;
 }
 
@@ -1199,11 +1254,11 @@ function documentedSizingLines(
         const capped =
             rung.cappedBy.length === 0
                 ? ''
-                : ` (${rung.cappedBy.map((constraint) => SIZING_CONSTRAINT_TEXT[constraint]).join(' ')})`;
+                : ` (${rung.cappedBy.map((constraint) => ENGINE_TEXT.t(`advisor.sizing.constraint.${constraint}`)).join(' ')})`;
         const unplaced =
             rungPlacementOf(rung.risk, placement) ===
             RungPlacement.BelowOneContract
-                ? ` ${BELOW_ONE_CONTRACT_TEXT}`
+                ? ` ${ENGINE_TEXT.t('advisor.engine.belowOneContract')}`
                 : '';
         lines.push(
             `rung ${rungIndex}: risk ${formatCurrency(rung.risk)}, TP ${formatCurrency(rung.takeProfit)}, running loss ${formatCurrency(rung.runningLossBefore)} -> ${formatCurrency(rung.runningLossAfter)}${capped}${unplaced}`,
@@ -1226,7 +1281,7 @@ function documentedSizingLines(
         );
     }
     for (const assumption of sizing.assumptions) {
-        lines.push(SIZING_ASSUMPTION_TEXT[assumption]);
+        lines.push(ENGINE_TEXT.t(`advisor.assumption.sizing.${assumption}`));
     }
     return lines;
 }
@@ -1297,10 +1352,11 @@ function fundedWinnerText(
     optimum: Pick<EngineOptimum, 'label' | 'policy'>,
     cushion: null | number,
 ): string {
+    const label = fundedCandidateLabelText(ENGINE_TEXT, optimum.label);
     return cushion !== null &&
         optimum.policy.kind === FundedWinnerPolicyKind.PercentOfCushion
-        ? `${optimum.label} = ${formatCurrency(fundedWinnerRiskAt(optimum.policy, cushion), 2)} at your cushion of ${formatCurrency(cushion, 2)}`
-        : optimum.label;
+        ? `${label} = ${formatCurrency(fundedWinnerRiskAt(optimum.policy, cushion), 2)} at your cushion of ${formatCurrency(cushion, 2)}`
+        : label;
 }
 
 function ladderGridLine(request: LadderSearchRequest): string {
@@ -1318,7 +1374,7 @@ function ladderSearchLines(
 ): string[] {
     const { source } = result;
     if (result.kind === LadderEngineOptimumResultKind.Refused) {
-        return [`${source}: ${ladderRefusalText(result.refusal)}`];
+        return [`${source}: ${ladderRefusalText(ENGINE_TEXT, result.refusal)}`];
     }
     const { ladder } = result;
     const summary = `${source}: ${ladder.laddersScored} ladders scored, ${ladder.frontier.length} on the frontier`;
@@ -1338,7 +1394,7 @@ function limitsWithdrawableText(isLimiting: boolean): string {
 
 function nextPayoutProjectionLine(projection: NextPayoutProjection): string {
     const timing = `next payout projection: ${nextPayoutTimingText(projection)}`;
-    const evidence = nextPayoutEvidenceText(projection);
+    const evidence = nextPayoutEvidenceText(ENGINE_TEXT, projection);
     if (
         nextPayoutTimingOf(projection).kind ===
         NextPayoutTimingKind.AlreadyEligible
@@ -1359,16 +1415,20 @@ function nextPayoutTimingText(projection: NextPayoutProjection): string {
     const timing = nextPayoutTimingOf(projection);
     switch (timing.kind) {
         case NextPayoutTimingKind.AlreadyEligible: {
-            return NEXT_PAYOUT_ELIGIBLE_NOW_TEXT.toLowerCase();
+            return ENGINE_TEXT.t(
+                'advisor.nextPayout.eligibleNow',
+            ).toLowerCase();
         }
         case NextPayoutTimingKind.InDays: {
-            return `${timing.calendarDays.value.toFixed(1)} calendar days ${NEXT_PAYOUT_AMONG_PAYING_TEXT}`;
+            return `${timing.calendarDays.value.toFixed(1)} calendar days ${ENGINE_TEXT.t('advisor.nextPayout.amongPaying')}`;
         }
         case NextPayoutTimingKind.NeedsNewSnapshot: {
-            return PAYOUT_AFTER_SNAPSHOT_TEXT;
+            return ENGINE_TEXT.t('advisor.nextPayout.payoutAfterSnapshot');
         }
         case NextPayoutTimingKind.NoTrialPaid: {
-            return NEXT_PAYOUT_NO_TRIAL_PAID_TEXT.toLowerCase();
+            return ENGINE_TEXT.t(
+                'advisor.nextPayout.noTrialPaid',
+            ).toLowerCase();
         }
     }
 }
@@ -1402,11 +1462,13 @@ function payoutBlockReasonLines(reason: PayoutBlockReason): string[] {
             return [`payout: not eligible (${reason.gate})`];
         }
         case PayoutBlockReasonKind.PayoutPending: {
-            return [`payout: not eligible (${PAYOUT_AFTER_SNAPSHOT_TEXT})`];
+            return [
+                `payout: not eligible (${ENGINE_TEXT.t('advisor.nextPayout.payoutAfterSnapshot')})`,
+            ];
         }
         case PayoutBlockReasonKind.WouldTriggerLive: {
             return [
-                `payout: not eligible (would trigger a live-account transition: ${liveTriggerCountText(reason.trigger)})`,
+                `payout: not eligible (would trigger a live-account transition: ${liveTriggerCountText(ENGINE_TEXT, reason.trigger)})`,
             ];
         }
     }
@@ -1433,7 +1495,7 @@ function payoutDecisionLines(decision: PayoutRequestDecision): string[] {
         }
         case PayoutRequestDecisionKind.Request: {
             const lines = [
-                `payout: request ${formatCurrency(decision.requestAmount, 2)}, retained cushion ${formatCurrency(decision.retainedCushion, 2)} (${RETAINED_CUSHION_BASIS_TEXT[decision.retainedCushionBasis]})`,
+                `payout: request ${formatCurrency(decision.requestAmount, 2)}, retained cushion ${formatCurrency(decision.retainedCushion, 2)} (${ENGINE_TEXT.t(`advisor.sizing.retainedCushionBasis.${decision.retainedCushionBasis}`)})`,
             ];
             if (decision.notice !== null) {
                 lines.push(
@@ -1510,7 +1572,9 @@ function personalPayoutOverrideLines(
         `payout-size sweep personal override: ${formatCurrency(override.row.requestSize)} requested, ${payoutSweepRowFigures(override.row)}`,
     ];
     if (override.warning !== null) {
-        lines.push(personalPayoutOverrideWarningText(override.warning));
+        lines.push(
+            personalPayoutOverrideWarningText(ENGINE_TEXT, override.warning),
+        );
     }
     return lines;
 }
@@ -1518,7 +1582,7 @@ function personalPayoutOverrideLines(
 function provenanceLine(provenance: AdviceProvenance): string {
     const parts = [
         `source ${provenance.source}`,
-        sizingObjectiveText(provenance.objective),
+        ENGINE_TEXT.t(`advisor.objective.text.${provenance.objective}`),
         `start ${provenance.startBasis}`,
         `snapshot ${provenance.snapshotDate}`,
         `computed ${provenance.computedAt}`,
@@ -1586,7 +1650,9 @@ function readRulebook(arguments_: AdviseArguments): RulebookParameters {
     const parsed = rulebookSchema.safeParse(candidate);
     if (!parsed.success) {
         const [issue] = parsed.error.issues;
-        throw new Error(issue?.message ?? 'Invalid rulebook overrides');
+        throw new Error(
+            englishErrorText(issue?.message ?? 'Invalid rulebook overrides'),
+        );
     }
     return parsed.data;
 }
@@ -1682,7 +1748,9 @@ function requireFirm(firmId: FirmId): TradingFirm {
 
 function riskCheckNotRunReason(advisor: SizingAdvisor): string {
     if (advisor.isSuspended()) {
-        return differenceReasonText({ kind: DifferenceReason.Suspended });
+        return differenceReasonText(ENGINE_TEXT, {
+            kind: DifferenceReason.Suspended,
+        });
     }
     const staleness = advisor.staleness();
     return staleness.kind === AdviceStalenessKind.Stale

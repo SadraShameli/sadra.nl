@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { LedgerCombobox } from '~/app/(app)/accounting/_components/LedgerCombobox';
+import { LedgerCombobox } from '~/app/[locale]/(app)/accounting/_components/LedgerCombobox';
 import { FilterMultiSelect } from '~/components/ui/filter-multi-select';
 import {
     Select,

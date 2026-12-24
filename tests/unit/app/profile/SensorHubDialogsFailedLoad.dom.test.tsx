@@ -96,13 +96,13 @@ vi.mock('~/trpc/react', async () => {
 
 const { DashboardPage } = await import('~/components/dashboard');
 const { DevicesPanel } =
-    await import('~/app/(dashboard)/profile/_components/sensor-hub/DevicesPanel');
+    await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/DevicesPanel');
 const { ReadingsPanel } =
-    await import('~/app/(dashboard)/profile/_components/sensor-hub/ReadingsPanel');
+    await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/ReadingsPanel');
 const { RecordingsPanel } =
-    await import('~/app/(dashboard)/profile/_components/sensor-hub/RecordingsPanel');
+    await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/RecordingsPanel');
 const { SensorsPanel } =
-    await import('~/app/(dashboard)/profile/_components/sensor-hub/SensorsPanel');
+    await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/SensorsPanel');
 
 const DIALOGS: readonly {
     readonly failing: readonly string[];

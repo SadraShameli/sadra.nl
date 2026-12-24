@@ -3,18 +3,16 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const SOURCE_ROOT = path.join(process.cwd(), 'src');
-const REFUSAL_FILE = path.join(
+const ADVISOR_MESSAGES = path.join(
     'lib',
-    'prop-calculator',
+    'i18n',
+    'messages',
+    'en',
+    'propEngine',
     'advisor',
-    'EngineOptimumRunner.ts',
 );
-const ASSUMPTION_FILE = path.join(
-    'lib',
-    'prop-calculator',
-    'advisor',
-    'Assumption.ts',
-);
+const REFUSAL_FILE = path.join(ADVISOR_MESSAGES, 'engine.ts');
+const ASSUMPTION_FILE = path.join(ADVISOR_MESSAGES, 'assumption.ts');
 const SOURCE_FILE = /\.tsx?$/;
 const SHARED_WORDING: readonly (readonly [RegExp, readonly string[]])[] = [
     [/ladder search not run/, [REFUSAL_FILE]],
@@ -45,11 +43,14 @@ describe('the ladder wording and the step reader have one copy (PT-24d review)',
             pattern,
             expected,
         ]),
-    )('only the shared advisor module holds %s', (_name, pattern, expected) => {
-        const holders = sources
-            .filter(({ text }) => pattern.test(text))
-            .map(({ relative }) => relative);
+    )(
+        'only the English advisor messages hold %s',
+        (_name, pattern, expected) => {
+            const holders = sources
+                .filter(({ text }) => pattern.test(text))
+                .map(({ relative }) => relative);
 
-        expect(holders).toStrictEqual(expected);
-    });
+            expect(holders).toStrictEqual(expected);
+        },
+    );
 });

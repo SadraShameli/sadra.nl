@@ -1,6 +1,7 @@
 import type { RunStatus } from '~/lib/accounting/runs/types';
 
 import { PausedRunError } from '~/lib/accounting/core/BookingLookup';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 const SECOND_MS = 1000;
 const MINUTE_MS = 60 * SECOND_MS;
@@ -11,10 +12,9 @@ const INTERRUPTED_AFTER_MS = 15 * MINUTE_MS;
 
 export const SETTLE_MINUTES = 10;
 
-export const TIME_LIMIT = 'the time limit of one run was reached';
+export const TIME_LIMIT = errorText('accounting.posting.timeLimit');
 
-export const INTERRUPTED_RUN =
-    'This run was interrupted while posting, so its bookings may be posted. Continue the run first.';
+export const INTERRUPTED_RUN = errorText('accounting.runInterrupted');
 
 export class PostingLease {
     private readonly startedAt = Date.now();

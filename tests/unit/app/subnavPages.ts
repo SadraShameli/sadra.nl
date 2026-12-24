@@ -1,9 +1,11 @@
-import { type RouteSubnavItem } from '~/app/(app)/_components/RouteSubnav';
+import { type RouteSubnavItem } from '~/app/[locale]/(app)/_components/RouteSubnav';
 import {
     activeSubnavHref,
     subnavLinkAttributes,
     type SubnavPage,
-} from '~/app/(app)/_components/routeSubnavLinks';
+} from '~/app/[locale]/(app)/_components/routeSubnavLinks';
+
+import { navigationLabel } from './navigationLabel';
 
 export function currentSubnavLabels(
     pathname: string,
@@ -15,11 +17,11 @@ export function currentSubnavLabels(
             (item) =>
                 subnavLinkAttributes(item, active)['aria-current'] === 'page',
         )
-        .map((item) => item.label);
+        .map((item) => navigationLabel(item.labelKey));
 }
 
 export function subnavPages(items: readonly RouteSubnavItem[]): SubnavPage[] {
     return items.flatMap(
-        (item) => item.pages ?? { href: item.href, label: item.label },
+        (item) => item.pages ?? { href: item.href, labelKey: item.labelKey },
     );
 }

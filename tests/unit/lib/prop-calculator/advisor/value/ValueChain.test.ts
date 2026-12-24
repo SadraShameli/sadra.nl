@@ -8,7 +8,6 @@ import {
     NO_PERSONAL_CAPS,
     type PersonalCaps,
     type ReconstructedFundedOrEvalAccount,
-    RETAINED_CUSHION_BASIS_TEXT,
     RetainedCushionBasis,
 } from '~/lib/prop-calculator/advisor';
 import {
@@ -19,6 +18,10 @@ import {
     resolveDocumentedRetainedCushion,
     toSimInputs,
 } from '~/lib/prop-calculator/advisor/policy';
+import {
+    type ValueAssumption,
+    valueAssumptionText,
+} from '~/lib/prop-calculator/advisor/value';
 import {
     accountAfterClosedSession,
     MilestoneKind,
@@ -52,8 +55,23 @@ import {
 } from '~/lib/prop-calculator/core';
 import { ALL_FIRMS, findFirm } from '~/lib/prop-calculator/firms';
 
-const HARD_RULE_2_BASIS_TEXT =
-    RETAINED_CUSHION_BASIS_TEXT[RetainedCushionBasis.HardRule2Default];
+import {
+    ENGINE_TEXT,
+    englishOf,
+    inEnglish,
+} from '../../../../../stubs/engineText';
+
+const HARD_RULE_2_BASIS_TEXT = ENGINE_TEXT.t(
+    `advisor.sizing.retainedCushionBasis.${RetainedCushionBasis.HardRule2Default}`,
+);
+
+function assumptionLines(
+    step: undefined | { readonly assumptions: readonly ValueAssumption[] },
+): string {
+    return (step?.assumptions ?? [])
+        .map((assumption) => valueAssumptionText(ENGINE_TEXT, assumption))
+        .join('\n');
+}
 
 function eligibleFundedMilestone() {
     const plan = rapidEodPlan();
@@ -91,7 +109,7 @@ function eligibleStepAssumptions() {
         milestone,
         plan,
         spec,
-        text: step.assumptions.join('\n'),
+        text: assumptionLines(step),
     };
 }
 
@@ -100,7 +118,7 @@ function eligibleText(plan: Plan, spec: DocumentedPolicySpec): string {
         (candidate) =>
             candidate.kind === ValueChainStepKind.FirstPayoutEligible,
     );
-    return step?.assumptions.join('\n') ?? '';
+    return assumptionLines(step);
 }
 
 function mffuProPlan(): Plan {
@@ -853,10 +871,10 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
                 ValueChainStepKind.FirstPayoutEligible,
                 ValueChainStepKind.PostFirstPayout,
             ]);
-            expect(result.failedSteps[0]?.reason).toMatch(
+            expect(englishOf(result.failedSteps[0]?.reason)).toMatch(
                 /no first-payout-eligible account/,
             );
-            expect(result.failedSteps[1]?.reason).toMatch(
+            expect(englishOf(result.failedSteps[1]?.reason)).toMatch(
                 /first-payout-eligible step failed/,
             );
         });
@@ -878,8 +896,14 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
             },
         };
 
-        expect(() =>
-            firstPayoutEligibleAccount(plan, freshFundedAccount(plan), spec),
+        expect(
+            inEnglish(() =>
+                firstPayoutEligibleAccount(
+                    plan,
+                    freshFundedAccount(plan),
+                    spec,
+                ),
+            ),
         ).toThrow(/no first-payout-eligible account/);
     });
 
@@ -904,7 +928,7 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
             const risk = funded.riskCents / 100;
 
             for (const step of valueChain(plan, spec).steps) {
-                const text = step.assumptions.join('\n');
+                const text = assumptionLines(step);
                 expect(text).toContain(
                     `${spec.run.trials} trials with seed ${spec.run.seed}`,
                 );
@@ -935,7 +959,7 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
                     candidate.kind === ValueChainStepKind.PostFirstPayout,
             );
 
-            const text = step?.assumptions.join('\n') ?? '';
+            const text = assumptionLines(step);
             expect(text).toContain(
                 `first payout taken from the first-payout-eligible state: ${formatCurrency(milestone.debited, 2)} leaves the account and you receive ${formatCurrency(milestone.traderReceives, 2)}`,
             );
@@ -988,7 +1012,7 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
                     candidate.kind === ValueChainStepKind.FirstPayoutEligible,
             );
 
-            const text = step?.assumptions.join('\n') ?? '';
+            const text = assumptionLines(step);
             expect(text).toMatch(
                 /would need \d+ take-profit wins? of \$500\.00, within your cap of 4 trades per day/,
             );
@@ -1080,7 +1104,7 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
                     candidate.kind === ValueChainStepKind.FirstPayoutEligible,
             );
 
-            const text = step?.assumptions.join('\n') ?? '';
+            const text = assumptionLines(step);
             expect(text).toContain('Retained cushion $3,000.00');
             expect(text).toContain('your personal override');
         });
@@ -1109,7 +1133,7 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
                     candidate.kind === ValueChainStepKind.FirstPayoutEligible,
             );
 
-            const text = step?.assumptions.join('\n') ?? '';
+            const text = assumptionLines(step);
             expect(text).toContain('Retained cushion $3,000.00');
             expect(text).toContain("your rulebook's retained cushion");
             expect(text).not.toContain(HARD_RULE_2_BASIS_TEXT);
@@ -1140,7 +1164,7 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
                     candidate.kind === ValueChainStepKind.FirstPayoutEligible,
             );
 
-            const text = step?.assumptions.join('\n') ?? '';
+            const text = assumptionLines(step);
             expect(text).toContain('Retained cushion $2,000.00');
             expect(text).toContain("your rulebook's retained cushion");
             expect(text).toContain(
@@ -1207,7 +1231,7 @@ function textOf(
     const step = valueChain(plan, spec).steps.find(
         (candidate) => candidate.kind === kind,
     );
-    return step?.assumptions.join('\n') ?? '';
+    return assumptionLines(step);
 }
 
 describe('the value chain prints the funded sizing it simulates at the personal limits (PT-68g, F-V16)', () => {
@@ -1218,7 +1242,7 @@ describe('the value chain prints the funded sizing it simulates at the personal 
 
         expect(riskPerTrade).toBe(100);
         for (const step of valueChain(plan, spec).steps) {
-            const text = step.assumptions.join('\n');
+            const text = assumptionLines(step);
             expect(text).toContain(
                 `funded risk ${formatCurrency(riskPerTrade, 2)} and take-profit ${formatCurrency(riskPerTrade * spec.rulebook.strategy.rr, 2)}`,
             );
@@ -1270,7 +1294,7 @@ describe('the value chain prints the funded sizing it simulates at the personal 
         expect(simInputs.fundedRrRatio).toBe(3);
         expect(spec.rulebook.strategy.rr).not.toBe(3);
         for (const step of valueChain(plan, spec).steps) {
-            expect(step.assumptions.join('\n')).toContain(
+            expect(assumptionLines(step)).toContain(
                 'funded risk $100.00 and take-profit $300.00 per trade',
             );
         }

@@ -43,7 +43,6 @@ import {
     FirmId,
     INSTRUMENTS,
     LADDER_EVAL_PASS_FLOOR,
-    LADDER_IGNORED_INPUT_REASONS,
     LadderIgnoredInput,
     type LadderScore,
     type LadderSearchResult,
@@ -57,10 +56,10 @@ import {
     TopStepVariant,
 } from '~/lib/prop-calculator';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
-import { DRAWDOWN_KIND_TEXT } from '~/lib/prop-calculator/describe';
 import { ApexTraderFunding } from '~/lib/prop-calculator/firms/apex/ApexTraderFunding';
 import { MyFundedFutures } from '~/lib/prop-calculator/firms/mffu/MyFundedFutures';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { capturedExitCode, resetExitCode, restoreExitCode } from './exitCode';
 import { flagsNamedButNotAccepted } from './helpFlags';
 
@@ -400,7 +399,7 @@ describe('buildLadderSearchOptions maps the CLI flags onto the search', () => {
         expect(() =>
             buildLadderSearchOptions(apexEodPlan(), parseGrid([flag, '2'])),
         ).toThrow(
-            `${flag} is not supported by prop ladder: the ladder search ${LADDER_IGNORED_INPUT_REASONS[input]}, so drop the flag or use prop sim`,
+            `${flag} is not supported by prop ladder: the ladder search ${ENGINE_TEXT.t(`core.ladderIgnoredInput.${input}`)}, so drop the flag or use prop sim`,
         );
     });
 
@@ -473,7 +472,7 @@ describe('prop ladder --help agrees with the parser (WP15 handoff)', () => {
                 parseGrid(['--early-withdrawal']),
             ),
         ).toThrow(
-            `--early-withdrawal is not supported by prop ladder: the ladder search ${LADDER_IGNORED_INPUT_REASONS[LadderIgnoredInput.FundedPhase]}, so drop the flag or use prop sim`,
+            `--early-withdrawal is not supported by prop ladder: the ladder search ${ENGINE_TEXT.t(`core.ladderIgnoredInput.${LadderIgnoredInput.FundedPhase}`)}, so drop the flag or use prop sim`,
         );
     });
 
@@ -484,7 +483,7 @@ describe('prop ladder --help agrees with the parser (WP15 handoff)', () => {
                 parseGrid(['--funded-reset']),
             ),
         ).toThrow(
-            `--funded-reset is not supported by prop ladder: the ladder search ${LADDER_IGNORED_INPUT_REASONS[LadderIgnoredInput.FundedPhase]}, so drop the flag or use prop sim`,
+            `--funded-reset is not supported by prop ladder: the ladder search ${ENGINE_TEXT.t(`core.ladderIgnoredInput.${LadderIgnoredInput.FundedPhase}`)}, so drop the flag or use prop sim`,
         );
     });
 
@@ -574,7 +573,7 @@ describe('prop ladder --help lists only what works (WP46c, N-78 follow-up)', () 
                 parseGrid(['--live-transfer-hazard', '0.3']),
             ),
         ).toThrow(
-            `--live-transfer-hazard is not supported by prop ladder: the ladder search ${LADDER_IGNORED_INPUT_REASONS[LadderIgnoredInput.FundedPhase]}, so drop the flag or use prop sim`,
+            `--live-transfer-hazard is not supported by prop ladder: the ladder search ${ENGINE_TEXT.t(`core.ladderIgnoredInput.${LadderIgnoredInput.FundedPhase}`)}, so drop the flag or use prop sim`,
         );
     });
 
@@ -893,7 +892,7 @@ describe('prop ladder --objective (PT-63, F-V15)', () => {
     it('prints the drawdown kind as readable text, the same as the plan rules', async () => {
         const { output } = await capturedLadder(smallRun);
         expect(output).toContain(
-            `| drawdown ${DRAWDOWN_KIND_TEXT[DrawdownKind.EodTrailing]} |`,
+            `| drawdown ${ENGINE_TEXT.t(`describe.drawdownKind.${DrawdownKind.EodTrailing}`)} |`,
         );
         expect(output).not.toContain(DrawdownKind.EodTrailing);
     });

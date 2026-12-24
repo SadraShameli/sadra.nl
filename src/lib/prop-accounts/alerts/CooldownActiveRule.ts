@@ -1,5 +1,6 @@
-import { formatDisplayDate } from '~/lib/format';
 import {
+    accountsMessage,
+    datePart,
     findStoredFirm,
     liveBustCooldownStateOf,
     PlanKeyResolutionKind,
@@ -51,7 +52,10 @@ export class CooldownActiveRule extends AccountAlertRule {
             return this.alertFor(
                 monitored,
                 AlertSeverity.Warning,
-                `in the verified cooldown after the live bust on ${formatDisplayDate(state.bustedOn)} (${state.daysSinceBust} days elapsed)`,
+                accountsMessage('alerts.cooldown.active', {
+                    bustedOn: datePart(state.bustedOn),
+                    daysSinceBust: state.daysSinceBust,
+                }),
             );
         }
         const window = cooldownWindowDaysOf(policy.cooldown);
@@ -60,7 +64,9 @@ export class CooldownActiveRule extends AccountAlertRule {
             ? this.alertFor(
                   monitored,
                   AlertSeverity.Info,
-                  `cooldown over: the verified cooldown after the live bust on ${formatDisplayDate(state.bustedOn)} has ended`,
+                  accountsMessage('alerts.cooldown.over', {
+                      bustedOn: datePart(state.bustedOn),
+                  }),
               )
             : null;
     }

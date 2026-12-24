@@ -22,6 +22,8 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { dollars } from '~/lib/prop-calculator/core';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+
 const FRESH_FUNDED_APEX_EOD = [
     '--firm',
     'apex',
@@ -99,7 +101,9 @@ describe('advise --suspended (PT-19h, F-118)', () => {
             { kind: DifferenceReason.Suspended },
         ]);
         const lines = adviceReportLines(advice);
-        const text = differenceReasonText({ kind: DifferenceReason.Suspended });
+        const text = differenceReasonText(ENGINE_TEXT, {
+            kind: DifferenceReason.Suspended,
+        });
         expect(lines.some((line) => line.includes(text))).toBe(true);
         expect(lines.some((line) => line.includes('engine refused'))).toBe(
             false,

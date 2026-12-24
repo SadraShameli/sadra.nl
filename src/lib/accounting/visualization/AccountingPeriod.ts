@@ -1,9 +1,12 @@
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
+import { type TextContext } from '~/lib/i18n/Translator';
+
 export const accountingDateRangeSchema = z
     .object({ from: z.iso.date(), to: z.iso.date() })
     .refine(({ from, to }) => from <= to, {
-        error: 'End date must be on or after the start date',
+        error: errorText('accounting.dateRangeReversed'),
         path: ['to'],
     });
 
@@ -42,46 +45,27 @@ const MONTHS_PER_PERIOD = {
 };
 const ISO_DATE_LENGTH = 10;
 const ISO_YEAR_LENGTH = 4;
-const UTC_MONTH_LABEL = new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    timeZone: 'UTC',
-});
+
+export type AccountingPeriodText =
+    TextContext<'accounting.visualizations.periods'>;
+
+interface PeriodSplit {
+    readonly isMerged: boolean;
+    readonly ranges: AccountingDateRange[];
+}
 
 export function accountingChartPeriods(
+    text: AccountingPeriodText,
     range: AccountingDateRange,
     grouping: AccountingGrouping,
 ): AccountingChartPeriod[] {
-    const from = Date.parse(range.from);
-    const to = Date.parse(range.to);
-    const first = periodIndex(from, grouping);
-    const last = periodIndex(to, grouping);
-    const count = last - first + 1;
-    const limit = maxPeriodCount(grouping);
-
-    if (count > limit && grouping !== AccountingGrouping.Year) {
-        throw new RangeError(
-            'Accounting grouping exceeds the maximum period count',
-        );
-    }
-
-    const step = Math.ceil(count / limit);
-    const periods: AccountingChartPeriod[] = [];
-    for (let index = first; index <= last; index += step) {
-        const start = Math.max(from, periodStart(index, grouping));
-        const end = Math.min(
-            to,
-            periodStart(index + step, grouping) - MS_PER_DAY,
-        );
-        const clipped = { from: isoDate(start), to: isoDate(end) };
-        periods.push({
-            ...clipped,
-            label:
-                step > 1
-                    ? `${clipped.from} to ${clipped.to}`
-                    : periodLabel(start, clipped.from, grouping),
-        });
-    }
-    return periods;
+    const { isMerged, ranges } = splitRange(range, grouping);
+    return ranges.map((period) => ({
+        ...period,
+        label: isMerged
+            ? text.t('span', period)
+            : periodLabel(text, period.from, grouping),
+    }));
 }
 
 export function accountingGroupingOptions(
@@ -92,6 +76,13 @@ export function accountingGroupingOptions(
             grouping === AccountingGrouping.Year ||
             periodCount(range, grouping) <= maxPeriodCount(grouping),
     ).map(({ grouping }) => grouping);
+}
+
+export function accountingPeriodRanges(
+    range: AccountingDateRange,
+    grouping: AccountingGrouping,
+): AccountingDateRange[] {
+    return splitRange(range, grouping).ranges;
 }
 
 export function defaultAccountingGrouping(
@@ -140,7 +131,7 @@ function periodIndex(timestamp: number, grouping: AccountingGrouping): number {
 }
 
 function periodLabel(
-    timestamp: number,
+    { format, t }: AccountingPeriodText,
     date: string,
     grouping: AccountingGrouping,
 ): string {
@@ -148,18 +139,17 @@ function periodLabel(
     switch (grouping) {
         case AccountingGrouping.Day:
         case AccountingGrouping.Week: {
-            return `${String(new Date(timestamp).getUTCDate())} ${UTC_MONTH_LABEL.format(timestamp)} ${year}`;
+            return format.date(date);
         }
         case AccountingGrouping.Month: {
-            return `${UTC_MONTH_LABEL.format(timestamp)} ${year}`;
+            return format.month(date);
         }
         case AccountingGrouping.Quarter: {
             const quarter =
                 Math.floor(
-                    new Date(timestamp).getUTCMonth() /
-                        MONTHS_PER_PERIOD[grouping],
+                    new Date(date).getUTCMonth() / MONTHS_PER_PERIOD[grouping],
                 ) + 1;
-            return `Q${String(quarter)} ${year}`;
+            return t('quarter', { quarter: String(quarter), year });
         }
         case AccountingGrouping.Year: {
             return year;
@@ -179,4 +169,34 @@ function periodStart(index: number, grouping: AccountingGrouping): number {
         index * MONTHS_PER_PERIOD[grouping],
         1,
     );
+}
+
+function splitRange(
+    range: AccountingDateRange,
+    grouping: AccountingGrouping,
+): PeriodSplit {
+    const from = Date.parse(range.from);
+    const to = Date.parse(range.to);
+    const first = periodIndex(from, grouping);
+    const last = periodIndex(to, grouping);
+    const count = last - first + 1;
+    const limit = maxPeriodCount(grouping);
+
+    if (count > limit && grouping !== AccountingGrouping.Year) {
+        throw new RangeError(
+            'Accounting grouping exceeds the maximum period count',
+        );
+    }
+
+    const step = Math.ceil(count / limit);
+    const ranges: AccountingDateRange[] = [];
+    for (let index = first; index <= last; index += step) {
+        const start = Math.max(from, periodStart(index, grouping));
+        const end = Math.min(
+            to,
+            periodStart(index + step, grouping) - MS_PER_DAY,
+        );
+        ranges.push({ from: isoDate(start), to: isoDate(end) });
+    }
+    return { isMerged: step > 1, ranges };
 }

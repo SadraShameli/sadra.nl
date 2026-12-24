@@ -7,6 +7,8 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { flatRiskIgnoresStateReason } from '~/lib/prop-calculator/advisor/actions';
 
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
+
 describe('flatRiskIgnoresStateReason (F-V15, QV-8, PT-74b step 5)', () => {
     it('returns null when the from-state optimum is within noise of the documented flat risk', () => {
         const reason = flatRiskIgnoresStateReason(dollars(250), {
@@ -46,7 +48,7 @@ describe('flatRiskIgnoresStateReason (F-V15, QV-8, PT-74b step 5)', () => {
         expect(reason?.kind).toBe(DifferenceReason.FlatRiskIgnoresState);
         if (reason?.kind !== DifferenceReason.FlatRiskIgnoresState) return;
         expect(reason.gapInCombinedSEs).toBeNull();
-        const text = differenceReasonText(reason);
+        const text = differenceReasonText(ENGINE_TEXT, reason);
         expect(text).not.toContain('Infinity');
         expect(text).toContain('250');
         expect(text).toContain('900');

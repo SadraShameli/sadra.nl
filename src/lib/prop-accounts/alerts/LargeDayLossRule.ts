@@ -1,8 +1,12 @@
-import { formatDisplayDate, formatPercent } from '~/lib/format';
 import {
+    accountsMessage,
+    type AccountsPart,
+    centsPart,
     compareText,
-    formatUsdCents,
+    datePart,
     hasUnreadablePersonalRules,
+    joinedParts,
+    percentPart,
 } from '~/lib/prop-accounts/core';
 import {
     AccountStateKind,
@@ -10,7 +14,7 @@ import {
     type DayLoss,
     type DayLossAccount,
     dayLossBasisNotes,
-    dayLossBreakdownText,
+    dayLossBreakdown,
     type DayLossShare,
     dayLossShareOf,
 } from '~/lib/prop-accounts/metrics';
@@ -36,12 +40,12 @@ export class LargeDayLossRule extends AlertRule {
     private alertOf(
         day: DayLoss,
         severity: AlertSeverity,
-        message: string,
+        message: AccountsPart,
     ): AccountAlert {
         return {
             disclosures: [],
             kind: this.kind,
-            message,
+            message: withNotes(day, message),
             severity,
             subject: {
                 accountIds: day.entries.map((entry) => entry.accountId),
@@ -63,15 +67,12 @@ export class LargeDayLossRule extends AlertRule {
                         : current,
                 null,
             );
-        return worst === null
-            ? []
-            : [
-                  this.alertOf(
-                      worst,
-                      AlertSeverity.Info,
-                      `On ${formatDisplayDate(worst.date)} your accounts lost ${formatUsdCents(worst.lossCents)}, ${dayLossBreakdownText(worst)}, but there is no available bankroll to compare it with your ${formatPercent(fraction)} limit; record a deposit so the limit can be checked${notesOf(worst)}`,
-                  ),
-              ];
+        if (worst === null) return [];
+        const message = accountsMessage('alerts.largeDayLoss.noBankroll', {
+            ...lossValuesOf(worst),
+            limit: percentPart(fraction),
+        });
+        return [this.alertOf(worst, AlertSeverity.Info, message)];
     }
 
     evaluate(context: AlertContext): readonly AccountAlert[] {
@@ -95,17 +96,13 @@ export class LargeDayLossRule extends AlertRule {
             null,
         );
         if (worst === null) return this.uncheckedAlertOf(recent, fraction);
-        const repeated =
-            flagged.length > 1
-                ? ` (${String(flagged.length)} recent days exceeded it; this is the worst)`
-                : '';
-        return [
-            this.alertOf(
-                worst,
-                AlertSeverity.Warning,
-                `On ${formatDisplayDate(worst.date)} your accounts lost ${formatUsdCents(worst.lossCents)}, ${dayLossBreakdownText(worst)}, ${formatPercent(worst.share ?? 0)} of your available bankroll, above your ${formatPercent(fraction)} limit${repeated}${notesOf(worst)}`,
-            ),
-        ];
+        const message = accountsMessage('alerts.largeDayLoss.aboveLimit', {
+            ...lossValuesOf(worst),
+            limit: percentPart(fraction),
+            repeated: flagged.length > 1 ? flagged.length : 'none',
+            share: percentPart(worst.share ?? 0),
+        });
+        return [this.alertOf(worst, AlertSeverity.Warning, message)];
     }
 }
 
@@ -139,7 +136,14 @@ export function dayLossShareOfContext(context: AlertContext): DayLossShare {
     });
 }
 
-function notesOf(day: DayLoss): string {
-    const notes = dayLossBasisNotes(day);
-    return notes.length === 0 ? '' : `; ${notes.join('; ')}`;
+function lossValuesOf(day: DayLoss) {
+    return {
+        breakdown: dayLossBreakdown(day),
+        date: datePart(day.date),
+        loss: centsPart(day.lossCents),
+    };
+}
+
+function withNotes(day: DayLoss, message: AccountsPart): AccountsPart {
+    return joinedParts([message, ...dayLossBasisNotes(day)], '; ');
 }

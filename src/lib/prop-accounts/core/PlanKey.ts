@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
     findFirm,
     FirmId,
@@ -9,7 +10,14 @@ import {
     type TradingFirm,
     withPlanOptIns,
 } from '~/lib/prop-calculator';
+import { formPositiveWholeNumberSchema } from '~/lib/schemas/formNumber';
 
+import {
+    type AccountsMessage,
+    accountsMessage,
+    accountsPartText,
+    type AccountsText,
+} from './AccountsMessage';
 import { AccountTracking } from './AccountTracking';
 
 export enum AccountReadIssueKind {
@@ -71,19 +79,16 @@ export type StoredFirmId = FirmId | (string & {});
 interface OptInRule {
     readonly field: keyof PlanOptIns;
     readonly isOffered: (plan: Plan) => boolean;
-    readonly label: string;
 }
 
 const OPT_IN_RULES: Readonly<Record<PlanOptIn, OptInRule>> = {
     [PlanOptIn.FundedReset]: {
         field: 'takesFundedReset',
         isOffered: (plan) => plan.fundedReset !== null,
-        label: 'funded reset',
     },
     [PlanOptIn.OneTimeEarlyWithdrawal]: {
         field: 'takesOneTimeEarlyWithdrawal',
         isOffered: (plan) => plan.oneTimeEarlyWithdrawal !== null,
-        label: 'one-time early withdrawal',
     },
 };
 
@@ -103,11 +108,9 @@ type DetailedResolution =
 
 type PlanKeyText = Omit<PlanKeyInput, 'readIssues'>;
 
-export const UNKNOWN_PERSONAL_CUSHION_NOTE =
-    'the rulebook cushion is used where the saved limits of an account cannot be read, so the withdrawable may be too high';
-
-export const UNREADABLE_PERSONAL_RULES_TEXT =
-    'Its saved caps and limits cannot be read, so it is not sized: the size could break a limit you set.';
+export const UNKNOWN_PERSONAL_CUSHION_NOTE = accountsMessage(
+    'storedAccount.unknownPersonalCushion',
+);
 
 export const planOptInsSchema = z.object({
     takesFundedReset: z.boolean(),
@@ -123,7 +126,7 @@ export const storedPlanOptInsSchema = planOptInsSchema
     }));
 
 export const planKeyShape = {
-    accountSize: z.number().int().positive(),
+    accountSize: formPositiveWholeNumberSchema(),
     firmId: z.enum(FirmId),
     optIns: planOptInsSchema,
     planSerial: z.string().min(1).max(MAX_PLAN_SERIAL_LENGTH),
@@ -136,46 +139,35 @@ export const planKeySchema = z
     });
 
 export function describeAccountReadIssue(
+    text: AccountsText,
     key: LedgerOnlyPlanKey | PlanKeyText,
     issue: AccountReadIssue,
 ): string {
     switch (issue.kind) {
         case AccountReadIssueKind.CorruptPersonalRules: {
-            return 'The stored personal rules of this account are not valid';
+            return text.t('storedAccount.corruptPersonalRules');
         }
         case AccountReadIssueKind.UnresolvablePlan: {
             return isLedgerOnlyPlanKey(key)
-                ? 'This ledger-only account has no plan to resolve'
-                : describeUnresolvedPlan(key, issue.reason);
+                ? text.t('storedAccount.noPlanToResolve')
+                : describeUnresolvedPlan(text, key, issue.reason);
         }
     }
 }
 
-export function describePlanOptIn(optIn: PlanOptIn): string {
-    return OPT_IN_RULES[optIn].label;
+export function describePlanOptIn(
+    text: AccountsText,
+    optIn: PlanOptIn,
+): string {
+    return text.t(`planOptIn.${optIn}`);
 }
 
 export function describeUnresolvedPlan(
+    text: AccountsText,
     key: PlanKeyText,
     reason: UnresolvedPlanReason,
 ): string {
-    switch (reason) {
-        case UnresolvedPlanReason.AccountSizeMismatch: {
-            return `Account size ${key.accountSize} does not match plan "${key.planSerial}"`;
-        }
-        case UnresolvedPlanReason.CorruptOptIns: {
-            return `The stored opt-ins of plan "${key.planSerial}" are not valid`;
-        }
-        case UnresolvedPlanReason.OptInNotOffered: {
-            return `Plan "${key.planSerial}" does not offer every selected opt-in`;
-        }
-        case UnresolvedPlanReason.UnknownFirm: {
-            return `Unknown prop firm "${key.firmId}"`;
-        }
-        case UnresolvedPlanReason.UnknownPlanSerial: {
-            return `Plan "${key.planSerial}" is not a plan of firm "${key.firmId}"`;
-        }
-    }
+    return accountsPartText(text, unresolvedPlanMessage(key, reason));
 }
 
 export function findStoredFirm(firmId: StoredFirmId): TradingFirm | undefined {
@@ -213,13 +205,13 @@ export function refinePlanKey(
     if (resolution.kind === PlanKeyResolutionKind.Resolved) {
         return resolution.plan;
     }
-    const reasonText = describeUnresolvedPlan(key, resolution.reason);
+    const reasonError = unresolvedPlanError(key, resolution.reason);
     context.addIssue({
         code: 'custom',
         message:
             resolution.optIn === null
-                ? reasonText
-                : `${reasonText}: ${describePlanOptIn(resolution.optIn)}`,
+                ? reasonError
+                : optInNotOfferedError(resolution.optIn, reasonError),
         path: issuePath(resolution.reason, resolution.optIn),
     });
     return null;
@@ -235,6 +227,26 @@ export function resolvePlanKey(
     return isLedgerOnlyPlanKey(key)
         ? { kind: PlanKeyResolutionKind.LedgerOnly }
         : resolveModeledPlanKey(key);
+}
+
+export function unresolvedPlanError(
+    key: PlanKeyText,
+    reason: UnresolvedPlanReason,
+): string {
+    return errorText(
+        `propAccounts.unresolvedPlan.${reason}`,
+        unresolvedPlanValues(key),
+    );
+}
+
+export function unresolvedPlanMessage(
+    key: PlanKeyText,
+    reason: UnresolvedPlanReason,
+): AccountsMessage {
+    return accountsMessage(
+        `unresolvedPlan.${reason}`,
+        unresolvedPlanValues(key),
+    );
 }
 
 function flaggedPlanReason(
@@ -271,6 +283,14 @@ function issuePath(
             return ['planSerial'];
         }
     }
+}
+
+function optInNotOfferedError(optIn: PlanOptIn, reasonError: string): string {
+    const optInName = errorText(`propAccounts.planOptIn.${optIn}`);
+    return errorText('propAccounts.planOptInNotOffered', {
+        optIn: errorTextList([optInName]),
+        problem: errorTextList([reasonError]),
+    });
 }
 
 function resolveDetailed(key: PlanKeyInput): DetailedResolution {
@@ -320,4 +340,12 @@ function unresolved(
     optIn: null | PlanOptIn = null,
 ): DetailedResolution {
     return { kind: PlanKeyResolutionKind.Unresolved, optIn, reason };
+}
+
+function unresolvedPlanValues(key: PlanKeyText) {
+    return {
+        accountSize: String(key.accountSize),
+        firm: key.firmId,
+        plan: key.planSerial,
+    };
 }

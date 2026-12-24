@@ -7,7 +7,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { DevicesPanel } from '~/app/(dashboard)/profile/_components/sensor-hub/DevicesPanel';
+import { DevicesPanel } from '~/app/[locale]/(dashboard)/profile/_components/sensor-hub/DevicesPanel';
 
 import { isDialogOpen } from '../../components/formDialog';
 import { chooseRowAction } from '../../components/rowActionsMenu';

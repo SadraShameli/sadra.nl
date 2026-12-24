@@ -7,19 +7,22 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { OverviewView } from '~/app/(app)/prop-calculator/accounts/_components/overview/OverviewView';
-import { QueryErrorNotice } from '~/app/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
-import { CopyGroupsView } from '~/app/(app)/prop-calculator/accounts/copy-groups/CopyGroupsView';
-import { EdgeView } from '~/app/(app)/prop-calculator/accounts/edge/EdgeView';
-import { FirmsView } from '~/app/(app)/prop-calculator/accounts/firms/FirmsView';
-import { ImportView } from '~/app/(app)/prop-calculator/accounts/import/ImportView';
-import { LedgerView } from '~/app/(app)/prop-calculator/accounts/ledger/LedgerView';
-import { NextSlotView } from '~/app/(app)/prop-calculator/accounts/next-slot/NextSlotView';
-import { WeeklyReviewView } from '~/app/(app)/prop-calculator/accounts/review/WeeklyReviewView';
-import { RoundsView } from '~/app/(app)/prop-calculator/accounts/rounds/RoundsView';
-import { RulebookView } from '~/app/(app)/prop-calculator/accounts/rulebook/RulebookView';
+import { OverviewView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/OverviewView';
+import { QueryErrorNotice } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
+import { CopyGroupsView } from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/CopyGroupsView';
+import { EdgeView } from '~/app/[locale]/(app)/prop-calculator/accounts/edge/EdgeView';
+import { FirmsView } from '~/app/[locale]/(app)/prop-calculator/accounts/firms/FirmsView';
+import { ImportView } from '~/app/[locale]/(app)/prop-calculator/accounts/import/ImportView';
+import { LedgerView } from '~/app/[locale]/(app)/prop-calculator/accounts/ledger/LedgerView';
+import { NextSlotView } from '~/app/[locale]/(app)/prop-calculator/accounts/next-slot/NextSlotView';
+import { WeeklyReviewView } from '~/app/[locale]/(app)/prop-calculator/accounts/review/WeeklyReviewView';
+import { RoundsView } from '~/app/[locale]/(app)/prop-calculator/accounts/rounds/RoundsView';
+import { RulebookView } from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/RulebookView';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
-import { StaleDataNotice } from '~/components/StaleDataNotice';
+import {
+    StaleDataNotice,
+    type StaleSubject,
+} from '~/components/StaleDataNotice';
 
 const MESSAGE = 'Internal server error';
 
@@ -85,7 +88,7 @@ function Failing({
     name,
 }: {
     readonly load: () => Promise<string>;
-    readonly name: string;
+    readonly name: StaleSubject;
 }) {
     const query = useQuery({
         queryFn: load,
@@ -199,9 +202,9 @@ describe('trying again', () => {
         const healthy = vi.fn(() => Promise.resolve('healthy'));
         render(
             <>
-                <Failing load={first} name="first" />
-                <Failing load={second} name="second" />
-                <Failing load={healthy} name="healthy" />
+                <Failing load={first} name="payouts" />
+                <Failing load={second} name="fees" />
+                <Failing load={healthy} name="balances" />
             </>,
         );
         await settle();

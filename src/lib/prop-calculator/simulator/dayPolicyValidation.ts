@@ -1,14 +1,13 @@
 import { catch as withFallback, z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     type DayPolicy,
     policySizingOf,
 } from '~/lib/prop-calculator/core/DayPolicy';
 import { InstrumentSymbol } from '~/lib/prop-calculator/core/Instruments';
-import {
-    formatOneContractRisk,
-    formatWholeCentDollars,
-} from '~/lib/prop-calculator/core/PlacedFundedRisk';
+import { floorToWholeCents } from '~/lib/prop-calculator/core/lib/units';
+import { oneContractRiskToTheCent } from '~/lib/prop-calculator/core/PlacedFundedRisk';
 import {
     isBelowOneContract,
     type PositionSizingConfig,
@@ -83,10 +82,15 @@ const simInputsSizingSchema = z
                 : 'fundedRiskPerTrade';
         const risk = value.fundedRiskPerTrade ?? value.riskPerTrade;
         if (!isBelowOneContract(risk, positionSizing)) return;
-        const contractRisk = formatOneContractRisk(positionSizing);
         context.addIssue({
             code: 'custom',
-            message: `${field} ${formatWholeCentDollars(risk)} is below one ${positionSizing.instrument.symbol} contract's risk at a ${positionSizing.stopPoints} point stop (${contractRisk}): funded flat risk is placed in whole contracts and rounded down, so it would never trade, and rounding it up would risk more than asked. Raise it to at least ${contractRisk}, or use a micro instrument or a tighter stop.`,
+            message: errorText('propEngine.simInputs.belowOneContract', {
+                contractRisk: oneContractRiskToTheCent(positionSizing),
+                field,
+                risk: floorToWholeCents(risk),
+                stop: String(positionSizing.stopPoints),
+                symbol: positionSizing.instrument.symbol,
+            }),
             path: [field],
         });
     });
@@ -229,7 +233,10 @@ function phaseArticle(phase: TradingPhase): string {
 }
 
 function positionSizingRequiredIssue(scope: PercentSizingScope): string {
-    return `${percentSizingField(scope)} needs position sizing: set stopPoints (a positive stop distance in points) and instrument, so percent-of-cushion risk is placed in whole contracts, at least one and at most the ${scope} contract limit.`;
+    return errorText('propEngine.simInputs.needsPositionSizing', {
+        field: percentSizingField(scope),
+        scope,
+    });
 }
 
 function throwInvalidSimInputs(error: z.ZodError): never {

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { englishMessages } from '~/lib/i18n/messages/en';
 import {
     DayStopRuleKind,
     FirmId,
@@ -16,14 +17,12 @@ import {
     DEFAULT_RULEBOOK,
     LifetimePayoutCapBasis,
     RebuyLagBasis,
-    SIZING_OBJECTIVE_LABEL,
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
-import { RUIN_FIRST_NOT_APPLICABLE_REASON } from '~/lib/prop-calculator/advisor/actions';
 import {
-    COPY_SPLIT_CORRELATION_NOTE,
     COPY_SPLIT_MIN_TRIALS,
     COPY_SPLIT_NOISE_SIGMAS,
+    copySplitBasis,
     copySplitBasisLines,
     copySplitCandidates,
     type CopySplitFundedSizing,
@@ -43,6 +42,11 @@ import {
 } from '~/lib/prop-calculator/core';
 import { findFirm } from '~/lib/prop-calculator/firms';
 import { resolveDayPolicy } from '~/lib/prop-calculator/simulator';
+
+import { ENGINE_TEXT, englishOf } from '../../../../../stubs/engineText';
+
+const SIZING_OBJECTIVE_LABEL =
+    englishMessages.propEngine.advisor.objective.label;
 
 const DOCUMENTED_FUNDED_RISK = DEFAULT_RULEBOOK.funded.riskCents / 100;
 
@@ -424,9 +428,9 @@ describe('copySplitCandidates', () => {
         expect(five?.kind).toBe(CopySplitRowKind.Simulated);
         expect(ten?.kind).toBe(CopySplitRowKind.Refused);
         if (ten?.kind !== CopySplitRowKind.Refused) throw new Error('refused');
-        expect(ten.reason).toContain('below one NQ contract');
-        expect(ten.reason).toContain('$400');
-        expect(ten.reason).not.toContain('\u{2014}');
+        expect(englishOf(ten.reason)).toContain('below one NQ contract');
+        expect(englishOf(ten.reason)).toContain('$400');
+        expect(englishOf(ten.reason)).not.toContain('\u{2014}');
         expect(ten.riskPerAccount).toBe(200);
     });
 
@@ -444,8 +448,8 @@ describe('copySplitCandidates', () => {
             if (candidate.kind !== CopySplitRowKind.Refused) {
                 throw new Error('expected a refused candidate');
             }
-            expect(candidate.reason).toMatch(/funded/i);
-            expect(candidate.reason).toContain('$250');
+            expect(englishOf(candidate.reason)).toMatch(/funded/i);
+            expect(englishOf(candidate.reason)).toContain('$250');
         }
     });
 
@@ -676,7 +680,7 @@ describe('runCopySplit', () => {
             SizingObjective.MonthlyNet,
         );
         expect(result.objective).toBe(SizingObjective.MonthlyNet);
-        expect(result.note).toBeNull();
+        expect(result.isObjectiveNotApplicable).toBe(false);
         const monthly = result.rows.flatMap((row) =>
             row.kind === CopySplitRowKind.Simulated
                 ? row.totalMonthlyNet.value
@@ -762,7 +766,7 @@ describe('rankCopySplitRows', () => {
         const ranked = rankCopySplitRows(rows, SizingObjective.RuinFirst);
         expect(ranked.objective).toBe(SizingObjective.MonthlyNet);
         expect(ranked.requestedObjective).toBe(SizingObjective.RuinFirst);
-        expect(ranked.note).toBe(RUIN_FIRST_NOT_APPLICABLE_REASON);
+        expect(ranked.isObjectiveNotApplicable).toBe(true);
         expect(ranked.rows.map((row) => row.splitCount)).toStrictEqual([2, 1]);
     });
 });
@@ -811,9 +815,15 @@ describe('rankCopySplitRows noise', () => {
     });
 });
 
+function basisLinesOf(
+    ...input: Parameters<typeof copySplitBasis>
+): readonly string[] {
+    return copySplitBasisLines(ENGINE_TEXT, copySplitBasis(...input));
+}
+
 describe('copySplitBasisLines', () => {
     it('names the win rate, reward to risk, funded days and the documented funded risk', () => {
-        const lines = copySplitBasisLines(baseInputs(), POLICY);
+        const lines = basisLinesOf(baseInputs(), POLICY);
         const text = lines.join('\n');
         expect(text).toContain('win rate 40%');
         expect(text).toContain('1:2');
@@ -824,7 +834,7 @@ describe('copySplitBasisLines', () => {
     });
 
     it('names an explicit funded risk as per account and not divided', () => {
-        const text = copySplitBasisLines(
+        const text = basisLinesOf(
             baseInputs({ fundedRiskPerTrade: 800 }),
             POLICY,
         ).join('\n');
@@ -834,27 +844,31 @@ describe('copySplitBasisLines', () => {
     });
 
     it('names the payout request and the retained cushion request', () => {
-        const text = copySplitBasisLines(baseInputs(), POLICY).join('\n');
+        const text = basisLinesOf(baseInputs(), POLICY).join('\n');
         expect(text).toContain('payout request $500');
         expect(text).toContain('retained cushion request $2,000');
     });
 
     it('says the copies are perfectly correlated and wins and busts together', () => {
-        const lines = copySplitBasisLines(baseInputs(), POLICY);
-        expect(lines).toContain(COPY_SPLIT_CORRELATION_NOTE);
-        expect(COPY_SPLIT_CORRELATION_NOTE).toMatch(/identical trades/);
-        expect(COPY_SPLIT_CORRELATION_NOTE).toMatch(/together/);
+        const lines = basisLinesOf(baseInputs(), POLICY);
+        expect(lines).toContain(ENGINE_TEXT.t('advisor.copySplit.sameTrades'));
+        expect(ENGINE_TEXT.t('advisor.copySplit.sameTrades')).toMatch(
+            /identical trades/,
+        );
+        expect(ENGINE_TEXT.t('advisor.copySplit.sameTrades')).toMatch(
+            /together/,
+        );
     });
 
     it('states the assumed zero rebuy lag, the unchecked payout cap and the missing position sizing', () => {
-        const text = copySplitBasisLines(baseInputs(), POLICY).join('\n');
+        const text = basisLinesOf(baseInputs(), POLICY).join('\n');
         expect(text).toContain('rebuy lag is assumed zero');
         expect(text).toContain('lifetime payout cap triggers are not checked');
         expect(text).toContain('no instrument and stop');
     });
 
     it('omits the zero rebuy lag and sizing assumptions when they are measured and set', () => {
-        const text = copySplitBasisLines(
+        const text = basisLinesOf(
             baseInputs({ instrument: InstrumentSymbol.NQ, stopPoints: 20 }),
             {
                 ...POLICY,
@@ -870,7 +884,7 @@ describe('copySplitBasisLines', () => {
     });
 
     it('explains that a fixed-dollar after-target cap is a group total split with the risk', () => {
-        const text = copySplitBasisLines(
+        const text = basisLinesOf(
             baseInputs({
                 dayStop: { dollars: 1000, kind: DayStopRuleKind.AfterTarget },
             }),
@@ -880,7 +894,7 @@ describe('copySplitBasisLines', () => {
     });
 
     it('names the funded risk and the funded stop taken from the rulebook funded sizing it is given', () => {
-        const text = copySplitBasisLines(
+        const text = basisLinesOf(
             baseInputs({
                 dayStop: { dollars: 1000, kind: DayStopRuleKind.AfterTarget },
             }),
@@ -901,7 +915,7 @@ describe('copySplitBasisLines', () => {
     });
 
     it('says the funded phase has no stop, and that it is the default rulebook, when no funded sizing is given', () => {
-        const text = copySplitBasisLines(
+        const text = basisLinesOf(
             baseInputs({
                 dayStop: { dollars: 1000, kind: DayStopRuleKind.AfterTarget },
             }),
@@ -914,8 +928,8 @@ describe('copySplitBasisLines', () => {
     });
 
     it('names the funded stop for a day stop that is not an after-target cap, and for no day stop at all', () => {
-        const none = copySplitBasisLines(baseInputs(), POLICY).join('\n');
-        const firstWin = copySplitBasisLines(
+        const none = basisLinesOf(baseInputs(), POLICY).join('\n');
+        const firstWin = basisLinesOf(
             baseInputs({ dayStop: { kind: DayStopRuleKind.FirstWin } }),
             POLICY,
             userFunded({
@@ -936,11 +950,11 @@ describe('copySplitBasisLines', () => {
     });
 
     it('says the funded trades per day and reward multiple follow the entered strategy, not the rulebook funded trades', () => {
-        const entered = copySplitBasisLines(
+        const entered = basisLinesOf(
             baseInputs({ tradesPerDay: 6 }),
             POLICY,
         ).join('\n');
-        const given = copySplitBasisLines(
+        const given = basisLinesOf(
             baseInputs({
                 fundedRrRatio: 3,
                 fundedTradesPerDay: 2,
@@ -965,9 +979,7 @@ describe('copySplitBasisLines', () => {
             [1, 2],
             SizingObjective.MonthlyNet,
         );
-        expect(result.basisLines).toStrictEqual(
-            copySplitBasisLines(base, POLICY),
-        );
+        expect(result.basis).toStrictEqual(copySplitBasis(base, POLICY));
     });
 });
 

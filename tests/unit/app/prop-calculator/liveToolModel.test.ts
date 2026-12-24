@@ -2,15 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
     buildLiveToolModel,
-    LIVE_TOOL_CUSHION_REFUSAL,
-    LIVE_TOOL_PAYOUT_REQUEST_REFUSAL,
-    LIVE_TOOL_SIZING_REFUSAL,
     LIVE_TOOL_TRIALS,
     type LiveToolCalculatorInputs,
     liveToolModelCacheKey,
+    LiveToolNote,
+    LiveToolRefusal,
     LiveToolStatus,
     modeledLiveTool,
-} from '~/app/(app)/prop-calculator/_components/live/liveToolModel';
+} from '~/app/[locale]/(app)/prop-calculator/_components/live/liveToolModel';
 import {
     ALL_FIRMS,
     buildApexLivePlan,
@@ -62,17 +61,19 @@ describe('buildLiveToolModel', () => {
             if (applicability.kind === LiveApplicabilityKind.NotModeled) {
                 expect(model.status).toBe(LiveToolStatus.NotModeled);
                 if (model.status !== LiveToolStatus.NotModeled) continue;
-                expect(model.message).toContain('No live stage modeled');
+                expect(model.reason).toBe(applicability.reason);
                 continue;
             }
             expect(model.status).toBe(LiveToolStatus.Modeled);
             if (model.status !== LiveToolStatus.Modeled) continue;
             if (applicability.kind === LiveApplicabilityKind.Builder) {
-                expect(model.hasCaveatNote).toBe(
-                    isLiveModelApproximation(applicability),
+                expect(model.notes).toEqual(
+                    isLiveModelApproximation(applicability)
+                        ? [LiveToolNote.Approximation]
+                        : [],
                 );
             } else {
-                expect(model.hasCaveatNote).toBe(true);
+                expect(model.notes).toContain(LiveToolNote.TransitionCredit);
             }
         }
     });
@@ -98,8 +99,7 @@ describe('buildLiveToolModel', () => {
         const model = buildLiveToolModel(inputsFor(plan), DEFAULT_RULEBOOK);
         expect(model.status).toBe(LiveToolStatus.Modeled);
         if (model.status !== LiveToolStatus.Modeled) return;
-        expect(model.hasCaveatNote).toBe(false);
-        expect(model.note).toBeNull();
+        expect(model.notes).toEqual([]);
     });
 
     it('marks TopStep live as a firm-level approximation', () => {
@@ -113,8 +113,7 @@ describe('buildLiveToolModel', () => {
         const model = buildLiveToolModel(inputsFor(plan), DEFAULT_RULEBOOK);
         expect(model.status).toBe(LiveToolStatus.Modeled);
         if (model.status !== LiveToolStatus.Modeled) return;
-        expect(model.hasCaveatNote).toBe(true);
-        expect(model.note).not.toBeNull();
+        expect(model.notes).toEqual([LiveToolNote.Approximation]);
     });
 
     it('refuses a modeled plan with no instrument or stop', () => {
@@ -127,7 +126,7 @@ describe('buildLiveToolModel', () => {
             DEFAULT_RULEBOOK,
         );
         expect(refusedInstrument).toEqual({
-            message: LIVE_TOOL_SIZING_REFUSAL,
+            refusal: LiveToolRefusal.Sizing,
             status: LiveToolStatus.Refused,
         });
         const refusedStop = buildLiveToolModel(
@@ -242,7 +241,7 @@ describe('buildLiveToolModel', () => {
                 );
             }).not.toThrow();
             expect(model).toEqual({
-                message: LIVE_TOOL_PAYOUT_REQUEST_REFUSAL,
+                refusal: LiveToolRefusal.PayoutRequest,
                 status: LiveToolStatus.Refused,
             });
         }
@@ -266,11 +265,11 @@ describe('buildLiveToolModel', () => {
                 throwingPlan,
                 inputsFor(plan),
                 DEFAULT_RULEBOOK,
-                null,
+                [],
             );
         }).not.toThrow();
         expect(model).toEqual({
-            message: LIVE_TOOL_CUSHION_REFUSAL,
+            refusal: LiveToolRefusal.Cushion,
             status: LiveToolStatus.Refused,
         });
     });
@@ -290,12 +289,7 @@ describe('modeledLiveTool', () => {
         );
 
         expect(() =>
-            modeledLiveTool(
-                brokenPlan,
-                inputsFor(plan),
-                DEFAULT_RULEBOOK,
-                null,
-            ),
+            modeledLiveTool(brokenPlan, inputsFor(plan), DEFAULT_RULEBOOK, []),
         ).toThrow('broken plan data');
     });
 });

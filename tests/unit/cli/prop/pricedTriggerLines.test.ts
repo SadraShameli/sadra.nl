@@ -24,12 +24,13 @@ import {
 import { assumptionText } from '~/lib/prop-calculator/advisor';
 import { pricedCumulativeTriggerAssumptionOf } from '~/lib/prop-calculator/advisor/policy';
 import {
-    LIVE_TRANSFER_CONCLUDING_PAYOUT_TEXT,
-    LIVE_TRANSFER_CONTINUATION_TEXT,
     LiveTransferContinuationKind,
     liveTransferContinuationNotes,
+    liveTransferContinuationText,
+    liveTransferNoteText,
 } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { restoreExitCode } from './exitCode';
 
 const SMALL_PLAN = ['--firm', 'mffu', '--variant', 'rapid-eod'];
@@ -78,7 +79,12 @@ function expectsHazardAndTriggerOnce(stdout: string) {
     expect(occurrences(stdout, TRIGGER_HEADING)).toBe(1);
     expect(occurrences(stdout, URL)).toBe(1);
     expect(occurrences(stdout, HAZARD_HEADING)).toBe(1);
-    expect(occurrences(stdout, LIVE_TRANSFER_CONCLUDING_PAYOUT_TEXT)).toBe(1);
+    expect(
+        occurrences(
+            stdout,
+            ENGINE_TEXT.t('simulator.liveTransfer.concludingPayout'),
+        ),
+    ).toBe(1);
     expect(occurrences(stdout, MODELED_CONTINUATION)).toBe(1);
     const notes = planNotes();
     expect(notes.length).toBeGreaterThan(0);
@@ -95,7 +101,7 @@ function expectsTriggerLine(stdout: string) {
         verifiedCumulativePayoutTrigger: 1500,
     });
     if (assumption === undefined) throw new Error('expected a priced trigger');
-    expect(stdout).toContain(assumptionText(assumption));
+    expect(stdout).toContain(assumptionText(ENGINE_TEXT, assumption));
     expect(stdout).toContain(URL);
 }
 
@@ -121,7 +127,7 @@ function planNotes(): readonly string[] {
     return liveTransferContinuationNotes(
         mffuPlan(),
         LiveTransferContinuationKind.Modeled,
-    );
+    ).map((note) => liveTransferNoteText(ENGINE_TEXT, note));
 }
 
 async function resolvedArguments(
@@ -153,10 +159,14 @@ const TRIGGER_HEADING =
     'The simulation sends an account live once the payouts it receives';
 const HAZARD = ['--live-transfer-hazard', '0.3', '--stop-points', '10'];
 const HAZARD_HEADING = 'Live transfer: 30.0% per paid payout';
-const MODELED_CONTINUATION =
-    LIVE_TRANSFER_CONTINUATION_TEXT[LiveTransferContinuationKind.Modeled];
-const NOT_MODELED_CONTINUATION =
-    LIVE_TRANSFER_CONTINUATION_TEXT[LiveTransferContinuationKind.NotModeled];
+const MODELED_CONTINUATION = liveTransferContinuationText(
+    ENGINE_TEXT,
+    LiveTransferContinuationKind.Modeled,
+);
+const NOT_MODELED_CONTINUATION = liveTransferContinuationText(
+    ENGINE_TEXT,
+    LiveTransferContinuationKind.NotModeled,
+);
 
 describe('the CLI prints the one priced-trigger wording (PT-36r, F-145)', () => {
     afterEach(() => {
@@ -174,7 +184,7 @@ describe('the CLI prints the one priced-trigger wording (PT-36r, F-145)', () => 
         const assumption = pricedCumulativeTriggerAssumptionOf(simInputs);
         if (assumption === undefined) throw new Error('expected a trigger');
         expect(pricedTriggerLines(simInputs)).toStrictEqual([
-            `  ${assumptionText(assumption)}`,
+            `  ${assumptionText(ENGINE_TEXT, assumption)}`,
         ]);
     });
 

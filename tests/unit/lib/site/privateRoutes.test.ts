@@ -1,14 +1,17 @@
+import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server.js';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
+import { Locale, LOCALES } from '~/lib/i18n/Locale';
+import { explicitLocalePath, localizedPath } from '~/lib/i18n/localePath';
 import { callbackUrlSchema } from '~/lib/schemas/auth';
 import {
     isPrivatePath,
     loginRedirectFor,
     readCallbackUrl,
 } from '~/lib/site/privateRoutes';
-import { PRIVATE_PREFIXES, routes } from '~/lib/site/routes';
+import { indexableRoutes, PRIVATE_PREFIXES, routes } from '~/lib/site/routes';
 import { config, proxyRedirect } from '~/proxy';
 
 const ORIGIN = 'https://sadra.test';
@@ -167,7 +170,7 @@ describe('readCallbackUrl', () => {
     const AUTH_READERS: readonly string[] = [
         '_components/OAuthButtons.tsx',
         '_components/leaveSignedIn.ts',
-        '_components/sendEmailLink.ts',
+        '_components/useSendEmailLink.ts',
         'signup/SignupForm.tsx',
     ];
 
@@ -196,7 +199,14 @@ describe('readCallbackUrl', () => {
     it('is the one callbackUrl reader of every auth path', () => {
         for (const file of AUTH_READERS) {
             const source = readFileSync(
-                path.join(process.cwd(), 'src', 'app', '(auth)', file),
+                path.join(
+                    process.cwd(),
+                    'src',
+                    'app',
+                    '[locale]',
+                    '(auth)',
+                    file,
+                ),
                 'utf8',
             );
             expect(source, file).toMatch(/currentCallbackUrl\(\)/);
@@ -207,10 +217,96 @@ describe('readCallbackUrl', () => {
     });
 });
 
-it('limits the proxy to every protected prefix and its descendants', () => {
-    expect(config.matcher).toEqual(
-        PRIVATE_PREFIXES.map((prefix) => `${prefix}/:path*`),
-    );
+function isProxied(pathname: string): boolean {
+    return unstable_doesMiddlewareMatch({
+        config,
+        nextConfig: {},
+        url: pathname,
+    });
+}
+
+describe('the proxy matcher', () => {
+    it('is written as plain strings, the only form the build can read', () => {
+        const source = readFileSync(
+            path.join(process.cwd(), 'src', 'proxy.ts'),
+            'utf8',
+        );
+        const matcher = /matcher: \[([^`]*?)\n {4}\],/u.exec(source)?.[1] ?? '';
+        const entries = matcher.trim().split('\n');
+        expect(entries).toHaveLength(config.matcher.length);
+        for (const entry of entries) expect(entry).toMatch(/^\s*'.*',$/u);
+    });
+
+    it('covers every protected prefix and its descendants in every locale, dots included', () => {
+        for (const locale of LOCALES) {
+            for (const prefix of PRIVATE_PREFIXES) {
+                for (const pathname of [prefix, `${prefix}/a/b.c`]) {
+                    expect(isProxied(pathname), pathname).toBe(true);
+                    expect(isProxied(`/${locale}${pathname}`)).toBe(true);
+                }
+            }
+        }
+    });
+
+    it('localises every indexable page', () => {
+        for (const route of indexableRoutes) {
+            expect(isProxied(route), route).toBe(true);
+        }
+    });
+
+    it('leaves files, APIs and image routes outside the locale segment', () => {
+        for (const pathname of [
+            '/api/health',
+            '/_next/static/chunk.js',
+            '/monitoring',
+            '/opengraph-image',
+            '/twitter-image',
+            '/icon',
+            '/apple-icon',
+            '/robots.txt',
+            '/sitemap.xml',
+        ]) {
+            expect(isProxied(pathname), pathname).toBe(false);
+        }
+    });
+});
+
+describe('a localised private path', () => {
+    it('goes to the login page of the same locale with an unprefixed callback', () => {
+        for (const prefix of PRIVATE_PREFIXES) {
+            const redirect = proxyRedirect(
+                localizedPath(prefix, Locale.Dutch),
+                '?a=1',
+                false,
+            );
+            const url = new URL(redirect?.location ?? '', ORIGIN);
+            expect(url.pathname).toBe(
+                localizedPath(routes.auth.login, Locale.Dutch),
+            );
+            expect(url.searchParams.get('callbackUrl')).toBe(`${prefix}?a=1`);
+        }
+    });
+
+    it('drops the default locale prefix and ignores the case of a prefix', () => {
+        expect(proxyRedirect('/en/profile', '', false)?.location).toBe(
+            explicitLocalePath(
+                loginRedirectFor(routes.profile.index),
+                Locale.English,
+            ),
+        );
+        expect(proxyRedirect('/profile', '', false)?.location).toBe(
+            loginRedirectFor(routes.profile.index),
+        );
+        expect(proxyRedirect('/NL/profile', '', false)?.location).toBe(
+            localizedPath(loginRedirectFor(routes.profile.index), Locale.Dutch),
+        );
+    });
+
+    it('passes with a session and leaves public pages alone', () => {
+        expect(proxyRedirect('/nl/profile', '', true)).toBeNull();
+        expect(proxyRedirect('/nl/contact', '', false)).toBeNull();
+        expect(proxyRedirect('/nlx/profile', '', false)).toBeNull();
+    });
 });
 
 it('keeps the original resume page as callback and leaves PDF authorization to the handler', () => {

@@ -10,12 +10,15 @@ import {
     type RunAttemptOutputs,
 } from '~/lib/prop-calculator/economics';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..');
 
 const SIM_COMMAND = 'src/cli/commands/prop/sim/command.ts';
 const WEB_MODEL =
-    'src/app/(app)/prop-calculator/_components/economics/attemptEconomicsModel.ts';
+    'src/app/[locale]/(app)/prop-calculator/_components/economics/attemptEconomicsModel.ts';
 const HELPER = 'src/lib/prop-calculator/economics/AttemptEconomicsFormula.ts';
+const MESSAGES = 'src/lib/i18n/messages/en/propEngine/economics.ts';
 
 function economicsOf(liveTransferCash: number): RunAttemptEconomics {
     const outputs: RunAttemptOutputs = {
@@ -47,13 +50,22 @@ function textOf(relativePath: string): string {
 
 describe('filledEvFormulaText (F-V9, PT-94b)', () => {
     it('fills the pass, funded value and attempt cost terms and ends on the caller result text', () => {
-        expect(filledEvFormulaText(economicsOf(0), '$220 (SE $10)', 2000)).toBe(
+        expect(
+            filledEvFormulaText(
+                ENGINE_TEXT,
+                economicsOf(0),
+                '$220 (SE $10)',
+                2000,
+            ),
+        ).toBe(
             'pass 40.0% × funded value $900 − attempt cost $140 = $220 (SE $10)',
         );
     });
 
     it('adds the live transfer cash per attempt term only when it is not zero', () => {
-        expect(filledEvFormulaText(economicsOf(60), '$250', 2000)).toBe(
+        expect(
+            filledEvFormulaText(ENGINE_TEXT, economicsOf(60), '$250', 2000),
+        ).toBe(
             'pass 40.0% × funded value $900 + live transfer cash per attempt $30 − attempt cost $140 = $250',
         );
     });
@@ -82,8 +94,13 @@ describe('paidFundedPayoutStatsOf (F-V9, PT-94b)', () => {
 });
 
 describe('one EV formula builder for the CLI and the web (F-V9, PT-94b)', () => {
-    it('builds the filled formula in exactly one place, the economics helper', () => {
-        expect(occurrences(textOf(HELPER), /× funded value/)).toBe(1);
+    it('words the filled formula in the message catalog and fills it in exactly one place, the economics helper', () => {
+        expect(occurrences(textOf(MESSAGES), /formula:/)).toBe(1);
+        expect(occurrences(textOf(MESSAGES), /formulaWithLiveTransfer:/)).toBe(
+            1,
+        );
+        expect(occurrences(textOf(MESSAGES), /× funded value/)).toBe(2);
+        expect(occurrences(textOf(HELPER), /× funded value/)).toBe(0);
         expect(occurrences(textOf(SIM_COMMAND), /× funded value/)).toBe(0);
         expect(occurrences(textOf(WEB_MODEL), /× funded value/)).toBe(0);
         expect(

@@ -9,7 +9,7 @@ import type {
 } from '~/lib/accounting/providers/provider';
 import type { ImportEvent } from '~/lib/accounting/runner';
 import type { AccountingRun } from '~/lib/accounting/runs/repo';
-import type { RunOutcome } from '~/lib/accounting/runs/types';
+import type { RunFailure, RunOutcome } from '~/lib/accounting/runs/types';
 
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
@@ -25,6 +25,8 @@ import {
     MutationHistoryCoverage,
     ProviderRegistry,
 } from '~/lib/accounting/providers/provider';
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { Locale } from '~/lib/i18n/Locale';
 
 const store = vi.hoisted(() => {
     const runs = new Map<string, AccountingRun>();
@@ -58,7 +60,7 @@ vi.mock('~/lib/accounting/runs/repo', () => {
                 id: string,
                 userId: string,
                 outcomes: Record<string, RunOutcome>,
-                errorMessage: null | string,
+                failure: null | RunFailure,
             ) {
                 await Promise.resolve();
                 if (store.failingFinishes.remaining > 0) {
@@ -74,12 +76,16 @@ vi.mock('~/lib/accounting/runs/repo', () => {
                 const unfinished = posted.length > 0 ? 'partial' : 'failed';
                 store.runs.set(id, {
                     ...run,
-                    errorMessage,
+                    errorMessage: failure?.error ?? null,
                     outcomes: merged,
                     status:
                         posted.length === run.bookings.length
                             ? 'posted'
                             : unfinished,
+                    summary: run.summary && {
+                        ...run.summary,
+                        errorText: failure?.errorText,
+                    },
                 });
             },
             async get(id: string, userId: string) {
@@ -112,6 +118,12 @@ vi.mock('~/lib/observability/logger', () => ({ captureError: vi.fn() }));
 
 const { runPush } = await import('~/lib/accounting/runner');
 
+const DUPLICATE_IN_ENGLISH =
+    'Not sent to Moneybird: Possible duplicate: mutation 77 on 2026-01-03 has the same amount and ledger.';
+const DUPLICATE_IN_DUTCH =
+    'Niet verstuurd naar Moneybird: Mogelijk dubbel: mutatie 77 op 2026-01-03 heeft hetzelfde bedrag en dezelfde grootboekrekening.';
+const inDutch = errorTextIn(Locale.Dutch);
+const inEnglish = errorTextIn(Locale.English);
 const USER = UserId('user-1');
 const RUN = RunId('run-1');
 const TARGET = CredentialId('moneybird-target');
@@ -266,7 +278,12 @@ describe('runPush', () => {
 
         const run = store.runs.get(RUN);
         expect(run?.status).toBe('failed');
-        expect(run?.errorMessage).toContain('Rejected credentials');
+        expect(run?.errorMessage).toBe(
+            'Could not connect to Moneybird: Rejected credentials',
+        );
+        expect(inDutch(run?.summary?.errorText ?? '')).toBe(
+            'Kan geen verbinding maken met Moneybird: Rejected credentials',
+        );
     });
 
     it('refuses to post a run with a credential other than its saved target', async () => {
@@ -308,13 +325,15 @@ describe('runPush', () => {
         const events = await drain(push(TARGET));
 
         expect(provider.posted).toEqual([]);
-        expect(events).toContainEqual(
-            expect.objectContaining({
-                error: expect.stringContaining('Possible duplicate') as string,
-                kind: 'failed',
-            }),
+        const failed = events.find((event) => event.kind === 'failed');
+        expect(inEnglish(failed?.error ?? '')).toBe(DUPLICATE_IN_ENGLISH);
+        expect(inDutch(failed?.error ?? '')).toBe(DUPLICATE_IN_DUTCH);
+        const run = store.runs.get(RUN);
+        expect(run?.status).toBe('failed');
+        expect(run?.outcomes['txn-a']?.error).toBe(DUPLICATE_IN_ENGLISH);
+        expect(inDutch(run?.outcomes['txn-a']?.errorText ?? '')).toBe(
+            DUPLICATE_IN_DUTCH,
         );
-        expect(store.runs.get(RUN)?.status).toBe('failed');
     });
 
     it('posts nothing and leaves the bookings editable when the duplicate lookup fails', async () => {
@@ -329,7 +348,12 @@ describe('runPush', () => {
 
         const outcome = store.runs.get(RUN)?.outcomes['txn-a'];
         expect(provider.posted).toEqual([]);
-        expect(outcome?.error).toContain('lookup unavailable');
+        expect(outcome?.error).toBe(
+            'Not sent to Moneybird: it could not be looked up first (lookup unavailable).',
+        );
+        expect(inDutch(outcome?.errorText ?? '')).toBe(
+            'Niet verstuurd naar Moneybird: de boeking kon niet eerst worden opgezocht (lookup unavailable).',
+        );
         expect(outcome).not.toHaveProperty('mayBePosted');
     });
 
@@ -367,13 +391,12 @@ describe('runPush', () => {
         const events = await drain(push(TARGET));
 
         expect(store.runs.get(RUN)?.status).toBe('posting');
-        expect(events).toContainEqual({
-            error: expect.stringContaining(
-                'as ext-txn-a, but not recorded',
-            ) as string,
-            kind: 'failed',
-            txnId: 'txn-a',
-        });
+        const failed = events
+            .filter((event) => event.kind === 'failed')
+            .find(({ txnId }) => txnId === 'txn-a');
+        expect(inEnglish(failed?.error ?? '')).toContain(
+            'as ext-txn-a, but not recorded',
+        );
     });
 
     it('sends nothing any more once the run has taken so long that another may continue it', async () => {
@@ -388,11 +411,11 @@ describe('runPush', () => {
 
         expect(provider.posted).toEqual([]);
         expect(store.runs.get(RUN)?.status).toBe('posting');
-        expect(events).toContainEqual(
-            expect.objectContaining({
-                kind: 'log',
-                message: expect.stringContaining('not sent yet') as string,
-            }),
+        const messages = events
+            .filter((event) => event.kind === 'log')
+            .map(({ message }) => inEnglish(message));
+        expect(messages).toContainEqual(
+            expect.stringContaining('not sent yet'),
         );
     });
 

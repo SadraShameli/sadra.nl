@@ -1,0 +1,109 @@
+import { PieChart } from 'lucide-react';
+import { memo } from 'react';
+
+import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
+import { PanelSubheading } from '~/components/PanelSubheading';
+import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { useText } from '~/lib/i18n/useText';
+
+import {
+    type DiversificationCardModel,
+    type FirmShareRow,
+} from './overviewModel';
+import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
+import { OverviewSectionId } from './overviewSections';
+
+enum DiversificationCardColumn {
+    Amount = 'amount',
+    Firm = 'firm',
+    Share = 'share',
+}
+
+export const DiversificationCard = memo(function DiversificationCard({
+    model,
+}: {
+    readonly model: DiversificationCardModel;
+}) {
+    const { t } = useText('propOverview');
+    if (model.funding.length === 0 && model.payouts.length === 0) {
+        return (
+            <OverviewEmptyPanel
+                description={t('diversification.emptyDescription')}
+                icon={PieChart}
+                section={OverviewSectionId.Diversification}
+                title={t('diversification.emptyTitle')}
+            />
+        );
+    }
+    return (
+        <OverviewPanel
+            contentClassName="grid gap-6 lg:grid-cols-2"
+            section={OverviewSectionId.Diversification}
+        >
+            <ShareTable
+                emptyTitle={t('diversification.noFunding')}
+                rows={model.funding}
+                title={t('diversification.funding')}
+            />
+            <ShareTable
+                emptyTitle={t('diversification.noPayout')}
+                rows={model.payouts}
+                title={t('diversification.payouts')}
+            />
+        </OverviewPanel>
+    );
+});
+
+function ShareTable({
+    emptyTitle,
+    rows,
+    title,
+}: {
+    readonly emptyTitle: string;
+    readonly rows: readonly FirmShareRow[];
+    readonly title: string;
+}) {
+    const { t } = useText('propOverview');
+    return (
+        <div className="flex flex-col gap-2">
+            <PanelSubheading>{title}</PanelSubheading>
+            {rows.length === 0 ? (
+                <EmptyState size={EmptyStateSize.Compact} title={emptyTitle} />
+            ) : (
+                <DataTable
+                    columns={[
+                        {
+                            cell: ({ row }) => (
+                                <FigureText text={row.original.firm} />
+                            ),
+                            header: t('columns.firm'),
+                            id: DiversificationCardColumn.Firm,
+                            meta: { isRowHeader: true },
+                        },
+                        {
+                            cell: ({ row }) => (
+                                <FigureText text={row.original.amount} />
+                            ),
+                            header: t('columns.amount'),
+                            id: DiversificationCardColumn.Amount,
+                            meta: { align: DataTableAlign.End },
+                        },
+                        {
+                            cell: ({ row }) => (
+                                <FigureText text={row.original.share} />
+                            ),
+                            header: t('diversification.share'),
+                            id: DiversificationCardColumn.Share,
+                            meta: { align: DataTableAlign.End },
+                        },
+                    ]}
+                    data={[...rows]}
+                    isSortable={false}
+                    pageSize={null}
+                    rowId={(row) => row.key}
+                />
+            )}
+        </div>
+    );
+}

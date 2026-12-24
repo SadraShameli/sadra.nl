@@ -3,12 +3,16 @@ import { getHTTPStatusCodeFromError } from '@trpc/server/http';
 import { type NextRequest, NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { Locale } from '~/lib/i18n/Locale';
 import { captureError } from '~/lib/observability/logger';
 import { zodErrorResponse } from '~/lib/schemas/api';
 import {
     callerMessageOf,
     INTERNAL_ERROR_MESSAGE,
 } from '~/server/api/callerError';
+
+const inEnglish = errorTextIn(Locale.English);
 
 export function parseJsonBody(body: Buffer): unknown {
     try {
@@ -45,13 +49,13 @@ export function restErrorResponse(error: unknown, tag: string): NextResponse {
     if (error instanceof ZodError) return zodErrorResponse(error);
     if (error instanceof TRPCError) {
         return NextResponse.json(
-            { error: callerMessageOf(error) },
+            { error: callerMessageOf(error, inEnglish) },
             { status: getHTTPStatusCodeFromError(error) },
         );
     }
     captureError(error, { tag });
     return NextResponse.json(
-        { error: INTERNAL_ERROR_MESSAGE },
+        { error: inEnglish(INTERNAL_ERROR_MESSAGE) },
         { status: 500 },
     );
 }

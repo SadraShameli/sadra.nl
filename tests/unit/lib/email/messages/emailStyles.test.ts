@@ -14,30 +14,36 @@ import { ReadingCreatedEmail } from '~/lib/email/messages/reading-created';
 import { RecordingCreatedEmail } from '~/lib/email/messages/recording-created';
 import { SignUpNotificationEmail } from '~/lib/email/messages/signup-notification';
 import { EMAIL_COLORS } from '~/lib/email/templates/EmailPalette';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
 
+const TEXT = textIn(Locale.English, 'email');
 const TO = 'a@b.test';
 const URL = 'https://sadra.nl/api/auth/link?token=abc';
 const CODE = '481920';
 const SIGN_UP = { at: new Date('2026-12-24T00:10:00Z'), code: CODE };
 
 const LINK_EMAILS = [
-    new AccountDeletionEmail(TO, URL),
-    new EmailChangeConfirmationEmail(TO, 'new@b.test', URL),
-    new EmailVerificationEmail(TO, URL, SIGN_UP),
-    new MagicLinkEmail(TO, URL, CODE),
-    new PasswordResetEmail(TO, URL),
+    new AccountDeletionEmail(TEXT, TO, URL),
+    new EmailChangeConfirmationEmail(TEXT, TO, 'new@b.test', URL),
+    new EmailVerificationEmail(TEXT, TO, URL, SIGN_UP),
+    new MagicLinkEmail(TEXT, TO, URL, CODE),
+    new PasswordResetEmail(TEXT, TO, URL),
 ];
 
 const EMAILS = [
     ...LINK_EMAILS,
     new ContactFormEmail(TO, 'Ann', 'ann@b.test', '127.0.0.1', 'Hello'),
-    new DeviceCreatedEmail(TO, { deviceId: 1, deviceName: 'Hall' }),
-    new LocationCreatedEmail(TO, { locationId: 1, locationName: 'Home' }),
-    new LoudnessAlertEmail(TO, { threshold: 70, value: 82 }),
-    new ReadingCreatedEmail(TO, {
+    new DeviceCreatedEmail(TEXT, TO, { deviceId: 1, deviceName: 'Hall' }),
+    new LocationCreatedEmail(TEXT, TO, { locationId: 1, locationName: 'Home' }),
+    new LoudnessAlertEmail(TEXT, TO, { threshold: 70, value: 82 }),
+    new ReadingCreatedEmail(TEXT, TO, {
         sensorReadings: [{ name: 'Loudness', unit: 'dB', value: 40 }],
     }),
-    new RecordingCreatedEmail(TO, { durationSeconds: 4, fileName: 'a.wav' }),
+    new RecordingCreatedEmail(TEXT, TO, {
+        durationSeconds: 4,
+        fileName: 'a.wav',
+    }),
     new SignUpNotificationEmail(TO, 'ann@b.test', 'Ann'),
 ];
 

@@ -1,15 +1,17 @@
 'use client';
 
-import { formatDisplayDate, formatDisplayDateTime } from '~/lib/format';
+import { useLocaleFormat } from '~/lib/i18n/useText';
 
 import { useIsClient } from './useIsClient';
 
 export function useDisplayDate() {
-    return useIsClient() ? formatDisplayDate : formatUtcDate;
+    const { date } = useLocaleFormat();
+    return useIsClient() ? date : formatUtcDate;
 }
 
 export function useDisplayDateTime() {
-    return useIsClient() ? formatDisplayDateTime : formatUtc;
+    const { dateTime } = useLocaleFormat();
+    return useIsClient() ? dateTime : formatUtc;
 }
 
 function formatUtc(value: Date | string): string {

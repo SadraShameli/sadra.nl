@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ProgramEnrollCard } from '~/app/(app)/lifting/_components/ProgramEnrollCard';
+import { ProgramEnrollCard } from '~/app/[locale]/(app)/lifting/_components/ProgramEnrollCard';
 
 const harness = vi.hoisted(() => ({ enrolled: [] as unknown[] }));
 

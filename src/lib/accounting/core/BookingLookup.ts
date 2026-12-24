@@ -1,13 +1,14 @@
 import type { Booking } from '~/lib/accounting/core/types';
 
+import { ExplainedError, reasonOf } from '~/lib/accounting/core/ExplainedError';
 import {
     isRefusedByProvider,
     RateLimitError,
 } from '~/lib/accounting/core/provider-error';
 import { RetryPolicy } from '~/lib/accounting/core/retry-policy';
-import { errorMessage } from '~/lib/errorMessage';
+import { errorText } from '~/lib/i18n/ErrorText';
 
-export class HeldBookingError extends Error {
+export class HeldBookingError extends ExplainedError {
     readonly isThere: boolean;
 
     constructor(
@@ -20,7 +21,7 @@ export class HeldBookingError extends Error {
     }
 }
 
-export class PausedRunError extends Error {
+export class PausedRunError extends ExplainedError {
     constructor(reason: string, options?: ErrorOptions) {
         super(reason, options);
         this.name = 'PausedRunError';
@@ -35,10 +36,12 @@ export async function lookedUp<T>(lookup: () => Promise<T>): Promise<T> {
         );
     } catch (error) {
         if (error instanceof RateLimitError) {
-            throw new PausedRunError(error.message, { cause: error });
+            throw new PausedRunError(error.explanation, { cause: error });
         }
         throw new HeldBookingError(
-            `it could not be looked up first (${errorMessage(error)})`,
+            errorText('accounting.posting.lookupFailed', {
+                reason: reasonOf(error),
+            }),
             { cause: error },
         );
     }
@@ -52,7 +55,11 @@ export function onlyMatch<T>(
     if (matches.length > 1) {
         const ids = matches.map((match) => idOf(match)).join(', ');
         throw new HeldBookingError(
-            `${matches.length} mutations carry transaction id ${booking.txnId} (${ids}); remove the extra ones there first`,
+            errorText('accounting.posting.severalMutations', {
+                count: String(matches.length),
+                ids,
+                txnId: booking.txnId,
+            }),
             { isThere: true },
         );
     }

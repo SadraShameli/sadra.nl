@@ -10,27 +10,25 @@ import { EmailMessage } from '~/lib/email/message';
 import { BaseEmail } from '~/lib/email/templates/base';
 import { EmailButton } from '~/lib/email/templates/EmailButton';
 import { EmailCode } from '~/lib/email/templates/EmailCode';
+import { localizedPath } from '~/lib/i18n/localePath';
+import { type TextContext } from '~/lib/i18n/Translator';
 import { routes } from '~/lib/site/routes';
 import { SITE_NAME } from '~/lib/site/siteName';
 import { getPublicSiteOrigin } from '~/lib/site/url';
 
-const SIGN_UP_TIME_FORMAT = new Intl.DateTimeFormat('en-GB', {
-    dateStyle: 'long',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-});
-
 export class EmailVerificationEmail extends EmailMessage {
     readonly kind = EmailKind.EmailVerification;
-    readonly subject = 'Verify your email';
+    readonly subject: string;
     readonly to: string;
 
     constructor(
+        private readonly text: TextContext<'email'>,
         to: string,
         private readonly url: string,
         private readonly signUp: null | SignUpProof,
     ) {
         super();
+        this.subject = text.t('verification.subject');
         this.to = to;
     }
 
@@ -39,6 +37,7 @@ export class EmailVerificationEmail extends EmailMessage {
             <EmailVerificationTemplate
                 email={this.to}
                 signUp={this.signUp}
+                text={this.text}
                 url={this.url}
             />
         );
@@ -48,57 +47,79 @@ export class EmailVerificationEmail extends EmailMessage {
 function EmailVerificationTemplate({
     email,
     signUp,
+    text,
     url,
 }: {
     email: string;
     signUp: null | SignUpProof;
+    text: TextContext<'email'>;
     url: string;
 }) {
+    const { format, t } = text;
     return (
-        <BaseEmail preview={`Verify your email address for ${SITE_NAME}`}>
+        <BaseEmail
+            preview={t('verification.preview', { site: SITE_NAME })}
+            text={text}
+        >
             <Heading className="m-0 mb-4 font-serif text-3xl font-medium text-ink">
-                Verify your email
+                {t('verification.subject')}
             </Heading>
             {signUp !== null && (
                 <Text className="mt-0 mb-4 text-sm/6 text-ink-soft">
-                    {`An account for ${email} was created on ${SITE_NAME} on ${SIGN_UP_TIME_FORMAT.format(signUp.at)} UTC.`}
+                    {t('verification.signUpNotice', {
+                        email,
+                        site: SITE_NAME,
+                        time: format.longUtcDateTime(signUp.at),
+                    })}
                 </Text>
             )}
             <Text className="mt-0 mb-6 text-sm/6 text-ink-soft">
-                {`${signUp === null ? 'Click' : 'If that was you, click'} the button below to verify your email address. This link expires in ${emailLinkLifetimeText(EmailLink.Verification)}.`}
+                {t(
+                    signUp === null
+                        ? 'verification.body'
+                        : 'verification.signUpBody',
+                    {
+                        lifetime: emailLinkLifetimeText(
+                            format,
+                            EmailLink.Verification,
+                        ),
+                    },
+                )}
             </Text>
-            <EmailButton href={url}>Verify email</EmailButton>
+            <EmailButton href={url}>{t('verification.button')}</EmailButton>
             {signUp === null ? (
                 <Text className="mt-5 mb-0 text-xs text-ink-muted">
-                    If you didn't request this, you can safely ignore this
-                    email.
+                    {t('layout.ignore')}
                 </Text>
             ) : (
                 <>
                     <EmailCode
                         code={signUp.code}
-                        purpose="verify your email address"
+                        prompt={t('verification.codePrompt')}
+                        text={text}
                     />
-                    <NotMeNotice />
+                    <NotMeNotice text={text} />
                 </>
             )}
         </BaseEmail>
     );
 }
 
-function NotMeNotice() {
+function NotMeNotice({ text }: { text: TextContext<'email'> }) {
+    const { format, t } = text;
+    const path = localizedPath(routes.auth.emailLink, format.locale);
     return (
         <Text className="mt-5 mb-0 text-sm/6 text-ink-soft">
-            {
-                "Wasn't you? Don't use the link or the code: whoever created the account could then sign in with your address. You can ignore this email. To use the account yourself, "
-            }
-            <Link
-                className="text-ink underline"
-                href={`${getPublicSiteOrigin()}${routes.auth.emailLink}`}
-            >
-                ask for a sign-in link
-            </Link>
-            {' instead, which removes their access.'}
+            {t.rich('verification.notMe', {
+                link: (chunks) => (
+                    <Link
+                        className="text-ink underline"
+                        href={`${getPublicSiteOrigin()}${path}`}
+                    >
+                        {chunks}
+                    </Link>
+                ),
+            })}
         </Text>
     );
 }

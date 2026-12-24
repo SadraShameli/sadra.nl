@@ -27,6 +27,9 @@ import {
     WaitingLimitKind,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
+import { inEnglish } from '../../../../stubs/engineText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 const ATTEMPT_COST = 150;
 const PAYOUT = 300;
 
@@ -466,14 +469,16 @@ describe('simulateBankrollTimeline (PT-55)', () => {
 
 describe('simulateBankrollTimeline: funded risk sizing', () => {
     it('refuses a funded risk override below one contract even when the eval risk places', () => {
-        expect(() =>
-            simulateBankrollTimeline(
-                baseInputs({
-                    fundedRiskPerTrade: 1,
-                    instrument: InstrumentSymbol.NQ,
-                    riskPerTrade: 100,
-                    stopPoints: 5,
-                }),
+        expect(
+            inEnglish(() =>
+                simulateBankrollTimeline(
+                    baseInputs({
+                        fundedRiskPerTrade: 1,
+                        instrument: InstrumentSymbol.NQ,
+                        riskPerTrade: 100,
+                        stopPoints: 5,
+                    }),
+                ),
             ),
         ).toThrow(/fundedRiskPerTrade \$1 is below one NQ contract/);
     });
@@ -631,7 +636,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             kind: WaitingLimitKind.Activation,
             sessions: 5,
         });
-        expect(bankrollPolicyText(out.buyingPolicy)).toContain(
+        expect(bankrollPolicyText(ENGINE_TEXT, out.buyingPolicy)).toContain(
             'not activated within 5 sessions of the pass, the activation window of the firm, is lost with its fee',
         );
         expect(out.cumulativeSpendP50[22]).toBe(200);
@@ -651,10 +656,10 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
         expect(out.payoutP50[21]).toBe(0);
         expect(out.cumulativeSpendP50[22]).toBe(150);
         expect(out.payoutP50[22]).toBe(PAYOUT);
-        expect(bankrollPolicyText(out.buyingPolicy)).toContain(
+        expect(bankrollPolicyText(ENGINE_TEXT, out.buyingPolicy)).toContain(
             'The firm lets you keep a passed account, so it waits without a limit for a place or its activation money.',
         );
-        expect(purchaseOutlookText(out.buyingPolicy)).toBeNull();
+        expect(purchaseOutlookText(ENGINE_TEXT, out.buyingPolicy)).toBeNull();
     });
 
     it('holds a pass for the days of the example of the firm, whatever the idle limit, and says so', () => {
@@ -665,7 +670,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             kind: WaitingLimitKind.AtLeast,
             sessions: 14,
         });
-        expect(bankrollPolicyText(short.buyingPolicy)).toContain(
+        expect(bankrollPolicyText(ENGINE_TEXT, short.buyingPolicy)).toContain(
             "A passed account can wait at least 19 days, from the firm's example. The firm names no limit, so it counts as lost with its fee after those 14 sessions.",
         );
         expect(short.payoutP50.at(-1)).toBe(0);
@@ -683,7 +688,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             }),
         );
 
-        expect(purchaseOutlookText(out.buyingPolicy)).toBe(
+        expect(purchaseOutlookText(ENGINE_TEXT, out.buyingPolicy)).toBe(
             '$120 a month does not cover the $150 for the evaluation and activation within 7 days, so a pass is lost unless its window reaches into the next month.',
         );
     });
@@ -715,7 +720,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             }),
         );
 
-        const shortfall = purchaseOutlookText(out.buyingPolicy);
+        const shortfall = purchaseOutlookText(ENGINE_TEXT, out.buyingPolicy);
         if (text === null) expect(shortfall).toBeNull();
         else expect(shortfall).toContain(text);
     });
@@ -731,7 +736,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             }),
         );
 
-        expect(purchaseOutlookText(out.buyingPolicy)).toBeNull();
+        expect(purchaseOutlookText(ENGINE_TEXT, out.buyingPolicy)).toBeNull();
     });
 
     it('keeps the idle limit when that ends first', () => {
@@ -748,7 +753,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             kind: WaitingLimitKind.Idle,
             sessions: 5,
         });
-        expect(bankrollPolicyText(out.buyingPolicy)).toContain(
+        expect(bankrollPolicyText(ENGINE_TEXT, out.buyingPolicy)).toContain(
             'waits 5 sessions, the idle limit of the firm,',
         );
     });

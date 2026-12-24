@@ -17,12 +17,14 @@ import {
     AccountReconstruction,
     createSizingAdvisor,
     DEFAULT_RULEBOOK,
+    documentedRuleLabel,
     NextTradeRiskVerdict,
     NO_PENDING_PAYOUT_COUNTS,
     runEngineOptimum,
     type SizingAdvisorCreateOptions,
 } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { capturedExitCode, resetExitCode, restoreExitCode } from './exitCode';
 
 const FRESH_EVAL_APEX_EOD = [
@@ -338,7 +340,12 @@ describe('--json carries the risk check result (PT-24c step 3)', () => {
         const advice = advisor.assemble([]);
 
         const roundTripped = JSON.stringify(JSON.parse(adviceJson(advice)));
-        expect(roundTripped).toBe(JSON.stringify(advice));
+        expect(roundTripped).toBe(
+            JSON.stringify({
+                ...advice,
+                headline: documentedRuleLabel(ENGINE_TEXT, advice.headline),
+            }),
+        );
         expect(adviceJson(advice, null)).toBe(adviceJson(advice));
     });
 });

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { OAuthButtons } from '~/app/(auth)/_components/OAuthButtons';
-import { OAuthProvider } from '~/app/(auth)/_components/OAuthProvider';
-import { EmailLinkForm } from '~/app/(auth)/login/email/EmailLinkForm';
-import { LoginForm } from '~/app/(auth)/login/LoginForm';
-import { SignupForm } from '~/app/(auth)/signup/SignupForm';
+import { OAuthButtons } from '~/app/[locale]/(auth)/_components/OAuthButtons';
+import { OAuthProvider } from '~/app/[locale]/(auth)/_components/OAuthProvider';
+import { EmailLinkForm } from '~/app/[locale]/(auth)/login/email/EmailLinkForm';
+import { LoginForm } from '~/app/[locale]/(auth)/login/LoginForm';
+import { SignupForm } from '~/app/[locale]/(auth)/signup/SignupForm';
 import { routes, withQuery } from '~/lib/site/routes';
 
 import { stubLocationAssign } from '../stubLocationAssign';
@@ -19,6 +19,7 @@ import {
 type AuthCall = ReturnType<typeof vi.fn>;
 
 interface AuthPath {
+    readonly isMailed: boolean;
     readonly name: string;
     readonly run: () => Promise<void>;
     readonly sent: AuthCall;
@@ -102,6 +103,7 @@ function withCallbackUrl(callbackUrl: null | string): void {
 
 const AUTH_PATHS: readonly AuthPath[] = [
     {
+        isMailed: true,
         name: 'the signup form',
         run: async () => {
             await render(<SignupForm providers={[]} />);
@@ -114,6 +116,7 @@ const AUTH_PATHS: readonly AuthPath[] = [
         sent: auth.signUpEmail,
     },
     {
+        isMailed: true,
         name: 'the magic link form',
         run: async () => {
             await render(<EmailLinkForm />);
@@ -123,6 +126,7 @@ const AUTH_PATHS: readonly AuthPath[] = [
         sent: auth.magicLink,
     },
     {
+        isMailed: false,
         name: 'the OAuth buttons',
         run: async () => {
             await render(<OAuthButtons providers={[OAuthProvider.Google]} />);
@@ -173,7 +177,7 @@ describe('callbackUrl after a password sign in', () => {
 });
 
 describe('callbackUrl on every auth path', () => {
-    describe.each(AUTH_PATHS)('$name', ({ run, sent }) => {
+    describe.each(AUTH_PATHS)('$name', ({ isMailed, run, sent }) => {
         it.each(REJECTED_CALLBACK_URLS)(
             'sends the home route to better-auth for $label',
             async ({ url }) => {
@@ -182,7 +186,9 @@ describe('callbackUrl on every auth path', () => {
                 await vi.waitFor(() => {
                     expect(sent).toHaveBeenCalledTimes(1);
                 });
-                expect(callbackUrlSentBy(sent)).toBe(routes.home);
+                expect(callbackUrlSentBy(sent)).toBe(
+                    isMailed ? '/en' : routes.home,
+                );
             },
         );
 
@@ -192,7 +198,11 @@ describe('callbackUrl on every auth path', () => {
             await vi.waitFor(() => {
                 expect(sent).toHaveBeenCalledTimes(1);
             });
-            expect(callbackUrlSentBy(sent)).toBe(ACCEPTED_CALLBACK_URL);
+            expect(callbackUrlSentBy(sent)).toBe(
+                isMailed
+                    ? `/en${ACCEPTED_CALLBACK_URL}`
+                    : ACCEPTED_CALLBACK_URL,
+            );
         });
     });
 
@@ -201,7 +211,9 @@ describe('callbackUrl on every auth path', () => {
             await call.run();
             expect(call.sent).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    errorCallbackURL: routes.auth.error,
+                    errorCallbackURL: call.isMailed
+                        ? `/en${routes.auth.error}`
+                        : routes.auth.error,
                 }),
             );
             await unmountAll();
@@ -214,9 +226,12 @@ describe('callbackUrl on every auth path', () => {
             await call.run();
             expect(call.sent).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    errorCallbackURL: withQuery(routes.auth.error, {
-                        callbackUrl: ACCEPTED_CALLBACK_URL,
-                    }),
+                    errorCallbackURL: withQuery(
+                        call.isMailed
+                            ? `/en${routes.auth.error}`
+                            : routes.auth.error,
+                        { callbackUrl: ACCEPTED_CALLBACK_URL },
+                    ),
                 }),
             );
             await unmountAll();

@@ -29,6 +29,7 @@ import {
 } from '~/server/api/routers/propAccounts/mutationGuard';
 import { createCallerFactory, createTRPCRouter } from '~/server/api/trpc';
 
+import { englishErrorText } from '../../../stubs/engineText';
 import {
     assertUserScopedWhere,
     createFakeDatabase,
@@ -650,9 +651,11 @@ describe('propAccounts video record quotas', () => {
                 expect(readTable(count)).toBe(table);
                 assertUserScopedWhere(count, USER_ID);
             }
-            expect(new PropQuotaExceededError(quota, limit).message).toBe(
-                `You can keep at most ${limit} ${label}`,
-            );
+            expect(
+                englishErrorText(
+                    new PropQuotaExceededError(quota, limit).message,
+                ),
+            ).toBe(`You can keep at most ${limit} ${label}`);
         },
     );
 });

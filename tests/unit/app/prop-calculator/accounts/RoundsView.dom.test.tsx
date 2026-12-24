@@ -2,10 +2,12 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseToolsWorkerModule from '~/app/(app)/prop-calculator/_components/useToolsWorker';
+import type * as UseToolsWorkerModule from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
 
-import { ToolsResponseKind } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
-import { RoundsView } from '~/app/(app)/prop-calculator/accounts/rounds/RoundsView';
+import { ToolsResponseKind } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+import { RoundsView } from '~/app/[locale]/(app)/prop-calculator/accounts/rounds/RoundsView';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
 import {
     AccountEventKind,
     AccountStage,
@@ -34,6 +36,7 @@ import {
     WaitingLimitKind,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
+import { withMessages } from '../../../../stubs/withMessages';
 import { typeInto } from '../../../components/formDialog';
 import {
     TEST_ASSUMPTIONS,
@@ -64,6 +67,9 @@ const { firm: FIRST_FIRM, plan: FIRST_PLAN } = firstModeledPlan();
 
 const USER_ID = 'user-a';
 const TODAY = '2026-09-26';
+const DUTCH_FORM_LABEL = textIn(Locale.Dutch, 'propAccountPages').t(
+    'rounds.form.name',
+);
 const ROUND_ID = '5b0c3f7e-8a51-4c4e-9f0a-3d0f1c2b4a61';
 const ALPHA_ID = '2a4c6e8f-1b3d-4f5a-9c7e-0d2f4a6c8e1b';
 const BRAVO_ID = '9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f';
@@ -154,7 +160,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/useToolsWorker',
+    '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker',
     async (importOriginal) => {
         const React = await import('react');
         const actual = await importOriginal<typeof UseToolsWorkerModule>();
@@ -319,8 +325,8 @@ function roundListRow(
     };
 }
 
-async function submitForm(scope: ParentNode) {
-    const form = element(scope, 'form[aria-label="Add a round"]');
+async function submitForm(scope: ParentNode, label = 'Add a round') {
+    const form = element(scope, `form[aria-label="${label}"]`);
     await act(async () => {
         form.dispatchEvent(
             new Event('submit', { bubbles: true, cancelable: true }),
@@ -506,6 +512,50 @@ describe('RoundsView', () => {
             label: 'Q2 push',
             notes: null,
             openedOn: TODAY,
+        });
+    });
+
+    describe('the budget in Dutch', () => {
+        beforeEach(() => {
+            act(() => {
+                root.render(withMessages(Locale.Dutch, <RoundsView />));
+            });
+            chooseSelectValue(
+                container,
+                firmKeyId({
+                    firmId: FIRST_FIRM.id,
+                    kind: FirmKeyKind.Modeled,
+                }),
+            );
+            typeInto(input(container, 'input[name="label"]'), 'Q2 push');
+        });
+
+        it.each([
+            ['450,50', 45_050],
+            ['$ 2.500,50', 250_050],
+            ['1.250', 125_000],
+            ['450.50', 45_050],
+        ])('saves %s as %i cents', async (typed, budgetCents) => {
+            const budget = input(container, 'input[name="budgetCents"]');
+            expect(budget.placeholder).toBe('0,00');
+            typeInto(budget, typed);
+            expect(budget.value).toBe(typed);
+            await submitForm(container, DUTCH_FORM_LABEL);
+            expect(harness.create).toHaveBeenCalledWith(
+                expect.objectContaining({ budgetCents }),
+            );
+        });
+
+        it.each([
+            ['0', 'Vul een bedrag boven $\u{A0}0 in'],
+            ['1,2,3', 'Vul een dollarbedrag met maximaal 2 decimalen in'],
+            ['1.2.3', 'Vul een dollarbedrag met maximaal 2 decimalen in'],
+        ])('refuses %s with a Dutch message', async (typed, message) => {
+            typeInto(input(container, 'input[name="budgetCents"]'), typed);
+            await submitForm(container, DUTCH_FORM_LABEL);
+            expect(harness.create).not.toHaveBeenCalled();
+            expect(container.textContent).toContain(message);
+            expect(container.textContent).not.toContain('Too small');
         });
     });
 

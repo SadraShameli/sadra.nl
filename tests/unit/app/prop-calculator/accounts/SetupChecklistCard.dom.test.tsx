@@ -6,15 +6,17 @@ import {
     type SetupChecklistCardModel,
     setupChecklistCardOf,
     SetupRowStatus,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     SetupChecklistCard,
     SetupChecklistCompact,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/SetupChecklistCard';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/SetupChecklistCard';
 import { BankrollTransferKind, FeeKind } from '~/lib/prop-accounts/core';
 import { setupChecklistOf, SetupStep } from '~/lib/prop-accounts/metrics';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { OVERVIEW_TEXT } from '../../../../stubs/overviewText';
 import {
     account,
     EVAL_PLAN,
@@ -51,7 +53,7 @@ function modelOf(options: {
         rulebook: DEFAULT_RULEBOOK,
         staleSnapshotNotes: new Map(),
     });
-    const card = setupChecklistCardOf(checklist, {
+    const card = setupChecklistCardOf(OVERVIEW_TEXT, ACCOUNTS_TEXT, checklist, {
         expectedValueFailure,
         isCounting: false,
     });

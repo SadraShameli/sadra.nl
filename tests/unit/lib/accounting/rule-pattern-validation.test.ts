@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { errorMessage } from '~/lib/errorMessage';
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { Locale } from '~/lib/i18n/Locale';
 import { ruleCreateSchema } from '~/lib/schemas/accounting';
 import { accountingRouter } from '~/server/api/routers/accounting';
 import { createCallerFactory, createTRPCRouter } from '~/server/api/trpc';
@@ -17,6 +20,7 @@ vi.mock('~/lib/auth/server', () => ({
 vi.mock('~/lib/email', () => ({}));
 vi.mock('~/lib/notify', () => ({ scheduleFanOut: vi.fn() }));
 
+const inEnglish = errorTextIn(Locale.English);
 const ROOT = { user: { email: 'root@x.test', id: 'root-1', role: 'root' } };
 const RULE_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const RULE_TABLE = 'sadranl_accounting_rule';
@@ -30,6 +34,15 @@ const VALID_CREATE = {
     matchType: 'regex',
     taxCode: 'NONE',
 } as const;
+
+async function refusalOf(call: Promise<unknown>): Promise<string> {
+    try {
+        await call;
+    } catch (error) {
+        return inEnglish(errorMessage(error));
+    }
+    throw new Error('The call was meant to be refused');
+}
 
 function rulesCaller(match: string) {
     const { database, queries } = createFakeDatabase((query) =>
@@ -126,12 +139,12 @@ describe('rule pattern validation', () => {
     it('explains why a changed pattern is refused', async () => {
         const { rules } = rulesCaller('(a|b)+');
 
-        await expect(
-            rules.update({ id: RULE_ID, match: '(a|c)+' }),
-        ).rejects.toThrow('repeats a group');
-        await expect(rules.update({ id: RULE_ID, match: '(' })).rejects.toThrow(
-            'not a valid regular expression',
-        );
+        expect(
+            await refusalOf(rules.update({ id: RULE_ID, match: '(a|c)+' })),
+        ).toContain('repeats a group');
+        expect(
+            await refusalOf(rules.update({ id: RULE_ID, match: '(' })),
+        ).toContain('not a valid regular expression');
     });
 
     it('lists the reason next to a stored rule whose pattern has to change', async () => {
@@ -142,18 +155,16 @@ describe('rule pattern validation', () => {
             credentialId: VALID_CREATE.credentialId,
         });
 
-        expect(refused).toMatchObject({
-            patternProblem: expect.stringContaining(
-                'repeats a group',
-            ) as string,
-        });
+        expect(inEnglish(refused?.patternProblem ?? '')).toContain(
+            'repeats a group',
+        );
         expect(accepted).toMatchObject({ patternProblem: null });
     });
 
     it('does not run a refused pattern in the preview', async () => {
         const { queries, rules } = rulesCaller('^shop');
 
-        await expect(
+        const refusal = await refusalOf(
             rules.backtest({
                 credentialId: VALID_CREATE.credentialId,
                 direction: 'OUT',
@@ -162,7 +173,8 @@ describe('rule pattern validation', () => {
                 matchType: 'regex',
                 to: '2026-02-01',
             }),
-        ).rejects.toThrow('repeats a group');
+        );
+        expect(refusal).toContain('repeats a group');
         expect(queries).toEqual([]);
     });
 });

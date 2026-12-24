@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import { contactRouter } from '~/server/api/routers/contact';
 import { createCallerFactory } from '~/server/api/trpc';
 
@@ -149,7 +150,7 @@ describe('contact.send', () => {
             ).mockRejectedValue(reason);
             await expect(send()).rejects.toMatchObject({
                 code: 'INTERNAL_SERVER_ERROR',
-                message: 'Could not send your message right now.',
+                message: errorText('contact.sendFailed'),
             });
             expect(mocks.captureError).toHaveBeenCalledWith(reason, {
                 tag: 'contact.send',

@@ -2,9 +2,9 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RunDetail } from '~/app/(app)/accounting/_components/RunDetail';
-import { WorkoutDetailView } from '~/app/(app)/lifting/_components/WorkoutDetail';
-import { ViolationsSection } from '~/app/(app)/prop-calculator/accounts/_components/detail/ViolationsSection';
+import { RunDetail } from '~/app/[locale]/(app)/accounting/_components/RunDetail';
+import { WorkoutDetailView } from '~/app/[locale]/(app)/lifting/_components/WorkoutDetail';
+import { ViolationsSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/ViolationsSection';
 
 const AT = new Date('2026-10-01T09:00:00Z');
 

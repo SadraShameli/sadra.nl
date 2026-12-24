@@ -1,6 +1,7 @@
 'use client';
 
 import { TriangleAlert } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { type ReactNode } from 'react';
 
 import { Alert, AlertDescription } from '~/components/ui/alert';
@@ -48,6 +49,7 @@ export function LoadErrorNotice({
     readonly noun: string;
     readonly onRetry: () => void;
 }) {
+    const t = useTranslations('common');
     return (
         <Alert
             className={cn(
@@ -59,7 +61,12 @@ export function LoadErrorNotice({
             <TriangleAlert aria-hidden />
             <AlertDescription className="flex translate-y-0! flex-wrap items-center justify-between gap-3">
                 <span>
-                    Could not {isRefresh ? 'refresh' : 'load'} {noun}.
+                    {t(
+                        isRefresh
+                            ? 'loadNotice.refreshFailed'
+                            : 'loadNotice.loadFailed',
+                        { noun },
+                    )}
                 </span>
                 <Button
                     onClick={onRetry}
@@ -67,7 +74,7 @@ export function LoadErrorNotice({
                     type="button"
                     variant="outline"
                 >
-                    Try again
+                    {t('actions.tryAgain')}
                 </Button>
             </AlertDescription>
         </Alert>

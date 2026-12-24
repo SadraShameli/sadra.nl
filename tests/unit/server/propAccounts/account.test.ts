@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildAccountListRows } from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
-import { portfolioAlerts } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { buildAccountListRows } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
+import { portfolioAlerts } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { captureError } from '~/lib/observability/logger';
 import {
     AccountEventKind,
@@ -27,12 +27,13 @@ import {
     PropMutationRejection,
     PropRecord,
     PropStoredRecordRejection,
-    STORED_DATA_OWNER_REPAIR,
 } from '~/lib/schemas/propAccountOutputs';
 import { MAX_IMPORT_ROWS } from '~/lib/schemas/propAccounts';
 import { deviceRouter } from '~/server/api/routers/iot/device';
 import { createCallerFactory } from '~/server/api/trpc';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../stubs/accountDetailText';
+import { ACCOUNTS_TEXT } from '../../../stubs/accountsText';
 import { documentedLiveStartEntry } from '../../lib/prop-accounts/liveStartFixtures';
 import {
     assertUserScopedWhere,
@@ -154,14 +155,16 @@ const UNREADABLE_CASES: readonly UnreadableCase[] = [
 ];
 
 function describedReadIssues(
-    account: Parameters<typeof describeAccountReadIssue>[0] & {
+    account: Parameters<typeof describeAccountReadIssue>[1] & {
         readonly readIssues: readonly AccountReadIssue[];
     },
 ): null | string {
     return account.readIssues.length === 0
         ? null
         : account.readIssues
-              .map((issue) => describeAccountReadIssue(account, issue))
+              .map((issue) =>
+                  describeAccountReadIssue(ACCOUNTS_TEXT, account, issue),
+              )
               .join('; ');
 }
 
@@ -919,7 +922,9 @@ describe('propAccounts.account', () => {
         expect(shape.data.zodError).toBeNull();
         expect(shape.message).toMatch(/stored account "Eval one"/);
         expect(shape.message).not.toMatch(/\b(remove|delete)/i);
-        expect(shape.message).toContain(STORED_DATA_OWNER_REPAIR);
+        expect(shape.message).toContain(
+            ACCOUNTS_TEXT.t('storedAccount.ownerRepair'),
+        );
         expect(shape.message).not.toMatch(/add it again|new account/i);
         expect(shape.data.propRejection).toEqual({
             lifecycleRejection: null,
@@ -1008,13 +1013,19 @@ describe('propAccounts.account', () => {
             }),
         );
         const listed = await caller.account.list({});
-        const rows = buildAccountListRows(listed, []);
+        const rows = buildAccountListRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
+            listed,
+            [],
+        );
         expect(rows.map((row) => row.isReadOnly)).toEqual([true, true, true]);
         expect(rows.map((row) => row.planIssue)).toEqual(
             listed.map((account) =>
                 account.readIssues
                     .map((issue) =>
                         describeAccountReadIssue(
+                            ACCOUNTS_TEXT,
                             trackedAccountOf(account),
                             issue,
                         ),
@@ -1089,7 +1100,12 @@ describe('propAccounts.account', () => {
             }),
         );
         const listed = await caller.account.list({});
-        const rows = buildAccountListRows(listed, []);
+        const rows = buildAccountListRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
+            listed,
+            [],
+        );
         expect(rows.map((row) => row.isReadOnly)).toEqual([
             false,
             ...UNREADABLE_CASES.map(() => true),
@@ -1374,7 +1390,7 @@ describe('the tRPC error formatter', () => {
                 httpStatus: 401,
                 zodError: null,
             },
-            message: 'UNAUTHORIZED',
+            message: 'Log in to continue',
         });
         const invalid = errorShapeOf(
             await rejectionOf(caller.getDevice({} as never)),

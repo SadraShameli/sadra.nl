@@ -1,5 +1,6 @@
 import { defineCommand } from 'citty';
 
+import { ENGINE_TEXT, failureText } from '~/cli/commands/prop/engineText';
 import {
     onSignalsTaken,
     readReplayRun,
@@ -68,8 +69,8 @@ import {
     bankrollNoPayout,
     type BankrollRisk,
     bankrollRisk,
-    ECONOMICS_REASON_TEXT,
     EconomicsReason,
+    economicsReasonText,
     evalPace,
     expectancyPerTradeR,
     filledEvFormulaText,
@@ -230,7 +231,7 @@ const command = defineCommand({
             }
         } catch (error) {
             spinner?.fail();
-            ui.fail(error instanceof Error ? error.message : String(error));
+            ui.fail(failureText(error));
             process.exitCode = 1;
         }
     },
@@ -263,10 +264,14 @@ export function granularityTableRow({
 }: GranularityRow): readonly string[] {
     return [
         String(stepsPerR),
-        shareOfTrialsText(out, out.evalPassProbability),
-        shareOfTrialsText(out, out.fundedSurvivalProbability),
-        shareOfTrialsText(out, out.bustProbability),
-        shareOfTrialsText(out, out.fundedBustProbability),
+        shareOfTrialsText(ENGINE_TEXT.format, out, out.evalPassProbability),
+        shareOfTrialsText(
+            ENGINE_TEXT.format,
+            out,
+            out.fundedSurvivalProbability,
+        ),
+        shareOfTrialsText(ENGINE_TEXT.format, out, out.bustProbability),
+        shareOfTrialsText(ENGINE_TEXT.format, out, out.fundedBustProbability),
         formatCurrency(out.expectedMonthlyNet),
     ];
 }
@@ -404,6 +409,7 @@ export function simEconomicsRows(
             'EV per attempt formula',
             economicsText((economics) =>
                 filledEvFormulaText(
+                    ENGINE_TEXT,
                     economics,
                     formatCurrencyWithSe(
                         economics.expectedNetPerAttempt.value,
@@ -460,18 +466,42 @@ export function simSummaryRows(out: SimOutputs): readonly SummaryRow[] {
               ]
             : [];
     return [
-        ['eval pass', shareOfTrialsText(out, out.evalPassProbability)],
+        [
+            'eval pass',
+            shareOfTrialsText(ENGINE_TEXT.format, out, out.evalPassProbability),
+        ],
         [
             'funded survive',
-            shareOfTrialsText(out, out.fundedSurvivalProbability),
+            shareOfTrialsText(
+                ENGINE_TEXT.format,
+                out,
+                out.fundedSurvivalProbability,
+            ),
         ],
-        ['bust in eval', shareOfTrialsText(out, out.bustProbability)],
-        ['bust when funded', shareOfTrialsText(out, out.fundedBustProbability)],
+        [
+            'bust in eval',
+            shareOfTrialsText(ENGINE_TEXT.format, out, out.bustProbability),
+        ],
+        [
+            'bust when funded',
+            shareOfTrialsText(
+                ENGINE_TEXT.format,
+                out,
+                out.fundedBustProbability,
+            ),
+        ],
         [
             'inactivity closure',
-            shareOfTrialsText(out, out.inactivityClosureProbability),
+            shareOfTrialsText(
+                ENGINE_TEXT.format,
+                out,
+                out.inactivityClosureProbability,
+            ),
         ],
-        ['timeout', shareOfTrialsText(out, out.timeoutProbability)],
+        [
+            'timeout',
+            shareOfTrialsText(ENGINE_TEXT.format, out, out.timeoutProbability),
+        ],
         ['days to pass (p50)', formatDaysToPass(out, out.daysToPassP50, 1)],
         ['days to pass (p95)', formatDaysToPass(out, out.daysToPassP95, 1)],
         ['expected attempts', out.expectedAttempts.toFixed(2)],
@@ -629,7 +659,7 @@ function formatNoPayout(probability: null | number, trials: number): string {
 }
 
 function formatQuantityReason(reason: EconomicsReason): string {
-    return `n/a: ${ECONOMICS_REASON_TEXT[reason]}`;
+    return `n/a: ${economicsReasonText(ENGINE_TEXT, reason)}`;
 }
 
 function fundedValueLabel(fundedHorizonDays: number): string {
@@ -716,7 +746,7 @@ function payoutDistributionLine(
         : distribution
               .map(
                   (probability, index) =>
-                      `${index === distribution.length - 1 ? '10+' : String(index)}: ${shareOfFundedText(out, probability)}`,
+                      `${index === distribution.length - 1 ? '10+' : String(index)}: ${shareOfFundedText(ENGINE_TEXT.format, out, probability)}`,
               )
               .join(' | ');
 }
@@ -736,8 +766,12 @@ function printReplayGroup(inputs: ReplaySimInputs, accounts: number): void {
     for (const { out, stream, tally } of group.members) {
         table.printRow([
             String(stream + 1),
-            shareOfTrialsText(out, out.evalPassProbability),
-            shareOfTrialsText(out, out.fundedBustProbability),
+            shareOfTrialsText(ENGINE_TEXT.format, out, out.evalPassProbability),
+            shareOfTrialsText(
+                ENGINE_TEXT.format,
+                out,
+                out.fundedBustProbability,
+            ),
             formatCurrency(out.expectedNet),
             formatCurrency(out.expectedMonthlyNet),
             formatPercent(tally.shares().taken),

@@ -1,13 +1,12 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import * as labMath from '~/app/(app)/prop-calculator/_components/lab/labMath';
+import * as labMath from '~/app/[locale]/(app)/prop-calculator/_components/lab/labMath';
 import {
     dollars,
     fraction,
     type Fraction0to1,
 } from '~/lib/prop-calculator/core';
 import {
-    ECONOMICS_DISCLOSURE_TEXT,
     EconomicsDisclosure,
     EconomicsReason,
     evalPace,
@@ -19,6 +18,8 @@ import {
     twoBarrierPassProbability,
     walkPassProbability,
 } from '~/lib/prop-calculator/economics';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 const FORTY_AT_ONE_TO_TWO_EXPECTED_TRADES = 59.51084082420812;
 
@@ -427,10 +428,9 @@ describe('evalPace', () => {
     });
 
     it('says the walk ignores the firm rules and the simulated figures stay authoritative', () => {
-        const text =
-            ECONOMICS_DISCLOSURE_TEXT[
-                EconomicsDisclosure.RandomWalkApproximation
-            ];
+        const text = ENGINE_TEXT.t(
+            `economics.disclosure.${EconomicsDisclosure.RandomWalkApproximation}`,
+        );
         expect(text).toContain('consistency rule');
         expect(text).toContain('daily loss limit');
         expect(text).toContain('contract limits');
@@ -501,9 +501,9 @@ describe('walkPassProbability', () => {
             justAboveSixRisks ?? NaN,
         );
         expect(
-            ECONOMICS_DISCLOSURE_TEXT[
-                EconomicsDisclosure.RandomWalkApproximation
-            ],
+            ENGINE_TEXT.t(
+                `economics.disclosure.${EconomicsDisclosure.RandomWalkApproximation}`,
+            ),
         ).toContain(
             'optimistic when the drawdown is not a whole multiple of the risk',
         );

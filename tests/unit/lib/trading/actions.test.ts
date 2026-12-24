@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Locale } from '~/lib/i18n/Locale';
+import { LOCALE_HEADER } from '~/lib/i18n/localeHeader';
+import { textIn } from '~/lib/i18n/textIn';
 import {
     createDefaultTradingPlan,
     deleteAllAssessments,
@@ -12,7 +15,8 @@ import {
     setActiveTradingPlan,
     updateTradingPlan,
 } from '~/lib/trading/actions';
-import { DEFAULT_PLAN, DEFAULT_PLAN_NAME } from '~/lib/trading/defaults';
+import { DEFAULT_PLAN } from '~/lib/trading/defaults';
+import { shownPlan } from '~/lib/trading/planText';
 
 import {
     assertInsertedForUser,
@@ -44,6 +48,12 @@ const fake = vi.hoisted(() => {
 });
 
 const refresh = vi.hoisted(() => vi.fn());
+
+const request = vi.hoisted(() => ({ headers: new Headers() }));
+
+vi.mock('next/headers', () => ({
+    headers: () => Promise.resolve(request.headers),
+}));
 
 vi.mock('next/cache', () => ({ refresh }));
 
@@ -122,6 +132,7 @@ describe('createDefaultTradingPlan', () => {
         fake.queries.length = 0;
         fake.respond = () => [];
         refresh.mockClear();
+        request.headers = new Headers();
     });
 
     it('creates the active default plan for a user who has none', async () => {
@@ -131,13 +142,26 @@ describe('createDefaultTradingPlan', () => {
         expect(writeTable(insert)).toMatch(TRADING_PLAN_TABLE);
         assertInsertedForUser(insert, USER_ID);
         expect(insertedColumnValues(insert, 'name')).toEqual([
-            DEFAULT_PLAN_NAME,
+            'My trading plan',
         ]);
         expect(insertedColumnValues(insert, 'is_active')).toEqual([true]);
         expect(insertedColumnValues(insert, 'config')).toEqual([
             JSON.stringify(DEFAULT_PLAN),
         ]);
         expect(refresh).toHaveBeenCalledOnce();
+    });
+
+    it('stores the standard plan in English for a Dutch reader too', async () => {
+        request.headers = new Headers({ [LOCALE_HEADER]: Locale.Dutch });
+        await createDefaultTradingPlan();
+        const [insert] = inserts();
+        if (!insert) throw new Error('no insert issued');
+        expect(insertedColumnValues(insert, 'name')).toEqual([
+            'My trading plan',
+        ]);
+        expect(insertedColumnValues(insert, 'config')).toEqual([
+            JSON.stringify(DEFAULT_PLAN),
+        ]);
     });
 
     it('takes a per-user lock before checking, inside one transaction', async () => {
@@ -155,6 +179,23 @@ describe('createDefaultTradingPlan', () => {
             TransactionStep.Begin,
             TransactionStep.Commit,
         ]);
+    });
+
+    it('turns the standard names a Dutch reader saves back into English', async () => {
+        request.headers = new Headers({ [LOCALE_HEADER]: Locale.Dutch });
+        const { config, name } = shownPlan(
+            textIn(Locale.Dutch, 'tradeChecklist'),
+            { config: DEFAULT_PLAN, name: 'My trading plan' },
+        );
+        expect(name).toBe('Mijn tradingplan');
+
+        await expect(
+            updateTradingPlan({ config, name, planId: PLAN_ID }),
+        ).rejects.toThrow('NEXT_REDIRECT');
+
+        const [update] = fake.queries;
+        expect(update?.params).toContain('My trading plan');
+        expect(update?.params).toContain(JSON.stringify(DEFAULT_PLAN));
     });
 
     it('writes nothing when the user already has a plan', async () => {

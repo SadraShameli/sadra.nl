@@ -1,11 +1,11 @@
-import { formatDisplayDate } from '~/lib/format';
 import {
+    type AccountsMessage,
+    accountsMessage,
     BustCause,
-    bustCauseLabel,
     CentsDisplay,
-    formatUsdCents,
+    centsPart,
+    datePart,
     type RuleViolationKind,
-    ruleViolationKindLabel,
     type UsdCents,
 } from '~/lib/prop-accounts/core';
 
@@ -44,7 +44,7 @@ export interface BustDiagnosisViolation {
 }
 
 export interface BustEvidenceItem {
-    readonly detail: string;
+    readonly detail: AccountsMessage;
     readonly kind: BustEvidenceKind;
 }
 
@@ -59,20 +59,36 @@ export function bustDiagnosisOf(input: BustDiagnosisInput): BustDiagnosis {
     const evidence: BustEvidenceItem[] = [];
     if (STRUCTURAL_BUST_CAUSES.has(input.bustCause)) {
         evidence.push({
-            detail: `The bust cause "${bustCauseLabel(input.bustCause)}" is a rule breach, not a drawdown reached while trading within the plan`,
+            detail: accountsMessage('bustEvidence.ruleBreach', {
+                cause: accountsMessage(`bustCause.${input.bustCause}`),
+            }),
             kind: BustEvidenceKind.BustCause,
         });
     }
     for (const violation of input.violations) {
         evidence.push({
-            detail: `A ${ruleViolationKindLabel(violation.kind)} violation was recorded on ${formatDisplayDate(violation.occurredOn)}, inside the attempt window`,
+            detail: accountsMessage('bustEvidence.violation', {
+                date: datePart(violation.occurredOn),
+                violation: accountsMessage(
+                    `ruleViolationKind.${violation.kind}`,
+                ),
+            }),
             kind: BustEvidenceKind.Violation,
         });
     }
     for (const decision of input.decisions) {
         if (isActualRiskAboveAccepted(decision)) {
             evidence.push({
-                detail: `Actual risk ${formatUsdCents(decision.actualRiskCents, CentsDisplay.Always)} exceeded the accepted risk ${formatUsdCents(decision.acceptedRiskCents, CentsDisplay.Always)}`,
+                detail: accountsMessage('bustEvidence.riskAboveAccepted', {
+                    accepted: centsPart(
+                        decision.acceptedRiskCents,
+                        CentsDisplay.Always,
+                    ),
+                    actual: centsPart(
+                        decision.actualRiskCents,
+                        CentsDisplay.Always,
+                    ),
+                }),
                 kind: BustEvidenceKind.RiskAboveAccepted,
             });
         }
@@ -91,7 +107,9 @@ export function bustDiagnosisOf(input: BustDiagnosisInput): BustDiagnosis {
     return {
         evidence: [
             {
-                detail: `${String(input.decisions.length)} recorded ${input.decisions.length === 1 ? 'decision' : 'decisions'}, none above the accepted risk; the bust cause is max drawdown`,
+                detail: accountsMessage('bustEvidence.decisionsFollowed', {
+                    count: input.decisions.length,
+                }),
                 kind: BustEvidenceKind.DecisionsFollowed,
             },
         ],

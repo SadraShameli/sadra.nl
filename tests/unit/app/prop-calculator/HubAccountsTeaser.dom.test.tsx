@@ -2,14 +2,14 @@ import { act, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { HubAccountsTeaser } from '~/app/(app)/prop-calculator/_components/hub/HubAccountsTeaser';
-import { type AccountListAccount } from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
+import { HubAccountsTeaser } from '~/app/[locale]/(app)/prop-calculator/_components/hub/HubAccountsTeaser';
+import { type AccountListAccount } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
 import {
     accountStatesForRows,
     hubPortfolioOf,
     type OverviewSnapshotRow,
     portfolioAlerts,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     AccountEventKind,
     AccountStage,
@@ -109,7 +109,7 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock(
-    '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel',
+    '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel',
     { spy: true },
 );
 
@@ -433,14 +433,14 @@ describe('HubAccountsTeaser', () => {
 
         it('moves to the next day in a page left open past midnight (PT-34e)', async () => {
             await render();
-            expect(vi.mocked(hubPortfolioOf).mock.lastCall?.[0].today).toBe(
+            expect(vi.mocked(hubPortfolioOf).mock.lastCall?.[2].today).toBe(
                 TODAY,
             );
             vi.setSystemTime(new Date('2026-09-27T00:00:01Z'));
             act(() => {
                 document.dispatchEvent(new Event('visibilitychange'));
             });
-            expect(vi.mocked(hubPortfolioOf).mock.lastCall?.[0].today).toBe(
+            expect(vi.mocked(hubPortfolioOf).mock.lastCall?.[2].today).toBe(
                 '2026-09-27',
             );
         });

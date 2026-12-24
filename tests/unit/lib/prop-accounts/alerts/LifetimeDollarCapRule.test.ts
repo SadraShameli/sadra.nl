@@ -47,6 +47,7 @@ import {
     planWhere,
     snapshotFor,
     TUESDAY,
+    writtenAlerts,
 } from './alertFixtures';
 
 const MFF_PRO = planWhere(
@@ -151,7 +152,7 @@ function alertsWithPlan(plan: Plan, inputs: Partial<AlertInputs>) {
             plan: { kind: PlanKeyResolutionKind.Resolved, plan },
         })),
     };
-    return rule.evaluate(resolved);
+    return writtenAlerts(rule.evaluate(resolved));
 }
 
 function fundedPro(

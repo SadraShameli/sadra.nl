@@ -9,12 +9,12 @@ import {
 import {
     costAnalytics,
     fundedPayoutDistribution,
-    MARGIN_ABOVE_BREAKEVEN_HELP_TEXT,
     perAttemptNetCents,
     realizedAttemptEconomics,
 } from '~/lib/prop-accounts/metrics';
 import { wilsonInterval } from '~/lib/prop-calculator/stats';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import {
     account,
     EVAL_PLAN,
@@ -356,10 +356,9 @@ describe('realizedAttemptEconomics', () => {
     });
 
     it('states that only the pass-rate interval gates the breakeven margin (Q50)', () => {
-        expect(MARGIN_ABOVE_BREAKEVEN_HELP_TEXT).toMatch(
-            /pass-rate interval alone/,
-        );
-        expect(MARGIN_ABOVE_BREAKEVEN_HELP_TEXT).toMatch(/not applied/);
+        const text = ACCOUNTS_TEXT.t('metricNote.marginAboveBreakeven');
+        expect(text).toMatch(/pass-rate interval alone/);
+        expect(text).toMatch(/not applied/);
     });
 
     it('leaves the decomposition and margin null without enough data', () => {

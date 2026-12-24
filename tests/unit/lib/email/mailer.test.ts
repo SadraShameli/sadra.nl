@@ -6,9 +6,12 @@ import { ContactFormEmail } from '~/lib/email/messages/contact-form';
 import { DeviceCreatedEmail } from '~/lib/email/messages/device-created';
 import { PasswordResetEmail } from '~/lib/email/messages/password-reset';
 import { EmailProvider, type EmailSendArguments } from '~/lib/email/provider';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
 
 vi.mock('~/lib/observability/logger', () => ({ captureError: vi.fn() }));
 
+const TEXT = textIn(Locale.English, 'email');
 const RESET_URL = 'https://sadra.nl/reset-password/abc123';
 
 afterEach(() => {
@@ -36,6 +39,7 @@ describe('Mailer', () => {
 
         await new ConfiguredMailer(provider).send(
             new ConfiguredPasswordResetEmail(
+                TEXT,
                 'jane@example.com',
                 'https://trader.example/reset-password/abc123',
             ),
@@ -51,7 +55,7 @@ describe('Mailer', () => {
         const provider = new RecordingProvider();
 
         await new Mailer(provider).send(
-            new PasswordResetEmail('jane@example.com', RESET_URL),
+            new PasswordResetEmail(TEXT, 'jane@example.com', RESET_URL),
         );
 
         const [sent] = provider.sent;
@@ -65,7 +69,7 @@ describe('Mailer', () => {
         const provider = new RecordingProvider();
 
         await new Mailer(provider).send(
-            new DeviceCreatedEmail('jane@example.com', {
+            new DeviceCreatedEmail(TEXT, 'jane@example.com', {
                 deviceId: 7,
                 deviceName: 'Garden Sensor',
                 locationName: 'Garden',
@@ -83,7 +87,7 @@ describe('Mailer', () => {
         const provider = new RecordingProvider();
 
         await new Mailer(provider).send(
-            new PasswordResetEmail('jane@example.com', RESET_URL),
+            new PasswordResetEmail(TEXT, 'jane@example.com', RESET_URL),
         );
 
         expect(provider.sent[0]?.headers).toEqual({});
@@ -102,7 +106,7 @@ describe('Mailer', () => {
             ),
         );
         await mailer.send(
-            new PasswordResetEmail('jane@example.com', RESET_URL),
+            new PasswordResetEmail(TEXT, 'jane@example.com', RESET_URL),
         );
         expect(
             provider.sent.map(({ kind, replyTo }) => [kind, replyTo]),

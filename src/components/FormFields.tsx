@@ -1,6 +1,7 @@
 'use client';
 
 import { Eye, EyeOff } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import {
     type HTMLInputAutoCompleteAttribute,
     type ReactNode,
@@ -162,6 +163,7 @@ export function FormPasswordField<
     name: FieldPathByValue<TFieldValues, string>;
     placeholder?: string;
 }) {
+    const t = useTranslations('common.passwordField');
     const [isShown, setIsShown] = useState(false);
     const Icon = isShown ? EyeOff : Eye;
     return (
@@ -186,7 +188,7 @@ export function FormPasswordField<
                     />
                     <Button
                         aria-controls={id}
-                        aria-label={isShown ? 'Hide password' : 'Show password'}
+                        aria-label={t(isShown ? 'hide' : 'show')}
                         className="absolute inset-y-0 right-0 aspect-square h-full text-ink-muted hover:text-ink"
                         onClick={() => setIsShown(!isShown)}
                         size="icon"

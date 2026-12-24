@@ -10,10 +10,10 @@ import {
     vi,
 } from 'vitest';
 
-import { EvalLadderScope } from '~/app/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { EditInputsDialog } from '~/app/(app)/prop-calculator/_components/EditInputsDialog';
-import { type CalculatorState } from '~/app/(app)/prop-calculator/_components/types';
+import { EvalLadderScope } from '~/app/[locale]/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { EditInputsDialog } from '~/app/[locale]/(app)/prop-calculator/_components/EditInputsDialog';
+import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     ALL_FIRMS,
     type DayPolicy,
@@ -32,19 +32,26 @@ const harness = vi.hoisted((): DialogHarness => ({
     state: null,
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/useToolRulebook', async () => {
-    const { DEFAULT_RULEBOOK } = await import('~/lib/prop-calculator/advisor');
-    return { useToolRulebook: () => ({ rulebook: DEFAULT_RULEBOOK }) };
-});
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/useToolRulebook',
+    async () => {
+        const { DEFAULT_RULEBOOK } =
+            await import('~/lib/prop-calculator/advisor');
+        return { useToolRulebook: () => ({ rulebook: DEFAULT_RULEBOOK }) };
+    },
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorActions: () =>
-        new Proxy(harness.actions, {
-            get: (target, name: string) =>
-                (target[name] ??= vi.fn<(...values: unknown[]) => void>()),
-        }),
-    useCalculatorInputs: () => ({ firms: ALL_FIRMS, state: harness.state }),
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorActions: () =>
+            new Proxy(harness.actions, {
+                get: (target, name: string) =>
+                    (target[name] ??= vi.fn<(...values: unknown[]) => void>()),
+            }),
+        useCalculatorInputs: () => ({ firms: ALL_FIRMS, state: harness.state }),
+    }),
+);
 
 const APPLIED_LEAD = 'Eval ladder applied from the ladder lab:';
 const NOT_USED_LEAD =

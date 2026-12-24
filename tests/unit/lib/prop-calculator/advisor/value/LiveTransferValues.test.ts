@@ -37,6 +37,8 @@ import {
     liveTransferHazardLines,
 } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
+
 function fundedAccount(
     plan: Plan,
     overrides: Partial<AccountState> = {},
@@ -114,8 +116,9 @@ describe('every value run priced with the rulebook hazard carries a typed assump
         const { liveTransfer } = outcome;
         if (liveTransfer === undefined) throw new Error('expected a hazard');
         const share = liveTransfer.sentLiveShare ?? 0;
-        expect(assumptionText(liveTransfer)).toBe(
+        expect(assumptionText(ENGINE_TEXT, liveTransfer)).toBe(
             liveTransferHazardLines(
+                ENGINE_TEXT,
                 plan,
                 0.3 as Fraction0to1,
                 SIZED.instrument,

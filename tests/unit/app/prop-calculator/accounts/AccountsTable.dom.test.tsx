@@ -2,9 +2,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { AccountListBoards } from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
-import type * as UseAccountValuesModule from '~/app/(app)/prop-calculator/accounts/_components/useAccountValues';
-import type { AccountValues } from '~/app/(app)/prop-calculator/accounts/_components/useAccountValues';
+import type { AccountListBoards } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
+import type * as UseAccountValuesModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/useAccountValues';
+import type { AccountValues } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/useAccountValues';
 
 import {
     AccountStage,
@@ -88,7 +88,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock(
-    '~/app/(app)/prop-calculator/accounts/_components/useAccountValues',
+    '~/app/[locale]/(app)/prop-calculator/accounts/_components/useAccountValues',
     async (importOriginal) => ({
         ...(await importOriginal<typeof UseAccountValuesModule>()),
         useAccountValuesWithEngine: () => ({ values: harness.values }),

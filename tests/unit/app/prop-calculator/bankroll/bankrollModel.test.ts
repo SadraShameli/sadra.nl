@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    BANKROLL_CLOSED_FORM_ILLUSTRATION_LABEL,
     bankrollBudgetPricing,
     type BankrollCalculatorInputs,
     bankrollCycleDescription,
@@ -24,12 +23,13 @@ import {
     bankrollVariantWithRisk,
     parseBankrollCandidateList,
     parseBankrollDollarCandidateList,
-} from '~/app/(app)/prop-calculator/_components/bankroll/bankrollModel';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollModel';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     type BankrollPlanVariantInputs,
     ToolsRequestKind,
-} from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+import { bankrollMessages } from '~/lib/i18n/messages/en/propToolPages/bankroll';
 import {
     dollars,
     findFirm,
@@ -55,6 +55,7 @@ import {
     simulate,
 } from '~/lib/prop-calculator/simulator';
 
+import { TOOL_PAGES_TEXT } from '../../../../stubs/toolPagesText';
 import { TEST_ASSUMPTIONS } from '../../../lib/prop-calculator/fixtures/projectionAssumptions';
 
 function requirePlan(value: null | Plan | undefined): Plan {
@@ -412,8 +413,11 @@ describe('bankrollProjectionSummary', () => {
 
 describe('the closed-form cycle illustration (labelled, never the headline)', () => {
     it('has a label distinct from the modeled projection', () => {
-        expect(BANKROLL_CLOSED_FORM_ILLUSTRATION_LABEL).toBe(
-            'deterministic illustration, not a forecast',
+        expect(bankrollMessages.cycle.illustration).toMatch(
+            /^deterministic illustration, not a forecast /,
+        );
+        expect(bankrollMessages.twoStrategies.illustration).toMatch(
+            /^deterministic illustration, not a forecast, /,
         );
     });
 
@@ -456,12 +460,18 @@ describe('the closed-form cycle illustration (labelled, never the headline)', ()
     });
 
     it('names the multiple and the days it assumed', () => {
-        expect(bankrollCycleDescription({ cycleDays: 30, multiple: 3 })).toBe(
-            '3x every 30 trading days',
-        );
-        expect(bankrollCycleDescription({ cycleDays: 60, multiple: 1.5 })).toBe(
-            '1.5x every 60 trading days',
-        );
+        expect(
+            bankrollCycleDescription(TOOL_PAGES_TEXT, {
+                cycleDays: 30,
+                multiple: 3,
+            }),
+        ).toBe('3x every 30 trading days');
+        expect(
+            bankrollCycleDescription(TOOL_PAGES_TEXT, {
+                cycleDays: 60,
+                multiple: 1.5,
+            }),
+        ).toBe('1.5x every 60 trading days');
     });
 });
 

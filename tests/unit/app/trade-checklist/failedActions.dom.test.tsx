@@ -2,14 +2,16 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AnalysisReport } from '~/app/(app)/trade-checklist/_components/AnalysisReport';
-import { assessmentLabel } from '~/app/(app)/trade-checklist/_components/AssessmentBadges';
-import { ChecklistShell } from '~/app/(app)/trade-checklist/_components/ChecklistShell';
-import { OutcomeDialog } from '~/app/(app)/trade-checklist/_components/OutcomeDialog';
-import { PrepChecklist } from '~/app/(app)/trade-checklist/_components/prep/PrepChecklist';
-import { TradingPlanTab } from '~/app/(dashboard)/profile/_components/TradingPlanTab';
+import { AnalysisReport } from '~/app/[locale]/(app)/trade-checklist/_components/AnalysisReport';
+import { assessmentLabel } from '~/app/[locale]/(app)/trade-checklist/_components/AssessmentBadges';
+import { ChecklistShell } from '~/app/[locale]/(app)/trade-checklist/_components/ChecklistShell';
+import { OutcomeDialog } from '~/app/[locale]/(app)/trade-checklist/_components/OutcomeDialog';
+import { PrepChecklist } from '~/app/[locale]/(app)/trade-checklist/_components/prep/PrepChecklist';
+import { TradingPlanTab } from '~/app/[locale]/(dashboard)/profile/_components/TradingPlanTab';
 import { DashboardPage } from '~/components/dashboard';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
 import { outcomeTally } from '~/lib/trading/analytics';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 
@@ -146,7 +148,10 @@ const CASES: readonly {
     },
     {
         fail: () => {
-            chooseRowAction(assessmentLabel(ROW), 'Delete');
+            chooseRowAction(
+                assessmentLabel(textIn(Locale.English, 'tradeChecklist'), ROW),
+                'Delete',
+            );
             act(() => {
                 confirmButton('Delete').click();
             });

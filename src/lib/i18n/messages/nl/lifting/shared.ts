@@ -1,0 +1,47 @@
+import { type liftingSharedMessages } from '~/lib/i18n/messages/en/lifting/shared';
+import { type Translated } from '~/lib/i18n/messages/Translated';
+
+export const dutchLiftingSharedMessages: Translated<
+    typeof liftingSharedMessages
+> = {
+    active: 'Actief',
+    allExercises: 'Alle oefeningen',
+    allKinds: 'Alle soorten',
+    anyTime: 'Elke datum',
+    currentStreak: 'Huidige reeks',
+    custom: 'Eigen',
+    customRange: 'Eigen periode',
+    date: 'Datum',
+    delete: 'Verwijderen',
+    deleteWorkoutDescription:
+        '“{name}” en alle sets worden definitief verwijderd. Dit kun je niet ongedaan maken.',
+    deleteWorkoutTitle: 'Training verwijderen?',
+    duration: 'Duur',
+    exercise: 'Oefening',
+    exercises: 'Oefeningen',
+    kind: 'Soort',
+    less: 'Minder',
+    lift: 'Lift',
+    more: 'Meer',
+    noDataYet: 'Nog geen gegevens',
+    noPrsYet: 'Nog geen PR’s',
+    open: 'Openen',
+    prDate: 'Datum van de PR',
+    prKind: 'Soort PR',
+    prPeriod: 'Periode van de PR',
+    prs: 'PR’s',
+    recentPrs: 'Recente PR’s',
+    reps: 'Reps',
+    saving: 'Opslaan…',
+    searchPrs: 'PR’s zoeken',
+    setNumber: 'Set {order, number}',
+    starting: 'Starten…',
+    startWorkout: 'Training starten',
+    status: 'Status',
+    trendFilters: 'Trendfilters',
+    unnamedWorkout: 'Training',
+    weeks: '{count, number} wk',
+    weight: 'Gewicht',
+    workoutDeleted: 'Training verwijderd',
+    workouts: 'Trainingen',
+};

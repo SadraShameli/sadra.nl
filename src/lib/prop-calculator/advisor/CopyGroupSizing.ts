@@ -1,3 +1,4 @@
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     type Dollars,
     dollars,
@@ -204,7 +205,7 @@ export function copyGroupSizing(
     if (members.length === 0) {
         return rejected({
             kind: CopyGroupSizingRejectionKind.NoMembers,
-            message: 'A copy group needs at least one member to be sized.',
+            message: errorText('propEngine.copyGroup.noMembers'),
         });
     }
     const stages = [
@@ -213,8 +214,7 @@ export function copyGroupSizing(
     if (stages.length > 1) {
         return rejected({
             kind: CopyGroupSizingRejectionKind.MixedStage,
-            message:
-                'Every member of a copy group must be in one stage before it can be sized; group sizing needs one stage.',
+            message: errorText('propEngine.copyGroup.mixedStageSizing'),
             stages,
         });
     }
@@ -222,7 +222,7 @@ export function copyGroupSizing(
     if (stage === undefined || stage === SizingStage.Live) {
         return rejected({
             kind: CopyGroupSizingRejectionKind.LiveNotModeled,
-            message: 'Copy-group sizing is not modeled for live accounts yet.',
+            message: errorText('propEngine.copyGroup.liveNotModeled'),
         });
     }
     const resolvedPositionSizing = positionSizing
@@ -281,16 +281,14 @@ export function copyGroupSizing(
         if (stops.length > 0) {
             return rejected({
                 kind: CopyGroupSizingRejectionKind.NoRungToday,
-                message:
-                    'A copy group cannot be sized while a member has no rung left to trade today.',
+                message: errorText('propEngine.copyGroup.noRungToday'),
                 stops,
             });
         }
         return rejected({
             kind: CopyGroupSizingRejectionKind.BelowOneContractAtStop,
             memberIds: emptyEntries.map((entry) => entry.member.id),
-            message:
-                "A copy group cannot be sized at this stop: one contract at it risks more than the size the members' limits leave for each copy.",
+            message: errorText('propEngine.copyGroup.belowOneContract'),
         });
     }
     const groupRungCount = Math.min(

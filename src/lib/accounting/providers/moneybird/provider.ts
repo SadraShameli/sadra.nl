@@ -22,6 +22,7 @@ import {
     onlyMatch,
 } from '~/lib/accounting/core/BookingLookup';
 import { EUR_CODE } from '~/lib/accounting/core/currency';
+import { ExplainedError, reasonOf } from '~/lib/accounting/core/ExplainedError';
 import { MutationKind } from '~/lib/accounting/core/MutationKind';
 import {
     isRefusedByProvider,
@@ -52,7 +53,7 @@ import {
     ProviderRegistry,
     ProviderSessionBase,
 } from '~/lib/accounting/providers/provider';
-import { errorMessage } from '~/lib/errorMessage';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 interface SourcedInvoice {
     readonly invoice: MoneybirdInvoice;
@@ -108,7 +109,9 @@ export class MoneybirdSession extends ProviderSessionBase {
         } catch (error) {
             if (error instanceof RateLimitError) throw error;
             throw new HeldBookingError(
-                `its contact could not be found or added (${errorMessage(error)})`,
+                errorText('accounting.posting.contactFailed', {
+                    reason: reasonOf(error),
+                }),
                 { cause: error },
             );
         }
@@ -130,9 +133,12 @@ export class MoneybirdSession extends ProviderSessionBase {
             );
         } catch (error) {
             this.unconfirmed.add(booking.txnId);
-            const reason = `invoice ${invoice.id} is there without a confirmed payment: ${errorMessage(error)}`;
+            const reason = errorText('accounting.posting.paymentUnconfirmed', {
+                invoiceId: invoice.id,
+                reason: reasonOf(error),
+            });
             throw hasSent && !isRefusedByProvider(error)
-                ? new Error(reason, { cause: error })
+                ? new ExplainedError(reason, { cause: error })
                 : new HeldBookingError(reason, { cause: error, isThere: true });
         }
     }
@@ -156,14 +162,20 @@ export class MoneybirdSession extends ProviderSessionBase {
             if (listed?.id === id) return listed;
             throw new HeldBookingError(
                 listed === null
-                    ? 'the list does not show it yet'
-                    : `2 mutations carry transaction id ${booking.txnId} (${listed.id}, ${id}); remove the extra one there first`,
+                    ? errorText('accounting.posting.notListedYet')
+                    : errorText('accounting.posting.lateSecond', {
+                          ids: `${listed.id}, ${id}`,
+                          txnId: booking.txnId,
+                      }),
                 { isThere: listed !== null },
             );
         } catch (error) {
             if (error instanceof HeldBookingError && error.isThere) throw error;
             throw new HeldBookingError(
-                `invoice ${id} is there, but it could not be checked for a late second one (${errorMessage(error)})`,
+                errorText('accounting.posting.recheckFailed', {
+                    invoiceId: id,
+                    reason: reasonOf(error),
+                }),
                 { cause: error, isThere: true },
             );
         }
@@ -350,10 +362,16 @@ function assertOnlyPayment(
 ): void {
     const isOwnListed = ownId === null || paymentIds.includes(ownId);
     if (isOwnListed && paymentIds.length === 1) return;
+    const count = Math.max(2, paymentIds.length);
     throw new HeldBookingError(
         paymentIds.length === 0
-            ? `invoice ${id} was paid, but the list does not show the payment yet`
-            : `invoice ${id} has ${Math.max(2, paymentIds.length)} payments; remove the extra ones there first`,
+            ? errorText('accounting.posting.paymentNotListedYet', {
+                  invoiceId: id,
+              })
+            : errorText('accounting.posting.extraPayments', {
+                  count: String(count),
+                  invoiceId: id,
+              }),
         { isThere: true },
     );
 }
@@ -388,13 +406,19 @@ function postedInvoice(
     const { invoice } = existing;
     if (existing.source !== source) {
         throw new HeldBookingError(
-            `invoice ${invoice.id} carries transaction id ${booking.txnId} but is of the other type; check it there first`,
+            errorText('accounting.posting.otherInvoiceType', {
+                invoiceId: invoice.id,
+                txnId: booking.txnId,
+            }),
             { isThere: true },
         );
     }
     if (invoice.paymentIds.length > 1) {
         throw new HeldBookingError(
-            `invoice ${invoice.id} has ${invoice.paymentIds.length} payments; remove the extra ones there first`,
+            errorText('accounting.posting.extraPayments', {
+                count: String(invoice.paymentIds.length),
+                invoiceId: invoice.id,
+            }),
             { isThere: true },
         );
     }

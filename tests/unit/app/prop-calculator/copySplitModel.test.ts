@@ -7,23 +7,47 @@ import {
     copySplitRowViews,
     defaultCopySplitInputs,
     parseCopySplitInputs,
-} from '~/app/(app)/prop-calculator/_components/copySplitModel';
+} from '~/app/[locale]/(app)/prop-calculator/_components/copySplitModel';
 import {
     type BankrollPlanVariantInputs,
     type CopySplitToolsResult,
     ToolsRequestKind,
-} from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
-import { FirmId } from '~/lib/prop-calculator';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+import { DayStopRuleKind, FirmId } from '~/lib/prop-calculator';
 import {
     LifetimePayoutCapBasis,
     RebuyLagBasis,
-    SIZING_OBJECTIVE_LABEL,
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 import {
+    type CopySplitBasis,
+    copySplitBasisLines,
+    CopySplitFundedSource,
     CopySplitRowKind,
     DEFAULT_COPY_SPLIT_FUNDED,
 } from '~/lib/prop-calculator/advisor/policy';
+
+import { englishOf } from '../../../stubs/engineText';
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
+
+const COPY_SPLIT_BASIS: CopySplitBasis = {
+    evalStop: null,
+    fundedHorizonDays: 30,
+    fundedRisk: 250,
+    fundedRr: 2,
+    fundedSource: CopySplitFundedSource.DefaultRulebook,
+    fundedStop: { kind: DayStopRuleKind.None },
+    fundedTradesPerDay: 4,
+    isFundedRiskGiven: false,
+    isLifetimeCapUnchecked: true,
+    isSizedInContracts: false,
+    measuredRebuyLagDays: null,
+    payoutRequest: 500,
+    retainedCushionRequest: 2000,
+    rr: 2,
+    winrate: 0.4,
+};
 
 function variant(): BankrollPlanVariantInputs {
     return {
@@ -60,13 +84,9 @@ function variant(): BankrollPlanVariantInputs {
 }
 
 const RESULT: CopySplitToolsResult['result'] = {
-    basisLines: [
-        'win rate 40% at 1:2, 30 funded days',
-        'funded risk $250 per account, the fixed funded amount, not divided by the split',
-        'the copies are engine copies that take identical trades, so they win and bust together',
-    ],
+    basis: COPY_SPLIT_BASIS,
     indistinguishableSplits: [1],
-    note: null,
+    isObjectiveNotApplicable: false,
     objective: SizingObjective.MonthlyNet,
     requestedObjective: SizingObjective.MonthlyNet,
     rows: [
@@ -145,7 +165,7 @@ describe('parseCopySplitInputs', () => {
     ])('rejects splits %j with total risk %j', (splits, totalRisk, issue) => {
         const parsed = parseCopySplitInputs({ splits, totalRisk });
         expect(parsed.inputs).toBeNull();
-        expect(parsed.issue).toMatch(issue);
+        expect(englishOf(parsed.issue)).toMatch(issue);
     });
 });
 
@@ -171,9 +191,11 @@ describe('copySplitRequest', () => {
 
 describe('copySplitHeader', () => {
     it('names the active objective and the trials per split', () => {
-        const header = copySplitHeader(RESULT);
+        const header = copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT);
         expect(header.title).toContain(
-            SIZING_OBJECTIVE_LABEL[SizingObjective.MonthlyNet],
+            ENGINE_TEXT.t(
+                `advisor.objective.label.${SizingObjective.MonthlyNet}`,
+            ),
         );
         expect(header.title).toContain('objective');
         expect(header.trialsText).toContain('150');
@@ -181,36 +203,42 @@ describe('copySplitHeader', () => {
     });
 
     it('carries the fallback note and the effective objective under RuinFirst', () => {
-        const header = copySplitHeader({
+        const header = copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, {
             ...RESULT,
-            note: 'falls back',
+            isObjectiveNotApplicable: true,
             requestedObjective: SizingObjective.RuinFirst,
         });
         expect(header.title).toContain('monthly net');
-        expect(header.note).toContain('falls back');
+        expect(header.note).toContain(
+            ENGINE_TEXT.t('advisor.objective.ruinFirstNotApplicable'),
+        );
         expect(header.note).toContain('ranked by monthly net instead');
     });
 
     it('carries the basis lines of the run, including the funded risk and the correlation of the copies', () => {
-        const header = copySplitHeader(RESULT);
-        expect(header.basisLines).toStrictEqual(RESULT.basisLines);
+        const header = copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT);
+        expect(header.basisLines).toStrictEqual(
+            copySplitBasisLines(ENGINE_TEXT, RESULT.basis),
+        );
     });
 
     it('explains the noise marks only when a row is within noise', () => {
-        expect(copySplitHeader(RESULT).noiseNote).toContain(
-            'combined standard errors',
-        );
-        expect(copySplitHeader(RESULT).noiseNote).toContain(
-            'do not read their order as a ranking',
-        );
         expect(
-            copySplitHeader({ ...RESULT, indistinguishableSplits: [] })
-                .noiseNote,
+            copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT).noiseNote,
+        ).toContain('combined standard errors');
+        expect(
+            copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT).noiseNote,
+        ).toContain('do not read their order as a ranking');
+        expect(
+            copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, {
+                ...RESULT,
+                indistinguishableSplits: [],
+            }).noiseNote,
         ).toBeNull();
     });
 
     it('has no em dash', () => {
-        const header = copySplitHeader(RESULT);
+        const header = copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT);
         expect(header.noiseNote ?? '').not.toContain('\u{2014}');
         expect(header.title).not.toContain('\u{2014}');
         expect(header.trialsText).not.toContain('\u{2014}');
@@ -218,7 +246,7 @@ describe('copySplitHeader', () => {
 });
 
 describe('copySplitRowViews', () => {
-    const views = copySplitRowViews(RESULT);
+    const views = copySplitRowViews(TOOLS_TEXT, RESULT);
 
     it('keeps the ranked order and marks the refused row with its reason', () => {
         expect(views.map((view) => view.splitCount)).toStrictEqual([2, 1, 10]);

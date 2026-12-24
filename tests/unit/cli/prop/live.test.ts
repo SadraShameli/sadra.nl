@@ -40,8 +40,8 @@ import {
     buildLucidDailyLivePlan,
     LiveApplicabilityNote,
 } from '~/lib/prop-calculator/firms';
-import { LIVE_TRANSFER_NOTE_TEXT } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { capturedExitCode, resetExitCode, restoreExitCode } from './exitCode';
 import { flagsNamedButNotAccepted } from './helpFlags';
 
@@ -1232,10 +1232,9 @@ describe('prop live needs --stop-points: live percent-of-cushion risk is placed 
     });
 });
 
-const LUCID_DAILY_CREDIT_NOTE =
-    LIVE_TRANSFER_NOTE_TEXT[
-        LiveApplicabilityNote.LucidDailyTransitionPayoutIsPastCash
-    ];
+const LUCID_DAILY_CREDIT_NOTE = ENGINE_TEXT.t(
+    `simulator.liveTransfer.note.${LiveApplicabilityNote.LucidDailyTransitionPayoutIsPastCash}`,
+);
 
 describe('prop live states the Lucid Daily credit caveats where it shows the credit (N-92)', () => {
     const LUCID_RUN = [

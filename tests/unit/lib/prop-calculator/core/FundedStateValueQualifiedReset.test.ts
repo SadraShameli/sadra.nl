@@ -31,6 +31,8 @@ import { AlphaFutures } from '~/lib/prop-calculator/firms/alphafutures/AlphaFutu
 import { MyFundedFutures } from '~/lib/prop-calculator/firms/mffu/MyFundedFutures';
 import { simulate } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 const RESET_FEE = 20;
 const BUST_TERMINAL_VALUE = -40;
 const SIM_TRIALS = 20_000;
@@ -264,7 +266,7 @@ describe('fundedDpModelGaps no longer reports the funded reset as unmodeled', ()
         );
         expect(fundedDpModelGaps(zeroTaken)).toStrictEqual([]);
         expect(fundedDpModelGaps(alphaZero())).toStrictEqual([]);
-        expect(describeFundedResetTerms(policy)).toContain('$499');
+        expect(describeFundedResetTerms(ENGINE_TEXT, policy)).toContain('$499');
     });
 });
 

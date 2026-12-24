@@ -35,7 +35,7 @@ function adviceFixture(overrides: Partial<Advice> = {}): Advice {
         dailyPlanCard: dailyPlanCardFixture(true),
         differenceReasons: [],
         documented: documentedSizingFixture(),
-        headline: 'your documented rule',
+        headline: [],
         optima: [],
         payoutAdvice: null,
         provenance: {

@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { errorText } from '~/lib/i18n/ErrorText';
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { Locale } from '~/lib/i18n/Locale';
+import { ResumePdfKind } from '~/lib/resume';
 import {
     coverLetterUpdateSchema,
     type CvDocument,
     cvDocumentSchema,
     CvSectionKind,
-    ResumeLocale,
 } from '~/lib/schemas/resume';
 import {
     plainRichTextDocument,
@@ -53,7 +56,7 @@ const LETTER_ROW: FakeRow = {
     body: letterBody('Dear hiring team,'),
     company: 'Acme',
     id: LETTER_ID,
-    locale: ResumeLocale.English,
+    locale: Locale.English,
     title: 'Acme: Backend developer',
     translation_group_id: GROUP_ID,
     updated_at: new Date('2026-12-01T00:00:00Z'),
@@ -61,7 +64,7 @@ const LETTER_ROW: FakeRow = {
 const INPUT = {
     body: letterBody('Dear team,'),
     company: '',
-    locale: ResumeLocale.English,
+    locale: Locale.English,
     title: 'General',
 };
 
@@ -127,7 +130,7 @@ describe('the cover letter router', () => {
         const dutch = {
             ...LETTER_ROW,
             id: '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d',
-            locale: ResumeLocale.Dutch,
+            locale: Locale.Dutch,
             title: 'Acme: Backend-ontwikkelaar',
         };
         const { call, queries } = caller('root', [LETTER_ROW, dutch]);
@@ -153,7 +156,7 @@ describe('the cover letter router', () => {
 
         await call.resume.coverLetters.addLanguage({
             id: LETTER_ID,
-            locale: ResumeLocale.Dutch,
+            locale: Locale.Dutch,
         });
 
         const [read, check, insert] = queries;
@@ -164,7 +167,7 @@ describe('the cover letter router', () => {
         assertUserScopedWhere(check, ROOT_ID);
         assertInsertedForUser(insert, ROOT_ID);
         expect(insert.params).toContain(GROUP_ID);
-        expect(insert.params).toContain(ResumeLocale.Dutch);
+        expect(insert.params).toContain(Locale.Dutch);
     });
 
     it('refuses a language the letter already has', async () => {
@@ -173,11 +176,14 @@ describe('the cover letter router', () => {
         await expect(
             call.resume.coverLetters.addLanguage({
                 id: LETTER_ID,
-                locale: ResumeLocale.English,
+                locale: Locale.English,
             }),
         ).rejects.toMatchObject({
             code: 'CONFLICT',
-            message: 'Cover letter already in English',
+            message: errorText('resume.languageTaken', {
+                document: ResumePdfKind.CoverLetter,
+                language: Locale.English,
+            }),
         });
         expect(queries).toHaveLength(2);
     });
@@ -186,7 +192,7 @@ describe('the cover letter router', () => {
         const dutch = {
             ...LETTER_ROW,
             id: '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d',
-            locale: ResumeLocale.Dutch,
+            locale: Locale.Dutch,
         };
         const { call } = caller('root', [LETTER_ROW, dutch]);
 
@@ -197,7 +203,7 @@ describe('the cover letter router', () => {
                 id,
                 versions.map(({ locale }) => locale),
             ]),
-        ).toEqual([[GROUP_ID, [ResumeLocale.English, ResumeLocale.Dutch]]]);
+        ).toEqual([[GROUP_ID, [Locale.English, Locale.Dutch]]]);
     });
 
     it('keeps a version in its language on edit', async () => {
@@ -208,7 +214,7 @@ describe('the cover letter router', () => {
         const [update] = queries;
         if (update === undefined) throw new Error('expected an update');
         expect(update.text).not.toMatch(/"locale" =/);
-        expect(update.params).not.toContain(ResumeLocale.English);
+        expect(update.params).not.toContain(Locale.English);
     });
 
     it('deletes one language or every language, only for the owner', async () => {
@@ -288,16 +294,32 @@ const CV_DOCUMENT: CvDocument = {
 const CV_ROW: FakeRow = {
     document: CV_DOCUMENT,
     id: CV_ID,
-    locale: ResumeLocale.English,
+    locale: Locale.English,
     title: 'Full-Stack Developer',
     translation_group_id: GROUP_ID,
     updated_at: new Date('2026-12-01T00:00:00Z'),
 };
 const CV_INPUT = {
     document: CV_DOCUMENT,
-    locale: ResumeLocale.English,
+    locale: Locale.English,
     title: 'Acme: Backend',
 };
+
+describe('the language refusal', () => {
+    it.each([
+        [ResumePdfKind.CoverLetter, 'Cover letter already in English'],
+        [ResumePdfKind.Cv, 'CV already in English'],
+    ])('names the document and the language for %s', (document, message) => {
+        expect(
+            errorTextIn(Locale.English)(
+                errorText('resume.languageTaken', {
+                    document,
+                    language: Locale.English,
+                }),
+            ),
+        ).toBe(message);
+    });
+});
 
 describe('the CV router', () => {
     it('scopes reads, updates and deletes to the signed in owner', async () => {
@@ -345,22 +367,25 @@ describe('the CV router', () => {
 
         await call.resume.cvs.addLanguage({
             id: CV_ID,
-            locale: ResumeLocale.Dutch,
+            locale: Locale.Dutch,
         });
 
         const insert = queries.at(-1);
         if (insert === undefined) throw new Error('expected an insert');
         assertInsertedForUser(insert, ROOT_ID);
         expect(insert.params).toContain(GROUP_ID);
-        expect(insert.params).toContain(ResumeLocale.Dutch);
+        expect(insert.params).toContain(Locale.Dutch);
         await expect(
             caller('root', [CV_ROW], [CV_ROW]).call.resume.cvs.addLanguage({
                 id: CV_ID,
-                locale: ResumeLocale.English,
+                locale: Locale.English,
             }),
         ).rejects.toMatchObject({
             code: 'CONFLICT',
-            message: 'CV already in English',
+            message: errorText('resume.languageTaken', {
+                document: ResumePdfKind.Cv,
+                language: Locale.English,
+            }),
         });
     });
 
@@ -372,7 +397,7 @@ describe('the CV router', () => {
         const [update] = queries;
         if (update === undefined) throw new Error('expected an update');
         expect(update.text).not.toMatch(/"locale" =/);
-        expect(update.params).not.toContain(ResumeLocale.English);
+        expect(update.params).not.toContain(Locale.English);
     });
 
     it('reports a CV outside the owner as not found', async () => {

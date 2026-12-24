@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { useForm } from 'react-hook-form';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CvSkillGroupList } from '~/app/(app)/resume/_components/cvEditor/CvSkillGroupList';
+import { CvSkillGroupList } from '~/app/[locale]/(app)/resume/_components/cvEditor/CvSkillGroupList';
 import { type CvInput, CvSectionKind } from '~/lib/schemas/resume';
 import { plainRichTextDocument } from '~/lib/schemas/richText';
 

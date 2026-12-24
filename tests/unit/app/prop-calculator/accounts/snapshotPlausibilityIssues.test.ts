@@ -5,7 +5,7 @@ import {
     SNAPSHOT_FORM_FIELDS,
     type SnapshotPlausibilityContext,
     snapshotPlausibilityIssues,
-} from '~/app/(app)/prop-calculator/accounts/_components/snapshotPlausibilityIssues';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/snapshotPlausibilityIssues';
 import {
     AccountStage,
     compareText,
@@ -25,6 +25,8 @@ import {
     SnapshotIssueSeverity,
     SnapshotPlausibilityIssueKind,
 } from '~/lib/prop-calculator/advisor';
+
+import { englishErrorText } from '../../../../stubs/engineText';
 
 const ACCOUNT_SIZE = 50_000;
 
@@ -217,8 +219,8 @@ describe('snapshotPlausibilityIssues', () => {
         const balance = result.fieldIssues.find(
             (issue) => issue.field === SnapshotField.Balance,
         );
-        expect(balance?.message).toContain('$2,400');
-        expect(balance?.message).toContain(
+        expect(englishErrorText(balance?.message ?? '')).toContain('$2,400');
+        expect(englishErrorText(balance?.message ?? '')).toContain(
             'set the dashboard convention to $0-based',
         );
         expect(result.formIssues).toEqual([]);
@@ -236,8 +238,8 @@ describe('snapshotPlausibilityIssues', () => {
         const balance = result.fieldIssues.find(
             (issue) => issue.field === SnapshotField.Balance,
         );
-        expect(balance?.message).toContain('$52,400');
-        expect(balance?.message).toContain(
+        expect(englishErrorText(balance?.message ?? '')).toContain('$52,400');
+        expect(englishErrorText(balance?.message ?? '')).toContain(
             'set the dashboard convention to nominal',
         );
     });

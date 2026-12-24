@@ -1,9 +1,9 @@
-import { formatConjunctionList, formatCurrency } from '~/lib/format';
+import { errorMessage } from '~/lib/errorMessage';
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
     documentedRetainedCushionResolution,
     firmMinimumNotice,
     NO_PENDING_PAYOUT_COUNTS,
-    RETAINED_CUSHION_BASIS_TEXT,
 } from '~/lib/prop-calculator/advisor';
 import {
     documentedFundedRisk,
@@ -35,7 +35,11 @@ import {
     sessionDaysForCalendarDays,
     TradingPhase,
 } from '~/lib/prop-calculator/core';
-import { liveTransferValueAfterPayout } from '~/lib/prop-calculator/simulator';
+import {
+    type LiveTransferNote,
+    LiveTransferNoteKind,
+    liveTransferValueAfterPayout,
+} from '~/lib/prop-calculator/simulator';
 import { type UncertainValue } from '~/lib/prop-calculator/stats';
 
 import {
@@ -47,6 +51,12 @@ import {
     MilestoneKind,
     milestoneState,
 } from './MilestoneState';
+import {
+    type SessionReason,
+    SessionReasonKind,
+    type ValueAssumption,
+    ValueAssumptionKind,
+} from './ValueAssumption';
 import { valueAtState } from './ValueAtState';
 import {
     type ValueNotModeledResult,
@@ -64,8 +74,6 @@ const ELIGIBILITY_SESSION_SLACK = 2;
 
 const ONE_DOLLAR = 1;
 
-const PERCENT_DIGITS = 2;
-
 export const REQUEST_NOW_LIVE_TRIAL_CAP = 500;
 
 export enum ValueChainStepKind {
@@ -81,15 +89,6 @@ export const VALUE_CHAIN_STEP_ORDER: readonly ValueChainStepKind[] = [
     ValueChainStepKind.FirstPayoutEligible,
     ValueChainStepKind.PostFirstPayout,
 ];
-
-export const VALUE_CHAIN_STEP_LABEL: Readonly<
-    Record<ValueChainStepKind, string>
-> = {
-    [ValueChainStepKind.EvalStart]: 'Eval start',
-    [ValueChainStepKind.FirstPayoutEligible]: 'First payout eligible',
-    [ValueChainStepKind.FreshFunded]: 'Fresh funded',
-    [ValueChainStepKind.PostFirstPayout]: 'Post first payout',
-};
 
 enum EligibilityShortfall {
     HardBreach = 'hard-breach',
@@ -117,7 +116,7 @@ export interface ValueChainResult {
 }
 
 export interface ValueChainStep {
-    readonly assumptions: readonly string[];
+    readonly assumptions: readonly ValueAssumption[];
     readonly kind: ValueChainStepKind;
     readonly value: ValueResult;
 }
@@ -128,7 +127,7 @@ export interface ValueChainStepFailure {
 }
 
 interface ChainStepBuilt {
-    readonly assumptions: readonly string[];
+    readonly assumptions: readonly ValueAssumption[];
     readonly value: ValueResult;
 }
 
@@ -164,15 +163,27 @@ export function firstPayoutEligibleAccount(
 export function firstPayoutEligibleAssumptions(
     build: FirstPayoutEligibleBuild,
     spec: DocumentedPolicySpec,
-): readonly string[] {
+): readonly ValueAssumption[] {
     const { account, sessions, totalProfit } = build;
     const milestone = fundedMilestoneOf(account, spec);
     return [
-        `${sessions} equal winning ${sessions === 1 ? 'session' : 'sessions'}: ${sessionReasonOf(build)}`,
-        `Total profit ${formatCurrency(totalProfit, 2)}, ${formatCurrency(totalProfit / sessions, 2)} per session: the smallest total the search found that passes every payout gate and keeps the retained cushion after the request`,
-        'One closed trade per session, each closed through the same day close as a simulated session; this is a stylised state, not a path at your rulebook sizing',
+        {
+            kind: ValueAssumptionKind.EqualSessions,
+            reasons: sessionReasonsOf(build),
+            sessions,
+        },
+        {
+            kind: ValueAssumptionKind.TotalProfit,
+            perSession: totalProfit / sessions,
+            total: totalProfit,
+        },
+        { kind: ValueAssumptionKind.OneTradePerSession },
         sizingComparisonOf(build, spec),
-        `For the documented request the engine settles ${formatCurrency(milestone.debited, 2)} from the account and you receive ${formatCurrency(milestone.traderReceives, 2)}`,
+        {
+            debited: milestone.debited,
+            kind: ValueAssumptionKind.Settlement,
+            traderReceives: milestone.traderReceives,
+        },
         ...valueBasisAssumptions(account.plan, spec),
     ];
 }
@@ -223,8 +234,18 @@ export function firstPayoutEligibleBuild(
         }
         return built(high);
     }
+    const profitableAccount = accountAfterEqualDays(
+        freshFunded,
+        fewestSessions,
+        ceiling,
+    );
     throw new Error(
-        `value/ValueChain: no first-payout-eligible account of ${plan.accountSize} dollars passes the payout gates after the documented request (${payoutBlockerOf(accountAfterEqualDays(freshFunded, fewestSessions, ceiling), spec) ?? 'unknown'}), even at ${fewestSessions} equal winning sessions totalling ${ceiling} dollars`,
+        errorText('propEngine.valueChain.noEligibleAccount', {
+            accountSize: String(plan.accountSize),
+            blocker: payoutBlockerOf(profitableAccount, spec) ?? 'unknown',
+            ceiling: String(ceiling),
+            sessions: String(fewestSessions),
+        }),
     );
 }
 
@@ -415,9 +436,7 @@ export function valueChain(
     record(
         ValueChainStepKind.PostFirstPayout,
         eligibleBuild instanceof ChainStepFailure
-            ? new ChainStepFailure(
-                  `the first-payout-eligible step failed (${eligibleBuild.reason}), so there is no account to take the first payout from`,
-              )
+            ? eligibleStepFailed(eligibleBuild)
             : guarded(() => ({
                   assumptions: [
                       postFirstPayoutAssumption(eligibleBuild.account, spec),
@@ -484,6 +503,13 @@ function accountAfterEqualDays(
     return account;
 }
 
+function eligibleStepFailed({ reason }: ChainStepFailure): ChainStepFailure {
+    const failure = errorText('propEngine.valueChain.eligibleStepFailed', {
+        reason: errorTextList([reason]),
+    });
+    return new ChainStepFailure(failure);
+}
+
 function fewestSessionsForPayoutGates(plan: Plan): {
     readonly dayGateSessions: number;
     readonly sessions: number;
@@ -530,9 +556,7 @@ function guarded<T>(compute: () => T): ChainStepFailure | T {
     try {
         return compute();
     } catch (error) {
-        return new ChainStepFailure(
-            error instanceof Error ? error.message : String(error),
-        );
+        return new ChainStepFailure(errorMessage(error));
     }
 }
 
@@ -577,15 +601,11 @@ function payoutBlockerOf(
 function payoutRequestAssumption(
     plan: Plan,
     spec: DocumentedPolicySpec,
-): string {
+): ValueAssumption {
     const { enginePolicy, rulebook } = spec;
     const documentedPlan = resolveDocumentedPlan(plan, enginePolicy);
     const rulebookRequest = rulebook.payout.requestCents / CENTS_PER_DOLLAR;
     const requested = enginePolicy.payoutRequestOverride ?? rulebookRequest;
-    const source =
-        requested === rulebookRequest
-            ? "the rulebook's payout size"
-            : 'your payout request entry';
     const request = resolveDocumentedPayoutRequestSize(
         documentedPlan,
         enginePolicy,
@@ -595,36 +615,40 @@ function payoutRequestAssumption(
         requested,
         minimumPayoutRequest(documentedPlan),
     );
-    const raised =
-        notice === null
-            ? ''
-            : `, raised from ${formatCurrency(requested, 2)} to the firm minimum`;
-    return `Documented request ${formatCurrency(request, 2)} from ${source}${raised}`;
+    return {
+        isFromRulebook: requested === rulebookRequest,
+        kind: ValueAssumptionKind.DocumentedRequest,
+        raisedFrom: notice === null ? null : requested,
+        request,
+    };
 }
 
 function postFirstPayoutAssumption(
     firstPayoutEligible: ReconstructedFundedOrEvalAccount,
     spec: DocumentedPolicySpec,
-): string {
+): ValueAssumption {
     const milestone = fundedMilestoneOf(firstPayoutEligible, spec);
-    return `Assumes the first payout taken from the first-payout-eligible state: ${formatCurrency(milestone.debited, 2)} leaves the account and you receive ${formatCurrency(milestone.traderReceives, 2)}, balance after ${formatCurrency(milestone.state.balance, 2)}`;
+    return {
+        balance: milestone.state.balance,
+        debited: milestone.debited,
+        kind: ValueAssumptionKind.FirstPayoutTaken,
+        traderReceives: milestone.traderReceives,
+    };
 }
 
 function requestNowLiveTrialsNotes(
     liveTrials: number,
     trials: number,
-): readonly string[] {
+): readonly LiveTransferNote[] {
     return liveTrials < trials
-        ? [
-              `The requested payout's own transfer chance is priced from ${liveTrials} runs, fewer than the ${trials} behind the rest of this figure, so that part carries a wider error.`,
-          ]
+        ? [{ kind: LiveTransferNoteKind.RequestNowTrials, liveTrials, trials }]
         : [];
 }
 
 function retainedCushionAssumption(
     plan: Plan,
     spec: DocumentedPolicySpec,
-): string {
+): ValueAssumption {
     const { enginePolicy, rulebook } = spec;
     const requested = resolveDocumentedRetainedCushion(
         enginePolicy,
@@ -635,11 +659,12 @@ function retainedCushionAssumption(
         resolveDocumentedPlan(plan, enginePolicy),
         spec,
     );
-    const floorNote =
-        cushion > requested
-            ? `, raised to the plan's own floor from ${formatCurrency(requested, 2)}`
-            : '';
-    return `Retained cushion ${formatCurrency(cushion, 2)} kept after each payout, from ${RETAINED_CUSHION_BASIS_TEXT[basis]}${floorNote}`;
+    return {
+        basis,
+        cushion,
+        kind: ValueAssumptionKind.RetainedCushion,
+        raisedFrom: cushion > requested ? requested : null,
+    };
 }
 
 function retainedCushionShortfallOf(
@@ -666,27 +691,36 @@ function sentLiveShareWithOwnDraw(
         : hazard + (1 - hazard) * shareAfterPayout;
 }
 
-function sessionReasonOf(build: FirstPayoutEligibleBuild): string {
-    const reasons = [
-        `the plan's payout day gate needs ${build.dayGateSessions} ${build.dayGateSessions === 1 ? 'session' : 'sessions'}`,
+function sessionReasonsOf(
+    build: FirstPayoutEligibleBuild,
+): readonly SessionReason[] {
+    const { dayGateSessions, fewestSessions, sessions } = build;
+    return [
+        { kind: SessionReasonKind.DayGate, sessions: dayGateSessions },
+        ...(fewestSessions > dayGateSessions
+            ? [
+                  {
+                      kind: SessionReasonKind.Consistency,
+                      sessions: fewestSessions,
+                  } as const,
+              ]
+            : []),
+        ...(sessions > fewestSessions
+            ? [
+                  {
+                      kind: SessionReasonKind.Extra,
+                      profitMultiple: MAX_ELIGIBILITY_PROFIT_MULTIPLE,
+                      sessions: sessions - fewestSessions,
+                  } as const,
+              ]
+            : []),
     ];
-    if (build.fewestSessions > build.dayGateSessions) {
-        reasons.push(
-            `the funded consistency rule needs at least ${build.fewestSessions} sessions so no day is above its best-day share`,
-        );
-    }
-    if (build.sessions > build.fewestSessions) {
-        reasons.push(
-            `${build.sessions - build.fewestSessions} more ${build.sessions - build.fewestSessions === 1 ? 'session was' : 'sessions were'} needed because fewer could not pass every payout gate within ${MAX_ELIGIBILITY_PROFIT_MULTIPLE}x the account size in profit`,
-        );
-    }
-    return formatConjunctionList(reasons);
 }
 
 function sizingComparisonOf(
     build: FirstPayoutEligibleBuild,
     spec: DocumentedPolicySpec,
-): string {
+): ValueAssumption {
     const { enginePolicy, rulebook } = spec;
     const tradesPerDay = documentedFundedTrades(rulebook, enginePolicy);
     const takeProfitCents = Math.round(
@@ -700,26 +734,46 @@ function sizingComparisonOf(
     const tradingDays = Math.ceil(
         Math.ceil(totalCents / takeProfitCents) / tradesPerDay,
     );
-    return `At your funded sizing each session's ${formatCurrency(sessionCents / CENTS_PER_DOLLAR, 2)} would need ${winsPerSession} take-profit ${winsPerSession === 1 ? 'win' : 'wins'} of ${formatCurrency(takeProfitCents / CENTS_PER_DOLLAR, 2)}, ${winsPerSession > tradesPerDay ? 'above' : 'within'} your cap of ${tradesPerDay} trades per day, and the whole profit needs at least ${tradingDays} trading ${tradingDays === 1 ? 'day' : 'days'} at that cap`;
+    return {
+        kind: ValueAssumptionKind.SizingComparison,
+        sessionProfit: sessionCents / CENTS_PER_DOLLAR,
+        takeProfit: takeProfitCents / CENTS_PER_DOLLAR,
+        tradesPerDay,
+        tradingDays,
+        winsPerSession,
+    };
 }
 
 function valueBasisAssumptions(
     plan: Plan,
     spec: DocumentedPolicySpec,
-): readonly string[] {
+): readonly ValueAssumption[] {
     const { enginePolicy, rulebook, run } = spec;
     const { strategy } = rulebook;
-    const risk = documentedFundedRisk(rulebook, enginePolicy);
-    const takeProfit = documentedFundedTakeProfit(rulebook, enginePolicy);
-    const rebuyLag =
-        enginePolicy.rebuyLagBasis === RebuyLagBasis.Measured
-            ? `measured at ${enginePolicy.rebuyLagDays} days`
-            : 'assumed zero days';
     return [
-        `Expected cash from each state over ${enginePolicy.fundedHorizonDays} funded days, ${run.trials} trials with seed ${run.seed}, shown with its standard error; the eval stage is capped at ${run.maxEvalDays} days`,
-        `Strategy from your rulebook: win rate ${Number((strategy.winrate * 100).toFixed(PERCENT_DIGITS))}%, R:R ${strategy.rr}, funded risk ${formatCurrency(risk, 2)} and take-profit ${formatCurrency(takeProfit, 2)} per trade, at most ${documentedFundedTrades(rulebook, enginePolicy)} trades per day`,
+        {
+            fundedDays: enginePolicy.fundedHorizonDays,
+            kind: ValueAssumptionKind.Horizon,
+            maxEvalDays: run.maxEvalDays,
+            seed: run.seed,
+            trials: run.trials,
+        },
+        {
+            kind: ValueAssumptionKind.Strategy,
+            risk: documentedFundedRisk(rulebook, enginePolicy),
+            rr: strategy.rr,
+            takeProfit: documentedFundedTakeProfit(rulebook, enginePolicy),
+            tradesPerDay: documentedFundedTrades(rulebook, enginePolicy),
+            winrate: strategy.winrate,
+        },
         payoutRequestAssumption(plan, spec),
         retainedCushionAssumption(plan, spec),
-        `Rebuy lag between accounts ${rebuyLag}`,
+        {
+            kind: ValueAssumptionKind.RebuyLag,
+            measuredDays:
+                enginePolicy.rebuyLagBasis === RebuyLagBasis.Measured
+                    ? enginePolicy.rebuyLagDays
+                    : null,
+        },
     ];
 }

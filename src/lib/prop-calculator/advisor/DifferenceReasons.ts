@@ -1,248 +1,267 @@
 import {
-    formatCurrency,
-    formatDisplayDate,
-    formatSimulatedShare,
-} from '~/lib/format';
-import {
     type ConductPattern,
     PolicyVerification,
 } from '~/lib/prop-calculator/core';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
 import {
     DifferenceReason,
     type DifferenceReasonDetail,
-    DpNotValidatedCause,
-    EngineInputsRefusalKind,
 } from './DifferenceReason';
-import {
-    ConsistencyCeilingNote,
-    DayStopReason,
-    SizingAssumption,
-    SizingConstraint,
-} from './DocumentedSizing';
+import { dpIneligibilityText, fundedDpModelGapClause } from './DpAdviceText';
 import { liveTriggerCountText } from './PayoutBlockReason';
-import { RetainedCushionBasis } from './PayoutRequestDecision';
 import { type PersonalPayoutOverrideWarning } from './PayoutSizeSweep';
 import { type RulebookParameters } from './Rulebook';
 import { documentedRuleLabel, rulebookDeviation } from './RulebookDeviation';
 import { StartBasis } from './StartBasis';
 
-export const CONSISTENCY_CEILING_NOTE_TEXT: Readonly<
-    Record<ConsistencyCeilingNote, string>
-> = {
-    [ConsistencyCeilingNote.AlreadyPushedOut]:
-        "No consistency ceiling applies today: the payout is already pushed out by this cycle's best day.",
-    [ConsistencyCeilingNote.FreshCycle]:
-        'No consistency ceiling applies today: this cycle has no profit yet, so on the first profitable day the best day is all of the cycle profit, and the rule is checked at the payout request.',
-};
+type FlatRiskIgnoresStateDetail = Extract<
+    DifferenceReasonDetail,
+    { readonly kind: DifferenceReason.FlatRiskIgnoresState }
+>;
 
-export const SIZING_CONSTRAINT_TEXT: Readonly<
-    Record<SizingConstraint, string>
-> = {
-    [SizingConstraint.CeilingCap]: "Capped by today's profit ceiling.",
-    [SizingConstraint.ConsistencyCap]: 'Capped by the funded consistency rule.',
-    [SizingConstraint.CushionCap]:
-        'Capped so the retained cushion stays intact.',
-    [SizingConstraint.DailyLossCap]: 'Capped by the daily loss limit.',
-    [SizingConstraint.DailyProfitCap]: 'Capped by the daily profit cap.',
-    [SizingConstraint.NoCushion]:
-        'No retained cushion is configured, so no cushion cap applies.',
-    [SizingConstraint.PersonalCap]: 'Capped by a personal risk limit.',
-    [SizingConstraint.RemainingTargetCap]:
-        'Capped by the profit remaining to the target.',
-};
+type LiveFloorMinimumTradeDetail = Extract<
+    DifferenceReasonDetail,
+    { readonly kind: DifferenceReason.LiveFloorMinimumTrade }
+>;
 
-export const ENGINE_INPUTS_REFUSAL_TEXT: Readonly<
-    Record<EngineInputsRefusalKind, string>
-> = {
-    [EngineInputsRefusalKind.FlatBelowOneContract]:
-        'the documented flat risk places below one contract at the entered stop',
-    [EngineInputsRefusalKind.NoCandidates]:
-        'no funded candidate could be built for this plan and stop',
-    [EngineInputsRefusalKind.PayoutOverrideRejected]:
-        'the personal payout request is not a positive whole-cent amount, so it was ignored and the rulebook request was used',
-};
-
-export const RETAINED_CUSHION_BASIS_TEXT: Readonly<
-    Record<RetainedCushionBasis, string>
-> = {
-    [RetainedCushionBasis.HardRule2Default]: 'the standard minimum cushion',
-    [RetainedCushionBasis.LiveOneDrawdown]: 'one live drawdown',
-    [RetainedCushionBasis.PersonalOverride]: 'your personal override',
-    [RetainedCushionBasis.RulebookSize]: "your rulebook's retained cushion",
-};
-
-export const DAY_STOP_REASON_TEXT: Readonly<Record<DayStopReason, string>> = {
-    [DayStopReason.CeilingReached]:
-        "Stopped: today's profit ceiling was reached.",
-    [DayStopReason.LadderExhausted]:
-        'Stopped: every rung in the ladder has been used.',
-    [DayStopReason.MaxTrades]:
-        'Stopped: the maximum trades for today were reached.',
-    [DayStopReason.NoLossRoom]: 'Stopped: no loss room remains today.',
-    [DayStopReason.StopRule]: "Stopped: today's stop rule fired.",
-};
-
-export const SIZING_ASSUMPTION_TEXT: Readonly<
-    Record<SizingAssumption, string>
-> = {
-    [SizingAssumption.LiveDayPolicyUndocumented]:
-        'The live-stage day policy is not documented by the skill; it is approximated.',
-    [SizingAssumption.NoCommission]: 'Commission is assumed to be zero.',
-    [SizingAssumption.NoProfitCeiling]:
-        'No profit ceiling applies to this rung.',
-    [SizingAssumption.RungsAssumeEarlierLosses]:
-        'Later rungs assume every earlier rung lost.',
-    [SizingAssumption.WinsAddNoLossRoom]:
-        'Wins are assumed to add no further loss room.',
-};
-
-export function differenceReasonHeadline(rulebook: RulebookParameters): string {
-    return documentedRuleLabel(rulebookDeviation(rulebook));
+export function differenceReasonHeadline(
+    text: EngineText,
+    rulebook: RulebookParameters,
+): string {
+    return documentedRuleLabel(text, rulebookDeviation(rulebook));
 }
 
-export function differenceReasonText(detail: DifferenceReasonDetail): string {
+export function differenceReasonText(
+    text: EngineText,
+    detail: DifferenceReasonDetail,
+): string {
+    const { format, t } = text;
+    const money = (amount: number): string => format.currency(amount, 2);
     switch (detail.kind) {
         case DifferenceReason.AggressiveOptimumChurn: {
-            return `A verified conduct pattern flags this as aggressive sizing: "${conductPatternQuote(detail.pattern)}"`;
+            return t('advisor.differenceReason.text.aggressiveOptimumChurn', {
+                quote: conductPatternQuote(detail.pattern),
+            });
         }
         case DifferenceReason.AssumedInputs: {
-            return 'One or more inputs are defaulted, not measured; see the assumption list.';
+            return t('advisor.differenceReason.text.assumedInputs');
         }
         case DifferenceReason.CandidatesLeftOut: {
-            return `${detail.leftOutCount} candidate${detail.leftOutCount === 1 ? '' : 's'} left out of the sweep.`;
+            return t('advisor.differenceReason.text.candidatesLeftOut', {
+                count: detail.leftOutCount,
+            });
         }
         case DifferenceReason.CeilingCap: {
-            return `Capped at the ${formatCurrency(detail.ceiling, 2)} profit ceiling for today.`;
+            return t('advisor.differenceReason.text.ceilingCap', {
+                ceiling: money(detail.ceiling),
+            });
         }
         case DifferenceReason.ConsistencyCap: {
-            return `Capped at ${formatCurrency(detail.maxDayProfit, 2)}, the most today's profit can be before the payout is pushed out.`;
+            return t('advisor.differenceReason.text.consistencyCap', {
+                maximum: money(detail.maxDayProfit),
+            });
         }
         case DifferenceReason.ConsistencyNotEvaluated: {
-            return 'This plan has no consistency rule to evaluate.';
+            return t('advisor.differenceReason.text.consistencyNotEvaluated');
         }
         case DifferenceReason.CushionCap: {
-            return `Capped so at least ${formatCurrency(detail.cushion, 2)} of retained cushion remains.`;
+            return t('advisor.differenceReason.text.cushionCap', {
+                cushion: money(detail.cushion),
+            });
         }
         case DifferenceReason.DailyLossCap: {
-            return `Capped by the ${formatCurrency(detail.dailyLossLimit, 2)} daily loss limit.`;
+            return t('advisor.differenceReason.text.dailyLossCap', {
+                limit: money(detail.dailyLossLimit),
+            });
         }
         case DifferenceReason.DocumentedLadderNeverFunded: {
-            return `Your documented ladder never funded the account in ${detail.sims} simulated attempts, so it has no cost or speed to compare with the optimum.`;
+            return t(
+                'advisor.differenceReason.text.documentedLadderNeverFunded',
+                { sims: format.exact(detail.sims) },
+            );
         }
         case DifferenceReason.DocumentedLadderNotScored: {
-            return `Your documented ladder was requested but not scored (${detail.sims} simulations planned), so it is not compared with the optimum.`;
+            return t(
+                'advisor.differenceReason.text.documentedLadderNotScored',
+                {
+                    sims: format.exact(detail.sims),
+                },
+            );
         }
         case DifferenceReason.DpGridMisaligned: {
-            return `The ${formatCurrency(detail.drawdown, 2)} drawdown is not an even multiple of the ${formatCurrency(detail.step, 2)} cushion step; informational only.`;
+            return t('advisor.differenceReason.text.dpGridMisaligned', {
+                drawdown: money(detail.drawdown),
+                step: money(detail.step),
+            });
         }
         case DifferenceReason.DpGridSaturation: {
-            return 'The DP grid is saturated at this state; the solve may be less reliable here.';
+            return t('advisor.differenceReason.text.dpGridSaturation');
         }
         case DifferenceReason.DpIneligible: {
-            return `Not DP-eligible: ${detail.reason}`;
+            return t('advisor.differenceReason.text.dpIneligible', {
+                reason: dpIneligibilityText(text, detail.reason),
+            });
         }
         case DifferenceReason.DpModelGap: {
-            return `The DP model has a known gap here: ${detail.gap}`;
+            return t('advisor.differenceReason.text.dpModelGap', {
+                gap: fundedDpModelGapClause(text, detail.gap),
+            });
         }
         case DifferenceReason.DpNotValidated: {
-            return `The DP result is not validated (${dpNotValidatedCauseText(detail.cause)}).`;
+            return t('advisor.differenceReason.text.dpNotValidated', {
+                cause: t(`advisor.differenceReason.cause.${detail.cause}`),
+            });
         }
         case DifferenceReason.DpObjectiveMismatch: {
-            return 'This DP row was solved for a different objective than the one shown here.';
+            return t('advisor.differenceReason.text.dpObjectiveMismatch');
         }
         case DifferenceReason.DpPayoutPolicyMismatch: {
-            return 'This DP row used a different payout policy than the headline.';
+            return t('advisor.differenceReason.text.dpPayoutPolicyMismatch');
         }
         case DifferenceReason.DpStateUnreached: {
-            return `Day ${detail.day} is past this DP solve's horizon; the state was never reached.`;
+            return t('advisor.differenceReason.text.dpStateUnreached', {
+                day: format.exact(detail.day),
+            });
         }
         case DifferenceReason.EngineInputsRefused: {
-            return `The engine refused these inputs: ${ENGINE_INPUTS_REFUSAL_TEXT[detail.refusal]}.`;
+            return t('advisor.differenceReason.text.engineInputsRefused', {
+                refusal: t(
+                    `advisor.differenceReason.refusal.${detail.refusal}`,
+                ),
+            });
         }
         case DifferenceReason.EngineLadderNeverFunded: {
-            return `The engine's best ladder never funded the account in ${detail.sims} simulated attempts, so no cost or speed to funded can be compared here.`;
+            return t('advisor.differenceReason.text.engineLadderNeverFunded', {
+                sims: format.exact(detail.sims),
+            });
         }
         case DifferenceReason.FirmMinimumAboveRequest: {
-            return `Requested ${formatCurrency(detail.requested, 2)}, raised to the firm's ${formatCurrency(detail.minimum, 2)} minimum.`;
+            return t('advisor.differenceReason.text.firmMinimumAboveRequest', {
+                minimum: money(detail.minimum),
+                requested: money(detail.requested),
+            });
         }
         case DifferenceReason.FlatRiskIgnoresState: {
-            const gapText =
-                detail.gapInCombinedSEs === null
-                    ? 'an exact difference with no measured uncertainty'
-                    : `${detail.gapInCombinedSEs.toFixed(1)} combined SEs apart`;
-            return `The documented flat ${formatCurrency(detail.documentedFlatRisk, 2)} risk ignores your current state; a one-step comparison favours ${formatCurrency(detail.fromStateOptimum, 2)} over the documented ${formatCurrency(detail.documentedFlatRisk, 2)}, ${gapText}; documented sizing afterwards.`;
+            return t('advisor.differenceReason.text.flatRiskIgnoresState', {
+                documented: money(detail.documentedFlatRisk),
+                gap: flatRiskGapText(text, detail),
+                optimum: money(detail.fromStateOptimum),
+            });
         }
         case DifferenceReason.FreshStartApproximation: {
-            return 'This optimum was computed from a fresh start, not the current account state.';
+            return t('advisor.differenceReason.text.freshStartApproximation');
         }
         case DifferenceReason.HorizonCreditOneRequest: {
-            return `Over the ${detail.horizonDays}-day horizon, the credit reflects only one payout request.`;
+            return t('advisor.differenceReason.text.horizonCreditOneRequest', {
+                days: format.exact(detail.horizonDays),
+            });
         }
         case DifferenceReason.LiveFloorMinimumTrade: {
-            const minimum = detail.isPlacedAtEnteredStop
-                ? 'one contract at your entered stop'
-                : 'one cent, since no instrument and stop are entered';
-            const limit =
-                detail.affordableRisk >= detail.minimumTradeRisk
-                    ? ''
-                    : detail.affordableRisk > 0
-                      ? ` The caps beside it (the daily loss room and any personal max risk per trade) leave only ${formatCurrency(detail.affordableRisk, 2)} of risk.`
-                      : ' The caps beside it (the daily loss room and any personal max risk per trade) leave no room for it, so no trade is offered.';
-            return `This account sits on its live floor, which is still alive. The smallest placeable trade is ${minimum}, ${formatCurrency(detail.minimumTradeRisk, 2)} of risk. Any loss breaches the live floor, and a live account cannot be repurchased. Offering that one trade is this tool's minimum-trade convention, not a firm rule; not trading is the alternative.${limit}`;
+            return liveFloorMinimumTradeText(text, detail);
         }
         case DifferenceReason.LiveModelApproximation: {
-            return 'No account-level live model exists for this firm; the firm-level rule is used instead.';
+            return t('advisor.differenceReason.text.liveModelApproximation');
         }
         case DifferenceReason.LiveNotModeled: {
-            return 'Live-stage rules are not modeled for this firm.';
+            return t('advisor.differenceReason.text.liveNotModeled');
         }
         case DifferenceReason.LiveTriggersNotChecked: {
-            return 'Live-transition triggers are not verified yet; engine numbers here are optimistic.';
+            return t('advisor.differenceReason.text.liveTriggersNotChecked');
         }
         case DifferenceReason.NoCushion: {
-            return 'No retained cushion is configured, so no cushion cap applies.';
+            return t('advisor.differenceReason.text.noCushion');
         }
         case DifferenceReason.ObjectiveSpeedVsMonthlyNet: {
-            return 'This optimum ranks by speed to funded, not by expected monthly net.';
+            return t(
+                'advisor.differenceReason.text.objectiveSpeedVsMonthlyNet',
+            );
         }
         case DifferenceReason.PayoutPolicyDiffers: {
-            return `The headline's documented payout request is ${formatCurrency(detail.headlineRequest, 2)}, but this number used the payout-size optimum of ${formatCurrency(detail.engineRequest, 2)}.`;
+            return t('advisor.differenceReason.text.payoutPolicyDiffers', {
+                engine: money(detail.engineRequest),
+                headline: money(detail.headlineRequest),
+            });
         }
         case DifferenceReason.PersonalCap: {
-            return `Capped by your personal max risk per trade of ${formatCurrency(detail.cap, 2)}.`;
+            return t('advisor.differenceReason.text.personalCap', {
+                cap: money(detail.cap),
+            });
         }
         case DifferenceReason.PlanRulesChanged: {
-            return "This plan's rules changed since the advice was computed; refresh it.";
+            return t('advisor.differenceReason.text.planRulesChanged');
         }
         case DifferenceReason.RemainingTargetCap: {
-            return `Capped at the ${formatCurrency(detail.remaining, 2)} remaining to the profit target.`;
+            return t('advisor.differenceReason.text.remainingTargetCap', {
+                remaining: money(detail.remaining),
+            });
         }
         case DifferenceReason.RetainedCushionBasis: {
-            return `Retained cushion is the larger of the rulebook's ${formatCurrency(detail.rulebookCushion, 2)} and D4's ${formatCurrency(detail.d4Cushion, 2)}.`;
+            return t('advisor.differenceReason.text.retainedCushionBasis', {
+                d4: money(detail.d4Cushion),
+                rulebook: money(detail.rulebookCushion),
+            });
         }
         case DifferenceReason.StaleAdvice: {
-            return `This advice is from the ${formatDisplayDate(detail.snapshotDate)} snapshot and is stale; rung amounts are withheld.`;
+            return t('advisor.differenceReason.text.staleAdvice', {
+                date: format.date(detail.snapshotDate),
+            });
         }
         case DifferenceReason.Suspended: {
-            return 'This account is suspended, so no sizing, daily plan or payout advice is given.';
+            return t('advisor.differenceReason.text.suspended');
         }
         case DifferenceReason.WholeContractPlacement: {
-            return `Placed as ${detail.contracts} whole contract${detail.contracts === 1 ? '' : 's'}, rounded down from the documented risk.`;
+            return t('advisor.differenceReason.text.wholeContractPlacement', {
+                contracts: detail.contracts,
+            });
         }
         case DifferenceReason.WithinNoise: {
-            return `The ${formatCurrency(detail.gap, 2)} gap is within ${formatCurrency(detail.threshold, 2)} of noise; treat these as the same.`;
+            return t('advisor.differenceReason.text.withinNoise', {
+                gap: money(detail.gap),
+                threshold: money(detail.threshold),
+            });
         }
         case DifferenceReason.WouldTriggerLive: {
-            return `This would trigger a live-account transition: ${liveTriggerCountText(detail.trigger)}.`;
+            return t('advisor.differenceReason.text.wouldTriggerLive', {
+                trigger: liveTriggerCountText(text, detail.trigger),
+            });
         }
     }
 }
 
 export function personalPayoutOverrideWarningText(
+    text: EngineText,
     warning: PersonalPayoutOverrideWarning,
 ): string {
-    return `In the payout-size sweep over ${String(warning.horizonDays)} funded days, ${overrideComparisonClause(warning)}: ${creditInclusiveFigureLabel(warning.startBasis)} ${formatCurrency(warning.overrideMonthlyNet, 0)} at a ${formatCurrency(warning.overrideRequestSize, 0)} request against ${formatCurrency(warning.optimumMonthlyNet, 0)} at ${formatCurrency(warning.optimumRequestSize, 0)}, bust probability ${formatSimulatedShare(warning.overrideBustProbability, warning.trials)} against ${formatSimulatedShare(warning.optimumBustProbability, warning.trials)}, retaining ${formatCurrency(warning.retainedCushion, 0)} (${RETAINED_CUSHION_BASIS_TEXT[warning.retainedCushionBasis]}).`;
+    const { format, t } = text;
+    const values = {
+        comparison: overrideComparisonClause(text, warning),
+        days: format.exact(warning.horizonDays),
+        figures: t('advisor.differenceReason.override.figures', {
+            basis: t(
+                `advisor.sizing.retainedCushionBasis.${warning.retainedCushionBasis}`,
+            ),
+            cushion: format.currency(warning.retainedCushion),
+            optimumBust: format.simulatedShare(
+                warning.optimumBustProbability,
+                warning.trials,
+            ),
+            optimumNet: format.currency(warning.optimumMonthlyNet),
+            optimumRequest: format.currency(warning.optimumRequestSize),
+            overrideBust: format.simulatedShare(
+                warning.overrideBustProbability,
+                warning.trials,
+            ),
+            overrideNet: format.currency(warning.overrideMonthlyNet),
+            overrideRequest: format.currency(warning.overrideRequestSize),
+        }),
+    };
+    return t(
+        warning.startBasis === StartBasis.FromState
+            ? 'advisor.differenceReason.override.fromState'
+            : 'advisor.differenceReason.override.fromStart',
+        values,
+    );
 }
 
 function conductPatternQuote(pattern: ConductPattern): string {
@@ -259,36 +278,46 @@ function conductPatternQuote(pattern: ConductPattern): string {
     }
 }
 
-function creditInclusiveFigureLabel(startBasis: StartBasis): string {
-    return startBasis === StartBasis.FromState
-        ? 'credit-inclusive expected cash over the funded window'
-        : 'credit-inclusive monthly net';
+function flatRiskGapText(
+    { format, t }: EngineText,
+    { gapInCombinedSEs }: FlatRiskIgnoresStateDetail,
+): string {
+    return gapInCombinedSEs === null
+        ? t('advisor.differenceReason.text.gapExact')
+        : t('advisor.differenceReason.text.gapInStandardErrors', {
+              count: format.fixed(gapInCombinedSEs, 1),
+          });
 }
 
-function dpNotValidatedCauseText(cause: DpNotValidatedCause): string {
-    switch (cause) {
-        case DpNotValidatedCause.NoGateRun: {
-            return 'no gate run has been recorded';
-        }
-        case DpNotValidatedCause.RetainedCushionMismatch: {
-            return 'the retained cushion did not match the flat baseline';
-        }
-        case DpNotValidatedCause.SolveCapReached: {
-            return 'the solver hit its cap before converging';
-        }
-        case DpNotValidatedCause.StaleTree: {
-            return 'the gate ran on a stale tree';
-        }
-    }
+function liveFloorMinimumTradeText(
+    { format, t }: EngineText,
+    detail: LiveFloorMinimumTradeDetail,
+): string {
+    const trade = t('advisor.differenceReason.text.liveFloorMinimumTrade', {
+        isPlaced: detail.isPlacedAtEnteredStop ? 'yes' : 'no',
+        risk: format.currency(detail.minimumTradeRisk, 2),
+    });
+    if (detail.affordableRisk >= detail.minimumTradeRisk) return trade;
+    return detail.affordableRisk > 0
+        ? t('advisor.differenceReason.text.liveFloorMinimumTradeLimited', {
+              affordable: format.currency(detail.affordableRisk, 2),
+              trade,
+          })
+        : t('advisor.differenceReason.text.liveFloorMinimumTradeRefused', {
+              trade,
+          });
 }
 
 function overrideComparisonClause(
+    { t }: EngineText,
     warning: PersonalPayoutOverrideWarning,
 ): string {
     if (warning.overrideMonthlyNet < warning.optimumMonthlyNet) {
-        return "your payout request underperforms the engine's best payout size";
+        return t('advisor.differenceReason.override.underperforms');
     }
-    return warning.overrideBustProbability > warning.optimumBustProbability
-        ? "your payout request earns more than the engine's best payout size but with a higher bust probability"
-        : "your payout request earns more than the engine's best payout size beyond the sweep's noise band, so the sweep's best row is not the best size";
+    const isMoreLikelyToBust =
+        warning.overrideBustProbability > warning.optimumBustProbability;
+    return t(
+        `advisor.differenceReason.override.${isMoreLikelyToBust ? 'moreBust' : 'beyondNoise'}`,
+    );
 }

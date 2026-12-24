@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { type ComponentProps, useRef, useState } from 'react';
 
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
@@ -16,6 +17,7 @@ export function EditDialogContent({
     readonly isSaving: boolean;
     readonly onDiscard: () => void;
 }) {
+    const t = useTranslations('common.discardChanges');
     const [isAsking, setIsAsking] = useState(false);
     const lastFocused = useRef<HTMLElement | null>(null);
     const holdClose = (event: { preventDefault: () => void }) => {
@@ -40,9 +42,9 @@ export function EditDialogContent({
         >
             {children}
             <ConfirmDialog
-                cancelLabel="Keep editing"
-                confirmLabel="Discard"
-                description="What you changed in this window is not saved."
+                cancelLabel={t('keepEditing')}
+                confirmLabel={t('confirm')}
+                description={t('description')}
                 onCloseAutoFocus={(event) => {
                     if (lastFocused.current?.isConnected !== true) return;
                     event.preventDefault();
@@ -51,7 +53,7 @@ export function EditDialogContent({
                 onConfirm={onDiscard}
                 onOpenChange={setIsAsking}
                 open={isAsking}
-                title="Discard your changes?"
+                title={t('title')}
             />
         </DialogContent>
     );

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
+
 import { type AccountState } from './AccountState';
 import {
     CALENDAR_DAYS_PER_WEEK,
@@ -477,25 +479,39 @@ export class FundedCycleTracker {
     }
 }
 
-export function describePayoutDayGate(plan: Plan): string {
-    const days = plan.minDaysAfterPassForPayout;
-    const perCycleDays = plan.minDaysAfterPassForPayoutPerCycle ?? days;
-    const hasDistinctPerCycle = perCycleDays !== days;
+export function describePayoutDayGate(
+    { format, t }: EngineText,
+    plan: Plan,
+): string {
+    const firstDays = plan.minDaysAfterPassForPayout;
+    const perCycleDays = plan.minDaysAfterPassForPayoutPerCycle ?? firstDays;
+    const hasDistinctPerCycle = perCycleDays !== firstDays;
+    const days = format.exact(firstDays);
+    const perCycle = format.exact(perCycleDays);
     switch (plan.payoutDayGateBasis) {
         case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle: {
             return hasDistinctPerCycle
-                ? `${days} calendar days from first trade, then ${perCycleDays} from the first trade after each payout`
-                : `${days} calendar days from first trade, and again from the first trade after each payout`;
+                ? t('core.payoutDayGate.calendarOfCyclePerCycle', {
+                      days,
+                      perCycle,
+                  })
+                : t('core.payoutDayGate.calendarOfCycle', { days });
         }
         case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout: {
             return hasDistinctPerCycle
-                ? `${days} calendar days from first trade, then ${perCycleDays} from each payout`
-                : `${days} calendar days from first trade, restarting at each payout`;
+                ? t('core.payoutDayGate.calendarPerCycle', {
+                      days,
+                      perCycle,
+                  })
+                : t('core.payoutDayGate.calendar', { days });
         }
         case PayoutDayGateBasis.QualifyingDaysSincePassOrPayout: {
             return hasDistinctPerCycle
-                ? `${days} qualifying days, then ${perCycleDays} per payout cycle`
-                : `${days} qualifying days`;
+                ? t('core.payoutDayGate.qualifyingPerCycle', {
+                      days,
+                      perCycle,
+                  })
+                : t('core.payoutDayGate.qualifying', { days });
         }
     }
 }

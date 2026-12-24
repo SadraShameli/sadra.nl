@@ -1,10 +1,4 @@
 import {
-    formatCurrency,
-    formatPercent,
-    formatWholeOrCentsCurrency,
-    NOT_APPLICABLE,
-} from '~/lib/format';
-import {
     type AccountConclusionSource,
     type ConsistencyRule,
     type ContractLimitConfig,
@@ -14,7 +8,6 @@ import {
     describeFundedResetTerms,
     describePayoutDayGate,
     type Dollars,
-    DrawdownKind,
     type DrawdownStrategy,
     LifetimeCapScope,
     lifetimePayoutCountLimit,
@@ -30,6 +23,7 @@ import {
     retryPath,
     TradingPhase,
 } from '~/lib/prop-calculator/core';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
 import { dailyLossLimitText } from './DailyLossLimitText';
 
@@ -83,117 +77,98 @@ export interface PlanRuleSegment {
     readonly value: string;
 }
 
-export const PLAN_RULE_SEGMENT_LABEL: Readonly<
-    Record<PlanRuleSegmentKind, string>
-> = {
-    [PlanRuleSegmentKind.ActivationFee]: 'Activation fee',
-    [PlanRuleSegmentKind.Conclusion]: 'Account conclusion',
-    [PlanRuleSegmentKind.Drawdown]: 'Drawdown',
-    [PlanRuleSegmentKind.EvalBreach]: 'On eval breach',
-    [PlanRuleSegmentKind.EvalConsistency]: 'Eval consistency',
-    [PlanRuleSegmentKind.EvalContracts]: 'Eval contracts',
-    [PlanRuleSegmentKind.EvalDailyLossLimit]: 'Eval daily loss limit',
-    [PlanRuleSegmentKind.EvalDrawdown]: 'Eval drawdown',
-    [PlanRuleSegmentKind.EvalFee]: 'Eval fee',
-    [PlanRuleSegmentKind.FirstPayoutGate]: 'First payout profit',
-    [PlanRuleSegmentKind.FundedBreach]: 'On funded breach',
-    [PlanRuleSegmentKind.FundedConsistency]: 'Funded consistency',
-    [PlanRuleSegmentKind.FundedContracts]: 'Funded contracts',
-    [PlanRuleSegmentKind.FundedDailyLossLimit]: 'Funded daily loss limit',
-    [PlanRuleSegmentKind.FundedDrawdown]: 'Funded drawdown',
-    [PlanRuleSegmentKind.InstantFunded]: 'Evaluation',
-    [PlanRuleSegmentKind.MinPayoutRequest]: 'Minimum payout request',
-    [PlanRuleSegmentKind.MinTradingDays]: 'Minimum trading days',
-    [PlanRuleSegmentKind.MonthlyFee]: 'Monthly fee',
-    [PlanRuleSegmentKind.PayoutBuffer]: 'Payout buffer',
-    [PlanRuleSegmentKind.PayoutCap]: 'Payout cap',
-    [PlanRuleSegmentKind.PayoutDayGate]: 'Payout day gate',
-    [PlanRuleSegmentKind.PayoutLadder]: 'Payout ladder',
-    [PlanRuleSegmentKind.PayoutProfitShare]: 'Per-request cap',
-    [PlanRuleSegmentKind.PayoutSplit]: 'Payout split',
-    [PlanRuleSegmentKind.PerCyclePayoutGate]:
-        'Net profit since the last payout',
-    [PlanRuleSegmentKind.ProfitTarget]: 'Profit target',
-    [PlanRuleSegmentKind.QualifyingDay]: 'Qualifying day',
-    [PlanRuleSegmentKind.ResetFee]: 'Reset fee',
-};
-
-export const DRAWDOWN_KIND_TEXT: Readonly<Record<DrawdownKind, string>> = {
-    [DrawdownKind.EodTrailing]: 'EOD trailing',
-    [DrawdownKind.IntradayTrailing]: 'intraday trailing',
-    [DrawdownKind.Static]: 'static',
-};
-
-const CLOSED_ACCOUNT = 'account closed; the next purchase refills the slot';
-
-const FIRST_PAYOUT_WAIVER = 'waived on the first payout';
-
-const NO_FUNDED_RESET = `no funded reset modeled: ${CLOSED_ACCOUNT}`;
-
-const NO_LIFETIME_LIMIT = 'no lifetime payout limit modeled';
-
-const NO_RULE = 'none';
+const UNKNOWN_COUNT = '?';
 
 export function describeDll(
+    text: EngineText,
     config: DailyLossLimitConfig,
     isTerminating: boolean,
 ): string {
-    const shape = dailyLossLimitText(config);
-    return isTerminating ? `${shape} (hard)` : shape;
+    const limit = dailyLossLimitText(text, config);
+    return isTerminating
+        ? text.t('describe.dailyLossLimit.terminating', { limit })
+        : limit;
 }
 
 export function describeFundedContracts(
+    { t }: EngineText,
     config: ContractLimitConfig | null,
     unit: ContractUnit,
 ): string {
-    if (config === null) return `? ${unit}`;
+    if (config === null) {
+        return t('describe.segmentValue.flatContracts', {
+            count: UNKNOWN_COUNT,
+            unit,
+        });
+    }
     switch (config.kind) {
         case ContractLimitKind.Flat: {
-            return `${config.maxContracts} ${unit}`;
+            return t('describe.segmentValue.flatContracts', {
+                count: String(config.maxContracts),
+                unit,
+            });
         }
         case ContractLimitKind.Tiered: {
-            return `up to ${config.tiers.at(-1)?.maxContracts ?? '?'} ${unit} (tiered)`;
+            return t('describe.segmentValue.tieredContracts', {
+                count: String(
+                    config.tiers.at(-1)?.maxContracts ?? UNKNOWN_COUNT,
+                ),
+                unit,
+            });
         }
     }
 }
 
 export function describePayoutSplit(
+    { format, t }: EngineText,
     split: PayoutCountTieredPayoutSplit,
 ): string {
     const steps = split.schedule;
     if (steps.length === 1) {
-        return formatPercent(steps[0]?.tiers[0]?.traderShare ?? 0, 0);
+        return format.percent(steps[0]?.tiers[0]?.traderShare ?? 0, 0);
     }
     return steps
         .map((step, index) => {
-            const share = formatPercent(step.tiers[0]?.traderShare ?? 0, 0);
-            const first = step.fromPayoutIndex + 1;
+            const share = format.percent(step.tiers[0]?.traderShare ?? 0, 0);
+            const first = format.exact(step.fromPayoutIndex + 1);
             const next = steps[index + 1];
-            if (next === undefined) return `${share} (payout ${first} onward)`;
-            const last = next.fromPayoutIndex;
+            if (next === undefined) {
+                return t('describe.segmentValue.splitFrom', { first, share });
+            }
+            const last = format.exact(next.fromPayoutIndex);
             return first === last
-                ? `${share} (payout ${first})`
-                : `${share} (payouts ${first} to ${last})`;
+                ? t('describe.segmentValue.splitOne', { payout: first, share })
+                : t('describe.segmentValue.splitRange', {
+                      first,
+                      last,
+                      share,
+                  });
         })
         .join(', ');
 }
 
-export function describePlanRules(plan: Plan): readonly PlanRuleLine[] {
-    const consistency = planConsistencyLabels(plan);
+export function describePlanRules(
+    text: EngineText,
+    plan: Plan,
+): readonly PlanRuleLine[] {
+    const { format, t } = text;
+    const consistency = planConsistencyLabels(text, plan);
     const limits = plan.contractLimits;
     const evalDrawdownText = describeDrawdown(
+        text,
         plan.drawdown,
         plan.accountSize,
         PayoutFloorEffect.None,
     );
     const fundedDrawdownText = describeDrawdown(
+        text,
         plan.fundedDrawdown,
         plan.accountSize,
         plan.payoutFloorEffect,
     );
     const hasSeparateFundedDrawdown =
         !plan.isInstantFunded && evalDrawdownText !== fundedDrawdownText;
-    const payoutCap = payoutCapSegment(plan.payoutCapSchedule());
+    const payoutCap = payoutCapSegment(text, plan.payoutCapSchedule());
     const bufferBalance = plan.payoutBufferBalance();
 
     return [
@@ -202,35 +177,37 @@ export function describePlanRules(plan: Plan): readonly PlanRuleLine[] {
                 ? segment(
                       PlanRuleSegmentKind.InstantFunded,
                       null,
-                      'instant-funded, no evaluation phase',
+                      t('describe.segmentValue.instantFunded'),
                   )
                 : segment(
                       PlanRuleSegmentKind.ProfitTarget,
-                      'target',
-                      formatCurrency(plan.profitTarget),
+                      t('describe.segmentTerm.profitTarget'),
+                      format.currency(plan.profitTarget),
                   ),
             plan.isInstantFunded
                 ? segment(
                       PlanRuleSegmentKind.Drawdown,
-                      'drawdown',
+                      t('describe.segmentTerm.drawdown'),
                       fundedDrawdownText,
                   )
                 : hasSeparateFundedDrawdown
                   ? segment(
                         PlanRuleSegmentKind.EvalDrawdown,
-                        'eval drawdown',
+                        t('describe.segmentTerm.evalDrawdown'),
                         evalDrawdownText,
                     )
                   : segment(
                         PlanRuleSegmentKind.Drawdown,
-                        'drawdown',
+                        t('describe.segmentTerm.drawdown'),
                         evalDrawdownText,
                     ),
             segment(
                 PlanRuleSegmentKind.MinTradingDays,
-                'min days',
+                t('describe.segmentTerm.minTradingDays'),
                 plan.isInstantFunded
-                    ? `${plan.minTradingDays} (unused)`
+                    ? t('describe.segmentValue.unusedTradingDays', {
+                          days: format.exact(plan.minTradingDays),
+                      })
                     : String(plan.minTradingDays),
             ),
         ],
@@ -239,7 +216,7 @@ export function describePlanRules(plan: Plan): readonly PlanRuleLine[] {
                   [
                       segment(
                           PlanRuleSegmentKind.FundedDrawdown,
-                          'funded drawdown',
+                          t('describe.segmentTerm.fundedDrawdown'),
                           fundedDrawdownText,
                       ),
                   ],
@@ -248,102 +225,105 @@ export function describePlanRules(plan: Plan): readonly PlanRuleLine[] {
         [
             segment(
                 PlanRuleSegmentKind.EvalDailyLossLimit,
-                'eval DLL',
+                t('describe.segmentTerm.evalDailyLossLimit'),
                 plan.isInstantFunded
-                    ? NOT_APPLICABLE
+                    ? format.notApplicable
                     : describeDll(
+                          text,
                           plan.evalDailyLossLimit,
                           plan.isDailyLossLimitTerminating(TradingPhase.Eval),
                       ),
             ),
             segment(
                 PlanRuleSegmentKind.FundedDailyLossLimit,
-                'funded DLL',
+                t('describe.segmentTerm.fundedDailyLossLimit'),
                 describeDll(
+                    text,
                     plan.fundedDailyLossLimit,
                     plan.isDailyLossLimitTerminating(TradingPhase.Funded),
                 ),
             ),
             segment(
                 PlanRuleSegmentKind.EvalConsistency,
-                'consistency eval',
+                t('describe.segmentTerm.evalConsistency'),
                 plan.isInstantFunded
-                    ? NOT_APPLICABLE
-                    : (consistency.eval ?? NO_RULE),
+                    ? format.notApplicable
+                    : (consistency.eval ?? t('describe.segmentValue.none')),
             ),
             segment(
                 PlanRuleSegmentKind.FundedConsistency,
-                'funded',
-                consistency.funded ?? NO_RULE,
+                t('describe.segmentTerm.funded'),
+                consistency.funded ?? t('describe.segmentValue.none'),
             ),
         ],
         [
             segment(
                 PlanRuleSegmentKind.EvalContracts,
-                'contracts',
-                describeEvalLimits(plan, limits),
+                t('describe.segmentTerm.contracts'),
+                describeEvalLimits(text, plan, limits),
             ),
             segment(
                 PlanRuleSegmentKind.FundedContracts,
-                'funded',
-                describeFundedLimits(limits),
+                t('describe.segmentTerm.funded'),
+                describeFundedLimits(text, limits),
             ),
         ],
         [
             segment(
                 PlanRuleSegmentKind.EvalFee,
-                'fees eval',
-                formatCurrency(plan.fees.oneTimeEval),
+                t('describe.segmentTerm.evalFee'),
+                format.currency(plan.fees.oneTimeEval),
             ),
             segment(
                 PlanRuleSegmentKind.ActivationFee,
-                'activation',
-                formatCurrency(plan.fees.activation),
+                t('describe.segmentTerm.activationFee'),
+                format.currency(plan.fees.activation),
             ),
             segment(
                 PlanRuleSegmentKind.MonthlyFee,
-                'monthly',
-                formatCurrency(plan.fees.monthlySubscription),
+                t('describe.segmentTerm.monthlyFee'),
+                format.currency(plan.fees.monthlySubscription),
             ),
             segment(
                 PlanRuleSegmentKind.ResetFee,
-                'reset',
-                formatCurrency(plan.fees.reset),
+                t('describe.segmentTerm.resetFee'),
+                format.currency(plan.fees.reset),
             ),
         ],
         [
             segment(
                 PlanRuleSegmentKind.PayoutSplit,
-                'payout split',
-                describePayoutSplit(plan.payoutSplit),
+                t('describe.segmentTerm.payoutSplit'),
+                describePayoutSplit(text, plan.payoutSplit),
             ),
             segment(
                 PlanRuleSegmentKind.FirstPayoutGate,
-                'first',
-                formatCurrency(plan.minPayoutProfit),
+                t('describe.segmentTerm.firstPayout'),
+                format.currency(plan.minPayoutProfit),
             ),
             ...(plan.minPayoutProfitPerCycle === null
                 ? []
                 : [
                       segment(
                           PlanRuleSegmentKind.PerCyclePayoutGate,
-                          'since last payout',
+                          t('describe.segmentTerm.sinceLastPayout'),
                           describePerCyclePayoutGate(
+                              text,
                               plan.minPayoutProfitPerCycle,
                           ),
                       ),
                   ]),
             segment(
                 PlanRuleSegmentKind.MinPayoutRequest,
-                'min request',
-                formatCurrency(plan.minPayoutRequest),
+                t('describe.segmentTerm.minRequest'),
+                format.currency(plan.minPayoutRequest),
             ),
             segment(
                 PlanRuleSegmentKind.PayoutDayGate,
-                'day gate',
-                describePayoutDayGate(plan),
+                t('describe.segmentTerm.dayGate'),
+                describePayoutDayGate(text, plan),
             ),
-            ...qualifyingDaySegments(plan),
+            ...qualifyingDaySegments(text, plan),
         ],
         ...(bufferBalance === null
             ? []
@@ -351,8 +331,10 @@ export function describePlanRules(plan: Plan): readonly PlanRuleLine[] {
                   [
                       segment(
                           PlanRuleSegmentKind.PayoutBuffer,
-                          'payout buffer:',
-                          `EOD balance must clear ${formatCurrency(bufferBalance)}`,
+                          t('describe.segmentTerm.payoutBuffer'),
+                          t('describe.segmentValue.payoutBuffer', {
+                              balance: format.currency(bufferBalance),
+                          }),
                       ),
                   ],
               ]),
@@ -362,8 +344,17 @@ export function describePlanRules(plan: Plan): readonly PlanRuleLine[] {
                   [
                       segment(
                           PlanRuleSegmentKind.PayoutLadder,
-                          'payout ladder',
-                          `${plan.payoutLadder.steps.map((step) => formatWholeOrCentsCurrency(step)).join(', ')}; min request ${formatCurrency(plan.payoutLadder.minRequestAmount)}`,
+                          t('describe.segmentTerm.payoutLadder'),
+                          t('describe.segmentValue.payoutLadder', {
+                              minimum: format.currency(
+                                  plan.payoutLadder.minRequestAmount,
+                              ),
+                              steps: plan.payoutLadder.steps
+                                  .map((step) =>
+                                      format.wholeOrCentsCurrency(step),
+                                  )
+                                  .join(', '),
+                          }),
                       ),
                   ],
               ]
@@ -374,39 +365,53 @@ export function describePlanRules(plan: Plan): readonly PlanRuleLine[] {
                   [
                       segment(
                           PlanRuleSegmentKind.PayoutProfitShare,
-                          'per-request cap',
-                          `${formatPercent(plan.payoutProfitShare, 0)} of cycle profit`,
+                          t('describe.segmentTerm.perRequestCap'),
+                          t('describe.segmentValue.cycleProfitShare', {
+                              share: format.percent(plan.payoutProfitShare, 0),
+                          }),
                       ),
                   ],
               ]),
         [
             segment(
                 PlanRuleSegmentKind.EvalBreach,
-                'on breach: eval',
+                t('describe.segmentTerm.evalBreach'),
                 plan.isInstantFunded
-                    ? NOT_APPLICABLE
-                    : `${retryPath(plan.fees)} ${formatCurrency(plan.retryFee())}`,
+                    ? format.notApplicable
+                    : describeRetry(text, plan),
             ),
             segment(
                 PlanRuleSegmentKind.FundedBreach,
-                'funded',
+                t('describe.segmentTerm.funded'),
                 plan.fundedReset === null
-                    ? NO_FUNDED_RESET
-                    : `${describeFundedResetTerms(plan.fundedReset)}; otherwise ${CLOSED_ACCOUNT}`,
+                    ? t('describe.segmentValue.noFundedReset', {
+                          closed: t('describe.segmentValue.closedAccount'),
+                      })
+                    : t('describe.segmentValue.fundedReset', {
+                          closed: t('describe.segmentValue.closedAccount'),
+                          terms: describeFundedResetTerms(
+                              text,
+                              plan.fundedReset,
+                          ),
+                      }),
             ),
             segment(
                 PlanRuleSegmentKind.Conclusion,
                 null,
-                describeConclusion(plan),
+                describeConclusion(text, plan),
             ),
         ],
     ];
 }
 
 export function describeShare(
+    text: EngineText,
     rule: ConsistencyRule | null | undefined,
 ): string {
-    return consistencyShareLabel(rule) ?? NO_RULE;
+    return (
+        consistencyShareLabel(text, rule) ??
+        text.t('describe.segmentValue.none')
+    );
 }
 
 export function formatPlanRuleLine(line: PlanRuleLine): string {
@@ -417,157 +422,232 @@ export function formatPlanRuleLine(line: PlanRuleLine): string {
         .join(' | ');
 }
 
-export function planConsistencyLabels(plan: Plan): PlanConsistencyLabels {
+export function planConsistencyLabels(
+    text: EngineText,
+    plan: Plan,
+): PlanConsistencyLabels {
     return {
         eval: plan.isInstantFunded
             ? null
-            : consistencyShareLabel(plan.evalConsistencyRule()),
-        funded: consistencyShareLabel(plan.fundedConsistencyRule()),
+            : consistencyShareLabel(text, plan.evalConsistencyRule()),
+        funded: consistencyShareLabel(text, plan.fundedConsistencyRule()),
     };
 }
 
 function consistencyShareLabel(
+    text: EngineText,
     rule: ConsistencyRule | null | undefined,
 ): null | string {
-    return rule === null || rule === undefined ? null : rule.shareLabel();
+    return rule === null || rule === undefined ? null : rule.shareLabel(text);
 }
 
-function describeConclusion(plan: Plan): string {
+function describeConclusion(text: EngineText, plan: Plan): string {
+    const { format, t } = text;
     const conclusion = plan.lifetimeConclusion;
     const dollarCap = conclusion.maxLifetimePayoutDollars;
-    const limits = [
-        describePayoutCountLimit(conclusion),
+    const [first, second] = [
+        describePayoutCountLimit(text, conclusion),
         dollarCap === null || conclusion.dollarCapScope === null
             ? null
-            : `at ${formatCurrency(dollarCap)} in lifetime payouts (${dollarCapScopeNote(plan, conclusion.dollarCapScope)})`,
+            : t('describe.segmentValue.lifetimeDollars', {
+                  amount: format.currency(dollarCap),
+                  scope: dollarCapScopeNote(
+                      text,
+                      plan,
+                      conclusion.dollarCapScope,
+                  ),
+              }),
     ].filter((limit) => limit !== null);
-    return limits.length === 0
-        ? NO_LIFETIME_LIMIT
-        : `account concludes ${limits.join(' or ')}`;
+    if (first === undefined) return t('describe.segmentValue.noLifetimeLimit');
+    return second === undefined
+        ? t('describe.segmentValue.conclusion', { limit: first })
+        : t('describe.segmentValue.conclusionEither', { first, second });
 }
 
 function describeDrawdown(
+    text: EngineText,
     drawdown: DrawdownStrategy,
     startingBalance: number,
     payoutFloorEffect: PayoutFloorEffect,
 ): string {
-    const base = `${formatCurrency(drawdown.amount)} ${DRAWDOWN_KIND_TEXT[drawdown.kind]}`;
+    const { format, t } = text;
+    const base = t('describe.segmentValue.drawdown', {
+        amount: format.currency(drawdown.amount),
+        kind: t(`describe.drawdownKind.${drawdown.kind}`),
+    });
     const lock = drawdown.lock;
     if (lock === undefined) {
-        return `${base}, no lock${describePayoutFloorEffect(payoutFloorEffect)}`;
+        return t(`describe.payoutFloorEffect.${payoutFloorEffect}`, {
+            drawdown: t('describe.segmentValue.drawdownNotLocked', {
+                drawdown: base,
+            }),
+        });
     }
-    const lockFloor = describeLockFloor(
+    const floor = describeLockFloor(
+        text,
         lock.lockedThreshold(startingBalance) - startingBalance,
     );
     return lock.atProfit === null
-        ? `${base}, locks on first payout to ${lockFloor}`
-        : `${base}, locks at +${formatCurrency(lock.atProfit)} to ${lockFloor}${describePayoutFloorEffect(payoutFloorEffect)}`;
+        ? t('describe.segmentValue.drawdownLockedOnPayout', {
+              drawdown: base,
+              floor,
+          })
+        : t(`describe.payoutFloorEffect.${payoutFloorEffect}`, {
+              drawdown: t('describe.segmentValue.drawdownLockedAtProfit', {
+                  drawdown: base,
+                  floor,
+                  profit: format.currency(lock.atProfit),
+              }),
+          });
 }
 
-function describeEvalLimits(plan: Plan, limits: ContractLimits | null): string {
-    if (plan.isInstantFunded) return NOT_APPLICABLE;
+function describeEvalLimits(
+    { format, t }: EngineText,
+    plan: Plan,
+    limits: ContractLimits | null,
+): string {
+    if (plan.isInstantFunded) return format.notApplicable;
     return limits
-        ? `${limits.evalMinis} ${ContractUnit.Mini} / ${limits.evalMicros ?? '?'} ${ContractUnit.Micro}`
-        : 'not recorded';
+        ? t('describe.segmentValue.contractLimits', {
+              micros: String(limits.evalMicros ?? UNKNOWN_COUNT),
+              minis: String(limits.evalMinis),
+          })
+        : t('describe.segmentValue.notRecorded');
 }
 
-function describeFundedLimits(limits: ContractLimits | null): string {
+function describeFundedLimits(
+    text: EngineText,
+    limits: ContractLimits | null,
+): string {
     return limits === null ||
         (limits.fundedMinis === null && limits.fundedMicros === null)
-        ? 'unpublished'
-        : `${describeFundedContracts(limits.fundedMinis, ContractUnit.Mini)} / ${describeFundedContracts(limits.fundedMicros, ContractUnit.Micro)}`;
+        ? text.t('describe.segmentValue.unpublished')
+        : `${describeFundedContracts(text, limits.fundedMinis, ContractUnit.Mini)} / ${describeFundedContracts(text, limits.fundedMicros, ContractUnit.Micro)}`;
 }
 
-function describeLockFloor(offset: number): string {
-    if (offset === 0) return 'breakeven';
+function describeLockFloor({ format, t }: EngineText, offset: number): string {
+    if (offset === 0) return t('describe.segmentValue.breakeven');
     return offset > 0
-        ? `+${formatCurrency(offset)}`
-        : `-${formatCurrency(-offset)}`;
+        ? `+${format.currency(offset)}`
+        : `-${format.currency(-offset)}`;
 }
 
-function describePayoutCapRegime(regime: PayoutCapRegime): string {
+function describePayoutCapRegime(
+    { format, t }: EngineText,
+    regime: PayoutCapRegime,
+): string {
     const parts = [
         regime.balanceShareCap === null
             ? null
-            : `${formatPercent(regime.balanceShareCap, 0)} of total profit`,
+            : t('describe.segmentValue.payoutCapShare', {
+                  share: format.percent(regime.balanceShareCap, 0),
+              }),
         regime.requestCap === null
             ? null
-            : `max ${formatCurrency(regime.requestCap)} per request`,
+            : t('describe.segmentValue.payoutCapRequest', {
+                  amount: format.currency(regime.requestCap),
+              }),
     ].filter((part) => part !== null);
-    return parts.length === 0 ? 'uncapped' : parts.join(', ');
+    return parts.length === 0
+        ? t('describe.segmentValue.uncapped')
+        : parts.join(', ');
 }
 
 function describePayoutCountLimit(
+    { format, t }: EngineText,
     conclusion: AccountConclusionSource,
 ): null | string {
     const limit = lifetimePayoutCountLimit(conclusion);
     if (limit === null) return null;
+    const count = format.exact(limit.count);
     switch (limit.gate) {
         case PayoutGate.AccountConcluded: {
-            return `after ${limit.count} payouts`;
+            return t('describe.segmentValue.lifetimePayouts', { count });
         }
         case PayoutGate.LadderExhausted: {
-            return `after the ${limit.count}-step payout ladder`;
+            return t('describe.segmentValue.payoutLadderSteps', { count });
         }
     }
 }
 
-function describePayoutFloorEffect(effect: PayoutFloorEffect): string {
-    switch (effect) {
-        case PayoutFloorEffect.LockAtPlanFloor: {
-            return ' or on 1st payout';
-        }
-        case PayoutFloorEffect.MoveToLockedFloor: {
-            return ', moved there exactly on 1st payout';
-        }
-        case PayoutFloorEffect.None: {
-            return '';
-        }
-        case PayoutFloorEffect.ReleaseFloor: {
-            return ', floor reset to breakeven on each payout';
-        }
-        case PayoutFloorEffect.RestartTrail: {
-            return ', trailing anew from the start after each payout';
-        }
-    }
+function describePerCyclePayoutGate(
+    { format, t }: EngineText,
+    minimum: Dollars,
+): string {
+    return minimum <= ONE_CENT
+        ? t('describe.segmentValue.minRequestAbove', {
+              amount: format.currency(0),
+          })
+        : t('describe.segmentValue.minRequestAtLeast', {
+              amount: format.wholeOrCentsCurrency(minimum),
+          });
 }
 
-function describePerCyclePayoutGate(minimum: Dollars): string {
-    const threshold =
-        minimum <= ONE_CENT
-            ? `above ${formatCurrency(0)}`
-            : `at least ${formatWholeOrCentsCurrency(minimum)}`;
-    return `${threshold}, ${FIRST_PAYOUT_WAIVER}`;
+function describeRetry({ format, t }: EngineText, plan: Plan): string {
+    return t('describe.segmentValue.retryCost', {
+        fee: format.currency(plan.retryFee()),
+        retry: retryPath(plan.fees),
+    });
 }
 
-function dollarCapScopeNote(plan: Plan, scope: LifetimeCapScope): string {
+function dollarCapScopeNote(
+    { t }: EngineText,
+    plan: Plan,
+    scope: LifetimeCapScope,
+): string {
     switch (scope) {
         case LifetimeCapScope.PerAccount: {
-            return 'per account';
+            return t('describe.lifetimeCapScope.perAccount');
         }
         case LifetimeCapScope.PerUserAcrossVariant: {
-            return `per user across all ${variantAccountsLabel(plan)}`;
+            return 'variant' in plan.id
+                ? t('describe.lifetimeCapScope.perUserAcrossVariant', {
+                      variant: titleCaseFromKebab(plan.id.variant),
+                  })
+                : t('describe.lifetimeCapScope.perUserAcrossPlan');
         }
         case LifetimeCapScope.Unconfirmed: {
-            return 'scope not stated by the firm';
+            return t('describe.lifetimeCapScope.unconfirmed');
         }
     }
 }
 
-function payoutCapSegment(schedule: PayoutCapSchedule): null | PlanRuleSegment {
+function payoutCapSegment(
+    text: EngineText,
+    schedule: PayoutCapSchedule,
+): null | PlanRuleSegment {
+    const { format, t } = text;
     switch (schedule.kind) {
         case PayoutCapScheduleKind.ByPayoutCount: {
             return segment(
                 PlanRuleSegmentKind.PayoutCap,
-                'payout cap',
-                `by payout: ${schedule.steps.map((step) => `from payout ${step.from + 1}, ${describePayoutCapRegime(step.regime)}`).join('; ')}`,
+                t('describe.segmentTerm.payoutCap'),
+                t('describe.segmentValue.payoutCapByPayout', {
+                    steps: schedule.steps
+                        .map((step) =>
+                            t('describe.segmentValue.fromPayout', {
+                                cap: describePayoutCapRegime(text, step.regime),
+                                payout: format.exact(step.from + 1),
+                            }),
+                        )
+                        .join('; '),
+                }),
             );
         }
         case PayoutCapScheduleKind.ByQualifyingDays: {
             return segment(
                 PlanRuleSegmentKind.PayoutCap,
-                'payout cap',
-                `by qualifying days: ${schedule.steps.map((step) => `from qualifying day ${step.from}, ${describePayoutCapRegime(step.regime)}`).join('; ')}`,
+                t('describe.segmentTerm.payoutCap'),
+                t('describe.segmentValue.payoutCapByQualifyingDays', {
+                    steps: schedule.steps
+                        .map((step) =>
+                            t('describe.segmentValue.fromQualifyingDay', {
+                                cap: describePayoutCapRegime(text, step.regime),
+                                day: format.exact(step.from),
+                            }),
+                        )
+                        .join('; '),
+                }),
             );
         }
         case PayoutCapScheduleKind.Flat: {
@@ -576,14 +656,17 @@ function payoutCapSegment(schedule: PayoutCapSchedule): null | PlanRuleSegment {
                 ? null
                 : segment(
                       PlanRuleSegmentKind.PayoutCap,
-                      'payout cap',
-                      describePayoutCapRegime(schedule.regime),
+                      t('describe.segmentTerm.payoutCap'),
+                      describePayoutCapRegime(text, schedule.regime),
                   );
         }
     }
 }
 
-function qualifyingDaySegments(plan: Plan): PlanRuleSegment[] {
+function qualifyingDaySegments(
+    { format, t }: EngineText,
+    plan: Plan,
+): PlanRuleSegment[] {
     switch (plan.payoutDayGateBasis) {
         case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle:
         case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout: {
@@ -595,8 +678,12 @@ function qualifyingDaySegments(plan: Plan): PlanRuleSegment[] {
                     PlanRuleSegmentKind.QualifyingDay,
                     null,
                     plan.minQualifyingDayProfit === null
-                        ? 'any day counts'
-                        : `winning day of ${formatCurrency(plan.minQualifyingDayProfit)} or more`,
+                        ? t('describe.segmentValue.anyDayCounts')
+                        : t('describe.segmentValue.winningDay', {
+                              amount: format.currency(
+                                  plan.minQualifyingDayProfit,
+                              ),
+                          }),
                 ),
             ];
         }
@@ -622,10 +709,4 @@ function titleCaseFromKebab(value: string): string {
                 : `${word.charAt(0).toUpperCase()}${word.slice(1)}`,
         )
         .join(' ');
-}
-
-function variantAccountsLabel(plan: Plan): string {
-    return 'variant' in plan.id
-        ? `${titleCaseFromKebab(plan.id.variant)} accounts`
-        : 'accounts on this plan';
 }

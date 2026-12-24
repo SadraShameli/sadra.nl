@@ -39,6 +39,8 @@ import {
     liveTransferContinuationNotes,
 } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 const HAZARD = 0.3;
 
 const VERIFIED_LIMIT = 100_000;
@@ -404,7 +406,7 @@ describe('the funded advisor prices the verified cumulative live trigger in its 
         it('says the documented payout decision does not check the request against it, and the decision itself still says live triggers are not checked', () => {
             expect(
                 pricedTriggersOf(advice).map((assumption) =>
-                    assumptionText(assumption),
+                    assumptionText(ENGINE_TEXT, assumption),
                 ),
             ).toEqual([
                 expect.stringContaining(

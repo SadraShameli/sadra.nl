@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    buildDefaultLabScenarios,
     CalculatorActionType,
     calculatorReducer,
     defaultCalculatorState,
-} from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     buildShareLink,
     shareLinkForQuery,
-} from '~/app/(app)/prop-calculator/_components/shareLink';
+} from '~/app/[locale]/(app)/prop-calculator/_components/shareLink';
 import {
     encodeState,
     type EncodeStateOptions,
     ObjectiveUrlMode,
-} from '~/app/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { OBJECTIVE_URL_PARAMETER } from '~/lib/schemas/url';
 
@@ -51,6 +52,19 @@ describe('buildShareLink', () => {
         ).toBe(
             `https://sadra.nl/prop-calculator/analysis?${encodeState(state, { pageBlobs: [] }).toString()}`,
         );
+    });
+
+    it.each([
+        ['/prop-calculator/strategy-lab', 'lab'],
+        ['/prop-calculator/planner', 'pf'],
+    ])('carries the data of %s in a Dutch link too', (pathname, name) => {
+        const state = defaultCalculatorState(buildDefaultLabScenarios());
+        const link = new URL(
+            buildShareLink('https://sadra.nl', `/nl${pathname}`, state, {}),
+        );
+        expect(link.pathname).toBe(`/nl${pathname}`);
+        expect(link.searchParams.get(name)).toBe(encodeState(state).get(name));
+        expect(link.searchParams.get(name)).not.toBeNull();
     });
 
     it('carries the lab scenarios and the portfolio only on the page that uses them (PT-119)', () => {

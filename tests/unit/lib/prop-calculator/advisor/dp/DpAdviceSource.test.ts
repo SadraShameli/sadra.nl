@@ -7,6 +7,10 @@ import {
     DP_ADVICE_SOLVER_VERSION,
     DpAdviceGap,
     DpGateFailureCode,
+    DpGateMetric,
+    DpGateResultKind,
+    dpIneligibilityText,
+    DpIneligibleKind,
     DpNotValidatedCause,
     DpSamplesKind,
     DpSampleStage,
@@ -61,6 +65,7 @@ import { solveAverageRewardPolicy } from '~/lib/prop-calculator/core/AverageRewa
 import { type RateSearchStatus } from '~/lib/prop-calculator/core/AverageRewardSolver';
 import { fundedDpModelGaps } from '~/lib/prop-calculator/core/FundedDpModelGaps';
 
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
 import { TOY_FINGERPRINT, toyDpConfig, toyDpPlan } from './dpFixtures';
 
 const RUNG_DOLLARS = 25;
@@ -90,7 +95,11 @@ const NOT_VALIDATED_NO_RUN: DpValidationVerdict = {
 const NOT_VALIDATED_BELOW_FLAT: DpValidationVerdict = {
     citation: CITATION,
     failure: DpGateFailureCode.BelowBestFlat,
-    result: '0.99x best flat (credit-inclusive)',
+    result: {
+        kind: DpGateResultKind.BelowFlat,
+        metric: DpGateMetric.CreditInclusive,
+        ratio: 0.99,
+    },
     validated: false,
 };
 
@@ -197,6 +206,12 @@ function lossOf(
     }).risk;
 }
 
+function refusalOf(refused: Plan): string {
+    const eligibility = dpEligibility(refused);
+    if (eligibility.eligible) throw new Error('expected a refusal');
+    return dpIneligibilityText(ENGINE_TEXT, eligibility.reason);
+}
+
 function rulebookWithPayout(
     payout: Partial<RulebookParameters['payout']>,
 ): RulebookParameters {
@@ -240,10 +255,9 @@ describe('dpEligibility', () => {
     it('refuses an instant-funded plan with the optimize dp wording: it has no eval rows', () => {
         const instant = plan.withOverrides({ isInstantFunded: true });
 
-        expect(dpEligibility(instant)).toEqual({
-            eligible: false,
-            reason: `${instant.label} is instant-funded, so there is no eval phase for the DP to solve. Use a fixed funded-phase policy sweep instead (cli prop optimize funded).`,
-        });
+        expect(refusalOf(instant)).toBe(
+            `${instant.label} is instant-funded, so there is no eval phase for the DP to solve. Use a fixed funded-phase policy sweep instead (cli prop optimize funded).`,
+        );
     });
 
     it('refuses an intraday-trailing eval with the optimize dp eval wording', () => {
@@ -251,10 +265,9 @@ describe('dpEligibility', () => {
             drawdown: new IntradayTrailingDrawdown({ amount: dollars(100) }),
         });
 
-        expect(dpEligibility(intradayEval)).toEqual({
-            eligible: false,
-            reason: `${intradayEval.label}: eval phase is not DP-eligible (intraday-trailing drawdown, an eval daily loss limit that scales continuously with peak-day-close profit (PeakProfitShare), or an eval tier keyed on the intraday peak (TierBasis.PeakIntradayProfit), which the eval DP does not track).`,
-        });
+        expect(refusalOf(intradayEval)).toBe(
+            `${intradayEval.label}: eval phase is not DP-eligible (intraday-trailing drawdown, an eval daily loss limit that scales continuously with peak-day-close profit (PeakProfitShare), or an eval tier keyed on the intraday peak (TierBasis.PeakIntradayProfit), which the eval DP does not track).`,
+        );
     });
 
     it('refuses an intraday-trailing funded phase with the same text optimize dp prints', () => {
@@ -264,12 +277,9 @@ describe('dpEligibility', () => {
             }),
         });
 
-        const eligibility = dpEligibility(intradayFunded);
-
-        expect(eligibility).toEqual({
-            eligible: false,
-            reason: fundedIneligibilityMessage(intradayFunded),
-        });
+        expect(refusalOf(intradayFunded)).toBe(
+            fundedIneligibilityMessage(intradayFunded),
+        );
     });
 
     it('reports the instant-funded refusal before the eval and funded ones, like the command', () => {
@@ -278,12 +288,7 @@ describe('dpEligibility', () => {
             isInstantFunded: true,
         });
 
-        const eligibility = dpEligibility(everything);
-
-        expect(eligibility.eligible).toBe(false);
-        expect(eligibility.eligible ? '' : eligibility.reason).toContain(
-            'is instant-funded',
-        );
+        expect(refusalOf(everything)).toContain('is instant-funded');
     });
 });
 
@@ -700,7 +705,11 @@ describe('dpAdviceFor on a toy plan solved once', () => {
             expect(advice.notValidated).toEqual({
                 citation: CITATION,
                 failure: DpGateFailureCode.BelowBestFlat,
-                result: '0.99x best flat (credit-inclusive)',
+                result: {
+                    kind: DpGateResultKind.BelowFlat,
+                    metric: DpGateMetric.CreditInclusive,
+                    ratio: 0.99,
+                },
             });
             expect(
                 advice.reasons.some(
@@ -988,7 +997,10 @@ describe('dpAdviceFor on a toy plan solved once', () => {
         it('become a row with the reason, no samples and no validation', () => {
             const advice = ineligibleDpAdvice({
                 config,
-                reason: 'not DP-eligible for a test reason',
+                reason: {
+                    kind: DpIneligibleKind.FundedPhase,
+                    planLabel: 'Test plan',
+                },
                 stage: DpSampleStage.Funded,
             });
 
@@ -1008,7 +1020,10 @@ describe('dpAdviceFor on a toy plan solved once', () => {
             expect(advice.reasons).toEqual([
                 {
                     kind: DifferenceReason.DpIneligible,
-                    reason: 'not DP-eligible for a test reason',
+                    reason: {
+                        kind: DpIneligibleKind.FundedPhase,
+                        planLabel: 'Test plan',
+                    },
                 },
             ]);
         });

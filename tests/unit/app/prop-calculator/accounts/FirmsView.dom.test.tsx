@@ -4,8 +4,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { firmsModelOf } from '~/app/(app)/prop-calculator/accounts/firms/firmsModel';
-import { FirmsView } from '~/app/(app)/prop-calculator/accounts/firms/FirmsView';
+import { firmsModelOf } from '~/app/[locale]/(app)/prop-calculator/accounts/firms/firmsModel';
+import { FirmsView } from '~/app/[locale]/(app)/prop-calculator/accounts/firms/FirmsView';
 import {
     AccountStage,
     AccountStatus,
@@ -82,7 +82,9 @@ const harness = vi.hoisted(() => {
     };
 });
 
-vi.mock('~/app/(app)/prop-calculator/accounts/firms/firmsModel', { spy: true });
+vi.mock('~/app/[locale]/(app)/prop-calculator/accounts/firms/firmsModel', {
+    spy: true,
+});
 
 vi.mock('next/navigation', () => ({
     usePathname: () => '/prop-calculator/accounts/firms',
@@ -652,7 +654,7 @@ describe('FirmsView', () => {
         const source = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/(app)/prop-calculator/accounts/firms/FirmsView.tsx',
+                'src/app/[locale]/(app)/prop-calculator/accounts/firms/FirmsView.tsx',
             ),
             'utf8',
         );

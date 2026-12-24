@@ -1,6 +1,7 @@
 import { defineCommand } from 'citty';
 import { writeFileSync } from 'node:fs';
 
+import { failureText } from '~/cli/commands/prop/engineText';
 import {
     readFraction,
     readInteger,
@@ -69,7 +70,7 @@ const command = defineCommand({
             writeFileSync(args.out, tradeFileText(trades));
             ui.success(`wrote ${trades.length} trades to ${args.out}`);
         } catch (error) {
-            ui.fail(error instanceof Error ? error.message : String(error));
+            ui.fail(failureText(error));
             process.exitCode = 1;
         }
     },

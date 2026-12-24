@@ -1,8 +1,9 @@
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { type ReactNode } from 'react';
 
 import { ObjectCard, ObjectCardSize } from '~/components/ObjectCard';
 import { Button } from '~/components/ui/button';
+import { Link } from '~/lib/i18n/navigation';
 import { type EmphasisHeading } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 
@@ -26,9 +27,10 @@ export function StatusCard({
     object,
     retry,
 }: StatusCardProperties) {
+    const t = useTranslations('common');
     return (
         <ObjectCard
-            eyebrow={`Error ${code}`}
+            eyebrow={t('error.code', { code: String(code) })}
             heading={heading}
             lead={lead}
             object={object}
@@ -37,14 +39,14 @@ export function StatusCard({
             <div className="object-card__actions object-card__rise">
                 {retry === undefined ? null : (
                     <Button onClick={retry} type="button">
-                        Try again
+                        {t('actions.tryAgain')}
                     </Button>
                 )}
                 <Button
                     asChild
                     variant={retry === undefined ? 'default' : 'outline'}
                 >
-                    <Link href={routes.home}>Back to home</Link>
+                    <Link href={routes.home}>{t('actions.backToHome')}</Link>
                 </Button>
             </div>
         </ObjectCard>

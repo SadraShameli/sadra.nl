@@ -14,6 +14,7 @@ import 'server-only';
 
 import type { Booking } from '~/lib/accounting/core/types';
 import type {
+    RunFailure,
     RunOutcome,
     RunSortKey,
     RunStatus,
@@ -21,6 +22,7 @@ import type {
     SortDirection,
 } from '~/lib/accounting/runs/types';
 
+import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
 import { CredentialId, RunId, UserId } from '~/lib/accounting/core/ids';
 import {
     bookingLock,
@@ -39,6 +41,7 @@ import {
     oldestUnsettled,
 } from '~/lib/accounting/runs/PostingLease';
 import { readRunSummary } from '~/lib/accounting/runs/readRunSummary';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { accountingCredential, accountingRun, db } from '~/server/db';
 
 const POSTING_LOCK_PREFIX = 'accounting-posting:';
@@ -104,7 +107,7 @@ export class AccountingRunRepo {
             })
             .returning({ id: accountingRun.id });
         if (!row) {
-            throw new Error('Could not create accounting run');
+            throw new ExplainedError(errorText('accounting.runNotCreated'));
         }
         return RunId(row.id);
     }
@@ -155,6 +158,7 @@ export class AccountingRunRepo {
                     errorMessage: null,
                     outcomes: uncertainElsewhere(own, stored.bookings, others),
                     status: 'posting',
+                    summary: summaryWith(null),
                     updatedAt: new Date(),
                 })
                 .where(ownRun)
@@ -167,7 +171,7 @@ export class AccountingRunRepo {
         id: RunId,
         userId: UserId,
         outcomes: RunOutcomes,
-        errorMessage: null | string = null,
+        failure: null | RunFailure = null,
     ): Promise<void> {
         await db.transaction(async (transaction) => {
             const ownRun = and(
@@ -181,6 +185,7 @@ export class AccountingRunRepo {
                 .for('update');
             if (stored === undefined) return;
             const merged = mergedOutcomes(stored.outcomes, outcomes);
+            const errorMessage = failure?.error ?? null;
             await transaction
                 .update(accountingRun)
                 .set({
@@ -191,6 +196,7 @@ export class AccountingRunRepo {
                         merged,
                         errorMessage,
                     ),
+                    summary: summaryWith(failure),
                     updatedAt: new Date(),
                 })
                 .where(ownRun);
@@ -303,11 +309,10 @@ export class AccountingRunRepo {
         if (edited.length > 0) return;
         const run = await this.get(id, userId);
         if (!run) {
-            throw new Error('Run not found');
+            throw new ExplainedError(errorText('accounting.runNotFound'));
         }
-        throw new Error(
-            bookingLock(run, txnId) ??
-                'The run changed while you were editing. Try again.',
+        throw new ExplainedError(
+            bookingLock(run, txnId) ?? errorText('accounting.runChanged'),
         );
     }
 }
@@ -328,6 +333,10 @@ function runListCondition(userId: UserId, filter: RunListFilter) {
 }
 
 export const accountingRunRepo = new AccountingRunRepo();
+
+function summaryWith(failure: null | RunFailure) {
+    return sql`(${accountingRun.summary} - 'errorText') || ${JSON.stringify({ errorText: failure?.errorText })}::jsonb`;
+}
 
 function toAccountingRun(
     row: typeof accountingRun.$inferSelect,

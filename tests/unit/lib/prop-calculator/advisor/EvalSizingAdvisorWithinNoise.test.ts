@@ -26,6 +26,8 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { NOISE_STANDARD_ERRORS } from '~/lib/prop-calculator/stats';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 const APEX_EOD_ID: PlanId = {
     accountSize: 50_000,
     firm: FirmId.Apex,
@@ -184,6 +186,7 @@ describe('EvalSizingAdvisor.assemble WithinNoise on the ladder result (PT-19g, F
         );
         expect(
             differenceReasonText(
+                ENGINE_TEXT,
                 reason ?? { kind: DifferenceReason.AssumedInputs },
             ),
         ).toContain('within');

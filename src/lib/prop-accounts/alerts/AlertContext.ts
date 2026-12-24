@@ -23,9 +23,11 @@ import {
     AccountEventKind,
     type AccountReadIssue,
     accountShapeProblem,
+    type AccountsMessage,
+    accountsMessage,
     AccountTracking,
+    dollarsPart,
     findStoredFirm,
-    formatUsdCents,
     isAccountDate,
     isPaidOnOrBefore,
     latestEventOn,
@@ -413,12 +415,14 @@ export function pendingPayoutCountsIn(
     };
 }
 
-export function personalCushionSourceOf(cushion: {
+export function personalCushionPart(cushion: {
     readonly amount: Dollars;
     readonly basis: RetainedCushionBasis;
-}): null | string {
+}): AccountsMessage | null {
     return cushion.basis === RetainedCushionBasis.PersonalOverride
-        ? `retaining ${formatUsdCents(usdCentsFromDollars(cushion.amount))} as your personal retained cushion`
+        ? accountsMessage('metricNote.personalCushion', {
+              amount: dollarsPart(cushion.amount),
+          })
         : null;
 }
 

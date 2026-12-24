@@ -11,6 +11,8 @@ import {
     wouldTriggerLiveBlockReason,
 } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 describe('PayoutBlockReason: every PayoutGate member maps to a Gate reason', () => {
     it.each(Object.values(PayoutGate))('wraps %s', (gate) => {
         expect(payoutBlockReasonFromGate(gate)).toEqual({
@@ -41,7 +43,7 @@ describe('PayoutBlockReason: every PayoutGate member maps to a Gate reason', () 
 describe('liveTriggerCountText (PT-36d)', () => {
     it('names the account scope from the typed fields', () => {
         expect(
-            liveTriggerCountText({
+            liveTriggerCountText(ENGINE_TEXT, {
                 payoutsTaken: 2,
                 scope: LiveTriggerScope.Account,
                 triggerAtPayoutCount: 3,
@@ -51,7 +53,7 @@ describe('liveTriggerCountText (PT-36d)', () => {
 
     it("names the firm scope and the 'since the last live account' basis only for a firm-wide count", () => {
         expect(
-            liveTriggerCountText({
+            liveTriggerCountText(ENGINE_TEXT, {
                 payoutsTaken: 9,
                 scope: LiveTriggerScope.Firm,
                 triggerAtPayoutCount: 10,

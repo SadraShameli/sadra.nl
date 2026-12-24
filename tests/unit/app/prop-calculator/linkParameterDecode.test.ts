@@ -4,8 +4,7 @@ import {
     type CalculatorAction,
     CalculatorActionType,
     calculatorReducer,
-    defaultCalculatorState,
-} from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     type CalculatorState,
     type LabLinkOutcome,
@@ -13,12 +12,12 @@ import {
     type LabScenario,
     LinkParameter,
     type PortfolioEntry,
-} from '~/app/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     decodeLabLink,
     decodeState,
     encodeState,
-} from '~/app/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import {
     CorrelationMode,
     type DayPolicy,
@@ -28,6 +27,9 @@ import {
     PolicySizing,
 } from '~/lib/prop-calculator';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
+
+import { englishOf } from '../../../stubs/engineText';
+import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
 
 const ABSENT: LabLinkOutcome = { status: LabLinkStatus.Absent };
 const ACCEPTED: LabLinkOutcome = { status: LabLinkStatus.Accepted };
@@ -65,7 +67,7 @@ function blob(payload: unknown): string {
 
 function decodeWithPortfolioPayload(payload: unknown): CalculatorState {
     const parameters = sharedLink({ pf: blob(payload) });
-    return decodeState(parameters, ALL_FIRMS, defaultCalculatorState());
+    return decodeState(parameters, ALL_FIRMS, namedCalculatorState());
 }
 
 function decodeWithPortfolioWire(wire: unknown[]): CalculatorState {
@@ -73,7 +75,7 @@ function decodeWithPortfolioWire(wire: unknown[]): CalculatorState {
 }
 
 function defaultEntry(): PortfolioEntry {
-    const [entry] = defaultCalculatorState().portfolio;
+    const [entry] = namedCalculatorState().portfolio;
     if (!entry) throw new Error('no default portfolio entry');
     return entry;
 }
@@ -112,11 +114,13 @@ function portfolioWire(patch: Record<string, unknown>): unknown[] {
 
 function rejection(state: CalculatorState, parameter: LinkParameter): string {
     const outcome = state.linkParameters[parameter];
-    return outcome.status === LabLinkStatus.Rejected ? outcome.issue : '';
+    return outcome.status === LabLinkStatus.Rejected
+        ? englishOf(outcome.issue)
+        : '';
 }
 
 function sharedLink(entries: Record<string, string>): URLSearchParams {
-    const parameters = encodeState(defaultCalculatorState());
+    const parameters = encodeState(namedCalculatorState());
     for (const [key, value] of Object.entries(entries))
         parameters.set(key, value);
     return parameters;
@@ -128,7 +132,7 @@ function withRejections(): CalculatorState {
         status: LabLinkStatus.Rejected,
     };
     return {
-        ...defaultCalculatorState(),
+        ...namedCalculatorState(),
         linkParameters: {
             [LinkParameter.DayStop]: rejected,
             [LinkParameter.EvalDayPolicy]: rejected,
@@ -199,10 +203,7 @@ describe('decodeState refuses a shared portfolio entry it cannot use, with a rea
         (_name, patch, issue) => {
             const state = decodeWithPortfolioWire(portfolioWire(patch));
             expect(state.portfolio).toEqual([defaultEntry()]);
-            expect(state.linkParameters[LinkParameter.Portfolio]).toEqual({
-                issue,
-                status: LabLinkStatus.Rejected,
-            });
+            expect(rejection(state, LinkParameter.Portfolio)).toBe(issue);
         },
     );
 
@@ -214,7 +215,7 @@ describe('decodeState refuses a shared portfolio entry it cannot use, with a rea
         const unreadable = decodeState(
             sharedLink({ pf: 'not-json!' }),
             ALL_FIRMS,
-            defaultCalculatorState(),
+            namedCalculatorState(),
         );
         expect(rejection(unreadable, LinkParameter.Portfolio)).toBe(
             'the portfolio parameter is not readable base64 JSON',
@@ -278,11 +279,17 @@ describe('a shared lab scenario sets its instrument and stop points together (PT
             }),
             [],
         );
-        expect(decoded).toEqual({
-            issue: 'scenario 2: instrument and stop points must both be set or both be empty',
+        expect(decoded).toMatchObject({
             scenarios: [],
             status: LabLinkStatus.Rejected,
         });
+        expect(
+            decoded.status === LabLinkStatus.Rejected
+                ? englishOf(decoded.issue)
+                : null,
+        ).toBe(
+            'scenario 2: instrument and stop points must both be set or both be empty',
+        );
     });
 });
 
@@ -322,12 +329,9 @@ describe('decodeState reports an unreadable ds, dp or pf parameter instead of dr
         'reports a bad %s parameter and still loads the rest of the link',
         (_name, parameter, raw, issue) => {
             const parameters = sharedLink({ [parameter]: raw, wr: '0.55' });
-            const current = defaultCalculatorState();
+            const current = namedCalculatorState();
             const state = decodeState(parameters, ALL_FIRMS, current);
-            expect(state.linkParameters[parameter]).toEqual({
-                issue,
-                status: LabLinkStatus.Rejected,
-            });
+            expect(rejection(state, parameter)).toBe(issue);
             expect(state.winrate).toBe(0.55);
             expect(state.dayStop).toEqual(current.dayStop);
             expect(state.evalDayPolicy).toEqual(current.evalDayPolicy);
@@ -345,7 +349,7 @@ describe('decodeState reports an unreadable ds, dp or pf parameter instead of dr
         const state = decodeState(
             parameters,
             ALL_FIRMS,
-            defaultCalculatorState(),
+            namedCalculatorState(),
         );
         expect(state.dayStop).toEqual(sharedDayStop);
         expect(state.evalDayPolicy).toEqual(sharedPolicy);
@@ -357,7 +361,7 @@ describe('decodeState reports an unreadable ds, dp or pf parameter instead of dr
     });
 
     it('marks ds, dp and pf absent when the link has none, even over an earlier rejection', () => {
-        const parameters = encodeState(defaultCalculatorState());
+        const parameters = encodeState(namedCalculatorState());
         parameters.delete(LinkParameter.Portfolio);
         expect(
             decodeState(parameters, ALL_FIRMS, withRejections()).linkParameters,
@@ -370,7 +374,7 @@ describe('decodeState reports an unreadable ds, dp or pf parameter instead of dr
 
     it('keeps the current day stop of a saved scenario whose ds is refused, and says so', () => {
         const current: CalculatorState = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             dayStop: sharedDayStop,
         };
         const saved = sharedLink({ ds: blob({ kind: 'after-lunch' }) });
@@ -389,7 +393,7 @@ describe('decodeState reports an unreadable ds, dp or pf parameter instead of dr
         expect(encodeState(rejected).toString()).toBe(
             encodeState({
                 ...rejected,
-                linkParameters: defaultCalculatorState().linkParameters,
+                linkParameters: namedCalculatorState().linkParameters,
             }).toString(),
         );
     });
@@ -397,7 +401,7 @@ describe('decodeState reports an unreadable ds, dp or pf parameter instead of dr
 
 describe('the reducer clears a refused link parameter once the user sets it (PT-53g)', () => {
     it('starts with every link parameter absent', () => {
-        expect(defaultCalculatorState().linkParameters).toEqual({
+        expect(namedCalculatorState().linkParameters).toEqual({
             [LinkParameter.DayStop]: ABSENT,
             [LinkParameter.EvalDayPolicy]: ABSENT,
             [LinkParameter.Portfolio]: ABSENT,
@@ -435,9 +439,10 @@ describe('the reducer clears a refused link parameter once the user sets it (PT-
     it('clears every outcome when the user resets the calculator', () => {
         expect(
             calculatorReducer(withRejections(), {
+                labScenarios: [],
                 type: CalculatorActionType.Reset,
             }).linkParameters,
-        ).toEqual(defaultCalculatorState().linkParameters);
+        ).toEqual(namedCalculatorState().linkParameters);
     });
 
     it('keeps the outcomes while the user edits unrelated inputs', () => {

@@ -1,8 +1,7 @@
 import 'server-only';
 
-import { errorMessage } from '~/lib/errorMessage';
+import { explanationOf } from '~/lib/accounting/core/ExplainedError';
 import { captureError } from '~/lib/observability/logger';
-import { withoutSecrets } from '~/lib/observability/Redaction';
 
 export function asSseResponse<T>(source: AsyncIterable<T>): Response {
     const encoder = new TextEncoder();
@@ -21,9 +20,8 @@ export function asSseResponse<T>(source: AsyncIterable<T>): Response {
             } catch (error) {
                 captureError(error, { tag: 'accounting.stream' });
                 if (listener.signal.aborted) return;
-                const message = withoutSecrets(errorMessage(error));
                 const payload = `event: error\ndata: ${JSON.stringify({
-                    message,
+                    message: explanationOf(error),
                 })}\n\n`;
                 controller.enqueue(encoder.encode(payload));
             } finally {

@@ -22,6 +22,8 @@ import {
     verifyRequestSearchSchema,
 } from '~/lib/schemas/url';
 
+import { englishOf } from '../../../stubs/engineText';
+
 describe('loginSearchSchema', () => {
     it('accepts empty params', () => {
         expect(loginSearchSchema.safeParse({}).success).toBe(true);
@@ -604,7 +606,7 @@ describe('an instrument and its stop points are set together (PT-53g)', () => {
     });
 
     it('states the rule in plain words', () => {
-        expect(INSTRUMENT_STOP_PAIR_RULE).toBe(
+        expect(englishOf(INSTRUMENT_STOP_PAIR_RULE)).toBe(
             'instrument and stop points must both be set or both be empty',
         );
     });

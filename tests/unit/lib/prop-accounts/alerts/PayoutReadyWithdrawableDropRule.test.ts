@@ -31,6 +31,7 @@ import {
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
 
+import { englishPart } from '../../../../stubs/accountsText';
 import {
     fundedReconstructed,
     mffProPlan,
@@ -271,7 +272,9 @@ describe('PayoutReadyWithdrawableDropRule', () => {
             ],
             rulebook: rulebookWithLossFraction(0.2),
         });
-        expect(alert?.message).toContain(UNKNOWN_PERSONAL_CUSHION_NOTE);
+        expect(alert?.message).toContain(
+            englishPart(UNKNOWN_PERSONAL_CUSHION_NOTE),
+        );
     });
 
     it('is silent when the previous snapshot was not payout-eligible', () => {

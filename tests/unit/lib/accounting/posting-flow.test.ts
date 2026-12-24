@@ -13,6 +13,8 @@ import {
     RunId,
     UserId,
 } from '~/lib/accounting/core/ids';
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { Locale } from '~/lib/i18n/Locale';
 
 import { EBoekhoudenPostingServer } from './eboekhouden-posting-server';
 import { LostAnswer, MoneybirdPostingServer } from './moneybird-posting-server';
@@ -30,6 +32,7 @@ const { runPush } = await import('~/lib/accounting/runner');
 
 const START = new Date('2026-11-10T12:00:00Z');
 const MINUTE = 60_000;
+const inEnglish = errorTextIn(Locale.English);
 const TARGET = CredentialId('target');
 
 function bookingOf(txnId: string, fields: Partial<Booking> = {}): Booking {
@@ -46,6 +49,12 @@ function bookingOf(txnId: string, fields: Partial<Booking> = {}): Booking {
         txnId,
         ...fields,
     };
+}
+
+function logTexts(events: readonly ImportEvent[]): string[] {
+    return events
+        .filter((event) => event.kind === 'log')
+        .map(({ message }) => inEnglish(message));
 }
 
 function outcomeOf(txnId: string): RunOutcome | undefined {
@@ -387,11 +396,8 @@ describe('posting to Moneybird', () => {
         const run = storedRun();
         expect(run.status).toBe('partial');
         expect(run.errorMessage).toContain('not sent yet');
-        expect(events).toContainEqual(
-            expect.objectContaining({
-                kind: 'log',
-                message: expect.stringContaining('not sent yet') as string,
-            }),
+        expect(logTexts(events)).toContainEqual(
+            expect.stringContaining('not sent yet'),
         );
 
         server.requestsLeft = Infinity;

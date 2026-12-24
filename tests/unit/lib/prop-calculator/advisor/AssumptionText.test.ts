@@ -21,27 +21,34 @@ import {
     inputAssumption,
     type InputAssumptionKind,
     ladderStepWidenedAssumption,
-    SIZING_ASSUMPTION_TEXT,
     SizingAssumption,
     sizingRuleAssumption,
 } from '~/lib/prop-calculator/advisor';
 import {
-    LIVE_TRANSFER_CONTINUATION_TEXT,
     LiveTransferContinuationKind,
     liveTransferContinuationNotes,
+    liveTransferContinuationText,
 } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { EM_DASH } from '../../../proseDashes';
 
 const SOURCE_ROOT = path.join(process.cwd(), 'src');
-const TEXT_FILE = path.join(
-    'lib',
-    'prop-calculator',
-    'advisor',
-    'Assumption.ts',
+const TEXT_FILES = ['en', 'nl'].map((locale) =>
+    path.join(
+        'lib',
+        'i18n',
+        'messages',
+        locale,
+        'propEngine',
+        'advisor',
+        'assumption.ts',
+    ),
 );
 const SOURCE_FILE = /\.tsx?$/;
-const KIND_TEXT_ENTRY = /\[AssumptionKind\.[A-Za-z]+\]:/;
+const KIND_TEXT_ENTRY = new RegExp(
+    `(?:\\[AssumptionKind\\.[A-Za-z]+\\]|'${AssumptionKind.CalendarAnchorMissing}'):`,
+);
 
 const NON_INPUT_KINDS: ReadonlySet<AssumptionKind> = new Set([
     AssumptionKind.CumulativePayoutTriggerPriced,
@@ -254,7 +261,7 @@ describe('the priced cumulative live trigger travels inside its typed assumption
     });
 
     it('says the amount, where the firm states it and the firm quote', () => {
-        const text = assumptionText(pricedTrigger());
+        const text = assumptionText(ENGINE_TEXT, pricedTrigger());
 
         expect(text).toContain('$100,000');
         expect(text).toContain('https://example.test/policy');
@@ -264,7 +271,7 @@ describe('the priced cumulative live trigger travels inside its typed assumption
     });
 
     it('says how the simulator counts the amount and that the payout which reaches it is still paid', () => {
-        const text = assumptionText(pricedTrigger());
+        const text = assumptionText(ENGINE_TEXT, pricedTrigger());
 
         expect(text).toContain('after the profit split');
         expect(text).toContain(
@@ -273,12 +280,13 @@ describe('the priced cumulative live trigger travels inside its typed assumption
     });
 
     it('says what happens to the account after the transfer, with the continuation notes', () => {
-        const text = assumptionText(pricedTrigger());
+        const text = assumptionText(ENGINE_TEXT, pricedTrigger());
 
         expect(text).toContain(
-            LIVE_TRANSFER_CONTINUATION_TEXT[
-                LiveTransferContinuationKind.NotModeled
-            ],
+            liveTransferContinuationText(
+                ENGINE_TEXT,
+                LiveTransferContinuationKind.NotModeled,
+            ),
         );
         for (const note of liveTransferContinuationNotes(
             TRIGGER_PLAN,
@@ -289,7 +297,7 @@ describe('the priced cumulative live trigger travels inside its typed assumption
     });
 
     it('says the documented payout request is not checked against the trigger', () => {
-        expect(assumptionText(pricedTrigger())).toContain(
+        expect(assumptionText(ENGINE_TEXT, pricedTrigger())).toContain(
             'The documented payout request is not checked against this trigger.',
         );
     });
@@ -313,6 +321,7 @@ describe('one assumption text table for the CLI and the web (PT-24e, F-133)', ()
 
     it.each(INPUT_KINDS)('has a text for the %s kind', (kind) => {
         const text = assumptionText(
+            ENGINE_TEXT,
             inputAssumption(kind, AssumptionBias.Neutral),
         );
 
@@ -322,6 +331,7 @@ describe('one assumption text table for the CLI and the web (PT-24e, F-133)', ()
 
     it('says the widened step from the assumption itself', () => {
         const text = assumptionText(
+            ENGINE_TEXT,
             ladderStepWidenedAssumption(140, AssumptionBias.Neutral),
         );
 
@@ -332,6 +342,7 @@ describe('one assumption text table for the CLI and the web (PT-24e, F-133)', ()
 
     it('says what unspecified position sizing means for the suggested risk', () => {
         const text = assumptionText(
+            ENGINE_TEXT,
             inputAssumption(
                 AssumptionKind.PositionSizingUnspecified,
                 AssumptionBias.Neutral,
@@ -346,12 +357,17 @@ describe('one assumption text table for the CLI and the web (PT-24e, F-133)', ()
     it('gives a SizingRule assumption its sizing text', () => {
         expect(
             assumptionText(
+                ENGINE_TEXT,
                 sizingRuleAssumption(
                     SizingAssumption.NoCommission,
                     AssumptionBias.Optimistic,
                 ),
             ),
-        ).toBe(SIZING_ASSUMPTION_TEXT[SizingAssumption.NoCommission]);
+        ).toBe(
+            ENGINE_TEXT.t(
+                `advisor.assumption.sizing.${SizingAssumption.NoCommission}`,
+            ),
+        );
     });
 
     it('gives every input kind a distinct text', () => {
@@ -359,13 +375,13 @@ describe('one assumption text table for the CLI and the web (PT-24e, F-133)', ()
             inputAssumption(kind, AssumptionBias.Neutral),
         );
         const texts = assumptions.map((assumption) =>
-            assumptionText(assumption),
+            assumptionText(ENGINE_TEXT, assumption),
         );
 
         expect(new Set(texts).size).toBe(texts.length);
     });
 
-    it('finds the kind-to-text table in one source file only', () => {
-        expect(holders).toStrictEqual([TEXT_FILE]);
+    it('finds the kind-to-text table in one message file per language only', () => {
+        expect(holders).toStrictEqual(TEXT_FILES);
     });
 });

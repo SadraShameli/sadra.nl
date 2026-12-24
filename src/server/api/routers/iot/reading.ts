@@ -14,8 +14,10 @@ import {
 import { z } from 'zod';
 
 import { LoudnessAlertEmail, ReadingCreatedEmail } from '~/lib/email';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { scheduleFanOut } from '~/lib/notify';
 import { logger } from '~/lib/observability/logger';
+import { type ReadingsPeriod } from '~/lib/schemas/sensor';
 import { DEVICE_MISMATCH_MESSAGE } from '~/server/api/deviceAuthentication';
 import {
     adminProcedure,
@@ -137,6 +139,21 @@ export function readingPointOf(row: BucketedReading): ReadingRecord {
     };
 }
 
+function readingsPeriodOf(spanMs: number): ReadingsPeriod {
+    const hours = Math.round(spanMs / milliseconds({ hours: 1 }));
+    if (hours <= LONGEST_SPAN_IN_HOURS) {
+        return { count: Math.max(1, hours), unit: 'hour' };
+    }
+    const days = Math.round(spanMs / milliseconds({ days: 1 }));
+    if (days <= LONGEST_SPAN_IN_DAYS) return { count: days, unit: 'day' };
+    const months = Math.round(spanMs / milliseconds({ months: 1 }));
+    if (months <= LONGEST_SPAN_IN_MONTHS) {
+        return { count: months, unit: 'month' };
+    }
+    const years = Math.round((spanMs / milliseconds({ years: 1 })) * 10) / 10;
+    return { count: years, unit: 'year' };
+}
+
 async function resolveDateRange(
     input: z.infer<typeof readingsQueryProperties>,
     context: ContextType,
@@ -172,16 +189,6 @@ async function resolveDateRange(
     };
 }
 
-function spanLabel(spanMs: number): string {
-    const hours = Math.round(spanMs / milliseconds({ hours: 1 }));
-    if (hours <= LONGEST_SPAN_IN_HOURS) return `${Math.max(1, hours)}h`;
-    const days = Math.round(spanMs / milliseconds({ days: 1 }));
-    if (days <= LONGEST_SPAN_IN_DAYS) return `${days}d`;
-    const months = Math.round(spanMs / milliseconds({ months: 1 }));
-    if (months <= LONGEST_SPAN_IN_MONTHS) return `${months}mo`;
-    return `${Math.round((spanMs / milliseconds({ years: 1 })) * 10) / 10}y`;
-}
-
 const NO_READINGS = 'No readings could be found';
 
 async function assertSensorOnDevice(
@@ -197,7 +204,10 @@ async function assertSensorOnDevice(
     if (!mapping) {
         throw new TRPCError({
             code: 'BAD_REQUEST',
-            message: `Sensor id ${sensorId} is not set up for ${device.name}`,
+            message: errorText('sensorHub.sensorNotOnDevice', {
+                device: device.name,
+                id: String(sensorId),
+            }),
         });
     }
 }
@@ -284,7 +294,9 @@ export const readingRouter = createTRPCRouter({
             if (!development)
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: `Device ${input.deviceId} not found`,
+                    message: errorText('sensorHub.deviceNotFoundById', {
+                        id: String(input.deviceId),
+                    }),
                 });
             await assertSensorOnDevice(ctx, development, input.sensorId);
             const [row] = await ctx.db
@@ -389,8 +401,8 @@ export const readingRouter = createTRPCRouter({
 
             scheduleFanOut(
                 'reading_created',
-                (to) =>
-                    new ReadingCreatedEmail(to, {
+                (text, to) =>
+                    new ReadingCreatedEmail(text, to, {
                         deviceName: ctx.device.name,
                         locationName: loc?.name ?? undefined,
                         sensorReadings: resolved.map((r) => ({
@@ -414,8 +426,8 @@ export const readingRouter = createTRPCRouter({
                 ) {
                     scheduleFanOut(
                         'loudness_alert',
-                        (to) =>
-                            new LoudnessAlertEmail(to, {
+                        (text, to) =>
+                            new LoudnessAlertEmail(text, to, {
                                 deviceName: ctx.device.name,
                                 locationName: loc?.name ?? undefined,
                                 threshold,
@@ -544,7 +556,7 @@ export const readingRouter = createTRPCRouter({
                     is_truncated: isTruncated,
                     latestReading: lastPoint,
                     lowest: Math.round(lowestValue * 100) / 100,
-                    period_label: spanLabel(to.getTime() - shownFrom),
+                    period: readingsPeriodOf(to.getTime() - shownFrom),
                     readings: points,
                     sensor: s,
                 });

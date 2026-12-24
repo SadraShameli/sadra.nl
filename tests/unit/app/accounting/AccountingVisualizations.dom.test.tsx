@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 
-import { AccountingVisualizations } from '~/app/(app)/accounting/visualizations/_components/AccountingVisualizations';
+import { AccountingVisualizations } from '~/app/[locale]/(app)/accounting/visualizations/_components/AccountingVisualizations';
 import { CredentialKind } from '~/lib/accounting/credentials/registry';
 
 const MAIN = {

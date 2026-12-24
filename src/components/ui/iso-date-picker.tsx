@@ -2,6 +2,7 @@
 
 import { format, isValid, parseISO } from 'date-fns';
 import { CalendarIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 
 import { Button } from '~/components/ui/button';
@@ -28,7 +29,7 @@ export function IsoDatePicker({
     name,
     onBlur,
     onChange,
-    placeholder = 'YYYY-MM-DD',
+    placeholder,
     ref,
     value,
 }: {
@@ -47,6 +48,7 @@ export function IsoDatePicker({
     readonly ref?: React.Ref<HTMLInputElement>;
     readonly value: null | string | undefined;
 }) {
+    const t = useTranslations('common.datePicker');
     const [isOpen, setIsOpen] = React.useState(false);
     const selected = dateOf(value);
     const minDate = dateOf(min);
@@ -65,7 +67,7 @@ export function IsoDatePicker({
                 name={name}
                 onBlur={onBlur}
                 onChange={(event) => onChange(event.target.value)}
-                placeholder={placeholder}
+                placeholder={placeholder ?? t('isoPlaceholder')}
                 ref={ref}
                 type="text"
                 value={value ?? ''}
@@ -73,7 +75,7 @@ export function IsoDatePicker({
             <Popover onOpenChange={setIsOpen} open={isOpen}>
                 <PopoverTrigger asChild>
                     <Button
-                        aria-label="Open calendar"
+                        aria-label={t('openCalendar')}
                         className="absolute top-1/2 right-1 -translate-y-1/2"
                         disabled={disabled}
                         size="icon-sm"

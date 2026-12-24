@@ -2,8 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { attemptEconomicsCardModel } from '~/app/(app)/prop-calculator/_components/economics/attemptEconomicsModel';
-import { estimatePercent } from '~/app/(app)/prop-calculator/accounts/_components/overview/uncertainText';
+import { attemptEconomicsCardModel } from '~/app/[locale]/(app)/prop-calculator/_components/economics/attemptEconomicsModel';
+import { estimatePercent } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/uncertainText';
 import { projectSummaryRows } from '~/cli/commands/prop/bankroll/project';
 import { riskRows } from '~/cli/commands/prop/bankroll/risk';
 import { compareRowCells } from '~/cli/commands/prop/compare/command';
@@ -12,6 +12,8 @@ import {
     formatSimulatedShare,
     formatSimulatedShareWithError,
 } from '~/lib/format';
+import { Locale } from '~/lib/i18n/Locale';
+import { localeFormat } from '~/lib/i18n/LocaleFormat';
 import {
     dollars,
     findFirm,
@@ -24,14 +26,17 @@ import {
 import { independentBatches } from '~/lib/prop-calculator/economics';
 import { simulateBankrollTimeline } from '~/lib/prop-calculator/portfolioTimeline';
 
+import { ENGINE_TEXT } from '../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../stubs/toolPagesText';
+
 const SOURCE_ROOTS = [
-    'src/app/(app)/prop-calculator',
+    'src/app/[locale]/(app)/prop-calculator',
     'src/cli/commands/prop',
     'src/lib/prop-accounts',
     'src/lib/prop-calculator',
 ] as const;
 const PLAIN_PERCENT_OF_SIMULATED_SHARE =
-    /formatPercent\(\s*(?:[\w.?]+\.)?(?:accountLostBeforeFirstPayoutProbability|anyPayoutGivenFundedProbability|attemptPassProbability|attemptPaysProbability|bustProbability|evalPassProbability|firstPayoutCausedBreachProbability|fundedBustProbability|fundedSurvivalProbability|inactivityClosureProbability|liveBustProbability|liveInactivityClosureProbability|liveTransferProbability|lossProbability|lossRisk|noPayoutProbability|pathRuin|pEverCashflowPositive|pFinalNetNegative|probabilityZeroPayouts|risk10LossesPercent|risk5LossesPercent|timeoutProbability)(?:\.value)?\b(?!\.standardError)/;
+    /(?:formatPercent|format\.percent|\bpercent)\(\s*(?:[\w.?]+\.)?(?:accountLostBeforeFirstPayoutProbability|anyPayoutGivenFundedProbability|attemptPassProbability|attemptPaysProbability|bustProbability|evalPassProbability|firstPayoutCausedBreachProbability|fundedBustProbability|fundedSurvivalProbability|inactivityClosureProbability|liveBustProbability|liveInactivityClosureProbability|liveTransferProbability|lossProbability|lossRisk|noPayoutProbability|pathRuin|pEverCashflowPositive|pFinalNetNegative|probabilityZeroPayouts|risk10LossesPercent|risk5LossesPercent|timeoutProbability)(?:\.value)?\b(?!\.standardError)/;
 const PLAIN_CERTAINTY = /\b(?:0|100)\.0+%/;
 const TRIALS = 200;
 
@@ -122,7 +127,12 @@ describe('a simulated chance never reads as certain', () => {
     });
 
     it('shows the bound in the economics card, in its rows and its formula', () => {
-        const model = attemptEconomicsCardModel(out, 21);
+        const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            out,
+            21,
+        );
         const pass = model.decomposition?.find(
             (row) => row.label === 'Per-attempt pass',
         );
@@ -132,7 +142,12 @@ describe('a simulated chance never reads as certain', () => {
     });
 
     it('gives no chance at all for funded accounts when no trial was funded', () => {
-        const model = attemptEconomicsCardModel(out, 21);
+        const model = attemptEconomicsCardModel(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            out,
+            21,
+        );
         const paid = model.decomposition?.find(
             (row) => row.label === 'P(payout | funded)',
         );
@@ -142,9 +157,13 @@ describe('a simulated chance never reads as certain', () => {
     });
 
     it('leaves the error out beside a bound', () => {
-        expect(estimatePercent({ standardError: 0, value: 0 }, 500)).toBe(
-            'under 0.6%',
-        );
+        expect(
+            estimatePercent(
+                localeFormat(Locale.English),
+                { standardError: 0, value: 0 },
+                500,
+            ),
+        ).toBe('under 0.6%');
     });
 
     it('counts a batch of several attempts as one trial', () => {

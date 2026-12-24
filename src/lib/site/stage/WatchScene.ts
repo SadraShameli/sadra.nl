@@ -8,9 +8,10 @@ import { easeOutExpo, MotionTrack } from './MotionTrack';
 import { MovingPart } from './MovingPart';
 import { StageMotion, type StageOptions, StageQuality } from './StageOptions';
 import { createStagePalette, type StagePalette } from './StagePalette';
+import { type WatchContent } from './StageRecipe';
 import { isTallStage, type StageFrame, StageScene } from './StageScene';
 import { WatchCase } from './watch/WatchCase';
-import { type DialFonts, WatchDial } from './watch/WatchDial';
+import { WatchDial } from './watch/WatchDial';
 import { WatchHands } from './watch/WatchHands';
 import { WatchMaterials } from './watch/WatchMaterials';
 import { WatchMovement } from './watch/WatchMovement';
@@ -181,17 +182,17 @@ export class WatchScene extends StageScene {
     private unit = 1;
     private readonly watch = new MovingPart();
 
-    constructor(options: StageOptions, fonts: DialFonts) {
+    constructor(options: StageOptions, content: WatchContent) {
         super(options, FIELD_OF_VIEW);
         this.camera.position.z = CAMERA_DISTANCE;
         const housing = new WatchCase(this.materials);
         this.dial = new WatchDial(
             this.materials,
-            fonts,
+            content,
             createStagePalette(options.tokens),
         );
         this.hands = new WatchHands(this.materials);
-        this.movement = new WatchMovement(this.materials, fonts);
+        this.movement = new WatchMovement(this.materials, content);
         this.layers = [
             ...housing.layers,
             ...this.dial.layers,

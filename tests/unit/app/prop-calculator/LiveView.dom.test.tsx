@@ -4,15 +4,10 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LiveView } from '~/app/(app)/prop-calculator/(tools)/live/LiveView';
-import { EvalLadderScope } from '~/app/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import {
-    LIVE_APPROXIMATION_NOTE,
-    LIVE_TOOL_PAYOUT_REQUEST_REFUSAL,
-    LIVE_TOOL_SIZING_REFUSAL,
-} from '~/app/(app)/prop-calculator/_components/live/liveToolModel';
-import { type CalculatorState } from '~/app/(app)/prop-calculator/_components/types';
+import { LiveView } from '~/app/[locale]/(app)/prop-calculator/(tools)/live/LiveView';
+import { EvalLadderScope } from '~/app/[locale]/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     ALL_FIRMS,
     FirmId,
@@ -27,6 +22,8 @@ import {
     LiveApplicabilityKind,
     livePlanApplicability,
 } from '~/lib/prop-calculator/firms';
+
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 
 interface RulebookQueryResult {
     data: RulebookParameters | undefined;
@@ -63,28 +60,37 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
-vi.mock('~/app/(app)/prop-calculator/_components/ToolPageHeading', () => ({
-    ToolPageHeading: renderNothing,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    () => ({
+        ToolPageHeading: renderNothing,
+    }),
+);
 
 const inputsSummaryProps = vi.hoisted(() => ({
     calls: [] as { evalLadderScope?: unknown }[],
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/InputsSummary', () => ({
-    InputsSummary: (props: { evalLadderScope?: unknown }) => {
-        inputsSummaryProps.calls.push(props);
-        return null;
-    },
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    () => ({
+        InputsSummary: (props: { evalLadderScope?: unknown }) => {
+            inputsSummaryProps.calls.push(props);
+            return null;
+        },
+    }),
+);
 
 const currentState = vi.hoisted(() => ({
     state: null as CalculatorState | null,
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorInputs: () => ({ state: currentState.state }),
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorInputs: () => ({ state: currentState.state }),
+    }),
+);
 
 const NOTICE = '.app-prop-calculator__simulation-failure';
 const SKELETON = '.animate-pulse';
@@ -204,7 +210,9 @@ describe('LiveView (PT-31b)', () => {
     it('shows a SimulationFailureNotice when the calculator has no instrument or stop for a modeled plan', async () => {
         currentState.state = stateWith({ plan: apexPlan() });
         await render(<LiveView />);
-        expect(noticeTexts()).toEqual([LIVE_TOOL_SIZING_REFUSAL]);
+        expect(noticeTexts()).toEqual([
+            TOOL_PAGES_TEXT.t('live.refusal.sizing'),
+        ]);
         expect(container.querySelector(SKELETON)).toBeNull();
     });
 
@@ -216,7 +224,9 @@ describe('LiveView (PT-31b)', () => {
             stopPoints: 10,
         });
         await render(<LiveView />);
-        expect(noticeTexts()).toEqual([LIVE_TOOL_PAYOUT_REQUEST_REFUSAL]);
+        expect(noticeTexts()).toEqual([
+            TOOL_PAGES_TEXT.t('live.refusal.payout-request'),
+        ]);
         expect(container.querySelector(SKELETON)).toBeNull();
     });
 
@@ -227,7 +237,9 @@ describe('LiveView (PT-31b)', () => {
             stopPoints: 10,
         });
         await render(<LiveView />);
-        expect(container.textContent).toContain(LIVE_APPROXIMATION_NOTE);
+        expect(container.textContent).toContain(
+            TOOL_PAGES_TEXT.t('live.note.approximation'),
+        );
 
         currentState.state = stateWith({
             instrument: InstrumentSymbol.NQ,
@@ -235,7 +247,9 @@ describe('LiveView (PT-31b)', () => {
             stopPoints: 10,
         });
         await render(<LiveView />);
-        expect(container.textContent).not.toContain(LIVE_APPROXIMATION_NOTE);
+        expect(container.textContent).not.toContain(
+            TOOL_PAGES_TEXT.t('live.note.approximation'),
+        );
     });
 
     it('shows a Skeleton while pending, then the result for a modeled plan with an instrument and stop', async () => {
@@ -305,6 +319,7 @@ function readLiveViewSource(): string {
             process.cwd(),
             'src',
             'app',
+            '[locale]',
             '(app)',
             'prop-calculator',
             '(tools)',

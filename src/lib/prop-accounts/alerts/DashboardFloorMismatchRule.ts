@@ -1,4 +1,4 @@
-import { formatUsdCents, usdCentsFromDollars } from '~/lib/prop-accounts/core';
+import { accountsMessage, dollarsPart } from '~/lib/prop-accounts/core';
 import { AccountStateKind } from '~/lib/prop-accounts/metrics';
 
 import { type AccountAlert } from './AccountAlert';
@@ -19,16 +19,13 @@ export class DashboardFloorMismatchRule extends AccountAlertRule {
         const { reconstructed } = state.latest;
         const mismatch = reconstructed.dashboardFloorMismatch ?? null;
         if (mismatch === null) return null;
-        const engineFloor = formatUsdCents(
-            usdCentsFromDollars(mismatch.engineFloor),
-        );
-        const enteredFloor = formatUsdCents(
-            usdCentsFromDollars(mismatch.enteredFloor),
-        );
         return this.alertFor(
             monitored,
             AlertSeverity.Warning,
-            `The entered dashboard floor of ${enteredFloor} is above the engine's own calculated floor of ${engineFloor}; the entered floor is used as the more conservative one`,
+            accountsMessage('alerts.dashboardFloorMismatch', {
+                engineFloor: dollarsPart(mismatch.engineFloor),
+                enteredFloor: dollarsPart(mismatch.enteredFloor),
+            }),
         );
     }
 }

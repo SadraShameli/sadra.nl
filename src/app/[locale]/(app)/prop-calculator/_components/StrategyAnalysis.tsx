@@ -1,0 +1,800 @@
+'use client';
+
+import { useMemo } from 'react';
+
+import { MissingValue } from '~/components/MissingValue';
+import { PanelSubheading } from '~/components/PanelSubheading';
+import { StatStrip, type StatStripItem } from '~/components/StatStrip';
+import { Separator } from '~/components/ui/separator';
+import { useText } from '~/lib/i18n/useText';
+import {
+    dollars,
+    resolveCopyAccounts,
+    type SimInputs,
+    type SimOutputs,
+} from '~/lib/prop-calculator';
+import {
+    EconomicsDisclosure,
+    requiredR,
+} from '~/lib/prop-calculator/economics';
+import { standardDeviation } from '~/lib/prop-calculator/stats';
+import { cn } from '~/lib/utilities';
+
+import { attemptEconomicsCardModel } from './economics/attemptEconomicsModel';
+import {
+    averageTradeSize,
+    type KellyIndex,
+    KellyIndexStatus,
+    kellySizing,
+} from './kellySizing';
+import { panelDescription } from './kpiDescriptions';
+import { formatSignedPercent } from './signedPercent';
+import { type ToolsText } from './ToolsText';
+import { ValueOrMissing } from './ValueOrMissing';
+
+enum RatioBench {
+    Acceptable = 'acceptable',
+    Excellent = 'excellent',
+    Good = 'good',
+    Healthy = 'healthy',
+    Losing = 'losing',
+    Marginal = 'marginal',
+    Poor = 'poor',
+    Strong = 'strong',
+}
+
+enum UlcerBench {
+    HighPain = 'highPain',
+    LowPain = 'lowPain',
+    Moderate = 'moderate',
+}
+
+enum ZLevel {
+    Moderate = 'moderate',
+    Strong = 'strong',
+    Weak = 'weak',
+}
+
+interface RatioItemOptions {
+    bench: string;
+    id: string;
+    label: string;
+    value: string;
+}
+
+interface StrategyAnalysisProperties {
+    baseInputs: SimInputs;
+    result: SimOutputs;
+}
+
+export default function StrategyAnalysis({
+    baseInputs,
+    result,
+}: StrategyAnalysisProperties) {
+    const toolsText = useText('propTools');
+    const { format, t } = toolsText;
+    const pagesText = useText('propToolPages');
+    const engineText = useText('propEngine');
+    const { copyAccounts, fundedHorizonDays, plan, rrRatio, winrate } =
+        baseInputs;
+    const accounts = resolveCopyAccounts(copyAccounts);
+    const drawdownAmount = plan.drawdown.amount;
+    const drawdownBasis = t('strategyAnalysis.drawdownBasis', {
+        amount: format.currency(drawdownAmount),
+    });
+    const averageRiskBasis = t('strategyAnalysis.averageRiskBasis', {
+        amount: format.currency(drawdownAmount),
+    });
+    const kellyFractionText = (fractionOfDrawdown: number) =>
+        fractionOfDrawdown > 0
+            ? t('strategyAnalysis.kellyFraction', {
+                  amount: format.currency(fractionOfDrawdown * drawdownAmount),
+                  percent: format.percent(fractionOfDrawdown),
+              })
+            : t('strategyAnalysis.noEdge');
+    const kelly = useMemo(
+        () =>
+            kellySizing(baseInputs, {
+                averageRiskPerTrade: result.averageRiskPerTrade,
+                riskBasis: drawdownAmount,
+            }),
+        [baseInputs, drawdownAmount, result.averageRiskPerTrade],
+    );
+    const averageTrade = useMemo(
+        () => averageTradeSize(baseInputs, result),
+        [baseInputs, result],
+    );
+    const edge = useMemo(() => {
+        const breakEvenWR = 1 / (1 + rrRatio);
+        const edgeMargin = winrate - breakEvenWR;
+
+        const hasEdge = edgeMargin > 0;
+        const N = result.tradesPerSuccessfulAttempt;
+        const denom = breakEvenWR * (1 - breakEvenWR);
+        const zScore =
+            hasEdge && N > 0 && denom > 0
+                ? edgeMargin / Math.sqrt(denom / N)
+                : null;
+        const minTrades =
+            hasEdge && denom > 0
+                ? Math.ceil((1.645 / edgeMargin) ** 2 * denom)
+                : null;
+
+        return {
+            breakEvenWR,
+            edgeMargin,
+            minTrades,
+            zScore,
+        };
+    }, [winrate, rrRatio, result.tradesPerSuccessfulAttempt]);
+
+    const edgeLeverage = useMemo(() => {
+        const model = attemptEconomicsCardModel(
+            pagesText,
+            engineText,
+            result,
+            fundedHorizonDays,
+        );
+        return model.economics === null || model.economics.attemptCost <= 0
+            ? null
+            : model.economics.expectedNetPerAttempt.value /
+                  model.economics.attemptCost;
+    }, [engineText, fundedHorizonDays, pagesText, result]);
+
+    const netRToPass = useMemo(() => {
+        if (plan.isInstantFunded) return null;
+        const required = requiredR(
+            dollars(result.profitTarget),
+            dollars(baseInputs.riskPerTrade),
+        );
+        return required.value;
+    }, [plan.isInstantFunded, result.profitTarget, baseInputs.riskPerTrade]);
+
+    const ratios = useMemo(() => {
+        const {
+            accountSize,
+            expectedMonthlyNet,
+            expectedNet,
+            finalBalances,
+            maxDrawdownP50,
+            profitFactor,
+        } = result;
+        const perAccountMonthlyNet = expectedMonthlyNet / accounts;
+        const perAccountNet = expectedNet / accounts;
+
+        const monthsInHorizon = fundedHorizonDays / 21;
+        const monthlyReturns = finalBalances.map(
+            (b) => (b - accountSize) / accountSize / monthsInHorizon,
+        );
+        const meanMonthly =
+            monthlyReturns.reduce((s, v) => s + v, 0) /
+            (monthlyReturns.length || 1);
+        const sdMonthly = standardDeviation(monthlyReturns);
+        const sharpe =
+            sdMonthly > 0 ? (meanMonthly / sdMonthly) * Math.sqrt(12) : 0;
+
+        const annualizedReturn = (perAccountMonthlyNet / accountSize) * 12;
+        const maxDDFraction = maxDrawdownP50 / accountSize;
+        const calmar = maxDDFraction > 0 ? annualizedReturn / maxDDFraction : 0;
+        const recovery =
+            maxDrawdownP50 > 0 ? perAccountNet / maxDrawdownP50 : 0;
+
+        const gains = finalBalances.reduce(
+            (s, b) => s + Math.max(b - accountSize, 0),
+            0,
+        );
+        const losses = finalBalances.reduce(
+            (s, b) => s + Math.max(accountSize - b, 0),
+            0,
+        );
+        const omega = losses > 0 ? gains / losses : gains > 0 ? Infinity : 1;
+
+        const downsideSumSq = monthlyReturns.reduce(
+            (s, r) => s + (r < 0 ? r * r : 0),
+            0,
+        );
+        const downsideDevelopment = Math.sqrt(
+            downsideSumSq / (monthlyReturns.length || 1),
+        );
+        const sortino =
+            downsideDevelopment > 0
+                ? (meanMonthly / downsideDevelopment) * Math.sqrt(12)
+                : 0;
+
+        const sumPos = monthlyReturns.reduce((s, r) => s + Math.max(r, 0), 0);
+        const sumNeg = monthlyReturns.reduce(
+            (s, r) => s + Math.abs(Math.min(r, 0)),
+            0,
+        );
+        const gainToPain =
+            sumNeg > 0 ? sumPos / sumNeg : sumPos > 0 ? Infinity : 1;
+
+        const ulcerSquares: number[] = [];
+        for (const curve of result.sampleEquityCurves) {
+            let peak = curve[0] ?? accountSize;
+            for (const b of curve) {
+                if (b > peak) peak = b;
+                const ddPct = peak > 0 ? ((peak - b) / peak) * 100 : 0;
+                ulcerSquares.push(ddPct * ddPct);
+            }
+        }
+        const ulcerIndex =
+            ulcerSquares.length > 0
+                ? Math.sqrt(
+                      ulcerSquares.reduce((s, v) => s + v, 0) /
+                          ulcerSquares.length,
+                  )
+                : 0;
+
+        return {
+            calmar,
+            gainToPain,
+            omega,
+            profitFactor,
+            recovery,
+            sharpe,
+            sortino,
+            ulcerIndex,
+        };
+    }, [result, fundedHorizonDays, accounts]);
+
+    const breakdown = useMemo(() => {
+        const accountSize = plan.accountSize;
+        const perAccountMonthlyNet = result.expectedMonthlyNet / accounts;
+        const yearlyPct = (perAccountMonthlyNet * 12) / accountSize;
+        const monthlyPct = perAccountMonthlyNet / accountSize;
+        const weeklyPct = monthlyPct / 4.2;
+        const perTradePct = result.expectancyDollars / accountSize;
+
+        const tradesPerPass = Math.round(result.tradesPerSuccessfulAttempt);
+        const wins = Math.round(tradesPerPass * winrate);
+        const losses = tradesPerPass - wins;
+        const sumR = result.expectancyR * tradesPerPass;
+
+        let minBal = Infinity;
+        let maxBal = -Infinity;
+        for (const b of result.finalBalances) {
+            if (b < minBal) minBal = b;
+            if (b > maxBal) maxBal = b;
+        }
+        if (!Number.isFinite(minBal)) minBal = accountSize;
+        if (!Number.isFinite(maxBal)) maxBal = accountSize;
+
+        return {
+            losses,
+            maxBal,
+            minBal,
+            monthlyPct,
+            perTradePct,
+            sumR,
+            tradesPerPass,
+            weeklyPct,
+            wins,
+            yearlyPct,
+        };
+    }, [
+        plan.accountSize,
+        result.expectedMonthlyNet,
+        result.expectancyDollars,
+        result.expectancyR,
+        result.tradesPerSuccessfulAttempt,
+        result.finalBalances,
+        winrate,
+        accounts,
+    ]);
+
+    const omegaString = Number.isFinite(ratios.omega)
+        ? format.fixed(ratios.omega, 2)
+        : '∞';
+
+    return (
+        <div className="app-prop-calculator__strategy-analysis flex flex-col gap-6">
+            <section className={cn('app-prop-calculator__strategy-returns')}>
+                <SectionHeader
+                    description={panelDescription(
+                        pagesText,
+                        'returnsBreakdown',
+                    )}
+                    title={t('strategyAnalysis.returnsBreakdown')}
+                />
+                <StatStrip
+                    items={[
+                        {
+                            caption: t(
+                                'strategyAnalysis.annualizedRoiCaption',
+                                {
+                                    month: formatSignedPercent(
+                                        format,
+                                        breakdown.monthlyPct,
+                                        2,
+                                    ),
+                                    trade: formatSignedPercent(
+                                        format,
+                                        breakdown.perTradePct,
+                                        3,
+                                    ),
+                                    week: formatSignedPercent(
+                                        format,
+                                        breakdown.weeklyPct,
+                                        2,
+                                    ),
+                                },
+                            ),
+                            id: 'annualized-roi',
+                            label: t('strategyAnalysis.annualizedRoi'),
+                            value: t('strategyAnalysis.annualizedRoiValue', {
+                                percent: formatSignedPercent(
+                                    format,
+                                    breakdown.yearlyPct,
+                                    2,
+                                ),
+                            }),
+                        },
+                        {
+                            caption: t('strategyAnalysis.avgTradeSizeCaption', {
+                                ratio: format.fixed(rrRatio, 2),
+                            }),
+                            id: 'avg-trade-size',
+                            label: t('strategyAnalysis.avgTradeSize'),
+                            value: (
+                                <ValueOrMissing
+                                    reason={t('missingReason.noTrade')}
+                                    value={
+                                        averageTrade === null
+                                            ? null
+                                            : `+${format.currency(averageTrade.win)} / −${format.currency(averageTrade.loss)}`
+                                    }
+                                />
+                            ),
+                        },
+                        {
+                            caption:
+                                breakdown.tradesPerPass > 0
+                                    ? t(
+                                          'strategyAnalysis.tradesPerPassCaption',
+                                          {
+                                              losses: String(breakdown.losses),
+                                              percent: format.percent(winrate),
+                                              wins: String(breakdown.wins),
+                                          },
+                                      )
+                                    : t('strategyAnalysis.noPassingTrials'),
+                            id: 'trades-per-pass',
+                            label: t('strategyAnalysis.tradesPerPass'),
+                            value: (
+                                <ValueOrMissing
+                                    reason={t('missingReason.noPass')}
+                                    value={
+                                        breakdown.tradesPerPass > 0
+                                            ? t(
+                                                  'strategyAnalysis.tradesPerPassValue',
+                                                  {
+                                                      count: String(
+                                                          breakdown.tradesPerPass,
+                                                      ),
+                                                  },
+                                              )
+                                            : null
+                                    }
+                                />
+                            ),
+                        },
+                        {
+                            caption: t('strategyAnalysis.sumRCaption', {
+                                loss: format.fixed(1, 2),
+                                win: format.fixed(rrRatio, 2),
+                            }),
+                            id: 'sum-r-per-pass',
+                            label: t('strategyAnalysis.sumR'),
+                            value: (
+                                <ValueOrMissing
+                                    reason={t('missingReason.noPass')}
+                                    value={
+                                        breakdown.tradesPerPass > 0
+                                            ? `${breakdown.sumR >= 0 ? '+' : ''}${format.fixed(breakdown.sumR, 1)}R`
+                                            : null
+                                    }
+                                />
+                            ),
+                        },
+                        {
+                            caption: t('strategyAnalysis.drawdownWorst', {
+                                percent: format.percent(
+                                    result.maxDrawdownP95 / plan.accountSize,
+                                    2,
+                                ),
+                            }),
+                            id: 'drawdown-percent',
+                            label: t('strategyAnalysis.drawdownPercent'),
+                            value: t('strategyAnalysis.drawdownAvg', {
+                                percent: format.percent(
+                                    result.maxDrawdownP50 / plan.accountSize,
+                                    2,
+                                ),
+                            }),
+                        },
+                        {
+                            caption: t('strategyAnalysis.balanceRangeCaption', {
+                                count: format.count(
+                                    result.finalBalances.length,
+                                ),
+                            }),
+                            id: 'balance-range',
+                            label: t('strategyAnalysis.balanceRange'),
+                            value: `${format.compactCurrency(breakdown.minBal)} – ${format.compactCurrency(breakdown.maxBal)}`,
+                        },
+                    ]}
+                />
+            </section>
+
+            <Separator className="bg-border/40" />
+
+            <section
+                className={cn('app-prop-calculator__strategy-risk-adjusted')}
+            >
+                <SectionHeader
+                    description={panelDescription(pagesText, 'riskReturn')}
+                    title={t('strategyAnalysis.riskAdjusted')}
+                />
+                <StatStrip
+                    items={[
+                        ratioItem({
+                            bench: t(
+                                `strategyAnalysis.bench.${pfBench(ratios.profitFactor)}`,
+                            ),
+                            id: 'profit-factor',
+                            label: t('strategyAnalysis.profitFactor'),
+                            value: Number.isFinite(ratios.profitFactor)
+                                ? format.fixed(ratios.profitFactor, 2)
+                                : '∞',
+                        }),
+                        ratioItem({
+                            bench: t(
+                                `strategyAnalysis.bench.${riskAdjustedRatioBench(ratios.sharpe)}`,
+                            ),
+                            id: 'sharpe',
+                            label: t('strategyAnalysis.sharpe'),
+                            value: format.fixed(ratios.sharpe, 2),
+                        }),
+                        ratioItem({
+                            bench: t(
+                                `strategyAnalysis.bench.${riskAdjustedRatioBench(ratios.sortino)}`,
+                            ),
+                            id: 'sortino',
+                            label: t('strategyAnalysis.sortino'),
+                            value: format.fixed(ratios.sortino, 2),
+                        }),
+                        ratioItem({
+                            bench: t(
+                                `strategyAnalysis.bench.${calmarBench(ratios.calmar)}`,
+                            ),
+                            id: 'calmar',
+                            label: t('strategyAnalysis.calmar'),
+                            value: format.fixed(ratios.calmar, 2),
+                        }),
+                        ratioItem({
+                            bench: t(
+                                ratios.recovery > 1
+                                    ? 'strategyAnalysis.bench.netAboveDrawdown'
+                                    : 'strategyAnalysis.bench.netBelowDrawdown',
+                            ),
+                            id: 'recovery-factor',
+                            label: t('strategyAnalysis.recoveryFactor'),
+                            value: format.fixed(ratios.recovery, 2),
+                        }),
+                        ratioItem({
+                            bench: t(
+                                `strategyAnalysis.bench.${omegaBench(ratios.omega)}`,
+                            ),
+                            id: 'omega',
+                            label: t('strategyAnalysis.omega'),
+                            value: omegaString,
+                        }),
+                        ratioItem({
+                            bench: t(
+                                `strategyAnalysis.bench.${gainToPainBench(ratios.gainToPain)}`,
+                            ),
+                            id: 'gain-to-pain',
+                            label: t('strategyAnalysis.gainToPain'),
+                            value: Number.isFinite(ratios.gainToPain)
+                                ? format.fixed(ratios.gainToPain, 2)
+                                : '∞',
+                        }),
+                        ratioItem({
+                            bench: t(
+                                `strategyAnalysis.bench.${ulcerBench(ratios.ulcerIndex)}`,
+                            ),
+                            id: 'ulcer-index',
+                            label: t('strategyAnalysis.ulcer'),
+                            value: format.fixed(ratios.ulcerIndex, 1),
+                        }),
+                    ]}
+                />
+            </section>
+
+            <Separator className="bg-border/40" />
+
+            <section className={cn('app-prop-calculator__strategy-edge')}>
+                <SectionHeader
+                    description={panelDescription(pagesText, 'strategyDNA')}
+                    title={t('strategyAnalysis.edge')}
+                />
+                <div className="flex flex-col gap-6">
+                    <div className="flex flex-col gap-3">
+                        <PanelSubheading as="h4">
+                            {t('strategyAnalysis.expectancy')}
+                        </PanelSubheading>
+                        <StatStrip
+                            items={[
+                                {
+                                    id: 'per-trade-r',
+                                    label: t('strategyAnalysis.perTradeR'),
+                                    value: format.r(result.expectancyR),
+                                },
+                                {
+                                    id: 'per-trade-dollars',
+                                    label: t(
+                                        'strategyAnalysis.perTradeDollars',
+                                    ),
+                                    value: format.currency(
+                                        result.expectancyDollars,
+                                    ),
+                                },
+                                {
+                                    id: 'break-even-wr',
+                                    label: t('strategyAnalysis.breakEvenWr'),
+                                    value: format.percent(edge.breakEvenWR),
+                                },
+                                {
+                                    id: 'edge-margin',
+                                    label: t('strategyAnalysis.edgeMargin'),
+                                    value: `${edge.edgeMargin > 0 ? '+' : ''}${format.fixed(edge.edgeMargin * 100, 1)}pp`,
+                                },
+                                {
+                                    caption: t(
+                                        'strategyAnalysis.edgeLeverageCaption',
+                                    ),
+                                    id: 'edge-leverage',
+                                    label: t('strategyAnalysis.edgeLeverage'),
+                                    value: (
+                                        <ValueOrMissing
+                                            reason={t(
+                                                'missingReason.pricedAttempt',
+                                            )}
+                                            value={
+                                                edgeLeverage === null
+                                                    ? null
+                                                    : `${format.fixed(edgeLeverage, 2)}×`
+                                            }
+                                        />
+                                    ),
+                                },
+                                {
+                                    id: 'net-r-to-pass',
+                                    label: t('strategyAnalysis.netRToPass'),
+                                    value: (
+                                        <ValueOrMissing
+                                            reason={t(
+                                                'missingReason.riskPerPass',
+                                            )}
+                                            value={
+                                                netRToPass === null
+                                                    ? null
+                                                    : `${format.fixed(netRToPass, 1)}R`
+                                            }
+                                        />
+                                    ),
+                                },
+                            ]}
+                        />
+                    </div>
+                    <div className="flex flex-col gap-3">
+                        <PanelSubheading as="h4">
+                            {t('strategyAnalysis.edgeConfidence')}
+                        </PanelSubheading>
+                        <StatStrip
+                            items={[
+                                {
+                                    id: 'trades-per-eval',
+                                    label: t('strategyAnalysis.tradesPerEval'),
+                                    value: String(
+                                        Math.round(
+                                            result.tradesPerSuccessfulAttempt,
+                                        ),
+                                    ),
+                                },
+                                ...zScoreItems(
+                                    toolsText,
+                                    edge.zScore,
+                                    edge.minTrades,
+                                ),
+                            ]}
+                        />
+                    </div>
+                    <div className="flex flex-col gap-3">
+                        <PanelSubheading as="h4">
+                            {t('strategyAnalysis.kelly')}
+                        </PanelSubheading>
+                        <p className="text-xs text-muted-foreground">
+                            {t('strategyAnalysis.kellyNote', {
+                                disclosure: engineText.t(
+                                    `economics.disclosure.${EconomicsDisclosure.KellyNotPropSizing}`,
+                                ),
+                            })}
+                        </p>
+                        <StatStrip
+                            items={[
+                                {
+                                    caption: drawdownBasis,
+                                    id: 'full-kelly',
+                                    label: t('strategyAnalysis.fullKelly'),
+                                    value: kellyFractionText(kelly.fullKelly),
+                                },
+                                {
+                                    caption: drawdownBasis,
+                                    id: 'half-kelly',
+                                    label: t('strategyAnalysis.halfKelly'),
+                                    value: kellyFractionText(kelly.halfKelly),
+                                },
+                                {
+                                    caption: averageRiskBasis,
+                                    id: 'average-risk',
+                                    label: t('strategyAnalysis.averageRisk'),
+                                    value: (
+                                        <ValueOrMissing
+                                            reason={t('missingReason.noTrade')}
+                                            value={
+                                                kelly.currentRiskFraction ===
+                                                null
+                                                    ? null
+                                                    : format.percent(
+                                                          kelly.currentRiskFraction,
+                                                      )
+                                            }
+                                        />
+                                    ),
+                                },
+                                kellyIndexItem(
+                                    toolsText,
+                                    t('strategyAnalysis.kellyIndexBasis', {
+                                        amount: format.currency(drawdownAmount),
+                                    }),
+                                    kelly.kellyIndex,
+                                ),
+                            ]}
+                        />
+                    </div>
+                </div>
+            </section>
+        </div>
+    );
+}
+
+function calmarBench(v: number): RatioBench {
+    if (v > 3) return RatioBench.Excellent;
+    if (v > 2) return RatioBench.Good;
+    return v > 1 ? RatioBench.Acceptable : RatioBench.Poor;
+}
+
+function gainToPainBench(v: number): RatioBench {
+    if (v > 1.5) return RatioBench.Strong;
+    return v > 1 ? RatioBench.Acceptable : RatioBench.Losing;
+}
+
+function kellyIndexItem(
+    { format, t }: ToolsText,
+    basis: string,
+    index: KellyIndex,
+): StatStripItem {
+    switch (index.status) {
+        case KellyIndexStatus.NoEdge: {
+            return {
+                id: 'kelly-index',
+                label: t('strategyAnalysis.kellyIndex'),
+                value: t('strategyAnalysis.noEdge'),
+            };
+        }
+        case KellyIndexStatus.NotApplicable: {
+            return {
+                id: 'kelly-index',
+                label: t('strategyAnalysis.kellyIndex'),
+                value: <MissingValue reason={t('missingReason.noTrade')} />,
+            };
+        }
+        case KellyIndexStatus.Sized: {
+            return {
+                caption: basis,
+                id: 'kelly-index',
+                label: t('strategyAnalysis.kellyIndex'),
+                value: t('strategyAnalysis.kellyIndexValue', {
+                    ratio: format.fixed(index.value, 2),
+                }),
+            };
+        }
+    }
+}
+
+function omegaBench(v: number): RatioBench {
+    if (v > 2) return RatioBench.Strong;
+    return v > 1 ? RatioBench.Acceptable : RatioBench.Losing;
+}
+function pfBench(v: number): RatioBench {
+    if (v > 1.5) return RatioBench.Healthy;
+    return v > 1 ? RatioBench.Marginal : RatioBench.Losing;
+}
+function ratioItem({
+    bench,
+    id,
+    label,
+    value,
+}: RatioItemOptions): StatStripItem {
+    return {
+        caption: bench,
+        id,
+        label,
+        value,
+    };
+}
+function riskAdjustedRatioBench(v: number): RatioBench {
+    if (v > 2) return RatioBench.Excellent;
+    if (v > 1) return RatioBench.Good;
+    return v > 0.5 ? RatioBench.Acceptable : RatioBench.Poor;
+}
+function SectionHeader({
+    description,
+    title,
+}: {
+    description: string;
+    title: string;
+}) {
+    return <PanelSubheading info={description}>{title}</PanelSubheading>;
+}
+function ulcerBench(v: number): UlcerBench {
+    if (v < 3) return UlcerBench.LowPain;
+    return v < 8 ? UlcerBench.Moderate : UlcerBench.HighPain;
+}
+
+function zLevel(z: number): ZLevel {
+    if (z >= 1.645) return ZLevel.Strong;
+    return z >= 1.28 ? ZLevel.Moderate : ZLevel.Weak;
+}
+
+function zScoreItems(
+    { format, t }: ToolsText,
+    zScore: null | number,
+    minTrades: null | number,
+): StatStripItem[] {
+    if (zScore === null) {
+        return [
+            {
+                id: 'z-score',
+                label: t('strategyAnalysis.zScore'),
+                value: t('strategyAnalysis.noEdge'),
+            },
+        ];
+    }
+    return [
+        {
+            id: 'z-score',
+            label: t('strategyAnalysis.zScore'),
+            value: (
+                <>
+                    {format.fixed(zScore, 2)}{' '}
+                    <span className="text-sm">
+                        ({t(`strategyAnalysis.zLevel.${zLevel(zScore)}`)})
+                    </span>
+                </>
+            ),
+        },
+        {
+            id: 'min-trades',
+            label: t('strategyAnalysis.minTrades'),
+            value: (
+                <ValueOrMissing
+                    reason={t('missingReason.edge')}
+                    value={minTrades === null ? null : String(minTrades)}
+                />
+            ),
+        },
+    ];
+}

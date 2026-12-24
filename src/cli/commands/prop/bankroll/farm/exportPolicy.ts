@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
 
 import { readEngineRef } from '~/cli/commands/prop/engineRef';
+import { failureText } from '~/cli/commands/prop/engineText';
 import { readPositiveNumber } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
 import { serializePlanId, TradingPhase } from '~/lib/prop-calculator';
@@ -104,7 +105,7 @@ const command = defineCommand({
             writeFileSync(args.out, `${JSON.stringify(policy, null, 2)}\n`);
             ui.success(`wrote ${args.id} to ${args.out}`);
         } catch (error) {
-            ui.fail(error instanceof Error ? error.message : String(error));
+            ui.fail(failureText(error));
             process.exitCode = 1;
         }
     },

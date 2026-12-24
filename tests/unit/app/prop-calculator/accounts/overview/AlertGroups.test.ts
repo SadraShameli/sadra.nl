@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { groupAlertsByKind } from '~/app/(app)/prop-calculator/accounts/_components/overview/AlertGroups';
-import { type OverviewAlert } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { groupAlertsByKind } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/AlertGroups';
+import { type OverviewAlert } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { AlertKind, alertKindLabel, AlertSeverity } from '~/lib/prop-accounts';
 import { routes } from '~/lib/site/routes';
+
+import { ACCOUNTS_TEXT } from '../../../../../stubs/accountsText';
 
 function accountAlert(
     kind: AlertKind,
@@ -16,7 +18,7 @@ function accountAlert(
         href: routes.propCalculator.accounts.detail(accountId),
         key: `${kind}-${accountId}`,
         kind,
-        kindLabel: alertKindLabel(kind),
+        kindLabel: alertKindLabel(ACCOUNTS_TEXT, kind),
         message: `${accountId} needs attention`,
         severity,
         subjectLabel: accountId,

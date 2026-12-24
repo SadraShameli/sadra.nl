@@ -1,29 +1,24 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { act } from 'react';
+import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
     RulesUrlParameter,
     RulesView,
-} from '~/app/(app)/prop-calculator/(tools)/rules/RulesView';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(app)/prop-calculator/(tools)/rules/RulesView';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     toolCatalogEntry,
     ToolId,
-} from '~/app/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
 import { NOT_APPLICABLE } from '~/lib/format';
-import {
-    ALL_FIRMS,
-    PLAN_AVAILABILITY_LABEL,
-    type TradingFirm,
-} from '~/lib/prop-calculator';
-import {
-    describePlanRules,
-    PLAN_RULE_SEGMENT_LABEL,
-} from '~/lib/prop-calculator/describe';
+import { ALL_FIRMS, type TradingFirm } from '~/lib/prop-calculator';
+import { describePlanRules } from '~/lib/prop-calculator/describe';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { navigationLabel } from '../navigationLabel';
 import {
     MISSING_REASON_BUTTON_SELECTOR,
     missingValueText,
@@ -40,17 +35,23 @@ vi.mock('next/navigation', () => ({
     useSearchParams: () => new URLSearchParams(navigation.query),
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorInputs: () => ({ debouncedQuery: '' }),
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorInputs: () => ({ debouncedQuery: '' }),
+    }),
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorToolbar', () => ({
-    CalculatorToolbar: () => (
-        <button className="calculator-toolbar-under-test" type="button">
-            share
-        </button>
-    ),
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorToolbar',
+    () => ({
+        CalculatorToolbar: () => (
+            <button className="calculator-toolbar-under-test" type="button">
+                share
+            </button>
+        ),
+    }),
+);
 
 function firmNamed(isMatch: (firm: TradingFirm) => boolean): TradingFirm {
     const firm = ALL_FIRMS.find((candidate) => isMatch(candidate));
@@ -65,11 +66,12 @@ function textsOf(elements: Iterable<Element>): string[] {
 describe('RulesView', () => {
     let container: HTMLDivElement;
     let root: Root;
+    let view: ReactNode;
 
     function render(query = '') {
         navigation.query = query;
         act(() => {
-            root.render(<RulesView />);
+            root.render(view);
         });
     }
 
@@ -77,7 +79,8 @@ describe('RulesView', () => {
         return [...container.querySelectorAll<HTMLElement>('section')];
     }
 
-    beforeEach(() => {
+    beforeEach(async () => {
+        view = await RulesView();
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         navigation.replace.mockClear();
         container = document.createElement('div');
@@ -96,7 +99,7 @@ describe('RulesView', () => {
     it('renders one h1 with the Rules catalog label', () => {
         render();
         expect(textsOf(container.querySelectorAll('h1'))).toEqual([
-            toolCatalogEntry(ToolId.Rules).label,
+            navigationLabel(toolCatalogEntry(ToolId.Rules).labelKey),
         ]);
     });
 
@@ -156,7 +159,7 @@ describe('RulesView', () => {
         const source = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/(app)/prop-calculator/(tools)/rules/RulesView.tsx',
+                'src/app/[locale]/(app)/prop-calculator/(tools)/rules/RulesView.tsx',
             ),
             'utf8',
         );
@@ -172,15 +175,15 @@ describe('RulesView', () => {
             const articles = [...container.querySelectorAll('article')];
             expect(articles).toHaveLength(firm.plans.length);
             for (const [index, plan] of firm.plans.entries()) {
-                const segments = describePlanRules(plan).flat();
+                const segments = describePlanRules(ENGINE_TEXT, plan).flat();
                 const list = articles[index]?.querySelector('dl');
                 expect(list?.classList.contains('app-detail-list')).toBe(true);
                 expect(
                     textsOf(list?.querySelectorAll('dt') ?? []),
                     plan.label,
                 ).toEqual(
-                    segments.map(
-                        (segment) => PLAN_RULE_SEGMENT_LABEL[segment.kind],
+                    segments.map((segment) =>
+                        ENGINE_TEXT.t(`describe.segmentLabel.${segment.kind}`),
                     ),
                 );
                 expect(
@@ -209,7 +212,7 @@ describe('RulesView', () => {
                 expect(headings[index]).toBe(
                     plan.isPurchasable
                         ? plan.label
-                        : `${plan.label}${PLAN_AVAILABILITY_LABEL[plan.availability]}`,
+                        : `${plan.label}${ENGINE_TEXT.t(`core.planAvailability.${plan.availability}`)}`,
                 );
             }
         },

@@ -1,4 +1,5 @@
-import { formatPercent } from '~/lib/format';
+import { z } from 'zod';
+
 import { type AccountState } from '~/lib/prop-calculator/core/AccountState';
 import { type InstrumentSymbol } from '~/lib/prop-calculator/core/Instruments';
 import {
@@ -13,6 +14,7 @@ import {
     type PositionSizingConfig,
     resolvePositionSizing,
 } from '~/lib/prop-calculator/core/PositionSizing';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import {
     isLiveModelApproximation,
     LiveApplicabilityKind,
@@ -30,44 +32,38 @@ import { assertPositiveFiniteNumber, assertProbability } from './validation';
 
 const LIVE_TRANSFER_SEED_OFFSET = 0x4c_49_56_45;
 
-export const LIVE_TRANSFER_UNFOLLOWED_SETTINGS_TEXT =
-    'The live continuation ignores your funded day stop and rung sizing: it trades the live plan on its own sizing.';
+export enum LiveTransferNoteKind {
+    Applicability = 'applicability',
+    RequestNowTrials = 'request-now-trials',
+    UnfollowedSettings = 'unfollowed-settings',
+}
 
-export const LIVE_TRANSFER_CONTINUATION_TEXT: Readonly<
-    Record<LiveTransferContinuationKind, string>
-> = {
-    [LiveTransferContinuationKind.Modeled]:
-        'After a transfer the account continues through the modeled live plan; only its recurring withdrawals count in net and monthly net, while a transition credit, capital returned and a liquidation payout are separate and not counted.',
-    [LiveTransferContinuationKind.ModeledApproximate]:
-        'After a transfer the account continues through the modeled live plan, an approximation of the firm live terms (part of the live state is assumed); only its recurring withdrawals count in net and monthly net, while a transition credit, capital returned and a liquidation payout are separate and not counted.',
-    [LiveTransferContinuationKind.NotModeled]:
-        'No verified live plan is modeled here (or no instrument and stop points are set), so after a transfer the rest of the account is valued at $0.',
-    [LiveTransferContinuationKind.Off]: '',
-};
+export type LiveTransferNote =
+    | {
+          readonly applicability: LiveApplicabilityNote;
+          readonly kind: LiveTransferNoteKind.Applicability;
+      }
+    | {
+          readonly kind: LiveTransferNoteKind.RequestNowTrials;
+          readonly liveTrials: number;
+          readonly trials: number;
+      }
+    | { readonly kind: LiveTransferNoteKind.UnfollowedSettings };
 
-export const LIVE_TRANSFER_NOTE_TEXT: Readonly<
-    Record<LiveApplicabilityNote, string>
-> = {
-    [LiveApplicabilityNote.AlphaPrimeNotModeled]:
-        'This tool models the Alpha Futures Live Program path for the live plan and does not model the Alpha Prime Program path. It also does not model the Scaling Daily Loss Limit (30% of account) that the firm lists for both live programs.',
-    [LiveApplicabilityNote.ApexUserPasteOnly]:
-        'The Apex live terms this tool models rest on a pasted copy of the firm page and were not re-fetched live.',
-    [LiveApplicabilityNote.FundedNextFlexTriggerConflict]:
-        'This tool marks the FundedNext Flex live triggers as conflicting, so its live plan is unverified.',
-    [LiveApplicabilityNote.FundedNextTwoQuoteInference]:
-        'This tool marks the FundedNext live plan as inferred from two separate firm quotes, not from one stated rule.',
-    [LiveApplicabilityNote.LucidDailyTransitionPayoutIsPastCash]:
-        "This tool treats the Lucid Daily transition credit as profit the simulated account already earned, not income the live account will make. It pays the credit net of the 90/10 split, which is this tool's own reading: the firm live page does not state a split for it, and the Lucid Daily Payouts and Funded Account articles state 90/10, for funded account payouts. The firm says the credit may be paid only after KYC with its broker partner and sub account approval.",
-    [LiveApplicabilityNote.MffuRapidEodLiveContractLimitDisputed]:
-        'This tool marks the MFFU Rapid EOD live contract limit as disputed between firm sources, so the live contract limit it models may be wrong.',
-    [LiveApplicabilityNote.TopStepLfaEligibleJurisdictionAssumed]:
-        'This tool assumes you are eligible for the TopStep Live Funded Account in your jurisdiction.',
-    [LiveApplicabilityNote.TptDevelopmentOnlyOnPlacement]:
-        'This tool models a standard TPT PRO+ live account and does not model the PRO+ Development account the firm can place a trader in.',
-};
-
-export const LIVE_TRANSFER_CONCLUDING_PAYOUT_TEXT =
-    'The payout that concludes an account is also a transfer chance at this hazard; that is a modeling choice, not a firm rule.';
+export const liveTransferNoteSchema = z.discriminatedUnion('kind', [
+    z.strictObject({
+        applicability: z.enum(LiveApplicabilityNote),
+        kind: z.literal(LiveTransferNoteKind.Applicability),
+    }),
+    z.strictObject({
+        kind: z.literal(LiveTransferNoteKind.RequestNowTrials),
+        liveTrials: z.number().int().nonnegative(),
+        trials: z.number().int().nonnegative(),
+    }),
+    z.strictObject({
+        kind: z.literal(LiveTransferNoteKind.UnfollowedSettings),
+    }),
+]) satisfies z.ZodType<LiveTransferNote>;
 
 const HAZARD_PERCENT_MAX_DIGITS = 8;
 const HAZARD_PERCENT_TOLERANCE = 1e-9;
@@ -75,7 +71,7 @@ const HAZARD_PERCENT_TOLERANCE = 1e-9;
 export interface LiveTransferDisclosure {
     readonly continuation: LiveTransferContinuationKind;
     readonly hazard: number;
-    readonly notes: readonly string[];
+    readonly notes: readonly LiveTransferNote[];
     readonly sentLiveShare: null | number;
 }
 
@@ -125,19 +121,19 @@ export function liveTransferContinuationKindOf(
 export function liveTransferContinuationNotes(
     plan: Plan,
     kind: LiveTransferContinuationKind,
-): readonly string[] {
+): readonly LiveTransferNote[] {
     switch (kind) {
         case LiveTransferContinuationKind.Modeled:
         case LiveTransferContinuationKind.ModeledApproximate: {
             const note = applicabilityNoteOf(plan);
             return [
-                LIVE_TRANSFER_UNFOLLOWED_SETTINGS_TEXT,
-                ...(note === null ? [] : [LIVE_TRANSFER_NOTE_TEXT[note]]),
+                { kind: LiveTransferNoteKind.UnfollowedSettings },
+                ...applicabilityNotes(note),
             ];
         }
         case LiveTransferContinuationKind.NotModeled: {
             const note = unverifiedApplicabilityNoteOf(plan);
-            return note === null ? [] : [LIVE_TRANSFER_NOTE_TEXT[note]];
+            return applicabilityNotes(note);
         }
         case LiveTransferContinuationKind.Off: {
             return [];
@@ -145,22 +141,35 @@ export function liveTransferContinuationNotes(
     }
 }
 
+export function liveTransferContinuationText(
+    { t }: EngineText,
+    kind: LiveTransferContinuationKind,
+): string {
+    return kind === LiveTransferContinuationKind.Off
+        ? ''
+        : t(`simulator.liveTransfer.continuation.${kind}`);
+}
+
 export function liveTransferDisclosureLines(
+    text: EngineText,
     disclosure: LiveTransferDisclosure,
 ): readonly string[] {
     const { continuation, hazard, notes, sentLiveShare } = disclosure;
     return [
-        `Live transfer: ${liveTransferHazardPercentText(hazard)} per paid payout (your assumption, not a firm rule).`,
+        text.t('simulator.liveTransfer.hazard', {
+            hazard: hazardPercentDigits(text, hazard),
+        }),
         ...(sentLiveShare === null
             ? []
-            : [liveTransferSentLiveText(sentLiveShare)]),
-        LIVE_TRANSFER_CONCLUDING_PAYOUT_TEXT,
-        LIVE_TRANSFER_CONTINUATION_TEXT[continuation],
-        ...notes,
+            : [liveTransferSentLiveText(text, sentLiveShare)]),
+        text.t('simulator.liveTransfer.concludingPayout'),
+        liveTransferContinuationText(text, continuation),
+        ...notes.map((note) => liveTransferNoteText(text, note)),
     ];
 }
 
 export function liveTransferHazardLines(
+    text: EngineText,
     plan: Plan,
     hazard: Fraction0to1,
     instrument: InstrumentSymbol | undefined,
@@ -172,7 +181,7 @@ export function liveTransferHazardLines(
         instrument,
         stopPoints,
     );
-    return liveTransferDisclosureLines({
+    return liveTransferDisclosureLines(text, {
         continuation,
         hazard,
         notes: liveTransferContinuationNotes(plan, continuation),
@@ -180,17 +189,31 @@ export function liveTransferHazardLines(
     });
 }
 
-export function liveTransferHazardPercentText(hazard: number): string {
-    const percent = hazard * 100;
-    for (let digits = 1; digits < HAZARD_PERCENT_MAX_DIGITS; digits += 1) {
-        if (
-            Math.abs(Number(percent.toFixed(digits)) - percent) <
-            HAZARD_PERCENT_TOLERANCE
-        ) {
-            return `${percent.toFixed(digits)}%`;
+export function liveTransferHazardPercentText(
+    text: EngineText,
+    hazard: number,
+): string {
+    return `${hazardPercentDigits(text, hazard)}%`;
+}
+
+export function liveTransferNoteText(
+    { format, t }: EngineText,
+    note: LiveTransferNote,
+): string {
+    switch (note.kind) {
+        case LiveTransferNoteKind.Applicability: {
+            return t(`simulator.liveTransfer.note.${note.applicability}`);
+        }
+        case LiveTransferNoteKind.RequestNowTrials: {
+            return t('simulator.liveTransfer.requestNowTrials', {
+                liveTrials: format.exact(note.liveTrials),
+                trials: format.exact(note.trials),
+            });
+        }
+        case LiveTransferNoteKind.UnfollowedSettings: {
+            return t('simulator.liveTransfer.unfollowedSettings');
         }
     }
-    return `${percent.toFixed(HAZARD_PERCENT_MAX_DIGITS)}%`;
 }
 
 export function liveTransferOptionsFor(
@@ -207,8 +230,13 @@ export function liveTransferOptionsFor(
     };
 }
 
-export function liveTransferSentLiveText(share: number): string {
-    return `${formatPercent(share)} of runs are sent live within the funded horizon.`;
+export function liveTransferSentLiveText(
+    { format, t }: EngineText,
+    share: number,
+): string {
+    return t('simulator.liveTransfer.sentLive', {
+        share: format.percent(share),
+    });
 }
 
 export function liveTransferTimelineOptions(
@@ -279,6 +307,14 @@ function applicabilityNoteOf(plan: Plan): LiveApplicabilityNote | null {
     }
 }
 
+function applicabilityNotes(
+    applicability: LiveApplicabilityNote | null,
+): readonly LiveTransferNote[] {
+    return applicability === null
+        ? []
+        : [{ applicability, kind: LiveTransferNoteKind.Applicability }];
+}
+
 function continuationFor(
     inputs: LiveTransferSetupInputs,
 ): LiveTransferContinuation | null {
@@ -312,6 +348,19 @@ function continuationKindOf(
     return modeled.livePlan.isApproximate
         ? LiveTransferContinuationKind.ModeledApproximate
         : LiveTransferContinuationKind.Modeled;
+}
+
+function hazardPercentDigits({ format }: EngineText, hazard: number): string {
+    const percent = hazard * 100;
+    for (let digits = 1; digits < HAZARD_PERCENT_MAX_DIGITS; digits += 1) {
+        if (
+            Math.abs(Number(percent.toFixed(digits)) - percent) <
+            HAZARD_PERCENT_TOLERANCE
+        ) {
+            return format.fixed(percent, digits);
+        }
+    }
+    return format.fixed(percent, HAZARD_PERCENT_MAX_DIGITS);
 }
 
 function livePlanResolverFor(plan: Plan): null | ResolvedLivePlan {

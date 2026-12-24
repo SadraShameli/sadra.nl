@@ -14,6 +14,8 @@ import {
     simulateBankrollTimeline,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 const BUDGETS = [650, 680, 900, 1250, 1360, 1700, 2000];
 const LOSS_NOISE = 0.05;
 const MEDIAN_NOISE = 0.1;
@@ -82,7 +84,7 @@ describe('a monthly budget keeps the activation of every open evaluation free', 
         const out = projectionOf(topStep, { monthlyBudget: dollars(100) }, 20);
 
         expect(out.cumulativeSpendP90.at(-1)).toBe(0);
-        expect(purchaseOutlookText(out.buyingPolicy)).toBe(
+        expect(purchaseOutlookText(ENGINE_TEXT, out.buyingPolicy)).toBe(
             'Nothing is bought: $100 a month does not cover the $149 activation, so a pass could never be activated.',
         );
     });
@@ -110,13 +112,15 @@ describe('a monthly budget keeps the activation of every open evaluation free', 
         const out = projectionOf(plan, bankroll, 20);
 
         expect(out.cumulativeSpendP90.at(-1)).toBe(0);
-        expect(purchaseOutlookText(out.buyingPolicy)).toMatch(text);
+        expect(purchaseOutlookText(ENGINE_TEXT, out.buyingPolicy)).toMatch(
+            text,
+        );
     });
 
     it('still buys, without a warning, where a kept pass can wait for the next month', () => {
         const out = projectionOf(topStep, { monthlyBudget: dollars(150) }, 100);
 
-        expect(purchaseOutlookText(out.buyingPolicy)).toBeNull();
+        expect(purchaseOutlookText(ENGINE_TEXT, out.buyingPolicy)).toBeNull();
         expect(out.pFinalNetNegative).toBeLessThan(0.2);
     });
 

@@ -2,12 +2,13 @@ import { and, eq } from 'drizzle-orm';
 import 'server-only';
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
-    CentsDisplay,
     compareText,
-    formatUsdCents,
     RoundStatus,
     usdCents,
+    type UsdCents,
+    usdCentsToDollars,
 } from '~/lib/prop-accounts';
 import { roundBudgetStatus } from '~/lib/prop-accounts/bankroll';
 import { signedFeeCents } from '~/lib/prop-accounts/metrics';
@@ -51,7 +52,7 @@ import {
 } from './mutationGuard';
 
 const mutation = propMutationProcedure(PropRouterBucket.Round);
-const ROUND_NOT_OWNED = 'The round you picked is not one of your rounds';
+const ROUND_NOT_OWNED = errorText('propAccounts.notOwned.round');
 
 export const propRoundRouter = createTRPCRouter({
     assign: mutation
@@ -108,7 +109,10 @@ export const propRoundRouter = createTRPCRouter({
                 if (round.closedOn !== null) {
                     throw new PropMutationRejectionError(
                         PropMutationRejection.RoundClosed,
-                        `Round "${round.label}" already closed on ${round.closedOn}`,
+                        errorText('propAccounts.round.alreadyClosed', {
+                            closedOn: round.closedOn,
+                            round: round.label,
+                        }),
                     );
                 }
                 assertClosesAfterOpening(round, round.openedOn, input.closedOn);
@@ -163,7 +167,9 @@ export const propRoundRouter = createTRPCRouter({
                 if (await repo.isRoundInUse(round.id)) {
                     throw new PropMutationRejectionError(
                         PropMutationRejection.RecordInUse,
-                        `Round "${round.label}" still has accounts; move them to another round or out of any round first`,
+                        errorText('propAccounts.round.inUse', {
+                            round: round.label,
+                        }),
                     );
                 }
                 await tx
@@ -222,12 +228,16 @@ export async function assertRoundWithinBudget(
     round: Pick<PropRoundRow, 'budgetCents' | 'id' | 'label'>,
 ): Promise<void> {
     const spentCents = await roundSpentCents(repo, round.id);
-    if (roundBudgetStatus(round.budgetCents, spentCents).isSpent) {
-        throw new PropMutationRejectionError(
-            PropMutationRejection.RoundBudgetExceeded,
-            `Round "${round.label}" has already spent ${formatUsdCents(usdCents(spentCents), CentsDisplay.Always)} of its ${formatUsdCents(usdCents(round.budgetCents ?? 0), CentsDisplay.Always)} budget; set overrideRoundBudget to add another account anyway`,
-        );
-    }
+    if (!roundBudgetStatus(round.budgetCents, spentCents).isSpent) return;
+    const budgetCents = usdCents(round.budgetCents ?? 0);
+    throw new PropMutationRejectionError(
+        PropMutationRejection.RoundBudgetExceeded,
+        errorText('propAccounts.round.budgetSpent', {
+            budget: usdCentsToDollars(budgetCents),
+            round: round.label,
+            spent: usdCentsToDollars(spentCents),
+        }),
+    );
 }
 
 export async function loadOpenOwnedRoundOrThrow(
@@ -241,7 +251,7 @@ export async function loadOpenOwnedRoundOrThrow(
     if (round.status !== RoundStatus.Open) {
         throw new PropMutationRejectionError(
             PropMutationRejection.RoundClosed,
-            `Round "${round.label}" is closed; open a new round or pick another`,
+            errorText('propAccounts.round.closed', { round: round.label }),
         );
     }
     return round;
@@ -255,7 +265,11 @@ function assertClosesAfterOpening(
     if (compareText(closedOn, openedOn) >= 0) return;
     throw new PropMutationRejectionError(
         PropMutationRejection.OutOfOrderEvent,
-        `Round "${round.label}" would close on ${closedOn}, before it opens on ${openedOn}; pick dates in order`,
+        errorText('propAccounts.round.closesBeforeOpening', {
+            closedOn,
+            openedOn,
+            round: round.label,
+        }),
     );
 }
 
@@ -270,11 +284,14 @@ function ownedRound(id: string, userId: string) {
 async function roundSpentCents(
     repo: PropAccountRepo,
     roundId: string,
-): Promise<number> {
+): Promise<UsdCents> {
     const members = await repo.listAccountRefsInRound(roundId);
-    if (members.length === 0) return 0;
+    if (members.length === 0) return usdCents(0);
     const fees = await Promise.all(
         members.map((member) => repo.listFees(member.id)),
     );
-    return fees.flat().reduce((sum, fee) => sum + signedFeeCents(fee), 0);
+    const spent = fees
+        .flat()
+        .reduce((sum, fee) => sum + signedFeeCents(fee), 0);
+    return usdCents(spent);
 }

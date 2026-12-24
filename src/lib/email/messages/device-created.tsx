@@ -8,6 +8,7 @@ import {
     notificationSettingsUrl,
 } from '~/lib/email/NotificationEmail';
 import { BaseEmail } from '~/lib/email/templates/base';
+import { type TextContext } from '~/lib/i18n/Translator';
 
 interface DeviceCreatedTemplateProperties {
     deviceId: number;
@@ -17,19 +18,21 @@ interface DeviceCreatedTemplateProperties {
 
 export class DeviceCreatedEmail extends NotificationEmail {
     readonly kind = EmailKind.DeviceCreated;
-    readonly subject = 'New device';
+    readonly subject: string;
     readonly to: string;
 
     constructor(
+        private readonly text: TextContext<'email'>,
         to: string,
         private readonly parameters: DeviceCreatedTemplateProperties,
     ) {
         super();
+        this.subject = text.t('device.subject');
         this.to = to;
     }
 
     protected content(): ReactElement {
-        return <DeviceCreatedTemplate {...this.parameters} />;
+        return <DeviceCreatedTemplate text={this.text} {...this.parameters} />;
     }
 }
 
@@ -37,25 +40,28 @@ function DeviceCreatedTemplate({
     deviceId,
     deviceName,
     locationName = '-',
-}: DeviceCreatedTemplateProperties) {
+    text,
+}: DeviceCreatedTemplateProperties & { text: TextContext<'email'> }) {
+    const { t } = text;
     return (
         <BaseEmail
             notificationSettingsUrl={notificationSettingsUrl()}
-            preview={`New device registered: ${deviceName}`}
+            preview={t('device.preview', { device: deviceName })}
+            text={text}
         >
             <Heading className="m-0 mb-4 font-serif text-3xl font-medium text-ink">
-                New device registered
+                {t('device.title')}
             </Heading>
             <Text className="mt-4 mb-0.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
-                Name
+                {t('device.name')}
             </Text>
             <Text className="m-0 text-sm/snug text-ink-soft">{deviceName}</Text>
             <Text className="mt-4 mb-0.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
-                Device ID
+                {t('device.id')}
             </Text>
             <Text className="m-0 text-sm/snug text-ink-soft">{deviceId}</Text>
             <Text className="mt-4 mb-0.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
-                Location
+                {t('labels.location')}
             </Text>
             <Text className="m-0 text-sm/snug text-ink-soft">
                 {locationName}

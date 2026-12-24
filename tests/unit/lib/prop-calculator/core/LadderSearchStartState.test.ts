@@ -37,6 +37,7 @@ import {
 } from '~/lib/prop-calculator/core';
 import { findFirm } from '~/lib/prop-calculator/firms';
 
+import { englishOf, inEnglish } from '../../../../stubs/engineText';
 import { withSeptemberRules } from '../fixtures/septemberRules';
 
 function planFor(id: PlanId): Plan {
@@ -873,12 +874,11 @@ describe('scoreLadder refuses an invalid eval start (F-114 j)', () => {
     it.each(cases)(
         'throws naming the reason for $name',
         ({ message, state }) => {
-            expect(() => fromState(apexIntraday, LADDER, state())).toThrow(
-                message,
-            );
-            expect(evalStartStateIssue(apexIntraday, state(), 60)).toMatch(
-                message,
-            );
+            expect(
+                inEnglish(() => fromState(apexIntraday, LADDER, state())),
+            ).toThrow(message);
+            const issue = evalStartStateIssue(apexIntraday, state(), 60);
+            expect(englishOf(issue)).toMatch(message);
         },
     );
 
@@ -895,8 +895,8 @@ describe('scoreLadder refuses an invalid eval start (F-114 j)', () => {
         const state = replay(rapidEod, idleSessions(10));
         expect(evalStartStateIssue(rapidEod, state, 11)).toBeNull();
         const issue = evalStartStateIssue(rapidEod, state, 10);
-        expect(issue).toMatch(/simulation horizon \(maxDays 10\)/);
-        expect(issue).not.toMatch(/eval-day cap/);
+        expect(englishOf(issue)).toMatch(/simulation horizon \(maxDays 10\)/);
+        expect(englishOf(issue)).not.toMatch(/eval-day cap/);
     });
 
     it('names the simulation horizon, not the firm cap, when the requested window is shorter than the firm eval-day cap', () => {
@@ -905,16 +905,16 @@ describe('scoreLadder refuses an invalid eval start (F-114 j)', () => {
             replay(apexIntraday, idleSessions(10)),
             10,
         );
-        expect(issue).toMatch(/simulation horizon \(maxDays 10\)/);
-        expect(issue).not.toMatch(/eval-day cap/);
+        expect(englishOf(issue)).toMatch(/simulation horizon \(maxDays 10\)/);
+        expect(englishOf(issue)).not.toMatch(/eval-day cap/);
     });
 
     it('counts the sessions left under the window and refuses an invalid start, from the core barrel', () => {
         const state = replay(rapidEod, idleSessions(4));
         expect(remainingEvalSessions(rapidEod, state, 11)).toBe(7);
-        expect(() => remainingEvalSessions(rapidEod, state, 4)).toThrow(
-            /invalid eval start state: .*simulation horizon/,
-        );
+        expect(
+            inEnglish(() => remainingEvalSessions(rapidEod, state, 4)),
+        ).toThrow(/invalid eval start state: .*simulation horizon/);
     });
 
     it('accepts a subscription at least as old as the attempt and names a younger one, from the core barrel', () => {

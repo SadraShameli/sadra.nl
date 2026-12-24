@@ -1,0 +1,9 @@
+import { CapsulePage } from '~/components/CapsulePage';
+
+export const ensureStatic = 'prefetch';
+
+export default function LegalLayout({
+    children,
+}: LayoutProps<'/[locale]/legal'>) {
+    return <CapsulePage>{children}</CapsulePage>;
+}

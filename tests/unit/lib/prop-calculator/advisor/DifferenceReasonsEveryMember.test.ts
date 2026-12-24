@@ -13,10 +13,14 @@ import {
     DifferenceReason,
     type DifferenceReasonDetail,
     differenceReasonText,
+    DpIneligibleKind,
     DpNotValidatedCause,
     EngineInputsRefusalKind,
     LiveTriggerScope,
 } from '~/lib/prop-calculator/advisor';
+import { FundedDpModelGapKind } from '~/lib/prop-calculator/core';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 const DIFFERENCE_REASON_SOURCE = path.join(
     process.cwd(),
@@ -27,7 +31,7 @@ const DIFFERENCE_REASON_SOURCE = path.join(
     'DifferenceReason.ts',
 );
 
-const FREE_TEXT_FIELDS: readonly string[] = ['gap', 'reason', 'snapshotDate'];
+const FREE_TEXT_FIELDS: readonly string[] = ['snapshotDate'];
 
 const CONDUCT_PATTERN: ConductPattern = {
     category: ConductCategory.InconsistentSizing,
@@ -41,8 +45,7 @@ const CONDUCT_PATTERN: ConductPattern = {
     },
 };
 
-const DPGAP_FREE_TEXT = 'a free text model gap';
-const DPINELIGIBLE_FREE_TEXT = 'a free text ineligibility';
+const PLAN_LABEL_WITHOUT_FIGURES = 'Some plan';
 
 const SENTINELS: Readonly<
     Record<
@@ -114,12 +117,20 @@ const SENTINELS: Readonly<
     [DifferenceReason.DpIneligible]: [
         {
             kind: DifferenceReason.DpIneligible,
-            reason: DPINELIGIBLE_FREE_TEXT,
+            reason: {
+                kind: DpIneligibleKind.EvalPhase,
+                planLabel: PLAN_LABEL_WITHOUT_FIGURES,
+            },
         },
         '',
     ],
     [DifferenceReason.DpModelGap]: [
-        { gap: DPGAP_FREE_TEXT, kind: DifferenceReason.DpModelGap },
+        {
+            gap: {
+                kind: FundedDpModelGapKind.PayoutTriggeredLockPreLockOffsetSaturates,
+            },
+            kind: DifferenceReason.DpModelGap,
+        },
         '',
     ],
     [DifferenceReason.DpNotValidated]: [
@@ -274,7 +285,7 @@ describe('every difference reason builds its text from typed numbers only (PT-10
         (member) => {
             const [detail, digits] = SENTINELS[member];
 
-            const text = differenceReasonText(detail);
+            const text = differenceReasonText(ENGINE_TEXT, detail);
 
             expect(detail.kind).toBe(member);
             expect(text.length).toBeGreaterThan(0);
@@ -282,19 +293,24 @@ describe('every difference reason builds its text from typed numbers only (PT-10
         },
     );
 
-    it('prints the two free-text reasons verbatim, the only reasons that keep free text', () => {
+    it('writes the DP ineligibility and the model gap from their codes', () => {
         expect(
-            differenceReasonText({
+            differenceReasonText(ENGINE_TEXT, {
                 kind: DifferenceReason.DpIneligible,
-                reason: DPINELIGIBLE_FREE_TEXT,
+                reason: {
+                    kind: DpIneligibleKind.EvalPhase,
+                    planLabel: PLAN_LABEL_WITHOUT_FIGURES,
+                },
             }),
-        ).toContain(DPINELIGIBLE_FREE_TEXT);
+        ).toContain('Some plan: eval phase is not DP-eligible');
         expect(
-            differenceReasonText({
-                gap: DPGAP_FREE_TEXT,
+            differenceReasonText(ENGINE_TEXT, {
+                gap: {
+                    kind: FundedDpModelGapKind.PayoutTriggeredLockPreLockOffsetSaturates,
+                },
                 kind: DifferenceReason.DpModelGap,
             }),
-        ).toContain(DPGAP_FREE_TEXT);
+        ).toContain('locks its funded drawdown only on the first payout');
     });
 
     it('declares no free-text field on a reason detail beyond the named exceptions', () => {
@@ -313,7 +329,7 @@ describe('every difference reason builds its text from typed numbers only (PT-10
 
     it('words each engine-inputs refusal differently', () => {
         const texts = Object.values(EngineInputsRefusalKind).map((refusal) =>
-            differenceReasonText({
+            differenceReasonText(ENGINE_TEXT, {
                 kind: DifferenceReason.EngineInputsRefused,
                 refusal,
             }),

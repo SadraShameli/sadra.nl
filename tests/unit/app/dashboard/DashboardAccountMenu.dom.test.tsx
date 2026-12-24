@@ -1,13 +1,17 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { DashboardAccountMenu } from '~/app/(dashboard)/_components/DashboardAccountMenu';
+import { DashboardAccountMenu } from '~/app/[locale]/(dashboard)/_components/DashboardAccountMenu';
 import { SidebarProvider } from '~/components/ui/sidebar';
 import { ROLE } from '~/lib/auth/roles';
 
 import { render, unmountAll } from '../auth/authScreen';
 
-vi.mock('~/app/(dashboard)/_components/useSignOut', () => ({
-    useSignOut: () => ({ isPending: false, signOut: vi.fn() }),
+vi.mock('~/lib/auth/useSignOut', () => ({
+    useSignOut: () => ({
+        isPending: false,
+        label: 'Log out',
+        signOut: vi.fn(),
+    }),
 }));
 
 beforeEach(() => {

@@ -15,10 +15,13 @@ import {
 } from '~/lib/auth/emailLinkOptions';
 import { linkErrorRedirect } from '~/lib/auth/linkErrorRedirect';
 import { type CodeEmailLink, issueMailProof } from '~/lib/auth/mailProofs';
+import { mailText } from '~/lib/auth/mailText';
 import { adminPluginOptions } from '~/lib/auth/permissions';
 import { authRateLimitOptions } from '~/lib/auth/rateLimitOptions';
 import { retireReplacedSession } from '~/lib/auth/sessionReplacement';
 import { authUserOptions } from '~/lib/auth/userOptions';
+import { Locale } from '~/lib/i18n/Locale';
+import { LOCALE_HEADER } from '~/lib/i18n/localeHeader';
 import { routes } from '~/lib/site/routes';
 
 export const BASE_URL = 'https://sadra.nl';
@@ -26,6 +29,7 @@ export const PASSWORD = 'Quartz-Lantern-Harbor-97';
 
 export interface SentEmail {
     readonly code: null | string;
+    readonly locale: Locale;
     readonly to: string;
     readonly url: string;
 }
@@ -46,8 +50,18 @@ export function buildHarness({
     log = vi.fn(),
 }: HarnessOptions = {}) {
     const sent: SentEmail[] = [];
-    const record = (to: string, url: string, code: null | string) => {
-        sent.push({ code, to, url });
+    const record = (
+        to: string,
+        url: string,
+        code: null | string,
+        request: Request | undefined,
+    ) => {
+        sent.push({
+            code,
+            locale: mailText(request).format.locale,
+            to,
+            url,
+        });
         return Promise.resolve();
     };
     const tables = {
@@ -64,12 +78,13 @@ export function buildHarness({
         database: memoryAdapter(tables),
         databaseHooks,
         disabledPaths: emailCode.disabledPaths,
-        emailAndPassword: authEmailAndPasswordOptions((to, url) =>
-            record(to, url, null),
+        emailAndPassword: authEmailAndPasswordOptions((to, url, request) =>
+            record(to, url, null, request),
         ),
         emailVerification: authEmailVerificationOptions(
             issueCode,
-            (to, url, signUp) => record(to, url, signUp?.code ?? null),
+            (to, url, signUp, request) =>
+                record(to, url, signUp?.code ?? null, request),
         ),
         hooks: { after: retireReplacedSession },
         logger: { level: 'debug', log },
@@ -87,8 +102,10 @@ export function buildHarness({
             github: { clientId: 'client', clientSecret: 'secret' },
         },
         user: authUserOptions({
-            confirmAccountDeletion: (to, url) => record(to, url, null),
-            confirmEmailChange: (to, _newEmail, url) => record(to, url, null),
+            confirmAccountDeletion: (to, url, request) =>
+                record(to, url, null, request),
+            confirmEmailChange: (to, _newEmail, url, request) =>
+                record(to, url, null, request),
         }),
     });
 
@@ -103,13 +120,19 @@ export function buildHarness({
     const get = (url: string, cookie = '') =>
         auth.handler(new Request(url, { headers: { cookie } }));
 
-    const post = (path: string, body: object, cookie = '') =>
+    const post = (
+        path: string,
+        body: object,
+        cookie = '',
+        locale = Locale.English,
+    ) =>
         auth.handler(
             new Request(`${BASE_URL}/api/auth${path}`, {
                 body: JSON.stringify(body),
                 headers: {
                     'content-type': 'application/json',
                     cookie,
+                    [LOCALE_HEADER]: locale,
                     origin: BASE_URL,
                 },
                 method: 'POST',

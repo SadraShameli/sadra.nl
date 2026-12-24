@@ -1,3 +1,5 @@
+import { type AccountsText } from '~/lib/prop-accounts/core';
+
 export enum AlertKind {
     BankrollLossRiskAboveThreshold = 'bankroll-loss-risk-above-threshold',
     BankrollLossRiskNotChecked = 'bankroll-loss-risk-not-checked',
@@ -34,45 +36,6 @@ export enum AlertKind {
     WeeklyReviewDue = 'weekly-review-due',
 }
 
-const ALERT_KIND_LABELS: Readonly<Record<AlertKind, string>> = {
-    [AlertKind.BankrollLossRiskAboveThreshold]:
-        'Bankroll loss risk above threshold',
-    [AlertKind.BankrollLossRiskNotChecked]:
-        'Bankroll loss risk cannot be checked yet',
-    [AlertKind.CalendarInactivity]: 'Calendar inactivity',
-    [AlertKind.CapacityExceeded]: 'Daily account capacity exceeded',
-    [AlertKind.ConcentratedFirmProfit]: 'Profit concentrated at one firm',
-    [AlertKind.ConductPattern]: 'Conduct pattern',
-    [AlertKind.ConsistencyNearBreach]: 'Consistency near breach',
-    [AlertKind.CooldownActive]: 'Cooldown active',
-    [AlertKind.DashboardFloorMismatch]: 'Dashboard floor mismatch',
-    [AlertKind.EvalDayCapNear]: 'Eval day cap',
-    [AlertKind.FirmPayoutTotalMismatch]: 'Firm payout total mismatch',
-    [AlertKind.IdleSessionLimit]: 'Idle session limit',
-    [AlertKind.InvalidStoredDate]: 'Invalid stored date',
-    [AlertKind.LargeDayLoss]: 'Large day loss',
-    [AlertKind.LifetimeDollarCapNear]: 'Lifetime payout dollar cap',
-    [AlertKind.LifetimePayoutCountNear]: 'Lifetime payout count',
-    [AlertKind.LiveExclusivity]: 'Live exclusivity',
-    [AlertKind.LiveTriggerNear]: 'Live trigger near',
-    [AlertKind.MixedStageCopyGroup]: 'Mixed-stage copy group',
-    [AlertKind.NearFloor]: 'Near the floor',
-    [AlertKind.PayoutCountMismatch]: 'Payout count mismatch',
-    [AlertKind.PayoutDollarMismatch]: 'Payout dollar mismatch',
-    [AlertKind.PayoutEligible]: 'Payout eligible',
-    [AlertKind.PayoutReadyOpenRisk]:
-        'Payout-ready account risked above the documented rung',
-    [AlertKind.PayoutReadyWithdrawableDrop]: 'Payout-ready withdrawable drop',
-    [AlertKind.PlanRulesChanged]: 'Plan rules changed',
-    [AlertKind.PooledCapReached]: 'Pooled account cap reached',
-    [AlertKind.RoundBudgetReached]: 'Round budget reached',
-    [AlertKind.StaleSnapshot]: 'Stale snapshot',
-    [AlertKind.SubscriptionRenewalDue]: 'Subscription renewal due',
-    [AlertKind.TierChange]: 'DLL or contract tier change',
-    [AlertKind.UnresolvablePlan]: 'Unresolvable plan',
-    [AlertKind.WeeklyReviewDue]: 'Weekly review due',
-};
-
-export function alertKindLabel(kind: AlertKind): string {
-    return ALERT_KIND_LABELS[kind];
+export function alertKindLabel(text: AccountsText, kind: AlertKind): string {
+    return text.t(`alertKind.${kind}`);
 }

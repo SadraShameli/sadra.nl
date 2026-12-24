@@ -4,17 +4,17 @@ import type {
     CalculatorState,
     LabScenario,
     PortfolioEntry,
-} from '~/app/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(app)/prop-calculator/_components/types';
 
 import {
     LabLinkStatus,
     LinkParameter,
     SizingMode,
-} from '~/app/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     decodeState,
     encodeState,
-} from '~/app/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import {
     ApexVariant,
     CorrelationMode,

@@ -2,16 +2,17 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import { EVAL_DISCOUNT_REBUY_NOTE } from '~/app/(app)/prop-calculator/_components/evalDiscountRebuyNote';
-import { tradingInputBounds } from '~/app/(app)/prop-calculator/_components/tradingInputBounds';
+import { tradingInputBounds } from '~/app/[locale]/(app)/prop-calculator/_components/tradingInputBounds';
 import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
 
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import { EM_DASH } from '../../proseDashes';
 
 const COMPONENTS_ROOT = path.join(
     process.cwd(),
     'src',
     'app',
+    '[locale]',
     '(app)',
     'prop-calculator',
     '_components',
@@ -157,36 +158,36 @@ describe('FirmPlanPicker resolves the plan serial through TradingFirm (F-25)', (
 
 describe('Eval fee discount re-buy note (decision T9)', () => {
     it('says the percentage also prices every re-buy', () => {
-        expect(EVAL_DISCOUNT_REBUY_NOTE).toContain(
+        expect(TOOLS_TEXT.t('discount.rebuyNote')).toContain(
             'also prices every re-buy after a failed attempt',
         );
     });
 
     it('names only the retries that come out under-priced, matching the FundedNext coupon note', () => {
-        expect(EVAL_DISCOUNT_REBUY_NOTE).toContain(
+        expect(TOOLS_TEXT.t('discount.rebuyNote')).toContain(
             'a code whose repeat purchases cost more than its first purchase under-prices those retries',
         );
-        expect(EVAL_DISCOUNT_REBUY_NOTE).toContain(
+        expect(TOOLS_TEXT.t('discount.rebuyNote')).toContain(
             'every FundedNext RAPID retry',
         );
-        expect(EVAL_DISCOUNT_REBUY_NOTE).toContain(
+        expect(TOOLS_TEXT.t('discount.rebuyNote')).toContain(
             'FNFLEX retries from the 3rd purchase',
         );
-        expect(EVAL_DISCOUNT_REBUY_NOTE).not.toContain('each retry');
+        expect(TOOLS_TEXT.t('discount.rebuyNote')).not.toContain('each retry');
     });
 
     it('has no em dash', () => {
-        expect(EVAL_DISCOUNT_REBUY_NOTE).not.toContain(EM_DASH);
+        expect(TOOLS_TEXT.t('discount.rebuyNote')).not.toContain(EM_DASH);
     });
 
     it('renders in an info button beside the Eval fee discount label', () => {
         const source = componentSource('TradingInputs.tsx');
         const label =
-            /<LabelWithInfo\s+htmlFor="eval-discount"\s+info=\{EVAL_DISCOUNT_REBUY_NOTE\}\s+label="Eval fee discount"\s*\/>/u.exec(
+            /<LabelWithInfo\s+htmlFor="eval-discount"\s+info=\{t\('discount\.rebuyNote'\)\}\s+label=\{t\('discount\.eval'\)\}\s*\/>/u.exec(
                 source,
             );
         const inputAt = source.indexOf('id="eval-discount"');
-        const nextLabelAt = source.indexOf('Activation fee discount');
+        const nextLabelAt = source.indexOf("t('discount.activation')");
         expect(label).not.toBeNull();
         const noteAt = label?.index ?? -1;
         expect(noteAt).toBeLessThan(inputAt);

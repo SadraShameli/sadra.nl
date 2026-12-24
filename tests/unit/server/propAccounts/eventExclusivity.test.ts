@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
     liveExclusivityPreviewOf,
     type LivePreviewAccount,
-} from '~/app/(app)/prop-calculator/accounts/_components/detail/liveExclusivityPreview';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/liveExclusivityPreview';
 import {
     AccountEventKind,
     AccountStage,
@@ -32,6 +32,7 @@ import {
     MAX_CONFIRMED_EXCLUSIVITY_ACCOUNTS,
 } from '~/lib/schemas/propAccounts';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../stubs/accountDetailText';
 import { documentedLiveStartEntry } from '../../lib/prop-accounts/liveStartFixtures';
 import {
     assertInsertedForUser,
@@ -1002,6 +1003,7 @@ describe('the preview and the router agree on which siblings a MovedLive suspend
             const row = siblingAccount(FIRST_SIBLING, candidate.row);
             const preview = withPolicyNow(DORMANT_WHILE_LIVE, () =>
                 liveExclusivityPreviewOf(
+                    ACCOUNT_DETAIL_TEXT,
                     [MOVED_LISTED, listedOf(candidate, FIRST_SIBLING)],
                     IDS.account,
                 ),

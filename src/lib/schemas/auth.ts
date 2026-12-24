@@ -3,38 +3,46 @@ import { z } from 'zod';
 import { EMAIL_CODE_LENGTH } from '~/lib/auth/EmailLink';
 import { PASSWORD_LENGTH } from '~/lib/auth/passwordLength';
 import { ROLE_VALUES } from '~/lib/auth/roles';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { callbackUrlSchema } from '~/lib/site/privateRoutes';
 
 export const roleSchema = z.enum(ROLE_VALUES);
 
 export const emailSchema = z.email().max(256).toLowerCase();
 
+export enum PasswordRuleName {
+    Digit = 'digit',
+    Length = 'length',
+    Lowercase = 'lowercase',
+    Uppercase = 'uppercase',
+}
+
 interface PasswordRule {
     readonly error: string;
     readonly isMet: (password: string) => boolean;
-    readonly label: string;
+    readonly name: PasswordRuleName;
 }
 
 export const PASSWORD_RULES: readonly PasswordRule[] = [
     {
-        error: `Password must be at least ${PASSWORD_LENGTH.min} characters`,
+        error: errorText('auth.passwordTooShort', { min: PASSWORD_LENGTH.min }),
         isMet: (password) => password.length >= PASSWORD_LENGTH.min,
-        label: `${PASSWORD_LENGTH.min} characters`,
+        name: PasswordRuleName.Length,
     },
     {
-        error: 'Must contain a lowercase letter',
+        error: errorText('auth.passwordLowercase'),
         isMet: (password) => /[a-z]/.test(password),
-        label: 'A lowercase letter',
+        name: PasswordRuleName.Lowercase,
     },
     {
-        error: 'Must contain an uppercase letter',
+        error: errorText('auth.passwordUppercase'),
         isMet: (password) => /[A-Z]/.test(password),
-        label: 'An uppercase letter',
+        name: PasswordRuleName.Uppercase,
     },
     {
-        error: 'Must contain a digit',
+        error: errorText('auth.passwordDigit'),
         isMet: (password) => /\d/.test(password),
-        label: 'A digit',
+        name: PasswordRuleName.Digit,
     },
 ];
 
@@ -53,13 +61,13 @@ export const passwordSchema = z
             const { default: zxcvbn } = await import('zxcvbn');
             return zxcvbn(password).score >= 2;
         },
-        { error: 'Password is too weak or too common' },
+        { error: errorText('auth.passwordWeak') },
     );
 
 export const displayNameSchema = z
     .string()
     .trim()
-    .min(1, 'Name cannot be empty')
+    .min(1, errorText('auth.nameEmpty'))
     .max(256);
 
 export { callbackUrlSchema } from '~/lib/site/privateRoutes';
@@ -68,7 +76,7 @@ export const optionalCallbackUrlSchema = callbackUrlSchema.optional();
 export const loginInputSchema = z.object({
     callbackUrl: optionalCallbackUrlSchema,
     email: emailSchema,
-    password: z.string().min(1, 'Password is required').max(256),
+    password: z.string().min(1, errorText('auth.passwordRequired')).max(256),
 });
 
 export type LoginInput = z.infer<typeof loginInputSchema>;
@@ -82,7 +90,7 @@ export const signupInputSchema = z
         password: passwordSchema,
     })
     .refine((data) => data.password === data.confirm, {
-        error: 'Passwords do not match',
+        error: errorText('auth.passwordsDiffer'),
         path: ['confirm'],
     });
 
@@ -99,7 +107,7 @@ export const emailCodeInputSchema = z.object({
         .string()
         .regex(
             new RegExp(String.raw`^\d{${EMAIL_CODE_LENGTH}}$`, 'u'),
-            `Enter all ${EMAIL_CODE_LENGTH} digits`,
+            errorText('auth.codeIncomplete', { digits: EMAIL_CODE_LENGTH }),
         ),
 });
 
@@ -109,10 +117,10 @@ export const resetPasswordInputSchema = z
     .object({
         confirm: z.string(),
         password: passwordSchema,
-        token: z.string().min(1, 'Reset token is required'),
+        token: z.string().min(1, errorText('auth.resetTokenRequired')),
     })
     .refine((data) => data.password === data.confirm, {
-        error: 'Passwords do not match',
+        error: errorText('auth.passwordsDiffer'),
         path: ['confirm'],
     });
 
@@ -131,14 +139,14 @@ export const updateAccountInputSchema = z
         if (data.current === '') {
             context.addIssue({
                 code: 'custom',
-                message: 'Current password is required',
+                message: errorText('auth.currentPasswordRequired'),
                 path: ['current'],
             });
         }
         if (data.password !== data.confirm) {
             context.addIssue({
                 code: 'custom',
-                message: 'Passwords do not match',
+                message: errorText('auth.passwordsDiffer'),
                 path: ['confirm'],
             });
         }

@@ -4,13 +4,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
     LifetimePayoutCapBasis,
-    OPTIMUM_MISSING_DISCLOSURE,
-    PAYOUT_POLICY_SENSITIVE_NOTE,
     payoutPolicySensitivity,
     type PayoutPolicySensitivityPlanEntry,
     StartBasis,
 } from '~/lib/prop-calculator/advisor';
 import { PayoutRequestPolicy } from '~/lib/prop-calculator/core';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 function entry(
     planKey: string,
@@ -116,15 +116,21 @@ describe('payoutPolicySensitivity (PT-32)', () => {
 
 describe('payout policy sensitivity texts (PT-113)', () => {
     it.each([
-        ['OPTIMUM_MISSING_DISCLOSURE', OPTIMUM_MISSING_DISCLOSURE],
-        ['PAYOUT_POLICY_SENSITIVE_NOTE', PAYOUT_POLICY_SENSITIVE_NOTE],
+        [
+            'the missing-optimum disclosure',
+            ENGINE_TEXT.t('advisor.payoutPolicySensitivity.optimumMissing'),
+        ],
+        [
+            'the payout-policy-sensitive note',
+            ENGINE_TEXT.t('advisor.payoutPolicySensitivity.sensitive'),
+        ],
     ])('keeps one copy of %s in src', (_name, text) => {
         const copies = sourceFilesUnder(path.resolve('src')).filter((file) =>
             readFileSync(file, 'utf8').includes(text),
         );
         expect(copies).toEqual([
             path.resolve(
-                'src/lib/prop-calculator/advisor/PayoutPolicySensitivity.ts',
+                'src/lib/i18n/messages/en/propEngine/advisor/payoutPolicySensitivity.ts',
             ),
         ]);
     });

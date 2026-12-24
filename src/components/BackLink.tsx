@@ -2,7 +2,7 @@
 
 import { ArrowLeft } from 'lucide-react';
 
-import { useIntentPrefetch } from '~/app/(app)/_components/useIntentPrefetch';
+import { useIntentPrefetch } from '~/app/[locale]/(app)/_components/useIntentPrefetch';
 import { BlockableLink } from '~/components/NavigationBlocker';
 
 import type { PageHeaderBackLink } from './PageHeader';

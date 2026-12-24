@@ -3,15 +3,15 @@ import { getDocumentProxy } from 'unpdf';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { EMPTY_CV_ENTRY } from '~/app/(app)/resume/_components/cvEditor/cvPaths';
 import { ResumeDocument } from '~/app/(app)/resume/_pdf/ResumeDocument';
 import { resumePdfDocument } from '~/app/(app)/resume/_pdf/resumePdfDocument';
+import { EMPTY_CV_ENTRY } from '~/app/[locale]/(app)/resume/_components/cvEditor/cvPaths';
+import { Locale } from '~/lib/i18n/Locale';
 import { ResumeFormat, ResumePdfKind } from '~/lib/resume';
 import {
     type CvDocument,
     CvLanguageLevel,
     CvSectionKind,
-    ResumeLocale,
 } from '~/lib/schemas/resume';
 import { plainRichTextDocument } from '~/lib/schemas/richText';
 
@@ -181,7 +181,7 @@ describe('ResumeDocument', () => {
         }));
         const buffer = await renderCvPdf(
             { ...DOCUMENT, sections },
-            ResumeLocale.English,
+            Locale.English,
         );
         const proxy = await getDocumentProxy(new Uint8Array(buffer));
         expect(proxy.numPages).toBe(2);
@@ -214,7 +214,7 @@ describe('ResumeDocument', () => {
                     },
                 ],
             },
-            ResumeLocale.English,
+            Locale.English,
         );
         const proxy = await getDocumentProxy(new Uint8Array(buffer));
         const page = await proxy.getPage(1);
@@ -236,11 +236,11 @@ describe('ResumeDocument', () => {
 
     it.each([
         [
-            ResumeLocale.English,
+            Locale.English,
             'Rijswijk, Netherlands',
             'Professional working proficiency',
         ],
-        [ResumeLocale.Dutch, 'Rijswijk, Nederland', 'Professionele beheersing'],
+        [Locale.Dutch, 'Rijswijk, Nederland', 'Professionele beheersing'],
     ] as const)(
         'prints the localized CV contact details and proficiency in %s',
         async (locale, location, level) => {
@@ -271,7 +271,7 @@ describe('ResumeDocument', () => {
                 phone: '',
             },
             content: { cv: DOCUMENT, kind: ResumePdfKind.Cv },
-            format: new ResumeFormat(ResumeLocale.Dutch),
+            format: new ResumeFormat(Locale.Dutch),
             profilePicture: { data: Buffer.alloc(0), format: 'jpg' },
         });
 
@@ -336,7 +336,7 @@ describe('ResumeDocument', () => {
                     phone: '',
                 },
                 content: { cv: repeated, kind: ResumePdfKind.Cv },
-                format: new ResumeFormat(ResumeLocale.English),
+                format: new ResumeFormat(Locale.English),
                 profilePicture: { data: Buffer.alloc(0), format: 'jpg' },
             }),
         );
@@ -373,7 +373,7 @@ describe('ResumeDocument', () => {
                     ],
                     summary: plainRichTextDocument(''),
                 },
-                ResumeLocale.Dutch,
+                Locale.Dutch,
             ),
         );
 
@@ -386,7 +386,7 @@ describe('ResumeDocument', () => {
             const layout = await pdfLayout(
                 await renderCvPdf(
                     pagedEntriesCv(oneLine, twoLine),
-                    ResumeLocale.English,
+                    Locale.English,
                 ),
             );
 
@@ -401,10 +401,7 @@ describe('ResumeDocument', () => {
         'keeps an entry title with its first bullet after %i filler bullets',
         async (fillerBullets) => {
             const layout = await pdfLayout(
-                await renderCvPdf(
-                    twoEntryCv(fillerBullets),
-                    ResumeLocale.English,
-                ),
+                await renderCvPdf(twoEntryCv(fillerBullets), Locale.English),
             );
 
             expect(

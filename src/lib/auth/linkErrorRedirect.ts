@@ -5,7 +5,8 @@ import { z } from 'zod';
 
 import { isEmailChangeToken } from '~/lib/auth/emailChangeToken';
 import { EmailLink } from '~/lib/auth/EmailLink';
-import { callbackUrlSchema } from '~/lib/site/privateRoutes';
+import { splitCallbackUrl } from '~/lib/auth/localizedCallback';
+import { explicitLocalePath } from '~/lib/i18n/localePath';
 import { routes, withQuery } from '~/lib/site/routes';
 
 enum EmailLinkPath {
@@ -81,11 +82,13 @@ function failureLocation(
     const { callbackURL } = query.data;
     const error = failureCode(returned, callbackURL);
     if (error === null) return null;
-    return withQuery(routes.auth.error, {
-        callbackUrl: callbackUrlSchema.safeParse(callbackURL).data,
-        error,
-        link: linkKind(path, query.data),
-    });
+    const { callbackUrl, locale } = splitCallbackUrl(callbackURL);
+    return withQuery(
+        locale === null
+            ? routes.auth.error
+            : explicitLocalePath(routes.auth.error, locale),
+        { callbackUrl, error, link: linkKind(path, query.data) },
+    );
 }
 
 function linkKind(path: string | undefined, { token }: LinkQuery): EmailLink {

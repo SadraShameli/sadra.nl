@@ -13,7 +13,8 @@ import {
     PopoverTrigger,
 } from '~/components/ui/popover';
 import { useIsClient } from '~/components/useIsClient';
-import { formatDisplayDate, formatDisplayDateRange } from '~/lib/format';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
 interface DatePickerProperties {
@@ -54,7 +55,7 @@ export function DatePicker({
     maxDate,
     minDate,
     onChange,
-    placeholder = 'Pick a date',
+    placeholder,
     value,
 }: DatePickerProperties) {
     const disabledMatcher =
@@ -65,6 +66,7 @@ export function DatePicker({
               : maxDate
                 ? { after: maxDate }
                 : undefined;
+    const { format, t } = useText('common');
     const isClient = useIsClient();
     const [isOpen, setIsOpen] = React.useState(false);
     return (
@@ -86,9 +88,9 @@ export function DatePicker({
                 >
                     <CalendarIcon className="size-4 text-muted-foreground" />
                     {value ? (
-                        isClient && formatDisplayDate(value)
+                        isClient && format.date(value)
                     ) : (
-                        <span>{placeholder}</span>
+                        <span>{placeholder ?? t('datePicker.pickDate')}</span>
                     )}
                 </Button>
             </PopoverTrigger>
@@ -118,9 +120,10 @@ export function DateRangePicker({
     maxDate,
     minDate,
     onChange,
-    placeholder = 'Pick a date range',
+    placeholder,
     value,
 }: DateRangePickerProperties) {
+    const { format, t } = useText('common');
     const isClient = useIsClient();
     const disabledMatcher =
         minDate && maxDate
@@ -148,9 +151,9 @@ export function DateRangePicker({
                 >
                     <CalendarIcon className="size-4 text-muted-foreground" />
                     {value?.from ? (
-                        isClient && formatRange(value.from, value.to)
+                        isClient && formatRange(format, value.from, value.to)
                     ) : (
-                        <span>{placeholder}</span>
+                        <span>{placeholder ?? t('datePicker.pickRange')}</span>
                     )}
                 </Button>
             </PopoverTrigger>
@@ -175,6 +178,10 @@ export function DateRangePicker({
     );
 }
 
-function formatRange(from: Date, to: Date | undefined): string {
-    return to ? formatDisplayDateRange(from, to) : formatDisplayDate(from);
+function formatRange(
+    format: LocaleFormat,
+    from: Date,
+    to: Date | undefined,
+): string {
+    return to ? format.dateRange(from, to) : format.date(from);
 }

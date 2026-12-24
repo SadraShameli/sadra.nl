@@ -1,3 +1,4 @@
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import {
     type MeasurementUnit,
     UNIT_LENGTH_VALUES,
@@ -32,27 +33,27 @@ export const DistanceUnit = {
 };
 
 export const DurationFormat = {
-    elapsedSince(startMs: number, nowMs: number): string {
-        return DurationFormat.seconds((nowMs - startMs) / 1000);
+    elapsedSince(format: LocaleFormat, startMs: number, nowMs: number): string {
+        return DurationFormat.seconds(format, (nowMs - startMs) / 1000);
     },
 
-    ms(milliseconds: number): string {
+    ms(format: LocaleFormat, milliseconds: number): string {
         if (!Number.isFinite(milliseconds)) return '0ms';
         const safe = Math.max(0, milliseconds);
         if (safe < 1000) return `${Math.round(safe)}ms`;
         const seconds = safe / 1000;
         return seconds < 60
-            ? `${seconds.toFixed(1)}s`
-            : DurationFormat.seconds(seconds);
+            ? `${format.decimal(seconds, 1, 1)}s`
+            : DurationFormat.seconds(format, seconds);
     },
 
-    seconds(totalSeconds: number): string {
+    seconds({ hourUnit }: LocaleFormat, totalSeconds: number): string {
         if (!Number.isFinite(totalSeconds)) return '0s';
         const safe = Math.max(0, Math.round(totalSeconds));
         if (safe >= 3600) {
             const h = Math.floor(safe / 3600);
             const m = Math.floor((safe % 3600) / 60);
-            return m === 0 ? `${h}h` : `${h}h ${m}m`;
+            return m === 0 ? `${h}${hourUnit}` : `${h}${hourUnit} ${m}m`;
         }
         if (safe >= 60) {
             const m = Math.floor(safe / 60);
@@ -64,9 +65,9 @@ export const DurationFormat = {
 };
 
 export const LengthUnit = {
-    format(valueCm: number, unit: UnitLength): string {
+    format(format: LocaleFormat, valueCm: number, unit: UnitLength): string {
         const display = LengthUnit.toDisplay(valueCm, unit);
-        return `${Math.round(display * 10) / 10} ${unit}`;
+        return `${format.decimal(Math.round(display * 10) / 10)} ${unit}`;
     },
 
     fromDisplay(value: number, unit: UnitLength): number {
@@ -110,22 +111,22 @@ export const MeasurementUnitConversion = {
 };
 
 export const TonnageFormat = {
-    format(tonnageKg: number, unit: UnitWeight): string {
+    format(format: LocaleFormat, tonnageKg: number, unit: UnitWeight): string {
         const display = WeightUnit.toDisplay(tonnageKg, unit);
         return display >= 1000
-            ? `${(display / 1000).toFixed(1)}k ${unit}`
+            ? `${format.decimal(display / 1000, 1, 1)}k ${unit}`
             : `${Math.round(display)} ${unit}`;
     },
 };
 
 export const WeightUnit = {
-    format(valueKg: number, unit: UnitWeight): string {
+    format(format: LocaleFormat, valueKg: number, unit: UnitWeight): string {
         const display = WeightUnit.toDisplay(valueKg, unit);
         const rounded =
             Math.abs(display) < 100
                 ? Math.round(display * 10) / 10
                 : Math.round(display);
-        return `${rounded} ${unit}`;
+        return `${format.decimal(rounded)} ${unit}`;
     },
 
     fromDisplay(value: number, unit: UnitWeight): number {

@@ -12,6 +12,7 @@ import {
     EMAIL_CODE_LENGTH,
     EMAIL_CODE_LIFETIME_SECONDS,
 } from '~/lib/auth/EmailLink';
+import { Locale } from '~/lib/i18n/Locale';
 
 import {
     BASE_URL,
@@ -610,5 +611,19 @@ describe('secrecy', () => {
         const { url } = lastSent();
         expect(url.startsWith(BASE_URL)).toBe(true);
         expect(sessionCookie(await get(url))).not.toBe('');
+    });
+});
+
+describe('the language of the emails', () => {
+    it.each([
+        { body: { email: EMAIL }, path: '/sign-in/magic-link' },
+        {
+            body: { email: EMAIL, name: 'Member', password: PASSWORD },
+            path: '/sign-up/email',
+        },
+    ])('is the language of the page that asked at $path', async (request) => {
+        const { lastSent, post } = buildHarness();
+        await post(request.path, request.body, '', Locale.Dutch);
+        expect(lastSent().locale).toBe(Locale.Dutch);
     });
 });

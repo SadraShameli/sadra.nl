@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 import {
     answersSchema,
-    assessmentResultSchema,
     componentScoreSchema,
     executionDeviationSchema,
     prepChecksSchema,
@@ -10,7 +9,10 @@ import {
     type TradingPlanConfig,
     tradingPlanConfigSchema,
 } from '~/lib/schemas/trading';
-import { type DailyPreparationRow } from '~/lib/schemas/tradingRows';
+import {
+    type DailyPreparationRow,
+    tradeAssessmentRowSchema,
+} from '~/lib/schemas/tradingRows';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 import {
     type PartialAssessmentDetails,
@@ -35,11 +37,12 @@ const assessmentDetailsSchema = z.object({
     answers: answersSchema,
     executionDeviations: z.array(executionDeviationSchema).nullable(),
     planSnapshot: tradingPlanConfigSchema,
-    result: assessmentResultSchema,
+    result: tradeAssessmentRowSchema.shape.result,
 });
 
 const fieldsSchema = z.record(z.string(), z.unknown());
-const textsSchema = z.array(z.string());
+const reasonSchema = z.string();
+const textsSchema = z.array(reasonSchema);
 const windowsSchema = z.array(timeWindowSchema);
 const checkedSchema = z.boolean();
 
@@ -118,6 +121,11 @@ function partialDetailsOf(
 ): PartialAssessmentDetails {
     const answers = readFields(stored.answers);
     const result = readFields(stored.result);
+    const messages = readFields(result.messages);
+    const reasonOf = (sentence: string): string =>
+        readOr(reasonSchema, messages[sentence], sentence);
+    const readReasons = (reasons: unknown): string[] =>
+        readOr(textsSchema, reasons, []).map((reason) => reasonOf(reason));
     const shape = answersSchema.shape;
     return {
         answers: {
@@ -143,22 +151,33 @@ function partialDetailsOf(
             ),
         },
         result: {
-            componentScores: readComponentScores(result.componentScores),
-            redFlags: readOr(textsSchema, result.redFlags, []),
-            strengths: readOr(textsSchema, result.strengths, []),
-            weaknesses: readOr(textsSchema, result.weaknesses, []),
+            componentScores: readComponentScores(
+                result.componentScores,
+                reasonOf,
+            ),
+            redFlags: readReasons(result.redFlags),
+            strengths: readReasons(result.strengths),
+            weaknesses: readReasons(result.weaknesses),
         },
     };
 }
 
 function readComponentScores(
     stored: unknown,
+    reasonOf: (sentence: string) => string,
 ): PartialAssessmentDetails['result']['componentScores'] {
     const scores = readFields(stored);
     return Object.fromEntries(
         WEIGHT_CATEGORY_VALUES.flatMap((category) => {
             const score = componentScoreSchema.safeParse(scores[category]);
-            return score.success ? [[category, score.data]] : [];
+            return score.success
+                ? [
+                      [
+                          category,
+                          { ...score.data, note: reasonOf(score.data.note) },
+                      ],
+                  ]
+                : [];
         }),
     );
 }

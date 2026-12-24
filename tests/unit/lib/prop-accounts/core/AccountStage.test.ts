@@ -11,16 +11,18 @@ import {
 } from '~/lib/prop-accounts/core';
 import * as stageModule from '~/lib/prop-accounts/core/AccountStage';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..');
 
 const USER_TEXT_ROOTS = [
     'src/lib/prop-accounts',
     'src/server/api/routers/propAccounts',
-    'src/app/(app)/prop-calculator/accounts',
+    'src/app/[locale]/(app)/prop-calculator/accounts',
 ];
 
 const RAW_STAGE_INTERPOLATION =
-    /\$\{\s*(?:String\(\s*[\w.?!]*stage\s*\)|[\w.?!]*stage(?:\??\.to\w+\(\))?|[\w.?!]*stages\??\.join\([^)]*\))\s*\}/gi;
+    /(?<!\.)\$\{\s*(?:String\(\s*[\w.?!]*stage\s*\)|[\w.?!]*stage(?:\??\.to\w+\(\))?|[\w.?!]*stages\??\.join\([^)]*\))\s*\}/gi;
 
 const RAW_STAGE_CONCATENATION =
     /['"`]\s*\+\s*[\w.?!]*stage\b(?![\w.(])|\b[\w.?!]*stage\s*\+\s*['"`]/gi;
@@ -51,7 +53,7 @@ describe('accountStageLabel', () => {
     it('labels every stage', () => {
         expect(
             Object.values(AccountStage).map((stage) =>
-                accountStageLabel(stage),
+                accountStageLabel(ACCOUNTS_TEXT, stage),
             ),
         ).toEqual(['Evaluation', 'Funded', 'Live']);
     });
@@ -85,6 +87,7 @@ describe('user-facing stage names', () => {
                     "stage + ' account'",
                     "'this ' + accountStageLabel(stage)",
                     "'this ' + AccountStage.Eval",
+                    'text.t(`stage.${stage}`)',
                 ].join('\n'),
             ),
         ).toEqual([
@@ -115,7 +118,7 @@ describe('user-facing stage names', () => {
 describe('accountStageBreakdown', () => {
     it('counts each stage by its label, in the order given', () => {
         expect(
-            accountStageBreakdown([
+            accountStageBreakdown(ACCOUNTS_TEXT, [
                 { count: 1, stage: AccountStage.Eval },
                 { count: 2, stage: AccountStage.Funded },
                 { count: 3, stage: AccountStage.Live },
@@ -125,9 +128,11 @@ describe('accountStageBreakdown', () => {
 
     it('prints a single stage without a separator and nothing for no stages', () => {
         expect(
-            accountStageBreakdown([{ count: 4, stage: AccountStage.Funded }]),
+            accountStageBreakdown(ACCOUNTS_TEXT, [
+                { count: 4, stage: AccountStage.Funded },
+            ]),
         ).toBe('4 Funded');
-        expect(accountStageBreakdown([])).toBe('');
+        expect(accountStageBreakdown(ACCOUNTS_TEXT, [])).toBe('');
     });
 
     it('is exported through the library root barrel', () => {

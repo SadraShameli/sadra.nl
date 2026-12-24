@@ -3,6 +3,11 @@ import { type ArgsDef, defineCommand, parseArgs } from 'citty';
 import type { KnownUnsupportedFlag } from '~/cli/unknownFlagGuard';
 
 import {
+    ENGINE_TEXT,
+    englishErrorText,
+    failureText,
+} from '~/cli/commands/prop/engineText';
+import {
     describeStopRule,
     edgePlausibilityNote,
     evalPolicyArguments,
@@ -45,7 +50,6 @@ import {
     evalContractLimit,
     fraction,
     LADDER_EVAL_PASS_FLOOR,
-    LADDER_IGNORED_INPUT_REASONS,
     type LadderGridConfig,
     LadderGridError,
     type LadderGridLabels,
@@ -62,15 +66,9 @@ import {
     runLadderSearch,
     validateLadderGrid,
 } from '~/lib/prop-calculator';
-import {
-    SIZING_OBJECTIVE_LABEL,
-    SizingObjective,
-} from '~/lib/prop-calculator/advisor';
+import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { RankingSurface } from '~/lib/prop-calculator/advisor/actions';
-import {
-    describeShare,
-    DRAWDOWN_KIND_TEXT,
-} from '~/lib/prop-calculator/describe';
+import { describeShare } from '~/lib/prop-calculator/describe';
 
 type LadderArguments = LadderGridArguments &
     Partial<Record<UnsupportedLadderFlag, unknown>> &
@@ -419,8 +417,9 @@ export function readLadderGrid(
 }
 
 function unsupportedLadderFlagReason(flag: UnsupportedLadderFlag): string {
-    const reason =
-        LADDER_IGNORED_INPUT_REASONS[UNSUPPORTED_LADDER_FLAGS[flag].reason];
+    const reason = ENGINE_TEXT.t(
+        `core.ladderIgnoredInput.${UNSUPPORTED_LADDER_FLAGS[flag].reason}`,
+    );
     return `--${flag} is not supported by prop ladder: the ladder search ${reason}, so drop the flag or use prop sim`;
 }
 
@@ -477,7 +476,7 @@ const command = defineCommand({
             ui.heading(plan.label);
             ui.muted(`  ${objectiveHeadingLine(objective)}`);
             ui.muted(
-                `  cushion ${formatCurrency(score.cushion)} | drawdown ${DRAWDOWN_KIND_TEXT[plan.drawdown.kind]} | target ${formatCurrency(plan.profitTarget)} | consistency ${describeShare(plan.evalConsistencyRule())} | min days ${plan.minTradingDays} | ${describeEvalWindow(plan, score.maxDays)}`,
+                `  cushion ${formatCurrency(score.cushion)} | drawdown ${ENGINE_TEXT.t(`describe.drawdownKind.${plan.drawdown.kind}`)} | target ${formatCurrency(plan.profitTarget)} | consistency ${describeShare(ENGINE_TEXT, plan.evalConsistencyRule())} | min days ${plan.minTradingDays} | ${describeEvalWindow(plan, score.maxDays)}`,
             );
             ui.muted(
                 `  grid ${formatCurrency(grid.lo)}-${formatCurrency(grid.max)} step ${formatCurrency(grid.step)} x${grid.slots} | ${score.sims} sims | stop ${describeStopRule(score.stopRule)} | commission ${formatCurrency(score.commission)} | ${describeLadderSizing(plan, score.positionSizing)}`,
@@ -512,7 +511,7 @@ const command = defineCommand({
             }
         } catch (error) {
             spinner?.fail();
-            ui.fail(error instanceof Error ? error.message : String(error));
+            ui.fail(failureText(error));
             process.exitCode = 1;
         }
     },
@@ -552,7 +551,7 @@ function proxyRanking(
 ): LadderRanking {
     return {
         ...ranking,
-        title: `${ranking.title} (eval-stage proxy for ${SIZING_OBJECTIVE_LABEL[objective]})`,
+        title: `${ranking.title} (eval-stage proxy for ${ENGINE_TEXT.t(`advisor.objective.label.${objective}`)})`,
     };
 }
 
@@ -561,9 +560,12 @@ function withLadderGridFlags<T>(action: () => T): T {
         return action();
     } catch (error) {
         if (error instanceof LadderGridError) {
-            throw new TypeError(error.describe(LADDER_GRID_FLAGS), {
-                cause: error,
-            });
+            throw new TypeError(
+                englishErrorText(error.describe(LADDER_GRID_FLAGS)),
+                {
+                    cause: error,
+                },
+            );
         }
         throw error;
     }

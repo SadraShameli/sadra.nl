@@ -19,6 +19,7 @@ import {
     planWhere,
     snapshotFor,
     WEDNESDAY,
+    writtenAlerts,
 } from './alertFixtures';
 
 const CAPPED = planWhere(
@@ -189,7 +190,7 @@ describe('EvalDayCapRule', () => {
                     plan: { kind: PlanKeyResolutionKind.Resolved, plan },
                 })),
             };
-            return rule.evaluate(resolved);
+            return writtenAlerts(rule.evaluate(resolved));
         }
 
         const withWindow = UNCAPPED.plan.withOverrides({

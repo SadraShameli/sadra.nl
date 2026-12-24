@@ -16,20 +16,21 @@ import type {
     BankrollPlanVariantInputs,
     ToolsWorkerRequest,
     ToolsWorkerResult,
-} from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 
-import { RulebookSource } from '~/app/(app)/prop-calculator/_components/bankroll/rulebookSource';
-import { type ObjectiveChoice } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
+import { RulebookSource } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
+import { type ObjectiveChoice } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
 import {
     type CalculatorAction,
     defaultCalculatorState,
-} from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import CopySplitSection from '~/app/(app)/prop-calculator/_components/CopySplitSection';
-import { ToolsWorkerPhase } from '~/app/(app)/prop-calculator/_components/useToolsWorker';
+} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import CopySplitSection from '~/app/[locale]/(app)/prop-calculator/_components/CopySplitSection';
+import { ToolsWorkerPhase } from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
 import {
     ToolsRequestKind,
     ToolsResponseKind,
-} from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+import { Locale } from '~/lib/i18n/Locale';
 import { DayStopRuleKind, FirmId } from '~/lib/prop-calculator';
 import {
     DEFAULT_RULEBOOK,
@@ -39,13 +40,34 @@ import {
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 import {
+    type CopySplitBasis,
     CopySplitFundedSource,
     CopySplitRowKind,
 } from '~/lib/prop-calculator/advisor/policy';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { withMessages } from '../../../stubs/withMessages';
 import { hasComputingIndicator } from './computingIndicator';
 import { infoText, withInfoTexts } from './infoPopover';
 import { hasObjectiveSelect } from './objectiveSelect';
+
+const COPY_SPLIT_BASIS: CopySplitBasis = {
+    evalStop: null,
+    fundedHorizonDays: 30,
+    fundedRisk: 250,
+    fundedRr: 2,
+    fundedSource: CopySplitFundedSource.DefaultRulebook,
+    fundedStop: { kind: DayStopRuleKind.None },
+    fundedTradesPerDay: 4,
+    isFundedRiskGiven: false,
+    isLifetimeCapUnchecked: true,
+    isSizedInContracts: false,
+    measuredRebuyLagDays: null,
+    payoutRequest: 500,
+    retainedCushionRequest: 2000,
+    rr: 2,
+    winrate: 0.4,
+};
 
 interface SectionHarness {
     buildRequest: ((runId: number) => null | ToolsWorkerRequest) | null;
@@ -102,20 +124,23 @@ const VARIANT: BankrollPlanVariantInputs = {
     },
 };
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorActions: () => ({ dispatch: harness.dispatch }),
-    useCalculatorInputs: () => ({
-        state: {
-            ...defaultCalculatorState(),
-            copyAccounts: 1,
-            objective: harness.objective ?? SizingObjective.MonthlyNet,
-        },
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorActions: () => ({ dispatch: harness.dispatch }),
+        useCalculatorInputs: () => ({
+            state: {
+                ...defaultCalculatorState(),
+                copyAccounts: 1,
+                objective: harness.objective ?? SizingObjective.MonthlyNet,
+            },
+        }),
+        useObjectiveChoice: () => harness.choice,
     }),
-    useObjectiveChoice: () => harness.choice,
-}));
+);
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/bankroll/useBankrollVariant',
+    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useBankrollVariant',
     () => ({
         useBankrollVariant: () => ({
             rulebook: harness.rulebook ?? DEFAULT_RULEBOOK,
@@ -127,7 +152,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/bankroll/useToolsRequest',
+    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest',
     () => ({
         useToolsRequest: (
             requestKey: null | string,
@@ -153,13 +178,13 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/useDebouncedSimulation',
+    '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation',
     () => ({ useDebouncedValue: <T,>(value: T) => value }),
 );
 
 function succeeded(
     overrides: Partial<{
-        note: null | string;
+        isObjectiveNotApplicable: boolean;
         objective: SizingObjective;
         requestedObjective: SizingObjective;
     }> = {},
@@ -167,12 +192,9 @@ function succeeded(
     return {
         kind: ToolsResponseKind.CopySplit,
         result: {
-            basisLines: [
-                'funded risk $250 per account, the fixed funded amount, not divided by the split',
-                'the copies are engine copies that take identical trades, so they win and bust together',
-            ],
+            basis: COPY_SPLIT_BASIS,
             indistinguishableSplits: [1],
-            note: null,
+            isObjectiveNotApplicable: false,
             objective: SizingObjective.MonthlyNet,
             requestedObjective: SizingObjective.MonthlyNet,
             rows: [
@@ -300,6 +322,39 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         expect(request.runId).toBe(7);
     });
 
+    it('reads the Dutch notation in all three fields', () => {
+        harness.rulebook = {
+            ...DEFAULT_RULEBOOK,
+            funded: { ...DEFAULT_RULEBOOK.funded, riskCents: 31_250 },
+        };
+        act(() => {
+            root.render(withMessages(Locale.Dutch, <CopySplitSection />));
+        });
+        const splits = labelledInput('Splits');
+        expect(splits?.value).toBe('1; 2; 5; 10');
+        expect(fundedRiskInput()).toBeNull();
+        const fundedRisk = labelledInput('Funded risico');
+        expect(fundedRisk?.value).toBe('312,5');
+        typeInto(labelledInput('Totaal risico'), '2.500');
+        typeInto(splits, '1, 2; 4');
+        const request = harness.buildRequest?.(1);
+        if (request?.kind !== ToolsRequestKind.CopySplit) {
+            throw new Error('expected a CopySplit request');
+        }
+        expect(request.totalRisk).toBe(2500);
+        expect(request.splits).toStrictEqual([1, 2, 4]);
+        expect(request.variant.base.fundedRiskPerTrade).toBe(312.5);
+        typeInto(fundedRisk, '1.250,50');
+        const next = harness.buildRequest?.(2);
+        expect(
+            next?.kind === ToolsRequestKind.CopySplit
+                ? next.variant.base.fundedRiskPerTrade
+                : null,
+        ).toBe(1250.5);
+        typeInto(labelledInput('Totaal risico'), '1,2,3');
+        expect(harness.buildRequest?.(3)).toBeNull();
+    });
+
     it('prices the funded phase at the signed-in rulebook funded risk, shown in a funded risk input', () => {
         harness.rulebook = {
             ...DEFAULT_RULEBOOK,
@@ -359,7 +414,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
             queryFailure: null,
         };
         harness.result = succeeded({
-            note: 'RuinFirst only ranks which plan to buy.',
+            isObjectiveNotApplicable: true,
             requestedObjective: SizingObjective.RuinFirst,
         });
         render();
@@ -579,12 +634,12 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
     it('shows the fallback note when RuinFirst was requested', () => {
         harness.objective = SizingObjective.RuinFirst;
         harness.result = succeeded({
-            note: 'RuinFirst only ranks which plan to buy.',
+            isObjectiveNotApplicable: true,
             requestedObjective: SizingObjective.RuinFirst,
         });
         render();
         expect(container.textContent).toContain(
-            'RuinFirst only ranks which plan to buy.',
+            ENGINE_TEXT.t('advisor.objective.ruinFirstNotApplicable'),
         );
         expect(container.textContent).toContain('objective: monthly net');
     });
@@ -622,7 +677,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         const source = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/(app)/prop-calculator/_components/CopySplitSection.tsx',
+                'src/app/[locale]/(app)/prop-calculator/_components/CopySplitSection.tsx',
             ),
             'utf8',
         );

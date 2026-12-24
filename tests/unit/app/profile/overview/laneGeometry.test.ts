@@ -5,7 +5,7 @@ import {
     LANE_TICKS,
     laneBand,
     lanePosition,
-} from '~/app/(dashboard)/profile/_components/overview/laneGeometry';
+} from '~/app/[locale]/(dashboard)/profile/_components/overview/laneGeometry';
 
 function at(day: number, hour: number, minute = 0): Date {
     return new Date(2026, 11, day, hour, minute);

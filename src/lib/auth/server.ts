@@ -27,6 +27,7 @@ import {
 } from '~/lib/auth/emailLinkOptions';
 import { linkErrorRedirect } from '~/lib/auth/linkErrorRedirect';
 import { type CodeEmailLink, issueMailProof } from '~/lib/auth/mailProofs';
+import { mailText } from '~/lib/auth/mailText';
 import { adminPluginOptions } from '~/lib/auth/permissions';
 import {
     authIpAddressOptions,
@@ -112,13 +113,15 @@ export const auth = betterAuth({
         },
     },
     disabledPaths: emailCode.disabledPaths,
-    emailAndPassword: authEmailAndPasswordOptions(async (to, url) => {
-        await mailer.send(new PasswordResetEmail(to, url));
+    emailAndPassword: authEmailAndPasswordOptions(async (to, url, request) => {
+        await mailer.send(new PasswordResetEmail(mailText(request), to, url));
     }),
     emailVerification: authEmailVerificationOptions(
         issueEmailCode,
-        async (to, url, signUp) => {
-            await mailer.send(new EmailVerificationEmail(to, url, signUp));
+        async (to, url, signUp, request) => {
+            await mailer.send(
+                new EmailVerificationEmail(mailText(request), to, url, signUp),
+            );
         },
     ),
     hooks: { after: retireReplacedSession, before: enforceRoleHierarchy },
@@ -126,9 +129,14 @@ export const auth = betterAuth({
     onAPIError: { errorURL: routes.auth.error },
     plugins: [
         magicLink(
-            authMagicLinkOptions(issueEmailCode, async (to, url, code) => {
-                await mailer.send(new MagicLinkEmail(to, url, code));
-            }),
+            authMagicLinkOptions(
+                issueEmailCode,
+                async (to, url, code, request) => {
+                    await mailer.send(
+                        new MagicLinkEmail(mailText(request), to, url, code),
+                    );
+                },
+            ),
         ),
         emailCode.plugin,
         emailCode.guard,
@@ -162,12 +170,19 @@ export const auth = betterAuth({
     },
     trustedOrigins: [getPublicSiteOrigin()],
     user: authUserOptions({
-        confirmAccountDeletion: async (to, url) => {
-            await mailer.send(new AccountDeletionEmail(to, url));
-        },
-        confirmEmailChange: async (to, newEmail, url) => {
+        confirmAccountDeletion: async (to, url, request) => {
             await mailer.send(
-                new EmailChangeConfirmationEmail(to, newEmail, url),
+                new AccountDeletionEmail(mailText(request), to, url),
+            );
+        },
+        confirmEmailChange: async (to, newEmail, url, request) => {
+            await mailer.send(
+                new EmailChangeConfirmationEmail(
+                    mailText(request),
+                    to,
+                    newEmail,
+                    url,
+                ),
             );
         },
     }),

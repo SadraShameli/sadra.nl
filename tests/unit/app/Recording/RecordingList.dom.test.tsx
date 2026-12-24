@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import { RecordingList } from '~/app/(app)/_components/Recording/RecordingList';
+import { RecordingList } from '~/app/[locale]/(app)/_components/Recording/RecordingList';
 import { RECORDINGS_PAGE_MAX_LIMIT } from '~/lib/schemas/sensor';
 
 function listOf(count: number): string {

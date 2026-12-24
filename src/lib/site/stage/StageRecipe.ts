@@ -1,3 +1,5 @@
+import { type MarketStatus } from '~/lib/site/NyseBell';
+
 import { type SensorDisplayLine } from './sensor/SensorDisplay';
 
 export enum StageKind {
@@ -31,4 +33,5 @@ export type StageRecipe = (
 export interface WatchContent {
     readonly mono: string;
     readonly serif: string;
+    readonly status: Readonly<Record<MarketStatus, string>>;
 }

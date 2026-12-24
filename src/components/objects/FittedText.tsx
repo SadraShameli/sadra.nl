@@ -1,7 +1,5 @@
 import { fitText } from './fitText';
 
-export const EXAMPLE_EMAIL = 'you@example.com';
-
 interface FittedTextProps {
     readonly className?: string;
     readonly fontSize: number;

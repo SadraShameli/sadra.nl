@@ -137,7 +137,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { ProgramsLibrary } =
-    await import('~/app/(app)/lifting/_components/ProgramsLibrary');
+    await import('~/app/[locale]/(app)/lifting/_components/ProgramsLibrary');
 
 describe('ProgramsLibrary active enrollment', () => {
     let container: HTMLDivElement;

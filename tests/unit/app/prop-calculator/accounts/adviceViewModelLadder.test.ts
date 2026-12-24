@@ -7,7 +7,7 @@ import {
     adviceViewModel,
     OptimumFigureKind,
     OptimumRowStatus,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     type AccountState,
     ApexVariant,
@@ -31,6 +31,7 @@ import {
     runEngineOptimum,
 } from '~/lib/prop-calculator/advisor';
 
+import { ADVICE_TEXTS } from '../../../../stubs/adviceTexts';
 import { NO_PERSONAL_LIMITS } from './personalLimitsFixture';
 
 const APEX_EOD_ID = {
@@ -78,7 +79,7 @@ function freshEvalAdvisor(cushion: number, elapsedDays = 0): EvalSizingAdvisor {
 }
 
 function readyViewOf(advice: ReturnType<EvalSizingAdvisor['assemble']>) {
-    const view = adviceViewModel(advice, NO_PERSONAL_LIMITS);
+    const view = adviceViewModel(ADVICE_TEXTS, advice, NO_PERSONAL_LIMITS);
     if (view.kind !== AdviceDisplayKind.Ready) {
         throw new Error('expected ready advice');
     }
@@ -349,6 +350,7 @@ describe('the advice view model compares staleness through the enum (PT-104 adde
         process.cwd(),
         'src',
         'app',
+        '[locale]',
         '(app)',
         'prop-calculator',
         'accounts',

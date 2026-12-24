@@ -22,9 +22,6 @@ import {
     ValueUnavailableReason,
 } from './ValueEstimate';
 
-export const TRADE_VALUE_SWING_ASSUMPTION =
-    'valued at the next session start, as if you stop after this trade';
-
 export type TradeValueSwingOutcome =
     TradeValueSwingResult | ValueNotModeledResult;
 
@@ -39,7 +36,6 @@ export interface TradeValueSwingResult {
     readonly afterLossBusted: boolean;
     readonly afterLossRebuyLagDays: null | number;
     readonly afterWin: ValueResult;
-    readonly assumption: typeof TRADE_VALUE_SWING_ASSUMPTION;
     readonly deltaLoss: UncertainValue;
     readonly deltaWin: UncertainValue;
     readonly kind: ValueResultKind.Swing;
@@ -108,7 +104,6 @@ export function tradeValueSwing(
             ? validatedSpec.enginePolicy.rebuyLagDays
             : null,
         afterWin,
-        assumption: TRADE_VALUE_SWING_ASSUMPTION,
         deltaLoss: valueGap(now, afterLoss),
         deltaWin: valueGap(now, afterWin),
         kind: ValueResultKind.Swing,

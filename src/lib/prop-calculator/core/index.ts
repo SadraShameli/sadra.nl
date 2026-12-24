@@ -187,7 +187,6 @@ export {
     canTakeFundedReset,
     describeFundedReset,
     describeFundedResetTerms,
-    FUNDED_RESET_MECHANICS,
     type FundedResetContext,
     fundedResetDpModelSentence,
     FundedResetEligibility,
@@ -209,10 +208,7 @@ export {
     siblingInstrumentOf,
     Underlying,
 } from './Instruments';
-export {
-    LADDER_IGNORED_INPUT_REASONS,
-    LadderIgnoredInput,
-} from './LadderIgnoredInputs';
+export { LadderIgnoredInput } from './LadderIgnoredInputs';
 export {
     assertLadderGridSize,
     buildLadderGrid,
@@ -370,8 +366,8 @@ export { PeakRatchet } from './PeakRatchet';
 export {
     formatOneContractRisk,
     formatWholeCentDollars,
-    FUNDED_START_TIER_CONTRACT_LIMIT,
     fundedStartContractLimit,
+    oneContractRiskToTheCent,
     type PlacedFundedRisk,
     placedFundedRisk,
     placedFundedRiskAt,
@@ -385,11 +381,7 @@ export {
     type PlanInit,
     type PlanLifetimeConclusion,
 } from './Plan';
-export {
-    PLAN_AVAILABILITY_LABEL,
-    PlanAvailability,
-    rankablePlans,
-} from './PlanAvailability';
+export { PlanAvailability, rankablePlans } from './PlanAvailability';
 export {
     AlphaFuturesVariant,
     ApexVariant,
@@ -443,13 +435,7 @@ export {
     type ReplacementFromStateInputs,
     type ReplacementInputs,
 } from './Replacement';
-export {
-    annualisedRoiOnCost,
-    type Roi,
-    ROI_BASIS_LABEL,
-    RoiBasis,
-    totalRoiOnCost,
-} from './Roi';
+export { annualisedRoiOnCost, type Roi, RoiBasis, totalRoiOnCost } from './Roi';
 export { roomDayPolicy, type RoomDayPolicyOptions } from './RoomDayPolicy';
 export {
     NEW_YORK_FUTURES_RESET,

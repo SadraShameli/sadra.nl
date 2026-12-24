@@ -1,6 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 
 import { Button } from '~/components/ui/button';
 
@@ -11,6 +12,7 @@ export function RetryFailedLoads({
     readonly className?: string;
     readonly onRetry?: () => void;
 }) {
+    const t = useTranslations('common.actions');
     const queryClient = useQueryClient();
     return (
         <Button
@@ -26,7 +28,7 @@ export function RetryFailedLoads({
             type="button"
             variant="outline"
         >
-            Try again
+            {t('tryAgain')}
         </Button>
     );
 }

@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import { type Dollars, dollarsSchema } from '~/lib/prop-calculator/core';
 
 export const positiveDollarsSchema = dollarsSchema.refine(
     (amount) => amount > 0,
-    { error: 'must be more than zero' },
+    { error: errorText('propEngine.policy.moreThanZero') },
 );
 
 export interface PersonalCaps {

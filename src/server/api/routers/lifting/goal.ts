@@ -2,6 +2,7 @@ import { TRPCError } from '@trpc/server';
 import { and, desc, eq } from 'drizzle-orm';
 import 'server-only';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     goalInputSchema,
     idActionSchema,
@@ -38,7 +39,7 @@ export const liftingGoalRouter = createTRPCRouter({
             if (!row) {
                 throw new TRPCError({
                     code: 'INTERNAL_SERVER_ERROR',
-                    message: 'Could not create goal',
+                    message: errorText('lifting.goalNotCreated'),
                 });
             }
             return row;

@@ -5,17 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 import {
     ladderObjectiveStar,
     ladderRungPlacements,
-    OBJECTIVE_OPTIONS,
+    objectiveOptions,
     rankComparison,
     riskRowFigures,
     riskTableObjective,
-    RUIN_FIRST_NEEDS_BANKROLL_NOTE,
-    RUIN_FIRST_NO_ATTEMPT_NOTE,
-    RUIN_FIRST_NO_POSITIVE_EV_NOTE,
-    RUIN_FIRST_RISK_TABLE_NOTE,
-    RUIN_FIRST_UNPRICED_NOTE,
     starredRows,
-} from '~/app/(app)/prop-calculator/_components/objectiveRanking';
+} from '~/app/[locale]/(app)/prop-calculator/_components/objectiveRanking';
 import { CompareSortKey, rankRows } from '~/cli/commands/prop/compare/command';
 import { ladderRankingsFor } from '~/cli/commands/prop/ladder/command';
 import { dpObjectiveSolverConfig } from '~/cli/commands/prop/optimize/dp/command';
@@ -71,8 +66,11 @@ import {
     LOSS_RISK_DRAWS,
     noPayoutProbability,
     priceBatchLoss,
+    type RuinFirstFallback,
 } from '~/lib/prop-calculator/economics';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import {
     RUIN_FIXTURE_BANKROLL_CENTS,
     RUIN_FIXTURE_RUIN_FIRST_ORDER,
@@ -80,6 +78,12 @@ import {
     type RuinFixtureKey,
     ruinFixtureOut,
 } from './ruinFirstRowFixtures';
+
+function noteOf(fallback: null | RuinFirstFallback): null | string {
+    return fallback === null
+        ? null
+        : ENGINE_TEXT.t(`economics.ruinFirstFallback.${fallback}`);
+}
 
 const ADVISOR_ROOT = path.join(
     process.cwd(),
@@ -251,7 +255,7 @@ describe('riskTableObjective', () => {
             SizingObjective.CycleCash,
             SizingObjective.MonthlyNet,
         ]) {
-            const view = riskTableObjective(objective);
+            const view = riskTableObjective(TOOLS_TEXT, ENGINE_TEXT, objective);
             expect(view.effective).toBe(objective);
             expect(view.requested).toBe(objective);
             expect(view.note).toBeNull();
@@ -259,32 +263,40 @@ describe('riskTableObjective', () => {
     });
 
     it('keeps the MonthlyNet star under RuinFirst and says why', () => {
-        const view = riskTableObjective(SizingObjective.RuinFirst);
+        const view = riskTableObjective(
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            SizingObjective.RuinFirst,
+        );
         expect(view.requested).toBe(SizingObjective.RuinFirst);
         expect(view.effective).toBe(SizingObjective.MonthlyNet);
         expect(view.note).toBe(
             "Ruin first ranks which plan to buy; risk sizing stays on monthly net, because evals risk the most the plan's limits allow",
         );
-        expect(RUIN_FIRST_RISK_TABLE_NOTE).toBe(view.note);
+        expect(TOOLS_TEXT.t('objective.ruinFirstNote')).toBe(view.note);
     });
 
     it('names the requested objective on the chip, with no em dash', () => {
         expect(
-            OBJECTIVE_OPTIONS.map((option) => option.objective).toSorted(
-                (a, b) => a.localeCompare(b),
-            ),
+            objectiveOptions(ENGINE_TEXT)
+                .map((option) => option.objective)
+                .toSorted((a, b) => a.localeCompare(b)),
         ).toStrictEqual(
             Object.values(SizingObjective).toSorted((a, b) =>
                 a.localeCompare(b),
             ),
         );
-        for (const option of OBJECTIVE_OPTIONS) {
+        for (const option of objectiveOptions(ENGINE_TEXT)) {
             expect(option.label).not.toContain('\u{2014}');
             expect(option.label.length).toBeGreaterThan(0);
         }
-        expect(riskTableObjective(SizingObjective.CycleCash).label).toBe(
-            'cycle cash',
-        );
+        expect(
+            riskTableObjective(
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                SizingObjective.CycleCash,
+            ).label,
+        ).toBe('cycle cash');
     });
 });
 
@@ -532,7 +544,7 @@ describe('RuinFirst never changes sizing: every consumer that takes an objective
             ...sourceFiles('src/lib/prop-calculator/core'),
             path.join(
                 ROOT,
-                'src/app/(app)/prop-calculator/_components/OptimalRiskTable.tsx',
+                'src/app/[locale]/(app)/prop-calculator/_components/OptimalRiskTable.tsx',
             ),
         ];
         const offenders = scanned
@@ -547,7 +559,7 @@ describe('RuinFirst never changes sizing: every consumer that takes an objective
             'src/cli/commands/prop/ladder/command.ts',
             'src/cli/commands/prop/optimize/dp/command.ts',
             'src/cli/commands/prop/optimize/funded/command.ts',
-            'src/app/(app)/prop-calculator/_components/LadderLabPanel.tsx',
+            'src/app/[locale]/(app)/prop-calculator/_components/LadderLabPanel.tsx',
         ].map((file) => path.join(ROOT, file));
         const offenders = consumers
             .filter((file) => isNamingRuinFirst(file, switchCase))
@@ -639,7 +651,11 @@ function rankFixture(
     bankrollCents: null | number,
     batchLoss: (row: ComparisonFixtureRow) => BatchLossPricing = pricingOf,
 ) {
-    return rankComparison(rows, { bankrollCents, batchLoss, objective });
+    return rankComparison(ENGINE_TEXT, rows, {
+        bankrollCents,
+        batchLoss,
+        objective,
+    });
 }
 
 describe('rankComparison orders the compare tables by the objective (PT-83, F-V15)', () => {
@@ -693,7 +709,9 @@ describe('rankComparison orders the compare tables by the objective (PT-83, F-V1
             expect(ids(ranked.rows)).toStrictEqual(['a', 'c', 'b']);
             expect(ranked.effective).toBe(SizingObjective.MonthlyNet);
             expect(ranked.label).toBe('monthly net');
-            expect(ranked.note).toBe(RUIN_FIRST_NEEDS_BANKROLL_NOTE);
+            expect(ranked.note).toBe(
+                ENGINE_TEXT.t('economics.ruinFirstFallback.needs-bankroll'),
+            );
             expect(batchLoss).not.toHaveBeenCalled();
         },
     );
@@ -731,7 +749,9 @@ describe('rankComparison orders the compare tables by the objective (PT-83, F-V1
         const ranked = rankFixture(unpriced, SizingObjective.RuinFirst, 100);
         expect(ids(ranked.rows)).toStrictEqual(['b', 'a']);
         expect(ranked.effective).toBe(SizingObjective.MonthlyNet);
-        expect(ranked.note).toBe(RUIN_FIRST_NO_ATTEMPT_NOTE);
+        expect(ranked.note).toBe(
+            ENGINE_TEXT.t('economics.ruinFirstFallback.no-attempt'),
+        );
     });
 
     it('says the risk could not be priced, not that no attempt is affordable, when a batch is too large to simulate', () => {
@@ -743,8 +763,12 @@ describe('rankComparison orders the compare tables by the objective (PT-83, F-V1
         );
         expect(ids(ranked.rows)).toStrictEqual(['b', 'a']);
         expect(ranked.effective).toBe(SizingObjective.MonthlyNet);
-        expect(ranked.note).toBe(RUIN_FIRST_UNPRICED_NOTE);
-        expect(ranked.note).not.toBe(RUIN_FIRST_NO_ATTEMPT_NOTE);
+        expect(ranked.note).toBe(
+            ENGINE_TEXT.t('economics.ruinFirstFallback.unpriced'),
+        );
+        expect(ranked.note).not.toBe(
+            ENGINE_TEXT.t('economics.ruinFirstFallback.no-attempt'),
+        );
     });
 
     it('ranks the priced plans and puts an unpriced plan after them when only some are priced', () => {
@@ -772,15 +796,17 @@ describe('rankComparison orders the compare tables by the objective (PT-83, F-V1
         ];
         const ranked = rankFixture(negative, SizingObjective.RuinFirst, 100);
         expect(ids(ranked.rows)).toStrictEqual(['b', 'a']);
-        expect(ranked.note).toBe(RUIN_FIRST_NO_POSITIVE_EV_NOTE);
+        expect(ranked.note).toBe(
+            ENGINE_TEXT.t('economics.ruinFirstFallback.no-positive-ev'),
+        );
     });
 
     it('has no em dash in any note', () => {
         for (const note of [
-            RUIN_FIRST_NEEDS_BANKROLL_NOTE,
-            RUIN_FIRST_NO_ATTEMPT_NOTE,
-            RUIN_FIRST_NO_POSITIVE_EV_NOTE,
-            RUIN_FIRST_UNPRICED_NOTE,
+            ENGINE_TEXT.t('economics.ruinFirstFallback.needs-bankroll'),
+            ENGINE_TEXT.t('economics.ruinFirstFallback.no-attempt'),
+            ENGINE_TEXT.t('economics.ruinFirstFallback.no-positive-ev'),
+            ENGINE_TEXT.t('economics.ruinFirstFallback.unpriced'),
         ]) {
             expect(note).not.toContain('\u{2014}');
         }
@@ -810,7 +836,7 @@ describe('the CLI compare table and the web tables rank RuinFirst with one compa
     }));
 
     function webRanking(bankrollCents: number) {
-        return rankComparison(fixtureRows, {
+        return rankComparison(ENGINE_TEXT, fixtureRows, {
             bankrollCents,
             batchLoss: (row, bankroll) =>
                 priceBatchLoss(row.out, bankroll, SEED),
@@ -851,7 +877,7 @@ describe('the CLI compare table and the web tables rank RuinFirst with one compa
         const web = webRanking(bankrollCents);
         const cli = cliRanking(bankrollCents);
         expect(keysOf(cli.rows)).toStrictEqual(keysOf(web.rows));
-        expect(cli.note).toBe(web.note);
+        expect(noteOf(cli.fallback)).toBe(web.note);
         expect(cli.fallback === null).toBe(
             web.effective === SizingObjective.RuinFirst,
         );
@@ -860,8 +886,12 @@ describe('the CLI compare table and the web tables rank RuinFirst with one compa
     it('names the typed fallback when no plan can be priced, on both surfaces', () => {
         const web = webRanking(100);
         const cli = cliRanking(100);
-        expect(web.note).toBe(RUIN_FIRST_NO_ATTEMPT_NOTE);
-        expect(cli.note).toBe(RUIN_FIRST_NO_ATTEMPT_NOTE);
+        expect(web.note).toBe(
+            ENGINE_TEXT.t('economics.ruinFirstFallback.no-attempt'),
+        );
+        expect(noteOf(cli.fallback)).toBe(
+            ENGINE_TEXT.t('economics.ruinFirstFallback.no-attempt'),
+        );
         expect(web.effective).toBe(SizingObjective.MonthlyNet);
     });
 
@@ -871,7 +901,7 @@ describe('the CLI compare table and the web tables rank RuinFirst with one compa
                 status: BatchLossStatus.NoAttempt,
             }),
         );
-        rankComparison(fixtureRows, {
+        rankComparison(ENGINE_TEXT, fixtureRows, {
             bankrollCents: 123_456,
             batchLoss,
             objective: SizingObjective.RuinFirst,

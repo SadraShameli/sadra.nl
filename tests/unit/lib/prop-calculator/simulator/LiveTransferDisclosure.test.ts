@@ -15,20 +15,20 @@ import {
 } from '~/lib/prop-calculator';
 import { ALL_FIRMS, LiveApplicabilityNote } from '~/lib/prop-calculator/firms';
 import {
-    LIVE_TRANSFER_CONCLUDING_PAYOUT_TEXT,
-    LIVE_TRANSFER_CONTINUATION_TEXT,
-    LIVE_TRANSFER_NOTE_TEXT,
-    LIVE_TRANSFER_UNFOLLOWED_SETTINGS_TEXT,
     LiveTransferContinuationKind,
     liveTransferContinuationKindFor,
     liveTransferContinuationNotes,
+    liveTransferContinuationText,
     liveTransferHazardLines,
     liveTransferHazardPercentText,
+    type LiveTransferNote,
+    liveTransferNoteText,
     type LiveTransferOptions,
     type SimInputs,
     simulate,
 } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { payoutCapToyPlan } from './toyPlans';
 
 function registryPlan(id: PlanId): Plan {
@@ -66,8 +66,12 @@ const topStep = registryPlan({
 
 const SIZED = { instrument: InstrumentSymbol.MNQ, stopPoints: 10 } as const;
 
+function notesTextOf(notes: readonly LiveTransferNote[]): string[] {
+    return notes.map((note) => liveTransferNoteText(ENGINE_TEXT, note));
+}
+
 function textOf(note: LiveApplicabilityNote): string {
-    return LIVE_TRANSFER_NOTE_TEXT[note];
+    return ENGINE_TEXT.t(`simulator.liveTransfer.note.${note}`);
 }
 
 describe('the continuation kind is knowable without a simulation (PT-73b)', () => {
@@ -136,14 +140,18 @@ describe('the live continuation approximations are disclosed (PT-73b)', () => {
             LiveTransferContinuationKind.Modeled,
             LiveTransferContinuationKind.ModeledApproximate,
         ]) {
-            expect(liveTransferContinuationNotes(apexEod, kind)).toContain(
-                LIVE_TRANSFER_UNFOLLOWED_SETTINGS_TEXT,
+            expect(
+                notesTextOf(liveTransferContinuationNotes(apexEod, kind)),
+            ).toContain(
+                ENGINE_TEXT.t('simulator.liveTransfer.unfollowedSettings'),
             );
         }
-        expect(LIVE_TRANSFER_UNFOLLOWED_SETTINGS_TEXT).toContain(
-            'funded day stop',
-        );
-        expect(LIVE_TRANSFER_UNFOLLOWED_SETTINGS_TEXT).toContain('rung sizing');
+        expect(
+            ENGINE_TEXT.t('simulator.liveTransfer.unfollowedSettings'),
+        ).toContain('funded day stop');
+        expect(
+            ENGINE_TEXT.t('simulator.liveTransfer.unfollowedSettings'),
+        ).toContain('rung sizing');
     });
 
     it('carries no continuation note where the rest of the account is valued at 0', () => {
@@ -158,9 +166,11 @@ describe('the live continuation approximations are disclosed (PT-73b)', () => {
     });
 
     it('carries the LivePlanApplicability note of the plan, such as the MFFU Rapid EOD live contract limit', () => {
-        const notes = liveTransferContinuationNotes(
-            mffuRapidEod,
-            LiveTransferContinuationKind.Modeled,
+        const notes = notesTextOf(
+            liveTransferContinuationNotes(
+                mffuRapidEod,
+                LiveTransferContinuationKind.Modeled,
+            ),
         );
 
         expect(notes).toContain(
@@ -173,11 +183,13 @@ describe('the live continuation approximations are disclosed (PT-73b)', () => {
 
     it('adds no applicability note for a plan without one', () => {
         expect(
-            liveTransferContinuationNotes(
-                lucidDirect,
-                LiveTransferContinuationKind.Modeled,
+            notesTextOf(
+                liveTransferContinuationNotes(
+                    lucidDirect,
+                    LiveTransferContinuationKind.Modeled,
+                ),
             ),
-        ).toEqual([LIVE_TRANSFER_UNFOLLOWED_SETTINGS_TEXT]);
+        ).toEqual([ENGINE_TEXT.t('simulator.liveTransfer.unfollowedSettings')]);
     });
 
     it('words every applicability note and every continuation kind without a dash', () => {
@@ -186,17 +198,21 @@ describe('the live continuation approximations are disclosed (PT-73b)', () => {
             expect(textOf(note)).not.toContain('\u{2014}');
         }
         for (const kind of Object.values(LiveTransferContinuationKind)) {
-            expect(LIVE_TRANSFER_CONTINUATION_TEXT[kind]).not.toContain(
-                '\u{2014}',
-            );
+            expect(
+                liveTransferContinuationText(ENGINE_TEXT, kind),
+            ).not.toContain('\u{2014}');
         }
         expect(
-            LIVE_TRANSFER_CONTINUATION_TEXT[
-                LiveTransferContinuationKind.NotModeled
-            ],
+            liveTransferContinuationText(
+                ENGINE_TEXT,
+                LiveTransferContinuationKind.NotModeled,
+            ),
         ).toContain('$0');
         expect(
-            LIVE_TRANSFER_CONTINUATION_TEXT[LiveTransferContinuationKind.Off],
+            liveTransferContinuationText(
+                ENGINE_TEXT,
+                LiveTransferContinuationKind.Off,
+            ),
         ).toBe('');
     });
 });
@@ -258,12 +274,14 @@ describe('the hazard is worded with the digits it was entered with (PT-73b revie
         [0.00005, '0.005%'],
         [0.9999, '99.99%'],
     ])('words %s as %s', (hazard, text) => {
-        expect(liveTransferHazardPercentText(hazard)).toBe(text);
+        expect(liveTransferHazardPercentText(ENGINE_TEXT, hazard)).toBe(text);
     });
 
     it('never words a priced hazard as zero', () => {
         for (const hazard of [1e-5, 0.0001, 0.0004, 0.001]) {
-            expect(liveTransferHazardPercentText(hazard)).not.toBe('0.0%');
+            expect(liveTransferHazardPercentText(ENGINE_TEXT, hazard)).not.toBe(
+                '0.0%',
+            );
         }
     });
 });
@@ -271,6 +289,7 @@ describe('the hazard is worded with the digits it was entered with (PT-73b revie
 describe('the hazard disclosure lines are one source for every surface (PT-73b review)', () => {
     it('names the assumption, the concluding payout, the continuation and the plan note, in that order', () => {
         const lines = liveTransferHazardLines(
+            ENGINE_TEXT,
             mffuRapidEod,
             0.3 as Fraction0to1,
             SIZED.instrument,
@@ -279,17 +298,19 @@ describe('the hazard disclosure lines are one source for every surface (PT-73b r
 
         expect(lines).toEqual([
             'Live transfer: 30.0% per paid payout (your assumption, not a firm rule).',
-            LIVE_TRANSFER_CONCLUDING_PAYOUT_TEXT,
-            LIVE_TRANSFER_CONTINUATION_TEXT[
-                LiveTransferContinuationKind.Modeled
-            ],
-            LIVE_TRANSFER_UNFOLLOWED_SETTINGS_TEXT,
+            ENGINE_TEXT.t('simulator.liveTransfer.concludingPayout'),
+            liveTransferContinuationText(
+                ENGINE_TEXT,
+                LiveTransferContinuationKind.Modeled,
+            ),
+            ENGINE_TEXT.t('simulator.liveTransfer.unfollowedSettings'),
             textOf(LiveApplicabilityNote.MffuRapidEodLiveContractLimitDisputed),
         ]);
     });
 
     it('keeps the assumption and the concluding payout where the rest of the account is valued at 0', () => {
         const lines = liveTransferHazardLines(
+            ENGINE_TEXT,
             mffuPro,
             0.3 as Fraction0to1,
             undefined,
@@ -298,19 +319,24 @@ describe('the hazard disclosure lines are one source for every surface (PT-73b r
 
         expect(lines).toEqual([
             'Live transfer: 30.0% per paid payout (your assumption, not a firm rule).',
-            LIVE_TRANSFER_CONCLUDING_PAYOUT_TEXT,
-            LIVE_TRANSFER_CONTINUATION_TEXT[
-                LiveTransferContinuationKind.NotModeled
-            ],
+            ENGINE_TEXT.t('simulator.liveTransfer.concludingPayout'),
+            liveTransferContinuationText(
+                ENGINE_TEXT,
+                LiveTransferContinuationKind.NotModeled,
+            ),
         ]);
     });
 
     it('says the payout that concludes the account is also a transfer chance and that this is a modeling choice', () => {
-        expect(LIVE_TRANSFER_CONCLUDING_PAYOUT_TEXT).toContain('concludes');
-        expect(LIVE_TRANSFER_CONCLUDING_PAYOUT_TEXT).toContain(
-            'modeling choice',
-        );
-        expect(LIVE_TRANSFER_CONCLUDING_PAYOUT_TEXT).not.toContain('\u{2014}');
+        expect(
+            ENGINE_TEXT.t('simulator.liveTransfer.concludingPayout'),
+        ).toContain('concludes');
+        expect(
+            ENGINE_TEXT.t('simulator.liveTransfer.concludingPayout'),
+        ).toContain('modeling choice');
+        expect(
+            ENGINE_TEXT.t('simulator.liveTransfer.concludingPayout'),
+        ).not.toContain('\u{2014}');
     });
 });
 

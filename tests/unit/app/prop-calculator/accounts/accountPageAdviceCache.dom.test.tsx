@@ -4,8 +4,9 @@ import { act, type ReactNode, useContext } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type ComputationCache } from '~/app/(app)/prop-calculator/_components/computationCache';
-import { ComputationCacheContext } from '~/app/(app)/prop-calculator/_components/useDebouncedSimulation';
+import { type ComputationCache } from '~/app/[locale]/(app)/prop-calculator/_components/computationCache';
+import { ComputationCacheContext } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
+import { Locale } from '~/lib/i18n/Locale';
 
 import { resolveServerTree } from '../../resolveServerTree';
 
@@ -56,7 +57,7 @@ vi.mock('~/trpc/server', () => {
 });
 
 vi.mock(
-    '~/app/(app)/prop-calculator/accounts/_components/detail/AccountDetailView',
+    '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/AccountDetailView',
     () => ({
         AccountDetailView: ({ advice }: { readonly advice: ReactNode }) =>
             advice,
@@ -64,7 +65,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/(app)/prop-calculator/accounts/_components/advice/AdvicePanel',
+    '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/AdvicePanel',
     () => ({
         AdvicePanel: () => {
             probe.seen.push(useContext(ComputationCacheContext));
@@ -73,14 +74,14 @@ vi.mock(
     }),
 );
 
-vi.mock('~/app/(app)/_components/RouteSubnav', () => ({
+vi.mock('~/app/[locale]/(app)/_components/RouteSubnav', () => ({
     RouteSubnavLayout: ({ children }: { children: ReactNode }) => children,
 }));
 
 const { default: PropAccountDetailPage } =
-    await import('~/app/(app)/prop-calculator/accounts/[id]/page');
+    await import('~/app/[locale]/(app)/prop-calculator/accounts/[id]/page');
 const { default: PropAccountsLayout } =
-    await import('~/app/(app)/prop-calculator/accounts/layout');
+    await import('~/app/[locale]/(app)/prop-calculator/accounts/layout');
 
 function CacheProbe() {
     probe.seen.push(useContext(ComputationCacheContext));
@@ -93,7 +94,10 @@ describe('the accounts pages share one computation cache (PT-34c, PT-21c)', () =
 
     async function renderInLayout(children: ReactNode) {
         const tree = await resolveServerTree(
-            PropAccountsLayout({ children, params: Promise.resolve({}) }),
+            PropAccountsLayout({
+                children,
+                params: Promise.resolve({ locale: Locale.English }),
+            }),
         );
         act(() => {
             root.render(tree);
@@ -102,7 +106,7 @@ describe('the accounts pages share one computation cache (PT-34c, PT-21c)', () =
 
     async function renderPage() {
         const page = PropAccountDetailPage({
-            params: Promise.resolve({ id: ACCOUNT_ID }),
+            params: Promise.resolve({ id: ACCOUNT_ID, locale: Locale.English }),
         });
         await renderInLayout(page);
     }
@@ -164,6 +168,7 @@ describe('the accounts pages share one computation cache (PT-34c, PT-21c)', () =
                 process.cwd(),
                 'src',
                 'app',
+                '[locale]',
                 '(app)',
                 'prop-calculator',
                 'accounts',

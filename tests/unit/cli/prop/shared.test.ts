@@ -96,9 +96,7 @@ import {
 import {
     DEFAULT_RULEBOOK,
     rulebookSchema,
-    SIZING_OBJECTIVE_LABEL,
     SizingObjective,
-    sizingObjectiveText,
 } from '~/lib/prop-calculator/advisor';
 import { RankingSurface } from '~/lib/prop-calculator/advisor/actions';
 import {
@@ -108,11 +106,17 @@ import {
     describeShare,
 } from '~/lib/prop-calculator/describe';
 import {
-    LIVE_TRANSFER_CONTINUATION_TEXT,
+    liveTransferContinuationText,
     liveTransferDisclosureLines,
+    LiveTransferNoteKind,
+    liveTransferNoteText,
 } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { restoreExitCode } from './exitCode';
+
+const PLAN_NOTE = { kind: LiveTransferNoteKind.UnfollowedSettings } as const;
+const PLAN_NOTE_TEXT = liveTransferNoteText(ENGINE_TEXT, PLAN_NOTE);
 
 const ARGS = {
     ...planArguments,
@@ -657,13 +661,14 @@ describe('describeFundedContracts (WP13 handoff)', () => {
     it('describes a flat cap, a tiered cap and an unpublished cap', () => {
         expect(
             describeFundedContracts(
+                ENGINE_TEXT,
                 { kind: ContractLimitKind.Flat, maxContracts: contracts(5) },
                 ContractUnit.Mini,
             ),
         ).toBe('5 mini');
-        expect(describeFundedContracts(null, ContractUnit.Micro)).toBe(
-            '? micro',
-        );
+        expect(
+            describeFundedContracts(ENGINE_TEXT, null, ContractUnit.Micro),
+        ).toBe('? micro');
     });
 
     it('takes the unit as a ContractUnit enum member (WP21b)', () => {
@@ -708,32 +713,36 @@ describe("describeShare (N-43, N-45 display): the consistency cell reads the rul
         'shows the Alpha %s Qualified 40% rule as inclusive and failing on a net-losing cycle',
         (variant) => {
             expect(
-                describeShare(alphaPlan(variant).fundedConsistencyRule()),
+                describeShare(
+                    ENGINE_TEXT,
+                    alphaPlan(variant).fundedConsistencyRule(),
+                ),
             ).toBe('40% (inclusive, fails on a net-losing cycle)');
         },
     );
 
     it('keeps an exclusive, loss-exempt rule as a bare percentage', () => {
         const rule = new ConsistencyRule(ConsistencyScope.Eval, fraction(0.5));
-        expect(describeShare(rule)).toBe('50%');
+        expect(describeShare(ENGINE_TEXT, rule)).toBe('50%');
     });
 
     it('shows none when there is no rule', () => {
-        expect(describeShare(null)).toBe('none');
-        expect(describeShare(undefined)).toBe('none');
+        expect(describeShare(ENGINE_TEXT, null)).toBe('none');
+        expect(describeShare(ENGINE_TEXT, undefined)).toBe('none');
     });
 });
 
 describe('describeDll prints a no-limit tier (WP22b)', () => {
     it('shows the Apex Live Level 1 no-limit tier next to its $5,000 to $10,000 range', () => {
-        expect(describeDll(APEX_LIVE_DAILY_LOSS_LIMIT, false)).toBe(
-            '$5,000 to $10,000, none on some tiers',
-        );
+        expect(
+            describeDll(ENGINE_TEXT, APEX_LIVE_DAILY_LOSS_LIMIT, false),
+        ).toBe('$5,000 to $10,000, none on some tiers');
     });
 
     it('shows a single limited tier beside an unlimited one', () => {
         expect(
             describeDll(
+                ENGINE_TEXT,
                 {
                     kind: DailyLossLimitKind.Tiered,
                     tiers: [
@@ -1439,8 +1448,12 @@ describe('objectiveHeadingLine (PT-63, VD-6)', () => {
     it('names the active objective with its ranking sentence and no em dash', () => {
         for (const objective of Object.values(SizingObjective)) {
             const line = objectiveHeadingLine(objective);
-            expect(line).toContain(SIZING_OBJECTIVE_LABEL[objective]);
-            expect(line).toContain(sizingObjectiveText(objective));
+            expect(line).toContain(
+                ENGINE_TEXT.t(`advisor.objective.label.${objective}`),
+            );
+            expect(line).toContain(
+                ENGINE_TEXT.t(`advisor.objective.text.${objective}`),
+            );
             expect(line).not.toContain('\u{2014}');
         }
     });
@@ -1529,7 +1542,7 @@ describe('--live-transfer-hazard (PT-73, VD-17)', () => {
                         [],
                     ),
                 ).toEqual(
-                    liveTransferDisclosureLines({
+                    liveTransferDisclosureLines(ENGINE_TEXT, {
                         continuation: kind,
                         hazard: 0.2,
                         notes: [],
@@ -1540,12 +1553,12 @@ describe('--live-transfer-hazard (PT-73, VD-17)', () => {
         });
 
         it('adds the plan notes it is given after the continuation line', () => {
-            const notes = ['A plan note.'];
+            const notes = [PLAN_NOTE];
             const lines = liveTransferRunLines(0.2, modeled, notes);
 
-            expect(lines.at(-1)).toBe('A plan note.');
+            expect(lines.at(-1)).toBe(PLAN_NOTE_TEXT);
             expect(lines).toEqual(
-                liveTransferDisclosureLines({
+                liveTransferDisclosureLines(ENGINE_TEXT, {
                     continuation: LiveTransferContinuationKind.Modeled,
                     hazard: 0.2,
                     notes,
@@ -1618,7 +1631,7 @@ describe('--live-transfer-hazard (PT-73, VD-17)', () => {
                     [],
                 ),
             ).toEqual(
-                liveTransferDisclosureLines({
+                liveTransferDisclosureLines(ENGINE_TEXT, {
                     continuation: LiveTransferContinuationKind.NotModeled,
                     hazard: 0.2,
                     notes: [],
@@ -1628,22 +1641,18 @@ describe('--live-transfer-hazard (PT-73, VD-17)', () => {
         });
 
         it('drops the hazard lines the priced-trigger line already states and keeps the rest', () => {
-            const lines = liveTransferRunLines(0.2, notModeled, [
-                'A plan note.',
-            ]);
+            const lines = liveTransferRunLines(0.2, notModeled, [PLAN_NOTE]);
             const stated = [
-                `  Priced trigger. ${LIVE_TRANSFER_CONTINUATION_TEXT[LiveTransferContinuationKind.NotModeled]} A plan note.`,
+                `  Priced trigger. ${liveTransferContinuationText(ENGINE_TEXT, LiveTransferContinuationKind.NotModeled)} ${PLAN_NOTE_TEXT}`,
             ];
             const kept = unrestatedLines(lines, stated);
             expect(kept).toStrictEqual(lines.slice(0, 3));
             expect(kept[0]).toContain('per paid payout');
-            expect(kept).not.toContain('A plan note.');
+            expect(kept).not.toContain(PLAN_NOTE_TEXT);
         });
 
         it('keeps every hazard line when nothing is stated before them', () => {
-            const lines = liveTransferRunLines(0.2, notModeled, [
-                'A plan note.',
-            ]);
+            const lines = liveTransferRunLines(0.2, notModeled, [PLAN_NOTE]);
             expect(unrestatedLines(lines, [])).toStrictEqual(lines);
         });
 

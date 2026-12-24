@@ -1,13 +1,12 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     type ExactRiskStop,
     formatPoints,
     fundedTierOptions,
     normalizePositionSizeInput,
     POSITION_SIZE_INSTRUMENTS,
-    POSITION_SIZE_PHASE_LABELS,
     positionSizeFirm,
     positionSizeFor,
     type PositionSizeInput,
@@ -17,8 +16,9 @@ import {
     positionSizeStatusText,
     siblingInstrumentSeverityText,
     siblingInstrumentText,
-} from '~/app/(app)/prop-calculator/_components/positionSize/positionSizeModel';
+} from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeModel';
 import { formatWholeOrCentsCurrency } from '~/lib/format';
+import { positionSizeMessages } from '~/lib/i18n/messages/en/propToolPages/positionSize';
 import {
     ALL_FIRMS,
     ALL_INSTRUMENTS,
@@ -44,12 +44,14 @@ import {
 } from '~/lib/prop-calculator';
 import { RiskDisplayUnit } from '~/lib/prop-calculator/advisor';
 import {
-    ECONOMICS_DISCLOSURE_TEXT,
     EconomicsDisclosure,
     feeEquivalentTradeRisk,
 } from '~/lib/prop-calculator/economics';
 import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import { EM_DASH } from '../../proseDashes';
 
 const ALL_PLANS: readonly Plan[] = ALL_FIRMS.flatMap((firm) => firm.plans);
@@ -94,6 +96,9 @@ function computeGridCells(chunk: number): readonly GridCell[] {
                         phase,
                         plan,
                         result: positionSizeFor(
+                            TOOL_PAGES_TEXT,
+                            TOOLS_TEXT,
+                            ENGINE_TEXT,
                             input({
                                 instrument: spec.symbol,
                                 phase,
@@ -219,7 +224,12 @@ const INSTANT_PLAN = planWhere((plan) => plan.isInstantFunded);
 
 describe('positionSizeFor: contracts, leftover and the exact-risk stop (F-26)', () => {
     it('puts $450 on 3 NQ at a 7.5 point stop with nothing left over and 7.5 points as the exact stop', () => {
-        const result = positionSizeFor(input({}));
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            input({}),
+        );
         expect(result.outcome).toBe(PositionSizeOutcome.Placed);
         expect(result.contracts).toBe(3);
         expect(result.fittingContracts).toBe(3);
@@ -235,7 +245,12 @@ describe('positionSizeFor: contracts, leftover and the exact-risk stop (F-26)', 
     });
 
     it('puts $475 at 7.5 points on 3 NQ with $25 left over, and rounds the exact stop down to the tick at 7.75 points risking $465', () => {
-        const result = positionSizeFor(input({ risk: 475 }));
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            input({ risk: 475 }),
+        );
         expect(result.contracts).toBe(3);
         expect(result.leftover).toBe(25);
         expect(result.placedRisk).toBe(450);
@@ -247,17 +262,30 @@ describe('positionSizeFor: contracts, leftover and the exact-risk stop (F-26)', 
     });
 
     it('shows the exact off-tick stop as a note beside the tick-aligned one', () => {
-        const notes = positionSizeFor(input({ risk: 475 })).notes.join(' ');
+        const notes = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            input({ risk: 475 }),
+        ).notes.join(' ');
         expect(notes).toContain('7.9167');
         expect(notes).toContain('7.75');
         expect(notes).toContain('$465');
-        expect(positionSizeFor(input({})).notes.join(' ')).not.toContain(
-            'rounded down',
-        );
+        expect(
+            positionSizeFor(
+                TOOL_PAGES_TEXT,
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                input({}),
+            ).notes.join(' '),
+        ).not.toContain('rounded down');
     });
 
     it('computes the leftover in whole cents', () => {
         const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
             input({
                 instrument: InstrumentSymbol.MNQ,
                 risk: 100.37,
@@ -274,6 +302,9 @@ describe('positionSizeFor: contracts, leftover and the exact-risk stop (F-26)', 
             for (const stopPoints of GRID_STOPS) {
                 for (const risk of GRID_RISKS) {
                     const result = positionSizeFor(
+                        TOOL_PAGES_TEXT,
+                        TOOLS_TEXT,
+                        ENGINE_TEXT,
                         input({
                             instrument: spec.symbol,
                             phase: TradingPhase.Funded,
@@ -306,6 +337,9 @@ describe('positionSizeFor: contracts, leftover and the exact-risk stop (F-26)', 
             for (const stopPoints of GRID_STOPS) {
                 for (const risk of GRID_RISKS) {
                     const result = positionSizeFor(
+                        TOOL_PAGES_TEXT,
+                        TOOLS_TEXT,
+                        ENGINE_TEXT,
                         input({
                             instrument: spec.symbol,
                             phase: TradingPhase.Funded,
@@ -363,7 +397,12 @@ describe('positionSizeFor: below one contract', () => {
             phase: TradingPhase.Funded,
             risk: 100,
         });
-        const result = positionSizeFor(values);
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            values,
+        );
         const expectedRefusal = simInputsSizingIssue({
             instrument: InstrumentSymbol.NQ,
             riskPerTrade: 100,
@@ -376,14 +415,22 @@ describe('positionSizeFor: below one contract', () => {
         expect(result.contracts).toBe(0);
         expect(result.exactRiskStop).toBeNull();
         expect(result.oneContractRiskText).toBe(
-            formatOneContractRisk(sizing(InstrumentSymbol.NQ, 7.5)),
+            formatOneContractRisk(
+                ENGINE_TEXT,
+                sizing(InstrumentSymbol.NQ, 7.5),
+            ),
         );
         expect(result.oneContractRiskText).toBe('$150');
         expect(result.refusal).toBe(expectedRefusal);
     });
 
     it('follows the eval ContractCapped sizing: no refusal, and a note that the eval keeps the dollar risk', () => {
-        const result = positionSizeFor(input({ risk: 100 }));
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            input({ risk: 100 }),
+        );
         expect(result.outcome).toBe(PositionSizeOutcome.BelowOneContractEval);
         expect(result.contracts).toBe(0);
         expect(result.refusal).toBeNull();
@@ -396,10 +443,17 @@ describe('positionSizeFor: below one contract', () => {
 
     it('treats one cent below one contract as below one contract and exactly one contract as placeable', () => {
         expect(
-            positionSizeFor(input({ phase: TradingPhase.Funded, risk: 149.99 }))
-                .outcome,
+            positionSizeFor(
+                TOOL_PAGES_TEXT,
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                input({ phase: TradingPhase.Funded, risk: 149.99 }),
+            ).outcome,
         ).toBe(PositionSizeOutcome.BelowOneContractRefused);
         const one = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
             input({ phase: TradingPhase.Funded, risk: 150 }),
         );
         expect(one.outcome).toBe(PositionSizeOutcome.Placed);
@@ -419,7 +473,12 @@ describe('positionSizeFor: the phase and tier contract cap', () => {
         expect(cap).not.toBeNull();
         const capCount = cap ?? 0;
         const risk = (capCount + 2) * 100;
-        const result = positionSizeFor(input({ risk, stopPoints: 5 }));
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            input({ risk, stopPoints: 5 }),
+        );
         expect(result.cap).toBe(capCount);
         expect(result.fittingContracts).toBe(capCount + 2);
         expect(result.contracts).toBe(capCount);
@@ -435,6 +494,9 @@ describe('positionSizeFor: the phase and tier contract cap', () => {
             DEFAULT_PLAN.initialState(),
         );
         const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
             input({ instrument: InstrumentSymbol.MNQ }),
         );
         expect(result.cap).toBe(
@@ -443,7 +505,12 @@ describe('positionSizeFor: the phase and tier contract cap', () => {
     });
 
     it('reports the minimum stop at the cap even when the cap does not bind', () => {
-        const result = positionSizeFor(input({}));
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            input({}),
+        );
         expect(result.outcome).toBe(PositionSizeOutcome.Placed);
         expect(result.cap).not.toBeNull();
         expect(result.minStopAtCap).toBe(
@@ -453,6 +520,9 @@ describe('positionSizeFor: the phase and tier contract cap', () => {
 
     it('has no cap when the plan has no limit for the phase and instrument', () => {
         const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
             input({
                 phase: TradingPhase.Funded,
                 plan: UNCAPPED_FUNDED_PLAN,
@@ -474,6 +544,9 @@ describe('positionSizeFor: the phase and tier contract cap', () => {
         );
         for (const tierProfit of breakpoints) {
             const result = positionSizeFor(
+                TOOL_PAGES_TEXT,
+                TOOLS_TEXT,
+                ENGINE_TEXT,
                 input({
                     phase: TradingPhase.Funded,
                     plan: TIERED_PLAN,
@@ -526,14 +599,21 @@ describe('positionSizeFor: the phase and tier contract cap', () => {
         const cap = DEFAULT_EVAL_NQ_CAP ?? 0;
         const tickRisk = cap * 20 * 7.75;
         const risk = tickRisk + 1;
-        const result = positionSizeFor(input({ risk, stopPoints: 5 }));
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            input({ risk, stopPoints: 5 }),
+        );
         expect(result.outcome).toBe(PositionSizeOutcome.Capped);
         expect(result.fittingContracts).toBeGreaterThan(cap);
         expect(result.exactRiskStop?.tickPoints).toBe(7.75);
         expect(result.exactRiskStop?.riskAtTickStop).toBe(tickRisk);
         const notes = result.notes.join(' ');
         expect(notes).not.toMatch(/at least/);
-        expect(notes).toContain(formatPoints(result.minStopAtCap ?? 0));
+        expect(notes).toContain(
+            formatPoints(TOOL_PAGES_TEXT.format, result.minStopAtCap ?? 0),
+        );
         expect(notes).toContain('7.75 points');
         expect(notes).toContain(formatWholeOrCentsCurrency(tickRisk));
         expect(notes).toMatch(/wider stop/);
@@ -560,7 +640,7 @@ describe('positionSizeFor: the phase and tier contract cap', () => {
                 const stop = result.exactRiskStop;
                 if (stop === null) continue;
                 expect(notes).toContain(
-                    `${formatPoints(stop.tickPoints)} points`,
+                    `${formatPoints(TOOL_PAGES_TEXT.format, stop.tickPoints)} points`,
                 );
                 expect(notes).toContain(
                     formatWholeOrCentsCurrency(stop.riskAtTickStop),
@@ -701,6 +781,9 @@ describe('positionSizePhases and normalizePositionSizeInput', () => {
 
     it('uses the instrument point value and tick of the INSTRUMENTS table', () => {
         const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
             input({
                 instrument: InstrumentSymbol.ES,
                 risk: 500,
@@ -718,7 +801,18 @@ describe('positionSizePhases and normalizePositionSizeInput', () => {
 describe('positionSizeStatusText: one live summary sentence', () => {
     it('summarises a placed trade with its leftover and exact-risk stop', () => {
         const values = input({ risk: 475 });
-        expect(positionSizeStatusText(values, positionSizeFor(values))).toBe(
+        expect(
+            positionSizeStatusText(
+                TOOL_PAGES_TEXT,
+                values,
+                positionSizeFor(
+                    TOOL_PAGES_TEXT,
+                    TOOLS_TEXT,
+                    ENGINE_TEXT,
+                    values,
+                ),
+            ),
+        ).toBe(
             '3 NQ, $25 left over; the stop for the exact risk is 7.75 points, risking $465.',
         );
     });
@@ -726,7 +820,18 @@ describe('positionSizeStatusText: one live summary sentence', () => {
     it('summarises a capped trade without a leftover', () => {
         const cap = DEFAULT_EVAL_NQ_CAP ?? 0;
         const values = input({ risk: cap * 155 + 1, stopPoints: 5 });
-        expect(positionSizeStatusText(values, positionSizeFor(values))).toBe(
+        expect(
+            positionSizeStatusText(
+                TOOL_PAGES_TEXT,
+                values,
+                positionSizeFor(
+                    TOOL_PAGES_TEXT,
+                    TOOLS_TEXT,
+                    ENGINE_TEXT,
+                    values,
+                ),
+            ),
+        ).toBe(
             `${cap} NQ, held to the eval contract limit; the stop for the exact risk is 7.75 points, risking ${formatWholeOrCentsCurrency(cap * 155)}.`,
         );
     });
@@ -734,11 +839,29 @@ describe('positionSizeStatusText: one live summary sentence', () => {
     it('summarises below one contract in eval and in funded', () => {
         const evalValues = input({ risk: 100 });
         expect(
-            positionSizeStatusText(evalValues, positionSizeFor(evalValues)),
+            positionSizeStatusText(
+                TOOL_PAGES_TEXT,
+                evalValues,
+                positionSizeFor(
+                    TOOL_PAGES_TEXT,
+                    TOOLS_TEXT,
+                    ENGINE_TEXT,
+                    evalValues,
+                ),
+            ),
         ).toBe('No whole NQ contract fits: one contract risks $150.');
         const fundedValues = input({ phase: TradingPhase.Funded, risk: 100 });
         expect(
-            positionSizeStatusText(fundedValues, positionSizeFor(fundedValues)),
+            positionSizeStatusText(
+                TOOL_PAGES_TEXT,
+                fundedValues,
+                positionSizeFor(
+                    TOOL_PAGES_TEXT,
+                    TOOLS_TEXT,
+                    ENGINE_TEXT,
+                    fundedValues,
+                ),
+            ),
         ).toBe(
             'No whole NQ contract fits: one contract risks $150, and the funded simulation refuses this risk.',
         );
@@ -749,7 +872,12 @@ describe('positionSizeFor: fee-equivalent risk and the eval bust line (F-V16)', 
     it('sizes the fee-equivalent risk from feeEquivalentTradeRisk, matching the shared helper exactly', () => {
         const fee = planRetryFee(DEFAULT_PLAN.fees);
         const values = input({ retryFee: dollars(fee), risk: 450 });
-        const result = positionSizeFor(values);
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            values,
+        );
         const expected = feeEquivalentTradeRisk({
             evalDrawdown: DEFAULT_PLAN.drawdown.amount,
             retryFee: dollars(fee),
@@ -761,13 +889,21 @@ describe('positionSizeFor: fee-equivalent risk and the eval bust line (F-V16)', 
 
     it('is null in the funded phase, an eval-only heuristic', () => {
         const values = input({ phase: TradingPhase.Funded, risk: 450 });
-        expect(positionSizeFor(values).feeEquivalentRisk).toBeNull();
+        expect(
+            positionSizeFor(TOOL_PAGES_TEXT, TOOLS_TEXT, ENGINE_TEXT, values)
+                .feeEquivalentRisk,
+        ).toBeNull();
     });
 
     it('shows an at-risk-if-busted line in eval, labelled a fresh-eval approximation and never a sum of paid fees', () => {
         const fee = planRetryFee(DEFAULT_PLAN.fees);
         const values = input({ retryFee: dollars(fee) });
-        const text = positionSizeFor(values).atRiskIfBustedText;
+        const text = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            values,
+        ).atRiskIfBustedText;
         expect(text).not.toBeNull();
         expect(text).toContain('At risk if busted');
         expect(text).toContain(formatWholeOrCentsCurrency(dollars(fee)));
@@ -783,7 +919,12 @@ describe('positionSizeFor: fee-equivalent risk and the eval bust line (F-V16)', 
         'always labels the retry fee a retry fee, never the chosen unit (%s)',
         (unit) => {
             const values = input({ retryFee: dollars(250), unit });
-            const text = positionSizeFor(values).atRiskIfBustedText;
+            const text = positionSizeFor(
+                TOOL_PAGES_TEXT,
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                values,
+            ).atRiskIfBustedText;
             expect(text).toContain('At risk if busted: $250 (retry fee)');
             expect(text).not.toContain('account dollars');
             expect(text).not.toContain('fee equivalent');
@@ -792,20 +933,30 @@ describe('positionSizeFor: fee-equivalent risk and the eval bust line (F-V16)', 
     );
 
     it('carries the near-fresh-eval disclosure with a fee-equivalent figure and none for account dollars', () => {
-        const disclosure =
-            ECONOMICS_DISCLOSURE_TEXT[
-                EconomicsDisclosure.NearFreshEvalApproximation
-            ];
+        const disclosure = ENGINE_TEXT.t(
+            `economics.disclosure.${EconomicsDisclosure.NearFreshEvalApproximation}`,
+        );
         expect(
-            positionSizeFor(input({ unit: RiskDisplayUnit.FeeEquivalent }))
-                .riskDisplay.disclosure,
+            positionSizeFor(
+                TOOL_PAGES_TEXT,
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                input({ unit: RiskDisplayUnit.FeeEquivalent }),
+            ).riskDisplay.disclosure,
         ).toBe(disclosure);
         expect(
-            positionSizeFor(input({ unit: RiskDisplayUnit.AccountDollars }))
-                .riskDisplay.disclosure,
+            positionSizeFor(
+                TOOL_PAGES_TEXT,
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                input({ unit: RiskDisplayUnit.AccountDollars }),
+            ).riskDisplay.disclosure,
         ).toBeNull();
         expect(
             positionSizeFor(
+                TOOL_PAGES_TEXT,
+                TOOLS_TEXT,
+                ENGINE_TEXT,
                 input({
                     phase: TradingPhase.Funded,
                     unit: RiskDisplayUnit.FeeEquivalent,
@@ -816,23 +967,41 @@ describe('positionSizeFor: fee-equivalent risk and the eval bust line (F-V16)', 
 
     it('shows no at-risk-if-busted line in the funded phase', () => {
         const values = input({ phase: TradingPhase.Funded });
-        expect(positionSizeFor(values).atRiskIfBustedText).toBeNull();
+        expect(
+            positionSizeFor(TOOL_PAGES_TEXT, TOOLS_TEXT, ENGINE_TEXT, values)
+                .atRiskIfBustedText,
+        ).toBeNull();
     });
 
     it('renders the entered risk through the chosen display unit', () => {
         const fee = planRetryFee(DEFAULT_PLAN.fees);
         const dollarsValues = input({ retryFee: dollars(fee), risk: 450 });
-        expect(positionSizeFor(dollarsValues).riskDisplay.text).toBe(
-            formatWholeOrCentsCurrency(dollars(450)),
-        );
+        expect(
+            positionSizeFor(
+                TOOL_PAGES_TEXT,
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                dollarsValues,
+            ).riskDisplay.text,
+        ).toBe(formatWholeOrCentsCurrency(dollars(450)));
         const feeValues = input({
             retryFee: dollars(fee),
             risk: 450,
             unit: RiskDisplayUnit.FeeEquivalent,
         });
-        const result = positionSizeFor(feeValues);
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            feeValues,
+        );
         expect(result.riskDisplay.text).not.toBe(
-            positionSizeFor(dollarsValues).riskDisplay.text,
+            positionSizeFor(
+                TOOL_PAGES_TEXT,
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                dollarsValues,
+            ).riskDisplay.text,
         );
         expect(result.riskDisplay.label).toBe('Fee equivalent');
     });
@@ -841,10 +1010,17 @@ describe('positionSizeFor: fee-equivalent risk and the eval bust line (F-V16)', 
 describe('positionSizeFor: sibling instrument mismatch (F-V31)', () => {
     it('flags no mismatch when the sibling risks less than what was placed', () => {
         const values = input({ instrument: InstrumentSymbol.NQ, risk: 450 });
-        const result = positionSizeFor(values);
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            values,
+        );
         expect(result.siblingInstrument.severity).toBe(MismatchSeverity.None);
-        expect(siblingInstrumentSeverityText(result)).toBeNull();
-        expect(siblingInstrumentText(result)).toContain('MNQ');
+        expect(
+            siblingInstrumentSeverityText(TOOL_PAGES_TEXT, result),
+        ).toBeNull();
+        expect(siblingInstrumentText(TOOL_PAGES_TEXT, result)).toContain('MNQ');
     });
 
     it('flags a mismatch that exceeds the planned risk but stays inside the eval cushion', () => {
@@ -853,17 +1029,22 @@ describe('positionSizeFor: sibling instrument mismatch (F-V31)', () => {
             risk: 150,
             stopPoints: 7.5,
         });
-        const result = positionSizeFor(values);
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            values,
+        );
         expect(result.contracts).toBe(10);
         expect(result.siblingInstrument.siblingRisk).toBe(1500);
         expect(DEFAULT_PLAN.drawdown.amount).toBeGreaterThanOrEqual(1500);
         expect(result.siblingInstrument.severity).toBe(
             MismatchSeverity.ExceedsPlannedRisk,
         );
-        expect(siblingInstrumentSeverityText(result)).toContain(
-            'more than you intended',
-        );
-        expect(siblingInstrumentText(result)).toContain('NQ');
+        expect(
+            siblingInstrumentSeverityText(TOOL_PAGES_TEXT, result),
+        ).toContain('more than you intended');
+        expect(siblingInstrumentText(TOOL_PAGES_TEXT, result)).toContain('NQ');
     });
 
     it('flags the more severe room-breaching mismatch once the eval contract cap is hit', () => {
@@ -872,14 +1053,22 @@ describe('positionSizeFor: sibling instrument mismatch (F-V31)', () => {
             risk: 2000,
             stopPoints: 10,
         });
-        const result = positionSizeFor(values);
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            values,
+        );
         expect(result.siblingInstrument.siblingRisk).toBeGreaterThan(
             DEFAULT_PLAN.drawdown.amount,
         );
         expect(result.siblingInstrument.severity).toBe(
             MismatchSeverity.ExceedsRoom,
         );
-        const severityText = siblingInstrumentSeverityText(result);
+        const severityText = siblingInstrumentSeverityText(
+            TOOL_PAGES_TEXT,
+            result,
+        );
         expect(severityText).toContain('risk of ruin');
         expect(severityText).toContain("plan's full drawdown budget");
         expect(severityText).toContain("not today's remaining cushion");
@@ -892,13 +1081,21 @@ describe('positionSizeFor: sibling instrument mismatch (F-V31)', () => {
             roomDollars: dollars(300),
             stopPoints: 7.5,
         });
-        const result = positionSizeFor(values);
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            values,
+        );
         expect(result.siblingInstrument.siblingRisk).toBe(1500);
         expect(result.siblingInstrument.severity).toBe(
             MismatchSeverity.ExceedsRoom,
         );
         expect(result.roomDollars).toBe(300);
-        const severityText = siblingInstrumentSeverityText(result);
+        const severityText = siblingInstrumentSeverityText(
+            TOOL_PAGES_TEXT,
+            result,
+        );
         expect(severityText).toContain('room left today');
         expect(severityText).not.toContain("plan's full drawdown budget");
     });
@@ -910,13 +1107,18 @@ describe('positionSizeFor: sibling instrument mismatch (F-V31)', () => {
             roomDollars: dollars(2000),
             stopPoints: 7.5,
         });
-        const result = positionSizeFor(values);
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            values,
+        );
         expect(result.siblingInstrument.severity).toBe(
             MismatchSeverity.ExceedsPlannedRisk,
         );
-        expect(siblingInstrumentSeverityText(result)).toContain(
-            'more than you intended',
-        );
+        expect(
+            siblingInstrumentSeverityText(TOOL_PAGES_TEXT, result),
+        ).toContain('more than you intended');
     });
 
     it('keeps the full-drawdown judgement and wording when no room is given', () => {
@@ -926,7 +1128,12 @@ describe('positionSizeFor: sibling instrument mismatch (F-V31)', () => {
             roomDollars: null,
             stopPoints: 7.5,
         });
-        const result = positionSizeFor(values);
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            values,
+        );
         expect(result.roomDollars).toBeNull();
         expect(result.siblingInstrument.severity).toBe(
             MismatchSeverity.ExceedsPlannedRisk,
@@ -937,16 +1144,29 @@ describe('positionSizeFor: sibling instrument mismatch (F-V31)', () => {
             roomDollars: null,
             stopPoints: 10,
         });
-        expect(siblingInstrumentSeverityText(positionSizeFor(tight))).toContain(
-            "plan's full drawdown budget",
-        );
+        expect(
+            siblingInstrumentSeverityText(
+                TOOL_PAGES_TEXT,
+                positionSizeFor(
+                    TOOL_PAGES_TEXT,
+                    TOOLS_TEXT,
+                    ENGINE_TEXT,
+                    tight,
+                ),
+            ),
+        ).toContain("plan's full drawdown budget");
     });
 
     it('shows no sibling line for an instrument with no modeled sibling', () => {
         const values = input({ instrument: InstrumentSymbol.ES, risk: 450 });
-        const result = positionSizeFor(values);
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            values,
+        );
         expect(result.siblingInstrument.sibling).toBeNull();
-        expect(siblingInstrumentText(result)).toBeNull();
+        expect(siblingInstrumentText(TOOL_PAGES_TEXT, result)).toBeNull();
     });
 });
 
@@ -977,7 +1197,7 @@ describe('position-size units', () => {
     });
 });
 
-describe('positionSizeFirm and POSITION_SIZE_PHASE_LABELS', () => {
+describe('positionSizeFirm and the phase labels', () => {
     it('finds the firm that offers each plan', () => {
         for (const firm of ALL_FIRMS) {
             for (const plan of firm.plans) {
@@ -987,7 +1207,7 @@ describe('positionSizeFirm and POSITION_SIZE_PHASE_LABELS', () => {
     });
 
     it('labels both phases', () => {
-        expect(POSITION_SIZE_PHASE_LABELS).toEqual({
+        expect(positionSizeMessages.phase).toEqual({
             [TradingPhase.Eval]: 'Eval',
             [TradingPhase.Funded]: 'Funded',
         });

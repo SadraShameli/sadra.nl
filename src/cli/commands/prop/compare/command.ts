@@ -2,6 +2,11 @@ import { defineCommand } from 'citty';
 import { z } from 'zod';
 
 import {
+    ENGINE_TEXT,
+    englishErrorText,
+    failureText,
+} from '~/cli/commands/prop/engineText';
+import {
     readReplayRun,
     replayArguments,
     replayHeaderLines,
@@ -71,6 +76,7 @@ import {
 import { RankingSurface } from '~/lib/prop-calculator/advisor/actions';
 import {
     COPY_SPLIT_NOISE_SIGMAS,
+    copySplitBasisLines,
     type CopySplitResult,
     type CopySplitRow,
     CopySplitRowKind,
@@ -141,7 +147,6 @@ export type RankedMetrics = Pick<
 
 export interface RankedRows<T> {
     readonly fallback: null | RuinFirstFallback;
-    readonly note: null | string;
     readonly rows: T[];
 }
 
@@ -344,17 +349,21 @@ const command = defineCommand({
 
             const best = rows[0];
             if (best) {
-                if (ranked.note === null) {
+                if (ranked.fallback === null) {
                     ui.success(
                         `best by ${sort}: ${best.plan.label} (${best.plan.id.firm})`,
                     );
                 } else {
-                    ui.warn(ranked.note);
+                    ui.warn(
+                        ENGINE_TEXT.t(
+                            `economics.ruinFirstFallback.${ranked.fallback}`,
+                        ),
+                    );
                 }
             }
         } catch (error) {
             spinner?.fail();
-            ui.fail(error instanceof Error ? error.message : String(error));
+            ui.fail(failureText(error));
             process.exitCode = 1;
         }
     },
@@ -450,8 +459,12 @@ export function compareRowCells(
     tally?: ReplayTally,
 ): string[] {
     const cells = [
-        shareOfTrialsText(out, out.evalPassProbability),
-        shareOfTrialsText(out, out.fundedSurvivalProbability),
+        shareOfTrialsText(ENGINE_TEXT.format, out, out.evalPassProbability),
+        shareOfTrialsText(
+            ENGINE_TEXT.format,
+            out,
+            out.fundedSurvivalProbability,
+        ),
         formatDaysToPass(out, out.daysToPassP50, 0),
         formatFiniteCurrency(out.costPerFundedAccount),
         formatCurrency(out.expectedTotalCost),
@@ -460,7 +473,7 @@ export function compareRowCells(
         formatCurrency(out.expectedNet),
         ...(tally === undefined ? [] : [formatPercent(tally.shares().taken)]),
         formatOptionalPercent(out.roiOnCost.value),
-        shareOfTrialsText(out, out.fundedBustProbability),
+        shareOfTrialsText(ENGINE_TEXT.format, out, out.fundedBustProbability),
         formatNoPayoutProbability(out),
     ];
     if (screenTime !== null) {
@@ -557,7 +570,6 @@ export function rankRows<T extends RankableRow>(
     }
     return {
         fallback: null,
-        note: null,
         rows: rows.toSorted((a, b) => compareRows(a, b, sort, screenTime)),
     };
 }
@@ -624,7 +636,7 @@ export function splitTableRow(
             String(row.splitCount),
             formatCurrency(row.riskPerAccount, 2),
             'refused',
-            row.reason,
+            englishErrorText(row.reason),
         ];
     }
     const { placement } = row;
@@ -806,7 +818,9 @@ function formatNoPayoutProbability(
     const value = noPayoutProbabilityFromDistribution(
         out.fundedPayoutCountDistribution,
     );
-    return value === null ? NOT_APPLICABLE : shareOfFundedText(out, value);
+    return value === null
+        ? NOT_APPLICABLE
+        : shareOfFundedText(ENGINE_TEXT.format, out, value);
 }
 
 function formatOptionalProbability(
@@ -871,13 +885,15 @@ function printSplitComparison(
         `${plan.label} · total risk ${formatCurrency(request.totalRisk)} per trade · splits ${request.splits.join(', ')} · seed ${inputs.seed} · ${result.trialsPerSplit} trials per split`,
     );
     ui.muted(`  ${objectiveHeadingLine(result.objective)}`);
-    for (const line of result.basisLines) {
+    for (const line of copySplitBasisLines(ENGINE_TEXT, result.basis)) {
         ui.muted(`  ${line}`);
     }
     for (const line of pricedTriggerLines(base)) {
         ui.muted(line);
     }
-    if (result.note !== null) ui.warn(result.note);
+    if (result.isObjectiveNotApplicable) {
+        ui.warn(ENGINE_TEXT.t('advisor.objective.ruinFirstNotApplicable'));
+    }
     const table = new TablePrinter([...SPLIT_COLUMNS]);
     table.printHeader();
     const indistinguishable = new Set(result.indistinguishableSplits);

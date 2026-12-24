@@ -11,7 +11,7 @@ import {
     compareText,
     type ExternalFirmName,
     FeeKind,
-    firmKeyLabel,
+    firmKeyName,
     firmKeyOf,
     paidPayoutCash,
     trackedAccountOf,
@@ -21,6 +21,8 @@ import {
     type LedgerFeeRow,
     type LedgerPayoutRow,
 } from '~/lib/prop-accounts/metrics';
+
+const UNLISTED_FIRM_VALUE = 'Unlisted firm';
 
 export enum LedgerCashFlow {
     In = 'in',
@@ -259,7 +261,8 @@ function accountCells(
         [LedgerCsvColumn.Firm]:
             account === null
                 ? ''
-                : firmKeyLabel(firmKeyOf(account), externalFirms),
+                : (firmKeyName(firmKeyOf(account), externalFirms) ??
+                  UNLISTED_FIRM_VALUE),
         [LedgerCsvColumn.Plan]:
             account === null
                 ? ''

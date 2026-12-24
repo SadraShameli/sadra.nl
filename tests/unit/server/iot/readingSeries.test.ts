@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { type Granularity } from '~/lib/schemas/sensor';
+import { readingsPeriodText } from '~/app/[locale]/(app)/_components/Reading/helpers';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
+import { type Granularity, type ReadingsPeriod } from '~/lib/schemas/sensor';
 import { readingRouter } from '~/server/api/routers/iot/reading';
 import { createCallerFactory, createTRPCRouter } from '~/server/api/trpc';
 
@@ -117,7 +120,16 @@ async function labelOf(
         granularity,
         location_id: 3,
     });
-    return result.data?.[0]?.period_label;
+    return periodText(result.data?.[0]?.period);
+}
+
+function periodText(
+    period: ReadingsPeriod | undefined,
+    locale = Locale.English,
+): string | undefined {
+    return (
+        period && readingsPeriodText(textIn(locale, 'sensorHub.series'), period)
+    );
 }
 
 describe('the period named beside the high and the low', () => {
@@ -159,10 +171,16 @@ describe('the period named beside the high and the low', () => {
         expect(await labelOf('month', range)).toBe(label);
     });
 
+    it('reads in Dutch with a Dutch decimal', () => {
+        expect(periodText({ count: 3.5, unit: 'year' }, Locale.Dutch)).toBe(
+            '3,5 jr',
+        );
+    });
+
     it('covers only the points that are left when the oldest are cut off', async () => {
         const { series } = await seriesOf({ 1: 10_801, 2: 1 }, 'raw');
         expect(series[0]?.is_truncated).toBe(true);
-        expect(series[0]?.period_label).toBe('46h');
-        expect(series[1]?.period_label).toBe('2d');
+        expect(periodText(series[0]?.period)).toBe('46h');
+        expect(periodText(series[1]?.period)).toBe('2d');
     });
 });

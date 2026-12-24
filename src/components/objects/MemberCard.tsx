@@ -1,7 +1,8 @@
+import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 
 import { CandleMark } from './CandleMark';
-import { EXAMPLE_EMAIL, FittedText } from './FittedText';
+import { FittedText } from './FittedText';
 import { FloorShadow } from './FloorShadow';
 import { ObjectFrame, type ObjectProps } from './ObjectFrame';
 import { ObjectEasing, type ObjectMotion } from './ObjectMotion';
@@ -42,6 +43,7 @@ export function MemberCard({
     name,
     refusals,
 }: MemberCardProps) {
+    const t = useTranslations('common.objects');
     const base = useId();
     return (
         <ObjectFrame
@@ -108,7 +110,7 @@ export function MemberCard({
                 <FittedText
                     className="fill-object-engraving font-serif italic"
                     fontSize={29}
-                    placeholder="Your name"
+                    placeholder={t('yourName')}
                     text={name}
                     width={300}
                     x={TEXT_LEFT}
@@ -117,7 +119,7 @@ export function MemberCard({
                 <FittedText
                     className="fill-object-engraving/80 font-sans font-medium"
                     fontSize={14}
-                    placeholder={EXAMPLE_EMAIL}
+                    placeholder={t('exampleEmail')}
                     text={email}
                     width={260}
                     x={TEXT_LEFT}

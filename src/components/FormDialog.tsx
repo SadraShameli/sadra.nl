@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect } from 'react';
 import {
     type FieldValues,
@@ -27,7 +28,7 @@ export function FormDialog<
     onCancel,
     onSubmit,
     pending,
-    pendingLabel = 'Saving…',
+    pendingLabel,
     submitDisabled = false,
     submitLabel,
     title,
@@ -44,6 +45,7 @@ export function FormDialog<
     submitLabel: string;
     title: string;
 }) {
+    const t = useTranslations('common.actions');
     const { isDirty } = useFormState({ control: form.control });
     return (
         <EditDialogContent
@@ -75,10 +77,10 @@ export function FormDialog<
                         type="button"
                         variant="ghost"
                     >
-                        Cancel
+                        {t('cancel')}
                     </Button>
                     <Button disabled={pending || submitDisabled} type="submit">
-                        {pending ? pendingLabel : submitLabel}
+                        {pending ? (pendingLabel ?? t('saving')) : submitLabel}
                     </Button>
                 </DialogFooter>
             </form>

@@ -2,10 +2,11 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MutationsBrowser } from '~/app/(app)/accounting/_components/MutationsBrowser';
+import { MutationsBrowser } from '~/app/[locale]/(app)/accounting/_components/MutationsBrowser';
 import { DATA_TABLE_PAGE_SIZE } from '~/components/ui/data-table';
-import { Eur } from '~/lib/accounting/core/money';
 import { MutationType } from '~/lib/accounting/providers/eboekhouden/enums';
+import { Locale } from '~/lib/i18n/Locale';
+import { localeFormat } from '~/lib/i18n/LocaleFormat';
 import { routes } from '~/lib/site/routes';
 
 import { pickOption } from '../prop-calculator/accounts/pickOption';
@@ -207,7 +208,7 @@ describe('the mutations table', () => {
         expect(headers(container)).not.toContain('Description');
         expect(headers(container)).not.toContain('Reference');
         expect(container.querySelector('tbody')?.textContent).toContain(
-            Eur.format(1906.86),
+            localeFormat(Locale.English).euros(1906.86),
         );
     });
 

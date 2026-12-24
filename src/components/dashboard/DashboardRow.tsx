@@ -1,6 +1,4 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react';
-import { type Route } from 'next';
-import Link from 'next/link';
 import { type ReactNode } from 'react';
 
 import {
@@ -11,12 +9,14 @@ import {
     ItemMedia,
     ItemTitle,
 } from '~/components/ui/item';
+import { type AppRoute } from '~/lib/i18n/AppRoute';
+import { Link } from '~/lib/i18n/navigation';
 import { cn } from '~/lib/utilities';
 
 const ROW_CLASS =
     'relative -mx-2 flex-nowrap rounded-sm border-0 px-2 text-ink before:absolute before:inset-x-2 before:top-0 before:border-t before:border-line-faint motion-reduce:transition-none [a]:hover:bg-surface-high';
 
-export function DashboardCountRow<THref extends string>({
+export function DashboardCountRow({
     count,
     href,
     icon: Icon,
@@ -24,7 +24,7 @@ export function DashboardCountRow<THref extends string>({
     title,
 }: {
     readonly count: ReactNode;
-    readonly href: Route<THref>;
+    readonly href: AppRoute;
     readonly icon?: LucideIcon;
     readonly isQuiet?: boolean;
     readonly title: ReactNode;
@@ -58,7 +58,7 @@ export function DashboardCountRow<THref extends string>({
     );
 }
 
-export function DashboardRow<THref extends string>({
+export function DashboardRow({
     className,
     detail,
     end,
@@ -69,7 +69,7 @@ export function DashboardRow<THref extends string>({
     readonly className?: string;
     readonly detail: ReactNode;
     readonly end?: ReactNode;
-    readonly href: Route<THref>;
+    readonly href: AppRoute;
     readonly icon?: LucideIcon;
     readonly title: ReactNode;
 }) {

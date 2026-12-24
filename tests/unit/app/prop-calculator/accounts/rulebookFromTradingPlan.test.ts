@@ -9,7 +9,7 @@ import {
     rulebookFormSchema,
     rulebookToFormValues,
     TEXT_FIELDS,
-} from '~/app/(app)/prop-calculator/accounts/rulebook/rulebookFormValues';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFormValues';
 import {
     describeTradingPlanImportChange,
     rulebookFromTradingPlan,
@@ -19,7 +19,8 @@ import {
     type TradingPlanRisk,
     tradingPlanSourceFrom,
     TradingPlanSourceKind,
-} from '~/app/(app)/prop-calculator/accounts/rulebook/rulebookFromTradingPlan';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFromTradingPlan';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { DayStopRuleKind, FirmId, fraction } from '~/lib/prop-calculator';
 import {
     DEFAULT_RULEBOOK,
@@ -28,7 +29,6 @@ import {
     LadderFractionSource,
     ReviewWeekday,
     RiskDisplayUnit,
-    RULE_SOURCE_LABEL,
     rulebookDeviation,
     type RulebookParameters,
     rulebookSchema,
@@ -36,6 +36,8 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 
+import { RULEBOOK_TEXT } from '../../../../stubs/accountPagesText';
+import { ENGINE_TEXT, englishErrorText } from '../../../../stubs/engineText';
 import { EM_DASH } from '../../../proseDashes';
 
 function changeOf(
@@ -195,6 +197,7 @@ describe('rulebookFromTradingPlan', () => {
             risk({ evalDollars: 900 }),
         );
         const text = describeTradingPlanImportChange(
+            RULEBOOK_TEXT,
             changeOf(result.changes, TradingPlanImportField.EvalRisk),
         );
         expect(text).toContain(
@@ -231,6 +234,7 @@ describe('rulebookFromTradingPlan', () => {
         }
         expect(
             describeTradingPlanImportChange(
+                RULEBOOK_TEXT,
                 changeOf(result.changes, TradingPlanImportField.FundedRisk),
             ),
         ).toContain('$300');
@@ -268,7 +272,9 @@ describe('rulebookFromTradingPlan', () => {
         expect(row.outcome).toBe(TradingPlanImportOutcome.Rejected);
         expect(row).not.toHaveProperty('importedValue');
         expect(result.rulebook.execution.maxTradesPerWindow).toBe(1);
-        expect(describeTradingPlanImportChange(row)).toMatch(/^rejected: /);
+        expect(describeTradingPlanImportChange(RULEBOOK_TEXT, row)).toMatch(
+            /^rejected: /,
+        );
     });
 
     it.each([
@@ -423,6 +429,7 @@ describe('rulebookFromTradingPlan funded reward multiple', () => {
             risk({ fundedDollars: 200 }),
         );
         const text = describeTradingPlanImportChange(
+            RULEBOOK_TEXT,
             changeOf(result.changes, TradingPlanImportField.FundedTakeProfit),
         );
         expect(text).toContain('$500 becomes $400');
@@ -453,7 +460,13 @@ describe('rulebookFromTradingPlan funded reward multiple', () => {
         );
         const row = changeOf(result.changes, TradingPlanImportField.FundedRisk);
         expect(row.outcome).toBe(TradingPlanImportOutcome.Rejected);
-        expect(describeTradingPlanImportChange(row)).toContain('take profit');
+        expect(
+            englishErrorText(
+                describeTradingPlanImportChange(RULEBOOK_TEXT, row),
+            ),
+        ).toContain(
+            '(the funded take profit scaled to keep the reward multiple: ',
+        );
         expect(result.rulebook.funded).toEqual(DEFAULT_RULEBOOK.funded);
         expect(result.hasChanges).toBe(false);
     });
@@ -529,11 +542,13 @@ describe('describeTradingPlanImportChange', () => {
             risk({ fundedDollars: 175, maxTradesPerWindow: 3 }),
         );
         const funded = describeTradingPlanImportChange(
+            RULEBOOK_TEXT,
             changeOf(result.changes, TradingPlanImportField.FundedRisk),
         );
         expect(funded).toContain('$250');
         expect(funded).toContain('$175');
         const trades = describeTradingPlanImportChange(
+            RULEBOOK_TEXT,
             changeOf(result.changes, TradingPlanImportField.MaxTradesPerWindow),
         );
         expect(trades).toContain('1');
@@ -560,27 +575,32 @@ describe('describeTradingPlanImportChange', () => {
             ),
         ]) {
             for (const change of result.changes) {
-                expect(describeTradingPlanImportChange(change)).not.toContain(
-                    EM_DASH,
-                );
+                expect(
+                    describeTradingPlanImportChange(RULEBOOK_TEXT, change),
+                ).not.toContain(EM_DASH);
             }
         }
-        expect(documentedRuleLabel([RuleSource.HardRule2])).not.toContain(
-            EM_DASH,
-        );
+        expect(
+            documentedRuleLabel(ENGINE_TEXT, [RuleSource.HardRule2]),
+        ).not.toContain(EM_DASH);
     });
 });
 
 describe('documentedRuleLabel', () => {
     it('labels a rulebook that matches the skill as the documented rule', () => {
-        expect(documentedRuleLabel([])).toBe('your documented rule');
+        expect(documentedRuleLabel(ENGINE_TEXT, [])).toBe(
+            'your documented rule',
+        );
     });
 
     it('names every deviation in a custom rule label', () => {
         expect(
-            documentedRuleLabel([RuleSource.HardRule5, RuleSource.HardRule6]),
+            documentedRuleLabel(ENGINE_TEXT, [
+                RuleSource.HardRule5,
+                RuleSource.HardRule6,
+            ]),
         ).toBe(
-            `your custom rule (differs from ${RULE_SOURCE_LABEL[RuleSource.HardRule5]}, ${RULE_SOURCE_LABEL[RuleSource.HardRule6]})`,
+            `your custom rule (differs from ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule5}`)}, ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule6}`)})`,
         );
     });
 });
@@ -853,7 +873,7 @@ describe('rulebook form codec module', () => {
     it('lives outside the client view so server code and tests can import it', () => {
         const source = readFileSync(
             new URL(
-                '../../../../../src/app/(app)/prop-calculator/accounts/rulebook/rulebookFormValues.ts',
+                '../../../../../src/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFormValues.ts',
                 import.meta.url,
             ),
             'utf8',
@@ -867,7 +887,7 @@ describe('rulebook form codec module', () => {
             value: 3,
         });
         expect(parseText(FieldKind.Count, '1.5')).toEqual({
-            message: 'Enter a whole number',
+            message: errorText('propAccounts.accountPages.rulebook.count'),
             ok: false,
         });
         expect(parseText(FieldKind.Decimal, '2.5')).toEqual({
@@ -883,7 +903,9 @@ describe('rulebook form codec module', () => {
             value: 60_050,
         });
         expect(parseText(FieldKind.Money, '')).toEqual({
-            message: 'Enter a dollar amount',
+            message: errorText(
+                'propAccounts.accountPages.rulebook.dollarAmount',
+            ),
             ok: false,
         });
         expect(parseText(FieldKind.Fractions, '0.2, 0.8')).toEqual({

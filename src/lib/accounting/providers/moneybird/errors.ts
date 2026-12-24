@@ -1,11 +1,16 @@
 import { AccountingProviderError } from '~/lib/accounting/core/provider-error';
+import { errorText } from '~/lib/i18n/ErrorText';
+import { withoutSecrets } from '~/lib/observability/Redaction';
 
 export class MoneybirdApiError extends AccountingProviderError {
     readonly raw: unknown;
 
     constructor(status: number, body: unknown) {
         super(
-            `Moneybird API error (status=${status}): ${extractMessage(body)}`,
+            errorText('accounting.moneybirdFailed', {
+                reason: safeMessage(body),
+                status: String(status),
+            }),
             status,
         );
         this.name = 'MoneybirdApiError';
@@ -31,6 +36,10 @@ function extractMessage(body: unknown): string {
         }
     }
     return stringifyBody(body).slice(0, 200);
+}
+
+function safeMessage(body: unknown): string {
+    return withoutSecrets(extractMessage(body));
 }
 
 function stringifyBody(body: unknown): string {

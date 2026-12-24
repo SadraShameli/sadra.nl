@@ -22,6 +22,8 @@ import {
     ReconstructedLiveKind,
 } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 const MFF_RAPID_ID: PlanId = {
     accountSize: 50_000,
     firm: FirmId.Mffu,
@@ -96,7 +98,9 @@ describe('LiveSizingAdvisor Suspended gating (PT-19g, F-97, F-118)', () => {
             { kind: DifferenceReason.Suspended },
         ]);
         expect(
-            differenceReasonText({ kind: DifferenceReason.Suspended }),
+            differenceReasonText(ENGINE_TEXT, {
+                kind: DifferenceReason.Suspended,
+            }),
         ).toContain('suspended');
     });
 

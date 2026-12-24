@@ -21,9 +21,6 @@ import {
 import { startStateOf } from './ValueAtState';
 import { freshFundedAccount } from './ValueChain';
 
-export const FUNDED_VALUE_SAMPLE_RANGE_LABEL =
-    'what your own n accounts could show by chance';
-
 export interface FundedValueEstimateResult {
     readonly cumulativePayoutTrigger?: CumulativePayoutTriggerAssumption;
     readonly dollarSampleRange: FundedValueSampleRange | null;
@@ -38,7 +35,6 @@ export interface FundedValueEstimateResult {
 }
 
 export interface FundedValueSampleRange {
-    readonly label: typeof FUNDED_VALUE_SAMPLE_RANGE_LABEL;
     readonly lower: number;
     readonly sampleSize: number;
     readonly upper: number;
@@ -115,7 +111,6 @@ function sampleRangeFor(
     const halfWidth =
         NINETY_FIVE_PERCENT_Z * (standardDeviation / Math.sqrt(sampleSize));
     return {
-        label: FUNDED_VALUE_SAMPLE_RANGE_LABEL,
         lower: mean - halfWidth,
         sampleSize,
         upper: mean + halfWidth,

@@ -16,6 +16,7 @@ import {
     simulatePortfolioTimeline,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import {
     TEST_ASSUMPTIONS,
     TEST_ASSUMPTIONS_TEXT,
@@ -54,17 +55,18 @@ function planWhere(isWanted: (plan: Plan) => boolean): Plan {
 
 describe('the assumptions a projection ran on', () => {
     it('names one risk, ratio and trade count when both phases trade alike', () => {
-        expect(projectionAssumptionsText(bankrollRun())).toBe(
+        expect(projectionAssumptionsText(ENGINE_TEXT, bankrollRun())).toBe(
             'Assumes a 40.0% win rate, 2:1 reward to risk, $400 risk a trade, up to 3 trades a day, over 21 trading days.',
         );
     });
 
     it('names both phases where the funded one differs', () => {
-        expect(projectionAssumptionsText(TEST_ASSUMPTIONS)).toBe(
+        expect(projectionAssumptionsText(ENGINE_TEXT, TEST_ASSUMPTIONS)).toBe(
             TEST_ASSUMPTIONS_TEXT,
         );
         expect(
             projectionAssumptionsText(
+                ENGINE_TEXT,
                 bankrollRun({
                     fundedRiskPerTrade: 250,
                     fundedRrRatio: 1.5,
@@ -78,7 +80,7 @@ describe('the assumptions a projection ran on', () => {
 
     it('lists the rungs of a ladder and says when the risk follows the room left', () => {
         const base = bankrollRun();
-        const text = projectionAssumptionsText({
+        const text = projectionAssumptionsText(ENGINE_TEXT, {
             ...base,
             evaluation: { rewardRisk: 2, risks: [400, 200], tradesPerDay: 2 },
             funded: { rewardRisk: 2, risks: null, tradesPerDay: 2 },
@@ -110,14 +112,17 @@ describe('the assumptions a projection ran on', () => {
             plan: planWhere((plan) => plan.isInstantFunded),
         });
         expect(assumptions.evaluation).toBeNull();
-        expect(projectionAssumptionsText(assumptions)).toContain(
+        expect(projectionAssumptionsText(ENGINE_TEXT, assumptions)).toContain(
             ', $250 risk a trade, ',
         );
     });
 
     it('says a replay takes its results from the trades and not from a win rate', () => {
         expect(
-            projectionAssumptionsText({ ...bankrollRun(), winrate: null }),
+            projectionAssumptionsText(ENGINE_TEXT, {
+                ...bankrollRun(),
+                winrate: null,
+            }),
         ).toBe(
             'Assumes the results and trade count of your replayed trades, $400 risk a trade, over 21 trading days.',
         );

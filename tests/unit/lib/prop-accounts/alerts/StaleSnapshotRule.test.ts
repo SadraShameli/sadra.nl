@@ -15,6 +15,7 @@ import {
 } from '~/lib/prop-accounts/core';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import {
     accountFor,
     alertsOf,
@@ -75,7 +76,7 @@ describe('StaleSnapshotRule', () => {
             expect(alert?.message).toContain(formatDisplayDate(MONDAY));
             expect(alert?.message).toContain(formatDisplayDate(TUESDAY));
             expect(alert?.message).toContain(
-                `before sizing this ${accountStageLabel(stage)} account`,
+                `before sizing this ${accountStageLabel(ACCOUNTS_TEXT, stage)} account`,
             );
             expect(alert?.message).not.toContain(`this ${stage} account`);
             expect(alert?.disclosures).toEqual([
@@ -130,7 +131,7 @@ describe('StaleSnapshotRule', () => {
             expect(alerts).toHaveLength(1);
             expect(alerts[0]?.message).toContain('No balance snapshot');
             expect(alerts[0]?.message).toContain(
-                `for this ${accountStageLabel(stage)} account`,
+                `for this ${accountStageLabel(ACCOUNTS_TEXT, stage)} account`,
             );
         },
     );

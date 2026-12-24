@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import { vi } from 'vitest';
 
-import type * as SimulationTransport from '~/app/(app)/prop-calculator/_components/runSimulation';
+import type * as SimulationTransport from '~/app/[locale]/(app)/prop-calculator/_components/runSimulation';
 
 vi.mock('@tanstack/react-query', async (importOriginal) => {
     const { trpcDoubleQuery } = await import('./trpcDouble');
@@ -11,10 +11,10 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
 });
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/runSimulation',
+    '~/app/[locale]/(app)/prop-calculator/_components/runSimulation',
     async (importOriginal) => {
         const { simulationJobs } =
-            await import('~/app/(app)/prop-calculator/_workers/simulationJobs');
+            await import('~/app/[locale]/(app)/prop-calculator/_workers/simulationJobs');
         return {
             ...(await importOriginal<typeof SimulationTransport>()),
             runSimulation: (
@@ -33,6 +33,9 @@ vi.mock(
     },
 );
 
-vi.mock('~/app/(app)/prop-calculator/_components/DeferredPanel', () => ({
-    DeferredPanel: ({ children }: { children: ReactNode }) => children,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/DeferredPanel',
+    () => ({
+        DeferredPanel: ({ children }: { children: ReactNode }) => children,
+    }),
+);

@@ -13,6 +13,7 @@ import { createInterface } from 'node:readline';
 import { z } from 'zod';
 
 import { readEngineRef } from '~/cli/commands/prop/engineRef';
+import { failureText } from '~/cli/commands/prop/engineText';
 import { edgeLine } from '~/cli/commands/prop/replayFlags';
 import {
     formatCurrencyWithSe,
@@ -207,7 +208,7 @@ const command = defineCommand({
                 `${open.length} farm(s) in ${seconds.toFixed(1)} s on ${workers} process(es), ${((seconds * workers) / Math.max(1, open.length)).toFixed(2)} core seconds each${done.size > 0 ? `; ${done.size} were already in ${args.out ?? ''}` : ''}`,
             );
         } catch (error) {
-            ui.fail(error instanceof Error ? error.message : String(error));
+            ui.fail(failureText(error));
             process.exitCode = 1;
         }
     },

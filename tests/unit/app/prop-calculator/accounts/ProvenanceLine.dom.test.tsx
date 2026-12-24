@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type AssumptionView,
     provenanceTextOf,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
-import { AssumptionsList } from '~/app/(app)/prop-calculator/accounts/_components/advice/AssumptionsList';
-import { ProvenanceLine } from '~/app/(app)/prop-calculator/accounts/_components/advice/ProvenanceLine';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+import { AssumptionsList } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/AssumptionsList';
+import { ProvenanceLine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/ProvenanceLine';
 import { FirmId } from '~/lib/prop-calculator';
 import {
     type AdviceProvenance,
@@ -18,8 +18,10 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { firmDataProvenance } from '~/lib/prop-calculator/describe';
 import { findFirm } from '~/lib/prop-calculator/firms';
-import { FLEX_PAYOUT_BASE_NOTE } from '~/lib/prop-calculator/firms/fundednext/FundedNext';
+import { FLEX_PAYOUT_BASE_NOTE } from '~/lib/prop-calculator/firms/notes/openItems';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { openDisclosure } from './openDisclosure';
 
 const PROVENANCE: AdviceProvenance = {
@@ -154,6 +156,8 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
         const items = openDisclosure(
             container,
             provenanceTextOf(
+                ACCOUNT_DETAIL_TEXT,
+                ENGINE_TEXT,
                 PROVENANCE,
                 firmDataProvenance(FirmId.FundedNext).openItems,
             ).openItemsSummary,
@@ -165,7 +169,12 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
     });
 
     it('says the Tradeify quote on kept passes was not read again', () => {
-        const { openItems } = firmDataProvenance(FirmId.Tradeify);
+        const { openItems } = provenanceTextOf(
+            ACCOUNT_DETAIL_TEXT,
+            ENGINE_TEXT,
+            PROVENANCE,
+            firmDataProvenance(FirmId.Tradeify).openItems,
+        );
 
         expect(openItems.join(' ')).toMatch(
             /passed evaluation can be kept.*18 September 2026.*not read again/,
@@ -178,6 +187,8 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
         const items = openDisclosure(
             container,
             provenanceTextOf(
+                ACCOUNT_DETAIL_TEXT,
+                ENGINE_TEXT,
                 PROVENANCE,
                 firmDataProvenance(FirmId.Apex).openItems,
             ).openItemsSummary,
@@ -189,20 +200,35 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
 
 describe('provenanceTextOf (PT-108 step 5)', () => {
     it('says a firm with no open items has none', () => {
-        const text = provenanceTextOf(PROVENANCE, []);
+        const text = provenanceTextOf(
+            ACCOUNT_DETAIL_TEXT,
+            ENGINE_TEXT,
+            PROVENANCE,
+            [],
+        );
 
         expect(text.openItemsSummary).toBe('no open items');
         expect(text.openItems).toEqual([]);
     });
 
     it('counts one open item in the singular', () => {
-        const text = provenanceTextOf(PROVENANCE, ['U1: a question']);
+        const text = provenanceTextOf(
+            ACCOUNT_DETAIL_TEXT,
+            ENGINE_TEXT,
+            PROVENANCE,
+            ['alphaAdvancedMaxLoss'],
+        );
 
         expect(text.openItemsSummary).toBe('1 open item');
     });
 
     it('carries the source and start labels among its parts', () => {
-        const text = provenanceTextOf(PROVENANCE, []);
+        const text = provenanceTextOf(
+            ACCOUNT_DETAIL_TEXT,
+            ENGINE_TEXT,
+            PROVENANCE,
+            [],
+        );
 
         expect(text.parts).toContain('Fresh funded sweep');
         expect(text.parts).toContain('fresh start');

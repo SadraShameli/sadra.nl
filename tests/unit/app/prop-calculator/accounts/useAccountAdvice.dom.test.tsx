@@ -2,22 +2,22 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ComputationCache } from '~/app/(app)/prop-calculator/_components/computationCache';
-import { ComputationId } from '~/app/(app)/prop-calculator/_components/ComputationId';
-import { ComputationCacheContext } from '~/app/(app)/prop-calculator/_components/useDebouncedSimulation';
-import { WorkerTaskEventKind } from '~/app/(app)/prop-calculator/_components/workerTaskState';
+import { ComputationCache } from '~/app/[locale]/(app)/prop-calculator/_components/computationCache';
+import { ComputationId } from '~/app/[locale]/(app)/prop-calculator/_components/ComputationId';
+import { ComputationCacheContext } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
+import { WorkerTaskEventKind } from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
 import {
     AdvisorRequestOutcomeKind,
     type AdvisorValueRequest,
     type AdvisorValueResult,
-} from '~/app/(app)/prop-calculator/_workers/advisorWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/advisorWorkerMessages';
 import {
     AccountAdvicePhase,
     type AccountAdviceState,
     AdviceValuesPhase,
     useAccountAdvice,
     type UseAccountAdviceInput,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice';
 import {
     ApexVariant,
     findFirm,

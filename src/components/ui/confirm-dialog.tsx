@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { type MouseEvent, type ReactNode } from 'react';
 
 import {
@@ -20,7 +21,7 @@ import {
 } from '~/components/ui/tooltip';
 
 export function ConfirmDialog({
-    cancelLabel = 'Cancel',
+    cancelLabel,
     children,
     confirmLabel,
     description,
@@ -44,6 +45,7 @@ export function ConfirmDialog({
     readonly title: ReactNode;
     readonly tooltip?: string;
 }) {
+    const t = useTranslations('common.actions');
     const trigger =
         children === undefined ? null : (
             <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
@@ -67,7 +69,7 @@ export function ConfirmDialog({
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={isPending}>
-                        {cancelLabel}
+                        {cancelLabel ?? t('cancel')}
                     </AlertDialogCancel>
                     <AlertDialogAction disabled={isPending} onClick={onConfirm}>
                         {confirmLabel}

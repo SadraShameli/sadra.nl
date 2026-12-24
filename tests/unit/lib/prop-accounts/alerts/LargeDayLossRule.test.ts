@@ -21,6 +21,7 @@ import {
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
 
+import { englishPart } from '../../../../stubs/accountsText';
 import {
     evalReconstructed,
     fundedReconstructed,
@@ -159,7 +160,9 @@ describe('LargeDayLossRule', () => {
             availableBankrollCents: usdCents(100_000),
             rulebook: rulebookWithFraction(0.05),
         });
-        expect(alert?.message).toContain(UNKNOWN_PERSONAL_CUSHION_NOTE);
+        expect(alert?.message).toContain(
+            englishPart(UNKNOWN_PERSONAL_CUSHION_NOTE),
+        );
     });
 
     it('is silent when the loss is below the fraction', () => {

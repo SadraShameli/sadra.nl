@@ -71,7 +71,7 @@ import { type EnginePolicy, personalDayLimitsOf } from './policy';
 import { type ReconstructedFundedOrEvalAccount } from './ReconstructedAccount';
 import { contractLimitOf, riskCaps, type RiskCaps } from './RiskCaps';
 import { type RulebookParameters } from './Rulebook';
-import { documentedRuleLabel, rulebookDeviation } from './RulebookDeviation';
+import { rulebookDeviation } from './RulebookDeviation';
 import { type EvalRuleContext, ruleContextAt } from './RuleContext';
 import { DEFAULT_FUNDED_HORIZON_DAYS, SizingAdvisor } from './SizingAdvisor';
 import { SpeedObjective } from './SizingObjective';
@@ -358,7 +358,7 @@ export class EvalSizingAdvisor extends SizingAdvisor<EvalRuleContext> {
             dailyPlanCard: this.dailyPlanCard(),
             differenceReasons: this.differenceReasons(results),
             documented,
-            headline: documentedRuleLabel(rulebookDeviation(this.rulebook)),
+            headline: rulebookDeviation(this.rulebook),
             optima: results,
             payoutAdvice: null,
             provenance: adviceProvenance({

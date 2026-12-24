@@ -19,6 +19,7 @@ import {
     QualifyingDaysMilestonePayoutCap,
     TradingFirm,
 } from '~/lib/prop-calculator/core';
+import { FLEX_PAYOUT_BASE_NOTE } from '~/lib/prop-calculator/firms/notes/openItems';
 import {
     flatContractLimits,
     lockThresholdAt,
@@ -201,9 +202,6 @@ const FNL003_SIZES = [
 ] as const;
 
 type FunctionDirectSize = (typeof DIRECT_SIZES)[number];
-export const FLEX_PAYOUT_BASE_NOTE =
-    'The Flex cap of 50% after the first payout is read as half of the account profit and never more than the new profit of the cycle. The firm writes "up to 50% of your accumulated profit per cycle", which also allows half of the whole profit; that reading would allow larger requests (helpfutures.fundednext.com article 17229848, read 2026-12-24; .claude/prop-firms/fundednext/flex.md, Not Confirmed)';
-
 type FunctionFlexSize = (typeof FLEX_SIZES)[number];
 type FunctionFnl003Size = (typeof FNL003_SIZES)[number];
 type FunctionLegacySize = (typeof LEGACY_SIZES)[number];

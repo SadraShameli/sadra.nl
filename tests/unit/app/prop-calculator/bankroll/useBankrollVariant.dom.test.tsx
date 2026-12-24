@@ -2,12 +2,12 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RulebookSource } from '~/app/(app)/prop-calculator/_components/bankroll/rulebookSource';
+import { RulebookSource } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
 import {
     type BankrollVariant,
     useBankrollVariant,
-} from '~/app/(app)/prop-calculator/_components/bankroll/useBankrollVariant';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useBankrollVariant';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     DEFAULT_RULEBOOK,
     type RulebookParameters,
@@ -31,9 +31,12 @@ const harness = vi.hoisted((): Harness => ({
     userId: null,
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
+    }),
+);
 
 vi.mock('~/lib/auth/client', () => ({
     useSession: () => ({

@@ -2,21 +2,22 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ruleSourceListText } from '~/app/(app)/prop-calculator/accounts/_components/ruleSourceText';
+import { ruleSourceListText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/ruleSourceText';
 import {
     type TradingPlanSource,
     TradingPlanSourceKind,
-} from '~/app/(app)/prop-calculator/accounts/rulebook/rulebookFromTradingPlan';
-import { RulebookView } from '~/app/(app)/prop-calculator/accounts/rulebook/RulebookView';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFromTradingPlan';
+import { RulebookView } from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/RulebookView';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     DEFAULT_RULEBOOK,
     documentedRuleLabel,
-    RULE_SOURCE_LABEL,
     type RulebookParameters,
     RuleSource,
 } from '~/lib/prop-calculator/advisor';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 interface FakeRulebookQuery {
     data: unknown;
@@ -74,7 +75,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/(app)/prop-calculator/accounts/rulebook/useMeasuredHazards',
+    '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/useMeasuredHazards',
     () => ({
         useMeasuredHazards: () => ({
             failed: false,
@@ -195,28 +196,32 @@ describe('the rulebook deviation card and import preview (F-144)', () => {
         const card = deviationCard();
         const sources = [RuleSource.HardRule5, RuleSource.HardRule6];
         expect(card.textContent).toContain(
-            `Headline label preview: \u{201C}${documentedRuleLabel(sources)}\u{201D}.`,
+            `Headline label preview: \u{201C}${documentedRuleLabel(ENGINE_TEXT, sources)}\u{201D}.`,
         );
         expect(card.textContent).toContain(
-            `your custom rule (differs from ${RULE_SOURCE_LABEL[RuleSource.HardRule5]}, ${RULE_SOURCE_LABEL[RuleSource.HardRule6]})`,
+            `your custom rule (differs from ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule5}`)}, ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule6}`)})`,
         );
         expect(
             [...card.querySelectorAll('li')].map((item) =>
                 item.textContent.trim(),
             ),
         ).toEqual([
-            RULE_SOURCE_LABEL[RuleSource.HardRule5],
-            RULE_SOURCE_LABEL[RuleSource.HardRule6],
+            ENGINE_TEXT.t(
+                `advisor.rulebook.ruleSource.${RuleSource.HardRule5}`,
+            ),
+            ENGINE_TEXT.t(
+                `advisor.rulebook.ruleSource.${RuleSource.HardRule6}`,
+            ),
         ]);
         expect(card.textContent).not.toContain('Matches the skill');
 
         openPreview();
         expect(previewParagraph('Back in line with the skill')).toBe(
-            `Back in line with the skill: ${ruleSourceListText([RuleSource.HardRule5, RuleSource.HardRule6])}.`,
+            `Back in line with the skill: ${ruleSourceListText(ENGINE_TEXT, [RuleSource.HardRule5, RuleSource.HardRule6])}.`,
         );
         expect(previewParagraph('New deviations')).toBeUndefined();
         expect(previewRegion().textContent).toContain(
-            `Headline label preview after the import: \u{201C}${documentedRuleLabel([])}\u{201D}.`,
+            `Headline label preview after the import: \u{201C}${documentedRuleLabel(ENGINE_TEXT, [])}\u{201D}.`,
         );
     });
 
@@ -226,17 +231,17 @@ describe('the rulebook deviation card and import preview (F-144)', () => {
         const card = deviationCard();
         expect(card.textContent).toContain('Matches the skill');
         expect(card.textContent).toContain(
-            `\u{201C}${documentedRuleLabel([])}\u{201D}`,
+            `\u{201C}${documentedRuleLabel(ENGINE_TEXT, [])}\u{201D}`,
         );
         expect(card.querySelectorAll('li')).toHaveLength(0);
 
         openPreview();
         expect(previewParagraph('New deviations from the skill')).toBe(
-            `New deviations from the skill: ${ruleSourceListText([RuleSource.HardRule5, RuleSource.HardRule6])}.`,
+            `New deviations from the skill: ${ruleSourceListText(ENGINE_TEXT, [RuleSource.HardRule5, RuleSource.HardRule6])}.`,
         );
         expect(previewParagraph('Back in line')).toBeUndefined();
         expect(previewRegion().textContent).toContain(
-            `Headline label preview after the import: \u{201C}${documentedRuleLabel([RuleSource.HardRule5, RuleSource.HardRule6])}\u{201D}.`,
+            `Headline label preview after the import: \u{201C}${documentedRuleLabel(ENGINE_TEXT, [RuleSource.HardRule5, RuleSource.HardRule6])}\u{201D}.`,
         );
     });
 
@@ -247,14 +252,14 @@ describe('the rulebook deviation card and import preview (F-144)', () => {
         });
         render(planWith(200, 1));
         expect(deviationCard().textContent).toContain(
-            `your custom rule (differs from ${RULE_SOURCE_LABEL[RuleSource.HardRule6]})`,
+            `your custom rule (differs from ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule6}`)})`,
         );
         openPreview();
         expect(previewParagraph('New deviations from the skill')).toBe(
-            `New deviations from the skill: ${RULE_SOURCE_LABEL[RuleSource.HardRule5]}.`,
+            `New deviations from the skill: ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule5}`)}.`,
         );
         expect(previewParagraph('Back in line with the skill')).toBe(
-            `Back in line with the skill: ${RULE_SOURCE_LABEL[RuleSource.HardRule6]}.`,
+            `Back in line with the skill: ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule6}`)}.`,
         );
     });
 });

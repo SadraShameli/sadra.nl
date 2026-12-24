@@ -15,6 +15,7 @@ import {
     findUserByEmail,
     readUserEmail,
 } from '~/cli/commands/prop/userByEmail';
+import { englishErrorMessage } from '~/cli/englishErrorMessage';
 import { ui } from '~/cli/ui';
 import { localIsoDate } from '~/lib/localDate';
 import { AccountStage, formatUsdCents } from '~/lib/prop-accounts/core';
@@ -96,7 +97,11 @@ const command = defineCommand({
                 await endDb();
             }
         } catch (error) {
-            ui.fail(error instanceof Error ? error.message : String(error));
+            ui.fail(
+                error instanceof Error
+                    ? englishErrorMessage(error)
+                    : String(error),
+            );
             process.exitCode = 1;
         }
     },

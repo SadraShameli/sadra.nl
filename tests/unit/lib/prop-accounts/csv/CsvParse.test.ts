@@ -18,6 +18,8 @@ import {
     parseCsvTable,
 } from '~/lib/prop-accounts/csv';
 
+import { ACCOUNTS_TEXT, englishIssues } from '../../../../stubs/accountsText';
+
 enum Colour {
     DarkBlue = 'dark-blue',
     Red = 'red',
@@ -88,7 +90,7 @@ describe('parseCsvTable', () => {
         expect(records[0]?.cells.get(Column.Note)).toBe(
             'he said "go"\r\nnext line',
         );
-        expect(records[0]?.issues).toEqual([]);
+        expect(englishIssues(records[0]?.issues ?? [])).toEqual([]);
         expect(records[1]?.cells.get(Column.Label)).toBe('plain');
         expect(records[1]?.rowNumber).toBe(3);
     });
@@ -200,8 +202,8 @@ describe('parseCsvTable', () => {
             parseCsvTable('label,amount\nx,1\ny,2,3\nz', COLUMNS, MAX_ROWS),
         );
 
-        expect(records[0]?.issues).toEqual([]);
-        expect(records[1]?.issues).toEqual([
+        expect(englishIssues(records[0]?.issues ?? [])).toEqual([]);
+        expect(englishIssues(records[1]?.issues ?? [])).toEqual([
             {
                 column: null,
                 kind: CsvIssueKind.Format,
@@ -209,7 +211,7 @@ describe('parseCsvTable', () => {
                 rowNumber: 3,
             },
         ]);
-        expect(records[2]?.issues).toEqual([
+        expect(englishIssues(records[2]?.issues ?? [])).toEqual([
             {
                 column: null,
                 kind: CsvIssueKind.Format,
@@ -225,7 +227,7 @@ describe('parseCsvTable', () => {
         );
 
         expect(records.at(-1)?.rowNumber).toBe(3);
-        expect(records.at(-1)?.issues).toContainEqual({
+        expect(englishIssues(records.at(-1)?.issues ?? [])).toContainEqual({
             column: null,
             kind: CsvIssueKind.Format,
             message: 'has a quote that is never closed',
@@ -237,14 +239,14 @@ describe('parseCsvTable', () => {
 describe('describeCsvFailure', () => {
     it('names the limit and the columns', () => {
         expect(
-            describeCsvFailure({
+            describeCsvFailure(ACCOUNTS_TEXT, {
                 actual: 300_000,
                 kind: CsvFailureKind.TooLarge,
                 limit: MAX_CSV_BYTES,
             }),
         ).toBe('The CSV is 300,000 bytes; the limit is 262,144 bytes (256 KB)');
         expect(
-            describeCsvFailure({
+            describeCsvFailure(ACCOUNTS_TEXT, {
                 actual: 201,
                 kind: CsvFailureKind.TooManyRows,
                 limit: 200,
@@ -253,26 +255,26 @@ describe('describeCsvFailure', () => {
             'The CSV has 201 data rows; at most 200 can be imported at once',
         );
         expect(
-            describeCsvFailure({
+            describeCsvFailure(ACCOUNTS_TEXT, {
                 columns: ['amount', 'label'],
                 kind: CsvFailureKind.MissingColumns,
             }),
         ).toBe('The header is missing the columns: amount, label');
         expect(
-            describeCsvFailure({
+            describeCsvFailure(ACCOUNTS_TEXT, {
                 columns: ['amnt'],
                 kind: CsvFailureKind.UnknownColumns,
             }),
         ).toBe('The header has unknown columns: amnt');
         expect(
-            describeCsvFailure({
+            describeCsvFailure(ACCOUNTS_TEXT, {
                 columns: ['label'],
                 kind: CsvFailureKind.DuplicateColumns,
             }),
         ).toBe('The header repeats the columns: label');
-        expect(describeCsvFailure({ kind: CsvFailureKind.Empty })).toBe(
-            'The CSV has no data rows',
-        );
+        expect(
+            describeCsvFailure(ACCOUNTS_TEXT, { kind: CsvFailureKind.Empty }),
+        ).toBe('The CSV has no data rows');
     });
 });
 
@@ -287,7 +289,7 @@ describe('CsvRowReader', () => {
         expect(readerFor({ [Column.Amount]: '-5' }).money(Column.Amount)).toBe(
             -500,
         );
-        expect(reader.issues).toEqual([]);
+        expect(englishIssues(reader.issues)).toEqual([]);
     });
 
     it.each([
@@ -299,7 +301,7 @@ describe('CsvRowReader', () => {
         const reader = readerFor({ [Column.Amount]: text });
 
         expect(reader.money(Column.Amount)).toBe(cents);
-        expect(reader.issues).toEqual([]);
+        expect(englishIssues(reader.issues)).toEqual([]);
     });
 
     it.each(['12.345', 'abc', '1e3', '21474836.48', '-21474836.49'])(
@@ -308,7 +310,7 @@ describe('CsvRowReader', () => {
             const reader = readerFor({ [Column.Amount]: text });
 
             expect(reader.money(Column.Amount)).toBeUndefined();
-            expect(reader.issues).toEqual([
+            expect(englishIssues(reader.issues)).toEqual([
                 {
                     column: Column.Amount,
                     kind: CsvIssueKind.Cell,
@@ -326,7 +328,7 @@ describe('CsvRowReader', () => {
         expect(reader.money(Column.Amount)).toBeUndefined();
         expect(reader.text(Column.Note)).toBeUndefined();
         expect(reader.text(Column.Label)).toBeUndefined();
-        expect(reader.issues).toEqual([
+        expect(englishIssues(reader.issues)).toEqual([
             {
                 column: Column.Amount,
                 kind: CsvIssueKind.Cell,
@@ -359,7 +361,7 @@ describe('CsvRowReader', () => {
         expect(
             readerFor({ [Column.Note]: '2026-09-26' }).date(Column.Note),
         ).toBe('2026-09-26');
-        expect(reader.issues).toEqual([]);
+        expect(englishIssues(reader.issues)).toEqual([]);
     });
 
     it('flags bad counts, dates, flags and choices with the accepted forms', () => {
@@ -375,7 +377,7 @@ describe('CsvRowReader', () => {
         const flagReader = readerFor({ [Column.Note]: 'maybe' });
         expect(flagReader.flag(Column.Note)).toBeUndefined();
         expect(
-            [...reader.issues, ...flagReader.issues].map(
+            englishIssues([...reader.issues, ...flagReader.issues]).map(
                 (issue) => issue.message,
             ),
         ).toEqual([
@@ -392,7 +394,7 @@ describe('CsvRowReader', () => {
             const reader = readerFor({ [Column.Note]: text });
 
             expect(reader.date(Column.Note)).toBeUndefined();
-            expect(reader.issues).toEqual([
+            expect(englishIssues(reader.issues)).toEqual([
                 {
                     column: Column.Note,
                     kind: CsvIssueKind.Cell,
@@ -411,7 +413,7 @@ describe('CsvRowReader', () => {
         expect(
             readerFor({ [Column.Note]: '2100-12-31' }).date(Column.Note),
         ).toBe('2100-12-31');
-        expect(reader.issues).toEqual([]);
+        expect(englishIssues(reader.issues)).toEqual([]);
     });
 
     it('maps schema issues onto the most specific column and skips columns that already have a cell issue', () => {

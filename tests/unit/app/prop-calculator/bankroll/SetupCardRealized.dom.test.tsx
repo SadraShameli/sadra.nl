@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type BankrollUrlState } from '~/app/(app)/prop-calculator/_components/bankroll/bankrollUrlState';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { type BankrollUrlState } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollUrlState';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import { AccountEventKind, FeeKind } from '~/lib/prop-accounts/core';
 import { dollars, fraction } from '~/lib/prop-calculator';
 import { type RulebookParameters } from '~/lib/prop-calculator/advisor';
@@ -103,33 +103,39 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useBaseResult: () => ({
-        error: null,
-        isPending: false,
-        result: {
-            attemptPassProbability: 0.6,
-            attemptPaysProbability: 0.2,
-            costPerAttempt: 100,
-            estimates: {
-                attemptPassProbability: { standardError: 0.01 },
-                attemptPaysProbability: { standardError: 0.01 },
-                expectedMonthlyNet: { standardError: 20 },
-                expectedNetPerAttempt: { standardError: 5 },
-            },
-            expectedNetPerAttempt: 100,
-            netValues: [900, -100, -100, -100, -100],
-        } as unknown as SimOutputs,
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useBaseResult: () => ({
+            error: null,
+            isPending: false,
+            result: {
+                attemptPassProbability: 0.6,
+                attemptPaysProbability: 0.2,
+                costPerAttempt: 100,
+                estimates: {
+                    attemptPassProbability: { standardError: 0.01 },
+                    attemptPaysProbability: { standardError: 0.01 },
+                    expectedMonthlyNet: { standardError: 20 },
+                    expectedNetPerAttempt: { standardError: 5 },
+                },
+                expectedNetPerAttempt: 100,
+                netValues: [900, -100, -100, -100, -100],
+            } as unknown as SimOutputs,
+        }),
+        useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
     }),
-    useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/useTodayIsoDate', () => ({
-    useTodayIsoDate: () => '2026-06-01',
-}));
+);
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/bankroll/useToolsRequest',
+    '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate',
+    () => ({
+        useTodayIsoDate: () => '2026-06-01',
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest',
     () => ({
         useToolsRequest: () => ({
             cancel: vi.fn(),
@@ -140,7 +146,7 @@ vi.mock(
 );
 
 const { SetupCard } =
-    await import('~/app/(app)/prop-calculator/_components/bankroll/SetupCard');
+    await import('~/app/[locale]/(app)/prop-calculator/_components/bankroll/SetupCard');
 
 function loadLedger(): void {
     const accounts = Array.from({ length: 6 }, () => account(INSTANT_PLAN));

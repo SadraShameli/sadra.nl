@@ -1,4 +1,5 @@
 import {
+    accountsMessage,
     dailyCapacityUnitsOf,
     isActiveAccountRow,
 } from '~/lib/prop-accounts/core';
@@ -26,7 +27,11 @@ export class CapacityExceededRule extends AlertRule {
             {
                 disclosures: [],
                 kind: this.kind,
-                message: `You hold ${String(units)} accounts to manage a day (${String(active.length)} active accounts, each copy group counted once), above your daily capacity of ${String(capacity)}`,
+                message: accountsMessage('alerts.capacityExceeded', {
+                    active: active.length,
+                    capacity,
+                    units,
+                }),
                 severity: AlertSeverity.Warning,
                 subject: {
                     accountIds: active.map((monitored) => monitored.account.id),

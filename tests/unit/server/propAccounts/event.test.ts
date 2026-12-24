@@ -35,6 +35,7 @@ import {
     resolvedPlanOrThrow,
 } from '~/server/api/routers/propAccounts/mutationGuard';
 
+import { englishErrorText } from '../../../stubs/engineText';
 import { documentedLiveStartEntry } from '../../lib/prop-accounts/liveStartFixtures';
 import {
     assertUserScopedWhere,
@@ -1056,7 +1057,7 @@ describe('propAccounts.event.list', () => {
             expect(captureErrorMock).toHaveBeenCalledTimes(1);
             const [reported, context] = captureErrorMock.mock.calls[0] ?? [];
             expect(reported).toBeInstanceOf(PropInvalidStoredRecordError);
-            expect((reported as Error).message).toMatch(
+            expect(englishErrorText((reported as Error).message)).toMatch(
                 /stored account event .*nothing to do.*still counted.*note and change details are left out/i,
             );
             expect(context).toMatchObject({

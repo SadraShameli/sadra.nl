@@ -1,29 +1,21 @@
-import { StatusRow, StatusTone } from '~/components/StatusRow';
-import { formatConjunctionList } from '~/lib/format';
-import {
-    type TradingPlanConfig,
-    type TradingPlanRow,
-} from '~/lib/trading/types';
+'use client';
 
-const SECTION_LABEL: Readonly<Record<keyof TradingPlanConfig, string>> = {
-    knockouts: 'knockout rules',
-    risk: 'risk settings',
-    setup: 'setup rules',
-    weights: 'scoring weights',
-    windows: 'time windows',
-};
+import { StatusRow, StatusTone } from '~/components/StatusRow';
+import { useText } from '~/lib/i18n/useText';
+import { type TradingPlanRow } from '~/lib/trading/types';
 
 export function DefaultedPlanNotice({
     plan,
 }: {
     readonly plan: TradingPlanRow;
 }) {
+    const { format, t } = useText('common.defaultedPlan');
     if (plan.defaultedSections === undefined) return null;
-    const sections = plan.defaultedSections.map((key) => SECTION_LABEL[key]);
+    const sections = plan.defaultedSections.map((key) => t(`sections.${key}`));
     return (
         <StatusRow
-            detail={`The default ${formatConjunctionList(sections)} are used instead. Check the plan and save it to repair it.`}
-            title={`Part of the plan "${plan.name}" could not be read`}
+            detail={t('detail', { sections: format.conjunctionList(sections) })}
+            title={t('title', { name: plan.name })}
             tone={StatusTone.Warn}
         />
     );

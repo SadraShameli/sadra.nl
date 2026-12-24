@@ -2,18 +2,16 @@ import { act, type ComponentType } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CompareView } from '~/app/(app)/prop-calculator/(tools)/compare/CompareView';
-import { CalculatorProvider } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
-import {
-    RUIN_FIRST_NEEDS_BANKROLL_NOTE,
-    RUIN_FIRST_RISK_TABLE_NOTE,
-} from '~/app/(app)/prop-calculator/_components/objectiveRanking';
+import { CompareView } from '~/app/[locale]/(app)/prop-calculator/(tools)/compare/CompareView';
+import { CalculatorProvider } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
 import {
     DEFAULT_RULEBOOK,
     type RulebookParameters,
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import {
     chosenObjective,
     hasObjectiveSelect,
@@ -112,25 +110,36 @@ function stubTable(testId: string) {
     };
 }
 
-vi.mock('~/app/(app)/prop-calculator/_components/PlanComparisonTable', () =>
-    stubTable('plan-table'),
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/PlanComparisonTable',
+    () => stubTable('plan-table'),
 );
 
-vi.mock('~/app/(app)/prop-calculator/_components/FirmComparisonTable', () =>
-    stubTable('firm-table'),
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/FirmComparisonTable',
+    () => stubTable('firm-table'),
 );
 
-vi.mock('~/app/(app)/prop-calculator/_components/CopySplitSection', () => ({
-    default: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CopySplitSection',
+    () => ({
+        default: () => null,
+    }),
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/InputsSummary', () => ({
-    InputsSummary: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    () => ({
+        InputsSummary: () => null,
+    }),
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/ToolPageHeading', () => ({
-    ToolPageHeading: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    () => ({
+        ToolPageHeading: () => null,
+    }),
+);
 
 function withSwitch(objectiveSwitchCents: null | number): RulebookParameters {
     return {
@@ -234,10 +243,12 @@ describe('CompareView mounts the objective chip and hands the objective and bank
         await open();
         await pickObjective(container, SizingObjective.RuinFirst);
         expect(chosenObjective(container)).toBe(SizingObjective.RuinFirst);
-        expect(container.textContent).not.toContain(RUIN_FIRST_RISK_TABLE_NOTE);
+        expect(container.textContent).not.toContain(
+            TOOLS_TEXT.t('objective.ruinFirstNote'),
+        );
         expect(container.textContent).not.toContain('sizing stays on');
         expect(container.textContent).not.toContain(
-            RUIN_FIRST_NEEDS_BANKROLL_NOTE,
+            ENGINE_TEXT.t('economics.ruinFirstFallback.needs-bankroll'),
         );
         act(() => {
             root.unmount();
@@ -248,7 +259,9 @@ describe('CompareView mounts the objective chip and hands the objective and bank
         await open();
         await pickObjective(container, SizingObjective.RuinFirst);
         expect(chosenObjective(container)).toBe(SizingObjective.RuinFirst);
-        expect(container.textContent).not.toContain(RUIN_FIRST_RISK_TABLE_NOTE);
+        expect(container.textContent).not.toContain(
+            TOOLS_TEXT.t('objective.ruinFirstNote'),
+        );
         expect(container.textContent).not.toContain('sizing stays on');
     });
 
@@ -263,6 +276,6 @@ describe('CompareView mounts the objective chip and hands the objective and bank
         expect(text).toContain('$5,000');
         expect(text).toContain('this page ranks by ruin first');
         expect(text).not.toContain('sizing stays on');
-        expect(text).not.toContain(RUIN_FIRST_RISK_TABLE_NOTE);
+        expect(text).not.toContain(TOOLS_TEXT.t('objective.ruinFirstNote'));
     });
 });

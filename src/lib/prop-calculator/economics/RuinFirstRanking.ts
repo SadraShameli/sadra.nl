@@ -36,7 +36,6 @@ export interface RuinFirstRankable {
 
 export interface RuinFirstRanking<Row> {
     readonly fallback: null | RuinFirstFallback;
-    readonly note: null | string;
     readonly rows: Row[];
 }
 
@@ -47,27 +46,6 @@ export interface RuinFirstRequest<Row> {
 
 const MAX_PRICING_SAMPLES = 2_000_000;
 const MIN_PRICING_DRAWS = 500;
-
-export const RUIN_FIRST_NEEDS_BANKROLL_NOTE =
-    'Ruin first needs a known bankroll to price the chance a batch of attempts ends below zero, so this table ranks by monthly net until one is set';
-
-export const RUIN_FIRST_NO_ATTEMPT_NOTE =
-    'Your bankroll affords no attempt of any plan in this table, so ruin first fell back to monthly net';
-
-export const RUIN_FIRST_NO_POSITIVE_EV_NOTE =
-    'No plan in this table has EV per attempt above zero, so ruin first ranks none and the rows stay on monthly net';
-
-export const RUIN_FIRST_UNPRICED_NOTE =
-    'Your bankroll affords more attempts than a batch can be simulated for, so ruin first could not price the chance a batch ends below zero and fell back to monthly net';
-
-export const RUIN_FIRST_FALLBACK_NOTE: Readonly<
-    Record<RuinFirstFallback, string>
-> = {
-    [RuinFirstFallback.NeedsBankroll]: RUIN_FIRST_NEEDS_BANKROLL_NOTE,
-    [RuinFirstFallback.NoAttempt]: RUIN_FIRST_NO_ATTEMPT_NOTE,
-    [RuinFirstFallback.NoPositiveEv]: RUIN_FIRST_NO_POSITIVE_EV_NOTE,
-    [RuinFirstFallback.Unpriced]: RUIN_FIRST_UNPRICED_NOTE,
-};
 
 export function hasPositiveEvPerAttempt(
     out: Pick<SimOutputs, 'expectedNetPerAttempt'>,
@@ -130,7 +108,6 @@ export function rankRuinFirst<Row extends RuinFirstRankable>(
     }
     return {
         fallback: null,
-        note: null,
         rows: rows.toSorted((a, b) => compareRuinFirst(a, b, lossOf)),
     };
 }
@@ -164,7 +141,6 @@ function monthlyNetFallback<Row extends RuinFirstRankable>(
 ): RuinFirstRanking<Row> {
     return {
         fallback,
-        note: RUIN_FIRST_FALLBACK_NOTE[fallback],
         rows: rows.toSorted(byMonthlyNet),
     };
 }

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { timeAxisOf } from '~/components/ui/chart/time-axis';
+import { Locale } from '~/lib/i18n/Locale';
+import { localeFormat } from '~/lib/i18n/LocaleFormat';
 
+const FORMAT = localeFormat(Locale.English);
 const HOUR_MS = 3_600_000;
 
 describe('a time axis for a chart of readings', () => {
@@ -12,7 +15,7 @@ describe('a time axis for a chart of readings', () => {
         start + 10.5 * HOUR_MS,
         start + 11 * HOUR_MS,
     ];
-    const axis = timeAxisOf(times);
+    const axis = timeAxisOf(FORMAT, times);
 
     it('spans exactly the first to the last reading on a linear time domain', () => {
         expect(axis?.domain).toEqual([start, start + 11 * HOUR_MS]);
@@ -34,13 +37,13 @@ describe('a time axis for a chart of readings', () => {
     });
 
     it('labels a month-long span by day', () => {
-        const month = timeAxisOf([start, start + 30 * 24 * HOUR_MS]);
+        const month = timeAxisOf(FORMAT, [start, start + 30 * 24 * HOUR_MS]);
         expect(month?.format(new Date(2026, 4, 20, 0, 0).getTime())).toBe(
             '20 May',
         );
     });
 
     it('has no axis without readings', () => {
-        expect(timeAxisOf([])).toBeNull();
+        expect(timeAxisOf(FORMAT, [])).toBeNull();
     });
 });

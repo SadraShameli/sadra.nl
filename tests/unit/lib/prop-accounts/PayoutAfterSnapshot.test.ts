@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { accountActionFor } from '~/app/(app)/prop-calculator/accounts/_components/advice/accountActionModel';
-import { payoutPathLinesOf } from '~/app/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
+import { accountActionFor } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/accountActionModel';
+import { payoutPathLinesOf } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
 import { PayoutEligibleRule } from '~/lib/prop-accounts/alerts';
 import { AccountStage } from '~/lib/prop-accounts/core';
 import {
@@ -23,6 +23,8 @@ import {
     runNextPayoutProjection,
 } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 import { accountFor, alertsOf } from './alerts/alertFixtures';
 import {
     fundedReconstructed,
@@ -181,11 +183,19 @@ describe('a payout newer than the snapshot makes eligibility unknown, however la
             rulebook: DEFAULT_RULEBOOK,
             run: { maxEvalDays: 40, seed: 1, trials: 10 },
         };
-        expect(payoutPathLinesOf(fundedWith(500), spec)).toEqual([
+        expect(
+            payoutPathLinesOf(
+                TOOL_PAGES_TEXT,
+                ENGINE_TEXT,
+                fundedWith(500),
+                spec,
+            ),
+        ).toEqual([
             `A payout is newer than the last snapshot. ${NEW_SNAPSHOT_TEXT}`,
         ]);
-        expect(payoutPathLinesOf(fundedWith(0), spec)?.length).toBeGreaterThan(
-            1,
-        );
+        expect(
+            payoutPathLinesOf(TOOL_PAGES_TEXT, ENGINE_TEXT, fundedWith(0), spec)
+                ?.length,
+        ).toBeGreaterThan(1);
     });
 });

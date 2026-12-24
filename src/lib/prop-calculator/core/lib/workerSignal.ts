@@ -1,5 +1,7 @@
 import { type MessagePort, receiveMessageOnPort } from 'node:worker_threads';
 
+import { errorMessage } from '~/lib/errorMessage';
+
 export enum WorkerSignal {
     Pending = 0,
     Done = 1,
@@ -69,9 +71,7 @@ export function runAndSignal(
         work();
         Atomics.store(flags, workerIndex, WorkerSignal.Done);
     } catch (error) {
-        errorPort.postMessage(
-            error instanceof Error ? error.message : String(error),
-        );
+        errorPort.postMessage(errorMessage(error));
         Atomics.store(flags, workerIndex, WorkerSignal.Failed);
     }
     Atomics.notify(flags, workerIndex, 1);

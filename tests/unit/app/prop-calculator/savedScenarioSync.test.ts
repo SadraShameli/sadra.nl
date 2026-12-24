@@ -19,8 +19,8 @@ import {
     scenarioStoreFor,
     type StoredScenario,
     validateAccountScenario,
-} from '~/app/(app)/prop-calculator/_components/savedScenarioSync';
-import { type SavedScenarioRecord } from '~/app/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/savedScenarioSync';
+import { type SavedScenarioRecord } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import { type KeyValueStorage } from '~/lib/browserStorage';
 import { PROP_QUOTA_LIMITS } from '~/lib/prop-accounts/server';
 import {
@@ -33,6 +33,9 @@ import {
     MAX_SCENARIO_NAME_LENGTH,
     MAX_SCENARIO_QUERY_LENGTH,
 } from '~/lib/schemas/propAccounts';
+
+import { englishOf } from '../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 vi.mock('~/environment', () => ({ environment: { NODE_ENV: 'test' } }));
 vi.mock('~/server/db', () => ({ db: {} }));
@@ -430,7 +433,7 @@ describe('importLocalScenarios', () => {
             status: ScenarioImportStatus.Imported,
         });
         expect(isScenarioImportDone('user-1', storage)).toBe(true);
-        expect(scenarioImportNotice(outcome)).toContain(
+        expect(scenarioImportNotice(TOOLS_TEXT, outcome)).toContain(
             'Topstep (name already saved to your account)',
         );
     });
@@ -501,7 +504,7 @@ describe('importLocalScenarios', () => {
             { name: 'Apex', query: 'firm=apex' },
         ]);
         expect(isScenarioImportDone('user-1', storage)).toBe(true);
-        const notice = scenarioImportNotice(outcome);
+        const notice = scenarioImportNotice(TOOLS_TEXT, outcome);
         expect(notice).toContain('Topstep (account limit reached)');
         expect(notice).toContain('kept in this browser');
         expect(notice).not.toContain('retry');
@@ -692,15 +695,17 @@ describe('importLocalScenarios', () => {
 describe('scenarioImportNotice', () => {
     it('is silent when nothing happened', () => {
         expect(
-            scenarioImportNotice({ status: ScenarioImportStatus.Anonymous }),
+            scenarioImportNotice(TOOLS_TEXT, {
+                status: ScenarioImportStatus.Anonymous,
+            }),
         ).toBeNull();
         expect(
-            scenarioImportNotice({
+            scenarioImportNotice(TOOLS_TEXT, {
                 status: ScenarioImportStatus.AlreadyImported,
             }),
         ).toBeNull();
         expect(
-            scenarioImportNotice({
+            scenarioImportNotice(TOOLS_TEXT, {
                 imported: 0,
                 skipped: [],
                 status: ScenarioImportStatus.Imported,
@@ -710,14 +715,14 @@ describe('scenarioImportNotice', () => {
 
     it('counts imported scenarios', () => {
         expect(
-            scenarioImportNotice({
+            scenarioImportNotice(TOOLS_TEXT, {
                 imported: 1,
                 skipped: [],
                 status: ScenarioImportStatus.Imported,
             }),
         ).toBe('Imported 1 saved scenario from this browser to your account.');
         expect(
-            scenarioImportNotice({
+            scenarioImportNotice(TOOLS_TEXT, {
                 imported: 3,
                 skipped: [],
                 status: ScenarioImportStatus.Imported,
@@ -726,7 +731,7 @@ describe('scenarioImportNotice', () => {
     });
 
     it('names a scenario skipped for being over 8,192 characters', () => {
-        const notice = scenarioImportNotice({
+        const notice = scenarioImportNotice(TOOLS_TEXT, {
             imported: 0,
             skipped: [
                 { name: 'Huge', reason: ScenarioSkipReason.QueryTooLong },
@@ -739,7 +744,7 @@ describe('scenarioImportNotice', () => {
     });
 
     it('explains invalid names and queries', () => {
-        const notice = scenarioImportNotice({
+        const notice = scenarioImportNotice(TOOLS_TEXT, {
             imported: 2,
             skipped: [
                 { name: 'Bad', reason: ScenarioSkipReason.InvalidName },
@@ -753,7 +758,7 @@ describe('scenarioImportNotice', () => {
     });
 
     it('reports a failure and says the import will retry', () => {
-        const notice = scenarioImportNotice({
+        const notice = scenarioImportNotice(TOOLS_TEXT, {
             error: 'Too many requests',
             imported: 1,
             skipped: [],
@@ -849,7 +854,7 @@ describe('clearAccountScenarios', () => {
         const outcome = await clearAccountScenarios(3, removeAll);
         expect(outcome).toEqual({ error: null, removed: 3, total: 3 });
         expect(removeAll).toHaveBeenCalledTimes(1);
-        expect(scenarioRemovalNotice(outcome)).toBeNull();
+        expect(scenarioRemovalNotice(TOOLS_TEXT, outcome)).toBeNull();
     });
 
     it('reports a failed clear and asks to try again', async () => {
@@ -863,7 +868,7 @@ describe('clearAccountScenarios', () => {
             total: 4,
         });
         expect(removeAll).toHaveBeenCalledTimes(1);
-        const notice = scenarioRemovalNotice(outcome);
+        const notice = scenarioRemovalNotice(TOOLS_TEXT, outcome);
         expect(notice).toContain('Could not clear your saved scenarios');
         expect(notice).toContain('Too many requests');
         expect(notice).toContain('Clear all again');
@@ -934,7 +939,9 @@ describe('validateAccountScenario', () => {
             `q=${'a'.repeat(MAX_SCENARIO_QUERY_LENGTH)}`,
         );
         expect(result.ok).toBe(false);
-        expect(result.ok ? '' : result.error).toContain('8,192 characters');
+        expect(englishOf(result.ok ? '' : result.error)).toContain(
+            '8,192 characters',
+        );
     });
 
     it('rejects a name over 64 characters', () => {
@@ -943,7 +950,9 @@ describe('validateAccountScenario', () => {
             'firm=apex',
         );
         expect(result.ok).toBe(false);
-        expect(result.ok ? '' : result.error).toContain('64 characters');
+        expect(englishOf(result.ok ? '' : result.error)).toContain(
+            '64 characters',
+        );
     });
 
     it('rejects a name with invisible characters', () => {

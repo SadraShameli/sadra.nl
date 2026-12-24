@@ -10,16 +10,16 @@ import {
     vi,
 } from 'vitest';
 
-import { RulebookSource } from '~/app/(app)/prop-calculator/_components/bankroll/rulebookSource';
-import { type ObjectiveChoice } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
+import { RulebookSource } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
+import { type ObjectiveChoice } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
 import {
     type CalculatorAction,
     CalculatorActionType,
     defaultCalculatorState,
-} from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import OptimalRiskTable from '~/app/(app)/prop-calculator/_components/OptimalRiskTable';
-import { type CalculatorState } from '~/app/(app)/prop-calculator/_components/types';
-import { buildSimInputs } from '~/app/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import OptimalRiskTable from '~/app/[locale]/(app)/prop-calculator/_components/OptimalRiskTable';
+import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import {
     type DayPolicy,
     DayStopRuleKind,
@@ -57,17 +57,20 @@ const harness = vi.hoisted((): TableHarness => ({
     state: null,
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorActions: () => ({
-        dispatch: harness.dispatch,
-        setEvalDayPolicy: harness.setEvalDayPolicy,
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorActions: () => ({
+            dispatch: harness.dispatch,
+            setEvalDayPolicy: harness.setEvalDayPolicy,
+        }),
+        useCalculatorInputs: () => ({ state: harness.state }),
+        useObjectiveChoice: () => harness.choice,
     }),
-    useCalculatorInputs: () => ({ state: harness.state }),
-    useObjectiveChoice: () => harness.choice,
-}));
+);
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/bankroll/useBankrollVariant',
+    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useBankrollVariant',
     () => ({
         useBankrollVariant: () => ({
             rulebook: harness.rulebook,
@@ -79,7 +82,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/useDebouncedSimulation',
+    '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation',
     () => ({
         useDebouncedComputation: () => ({
             error: null,

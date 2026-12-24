@@ -2,6 +2,7 @@
 
 import { Command as CommandPrimitive } from 'cmdk';
 import { Search } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 
 import {
@@ -31,9 +32,9 @@ Command.displayName = CommandPrimitive.displayName;
 const CommandDialog = ({
     children,
     className,
-    description = 'Search through commands and pick one.',
+    description,
     showCloseButton = true,
-    title = 'Command Menu',
+    title,
     ...properties
 }: React.ComponentProps<typeof Dialog> & {
     className?: string;
@@ -41,15 +42,18 @@ const CommandDialog = ({
     showCloseButton?: boolean;
     title?: string;
 }) => {
+    const t = useTranslations('common.command');
     return (
         <Dialog {...properties}>
             <DialogContent
                 className={cn('overflow-hidden p-0', className)}
                 showCloseButton={showCloseButton}
             >
-                <DialogTitle className="sr-only">{title}</DialogTitle>
+                <DialogTitle className="sr-only">
+                    {title ?? t('title')}
+                </DialogTitle>
                 <DialogDescription className="sr-only">
-                    {description}
+                    {description ?? t('description')}
                 </DialogDescription>
                 <Command className="**:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-item]_svg]:size-5 [&_[data-slot=command-input-wrapper]_svg]:size-5 **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground **:[[cmdk-group]]:px-2 **:[[cmdk-input]]:h-12 **:[[cmdk-item]]:px-2 **:[[cmdk-item]]:py-3 **:[[cmdk-list]]:pb-1">
                     {children}

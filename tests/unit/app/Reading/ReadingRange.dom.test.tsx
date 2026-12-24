@@ -8,8 +8,8 @@ import type { FilterDateRangeProperties } from '~/components/ui/filter-date-rang
 import {
     earliestReadingDay,
     readingsWindowOf,
-} from '~/app/(app)/_components/Reading/helpers';
-import ReadingSection from '~/app/(app)/_components/Reading/Reading';
+} from '~/app/[locale]/(app)/_components/Reading/helpers';
+import ReadingSection from '~/app/[locale]/(app)/_components/Reading/Reading';
 import {
     finestGranularityForRange,
     isReadingsSpanWithinCap,
@@ -61,7 +61,7 @@ vi.mock('~/trpc/react', async () => {
                                         is_truncated: harness.isTruncated,
                                         latestReading: { at, value: 2 },
                                         lowest: 1,
-                                        period_label: '24h',
+                                        period: { count: 24, unit: 'hour' },
                                         readings: [
                                             { at: at - 1000, value: 1 },
                                             { at, value: 2 },

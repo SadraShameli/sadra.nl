@@ -5,7 +5,7 @@ import {
     AccountTracking,
     DashboardBalanceConvention,
     isLedgerOnlySnapshotField,
-    LEDGER_ONLY_SNAPSHOT_FIELD_LIST,
+    ledgerOnlySnapshotFieldNames,
     SnapshotField,
     SnapshotSource,
     usdCents,
@@ -37,6 +37,8 @@ import {
     livePlanApplicability,
 } from '~/lib/prop-calculator/firms';
 
+import { ACCOUNTS_TEXT, englishIssues } from '../../../../stubs/accountsText';
+
 const ALPHA_ID = '11111111-1111-4111-8111-111111111111';
 const BRAVO_ID = '22222222-2222-4222-8222-222222222222';
 const OLD_ID = '33333333-3333-4333-8333-333333333333';
@@ -44,7 +46,7 @@ const ZERO_ID = '44444444-4444-4444-8444-444444444444';
 const GONE_ID = '55555555-5555-4555-8555-555555555555';
 const LIVE_ID = '66666666-6666-4666-8666-666666666666';
 const LEDGER_ONLY_ID = '77777777-7777-4777-8777-777777777777';
-const LEDGER_ONLY_FIELD_MESSAGE = `a ledger-only account takes only ${LEDGER_ONLY_SNAPSHOT_FIELD_LIST}; this field feeds plan rules it does not have`;
+const LEDGER_ONLY_FIELD_MESSAGE = `a ledger-only account takes only ${ledgerOnlySnapshotFieldNames(ACCOUNTS_TEXT)}; this field feeds plan rules it does not have`;
 
 const FIFTY_K_PLAN = findPlan(
     (plan) =>
@@ -111,7 +113,7 @@ describe('previewSnapshotCsv', () => {
             NO_STORED_SNAPSHOTS,
         );
 
-        expect(csvIssues(preview)).toEqual([]);
+        expect(englishIssues(csvIssues(preview))).toEqual([]);
         expect(csvCommitPayload(preview)).toEqual([
             {
                 accountId: ALPHA_ID,
@@ -142,7 +144,7 @@ describe('previewSnapshotCsv', () => {
             NO_STORED_SNAPSHOTS,
         );
 
-        expect(csvIssues(preview)).toEqual([]);
+        expect(englishIssues(csvIssues(preview))).toEqual([]);
         expect(csvCommitPayload(preview)).toEqual([
             expect.objectContaining({ balanceCents: 5_040_000 }),
         ]);
@@ -173,7 +175,7 @@ describe('previewSnapshotCsv', () => {
             NO_STORED_SNAPSHOTS,
         );
 
-        expect(csvIssues(preview)).toEqual([
+        expect(englishIssues(csvIssues(preview))).toEqual([
             {
                 column: SnapshotCsvColumn.Account,
                 kind: CsvIssueKind.Cell,
@@ -208,7 +210,7 @@ describe('previewSnapshotCsv', () => {
         );
 
         expect(
-            csvIssues(preview).map((issue) => [
+            englishIssues(csvIssues(preview)).map((issue) => [
                 issue.rowNumber,
                 issue.column,
                 issue.kind,
@@ -234,7 +236,7 @@ describe('previewSnapshotCsv', () => {
             NO_STORED_SNAPSHOTS,
         );
 
-        expect(csvIssues(preview)).toEqual([
+        expect(englishIssues(csvIssues(preview))).toEqual([
             {
                 column: SnapshotCsvColumn.AsOf,
                 kind: CsvIssueKind.Batch,
@@ -261,7 +263,7 @@ describe('previewSnapshotCsv', () => {
             ],
         );
 
-        expect(csvIssues(preview)).toEqual([
+        expect(englishIssues(csvIssues(preview))).toEqual([
             {
                 column: SnapshotCsvColumn.AsOf,
                 kind: CsvIssueKind.Batch,
@@ -332,7 +334,7 @@ describe('previewSnapshotCsv', () => {
             NO_STORED_SNAPSHOTS,
         );
 
-        const issues = csvIssues(preview);
+        const issues = englishIssues(csvIssues(preview));
         expect(
             issues.map((issue) => [issue.rowNumber, issue.column, issue.kind]),
         ).toEqual([
@@ -351,7 +353,7 @@ describe('previewSnapshotCsv', () => {
             ACCOUNTS,
             NO_STORED_SNAPSHOTS,
         );
-        const [balanceIssue] = csvIssues(wrong);
+        const [balanceIssue] = englishIssues(csvIssues(wrong));
         expect(balanceIssue).toMatchObject({
             column: SnapshotCsvColumn.Balance,
             kind: CsvIssueKind.Plausibility,
@@ -367,7 +369,7 @@ describe('previewSnapshotCsv', () => {
             ACCOUNTS,
             NO_STORED_SNAPSHOTS,
         );
-        expect(csvIssues(fixed)).toEqual([]);
+        expect(englishIssues(csvIssues(fixed))).toEqual([]);
         expect(csvCommitPayload(fixed)).toEqual([
             expect.objectContaining({
                 accountId: ZERO_ID,
@@ -393,9 +395,9 @@ describe('previewSnapshotCsv', () => {
             NO_STORED_SNAPSHOTS,
         );
 
-        expect(csvIssues(preview)).toEqual([]);
+        expect(englishIssues(csvIssues(preview))).toEqual([]);
         expect(csvCommitPayload(preview)).toHaveLength(2);
-        const warnings = snapshotCsvWarnings(preview, ACCOUNTS);
+        const warnings = englishIssues(snapshotCsvWarnings(preview, ACCOUNTS));
         expect(
             warnings.map((warning) => [
                 warning.rowNumber,
@@ -422,7 +424,9 @@ describe('previewSnapshotCsv', () => {
             NO_STORED_SNAPSHOTS,
         );
 
-        expect(snapshotCsvWarnings(preview, ACCOUNTS)).toEqual([]);
+        expect(englishIssues(snapshotCsvWarnings(preview, ACCOUNTS))).toEqual(
+            [],
+        );
     });
 
     it('blocks a live row while the live start balance of the account is outside the documented range, and says to edit the account', () => {
@@ -458,7 +462,7 @@ describe('previewSnapshotCsv', () => {
             NO_STORED_SNAPSHOTS,
         );
 
-        const [issue] = csvIssues(preview);
+        const [issue] = englishIssues(csvIssues(preview));
         expect(issue).toMatchObject({
             column: SnapshotCsvColumn.Account,
             kind: CsvIssueKind.Plausibility,
@@ -476,7 +480,10 @@ describe('previewSnapshotCsv', () => {
         );
 
         expect(
-            csvIssues(preview).map((issue) => [issue.column, issue.kind]),
+            englishIssues(csvIssues(preview)).map((issue) => [
+                issue.column,
+                issue.kind,
+            ]),
         ).toEqual([
             [SnapshotCsvColumn.HighestEodBalance, CsvIssueKind.Plausibility],
         ]);
@@ -489,7 +496,7 @@ describe('previewSnapshotCsv', () => {
             NO_STORED_SNAPSHOTS,
         );
 
-        expect(csvIssues(preview)).toEqual([
+        expect(englishIssues(csvIssues(preview))).toEqual([
             {
                 column: SnapshotCsvColumn.Account,
                 kind: CsvIssueKind.Cell,
@@ -513,7 +520,7 @@ describe('previewSnapshotCsv', () => {
             [ledgerOnly],
             NO_STORED_SNAPSHOTS,
         );
-        expect(csvIssues(preview)).toEqual([]);
+        expect(englishIssues(csvIssues(preview))).toEqual([]);
         expect(snapshotCsvWarnings(preview, [ledgerOnly])).toEqual([]);
         expect(csvCommitPayload(preview)?.[0]).toMatchObject({
             accountId: LEDGER_ONLY_ID,
@@ -534,7 +541,7 @@ describe('previewSnapshotCsv', () => {
             [ledgerOnly],
             NO_STORED_SNAPSHOTS,
         );
-        expect(csvIssues(preview)).toEqual([]);
+        expect(englishIssues(csvIssues(preview))).toEqual([]);
         expect(csvCommitPayload(preview)?.[0]).toMatchObject({
             accountId: LEDGER_ONLY_ID,
             cumulativePayoutCents: 900_000,
@@ -568,9 +575,9 @@ describe('previewSnapshotCsv', () => {
             const candidates: readonly string[] = [column, `${column}Cents`];
             const field = candidates.find((key) => fieldKeys.includes(key));
             expect(field).toBeDefined();
-            expect(csvIssues(preview).map((issue) => issue.column)).toEqual(
-                isLedgerOnlySnapshotField(field ?? '') ? [] : [column],
-            );
+            expect(
+                englishIssues(csvIssues(preview)).map((issue) => issue.column),
+            ).toEqual(isLedgerOnlySnapshotField(field ?? '') ? [] : [column]);
         },
     );
 
@@ -588,7 +595,7 @@ describe('previewSnapshotCsv', () => {
             NO_STORED_SNAPSHOTS,
         );
         expect(
-            csvIssues(preview).map((issue) => [
+            englishIssues(csvIssues(preview)).map((issue) => [
                 issue.column,
                 issue.kind,
                 issue.message,

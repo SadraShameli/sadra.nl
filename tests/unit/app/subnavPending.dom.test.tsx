@@ -4,9 +4,9 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RouteSubnavLayout } from '~/app/(app)/_components/RouteSubnav';
-import { subnavGroup } from '~/app/(app)/_components/routeSubnavLinks';
-import { SectionPageTabs } from '~/app/(app)/_components/SectionPageTabs';
+import { RouteSubnavLayout } from '~/app/[locale]/(app)/_components/RouteSubnav';
+import { subnavGroup } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
+import { SectionPageTabs } from '~/app/[locale]/(app)/_components/SectionPageTabs';
 
 const link = vi.hoisted(() => ({ pending: false }));
 
@@ -22,7 +22,9 @@ const NAVIGATIONS: readonly [string, ReactNode][] = [
     [
         'section bar',
         <RouteSubnavLayout
-            items={[{ href: '/section/analytics', label: 'Analytics' }]}
+            items={[
+                { href: '/section/analytics', labelKey: 'lifting.analytics' },
+            ]}
             key="bar"
         >
             {null}
@@ -32,9 +34,12 @@ const NAVIGATIONS: readonly [string, ReactNode][] = [
         'page tabs',
         <SectionPageTabs
             items={[
-                subnavGroup('Progress', [
-                    { href: '/section/analytics', label: 'Analytics' },
-                    { href: '/section/body', label: 'Body' },
+                subnavGroup('lifting.progress', [
+                    {
+                        href: '/section/analytics',
+                        labelKey: 'lifting.analytics',
+                    },
+                    { href: '/section/body', labelKey: 'lifting.body' },
                 ]),
             ]}
             key="tabs"

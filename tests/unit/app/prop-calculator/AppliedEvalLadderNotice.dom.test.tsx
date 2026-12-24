@@ -13,14 +13,14 @@ import {
 import {
     AppliedEvalLadderNotice,
     EvalLadderScope,
-} from '~/app/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { InputsSummary } from '~/app/(app)/prop-calculator/_components/InputsSummary';
+} from '~/app/[locale]/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { InputsSummary } from '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary';
 import {
     describeAppliedEvalLadder,
     describeNonDefaultRungSizing,
-} from '~/app/(app)/prop-calculator/_components/inputsSummaryRows';
-import { type CalculatorState } from '~/app/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(app)/prop-calculator/_components/inputsSummaryRows';
+import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     type DayPolicy,
     DayStopRuleKind,
@@ -29,6 +29,7 @@ import {
     RungSizing,
 } from '~/lib/prop-calculator';
 
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import { EM_DASH } from '../../proseDashes';
 
 interface NoticeHarness {
@@ -43,17 +44,23 @@ const harness = vi.hoisted((): NoticeHarness => ({
     state: null,
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorActions: () => ({
-        setEvalDayPolicy: harness.setEvalDayPolicy,
-        setRungSizing: harness.setRungSizing,
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorActions: () => ({
+            setEvalDayPolicy: harness.setEvalDayPolicy,
+            setRungSizing: harness.setRungSizing,
+        }),
+        useCalculatorInputs: () => ({ state: harness.state }),
     }),
-    useCalculatorInputs: () => ({ state: harness.state }),
-}));
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/EditInputsDialog', () => ({
-    EditInputsDialog: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/EditInputsDialog',
+    () => ({
+        EditInputsDialog: () => null,
+    }),
+);
 
 const APPLIED_LEAD = 'Eval ladder applied from the ladder lab:';
 const NOT_USED_LEAD =
@@ -121,7 +128,7 @@ describe('AppliedEvalLadderNotice', () => {
         render(state);
         const text = container.textContent;
         const lead = 'Eval ladder applied from the ladder lab:';
-        const ladder = describeAppliedEvalLadder(state) ?? '';
+        const ladder = describeAppliedEvalLadder(TOOLS_TEXT, state) ?? '';
         expect(ladder.length).toBeGreaterThan(0);
         expect(text).toContain(lead);
         expect(text.indexOf(ladder)).toBeGreaterThan(text.indexOf(lead));
@@ -130,7 +137,7 @@ describe('AppliedEvalLadderNotice', () => {
     it('adds the unaffordable rung choice when it is not the default', () => {
         render(stateWith(LADDER, RungSizing.SkipIfUnaffordable));
         expect(container.textContent).toContain(
-            `Unaffordable rung: ${describeNonDefaultRungSizing(RungSizing.SkipIfUnaffordable) ?? ''}`,
+            `Unaffordable rung: ${describeNonDefaultRungSizing(TOOLS_TEXT, RungSizing.SkipIfUnaffordable) ?? ''}`,
         );
     });
 
@@ -179,7 +186,9 @@ describe('AppliedEvalLadderNotice', () => {
         const text = container.textContent;
         expect(text).toContain(NOT_USED_LEAD);
         expect(text).not.toContain(APPLIED_LEAD);
-        expect(text).toContain(describeAppliedEvalLadder(state) ?? '');
+        expect(text).toContain(
+            describeAppliedEvalLadder(TOOLS_TEXT, state) ?? '',
+        );
         expect(clearButton()).not.toBeNull();
     });
 
@@ -191,7 +200,10 @@ describe('AppliedEvalLadderNotice', () => {
         expect(container.textContent).toContain(NOT_USED_LEAD);
         expect(container.textContent).not.toContain('Unaffordable rung');
         expect(container.textContent).not.toContain(
-            describeNonDefaultRungSizing(RungSizing.SkipIfUnaffordable) ?? '',
+            describeNonDefaultRungSizing(
+                TOOLS_TEXT,
+                RungSizing.SkipIfUnaffordable,
+            ) ?? '',
         );
     });
 
@@ -201,7 +213,10 @@ describe('AppliedEvalLadderNotice', () => {
             <InputsSummary evalLadderScope={EvalLadderScope.NotUsedHere} />,
         );
         const rungSizing =
-            describeNonDefaultRungSizing(RungSizing.SkipIfUnaffordable) ?? '';
+            describeNonDefaultRungSizing(
+                TOOLS_TEXT,
+                RungSizing.SkipIfUnaffordable,
+            ) ?? '';
         const notice = container.querySelector(
             '.app-prop-calculator__applied-eval-ladder',
         );

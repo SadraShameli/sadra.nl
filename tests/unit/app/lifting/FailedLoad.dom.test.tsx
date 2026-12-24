@@ -2,6 +2,10 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Locale } from '~/lib/i18n/Locale';
+
+import { withPageMessages } from '../../../stubs/withMessages';
+
 const harness = vi.hoisted(() => {
     const state = { refetch: vi.fn() };
     return {
@@ -80,28 +84,32 @@ const RANGE = {
     to: new Date('2026-09-30T00:00:00Z'),
 };
 const SETTINGS_NOUN = 'your unit settings';
+const SAME_IN_DUTCH = 'routines';
 
 const { AddExerciseSheet } =
-    await import('~/app/(app)/lifting/_components/log/AddExerciseSheet');
+    await import('~/app/[locale]/(app)/lifting/_components/log/AddExerciseSheet');
 const { AnalyticsDashboard } =
-    await import('~/app/(app)/lifting/_components/AnalyticsDashboard');
-const { BodyView } = await import('~/app/(app)/lifting/_components/BodyView');
+    await import('~/app/[locale]/(app)/lifting/_components/AnalyticsDashboard');
+const { BodyView } =
+    await import('~/app/[locale]/(app)/lifting/_components/BodyView');
 const { ExerciseProgress } =
-    await import('~/app/(app)/lifting/_components/ExerciseProgress');
+    await import('~/app/[locale]/(app)/lifting/_components/ExerciseProgress');
 const { ExercisesBrowser } =
-    await import('~/app/(app)/lifting/_components/ExercisesBrowser');
-const { GoalsView } = await import('~/app/(app)/lifting/_components/GoalsView');
+    await import('~/app/[locale]/(app)/lifting/_components/ExercisesBrowser');
+const { GoalsView } =
+    await import('~/app/[locale]/(app)/lifting/_components/GoalsView');
 const { HistoryView } =
-    await import('~/app/(app)/lifting/_components/HistoryView');
+    await import('~/app/[locale]/(app)/lifting/_components/HistoryView');
 const { LogShell } =
-    await import('~/app/(app)/lifting/_components/log/LogShell');
+    await import('~/app/[locale]/(app)/lifting/_components/log/LogShell');
 const { ProgramEnrollCard } =
-    await import('~/app/(app)/lifting/_components/ProgramEnrollCard');
+    await import('~/app/[locale]/(app)/lifting/_components/ProgramEnrollCard');
 const { ProgramsLibrary } =
-    await import('~/app/(app)/lifting/_components/ProgramsLibrary');
+    await import('~/app/[locale]/(app)/lifting/_components/ProgramsLibrary');
 const { RoutinesView } =
-    await import('~/app/(app)/lifting/_components/RoutinesView');
-const { TodayHero } = await import('~/app/(app)/lifting/_components/TodayHero');
+    await import('~/app/[locale]/(app)/lifting/_components/RoutinesView');
+const { TodayHero } =
+    await import('~/app/[locale]/(app)/lifting/_components/TodayHero');
 
 const PROGRAM = {
     category: 'strength',
@@ -231,6 +239,19 @@ describe('a lifting view whose requests failed', () => {
             /No (?:active workout|activity|data|goals|matching|measurements|PRs|routines|workouts)\b/,
         );
         expect(container.querySelector('[aria-busy="true"]')).toBeNull();
+    });
+
+    it.each(VIEWS)('says so in Dutch on $name', ({ nouns, view }) => {
+        render(withPageMessages(Locale.Dutch, ['lifting'], view));
+        const texts = alertTexts();
+        expect(texts).toHaveLength(nouns.length);
+        for (const text of texts) {
+            expect(text).toMatch(/^Kan .+ niet laden\.Opnieuw proberen$/);
+        }
+        for (const noun of nouns) {
+            if (noun === SAME_IN_DUTCH) continue;
+            expect(texts.join(' ')).not.toContain(`Kan ${noun} niet`);
+        }
     });
 
     it('does not offer to start a second workout', () => {

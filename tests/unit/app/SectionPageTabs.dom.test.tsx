@@ -3,9 +3,9 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type RouteSubnavItem } from '~/app/(app)/_components/RouteSubnav';
-import { subnavGroup } from '~/app/(app)/_components/routeSubnavLinks';
-import { SectionPageTabs } from '~/app/(app)/_components/SectionPageTabs';
+import { type RouteSubnavItem } from '~/app/[locale]/(app)/_components/RouteSubnav';
+import { subnavGroup } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
+import { SectionPageTabs } from '~/app/[locale]/(app)/_components/SectionPageTabs';
 
 const navigation = vi.hoisted(() => ({ pathname: '/' }));
 
@@ -14,15 +14,15 @@ vi.mock('next/navigation', () => ({
 }));
 
 const ITEMS: readonly RouteSubnavItem[] = [
-    { href: '/section', label: 'Today' },
-    subnavGroup('Progress', [
-        { href: '/section/analytics', label: 'Analytics' },
-        { href: '/section/body', label: 'Body' },
-        { href: '/section/goals', label: 'Goals' },
+    { href: '/section', labelKey: 'lifting.today' },
+    subnavGroup('lifting.progress', [
+        { href: '/section/analytics', labelKey: 'lifting.analytics' },
+        { href: '/section/body', labelKey: 'lifting.body' },
+        { href: '/section/goals', labelKey: 'lifting.goals' },
     ]),
-    subnavGroup('Plans', [
-        { href: '/section/programs', label: 'Programs' },
-        { href: '/section/routines', label: 'Routines' },
+    subnavGroup('lifting.plans', [
+        { href: '/section/programs', labelKey: 'lifting.programs' },
+        { href: '/section/routines', labelKey: 'lifting.routines' },
     ]),
 ];
 
@@ -109,12 +109,24 @@ describe('SectionPageTabs', () => {
         const TAB_WIDTH_PX = 100;
         const STRIP_WIDTH_PX = 300;
         const WIDE_ITEMS: readonly RouteSubnavItem[] = [
-            subnavGroup('Plan', [
-                { href: '/plan/cash-flow', label: 'Cash flow' },
-                { href: '/plan/bankroll', label: 'Bankroll' },
-                { href: '/plan/planner', label: 'Planner' },
-                { href: '/plan/optimizer', label: 'Optimizer' },
-                { href: '/plan/payouts', label: 'Payouts' },
+            subnavGroup('calculatorGroups.plan', [
+                {
+                    href: '/plan/cash-flow',
+                    labelKey: 'calculatorTools.cashFlow',
+                },
+                {
+                    href: '/plan/bankroll',
+                    labelKey: 'calculatorTools.bankroll',
+                },
+                { href: '/plan/planner', labelKey: 'calculatorTools.planner' },
+                {
+                    href: '/plan/optimizer',
+                    labelKey: 'calculatorTools.fundedOptimizer',
+                },
+                {
+                    href: '/plan/payouts',
+                    labelKey: 'calculatorTools.payoutPlanner',
+                },
             ]),
         ];
 
@@ -203,17 +215,17 @@ describe('SectionPageTabs', () => {
 
     describe('pages that carry a query', () => {
         const QUERY_ITEMS: readonly RouteSubnavItem[] = [
-            subnavGroup('Plan', [
+            subnavGroup('calculatorGroups.plan', [
                 {
                     carriesQuery: true,
                     href: '/section/bankroll',
-                    label: 'Bankroll',
+                    labelKey: 'calculatorTools.bankroll',
                     query: 'firm=apex',
                 },
                 {
                     carriesQuery: true,
                     href: '/section/cash-flow',
-                    label: 'Cash flow',
+                    labelKey: 'calculatorTools.cashFlow',
                     query: 'firm=apex',
                 },
             ]),

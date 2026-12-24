@@ -1,5 +1,5 @@
 import { TRPCClientError } from '@trpc/client';
-import { act, Activity, useState } from 'react';
+import { act, Activity, type ReactNode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type ContactInput } from '~/lib/schemas/contact';
@@ -35,7 +35,8 @@ vi.mock('~/trpc/react', () => ({
 
 const { QueryClient, QueryClientProvider } =
     await import('@tanstack/react-query');
-const { default: ContactPage } = await import('~/app/(app)/contact/page');
+const { default: ContactPage } =
+    await import('~/app/[locale]/(app)/contact/page');
 const { NavigationBlockerProvider } =
     await import('~/components/NavigationBlocker');
 
@@ -75,7 +76,7 @@ function notice(): null | string | undefined {
 }
 
 async function openPage(): Promise<void> {
-    await render(<Site />);
+    await render(<Site>{await ContactPage()}</Site>);
 }
 
 function refusedWith(code: string, message: string) {
@@ -92,7 +93,7 @@ async function sendValidMessage(): Promise<void> {
     await act(settle);
 }
 
-function Site() {
+function Site({ children }: { readonly children: ReactNode }) {
     const [client] = useState(() => new QueryClient());
     const [isAway, setIsAway] = useState(false);
     return (
@@ -102,7 +103,7 @@ function Site() {
             </button>
             <NavigationBlockerProvider>
                 <Activity mode={isAway ? 'hidden' : 'visible'}>
-                    <ContactPage />
+                    {children}
                 </Activity>
             </NavigationBlockerProvider>
         </QueryClientProvider>

@@ -10,17 +10,16 @@ import {
     vi,
 } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
 import {
     type ComputationId,
     type ComputationResultMap,
-} from '~/app/(app)/prop-calculator/_components/ComputationId';
-import StrategyLabPanel from '~/app/(app)/prop-calculator/_components/StrategyLabPanel';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ComputationId';
+import StrategyLabPanel from '~/app/[locale]/(app)/prop-calculator/_components/StrategyLabPanel';
 import {
     LabLinkStatus,
     type LabScenario,
-} from '~/app/(app)/prop-calculator/_components/types';
-import { type LabResult } from '~/app/(app)/prop-calculator/_components/useLabSimulation';
+} from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import { type LabResult } from '~/app/[locale]/(app)/prop-calculator/_components/useLabSimulation';
 import {
     CorrelationMode,
     DayStopRuleKind,
@@ -31,20 +30,18 @@ import {
     type Plan,
 } from '~/lib/prop-calculator';
 import {
-    ECONOMICS_DISCLOSURE_TEXT,
-    ECONOMICS_REASON_TEXT,
     EconomicsDisclosure,
     EconomicsReason,
+    economicsReasonText,
 } from '~/lib/prop-calculator/economics';
 import { findFirm, LiveApplicabilityNote } from '~/lib/prop-calculator/firms';
 import {
-    LIVE_TRANSFER_CONCLUDING_PAYOUT_TEXT,
-    LIVE_TRANSFER_CONTINUATION_TEXT,
-    LIVE_TRANSFER_NOTE_TEXT,
-    LIVE_TRANSFER_UNFOLLOWED_SETTINGS_TEXT,
     LiveTransferContinuationKind,
+    liveTransferContinuationText,
 } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
 import {
     dialogField,
     isDialogOpen,
@@ -115,7 +112,7 @@ function LabHarness({
     fundedHorizonDays = 5,
     initial,
     liveTransferHazard,
-    plan = defaultCalculatorState().plan,
+    plan = namedCalculatorState().plan,
 }: {
     fundedHorizonDays?: number;
     initial: LabScenario[];
@@ -315,7 +312,7 @@ describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
                     onReset={vi.fn()}
                     onUpdate={vi.fn()}
                     payoutRequestSize={undefined}
-                    plan={defaultCalculatorState().plan}
+                    plan={namedCalculatorState().plan}
                     resetDiscountPercent={0}
                     rungSizing={undefined}
                     scenarios={[baseScenario]}
@@ -343,7 +340,7 @@ describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
                     onReset={vi.fn()}
                     onUpdate={vi.fn()}
                     payoutRequestSize={undefined}
-                    plan={defaultCalculatorState().plan}
+                    plan={namedCalculatorState().plan}
                     resetDiscountPercent={0}
                     rungSizing={undefined}
                     scenarios={scenarios}
@@ -377,7 +374,7 @@ describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
                     onReset={vi.fn()}
                     onUpdate={vi.fn()}
                     payoutRequestSize={undefined}
-                    plan={defaultCalculatorState().plan}
+                    plan={namedCalculatorState().plan}
                     resetDiscountPercent={0}
                     rungSizing={undefined}
                     scenarios={[baseScenario]}
@@ -498,10 +495,10 @@ describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
             missingValueText(),
         );
         expect(theoReasonOf('Unrepresentable')).toContain(
-            ECONOMICS_REASON_TEXT[EconomicsReason.UnsupportedRatio],
+            economicsReasonText(ENGINE_TEXT, EconomicsReason.UnsupportedRatio),
         );
         expect(theoReasonOf('Tiny risk')).toContain(
-            ECONOMICS_REASON_TEXT[EconomicsReason.WalkGridTooLarge],
+            economicsReasonText(ENGINE_TEXT, EconomicsReason.WalkGridTooLarge),
         );
         expect(theoReasonOf('One to one')).toBeNull();
         expect(container.textContent).not.toContain('NaN');
@@ -520,7 +517,7 @@ describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
             ]);
             expect(theoByLabel()['Bad risk']).toBe(missingValueText());
             expect(theoReasonOf('Bad risk')).toContain(
-                ECONOMICS_REASON_TEXT[EconomicsReason.InvalidInput],
+                economicsReasonText(ENGINE_TEXT, EconomicsReason.InvalidInput),
             );
         },
     );
@@ -541,9 +538,9 @@ describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
         expect(help).toContain('random walk');
         expect(help).toContain('fixed drawdown floor');
         expect(help).toContain(
-            ECONOMICS_DISCLOSURE_TEXT[
-                EconomicsDisclosure.RandomWalkApproximation
-            ],
+            ENGINE_TEXT.t(
+                `economics.disclosure.${EconomicsDisclosure.RandomWalkApproximation}`,
+            ),
         );
         expect(help).toContain('trailing or end-of-day drawdown');
         expect(help).toContain('day-stop rule');
@@ -759,7 +756,7 @@ describe('StrategyLabPanel scenario waiting for its run', () => {
                     onReset={vi.fn()}
                     onUpdate={vi.fn()}
                     payoutRequestSize={undefined}
-                    plan={defaultCalculatorState().plan}
+                    plan={namedCalculatorState().plan}
                     resetDiscountPercent={0}
                     rungSizing={undefined}
                     scenarios={list}
@@ -979,24 +976,28 @@ describe('StrategyLabPanel live-transfer hazard (PT-73, F-V26)', () => {
             stopPoints: 10,
         });
         expect(hazardText()).toContain(
-            LIVE_TRANSFER_CONTINUATION_TEXT[
-                LiveTransferContinuationKind.Modeled
-            ],
+            liveTransferContinuationText(
+                ENGINE_TEXT,
+                LiveTransferContinuationKind.Modeled,
+            ),
         );
     });
 
     it('words the unmodeled continuation with the one lib text the advice note uses', () => {
         render(0.5);
         expect(hazardText()).toContain(
-            LIVE_TRANSFER_CONTINUATION_TEXT[
-                LiveTransferContinuationKind.NotModeled
-            ],
+            liveTransferContinuationText(
+                ENGINE_TEXT,
+                LiveTransferContinuationKind.NotModeled,
+            ),
         );
     });
 
     it('says the payout that concludes an account is also a transfer chance', () => {
         render(0.5);
-        expect(hazardText()).toContain(LIVE_TRANSFER_CONCLUDING_PAYOUT_TEXT);
+        expect(hazardText()).toContain(
+            ENGINE_TEXT.t('simulator.liveTransfer.concludingPayout'),
+        );
     });
 
     it('says the rest of the account is valued at $0 where no live plan is modeled for the scenario', () => {
@@ -1024,22 +1025,26 @@ describe('StrategyLabPanel live-transfer hazard (PT-73, F-V26)', () => {
             stopPoints: 10,
         });
         const text = hazardText();
-        expect(text).toContain(LIVE_TRANSFER_UNFOLLOWED_SETTINGS_TEXT);
         expect(text).toContain(
-            LIVE_TRANSFER_NOTE_TEXT[
-                LiveApplicabilityNote.MffuRapidEodLiveContractLimitDisputed
-            ],
+            ENGINE_TEXT.t('simulator.liveTransfer.unfollowedSettings'),
+        );
+        expect(text).toContain(
+            ENGINE_TEXT.t(
+                `simulator.liveTransfer.note.${LiveApplicabilityNote.MffuRapidEodLiveContractLimitDisputed}`,
+            ),
         );
     });
 
     it('adds no continuation disclosure where the rest of the account is valued at $0', () => {
         render(0.5);
         const text = hazardText();
-        expect(text).not.toContain(LIVE_TRANSFER_UNFOLLOWED_SETTINGS_TEXT);
         expect(text).not.toContain(
-            LIVE_TRANSFER_NOTE_TEXT[
-                LiveApplicabilityNote.MffuRapidEodLiveContractLimitDisputed
-            ],
+            ENGINE_TEXT.t('simulator.liveTransfer.unfollowedSettings'),
+        );
+        expect(text).not.toContain(
+            ENGINE_TEXT.t(
+                `simulator.liveTransfer.note.${LiveApplicabilityNote.MffuRapidEodLiveContractLimitDisputed}`,
+            ),
         );
     });
 

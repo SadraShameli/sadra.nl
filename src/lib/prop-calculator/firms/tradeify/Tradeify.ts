@@ -21,6 +21,7 @@ import {
     TradeifyVariant,
     TradingFirm,
 } from '~/lib/prop-calculator/core';
+import { KEPT_PASS_NOTE } from '~/lib/prop-calculator/firms/notes/openItems';
 import { lockThresholdAt, planLabel } from '~/lib/prop-calculator/firms/shared';
 
 const PROFIT_TARGET_RATIO = 0.06;
@@ -121,9 +122,6 @@ const LIGHTNING_SIZES = [
 type TradeifyGrowthSize = (typeof GROWTH_SIZES)[number];
 type TradeifyLightningSize = (typeof LIGHTNING_SIZES)[number];
 type TradeifySelectSize = (typeof SELECT_SIZES)[number];
-
-export const KEPT_PASS_NOTE =
-    "A passed evaluation can be kept, on a quote of 18 September 2026 that was not read again, because the site refuses a direct read (HTTP 403 on 2026-12-24): 'You can pass as many evaluations as you want and bank those completions for later.' It names no time limit, and no page read says whether the weekly trade rule also covers a banked pass (help.tradeify.co article 10468251-how-many-simulated-funded-accounts-can-i-have-at-once; .claude/prop-firms/tradeify/README.md)";
 
 export class Tradeify extends TradingFirm {
     readonly displayName = 'Tradeify';

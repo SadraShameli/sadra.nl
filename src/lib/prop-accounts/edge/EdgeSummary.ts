@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import { fraction } from '~/lib/prop-calculator';
 import { type StrategyAssumptions } from '~/lib/prop-calculator/advisor';
 import { expectancyPerTradeR } from '~/lib/prop-calculator/economics';
@@ -77,7 +78,7 @@ export const edgeRangeSchema = z
         to: accountDateSchema.optional(),
     })
     .refine(({ from, to }) => isEdgeRangeOrdered(from, to), {
-        error: 'the range ends before it starts',
+        error: errorText('propAccounts.recordField.rangeReversed'),
         path: ['to'],
     });
 

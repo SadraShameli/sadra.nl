@@ -1,9 +1,14 @@
 import {
+    type AccountsMessage,
+    accountsMessage,
+    type AccountsPart,
     AccountStage,
+    centsPart,
     compareText,
+    conjunctionPart,
+    dollarsPart,
     findStoredFirm,
-    formatUsdCents,
-    joinWithAnd,
+    joinedParts,
     PayoutStatus,
     PlanKeyResolutionKind,
     sumUsdCents,
@@ -50,19 +55,7 @@ enum PoolRole {
     UnresolvedPlan = 'unresolved-plan',
 }
 
-const PER_ACCOUNT_OUTCOME =
-    "the engine treats the cap as a hard stop, and profit beyond it can be forfeited (check the firm's rules for this plan)";
-const POOLED_OUTCOME =
-    "profit beyond the cap can be forfeited (check the firm's rules for this plan), and the calculator's projections apply the cap to one account at a time, so they do not stop at this pooled total";
-const PER_USER_POOL =
-    'the firm states this cap per user; this alert assumes that means your accounts on this plan only, since the source does not say whether other plans at the firm count, so it pools your funded, moved-live and archived accounts on this plan; other plans and ledger-only accounts are not counted, and an account at a size the calculator does not model can only be tracked as ledger-only';
-const PER_ACCOUNT_POOL =
-    'the cap applies to each account on its own, so no other account is counted';
-const UNCONFIRMED_POOL =
-    "the firm's source does not say whether this cap applies per account or per user, so this alert counts this account only, and your other accounts on this plan may count toward the cap too";
-const WARNING_ONLY =
-    'payouts the alert cannot confirm can raise this warning but never a critical alert';
-const NEXT_PAYOUT_THRESHOLD = 'the default threshold is one next payout';
+const SENTENCE_SEPARATOR = '; ';
 const POOLED_STAGES: ReadonlySet<AccountStage> = new Set([
     AccountStage.Funded,
     AccountStage.Live,
@@ -85,7 +78,7 @@ interface ReceivedPayouts {
     readonly accounts: number;
     readonly certainCents: UsdCents;
     readonly countedCents: UsdCents;
-    readonly exclusions: readonly string[];
+    readonly exclusions: readonly AccountsMessage[];
     readonly grossCounted: number;
     readonly movedLiveAccounts: number;
     readonly requestedCents: UsdCents;
@@ -96,13 +89,13 @@ interface ReceivedPayouts {
 }
 
 interface ScopeText {
-    readonly outcome: string;
-    readonly pool: string;
+    readonly outcome: AccountsMessage;
+    readonly pool: AccountsMessage;
 }
 
 interface UnconfirmedCount {
-    readonly full: string;
-    readonly short: string;
+    readonly full: AccountsMessage;
+    readonly short: AccountsMessage;
 }
 
 type UndatedPaid = PayoutLedgerTotal & { readonly count: number };
@@ -129,25 +122,31 @@ export class LifetimeDollarCapRule extends AccountAlertRule {
         const pool = capPoolOf(monitored, plan, scope, context);
         const received = receivedIn(pool);
         const text = scopeTextOf(scope);
-        const tail = [text.outcome, text.pool, ...received.exclusions].join(
-            '; ',
-        );
+        const tail = [text.outcome, text.pool, ...received.exclusions];
         const isAtCap = (cents: UsdCents): boolean =>
             plan.conclusionGate(taken, usdCentsToDollars(cents)) ===
             PayoutGate.LifetimeDollarCapReached;
         const capCents = usdCentsFromDollars(cap);
-        const progressOf = (cents: UsdCents): string =>
-            `${formatUsdCents(cents)} of the plan's ${formatUsdCents(capCents)} lifetime payout cap received ${scopeOf(received.accounts)}`;
+        const progressOf = (cents: UsdCents) => ({
+            accounts: received.accounts,
+            cap: centsPart(capCents),
+            received: centsPart(cents),
+        });
         const unconfirmed = unconfirmedCounts(received);
         if (isAtCap(received.certainCents)) {
-            const uncounted =
-                unconfirmed.length > 0
-                    ? `, not counting ${joinWithAnd(unconfirmed.map((entry) => entry.short))}`
-                    : '';
+            const uncounted = unconfirmed.map((entry) => entry.short);
+            const reached = accountsMessage('lifetimeCap.reached', {
+                ...progressOf(received.certainCents),
+                uncounted: listOrNone(uncounted),
+            });
             return this.alertFor(
                 monitored,
                 AlertSeverity.Critical,
-                `${progressOf(received.certainCents)}${uncounted}; no further payout fits under the cap; ${tail}`,
+                sentences([
+                    reached,
+                    accountsMessage('lifetimeCap.noFurtherPayout'),
+                    ...tail,
+                ]),
             );
         }
         const disclosures = grossDisclosureOf(
@@ -156,11 +155,23 @@ export class LifetimeDollarCapRule extends AccountAlertRule {
                 received.undatedGrossCounted,
         );
         const progress = progressOf(received.countedCents);
+        const counted = unconfirmed.map((entry) => entry.full);
         if (isAtCap(received.countedCents)) {
+            const maybeReached = accountsMessage('lifetimeCap.maybeReached', {
+                ...progress,
+                counted: conjunctionPart([
+                    ...grossCountOf(received),
+                    ...counted,
+                ]),
+            });
             return this.alertFor(
                 monitored,
                 AlertSeverity.Warning,
-                `${progress}, counting ${joinWithAnd([...grossCountOf(received), ...unconfirmed.map((entry) => entry.full)])}, so the cap may already be reached; ${WARNING_ONLY}; ${tail}`,
+                sentences([
+                    maybeReached,
+                    accountsMessage('lifetimeCap.warningOnly'),
+                    ...tail,
+                ]),
                 disclosures,
             );
         }
@@ -182,32 +193,29 @@ export class LifetimeDollarCapRule extends AccountAlertRule {
                 : this.alertFor(
                       monitored,
                       AlertSeverity.Warning,
-                      `${staleRequestNotice}; ${text.outcome}; ${text.pool}`,
+                      sentences([staleRequestNotice, text.outcome, text.pool]),
                   );
         }
-        const requested =
-            received.requestedCents > 0
-                ? `, plus ${formatUsdCents(received.requestedCents)} requested and not yet paid`
-                : '';
-        const counting =
-            unconfirmed.length > 0
-                ? `, counting ${joinWithAnd(unconfirmed.map((entry) => entry.full))}`
-                : '';
         const leftCents = usdCents(Math.max(0, capCents - committedCents));
         const reach = isAtCap(committedCents)
-            ? 'the requested payouts reach the cap'
-            : `the next payout would reach the cap: ${requestSourceOf(rulebookRequest, request)} pays ${formatUsdCents(nextNetCents)} after the split (${NEXT_PAYOUT_THRESHOLD})`;
+            ? accountsMessage('lifetimeCap.requestedReach')
+            : nextPayoutReachOf(rulebookRequest, request, nextNetCents);
+        const near = accountsMessage('lifetimeCap.near', {
+            ...progress,
+            counted: listOrNone(counted),
+            left: centsPart(leftCents),
+            requested:
+                received.requestedCents > 0
+                    ? centsPart(received.requestedCents)
+                    : 'none',
+        });
         return this.alertFor(
             monitored,
             AlertSeverity.Warning,
-            `${progress}${requested}${counting}, ${formatUsdCents(leftCents)} left; ${reach}; ${tail}`,
+            sentences([near, reach, ...tail]),
             disclosures,
         );
     }
-}
-
-function accountsOf(count: number, noun: string): string {
-    return count === 1 ? `1 ${noun}` : `${count} ${noun}s`;
 }
 
 function afterMovedLiveOf(
@@ -275,36 +283,52 @@ function capPoolOf(
     }
 }
 
-function exclusionsOf(pool: CapPool): readonly string[] {
+function exclusionsOf(pool: CapPool): readonly AccountsMessage[] {
     const staleRequests = staleRequestsIn(pool);
     const movedLiveExclusions = movedLiveExclusionsIn(pool);
     const paidLedgerOnly = pool.ledgerOnly.filter(
         (monitored) => receivedOf(monitored).cents > 0,
     );
+    const ledgerOnlyCents = sumUsdCents(
+        paidLedgerOnly.map((monitored) => receivedOf(monitored).cents),
+    );
     return [
         ...(pool.unidentifiedAccounts > 0
             ? [
-                  `not counting ${accountsOf(pool.unidentifiedAccounts, 'account')} at this firm whose plan could not be identified`,
+                  accountsMessage('lifetimeCap.excluded.unidentified', {
+                      count: pool.unidentifiedAccounts,
+                  }),
               ]
             : []),
         ...(pool.unreadableArchivedAccounts > 0
             ? [
-                  `not counting ${accountsOf(pool.unreadableArchivedAccounts, 'archived account')} whose stored data could not be read`,
+                  accountsMessage('lifetimeCap.excluded.unreadableArchived', {
+                      count: pool.unreadableArchivedAccounts,
+                  }),
               ]
             : []),
         ...(paidLedgerOnly.length > 0
             ? [
-                  `not counting ${formatUsdCents(sumUsdCents(paidLedgerOnly.map((monitored) => receivedOf(monitored).cents)))} paid on ${accountsOf(paidLedgerOnly.length, 'ledger-only account')} at this firm that may belong to this plan`,
+                  accountsMessage('lifetimeCap.excluded.ledgerOnly', {
+                      amount: centsPart(ledgerOnlyCents),
+                      count: paidLedgerOnly.length,
+                  }),
               ]
             : []),
         ...(movedLiveExclusions.accounts > 0
             ? [
-                  `not counting ${formatUsdCents(movedLiveExclusions.cents)} paid on ${accountsOf(movedLiveExclusions.accounts, 'account')} after moving live, since the cap only counts sim-funded payouts`,
+                  accountsMessage('lifetimeCap.excluded.afterMovedLive', {
+                      amount: centsPart(movedLiveExclusions.cents),
+                      count: movedLiveExclusions.accounts,
+                  }),
               ]
             : []),
         ...(staleRequests.count > 0
             ? [
-                  `not counting ${formatUsdCents(staleRequests.cents)} requested on ${accountsOf(staleRequests.count, 'archived account')} and never marked paid or denied`,
+                  accountsMessage('lifetimeCap.excluded.staleRequests', {
+                      amount: centsPart(staleRequests.cents),
+                      count: staleRequests.count,
+                  }),
               ]
             : []),
     ];
@@ -319,10 +343,12 @@ function figureOf(
         : receivedOf(monitored);
 }
 
-function grossCountOf(received: ReceivedPayouts): readonly string[] {
+function grossCountOf(received: ReceivedPayouts): readonly AccountsMessage[] {
     return received.grossCounted > 0
         ? [
-              `${paidPayoutCount(received.grossCounted)} at gross because no net amount is recorded`,
+              accountsMessage('lifetimeCap.grossCounted', {
+                  count: received.grossCounted,
+              }),
           ]
         : [];
 }
@@ -375,10 +401,8 @@ function largerFigure(
     return right.cents > left.cents ? right : left;
 }
 
-function movedLiveCount(accounts: number): string {
-    return accounts === 1
-        ? '1 account that moved live'
-        : `${accounts} accounts that moved live`;
+function listOrNone(parts: readonly AccountsPart[]): 'none' | AccountsPart {
+    return parts.length === 0 ? 'none' : conjunctionPart(parts);
 }
 
 function movedLiveExclusionsIn(pool: CapPool): {
@@ -400,8 +424,21 @@ function movedLiveExclusionsIn(pool: CapPool): {
     };
 }
 
-function paidPayoutCount(count: number): string {
-    return count === 1 ? '1 paid payout' : `${count} paid payouts`;
+function nextPayoutReachOf(
+    rulebookRequest: number,
+    request: number,
+    nextNetCents: UsdCents,
+): AccountsMessage {
+    const values = {
+        net: centsPart(nextNetCents),
+        request: dollarsPart(rulebookRequest),
+    };
+    return request > rulebookRequest
+        ? accountsMessage('lifetimeCap.nextPayoutReachesAtMinimum', {
+              ...values,
+              minimum: dollarsPart(request),
+          })
+        : accountsMessage('lifetimeCap.nextPayoutReaches', values);
 }
 
 function perUserPoolOf(plan: Plan, context: AlertContext): CapPool {
@@ -593,13 +630,6 @@ function requestedCountOf(monitored: MonitoredAccount): number {
     ).length;
 }
 
-function requestSourceOf(rulebookRequest: number, request: number): string {
-    const rulebook = `your rulebook request of ${formatUsdCents(usdCentsFromDollars(rulebookRequest))}`;
-    return request > rulebookRequest
-        ? `${rulebook}, raised to the plan's ${formatUsdCents(usdCentsFromDollars(request))} minimum,`
-        : rulebook;
-}
-
 function roleOf(
     identity: PoolIdentity,
     monitored: MonitoredAccount,
@@ -624,31 +654,41 @@ function roleOf(
     }
 }
 
-function scopeOf(accounts: number): string {
-    return accounts === 1
-        ? 'on this account'
-        : `across your ${accounts} accounts on this plan`;
-}
-
 function scopeTextOf(scope: LifetimeCapScope): ScopeText {
     switch (scope) {
         case LifetimeCapScope.PerAccount: {
-            return { outcome: PER_ACCOUNT_OUTCOME, pool: PER_ACCOUNT_POOL };
+            return {
+                outcome: accountsMessage('lifetimeCap.outcome.perAccount'),
+                pool: accountsMessage('lifetimeCap.pool.perAccount'),
+            };
         }
         case LifetimeCapScope.PerUserAcrossVariant: {
-            return { outcome: POOLED_OUTCOME, pool: PER_USER_POOL };
+            return {
+                outcome: accountsMessage('lifetimeCap.outcome.pooled'),
+                pool: accountsMessage('lifetimeCap.pool.perUser'),
+            };
         }
         case LifetimeCapScope.Unconfirmed: {
-            return { outcome: PER_ACCOUNT_OUTCOME, pool: UNCONFIRMED_POOL };
+            return {
+                outcome: accountsMessage('lifetimeCap.outcome.perAccount'),
+                pool: accountsMessage('lifetimeCap.pool.unconfirmed'),
+            };
         }
     }
 }
 
-function staleRequestNoticeOf(pool: CapPool): null | string {
+function sentences(parts: readonly AccountsPart[]): AccountsPart {
+    return joinedParts(parts, SENTENCE_SEPARATOR);
+}
+
+function staleRequestNoticeOf(pool: CapPool): AccountsMessage | null {
     const staleRequests = staleRequestsIn(pool);
     return staleRequests.count === 0
         ? null
-        : `${formatUsdCents(staleRequests.cents)} requested on ${accountsOf(staleRequests.count, 'archived account')} on this plan was never marked paid or denied; mark it paid or denied to keep the lifetime cap total accurate`;
+        : accountsMessage('lifetimeCap.staleRequests', {
+              amount: centsPart(staleRequests.cents),
+              count: staleRequests.count,
+          });
 }
 
 function staleRequestsIn(pool: CapPool): { cents: UsdCents; count: number } {
@@ -672,31 +712,42 @@ function unconfirmedCounts(
     return [
         ...(received.movedLiveAccounts > 0
             ? [
-                  unconfirmedOf(
-                      `the payouts of ${movedLiveCount(received.movedLiveAccounts)}`,
-                      ', which may include live payouts the cap does not count, because the alert does not know when each account moved live',
-                  ),
+                  {
+                      full: accountsMessage(
+                          'lifetimeCap.unconfirmed.movedLiveInFull',
+                          { count: received.movedLiveAccounts },
+                      ),
+                      short: accountsMessage(
+                          'lifetimeCap.unconfirmed.movedLive',
+                          { count: received.movedLiveAccounts },
+                      ),
+                  },
               ]
             : []),
         ...(received.unresolvedAccounts > 0
             ? [
                   unconfirmedOf(
-                      `the payouts of ${accountsOf(received.unresolvedAccounts, 'account')} on this plan whose stored plan could not be resolved`,
+                      accountsMessage(
+                          'lifetimeCap.unconfirmed.unresolvedPlan',
+                          { count: received.unresolvedAccounts },
+                      ),
                   ),
               ]
             : []),
         ...(received.undatedPaidPayouts > 0
             ? [
                   unconfirmedOf(
-                      `${paidPayoutCount(received.undatedPaidPayouts)} with an invalid stored date`,
+                      accountsMessage('lifetimeCap.unconfirmed.undated', {
+                          count: received.undatedPaidPayouts,
+                      }),
                   ),
               ]
             : []),
     ];
 }
 
-function unconfirmedOf(short: string, detail = ''): UnconfirmedCount {
-    return { full: `${short}${detail}`, short };
+function unconfirmedOf(message: AccountsMessage): UnconfirmedCount {
+    return { full: message, short: message };
 }
 
 function undatedPaidOf(monitored: MonitoredAccount): UndatedPaid {

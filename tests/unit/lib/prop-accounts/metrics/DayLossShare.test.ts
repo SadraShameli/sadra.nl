@@ -9,17 +9,14 @@ import {
 import {
     AccountStateKind,
     AccountStateUnavailableKind,
-    DAY_LOSS_EVAL_NOTE,
-    DAY_LOSS_FUNDED_NOTE,
     type DayLossAccount,
     DayLossBasis,
     dayLossBasisNotes,
-    dayLossBreakdownText,
+    dayLossBreakdown,
     dayLossShareOf,
     DayLossUnmeasuredReason,
     fundedWithdrawableDollarsOf,
 } from '~/lib/prop-accounts/metrics';
-import { DAY_LOSS_EVAL_FROM_STATE_NOTE } from '~/lib/prop-accounts/metrics/DayLossShare';
 import {
     E8FuturesVariant,
     findFirm,
@@ -31,6 +28,7 @@ import {
 } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNTS_TEXT, englishPart } from '../../../../stubs/accountsText';
 import {
     evalReconstructed,
     fundedReconstructed,
@@ -719,6 +717,12 @@ describe('dayLossShareOf', () => {
     });
 });
 
+const DAY_LOSS_EVAL_FROM_STATE_NOTE = ACCOUNTS_TEXT.t(
+    'dayLoss.evalFromStateValueNote',
+);
+const DAY_LOSS_EVAL_NOTE = ACCOUNTS_TEXT.t('dayLoss.evalFeeHeuristicNote');
+const DAY_LOSS_FUNDED_NOTE = ACCOUNTS_TEXT.t('dayLoss.fundedWithdrawableNote');
+
 function dayOf(valueLoss: ReadonlyMap<string, number> | undefined) {
     const result = dayLossShareOf({
         ...BASE,
@@ -733,20 +737,28 @@ function dayOf(valueLoss: ReadonlyMap<string, number> | undefined) {
 describe('an eval day loss names the basis each entry used (PT-90, F-V29)', () => {
     it('names the from-state value change for an entry priced from the account state, and not the retry fee', () => {
         const day = dayOf(new Map([['e1', 42.5]]));
-        expect(dayLossBasisNotes(day)).toEqual([DAY_LOSS_EVAL_FROM_STATE_NOTE]);
+        expect(dayLossBasisNotes(day).map(englishPart)).toEqual([
+            DAY_LOSS_EVAL_FROM_STATE_NOTE,
+        ]);
         expect(DAY_LOSS_EVAL_FROM_STATE_NOTE).toContain('from-state');
         expect(DAY_LOSS_EVAL_FROM_STATE_NOTE).not.toContain('retry fee');
-        expect(dayLossBreakdownText(day)).toContain(
+        expect(englishPart(dayLossBreakdown(day))).toContain(
             '$42.50 of eval value lost between the two snapshots',
         );
-        expect(dayLossBreakdownText(day)).not.toContain('estimated');
+        expect(englishPart(dayLossBreakdown(day))).not.toContain('estimated');
     });
 
     it('names the retry-fee heuristic for an entry the engine did not price', () => {
         const day = dayOf(undefined);
-        expect(dayLossBasisNotes(day)).toEqual([DAY_LOSS_EVAL_NOTE]);
-        expect(dayLossBreakdownText(day)).toContain('of estimated eval value');
-        expect(dayLossBreakdownText(day)).not.toContain('between the two');
+        expect(dayLossBasisNotes(day).map(englishPart)).toEqual([
+            DAY_LOSS_EVAL_NOTE,
+        ]);
+        expect(englishPart(dayLossBreakdown(day))).toContain(
+            'of estimated eval value',
+        );
+        expect(englishPart(dayLossBreakdown(day))).not.toContain(
+            'between the two',
+        );
     });
 
     it('names both when one day mixes a priced and an unpriced eval account', () => {
@@ -757,11 +769,11 @@ describe('an eval day loss names the basis each entry used (PT-90, F-V29)', () =
         });
         const [day] = result.days;
         if (day === undefined) throw new Error('expected a day loss');
-        expect(dayLossBasisNotes(day)).toEqual([
+        expect(dayLossBasisNotes(day).map(englishPart)).toEqual([
             DAY_LOSS_EVAL_NOTE,
             DAY_LOSS_EVAL_FROM_STATE_NOTE,
         ]);
-        const text = dayLossBreakdownText(day);
+        const text = englishPart(dayLossBreakdown(day));
         expect(text).toContain('of eval value lost between the two snapshots');
         expect(text).toContain('of estimated eval value');
     });
@@ -777,7 +789,7 @@ describe('an eval day loss names the basis each entry used (PT-90, F-V29)', () =
         });
         const [day] = result.days;
         if (day === undefined) throw new Error('expected a day loss');
-        expect(dayLossBasisNotes(day)).toEqual([
+        expect(dayLossBasisNotes(day).map(englishPart)).toEqual([
             DAY_LOSS_FUNDED_NOTE,
             DAY_LOSS_EVAL_FROM_STATE_NOTE,
         ]);

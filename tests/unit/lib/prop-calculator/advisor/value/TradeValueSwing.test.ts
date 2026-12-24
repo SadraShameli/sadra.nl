@@ -15,10 +15,7 @@ import {
     type DocumentedPolicySpec,
     type EnginePolicy,
 } from '~/lib/prop-calculator/advisor/policy';
-import {
-    TRADE_VALUE_SWING_ASSUMPTION,
-    tradeValueSwing,
-} from '~/lib/prop-calculator/advisor/value/TradeValueSwing';
+import { tradeValueSwing } from '~/lib/prop-calculator/advisor/value/TradeValueSwing';
 import { valueAtState } from '~/lib/prop-calculator/advisor/value/ValueAtState';
 import {
     evalStartAccount,
@@ -47,6 +44,8 @@ import {
     TradingPhase,
 } from '~/lib/prop-calculator/core';
 import { findFirm } from '~/lib/prop-calculator/firms';
+
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
 
 function closedSession(
     account: ReconstructedFundedOrEvalAccount,
@@ -323,9 +322,7 @@ describe('tradeValueSwing (F-V17, PT-65a step 3)', () => {
         const outcome = tradeValueSwing(account, spec, { risk: 250, rr: 2 });
         if (outcome.kind !== ValueResultKind.Swing)
             throw new Error('expected a swing result');
-
-        expect(outcome.assumption).toBe(TRADE_VALUE_SWING_ASSUMPTION);
-        expect(TRADE_VALUE_SWING_ASSUMPTION).toBe(
+        expect(ENGINE_TEXT.t('advisor.value.tradeSwing')).toBe(
             'valued at the next session start, as if you stop after this trade',
         );
     });
@@ -533,7 +530,6 @@ describe('tradeValueSwing (F-V17, PT-65a step 3)', () => {
                 expectedValue(closedSession(account, -300 - commission), spec),
             );
             expect(outcome.afterLossBusted).toBe(false);
-            expect(outcome.assumption).toBe(TRADE_VALUE_SWING_ASSUMPTION);
         });
 
         it('values a win that reaches the profit target as a passed eval, the plan funded start, never a throw', () => {

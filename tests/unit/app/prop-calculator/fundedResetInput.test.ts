@@ -4,13 +4,13 @@ import {
     CalculatorActionType,
     calculatorReducer,
     defaultCalculatorState,
-} from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { kpiDescriptions } from '~/app/(app)/prop-calculator/_components/kpiDescriptions';
-import { simInputsCacheKey } from '~/app/(app)/prop-calculator/_components/simInputsCacheKey';
+} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { kpiDescription } from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
+import { simInputsCacheKey } from '~/app/[locale]/(app)/prop-calculator/_components/simInputsCacheKey';
 import {
     decodeState,
     encodeState,
-} from '~/app/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import {
     AlphaFuturesVariant,
     FirmId,
@@ -19,6 +19,8 @@ import {
     withFundedResetTaken,
 } from '~/lib/prop-calculator';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
+
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 
 function alpha() {
     const firm = ALL_FIRMS.find(
@@ -174,7 +176,7 @@ describe('web calculator input for the Alpha Qualified Reset (N-34, T31 opt-in)'
     });
 
     it('says in the funded survival description that a breach repaired by an opted-in funded reset is not a bust', () => {
-        expect(kpiDescriptions.fundedSurvival).toContain(
+        expect(kpiDescription(TOOL_PAGES_TEXT, 'fundedSurvival')).toContain(
             'A breach repaired by an opted-in funded reset does not count as a bust.',
         );
     });

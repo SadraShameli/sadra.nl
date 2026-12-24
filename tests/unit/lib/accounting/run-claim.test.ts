@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RunOutcome, RunStatus } from '~/lib/accounting/runs/types';
 
 import { RunId, UserId } from '~/lib/accounting/core/ids';
+import { failureOf } from '~/lib/accounting/runs/failureOf';
 import { accountingRunRepo } from '~/lib/accounting/runs/repo';
+import { errorText } from '~/lib/i18n/ErrorText';
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { Locale } from '~/lib/i18n/Locale';
 import { accountingRouter } from '~/server/api/routers/accounting';
 import { createCallerFactory, createTRPCRouter } from '~/server/api/trpc';
 
@@ -14,6 +18,7 @@ const OTHER_RUN_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
 const RUN = RunId(RUN_ID);
 const USER = UserId('user-1');
 const MINUTE = 60_000;
+const inEnglish = errorTextIn(Locale.English);
 
 const fake = vi.hoisted(() => ({
     queries: [] as IssuedQuery[],
@@ -173,16 +178,38 @@ describe('claimForPosting after another run sent the same booking', () => {
     });
 });
 
+describe('finishPosting', () => {
+    it('stores why a run failed with its key, so it can be read in either language', async () => {
+        fake.rows = [runRow('posting', 0)];
+        const reason = errorText('accounting.posting.timeLimit');
+
+        await accountingRunRepo.finishPosting(RUN, USER, {}, failureOf(reason));
+
+        const params = updates()[0]?.params;
+        expect(params).toContain('the time limit of one run was reached');
+        expect(params).toContain(JSON.stringify({ errorText: reason }));
+    });
+
+    it('forgets the reason of an earlier failure', async () => {
+        fake.rows = [runRow('posting', 0)];
+
+        await accountingRunRepo.finishPosting(RUN, USER, {});
+
+        expect(updates()[0]?.text).toContain("- 'errorText'");
+        expect(updates()[0]?.params).toContain('{}');
+    });
+});
+
 describe('runs.get', () => {
     it('shows an interrupted run and why its bookings cannot be edited', async () => {
         fake.rows = [runRow('posting', 16)];
 
         const run = await caller().accounting.runs.get({ id: RUN_ID });
 
+        expect(inEnglish(run.bookingLocks['txn-a'] ?? '')).toContain(
+            'interrupted',
+        );
         expect(run).toMatchObject({
-            bookingLocks: {
-                'txn-a': expect.stringContaining('interrupted') as string,
-            },
             errorMessage: expect.stringContaining('may be posted') as string,
             isInterrupted: true,
         });
@@ -198,8 +225,9 @@ describe('runs.get', () => {
         const run = await caller().accounting.runs.get({ id: RUN_ID });
 
         expect(run).toMatchObject({ isInterrupted: false });
-        expect(run).toHaveProperty('bookingLocks', {
-            'txn-a': expect.stringContaining('may already be posted') as string,
-        });
+        expect(Object.keys(run.bookingLocks)).toEqual(['txn-a']);
+        expect(inEnglish(run.bookingLocks['txn-a'] ?? '')).toContain(
+            'may already be posted',
+        );
     });
 });

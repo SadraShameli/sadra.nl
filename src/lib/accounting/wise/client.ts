@@ -1,6 +1,9 @@
 import 'server-only';
 import { z } from 'zod';
 
+import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
+import { errorText } from '~/lib/i18n/ErrorText';
+
 const PAGE_SIZE = 100;
 const TAG_RE = /<[^>]+>/g;
 
@@ -144,7 +147,10 @@ export class WiseClient {
 
         const controller = new AbortController();
         const timeout = setTimeout(
-            () => controller.abort(new Error('Wise request timed out')),
+            () =>
+                controller.abort(
+                    new ExplainedError(errorText('accounting.wiseTimedOut')),
+                ),
             this.timeoutMs,
         );
         try {
@@ -156,8 +162,12 @@ export class WiseClient {
                 signal: controller.signal,
             });
             if (!resp.ok) {
-                throw new Error(
-                    `Wise GET ${path} failed: ${resp.status} ${resp.statusText}`,
+                throw new ExplainedError(
+                    errorText('accounting.wiseUnavailable', {
+                        path,
+                        status: String(resp.status),
+                        statusText: resp.statusText,
+                    }),
                 );
             }
             return (await resp.json()) as T;

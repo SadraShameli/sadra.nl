@@ -59,6 +59,7 @@ export enum DpSamplesUnavailableReason {
 
 export type DpAdviceGapEntry =
     | FundedDpModelGap
+    | StoredCalendarWeekGap
     | {
           readonly drawdownCents: number;
           readonly kind: DpAdviceGap.EvalGridMisaligned;
@@ -123,6 +124,11 @@ export interface DpRiskSample {
     readonly tradeIndex: number;
 }
 
+export interface StoredCalendarWeekGap {
+    readonly kind: FundedDpModelGapKind.CalendarWeekInactivityIgnored;
+    readonly message: string;
+}
+
 const wholeNumberSchema = z.number().int();
 
 const dpFundedModelGapSchema = z.discriminatedUnion('kind', [
@@ -130,10 +136,6 @@ const dpFundedModelGapSchema = z.discriminatedUnion('kind', [
         fromPayoutIndex: z.number().int().nonnegative(),
         kind: z.literal(FundedDpModelGapKind.PayoutCountTierBeyondRegimeCap),
         payoutRegimeCap: z.number().int().nonnegative(),
-    }),
-    z.strictObject({
-        kind: z.literal(FundedDpModelGapKind.CalendarWeekInactivityIgnored),
-        message: z.string(),
     }),
     z.strictObject({
         kind: z.literal(FundedDpModelGapKind.FundedGridSaturationHigh),
@@ -153,6 +155,11 @@ const dpFundedModelGapSchema = z.discriminatedUnion('kind', [
     }),
 ]);
 
+const storedCalendarWeekGapSchema = z.strictObject({
+    kind: z.literal(FundedDpModelGapKind.CalendarWeekInactivityIgnored),
+    message: z.string(),
+}) satisfies z.ZodType<StoredCalendarWeekGap>;
+
 const dpAdviceOwnGapSchema = z.discriminatedUnion('kind', [
     z.strictObject({
         kind: z.literal(DpAdviceGap.ConsistencyGridTruncates),
@@ -171,6 +178,7 @@ const dpAdviceOwnGapSchema = z.discriminatedUnion('kind', [
 const dpAdviceGapSchema = z.union([
     dpFundedModelGapSchema,
     dpAdviceOwnGapSchema,
+    storedCalendarWeekGapSchema,
 ]);
 
 export const dpAdviceGapsSchema = z.array(

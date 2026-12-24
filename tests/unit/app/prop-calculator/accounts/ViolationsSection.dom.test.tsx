@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ViolationsSection } from '~/app/(app)/prop-calculator/accounts/_components/detail/ViolationsSection';
+import { ViolationsSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/ViolationsSection';
 import { formatDisplayDate } from '~/lib/format';
 import {
     RuleViolationKind,

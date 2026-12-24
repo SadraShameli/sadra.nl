@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import {
     copySplitRequest,
     defaultCopySplitInputs,
-} from '~/app/(app)/prop-calculator/_components/copySplitModel';
-import { computeToolsResult } from '~/app/(app)/prop-calculator/_workers/toolsWorker';
+} from '~/app/[locale]/(app)/prop-calculator/_components/copySplitModel';
+import { computeToolsResult } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorker';
 import {
     type BankrollPlanVariantInputs,
     parseToolsRequest,
     ToolsRequestKind,
     ToolsResponseKind,
-} from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import { DayStopRuleKind, FirmId } from '~/lib/prop-calculator';
 import {
     DEFAULT_RULEBOOK,
@@ -19,10 +19,13 @@ import {
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 import {
+    copySplitBasisLines,
     type CopySplitFundedSizing,
     CopySplitFundedSource,
     DEFAULT_COPY_SPLIT_FUNDED,
 } from '~/lib/prop-calculator/advisor/policy';
+
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 
 const USER_FUNDED: CopySplitFundedSizing = {
     parameters: {
@@ -118,7 +121,10 @@ describe('the copy split request carries the signed-in funded sizing (PT-63c, F-
         if (result.kind !== ToolsResponseKind.CopySplit) {
             throw new Error('expected a CopySplit result');
         }
-        const lines = result.result.basisLines.join('\n');
+        const lines = copySplitBasisLines(
+            ENGINE_TEXT,
+            result.result.basis,
+        ).join('\n');
         expect(lines).toContain(
             'the funded phase uses your rulebook funded stop (after 2 losses) per account',
         );
@@ -130,9 +136,9 @@ describe('the copy split request carries the signed-in funded sizing (PT-63c, F-
         if (result.kind !== ToolsResponseKind.CopySplit) {
             throw new Error('expected a CopySplit result');
         }
-        expect(result.result.basisLines.join('\n')).toContain(
-            'the funded phase uses the default rulebook funded stop',
-        );
+        expect(
+            copySplitBasisLines(ENGINE_TEXT, result.result.basis).join('\n'),
+        ).toContain('the funded phase uses the default rulebook funded stop');
     });
 
     it('keeps the defaults helper unchanged for the section inputs', () => {

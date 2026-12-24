@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { computeToolsResult } from '~/app/(app)/prop-calculator/_workers/toolsWorker';
+import { computeToolsResult } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorker';
 import {
     type BankrollPlanReference,
     type BankrollPlanVariantInputs,
     ToolsRequestKind,
     ToolsResponseKind,
-} from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import {
     findFirm,
     FirmId,
@@ -24,6 +24,7 @@ import {
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 import {
+    copySplitBasisLines,
     CopySplitRowKind,
     copySplitTrials,
     DEFAULT_COPY_SPLIT_FUNDED,
@@ -34,6 +35,8 @@ import {
     EconomicsReason,
     projectionMonthEnds,
 } from '~/lib/prop-calculator/economics';
+
+import { ENGINE_TEXT, englishOf } from '../../../stubs/engineText';
 
 const MFFU_RAPID_EOD_50K_SERIAL = serializePlanId({
     accountSize: 50_000,
@@ -524,7 +527,7 @@ describe('computeToolsResult: ValueChain (thin call into valueChain)', () => {
             ValueChainStepKind.FirstPayoutEligible,
             ValueChainStepKind.PostFirstPayout,
         ]);
-        expect(result.result.failedSteps[0]?.reason).toMatch(
+        expect(englishOf(result.result.failedSteps[0]?.reason)).toMatch(
             /no first-payout-eligible account/,
         );
         expect(result.runId).toBe(14);
@@ -692,7 +695,9 @@ describe('computeToolsResult: CopySplit (thin call into runCopySplit, PT-63, F-V
         if (result.kind !== ToolsResponseKind.CopySplit) {
             throw new Error('unreachable');
         }
-        const text = result.result.basisLines.join('\n');
+        const text = copySplitBasisLines(ENGINE_TEXT, result.result.basis).join(
+            '\n',
+        );
         expect(text).toContain('funded risk $250 per account');
         expect(text).toContain('identical trades');
         expect(result.result.indistinguishableSplits).toBeInstanceOf(Array);
@@ -725,7 +730,7 @@ describe('computeToolsResult: CopySplit (thin call into runCopySplit, PT-63, F-V
         expect(result.result.requestedObjective).toBe(
             SizingObjective.RuinFirst,
         );
-        expect(result.result.note).not.toBeNull();
+        expect(result.result.isObjectiveNotApplicable).toBe(true);
     });
 
     it('fails with a named reason when the plan does not resolve', () => {

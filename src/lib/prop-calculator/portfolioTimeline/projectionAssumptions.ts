@@ -1,13 +1,11 @@
-import { formatCurrency, formatPercent } from '~/lib/format';
 import {
     canonicaliseLadder,
     type DayPolicy,
 } from '~/lib/prop-calculator/core/DayPolicy';
 import { type Plan } from '~/lib/prop-calculator/core/Plan';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
 import { type PhaseAssumptions, type ProjectionAssumptions } from './types';
-
-const ROOM_RISK_TEXT = 'a risk that follows the room left';
 
 interface ProjectionRun {
     readonly dayBudget: number;
@@ -34,41 +32,49 @@ export function projectionAssumptionsOf(
 }
 
 export function projectionAssumptionsText(
+    text: EngineText,
     assumptions: ProjectionAssumptions,
 ): string {
+    const { format, t } = text;
     const { funded, horizonDays, winrate } = assumptions;
     const evaluation = assumptions.evaluation ?? funded;
-    const risk = bothPhases(
-        riskText(evaluation),
-        riskText(funded),
-        ' risk a trade',
-    );
-    const horizon = `over ${String(horizonDays)} trading days.`;
+    const days = format.exact(horizonDays);
+    const risk = riskText(text, evaluation, funded);
     if (winrate === null) {
-        return `Assumes the results and trade count of your replayed trades, ${risk}, ${horizon}`;
+        return t('portfolio.assumptions.replayed', { days, risk });
     }
-    return [
-        `Assumes a ${formatPercent(winrate)} win rate`,
-        bothPhases(
-            `${String(evaluation.rewardRisk)}:1`,
-            `${String(funded.rewardRisk)}:1`,
-            ' reward to risk',
+    return t('portfolio.assumptions.simulated', {
+        days,
+        rewardRisk: bothPhases(
+            text,
+            ratioText(text, evaluation),
+            ratioText(text, funded),
+            (ratio) => t('portfolio.assumptions.rewardRisk', { ratio }),
         ),
         risk,
-        `up to ${bothPhases(
-            String(evaluation.tradesPerDay),
-            String(funded.tradesPerDay),
-            evaluation.tradesPerDay === 1 ? ' trade a day' : ' trades a day',
-        )}`,
-        horizon,
-    ].join(', ');
+        trades: bothPhases(
+            text,
+            format.exact(evaluation.tradesPerDay),
+            format.exact(funded.tradesPerDay),
+            () =>
+                t('portfolio.assumptions.tradesPerDay', {
+                    count: evaluation.tradesPerDay,
+                }),
+        ),
+        winrate: format.percent(winrate),
+    });
 }
 
-function bothPhases(evaluation: string, funded: string, unit: string): string {
-    const first = `${evaluation}${evaluation === ROOM_RISK_TEXT ? '' : unit}`;
+function bothPhases(
+    { t }: EngineText,
+    evaluation: string,
+    funded: string,
+    withUnit: (evaluation: string) => string,
+): string {
+    const first = withUnit(evaluation);
     return evaluation === funded
         ? first
-        : `${first} in the evaluation and ${funded} funded`;
+        : t('portfolio.assumptions.bothPhases', { evaluation: first, funded });
 }
 
 function phaseAssumptionsOf(
@@ -87,8 +93,38 @@ function phaseAssumptionsOf(
     };
 }
 
-function riskText({ risks }: PhaseAssumptions): string {
+function ratioText(
+    { format }: EngineText,
+    { rewardRisk }: PhaseAssumptions,
+): string {
+    return `${format.exact(rewardRisk)}:1`;
+}
+
+function riskAmountsText(
+    { format, t }: EngineText,
+    { risks }: PhaseAssumptions,
+): string {
     return risks === null
-        ? ROOM_RISK_TEXT
-        : risks.map((risk) => formatCurrency(risk)).join(', then ');
+        ? t('portfolio.assumptions.roomRisk')
+        : risks
+              .map((risk) => format.currency(risk))
+              .reduce((first, second) =>
+                  t('portfolio.assumptions.thenRisk', { first, second }),
+              );
+}
+
+function riskText(
+    text: EngineText,
+    evaluation: PhaseAssumptions,
+    funded: PhaseAssumptions,
+): string {
+    return bothPhases(
+        text,
+        riskAmountsText(text, evaluation),
+        riskAmountsText(text, funded),
+        (risk) =>
+            evaluation.risks === null
+                ? risk
+                : text.t('portfolio.assumptions.risk', { risk }),
+    );
 }

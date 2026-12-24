@@ -5,10 +5,14 @@ import { LocationCreatedEmail } from '~/lib/email/messages/location-created';
 import { LoudnessAlertEmail } from '~/lib/email/messages/loudness-alert';
 import { ReadingCreatedEmail } from '~/lib/email/messages/reading-created';
 import { RecordingCreatedEmail } from '~/lib/email/messages/recording-created';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
+
+const TEXT = textIn(Locale.English, 'email');
 
 describe('DeviceCreatedEmail', () => {
     it('has the correct subject', () => {
-        const email = new DeviceCreatedEmail('user@example.com', {
+        const email = new DeviceCreatedEmail(TEXT, 'user@example.com', {
             deviceId: 7,
             deviceName: 'Garden Sensor',
             locationName: 'Garden',
@@ -18,7 +22,7 @@ describe('DeviceCreatedEmail', () => {
     });
 
     it('renders device info into HTML', async () => {
-        const email = new DeviceCreatedEmail('user@example.com', {
+        const email = new DeviceCreatedEmail(TEXT, 'user@example.com', {
             deviceId: 7,
             deviceName: 'Garden Sensor',
             locationName: 'Garden',
@@ -30,7 +34,7 @@ describe('DeviceCreatedEmail', () => {
     });
 
     it('falls back to dash when location is absent', async () => {
-        const email = new DeviceCreatedEmail('user@example.com', {
+        const email = new DeviceCreatedEmail(TEXT, 'user@example.com', {
             deviceId: 1,
             deviceName: 'X',
             locationName: undefined,
@@ -42,7 +46,7 @@ describe('DeviceCreatedEmail', () => {
 
 describe('LocationCreatedEmail', () => {
     it('has the correct subject', () => {
-        const email = new LocationCreatedEmail('user@example.com', {
+        const email = new LocationCreatedEmail(TEXT, 'user@example.com', {
             locationId: 42,
             locationName: 'Office',
         });
@@ -50,7 +54,7 @@ describe('LocationCreatedEmail', () => {
     });
 
     it('renders name and id', async () => {
-        const email = new LocationCreatedEmail('user@example.com', {
+        const email = new LocationCreatedEmail(TEXT, 'user@example.com', {
             locationId: 42,
             locationName: 'Office',
         });
@@ -62,7 +66,7 @@ describe('LocationCreatedEmail', () => {
 
 describe('LoudnessAlertEmail', () => {
     it('has the correct subject', () => {
-        const email = new LoudnessAlertEmail('user@example.com', {
+        const email = new LoudnessAlertEmail(TEXT, 'user@example.com', {
             deviceName: 'D1',
             locationName: 'Living Room',
             threshold: 80,
@@ -72,7 +76,7 @@ describe('LoudnessAlertEmail', () => {
     });
 
     it('renders value and threshold', async () => {
-        const email = new LoudnessAlertEmail('user@example.com', {
+        const email = new LoudnessAlertEmail(TEXT, 'user@example.com', {
             deviceName: 'D1',
             locationName: 'Living Room',
             threshold: 80,
@@ -86,7 +90,7 @@ describe('LoudnessAlertEmail', () => {
     });
 
     it('falls back to dashes for absent device/location', async () => {
-        const email = new LoudnessAlertEmail('user@example.com', {
+        const email = new LoudnessAlertEmail(TEXT, 'user@example.com', {
             deviceName: undefined,
             locationName: undefined,
             threshold: 50,
@@ -99,7 +103,7 @@ describe('LoudnessAlertEmail', () => {
 
 describe('ReadingCreatedEmail', () => {
     it('has the correct subject', () => {
-        const email = new ReadingCreatedEmail('user@example.com', {
+        const email = new ReadingCreatedEmail(TEXT, 'user@example.com', {
             deviceName: 'D1',
             locationName: 'L1',
             sensorReadings: [],
@@ -108,24 +112,24 @@ describe('ReadingCreatedEmail', () => {
     });
 
     it('renders each sensor reading', async () => {
-        const email = new ReadingCreatedEmail('user@example.com', {
+        const email = new ReadingCreatedEmail(TEXT, 'user@example.com', {
             deviceName: 'D1',
             locationName: 'L1',
             sensorReadings: [
-                { name: 'Temp', unit: 'C', value: 21.5 },
+                { name: 'Temp', unit: 'C', value: 21.4567 },
                 { name: 'Loudness', unit: null, value: 85 },
             ],
         });
         const html = await email.render();
         expect(html).toContain('Temp');
-        expect(html).toContain('21.5');
+        expect(html).toContain('21.4567');
         expect(html).toContain('C');
         expect(html).toContain('Loudness');
         expect(html).toContain('85');
     });
 
     it('renders without crashing when readings array is empty', async () => {
-        const email = new ReadingCreatedEmail('user@example.com', {
+        const email = new ReadingCreatedEmail(TEXT, 'user@example.com', {
             deviceName: 'D1',
             locationName: 'L1',
             sensorReadings: [],
@@ -136,7 +140,7 @@ describe('ReadingCreatedEmail', () => {
 
 describe('RecordingCreatedEmail', () => {
     it('has the correct subject', () => {
-        const email = new RecordingCreatedEmail('user@example.com', {
+        const email = new RecordingCreatedEmail(TEXT, 'user@example.com', {
             deviceName: 'D1',
             durationSeconds: 12.4,
             fileName: 'clip.wav',
@@ -146,7 +150,7 @@ describe('RecordingCreatedEmail', () => {
     });
 
     it('renders filename with rounded duration when provided', async () => {
-        const email = new RecordingCreatedEmail('user@example.com', {
+        const email = new RecordingCreatedEmail(TEXT, 'user@example.com', {
             deviceName: 'D1',
             durationSeconds: 12.4,
             fileName: 'clip.wav',
@@ -158,7 +162,7 @@ describe('RecordingCreatedEmail', () => {
     });
 
     it('omits duration suffix when null', async () => {
-        const email = new RecordingCreatedEmail('user@example.com', {
+        const email = new RecordingCreatedEmail(TEXT, 'user@example.com', {
             deviceName: 'D1',
             durationSeconds: null,
             fileName: 'clip.wav',

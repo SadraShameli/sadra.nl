@@ -3,6 +3,7 @@ import type {
     PropAccountSnapshotRow,
 } from '~/server/db/schemas/prop';
 
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import { dollars, type Dollars, type Plan } from '~/lib/prop-calculator';
 import {
     type SnapshotDraftFields,
@@ -91,9 +92,6 @@ const SNAPSHOT_ENTRY_SCOPES: Readonly<
     [SnapshotInputField.TradingDays]: SnapshotEntryScope.Snapshot,
 };
 
-const ACCOUNT_FIX_NOTE =
-    'This is set on the account, so edit the account to fix it; a snapshot cannot change it.';
-
 const WARNING_ONLY_KINDS: ReadonlySet<SnapshotPlausibilityIssueKind> = new Set([
     SnapshotPlausibilityIssueKind.BalanceFarAboveAccountSize,
 ]);
@@ -117,7 +115,9 @@ export function snapshotEntryIssueMessage(
 ): string {
     switch (SNAPSHOT_ENTRY_SCOPES[issue.field]) {
         case SnapshotEntryScope.Account: {
-            return `${issue.message} ${ACCOUNT_FIX_NOTE}`;
+            return errorText('propAccounts.snapshot.accountFix', {
+                problem: errorTextList([issue.message]),
+            });
         }
         case SnapshotEntryScope.Snapshot: {
             return issue.message;

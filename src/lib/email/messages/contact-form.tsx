@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { EmailKind } from '~/lib/email/EmailKind';
 import { EmailMessage } from '~/lib/email/message';
+import { OWNER_TEXT } from '~/lib/email/ownerText';
 import { BaseEmail } from '~/lib/email/templates/base';
 
 const replyAddressSchema = z.email().max(256);
@@ -54,7 +55,7 @@ function ContactFormTemplate({
     name,
 }: ContactFormTemplateProperties) {
     return (
-        <BaseEmail preview={`Contact from ${name}`}>
+        <BaseEmail preview={`Contact from ${name}`} text={OWNER_TEXT}>
             <Heading className="m-0 mb-4 font-serif text-3xl font-medium text-ink">
                 New message
             </Heading>

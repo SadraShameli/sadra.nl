@@ -4,7 +4,11 @@ import { EMAIL_LINK_LIFETIME_SECONDS, EmailLink } from '~/lib/auth/EmailLink';
 import { PASSWORD_LENGTH } from '~/lib/auth/passwordLength';
 import { ROLE } from '~/lib/auth/roles';
 
-export type PasswordResetSender = (to: string, url: string) => Promise<void>;
+export type PasswordResetSender = (
+    to: string,
+    url: string,
+    request: Request | undefined,
+) => Promise<void>;
 
 export function authEmailAndPasswordOptions(
     sendPasswordReset: PasswordResetSender,
@@ -22,8 +26,8 @@ export function authEmailAndPasswordOptions(
         resetPasswordTokenExpiresIn:
             EMAIL_LINK_LIFETIME_SECONDS[EmailLink.PasswordReset],
         revokeSessionsOnPasswordReset: true,
-        sendResetPassword: async ({ url, user }) => {
-            await sendPasswordReset(user.email, url);
+        sendResetPassword: async ({ url, user }, request) => {
+            await sendPasswordReset(user.email, url, request);
         },
     } satisfies BetterAuthOptions['emailAndPassword'];
 }

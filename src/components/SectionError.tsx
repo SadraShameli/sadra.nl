@@ -1,6 +1,7 @@
 'use client';
 
 import * as Sentry from '@sentry/nextjs';
+import { useTranslations } from 'next-intl';
 import { type ComponentType, useEffect, useState } from 'react';
 
 import { PowerSwitch } from '~/components/objects';
@@ -20,12 +21,6 @@ export enum SectionErrorScope {
     Page = 'page',
     Panel = 'panel',
 }
-
-const SCOPE_TEXT: Readonly<Record<SectionErrorScope, string>> = {
-    [SectionErrorScope.Dashboard]: 'this page',
-    [SectionErrorScope.Page]: 'this page',
-    [SectionErrorScope.Panel]: 'this section',
-};
 
 export interface SectionErrorProperties {
     readonly error: Error & { digest?: string };
@@ -68,10 +63,14 @@ export function SectionError({
     readonly scope?: SectionErrorScope;
     readonly section: string;
 }) {
+    const t = useTranslations('common.error');
     const notice: ErrorNoticeProperties = {
         error,
-        heading: { before: `${section} could`, emphasis: 'not load.' },
-        lead: `Something went wrong while loading ${SCOPE_TEXT[scope]}. Your data is safe. Try again, and if it keeps happening, reload the page or come back in a few minutes.`,
+        heading: {
+            before: t('sectionHeading.before', { section }),
+            emphasis: t('sectionHeading.emphasis'),
+        },
+        lead: t('sectionLead', { scope }),
         retry,
     };
     switch (scope) {
@@ -82,7 +81,14 @@ export function SectionError({
             return <ErrorScreen {...notice} object={PowerSwitch} />;
         }
         case SectionErrorScope.Panel: {
-            return <PanelError {...notice} />;
+            return (
+                <PanelError
+                    error={error}
+                    lead={notice.lead}
+                    retry={retry}
+                    title={t('panelTitle', { section })}
+                />
+            );
         }
     }
 }
@@ -106,7 +112,13 @@ function DashboardError({
     );
 }
 
-function PanelError({ error, heading, lead, retry }: ErrorNoticeProperties) {
+function PanelError({
+    error,
+    lead,
+    retry,
+    title,
+}: Omit<ErrorNoticeProperties, 'heading'> & { readonly title: string }) {
+    const t = useTranslations('common.actions');
     const { isPowered, start } = usePoweredRetry({ error, retry });
 
     return (
@@ -116,9 +128,7 @@ function PanelError({ error, heading, lead, retry }: ErrorNoticeProperties) {
                 isPowered={isPowered}
             />
             <div>
-                <AlertTitle className="panel-error__title">
-                    {heading.before} {heading.emphasis}
-                </AlertTitle>
+                <AlertTitle className="panel-error__title">{title}</AlertTitle>
                 <AlertDescription>
                     <p>{lead}</p>
                     <Button
@@ -127,7 +137,7 @@ function PanelError({ error, heading, lead, retry }: ErrorNoticeProperties) {
                         type="button"
                         variant="outline"
                     >
-                        Try again
+                        {t('tryAgain')}
                     </Button>
                 </AlertDescription>
             </div>

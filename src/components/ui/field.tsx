@@ -5,6 +5,7 @@ import * as React from 'react';
 
 import { Label } from '~/components/ui/label';
 import { Separator } from '~/components/ui/separator';
+import { useErrorText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
 const fieldVariants = cva(
@@ -89,13 +90,16 @@ function FieldError({
 }: React.ComponentProps<'div'> & {
     errors?: readonly (undefined | { message?: string })[];
 }) {
+    const translate = useErrorText();
     const content = React.useMemo(() => {
+        if (typeof children === 'string') return translate(children);
         if (children) return children;
         const messages = [
             ...new Set(
                 (errors ?? [])
                     .map((error) => error?.message)
-                    .filter((message) => message !== undefined),
+                    .filter((message) => message !== undefined)
+                    .map((message) => translate(message)),
             ),
         ];
         if (messages.length <= 1) return messages.at(0);
@@ -106,7 +110,7 @@ function FieldError({
                 ))}
             </ul>
         );
-    }, [children, errors]);
+    }, [children, errors, translate]);
 
     if (!content) return null;
 

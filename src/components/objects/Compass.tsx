@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 
 import { EnamelPlate } from './EnamelPlate';
@@ -19,11 +20,11 @@ const DIAL_MARKS = Array.from({ length: 36 }, (_, index) => index);
 const LONG_MARK_EVERY = 3;
 const LOST_NEEDLE_DEGREES = 38;
 const POINTS = [
-    { label: 'N', x: 200, y: 166 },
-    { label: 'E', x: 268, y: 234 },
-    { label: 'S', x: 200, y: 302 },
-    { label: 'W', x: 132, y: 234 },
-];
+    { direction: 'north', x: 200, y: 166 },
+    { direction: 'east', x: 268, y: 234 },
+    { direction: 'south', x: 200, y: 302 },
+    { direction: 'west', x: 132, y: 234 },
+] as const;
 const ROSE_TURNS = [45, 0];
 
 const HOVER_MOTIONS: readonly ObjectMotion[] = [
@@ -46,6 +47,7 @@ const HOVER_MOTIONS: readonly ObjectMotion[] = [
 ];
 
 export function Compass({ className, refusals }: ObjectProps) {
+    const t = useTranslations('common.objects.compass');
     const base = useId();
     const brass = paintUrl(base, ObjectPaint.Brass);
     return (
@@ -118,9 +120,9 @@ export function Compass({ className, refusals }: ObjectProps) {
                     fontSize="27"
                     textAnchor="middle"
                 >
-                    {POINTS.map(({ label, x, y }) => (
-                        <text key={label} x={x} y={y}>
-                            {label}
+                    {POINTS.map(({ direction, x, y }) => (
+                        <text key={direction} x={x} y={y}>
+                            {t(direction)}
                         </text>
                     ))}
                 </g>

@@ -2,13 +2,25 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { BustDiagnosisCard } from '~/app/(app)/prop-calculator/accounts/_components/detail/BustDiagnosisCard';
+import { BustDiagnosisCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/BustDiagnosisCard';
 import {
     BustDiagnosisKind,
     bustDiagnosisOf,
     BustEvidenceKind,
 } from '~/lib/prop-accounts/conduct';
-import { BustCause, usdCents } from '~/lib/prop-accounts/core';
+import {
+    accountsMessage,
+    BustCause,
+    datePart,
+    usdCents,
+} from '~/lib/prop-accounts/core';
+
+import { englishPart } from '../../../../stubs/accountsText';
+
+const OVERSIZE_VIOLATION = accountsMessage('bustEvidence.violation', {
+    date: datePart('2026-09-01'),
+    violation: accountsMessage('ruleViolationKind.oversize'),
+});
 
 describe('BustDiagnosisCard', () => {
     let container: HTMLDivElement;
@@ -35,7 +47,7 @@ describe('BustDiagnosisCard', () => {
                     diagnosis={{
                         evidence: [
                             {
-                                detail: 'A violation occurred inside the attempt window',
+                                detail: OVERSIZE_VIOLATION,
                                 kind: BustEvidenceKind.Violation,
                             },
                         ],
@@ -46,7 +58,7 @@ describe('BustDiagnosisCard', () => {
         });
         expect(container.textContent).toContain('Structural');
         expect(container.textContent).toContain(
-            'A violation occurred inside the attempt window',
+            englishPart(OVERSIZE_VIOLATION),
         );
     });
 
@@ -112,19 +124,17 @@ describe('BustDiagnosisCard', () => {
         const consoleError = vi
             .spyOn(console, 'error')
             .mockReturnValue(undefined);
-        const duplicateDetail =
-            'A oversize violation was recorded on 2026-09-01, inside the attempt window';
         act(() => {
             root.render(
                 <BustDiagnosisCard
                     diagnosis={{
                         evidence: [
                             {
-                                detail: duplicateDetail,
+                                detail: OVERSIZE_VIOLATION,
                                 kind: BustEvidenceKind.Violation,
                             },
                             {
-                                detail: duplicateDetail,
+                                detail: OVERSIZE_VIOLATION,
                                 kind: BustEvidenceKind.Violation,
                             },
                         ],

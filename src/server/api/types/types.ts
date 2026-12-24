@@ -1,4 +1,4 @@
-import { type PublicDevice } from '~/lib/schemas/sensor';
+import { type PublicDevice, type ReadingsPeriod } from '~/lib/schemas/sensor';
 import { type sensor } from '~/server/db/schemas/iot';
 
 export type GetDeviceProperties = PublicDevice & {
@@ -10,7 +10,7 @@ export interface GetReadingsRecord {
     is_truncated: boolean;
     latestReading: ReadingRecord;
     lowest: number;
-    period_label: string;
+    period: ReadingsPeriod;
     readings: ReadingRecord[];
     sensor: typeof sensor.$inferSelect;
 }

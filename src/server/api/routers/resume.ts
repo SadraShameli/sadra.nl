@@ -1,7 +1,11 @@
 import { TRPCError } from '@trpc/server';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
-import { groupTranslations, ResumeFormat } from '~/lib/resume';
+import { errorText } from '~/lib/i18n/ErrorText';
+import { type Locale } from '~/lib/i18n/Locale';
+import { localeFromHeaders } from '~/lib/i18n/requestLocale';
+import { textIn } from '~/lib/i18n/textIn';
+import { groupTranslations, ResumePdfKind } from '~/lib/resume';
 import {
     coverLetterBodySchema,
     type CoverLetterInput,
@@ -12,20 +16,10 @@ import {
     cvUpdateSchema,
     RESUME_TITLE_MAX,
     resumeDocumentIdSchema,
-    ResumeLocale,
     resumeTranslateSchema,
 } from '~/lib/schemas/resume';
 import { createTRPCRouter, rootProcedure } from '~/server/api/trpc';
 import { type db, resumeCoverLetter, resumeCv } from '~/server/db';
-
-const COPY_SUFFIX = ' (copy)';
-
-const MESSAGE_FORMAT = new ResumeFormat(ResumeLocale.English);
-
-enum ResumeDocumentNoun {
-    CoverLetter = 'Cover letter',
-    Cv = 'CV',
-}
 
 type ResumeTable = typeof resumeCoverLetter | typeof resumeCv;
 
@@ -51,13 +45,13 @@ const cvColumns = {
 async function assertLanguageFree(
     database: typeof db,
     table: ResumeTable,
-    noun: ResumeDocumentNoun,
+    document: ResumePdfKind,
     {
         locale,
         translationGroupId,
         userId,
     }: {
-        locale: ResumeLocale;
+        locale: Locale;
         translationGroupId: string;
         userId: string;
     },
@@ -73,17 +67,18 @@ async function assertLanguageFree(
             ),
         )
         .limit(1);
-    if (taken !== undefined) languageTaken(noun, locale);
+    if (taken !== undefined) languageTaken(document, locale);
 }
 
-function copyTitle(title: string): string {
-    const room = RESUME_TITLE_MAX - COPY_SUFFIX.length;
+function copyTitle(title: string, locale: Locale): string {
+    const suffix = ` ${textIn(locale, 'resume.documents').t('copySuffix')}`;
+    const room = RESUME_TITLE_MAX - suffix.length;
     let base = '';
     for (const character of title) {
         if (base.length + character.length > room) break;
         base += character;
     }
-    return `${base.trimEnd()}${COPY_SUFFIX}`;
+    return `${base.trimEnd()}${suffix}`;
 }
 
 function coverLetterValues(input: Omit<CoverLetterInput, 'locale'>) {
@@ -94,15 +89,18 @@ function coverLetterValues(input: Omit<CoverLetterInput, 'locale'>) {
     };
 }
 
-function languageTaken(noun: ResumeDocumentNoun, locale: ResumeLocale): never {
+function languageTaken(document: ResumePdfKind, language: Locale): never {
     throw new TRPCError({
         code: 'CONFLICT',
-        message: `${noun} already in ${MESSAGE_FORMAT.languageName(locale)}`,
+        message: errorText('resume.languageTaken', { document, language }),
     });
 }
 
-function notFound(noun: ResumeDocumentNoun): never {
-    throw new TRPCError({ code: 'NOT_FOUND', message: `${noun} not found` });
+function notFound(document: ResumePdfKind): never {
+    throw new TRPCError({
+        code: 'NOT_FOUND',
+        message: errorText('resume.notFound', { document }),
+    });
 }
 
 function ownedBy(table: ResumeTable, id: string, userId: string) {
@@ -113,13 +111,13 @@ function parsedCoverLetter<Row extends { body: unknown }>(
     row: Row | undefined,
 ) {
     return row === undefined
-        ? notFound(ResumeDocumentNoun.CoverLetter)
+        ? notFound(ResumePdfKind.CoverLetter)
         : { ...row, body: coverLetterBodySchema.parse(row.body) };
 }
 
 function parsedCv<Row extends { document: unknown }>(row: Row | undefined) {
     return row === undefined
-        ? notFound(ResumeDocumentNoun.Cv)
+        ? notFound(ResumePdfKind.Cv)
         : { ...row, document: cvDocumentSchema.parse(row.document) };
 }
 
@@ -153,7 +151,7 @@ const coverLettersRouter = createTRPCRouter({
             await assertLanguageFree(
                 ctx.db,
                 resumeCoverLetter,
-                ResumeDocumentNoun.CoverLetter,
+                ResumePdfKind.CoverLetter,
                 {
                     ...input,
                     translationGroupId: letter.translationGroupId,
@@ -201,7 +199,7 @@ const coverLettersRouter = createTRPCRouter({
                 )
                 .returning({ id: resumeCoverLetter.id });
             return rows.length === 0
-                ? notFound(ResumeDocumentNoun.CoverLetter)
+                ? notFound(ResumePdfKind.CoverLetter)
                 : rows;
         }),
     deleteLanguage: rootProcedure
@@ -213,7 +211,7 @@ const coverLettersRouter = createTRPCRouter({
                     ownedBy(resumeCoverLetter, input.id, ctx.session.user.id),
                 )
                 .returning({ id: resumeCoverLetter.id });
-            return row ?? notFound(ResumeDocumentNoun.CoverLetter);
+            return row ?? notFound(ResumePdfKind.CoverLetter);
         }),
     duplicate: rootProcedure
         .input(resumeDocumentIdSchema)
@@ -230,9 +228,10 @@ const coverLettersRouter = createTRPCRouter({
                     asc(resumeCoverLetter.id),
                 );
             if (sources.length === 0) {
-                notFound(ResumeDocumentNoun.CoverLetter);
+                notFound(ResumePdfKind.CoverLetter);
             }
             const translationGroupId = crypto.randomUUID();
+            const siteLocale = localeFromHeaders(ctx.headers);
             const rows = await ctx.db
                 .insert(resumeCoverLetter)
                 .values(
@@ -242,7 +241,7 @@ const coverLettersRouter = createTRPCRouter({
                             body: letter.body,
                             company: letter.company,
                             locale: letter.locale,
-                            title: copyTitle(letter.title),
+                            title: copyTitle(letter.title, siteLocale),
                             translationGroupId,
                             userId,
                         };
@@ -292,7 +291,7 @@ const cvsRouter = createTRPCRouter({
                 .where(ownedBy(resumeCv, input.id, userId))
                 .limit(1);
             const cv = parsedCv(source);
-            await assertLanguageFree(ctx.db, resumeCv, ResumeDocumentNoun.Cv, {
+            await assertLanguageFree(ctx.db, resumeCv, ResumePdfKind.Cv, {
                 ...input,
                 translationGroupId: cv.translationGroupId,
                 userId,
@@ -332,7 +331,7 @@ const cvsRouter = createTRPCRouter({
                     ),
                 )
                 .returning({ id: resumeCv.id });
-            return rows.length === 0 ? notFound(ResumeDocumentNoun.Cv) : rows;
+            return rows.length === 0 ? notFound(ResumePdfKind.Cv) : rows;
         }),
     deleteLanguage: rootProcedure
         .input(resumeDocumentIdSchema)
@@ -341,7 +340,7 @@ const cvsRouter = createTRPCRouter({
                 .delete(resumeCv)
                 .where(ownedBy(resumeCv, input.id, ctx.session.user.id))
                 .returning({ id: resumeCv.id });
-            return row ?? notFound(ResumeDocumentNoun.Cv);
+            return row ?? notFound(ResumePdfKind.Cv);
         }),
     duplicate: rootProcedure
         .input(resumeDocumentIdSchema)
@@ -352,8 +351,9 @@ const cvsRouter = createTRPCRouter({
                 .from(resumeCv)
                 .where(translationsOf(ctx.db, resumeCv, input.id, userId))
                 .orderBy(asc(resumeCv.createdAt), asc(resumeCv.id));
-            if (sources.length === 0) notFound(ResumeDocumentNoun.Cv);
+            if (sources.length === 0) notFound(ResumePdfKind.Cv);
             const translationGroupId = crypto.randomUUID();
+            const siteLocale = localeFromHeaders(ctx.headers);
             const rows = await ctx.db
                 .insert(resumeCv)
                 .values(
@@ -362,7 +362,7 @@ const cvsRouter = createTRPCRouter({
                         return {
                             document: cv.document,
                             locale: cv.locale,
-                            title: copyTitle(cv.title),
+                            title: copyTitle(cv.title, siteLocale),
                             translationGroupId,
                             userId,
                         };

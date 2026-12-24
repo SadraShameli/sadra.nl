@@ -25,6 +25,8 @@ import {
 } from '~/lib/prop-calculator/core';
 import { findFirm } from '~/lib/prop-calculator/firms';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 const LADDER_SOURCES: readonly LadderSearchRequestSource[] = [
     AdviceSource.LadderSearchFresh,
     AdviceSource.LadderSearchFromState,
@@ -152,7 +154,7 @@ describe('runEngineOptimum ladder grid refusal (PT-24c step 1)', () => {
 describe('the shared ladder wording (PT-24d review)', () => {
     it('words a refusal once, with both numbers grouped', () => {
         expect(
-            ladderRefusalText({
+            ladderRefusalText(ENGINE_TEXT, {
                 kind: LadderRefusalKind.GridTooLarge,
                 limit: 2000,
                 size: 4680,
@@ -163,12 +165,15 @@ describe('the shared ladder wording (PT-24d review)', () => {
     });
 
     it('states the coarser step with the grid step, and the kind text alone states it without the step', () => {
-        const base = assumptionKindText(AssumptionKind.LadderStepWidened);
+        const base = assumptionKindText(
+            ENGINE_TEXT,
+            AssumptionKind.LadderStepWidened,
+        );
 
         expect(base).toContain('coarser');
         expect(base).not.toContain('searched');
         expect(base).not.toContain('grid step is');
-        expect(ladderStepWidenedText(140)).toBe(
+        expect(ladderStepWidenedText(ENGINE_TEXT, 140)).toBe(
             `${base} The grid step is $140.`,
         );
     });

@@ -30,6 +30,8 @@ import {
     type ReconstructedFundedOrEvalAccount,
 } from '~/lib/prop-calculator/advisor';
 
+import { englishOf } from '../../../../stubs/engineText';
+
 const MFF_PRO_ID: PlanId = {
     accountSize: 50_000,
     firm: FirmId.Mffu,
@@ -164,8 +166,8 @@ describe('a copy group with no rung names the real cause (PT-36h review)', () =>
             return;
         }
         expect(result.rejection.memberIds).toEqual(['a', 'b']);
-        expect(result.rejection.message).toContain('one contract');
-        expect(result.rejection.message).not.toContain('cushion');
+        expect(englishOf(result.rejection.message)).toContain('one contract');
+        expect(englishOf(result.rejection.message)).not.toContain('cushion');
     });
 
     it('sizes the same group when the stop is small enough to place a contract', () => {

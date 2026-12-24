@@ -2,13 +2,16 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import PropCalculatorToolsLayout from '~/app/(app)/prop-calculator/(tools)/layout';
-import { useCalculatorActions } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { LinkParameter } from '~/app/(app)/prop-calculator/_components/types';
-import { encodeState } from '~/app/(app)/prop-calculator/_components/urlState';
+import PropCalculatorToolsLayout from '~/app/[locale]/(app)/prop-calculator/(tools)/layout';
+import { useCalculatorActions } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { LinkParameter } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import { encodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+import { Locale } from '~/lib/i18n/Locale';
 import { DayStopRuleKind, InstrumentSymbol } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
+
+import { resolveServerTree } from '../resolveServerTree';
 
 vi.mock('next/navigation', () => ({
     usePathname: () => routes.propCalculator.simulator,
@@ -16,9 +19,13 @@ vi.mock('next/navigation', () => ({
     useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/PropCalculatorSubnav', () => ({
-    PropCalculatorSubnav: ({ children }: { children: ReactNode }) => children,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/PropCalculatorSubnav',
+    () => ({
+        PropCalculatorSubnav: ({ children }: { children: ReactNode }) =>
+            children,
+    }),
+);
 
 vi.mock('~/lib/auth/client', () => ({
     useSession: () => ({ data: null, error: null, isPending: false }),
@@ -113,14 +120,16 @@ describe('a refused ds, dp or pf link parameter reaches every tool page (PT-53g)
             .filter((text) => text.includes(REFUSED));
     }
 
-    function visit(query: string) {
+    async function visit(query: string) {
         window.history.replaceState(null, '', `/?${query}`);
+        const page = await resolveServerTree(
+            PropCalculatorToolsLayout({
+                children: <UserActions />,
+                params: Promise.resolve({ locale: Locale.English }),
+            }),
+        );
         act(() => {
-            root.render(
-                <PropCalculatorToolsLayout params={Promise.resolve({})}>
-                    <UserActions />
-                </PropCalculatorToolsLayout>,
-            );
+            root.render(page);
         });
     }
 
@@ -166,8 +175,8 @@ describe('a refused ds, dp or pf link parameter reaches every tool page (PT-53g)
         ],
     ])(
         'names the refused %s in plain words inside the page',
-        (_name, parameter, raw, text) => {
-            visit(link({ [parameter]: raw }));
+        async (_name, parameter, raw, text) => {
+            await visit(link({ [parameter]: raw }));
             expect(notices()).toEqual([text]);
             expect(
                 container.querySelector(':scope main [role="alert"]')
@@ -176,13 +185,13 @@ describe('a refused ds, dp or pf link parameter reaches every tool page (PT-53g)
         },
     );
 
-    it('shows one notice for each refused parameter', () => {
-        visit(link({ dp: 'x', ds: 'x', pf: 'x' }));
+    it('shows one notice for each refused parameter', async () => {
+        await visit(link({ dp: 'x', ds: 'x', pf: 'x' }));
         expect(notices()).toHaveLength(3);
     });
 
-    it('shows no notice for a link whose parameters are valid', () => {
-        visit(
+    it('shows no notice for a link whose parameters are valid', async () => {
+        await visit(
             link({
                 ds: blob({ kind: DayStopRuleKind.FirstWin }),
                 pf: blob(validPortfolio),
@@ -195,10 +204,13 @@ describe('a refused ds, dp or pf link parameter reaches every tool page (PT-53g)
         [LinkParameter.DayStop, 'user sets day stop'],
         [LinkParameter.EvalDayPolicy, 'user sets eval ladder'],
         [LinkParameter.Portfolio, 'user sets portfolio'],
-    ])('clears the %s notice once the user sets it', (parameter, button) => {
-        visit(link({ [parameter]: 'not-json!' }));
-        expect(notices()).toHaveLength(1);
-        click(button);
-        expect(notices()).toEqual([]);
-    });
+    ])(
+        'clears the %s notice once the user sets it',
+        async (parameter, button) => {
+            await visit(link({ [parameter]: 'not-json!' }));
+            expect(notices()).toHaveLength(1);
+            click(button);
+            expect(notices()).toEqual([]);
+        },
+    );
 });

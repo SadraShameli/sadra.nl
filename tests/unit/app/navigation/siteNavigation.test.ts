@@ -11,25 +11,28 @@ import {
     NavMenuId,
     type NavProduct,
     NavProductId,
-} from '~/app/(app)/_components/navigation/siteNavigation';
+} from '~/app/[locale]/(app)/_components/navigation/siteNavigation';
+import { type NavigationKey } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
 import {
-    ACCOUNTING_EYEBROW,
     ACCOUNTING_NAV,
-} from '~/app/(app)/accounting/_components/AccountingSection';
-import { LIFTING_NAV } from '~/app/(app)/lifting/_components/liftingNav';
+    ACCOUNTING_TITLE_KEY,
+} from '~/app/[locale]/(app)/accounting/_components/AccountingSection';
+import { LIFTING_NAV } from '~/app/[locale]/(app)/lifting/_components/liftingNav';
 import {
     LINKED_TOOL_CATALOG,
     ToolId,
-} from '~/app/(app)/prop-calculator/_components/toolCatalog';
-import { ACCOUNTS_NAV_ITEMS } from '~/app/(app)/prop-calculator/accounts/_components/accountsNavItems';
-import { TRADE_CHECKLIST_NAV } from '~/app/(app)/trade-checklist/_components/tradeChecklistNav';
+} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountsNavItems';
+import { TRADE_CHECKLIST_NAV } from '~/app/[locale]/(app)/trade-checklist/_components/tradeChecklistNav';
 import { siteTools, ToolTicker } from '~/lib/site/content';
 import { homeSection, HomeSectionId } from '~/lib/site/homeSections';
 import { routes, sameOriginRoute } from '~/lib/site/routes';
 
+import { navigationLabel } from '../navigationLabel';
+
 interface PathItem {
     readonly href: string;
-    readonly label: string;
+    readonly labelKey: NavigationKey;
 }
 
 const PUBLIC_PRODUCTS: readonly NavProductId[] = [
@@ -48,12 +51,12 @@ function navItem(id: NavMenuId): NavItem {
 function pathLinksOf(items: readonly PathItem[]): NavLink[] {
     return items.map((item) => ({
         href: sameOriginRoute(item.href, ''),
-        label: item.label,
+        labelKey: item.labelKey,
     }));
 }
 
 function siteToolDescription(ticker: ToolTicker): string | undefined {
-    return siteTools.find((tool) => tool.ticker === ticker)?.description;
+    return siteTools.find((tool) => tool.ticker === ticker)?.descriptionKey;
 }
 
 function toolsProduct(id: NavProductId): NavProduct {
@@ -91,28 +94,28 @@ describe('the navbar items', () => {
                                 hash: HomeSectionId.SensorHub,
                                 pathname: routes.home,
                             },
-                            label: 'Device overview',
+                            labelKey: 'menu.deviceOverview',
                         },
                         {
                             href: {
                                 hash: HomeSectionId.Readings,
                                 pathname: routes.home,
                             },
-                            label: 'Live readings',
+                            labelKey: 'homeSections.readings',
                         },
                         {
                             href: {
                                 hash: HomeSectionId.Recordings,
                                 pathname: routes.home,
                             },
-                            label: 'Recordings',
+                            labelKey: 'homeSections.recordings',
                         },
                     ],
                 },
             ],
             id: NavMenuId.SensorHub,
             kind: NavItemKind.Groups,
-            label: homeSection(HomeSectionId.SensorHub).indexLabel,
+            labelKey: homeSection(HomeSectionId.SensorHub).labelKey,
         });
     });
 
@@ -140,12 +143,11 @@ describe('the navbar items', () => {
             hash: HomeSectionId.Portfolio,
             pathname: routes.home,
         });
-        expect(item.groups[0]?.links.map(({ label }) => label)).toEqual([
-            'TradingBot',
-            'Sensor Hub',
-            'Project A.I.',
-            'Mino Markt',
-        ]);
+        expect(
+            item.groups[0]?.links.map(({ labelKey }) =>
+                navigationLabel(labelKey),
+            ),
+        ).toEqual(['TradingBot', 'Sensor Hub', 'Project A.I.', 'Mino Markt']);
         expect(HOME_SECTION_MENU[HomeSectionId.Portfolio]).toBe(
             NavMenuId.Portfolio,
         );
@@ -161,9 +163,13 @@ describe('the Tools product cards', () => {
 
     it('gives every product a name, a one-line description and a landing page', () => {
         for (const product of [...toolsProducts(), ACCOUNTING_NAV_PRODUCT]) {
-            expect(product.label.trim().length).toBeGreaterThan(0);
-            expect(product.description.trim().length).toBeGreaterThan(0);
-            expect(product.description).not.toContain('\n');
+            expect(
+                navigationLabel(product.labelKey).trim().length,
+            ).toBeGreaterThan(0);
+            expect(
+                navigationLabel(product.descriptionKey).trim().length,
+            ).toBeGreaterThan(0);
+            expect(navigationLabel(product.descriptionKey)).not.toContain('\n');
             expect(product.links.length).toBeGreaterThan(0);
         }
         expect(
@@ -177,13 +183,13 @@ describe('the Tools product cards', () => {
     });
 
     it('reuses the site tool descriptions for the calculator, the checklist and the lifting tracker', () => {
-        expect(toolsProduct(NavProductId.PropCalculator).description).toBe(
+        expect(toolsProduct(NavProductId.PropCalculator).descriptionKey).toBe(
             siteToolDescription(ToolTicker.PropCalculator),
         );
-        expect(toolsProduct(NavProductId.TradeChecklist).description).toBe(
+        expect(toolsProduct(NavProductId.TradeChecklist).descriptionKey).toBe(
             siteToolDescription(ToolTicker.Checklist),
         );
-        expect(toolsProduct(NavProductId.Lifting).description).toBe(
+        expect(toolsProduct(NavProductId.Lifting).descriptionKey).toBe(
             siteToolDescription(ToolTicker.Lifting),
         );
     });
@@ -200,12 +206,12 @@ describe('the Tools product cards', () => {
             ...pathLinksOf(
                 featured.map((entry) => ({
                     href: entry.route,
-                    label: entry.label,
+                    labelKey: entry.labelKey,
                 })),
             ),
             {
                 href: sameOriginRoute(routes.propCalculator.index, ''),
-                label: 'All tools',
+                labelKey: 'calculatorTools.allTools',
             },
         ]);
     });
@@ -229,7 +235,7 @@ describe('the Tools product cards', () => {
         expect(ACCOUNTING_NAV_PRODUCT).toMatchObject({
             href: routes.accounting.index,
             id: NavProductId.Accounting,
-            label: ACCOUNTING_EYEBROW,
+            labelKey: ACCOUNTING_TITLE_KEY,
         });
         expect(
             toolsProducts().some(

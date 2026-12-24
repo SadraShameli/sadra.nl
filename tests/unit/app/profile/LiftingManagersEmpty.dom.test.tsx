@@ -2,6 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Locale } from '~/lib/i18n/Locale';
+
+import { withPageMessages } from '../../../stubs/withMessages';
+
 const harness = vi.hoisted(() => ({
     idle: () => ({ isPending: false, mutate: vi.fn(), variables: undefined }),
 }));
@@ -41,9 +45,9 @@ vi.mock('~/trpc/react', async () => {
 
 const { DashboardPage } = await import('~/components/dashboard');
 const { ProgramsManager } =
-    await import('~/app/(dashboard)/profile/_components/lifting/ProgramsManager');
+    await import('~/app/[locale]/(dashboard)/profile/_components/lifting/ProgramsManager');
 const { WorkoutsManager } =
-    await import('~/app/(dashboard)/profile/_components/lifting/WorkoutsManager');
+    await import('~/app/[locale]/(dashboard)/profile/_components/lifting/WorkoutsManager');
 
 describe('empty lifting collections on the profile', () => {
     let container: HTMLDivElement;
@@ -82,6 +86,39 @@ describe('empty lifting collections on the profile', () => {
         expect(container.textContent).toContain('No workouts yet');
         expect(container.querySelector('input')).toBeNull();
         expect(container.querySelector('table')).toBeNull();
+    });
+
+    it('reads in Dutch on the Dutch site', () => {
+        act(() => {
+            root.render(
+                withPageMessages(
+                    Locale.Dutch,
+                    ['lifting', 'profile'],
+                    <DashboardPage description="" title="Trainingen">
+                        <WorkoutsManager />
+                    </DashboardPage>,
+                ),
+            );
+        });
+        expect(linkTexts()).toEqual(['Training starten']);
+        expect(container.textContent).toContain('Nog geen trainingen');
+    });
+
+    it('lists the programs in Dutch on the Dutch site', () => {
+        act(() => {
+            root.render(
+                withPageMessages(
+                    Locale.Dutch,
+                    ['lifting', 'profile'],
+                    <DashboardPage description="" title="Programma’s">
+                        <ProgramsManager />
+                    </DashboardPage>,
+                ),
+            );
+        });
+        expect(linkTexts()).toEqual(['Programma’s bekijken']);
+        expect(container.textContent).toContain('Nog geen eigen programma’s');
+        expect(container.textContent).toContain('Nog geen inschrijvingen');
     });
 
     it('links the programs page once across custom programs and enrollments', () => {

@@ -1,4 +1,9 @@
-import { minRateSamples, SampleKind } from '~/lib/prop-accounts/core';
+import {
+    type AccountsMessage,
+    accountsMessage,
+    minRateSamples,
+    SampleKind,
+} from '~/lib/prop-accounts/core';
 import {
     attemptsOf,
     copyKeyOf,
@@ -27,8 +32,6 @@ import { clamp, mean } from '~/lib/prop-calculator/stats';
 
 export const REALIZED_LOSS_RISK_SEED = 42;
 export const TO_FIRST_PAYOUT_FALLBACK_DAYS = 30;
-
-const COPIES_COUNT_ONCE = 'copied accounts count once';
 
 export enum RealizedSampleKind {
     AllLost = 'all-lost',
@@ -67,7 +70,7 @@ export interface RealizedLossRiskInputs {
 
 export interface RealizedSampleNote {
     readonly kind: RealizedSampleKind;
-    readonly text: string;
+    readonly message: AccountsMessage;
 }
 
 export function pooledAttemptCostCentsOf(
@@ -185,26 +188,24 @@ export function realizedSampleNoteOf(
     if (count === 0) return null;
     const { minEvalAttempts } = thresholds;
     if (count < minRateSamples(SampleKind.EvalAttempts, thresholds)) {
-        const subject = `${count === 1 ? '1 ended attempt' : `${String(count)} ended attempts`} (${COPIES_COUNT_ONCE}) ${count === 1 ? 'is' : 'are'}`;
-        const below =
-            minEvalAttempts === null
-                ? ''
-                : ` below your minimum of ${String(minEvalAttempts)},`;
         return {
             kind: RealizedSampleKind.TooFew,
-            text: `${subject}${below} too few to tell whether there is an edge`,
+            message: accountsMessage('sampleNote.tooFew', {
+                count,
+                minimum: minEvalAttempts ?? 'none',
+            }),
         };
     }
     if (netValues.every((net) => net < 0)) {
         return {
             kind: RealizedSampleKind.AllLost,
-            text: `${count === 1 ? 'The only attempt' : `All ${String(count)} attempts`} lost money (${COPIES_COUNT_ONCE})`,
+            message: accountsMessage('sampleNote.allLost', { count }),
         };
     }
     return netValues.every((net) => net >= 0)
         ? {
               kind: RealizedSampleKind.NoneLost,
-              text: `${count === 1 ? 'The only attempt has not' : `None of the ${String(count)} attempts`} lost money yet (${COPIES_COUNT_ONCE}), so the risk of a loss cannot be estimated`,
+              message: accountsMessage('sampleNote.noneLost', { count }),
           }
         : null;
 }

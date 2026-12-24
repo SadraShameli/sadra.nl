@@ -5,6 +5,9 @@ import { z, ZodError } from 'zod';
 
 import { isAdminOrAbove, isRoot, resolveRole } from '~/lib/auth/roles';
 import { auth, type Session } from '~/lib/auth/server';
+import { errorText } from '~/lib/i18n/ErrorText';
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { localeFromHeaders } from '~/lib/i18n/requestLocale';
 import { withoutSecrets } from '~/lib/observability/Redaction';
 import { isPropRejectionSource } from '~/lib/schemas/propAccountOutputs';
 import {
@@ -38,16 +41,17 @@ function isRootSession(context: ContextType | undefined): boolean {
 
 const t = initTRPC.context<typeof createTRPCContext>().create({
     errorFormatter({ ctx, error, shape }) {
+        const translate = errorTextIn(
+            localeFromHeaders(ctx?.headers ?? new Headers()),
+        );
         const isHidden =
             isStorageFailure(error) ||
             (isUnexpectedFailure(error) && !isRootSession(ctx));
         const message = isUnexpectedFailure(error)
-            ? shape.message
-            : callerMessageOf(error);
+            ? translate(shape.message)
+            : callerMessageOf(error, translate);
         return {
             ...shape,
-            message: withoutSecrets(message),
-            ...(isHidden && { message: INTERNAL_ERROR_MESSAGE }),
             data: {
                 ...shape.data,
                 ...(shape.data.stack !== undefined && {
@@ -62,6 +66,9 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
                         ? z.treeifyError(error.cause)
                         : null,
             },
+            message: isHidden
+                ? translate(INTERNAL_ERROR_MESSAGE)
+                : withoutSecrets(message),
         };
     },
     transformer: superjson,
@@ -108,7 +115,10 @@ export const publicProcedure = tracedProcedure;
 
 export const protectedProcedure = tracedProcedure.use(({ ctx, next }) => {
     if (!ctx.session?.user.id) {
-        throw new TRPCError({ code: 'UNAUTHORIZED' });
+        throw new TRPCError({
+            code: 'UNAUTHORIZED',
+            message: errorText('trpc.unauthorized'),
+        });
     }
     return next({
         ctx: {
@@ -125,7 +135,10 @@ export const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
         ctx.session.user.role,
     );
     if (!isAdminOrAbove(effective)) {
-        throw new TRPCError({ code: 'FORBIDDEN' });
+        throw new TRPCError({
+            code: 'FORBIDDEN',
+            message: errorText('trpc.forbidden'),
+        });
     }
     return next();
 });
@@ -136,7 +149,10 @@ export const rootProcedure = protectedProcedure.use(({ ctx, next }) => {
         ctx.session.user.role,
     );
     if (!isRoot(effective)) {
-        throw new TRPCError({ code: 'FORBIDDEN' });
+        throw new TRPCError({
+            code: 'FORBIDDEN',
+            message: errorText('trpc.forbidden'),
+        });
     }
     return next();
 });

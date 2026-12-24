@@ -3,13 +3,14 @@ import { z } from 'zod';
 
 import {
     answersSchema,
-    assessmentResultSchema,
     executionDeviationSchema,
     outcomeSchema,
     prepChecksSchema,
+    storedAssessmentResultSchema,
     type TradingPlanConfig,
     tradingPlanConfigSchema,
 } from '~/lib/schemas/trading';
+import { mapAssessmentTexts } from '~/lib/trading/AssessmentText';
 import {
     dailyPreparations,
     tradeAssessments,
@@ -29,7 +30,13 @@ export const tradeAssessmentRowSchema = createSelectSchema(tradeAssessments, {
     executionDeviations: z.array(executionDeviationSchema).nullable(),
     outcome: outcomeSchema.nullable(),
     planSnapshot: tradingPlanConfigSchema,
-    result: assessmentResultSchema,
+    result: storedAssessmentResultSchema.transform(
+        ({ messages = {}, ...result }) =>
+            mapAssessmentTexts(
+                result,
+                (sentence) => messages[sentence] ?? sentence,
+            ),
+    ),
 });
 
 export type TradeAssessmentRow = z.infer<typeof tradeAssessmentRowSchema>;

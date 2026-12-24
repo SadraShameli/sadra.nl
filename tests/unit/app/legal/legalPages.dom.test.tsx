@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import PrivacyPage from '~/app/(app)/legal/privacy/page';
-import TermsPage from '~/app/(app)/legal/terms/page';
+import PrivacyPage from '~/app/[locale]/(app)/legal/privacy/page';
+import TermsPage from '~/app/[locale]/(app)/legal/terms/page';
 import { routes } from '~/lib/site/routes';
 
 import { hrefOf, render, unmountAll } from '../auth/authScreen';
 
 const PAGES = [
-    ['privacy policy', <PrivacyPage key="privacy" />, 'Privacy policy.'],
-    ['terms of use', <TermsPage key="terms" />, 'Terms of use.'],
+    ['privacy policy', PrivacyPage, 'Privacy policy.'],
+    ['terms of use', TermsPage, 'Terms of use.'],
 ] as const;
 
 function headings(): { level: number; text: string }[] {
@@ -33,7 +33,7 @@ describe('legal pages', () => {
     it.each(PAGES)(
         'gives the %s one h1, sections right below it and unique ids',
         async (_, page, title) => {
-            await render(page);
+            await render(await page());
             const [first, ...sections] = headings();
             expect(first).toEqual({ level: 1, text: title });
             expect(sections.length).toBeGreaterThan(3);
@@ -49,18 +49,18 @@ describe('legal pages', () => {
     );
 
     it('links the two documents to each other and to the contact page', async () => {
-        await render(<PrivacyPage />);
+        await render(await PrivacyPage());
         expect(hrefOf('Terms of use')).toBe(routes.legal.terms);
         expect(hrefOf('contact page')).toBe(routes.contact);
         await unmountAll();
-        await render(<TermsPage />);
+        await render(await TermsPage());
         expect(hrefOf('Privacy policy')).toBe(routes.legal.privacy);
     });
 
     it.each(PAGES)(
         'ends the card of the %s with the link to the other document',
         async (_, page) => {
-            await render(page);
+            await render(await page());
             const card = document.querySelector('.object-card');
             expect(card?.lastElementChild?.getAttribute('aria-label')).toBe(
                 'Legal',
@@ -69,7 +69,7 @@ describe('legal pages', () => {
     );
 
     it('dates the policy and names where the database is', async () => {
-        await render(<PrivacyPage />);
+        await render(await PrivacyPage());
         const text = document.body.textContent;
         expect(text).toContain('Last updated: 24 Dec 2026');
         expect(text).toContain('Neon, hosted in the EU (Frankfurt)');
@@ -77,7 +77,7 @@ describe('legal pages', () => {
     });
 
     it('lists every kind of data with its own coin', async () => {
-        await render(<PrivacyPage />);
+        await render(await PrivacyPage());
         const items = [...document.querySelectorAll('.legal-list > li')];
         const names = items.map(
             (item) => item.querySelector(':scope strong')?.textContent,

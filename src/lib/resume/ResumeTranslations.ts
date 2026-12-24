@@ -1,4 +1,4 @@
-import { type ResumeLocale } from '~/lib/schemas/resume';
+import { type Locale } from '~/lib/i18n/Locale';
 
 export interface ResumeTranslations<Version> {
     readonly id: string;
@@ -6,7 +6,7 @@ export interface ResumeTranslations<Version> {
 }
 
 export function groupTranslations<
-    Version extends { locale: ResumeLocale; translationGroupId: string },
+    Version extends { locale: Locale; translationGroupId: string },
 >(versions: readonly Version[]): ResumeTranslations<Version>[] {
     return Map.groupBy(versions, (version) => version.translationGroupId)
         .entries()
@@ -15,9 +15,9 @@ export function groupTranslations<
 }
 
 export function missingLocales(
-    versions: readonly { locale: ResumeLocale }[],
-    locales: readonly ResumeLocale[],
-): ResumeLocale[] {
+    versions: readonly { locale: Locale }[],
+    locales: readonly Locale[],
+): Locale[] {
     const present = new Set(versions.map(({ locale }) => locale));
     return locales.filter((locale) => !present.has(locale));
 }

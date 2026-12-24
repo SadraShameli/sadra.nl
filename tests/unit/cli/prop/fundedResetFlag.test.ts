@@ -21,7 +21,6 @@ import {
     describeFundedResetTerms,
     dollars,
     FirmId,
-    FUNDED_RESET_MECHANICS,
     type Plan,
     simulate,
 } from '~/lib/prop-calculator';
@@ -30,6 +29,8 @@ import {
     warmFirmsRegistryCache,
 } from '~/lib/prop-calculator/core/FundedStateValue';
 import { AlphaFutures } from '~/lib/prop-calculator/firms/alphafutures/AlphaFutures';
+
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 
 const ARGS = { ...planArguments, ...tradingArguments } satisfies ArgsDef;
 
@@ -100,7 +101,9 @@ describe('--funded-reset (N-34, T31: the Alpha Qualified Reset is an opt-in, off
 
         expect(description).toContain('Qualified Reset');
         expect(description).toContain('cost per funded account');
-        expect(description).toContain(FUNDED_RESET_MECHANICS);
+        expect(description).toContain(
+            ENGINE_TEXT.t('core.fundedReset.mechanics'),
+        );
         expect(description).toContain('Off by default');
         expect(description).not.toContain('\u{2014}');
     });
@@ -115,7 +118,7 @@ describe('--funded-reset (N-34, T31: the Alpha Qualified Reset is an opt-in, off
         for (const plan of offering) {
             if (plan.fundedReset === null) continue;
             expect(description).toContain(
-                `--firm ${plan.id.firm} --variant ${planVariant(plan)} at ${formatCurrency(plan.accountSize)} (${describeFundedResetTerms(plan.fundedReset)})`,
+                `--firm ${plan.id.firm} --variant ${planVariant(plan)} at ${formatCurrency(plan.accountSize)} (${describeFundedResetTerms(ENGINE_TEXT, plan.fundedReset)})`,
             );
         }
         expect(description).not.toContain('Alpha Futures Zero and Standard');

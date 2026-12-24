@@ -1,6 +1,8 @@
 import ISO6391, { type LanguageCode } from 'iso-639-1';
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
+import { Locale } from '~/lib/i18n/Locale';
 import { isRichTextBlank, richTextWithin } from '~/lib/schemas/richText';
 
 export const RESUME_TITLE_MAX = 120;
@@ -30,13 +32,8 @@ export const resumeSearchSchema = z.object({
     letter: z.uuid().optional(),
 });
 
-export enum ResumeLocale {
-    Dutch = 'nl',
-    English = 'en',
-}
-
-export const resumeLocaleSchema = z.enum(ResumeLocale, {
-    error: 'Pick a language',
+export const resumeLocaleSchema = z.enum(Locale, {
+    error: errorText('resume.languageRequired'),
 });
 
 export const resumeDocumentIdSchema = z.object({ id: z.uuid() });
@@ -47,14 +44,20 @@ export const resumeTranslateSchema = resumeDocumentIdSchema.extend({
 
 export const coverLetterBodySchema = richTextWithin(
     COVER_LETTER_BODY_MAX,
-    'letter',
-).refine((document) => !isRichTextBlank(document), 'Write the letter');
+    errorText('resume.letterTooLong', { max: COVER_LETTER_BODY_MAX }),
+).refine(
+    (document) => !isRichTextBlank(document),
+    errorText('resume.letterRequired'),
+);
 
 export const coverLetterInputSchema = z.object({
     body: coverLetterBodySchema,
     company: optionalText(RESUME_TITLE_MAX),
     locale: resumeLocaleSchema,
-    title: requiredText('Give the letter a title', RESUME_TITLE_MAX),
+    title: requiredText(
+        errorText('resume.letterTitleRequired'),
+        RESUME_TITLE_MAX,
+    ),
 });
 
 export const coverLetterUpdateSchema = coverLetterInputSchema
@@ -84,7 +87,7 @@ export enum CvSectionKind {
 }
 
 export const cvLinkSchema = z.object({
-    title: requiredText('Name the link'),
+    title: requiredText(errorText('resume.linkNameRequired')),
     url: z.url().max(URL_MAX),
 });
 
@@ -93,17 +96,24 @@ export const CV_MONTHS: readonly number[] = Array.from(
     (_, index) => index + 1,
 );
 
+const YEAR_TOO_EARLY = errorText('resume.yearMin', {
+    year: String(CV_YEAR_MIN),
+});
+const YEAR_TOO_LATE = errorText('resume.yearMax', {
+    year: String(CV_YEAR_MAX),
+});
+
 export const cvMonthSchema = z.object({
     month: z
-        .number({ error: 'Pick a month' })
+        .number({ error: errorText('resume.monthRequired') })
         .int()
-        .min(1, 'Pick a month')
-        .max(MONTHS_PER_YEAR, 'Pick a month'),
+        .min(1, errorText('resume.monthRequired'))
+        .max(MONTHS_PER_YEAR, errorText('resume.monthRequired')),
     year: z
-        .number({ error: 'Enter a year' })
-        .int('Enter a whole year')
-        .min(CV_YEAR_MIN, `Enter a year from ${String(CV_YEAR_MIN)}`)
-        .max(CV_YEAR_MAX, `Enter a year up to ${String(CV_YEAR_MAX)}`),
+        .number({ error: errorText('resume.yearRequired') })
+        .int(errorText('resume.yearWhole'))
+        .min(CV_YEAR_MIN, YEAR_TOO_EARLY)
+        .max(CV_YEAR_MAX, YEAR_TOO_LATE),
 });
 
 export function cvMonthDate({ month, year }: CvMonth): Date {
@@ -120,12 +130,19 @@ export const cvPeriodSchema = z
         ({ end, start }) =>
             end === null ||
             cvMonthDate(end).getTime() >= cvMonthDate(start).getTime(),
-        { error: 'End the period after it starts', path: ['end'] },
+        { error: errorText('resume.periodOrder'), path: ['end'] },
     );
 
 export const cvHighlightSchema = z.object({
-    text: requiredText('Write the bullet or remove it', CV_HIGHLIGHT_MAX),
+    text: requiredText(errorText('resume.bulletRequired'), CV_HIGHLIGHT_MAX),
 });
+
+const cvSummarySchema = richTextWithin(
+    CV_SUMMARY_MAX,
+    errorText('resume.summaryTooLong', { max: CV_SUMMARY_MAX }),
+);
+
+const cvSkillNameSchema = requiredText(errorText('resume.skillNameRequired'));
 
 export const cvEntrySchema = z.object({
     clients: z.array(cvLinkSchema).max(CV_LIST_MAX),
@@ -135,33 +152,36 @@ export const cvEntrySchema = z.object({
     locationUrl: optionalUrl,
     period: cvPeriodSchema.nullable(),
     role: optionalText(),
-    skills: z
-        .array(requiredText('Name the skill or remove it'))
-        .max(CV_LIST_MAX),
-    summary: richTextWithin(CV_SUMMARY_MAX, 'summary'),
-    title: requiredText('Give the entry a title'),
+    skills: z.array(cvSkillNameSchema).max(CV_LIST_MAX),
+    summary: cvSummarySchema,
+    title: requiredText(errorText('resume.entryTitleRequired')),
     url: optionalUrl,
 });
 
 export const cvSkillGroupSchema = z.object({
     items: z
-        .array(requiredText('Name the skill or remove it'))
-        .min(1, 'List at least one skill')
+        .array(cvSkillNameSchema)
+        .min(1, errorText('resume.skillRequired'))
         .max(CV_LIST_MAX),
-    label: requiredText('Name the group'),
+    label: requiredText(errorText('resume.groupNameRequired')),
 });
 
 export const cvLanguageSchema = z.object({
     code: z.custom<LanguageCode>(
         (value) => typeof value === 'string' && ISO6391.validate(value),
-        'Pick a language',
+        errorText('resume.languageRequired'),
     ),
-    level: z.enum(CvLanguageLevel, { error: 'Pick a level' }),
+    level: z.enum(CvLanguageLevel, {
+        error: errorText('resume.levelRequired'),
+    }),
 });
 
 const cvSectionBaseSchema = z.object({
-    id: requiredText('Identify the section', RESUME_TITLE_MAX),
-    title: requiredText('Give the section a title', RESUME_TITLE_MAX),
+    id: requiredText(errorText('resume.sectionIdRequired'), RESUME_TITLE_MAX),
+    title: requiredText(
+        errorText('resume.sectionTitleRequired'),
+        RESUME_TITLE_MAX,
+    ),
 });
 
 const cvSectionSchema = z.discriminatedUnion('kind', [
@@ -190,7 +210,7 @@ const cvSectionsSchema = z
             if (ids.has(section.id)) {
                 context.addIssue({
                     code: 'custom',
-                    message: 'Each section needs a unique ID',
+                    message: errorText('resume.sectionIdUnique'),
                     path: [index, 'id'],
                 });
             }
@@ -200,8 +220,7 @@ const cvSectionsSchema = z
             ) {
                 context.addIssue({
                     code: 'custom',
-                    message:
-                        'Include at most one skills and one languages section',
+                    message: errorText('resume.sectionKindLimit'),
                     path: [index, 'kind'],
                 });
             }
@@ -211,15 +230,15 @@ const cvSectionsSchema = z
     });
 
 export const cvDocumentSchema = z.object({
-    headline: requiredText('Write a headline'),
+    headline: requiredText(errorText('resume.headlineRequired')),
     sections: cvSectionsSchema,
-    summary: richTextWithin(CV_SUMMARY_MAX, 'summary'),
+    summary: cvSummarySchema,
 });
 
 export const cvInputSchema = z.object({
     document: cvDocumentSchema,
     locale: resumeLocaleSchema,
-    title: requiredText('Give the CV a title', RESUME_TITLE_MAX),
+    title: requiredText(errorText('resume.cvTitleRequired'), RESUME_TITLE_MAX),
 });
 
 export const cvUpdateSchema = cvInputSchema

@@ -3,6 +3,12 @@ import { z } from 'zod';
 
 import type { DpAdviceRepo, PropDatabase } from '~/lib/prop-accounts/server';
 
+import { ACCOUNTS_TEXT } from '~/cli/commands/prop/accountsText';
+import {
+    ENGINE_TEXT,
+    englishErrorText,
+    failureText,
+} from '~/cli/commands/prop/engineText';
 import {
     dpArguments,
     fundedDpModelGapWarning,
@@ -29,7 +35,6 @@ import {
     optionalDollars,
     personalMaxRiskOf,
     type PersonalRules,
-    UNREADABLE_PERSONAL_RULES_TEXT,
 } from '~/lib/prop-accounts';
 import {
     dollars,
@@ -51,11 +56,11 @@ import {
     documentedPeakRiskOf,
     type DocumentedSizing,
     DP_ADVICE_SOLVER_VERSION,
-    DP_GATE_FAILURE_TEXT,
-    DP_SAMPLES_UNAVAILABLE_TEXT,
     type DpAdviceGapEntry,
     type DpAdviceRow,
     dpGateFailureText,
+    dpGateResultText,
+    dpIneligibilityText,
     dpMoney,
     dpOwnGapText,
     type DpRiskSample,
@@ -71,6 +76,7 @@ import {
     type RulebookParameters,
     type SizingAdvisorCreateOptions,
     SizingObjective,
+    storedDpGaps,
 } from '~/lib/prop-calculator/advisor';
 import {
     buildDpSolverCall,
@@ -95,7 +101,6 @@ import {
     ineligibleDpAdvice,
 } from '~/lib/prop-calculator/advisor/dp';
 import { type DocumentedPolicySpec } from '~/lib/prop-calculator/advisor/policy';
-import { VALUE_CHAIN_STEP_LABEL } from '~/lib/prop-calculator/advisor/value';
 import {
     type AverageRewardConfig,
     RateSearchStatus,
@@ -362,7 +367,9 @@ const SKIP_REASON_TEXT: Readonly<Record<DpSkipReason, string>> = {
     [DpSkipReason.NoDocumentedSizing]:
         'no documented sizing to space the samples from (a stale or suspended snapshot, or no rule for this account)',
     [DpSkipReason.NotActive]: 'the account is not active',
-    [DpSkipReason.PersonalRulesUnreadable]: UNREADABLE_PERSONAL_RULES_TEXT,
+    [DpSkipReason.PersonalRulesUnreadable]: ACCOUNTS_TEXT.t(
+        'storedAccount.unreadablePersonalRules',
+    ),
     [DpSkipReason.SolveNotConverged]:
         'the solve did not converge, so no DP sizing is shown or stored',
     [DpSkipReason.StateUnavailable]:
@@ -613,7 +620,9 @@ function dpOutcomeLines(label: string, outcome: DpOutcome): string[] {
         ...sampleLines(advice),
         ...valueLines(outcome.values, outcome.valuesOutput),
         ...gapLines(advice.gaps, plan),
-        ...advice.reasons.map((reason) => differenceReasonText(reason)),
+        ...advice.reasons.map((reason) =>
+            differenceReasonText(ENGINE_TEXT, reason),
+        ),
     ];
     switch (storage) {
         case DpStorage.AlreadyStored: {
@@ -964,10 +973,7 @@ async function runDpAdvice(input: DpRunInput): Promise<void> {
                 emit(
                     member.target.label,
                     skipOutcome({
-                        detail:
-                            error instanceof Error
-                                ? error.message
-                                : String(error),
+                        detail: failureText(error),
                         reason: DpSkipReason.Failed,
                     }),
                 );
@@ -1112,10 +1118,10 @@ function dpModeOf(accountId: null | string, isAll: boolean): DpRunMode {
 }
 
 function dpValueText(value: DpValueCents): string {
-    const adjusted = `${dpMoney(value.rateAdjustedCents)} net of the rate`;
+    const adjusted = `${dpMoney(ENGINE_TEXT, value.rateAdjustedCents)} net of the rate`;
     return value.rateZeroCashCents === null
         ? adjusted
-        : `${dpMoney(value.rateZeroCashCents)} cash, ${adjusted}`;
+        : `${dpMoney(ENGINE_TEXT, value.rateZeroCashCents)} cash, ${adjusted}`;
 }
 
 function evalGridOf(
@@ -1156,8 +1162,7 @@ async function finishGroup(
             emit(
                 member.target.label,
                 skipOutcome({
-                    detail:
-                        error instanceof Error ? error.message : String(error),
+                    detail: failureText(error),
                     reason: DpSkipReason.Failed,
                 }),
             );
@@ -1181,7 +1186,9 @@ function gapLines(gaps: readonly DpAdviceGapEntry[], plan: Plan): string[] {
 }
 
 function gapText(gap: DpAdviceGapEntry): null | string {
-    return isFundedDpModelGap(gap) ? null : `gap: ${dpOwnGapText(gap)}`;
+    return isFundedDpModelGap(gap)
+        ? null
+        : `gap: ${dpOwnGapText(ENGINE_TEXT, gap)}`;
 }
 
 function groupsOf(planned: readonly DpPlanned[]): DpGroup[] {
@@ -1234,11 +1241,11 @@ function offsetLine(offset: number, samples: readonly DpRiskSample[]): string {
     const risks = samples
         .map((sample) =>
             sample.placedRiskCents === null
-                ? dpMoney(sample.riskCents)
-                : `${dpMoney(sample.riskCents)} (placed ${dpMoney(sample.placedRiskCents)})`,
+                ? dpMoney(ENGINE_TEXT, sample.riskCents)
+                : `${dpMoney(ENGINE_TEXT, sample.riskCents)} (placed ${dpMoney(ENGINE_TEXT, sample.placedRiskCents)})`,
         )
         .join(' / ');
-    return `  ${where}, cushion ${dpMoney(first?.cushionCents ?? 0)}: ${risks}`;
+    return `  ${where}, cushion ${dpMoney(ENGINE_TEXT, first?.cushionCents ?? 0)}: ${risks}`;
 }
 
 function optionalMultiple<Key extends string>(
@@ -1278,7 +1285,10 @@ async function outcomeFor(
             storage: await storeRow(target, sink, {
                 advice,
                 config,
-                ineligibleReason: eligibility.reason,
+                ineligibleReason: dpIneligibilityText(
+                    ENGINE_TEXT,
+                    eligibility.reason,
+                ),
                 runtimeMs: 0,
                 values: null,
             }),
@@ -1377,7 +1387,9 @@ function preflightSkip(item: DpPlanned): DpSkip | null {
     return validation.validated
         ? null
         : {
-              detail: DP_GATE_FAILURE_TEXT[validation.failure],
+              detail: ENGINE_TEXT.t(
+                  `advisor.dpAdvice.gateFailure.${validation.failure}`,
+              ),
               reason: DpSkipReason.EvalNotValidated,
           };
 }
@@ -1399,7 +1411,7 @@ function sampleLines(advice: DpAdvice): string[] {
     const { samples } = advice;
     if (samples.kind === DpSamplesKind.Unavailable) {
         return [
-            `DP sizing: not shown, ${DP_SAMPLES_UNAVAILABLE_TEXT[samples.reason]}`,
+            `DP sizing: not shown, ${ENGINE_TEXT.t(`advisor.dpAdvice.samplesUnavailable.${samples.reason}`)}`,
         ];
     }
     const offsets = [
@@ -1517,6 +1529,7 @@ async function storeRow(
     const { store } = target;
     if (sink === null || store === null) return DpStorage.NotRequested;
     const { advice, config, values } = input;
+    const gateResult = advice.notValidated?.result ?? null;
     const assumedSizing =
         input.ineligibleReason === null ? config.positionSizing : null;
     return sink.record(
@@ -1526,12 +1539,15 @@ async function storeRow(
             assumedStopPoints: assumedSizing?.stopPoints ?? null,
             configKey: advice.configKey,
             eligible: input.ineligibleReason === null,
-            gaps: advice.gaps,
+            gaps: storedDpGaps(ENGINE_TEXT, advice.gaps),
             gateFailure:
                 advice.notValidated === null
                     ? null
                     : advice.notValidated.failure,
-            gateResult: advice.notValidated?.result ?? null,
+            gateResult:
+                gateResult === null
+                    ? null
+                    : dpGateResultText(ENGINE_TEXT, gateResult),
             ineligibleReason: input.ineligibleReason,
             objective: advice.objective,
             planRulesFingerprint: config.planRulesFingerprint,
@@ -1563,6 +1579,7 @@ function validationLine(advice: DpAdvice): string {
             ? ''
             : ` (${citation.file}, row "${citation.row}", ${citation.date})`;
     const failure = dpGateFailureText(
+        ENGINE_TEXT,
         notValidated.failure,
         notValidated.result,
     );
@@ -1574,18 +1591,18 @@ function valueLines(
     output: DpValuesOutput,
 ): string[] {
     if (values === null || output === DpValuesOutput.Hidden) return [];
-    const rate = dpMoney(values.ratePerDayCents);
+    const rate = dpMoney(ENGINE_TEXT, values.ratePerDayCents);
     const stage = values.stage === DpSampleStage.Eval ? 'eval' : 'funded';
     const chain = values.chain.map((entry) =>
         'value' in entry
-            ? `${VALUE_CHAIN_STEP_LABEL[entry.kind]}: ${dpValueText(entry.value)}`
-            : `${VALUE_CHAIN_STEP_LABEL[entry.kind]}: not available, ${entry.reason}`,
+            ? `${ENGINE_TEXT.t(`advisor.value.step.${entry.kind}`)}: ${dpValueText(entry.value)}`
+            : `${ENGINE_TEXT.t(`advisor.value.step.${entry.kind}`)}: not available, ${englishErrorText(entry.reason)}`,
     );
     const heading = `DP values (${stage}, solved rate ${rate} a day; cash is the expected cash with no charge for time, net of the rate subtracts ${rate} for every day):`;
     if (values.state.kind === DpStateValuesKind.Unavailable) {
         return [
             heading,
-            `Your state: not shown, ${DP_SAMPLES_UNAVAILABLE_TEXT[values.state.reason]}`,
+            `Your state: not shown, ${ENGINE_TEXT.t(`advisor.dpAdvice.samplesUnavailable.${values.state.reason}`)}`,
             ...chain,
         ];
     }
@@ -1593,7 +1610,7 @@ function valueLines(
     const rung = report.documentedRung;
     return [
         heading,
-        `Your state: ${dpValueText(report.value)}; the DP's next risk ${dpMoney(report.bestRiskCents)}; no trade now ${dpValueText(report.noTrade)}`,
+        `Your state: ${dpValueText(report.value)}; the DP's next risk ${dpMoney(ENGINE_TEXT, report.bestRiskCents)}; no trade now ${dpValueText(report.noTrade)}`,
         ...(report.isBeyondGrid
             ? [
                   'Your state is at or above the top of the DP grid, so these values are read at the grid edge',
@@ -1602,13 +1619,13 @@ function valueLines(
         ...(rung === null
             ? []
             : [
-                  `Your documented rung ${dpMoney(rung.intendedRiskCents)} (placed ${dpMoney(rung.riskCents)}): ${tradeValueText(rung)}`,
+                  `Your documented rung ${dpMoney(ENGINE_TEXT, rung.intendedRiskCents)} (placed ${dpMoney(ENGINE_TEXT, rung.riskCents)}): ${tradeValueText(rung)}`,
               ]),
         ...chain,
         ...(output === DpValuesOutput.Candidates
             ? report.candidates.map(
                   (candidate) =>
-                      `Candidate risk ${dpMoney(candidate.riskCents)}: ${tradeValueText(candidate)}`,
+                      `Candidate risk ${dpMoney(ENGINE_TEXT, candidate.riskCents)}: ${tradeValueText(candidate)}`,
               )
             : []),
     ];

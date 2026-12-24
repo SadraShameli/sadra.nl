@@ -2,20 +2,17 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import * as advisor from '~/lib/prop-calculator/advisor';
+import { englishMessages } from '~/lib/i18n/messages/en';
 import { RankingSurface } from '~/lib/prop-calculator/advisor/actions/ObjectiveApplicability';
-import {
-    SIZING_OBJECTIVE_LABEL,
-    SizingObjective,
-} from '~/lib/prop-calculator/advisor/SizingObjective';
+import { SizingObjective } from '~/lib/prop-calculator/advisor/SizingObjective';
 
-const ADVISOR_ROOT = path.join(
-    process.cwd(),
-    'src',
-    'lib',
-    'prop-calculator',
-    'advisor',
-);
+const SIZING_OBJECTIVE_LABEL =
+    englishMessages.propEngine.advisor.objective.label;
+
+const LABEL_USERS = [
+    'src/lib/prop-calculator/advisor/SizingObjective.ts',
+    'src/lib/prop-calculator/advisor/policy/CopySplit.ts',
+];
 
 describe('SIZING_OBJECTIVE_LABEL (PT-63b)', () => {
     it('sits next to SizingObjective and names every objective once', () => {
@@ -28,22 +25,14 @@ describe('SIZING_OBJECTIVE_LABEL (PT-63b)', () => {
             expect(label).not.toContain('\u{2014}');
         }
     });
+});
 
-    it('is exported by the advisor barrel', () => {
-        expect(advisor.SIZING_OBJECTIVE_LABEL).toBe(SIZING_OBJECTIVE_LABEL);
-    });
-
-    it('is declared once, in SizingObjective.ts and not in the copy split', () => {
-        const objectiveText = readFileSync(
-            path.join(ADVISOR_ROOT, 'SizingObjective.ts'),
-            'utf8',
-        );
-        const copySplitText = readFileSync(
-            path.join(ADVISOR_ROOT, 'policy', 'CopySplit.ts'),
-            'utf8',
-        );
-        expect(objectiveText).toMatch(/export const SIZING_OBJECTIVE_LABEL/);
-        expect(copySplitText).not.toMatch(/const SIZING_OBJECTIVE_LABEL/);
+describe('the objective labels have one home (PT-63b)', () => {
+    it.each(LABEL_USERS)('%s declares no label of its own', (file) => {
+        const source = readFileSync(path.join(process.cwd(), file), 'utf8');
+        for (const label of Object.values(SIZING_OBJECTIVE_LABEL)) {
+            expect(source).not.toContain(`'${label}'`);
+        }
     });
 });
 

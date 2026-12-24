@@ -6,22 +6,28 @@ import { describe, expect, it } from 'vitest';
 import {
     AdviceDisplayKind,
     adviceViewModel,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     adviceReportLines,
     adviseArguments,
     readAdviseInputs,
 } from '~/cli/commands/prop/advise/command';
+import { englishMessages } from '~/lib/i18n/messages/en';
 import {
     AccountReconstruction,
     type Advice,
-    CONSISTENCY_CEILING_NOTE_TEXT,
     ConsistencyCeilingNote,
     createSizingAdvisor,
     DEFAULT_RULEBOOK,
     NO_PENDING_PAYOUT_COUNTS,
     NO_PERSONAL_CAPS,
 } from '~/lib/prop-calculator/advisor';
+
+import { ADVICE_TEXTS } from '../../../../stubs/adviceTexts';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
+const CONSISTENCY_CEILING_NOTE_TEXT =
+    englishMessages.propEngine.advisor.sizing.consistencyCeilingNote;
 
 const FUNDED_APEX_EOD = [
     '--firm',
@@ -46,8 +52,8 @@ const REPO_ROOT = process.cwd();
 
 const CONSUMER_FILES = [
     'src/cli/commands/prop/advise/command.ts',
-    'src/app/(app)/prop-calculator/accounts/_components/advice/adviceViewModel.ts',
-    'src/app/(app)/prop-calculator/accounts/_components/advice/DailyPlanCardView.tsx',
+    'src/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel.ts',
+    'src/app/[locale]/(app)/prop-calculator/accounts/_components/advice/DailyPlanCardView.tsx',
 ];
 
 function adviceWithNote(note: ConsistencyCeilingNote): Advice {
@@ -78,9 +84,10 @@ describe('one consistency ceiling note text for every surface (PT-109b step 4, F
     it.each(Object.values(ConsistencyCeilingNote))(
         'has a sentence for %s',
         (note) => {
-            expect(CONSISTENCY_CEILING_NOTE_TEXT[note].length).toBeGreaterThan(
-                0,
-            );
+            expect(
+                ENGINE_TEXT.t(`advisor.sizing.consistencyCeilingNote.${note}`)
+                    .length,
+            ).toBeGreaterThan(0);
         },
     );
 
@@ -88,7 +95,7 @@ describe('one consistency ceiling note text for every surface (PT-109b step 4, F
         'is printed by the CLI report as is for %s',
         (note) => {
             expect(adviceReportLines(adviceWithNote(note))).toContain(
-                CONSISTENCY_CEILING_NOTE_TEXT[note],
+                ENGINE_TEXT.t(`advisor.sizing.consistencyCeilingNote.${note}`),
             );
         },
     );
@@ -96,7 +103,7 @@ describe('one consistency ceiling note text for every surface (PT-109b step 4, F
     it.each(Object.values(ConsistencyCeilingNote))(
         'is the daily card text of the web view for %s',
         (note) => {
-            const view = adviceViewModel(adviceWithNote(note), {
+            const view = adviceViewModel(ADVICE_TEXTS, adviceWithNote(note), {
                 caps: NO_PERSONAL_CAPS,
                 dailyLossLimit: null,
             });
@@ -104,7 +111,7 @@ describe('one consistency ceiling note text for every surface (PT-109b step 4, F
                 throw new Error('expected ready advice');
             }
             expect(view.dailyPlanCard?.consistencyNoteText).toBe(
-                CONSISTENCY_CEILING_NOTE_TEXT[note],
+                ENGINE_TEXT.t(`advisor.sizing.consistencyCeilingNote.${note}`),
             );
         },
     );

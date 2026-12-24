@@ -3,6 +3,9 @@ import { TRPCError } from '@trpc/server';
 import { and, asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
+import { localeFromHeaders } from '~/lib/i18n/requestLocale';
+import { textIn } from '~/lib/i18n/textIn';
 import { loadOfficialPrograms } from '~/lib/lifting/OfficialCatalog';
 import {
     enrollProgramInputSchema,
@@ -31,7 +34,10 @@ const customProgramInputSchema = z
         if (input.schedule.weeks.length !== input.lengthWeeks) {
             context.addIssue({
                 code: 'custom',
-                message: `The schedule has ${String(input.schedule.weeks.length)} weeks, but the program is ${String(input.lengthWeeks)} weeks long.`,
+                message: errorText('lifting.scheduleWeeks', {
+                    scheduled: input.schedule.weeks.length,
+                    weeks: input.lengthWeeks,
+                }),
                 path: ['schedule', 'weeks'],
             });
         }
@@ -42,7 +48,9 @@ const customProgramInputSchema = z
         ) {
             context.addIssue({
                 code: 'custom',
-                message: `A schedule week has more than the ${String(input.daysPerWeek)} days per week the program trains.`,
+                message: errorText('lifting.scheduleDays', {
+                    days: input.daysPerWeek,
+                }),
                 path: ['schedule', 'weeks'],
             });
         }
@@ -60,7 +68,7 @@ export const liftingProgramRouter = createTRPCRouter({
             if (!enrollment) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Enrollment not found',
+                    message: errorText('lifting.enrollmentNotFound'),
                 });
             }
             const week =
@@ -68,7 +76,7 @@ export const liftingProgramRouter = createTRPCRouter({
             if (!week) {
                 throw new TRPCError({
                     code: 'BAD_REQUEST',
-                    message: 'Invalid program week',
+                    message: errorText('lifting.programWeekInvalid'),
                 });
             }
             let nextDay = enrollment.currentDay + 1;
@@ -114,7 +122,7 @@ export const liftingProgramRouter = createTRPCRouter({
             if (!program) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Program not found',
+                    message: errorText('lifting.programNotFound'),
                 });
             }
             const slug = `${program.slug}-copy-${Date.now().toString(36)}`;
@@ -127,7 +135,10 @@ export const liftingProgramRouter = createTRPCRouter({
                     isOfficial: false,
                     isPublic: false,
                     lengthWeeks: program.lengthWeeks,
-                    name: `${program.name} (copy)`,
+                    name: textIn(localeFromHeaders(ctx.headers), 'lifting').t(
+                        'programs.copyName',
+                        { name: program.name },
+                    ),
                     ownerId: ctx.userId,
                     schedule: program.schedule,
                     slug,
@@ -139,7 +150,7 @@ export const liftingProgramRouter = createTRPCRouter({
             if (!row) {
                 throw new TRPCError({
                     code: 'INTERNAL_SERVER_ERROR',
-                    message: 'Could not clone program',
+                    message: errorText('lifting.programNotCloned'),
                 });
             }
             return row;
@@ -175,7 +186,7 @@ export const liftingProgramRouter = createTRPCRouter({
             if (!row) {
                 throw new TRPCError({
                     code: 'INTERNAL_SERVER_ERROR',
-                    message: 'Could not create program',
+                    message: errorText('lifting.programNotCreated'),
                 });
             }
             return row;
@@ -208,7 +219,7 @@ export const liftingProgramRouter = createTRPCRouter({
             if (!program) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Program not found',
+                    message: errorText('lifting.programNotFound'),
                 });
             }
             await ctx.db
@@ -235,7 +246,7 @@ export const liftingProgramRouter = createTRPCRouter({
             if (!row) {
                 throw new TRPCError({
                     code: 'INTERNAL_SERVER_ERROR',
-                    message: 'Could not enroll',
+                    message: errorText('lifting.enrollFailed'),
                 });
             }
             return row;
@@ -253,7 +264,7 @@ export const liftingProgramRouter = createTRPCRouter({
             if (!row) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Program not found',
+                    message: errorText('lifting.programNotFound'),
                 });
             }
             return row;
@@ -285,7 +296,7 @@ export const liftingProgramRouter = createTRPCRouter({
             if (!enrollment) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Enrollment not found',
+                    message: errorText('lifting.enrollmentNotFound'),
                 });
             }
             const week =

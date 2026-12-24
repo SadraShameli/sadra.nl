@@ -31,7 +31,7 @@ vi.mock('~/lib/trading/actions', () => ({
 
 const { DashboardPage } = await import('~/components/dashboard');
 const { TradingPlanTab } =
-    await import('~/app/(dashboard)/profile/_components/TradingPlanTab');
+    await import('~/app/[locale]/(dashboard)/profile/_components/TradingPlanTab');
 
 function isLeavingBlocked(): boolean {
     const event = new Event('beforeunload', { cancelable: true });

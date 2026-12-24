@@ -8,6 +8,7 @@ import {
     NavigationBlockerProvider,
     useBlockNavigationWhile,
 } from '~/components/NavigationBlocker';
+import { type LinkProperties } from '~/lib/i18n/navigation';
 import { routes } from '~/lib/site/routes';
 
 interface Mounted {
@@ -112,13 +113,9 @@ function renderInProvider(root: Root, node: ReactNode): void {
     });
 }
 
-function SectionEditor() {
+function SectionEditor({ href }: Pick<LinkProperties, 'href'>) {
     useBlockNavigationWhile(true);
-    return (
-        <BlockableLink href={{ hash: 'about', pathname: routes.home }}>
-            Leave
-        </BlockableLink>
-    );
+    return <BlockableLink href={href}>Leave</BlockableLink>;
 }
 
 function traverse({ cancelable = true, type = 'traverse' } = {}) {
@@ -238,10 +235,22 @@ describe('NavigationBlocker', () => {
     });
 
     it('leaves for the section a link names, not only its page', () => {
-        renderInProvider(mount(), <SectionEditor />);
+        renderInProvider(
+            mount(),
+            <SectionEditor href={{ hash: 'about', pathname: routes.home }} />,
+        );
         clickLeave();
         answerDialog('Leave');
         expect(router.push).toHaveBeenCalledExactlyOnceWith('/#about');
+    });
+
+    it('names the page without its language when a link only adds a section', () => {
+        window.history.replaceState(null, '', '/nl/contact?from=footer');
+        renderInProvider(mount(), <SectionEditor href={{ hash: 'form' }} />);
+        clickLeave();
+        answerDialog('Leave');
+        expect(router.push).toHaveBeenCalledExactlyOnceWith('/contact#form');
+        window.history.replaceState(null, '', '/');
     });
 
     it('still asks after the link itself is gone, as in a closing menu', () => {

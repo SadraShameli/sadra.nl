@@ -2,6 +2,7 @@ import { secondsToMilliseconds } from 'date-fns';
 import { act, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AuthErrorCode } from '~/lib/auth/AuthErrorCode';
 import { EMAIL_LINK_LIFETIME_SECONDS, EmailLink } from '~/lib/auth/EmailLink';
 import { routes, withQuery } from '~/lib/site/routes';
 
@@ -56,21 +57,22 @@ vi.mock('~/lib/auth/client', () => ({
 }));
 
 const { savePendingEmail } =
-    await import('~/app/(auth)/_components/pendingEmail');
+    await import('~/app/[locale]/(auth)/_components/pendingEmail');
 const { OAuthProvider } =
-    await import('~/app/(auth)/_components/OAuthProvider');
+    await import('~/app/[locale]/(auth)/_components/OAuthProvider');
 const { ForgotPasswordScreen } =
-    await import('~/app/(auth)/forgot-password/ForgotPasswordScreen');
+    await import('~/app/[locale]/(auth)/forgot-password/ForgotPasswordScreen');
 const { ResetLinkSent } =
-    await import('~/app/(auth)/forgot-password/ResetLinkSent');
-const { CodeForm } = await import('~/app/(auth)/login/code/CodeForm');
+    await import('~/app/[locale]/(auth)/forgot-password/ResetLinkSent');
+const { CodeForm } = await import('~/app/[locale]/(auth)/login/code/CodeForm');
 const { EmailLinkForm } =
-    await import('~/app/(auth)/login/email/EmailLinkForm');
-const { LoginForm } = await import('~/app/(auth)/login/LoginForm');
+    await import('~/app/[locale]/(auth)/login/email/EmailLinkForm');
+const { LoginForm } = await import('~/app/[locale]/(auth)/login/LoginForm');
 const { ResetPasswordScreen } =
-    await import('~/app/(auth)/reset-password/ResetPasswordScreen');
-const { SignupForm } = await import('~/app/(auth)/signup/SignupForm');
-const { LinkSent } = await import('~/app/(auth)/verify-request/LinkSent');
+    await import('~/app/[locale]/(auth)/reset-password/ResetPasswordScreen');
+const { SignupForm } = await import('~/app/[locale]/(auth)/signup/SignupForm');
+const { LinkSent } =
+    await import('~/app/[locale]/(auth)/verify-request/LinkSent');
 
 const CALLBACK_URL = '/prop-calculator/accounts/new?firm=apex';
 const CODE = '204815';
@@ -177,7 +179,7 @@ describe('callbackUrl between the account screens', () => {
         });
         expect(auth.requestPasswordReset).toHaveBeenCalledWith({
             email: EMAIL,
-            redirectTo: withCallback(routes.auth.resetPassword),
+            redirectTo: `/en${withCallback(routes.auth.resetPassword)}`,
         });
     });
 
@@ -243,34 +245,30 @@ describe('code screen', () => {
             text: 'That code is wrong or no longer valid.',
         },
         {
-            code: undefined,
-            message: 'Too many codes tried. Use the link in the email.',
+            code: AuthErrorCode.TooManyCodes,
             text: 'Too many codes tried. Use the link in the email.',
         },
         { code: undefined, text: 'We could not check that code.' },
-    ])(
-        'explains $code and empties the field',
-        async ({ code, message, text }) => {
-            const assign = stubLocationAssign();
-            auth.emailOtp.mockResolvedValue({ error: { code, message } });
-            rememberEmail(EmailLink.SignIn);
-            await renderAt(routes.auth.code, <CodeForm />);
-            await typeInto('code', CODE);
-            await vi.waitFor(() => {
-                expect(
-                    document.querySelector('[role="alert"]')?.textContent,
-                ).toContain(text);
-            });
-            await act(settle);
-            expect(inputNamed('code').value).toBe('');
-            expect(document.activeElement).toBe(inputNamed('code'));
-            expect(assign).not.toHaveBeenCalled();
-            await typeInto('code', CODE);
-            await vi.waitFor(() => {
-                expect(auth.emailOtp).toHaveBeenCalledTimes(2);
-            });
-        },
-    );
+    ])('explains $code and empties the field', async ({ code, text }) => {
+        const assign = stubLocationAssign();
+        auth.emailOtp.mockResolvedValue({ error: { code } });
+        rememberEmail(EmailLink.SignIn);
+        await renderAt(routes.auth.code, <CodeForm />);
+        await typeInto('code', CODE);
+        await vi.waitFor(() => {
+            expect(
+                document.querySelector('[role="alert"]')?.textContent,
+            ).toContain(text);
+        });
+        await act(settle);
+        expect(inputNamed('code').value).toBe('');
+        expect(document.activeElement).toBe(inputNamed('code'));
+        expect(assign).not.toHaveBeenCalled();
+        await typeInto('code', CODE);
+        await vi.waitFor(() => {
+            expect(auth.emailOtp).toHaveBeenCalledTimes(2);
+        });
+    });
 
     it.each([
         { label: 'no stored email', prepare: () => undefined },
@@ -436,7 +434,7 @@ describe('sent link screen', () => {
         });
         expect(auth.magicLink).toHaveBeenCalledWith(
             expect.objectContaining({
-                callbackURL: CALLBACK_URL,
+                callbackURL: `/en${CALLBACK_URL}`,
                 email: EMAIL,
             }),
         );
@@ -458,10 +456,10 @@ describe('sent link screen', () => {
         await vi.waitFor(() => {
             expect(
                 document.querySelector('[role="alert"]')?.textContent,
-            ).toContain('Mail is down');
+            ).toContain('Could not send link.');
         });
         expect(auth.sendVerificationEmail).toHaveBeenCalledWith({
-            callbackURL: CALLBACK_URL,
+            callbackURL: `/en${CALLBACK_URL}`,
             email: EMAIL,
         });
         await clickButton(/Send it again/u);
@@ -497,7 +495,7 @@ describe('password reset screens', () => {
         await vi.waitFor(() => {
             expect(auth.requestPasswordReset).toHaveBeenCalledWith({
                 email: EMAIL,
-                redirectTo: routes.auth.resetPassword,
+                redirectTo: `/en${routes.auth.resetPassword}`,
             });
         });
     });
@@ -514,7 +512,7 @@ describe('password reset screens', () => {
 
     it('shows a failed request instead of the sent screen', async () => {
         auth.requestPasswordReset.mockResolvedValue({
-            error: { message: 'Could not reach the server. Please try again.' },
+            error: { code: AuthErrorCode.ServerUnreachable },
         });
         await renderAt(
             routes.auth.forgotPassword,
@@ -526,6 +524,24 @@ describe('password reset screens', () => {
             expect(pageText()).toContain('Could not reach the server.');
         });
         expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it('names the four password rules and marks the ones that are met', async () => {
+        await renderAt(
+            routes.auth.resetPassword,
+            <ResetPasswordScreen token={Promise.resolve('token')} />,
+        );
+        await typeInto('password', 'abc');
+        expect(
+            [...document.querySelectorAll('.app-auth__rules li')].map(
+                (rule) => rule.textContent,
+            ),
+        ).toEqual([
+            '12 characters (not met)',
+            'A lowercase letter (met)',
+            'An uppercase letter (not met)',
+            'A digit (not met)',
+        ]);
     });
 
     it('shows the expired link when the token stops working', async () => {
@@ -578,7 +594,7 @@ describe('sign in with an unverified address', () => {
             );
         });
         expect(auth.sendVerificationEmail).toHaveBeenCalledExactlyOnceWith({
-            callbackURL: CALLBACK_URL,
+            callbackURL: `/en${CALLBACK_URL}`,
             email: EMAIL,
         });
         await unmountAll();
@@ -594,7 +610,7 @@ describe('sign in with an unverified address', () => {
         });
         await clickButton(/Send a new verification link/u);
         await vi.waitFor(() => {
-            expect(pageText()).toContain('Mail is down');
+            expect(pageText()).toContain('Could not send link.');
         });
         expect(pageText()).toContain('Send a new verification link');
         expect(router.push).not.toHaveBeenCalled();
@@ -602,7 +618,7 @@ describe('sign in with an unverified address', () => {
 
     it('drops the offer on the next attempt', async () => {
         auth.signInEmail.mockResolvedValue({
-            error: { message: 'Invalid email or password' },
+            error: { code: AuthErrorCode.InvalidEmailOrPassword },
         });
         await submitForm();
         await vi.waitFor(() => {
@@ -629,7 +645,7 @@ describe('sign in and sign up screens', () => {
 
     it('opens the padlock after a sign in and keeps it shut after an error', async () => {
         auth.signInEmail.mockResolvedValueOnce({
-            error: { message: 'Invalid email or password' },
+            error: { code: AuthErrorCode.InvalidEmailOrPassword },
         });
         await renderAt(routes.auth.login, <LoginForm providers={[]} />);
         await typeInto('email', EMAIL);

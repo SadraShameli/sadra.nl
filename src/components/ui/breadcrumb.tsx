@@ -1,17 +1,20 @@
 import { Slot } from '@radix-ui/react-slot';
 import { ChevronRight, MoreHorizontal } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 
 import { cn } from '~/lib/utilities';
 
 function Breadcrumb({ ...props }: React.ComponentProps<'nav'>) {
-    return <nav aria-label="breadcrumb" data-slot="breadcrumb" {...props} />;
+    const t = useTranslations('common.breadcrumb');
+    return <nav aria-label={t('label')} data-slot="breadcrumb" {...props} />;
 }
 
 function BreadcrumbEllipsis({
     className,
     ...props
 }: React.ComponentProps<'span'>) {
+    const t = useTranslations('common.breadcrumb');
     return (
         <span
             aria-hidden="true"
@@ -21,7 +24,7 @@ function BreadcrumbEllipsis({
             {...props}
         >
             <MoreHorizontal className="size-4" />
-            <span className="sr-only">More</span>
+            <span className="sr-only">{t('more')}</span>
         </span>
     );
 }

@@ -1,5 +1,7 @@
 import { type SampleThresholds } from '~/lib/prop-calculator/advisor';
 
+import { type AccountsText } from './AccountsMessage';
+
 export enum SampleKind {
     ClosedRounds = 'closed-rounds',
     EndedAccounts = 'ended-accounts',
@@ -35,10 +37,13 @@ export function sampleAdequacy(
 }
 
 export function tooFewForRateText(
+    { t }: AccountsText,
     n: number,
     minimum = DEFAULT_MIN_RATE_SAMPLES,
 ): null | string {
-    return n < minimum ? `n = ${String(n)}, too few for a rate` : null;
+    return n < minimum
+        ? t('sampleNote.tooFewForRate', { count: String(n) })
+        : null;
 }
 
 function thresholdFor(

@@ -18,12 +18,13 @@ import {
 import {
     describePlanRules,
     formatPlanRuleLine,
-    PLAN_RULE_SEGMENT_LABEL,
     planConsistencyLabels,
     type PlanRuleSegment,
     PlanRuleSegmentKind,
 } from '~/lib/prop-calculator/describe';
 import { findFirm } from '~/lib/prop-calculator/firms';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 const CLOSED_SLOT = 'account closed; the next purchase refills the slot';
 
@@ -688,7 +689,7 @@ function byText(a: string, b: string): number {
 }
 
 function perCycleSegment(plan: Plan): PlanRuleSegment | undefined {
-    return describePlanRules(plan)
+    return describePlanRules(ENGINE_TEXT, plan)
         .flat()
         .find(
             (segment) =>
@@ -714,11 +715,13 @@ function registryPlans(): Plan[] {
 }
 
 function renderedLines(plan: Plan): string[] {
-    return describePlanRules(plan).map((line) => formatPlanRuleLine(line));
+    return describePlanRules(ENGINE_TEXT, plan).map((line) =>
+        formatPlanRuleLine(line),
+    );
 }
 
 function segmentOf(plan: Plan, kind: PlanRuleSegmentKind): PlanRuleSegment {
-    const segment = describePlanRules(plan)
+    const segment = describePlanRules(ENGINE_TEXT, plan)
         .flat()
         .find((candidate) => candidate.kind === kind);
     if (segment === undefined) throw new Error(`no ${kind} segment`);
@@ -763,15 +766,16 @@ describe('describePlanRules renders the pinned `prop plans` rule lines (PD-31)',
 
     it('gives each segment kind at most once per plan and a web label for every kind', () => {
         for (const plan of registryPlans()) {
-            const kinds = describePlanRules(plan)
+            const kinds = describePlanRules(ENGINE_TEXT, plan)
                 .flat()
                 .map((segment) => segment.kind);
             expect(new Set(kinds).size, planKey(plan)).toBe(kinds.length);
         }
         for (const kind of Object.values(PlanRuleSegmentKind)) {
-            expect(PLAN_RULE_SEGMENT_LABEL[kind].length, kind).toBeGreaterThan(
-                0,
-            );
+            expect(
+                ENGINE_TEXT.t(`describe.segmentLabel.${kind}`).length,
+                kind,
+            ).toBeGreaterThan(0);
         }
     });
 
@@ -1031,6 +1035,7 @@ describe('planConsistencyLabels (shared by the CLI and the web badge)', () => {
     it('reads the eval and funded rules from the phase accessors', () => {
         expect(
             planConsistencyLabels(
+                ENGINE_TEXT,
                 planFor({
                     accountSize: 50_000,
                     firm: FirmId.AlphaFutures,
@@ -1046,6 +1051,7 @@ describe('planConsistencyLabels (shared by the CLI and the web badge)', () => {
     it('has no eval label on an instant-funded plan or a plan without a rule', () => {
         expect(
             planConsistencyLabels(
+                ENGINE_TEXT,
                 planFor({
                     accountSize: 50_000,
                     firm: FirmId.Tradeify,
@@ -1053,7 +1059,7 @@ describe('planConsistencyLabels (shared by the CLI and the web badge)', () => {
                 }),
             ),
         ).toEqual({ eval: null, funded: '20%' });
-        expect(planConsistencyLabels(apexEod)).toEqual({
+        expect(planConsistencyLabels(ENGINE_TEXT, apexEod)).toEqual({
             eval: null,
             funded: '50%',
         });
@@ -1068,7 +1074,9 @@ describe('the per-cycle payout gate wording', () => {
             variant: TopStepVariant.StandardStandard,
         });
         expect(
-            PLAN_RULE_SEGMENT_LABEL[PlanRuleSegmentKind.PerCyclePayoutGate],
+            ENGINE_TEXT.t(
+                `describe.segmentLabel.${PlanRuleSegmentKind.PerCyclePayoutGate}`,
+            ),
         ).toBe('Net profit since the last payout');
         expect(perCycleSegment(plan)?.value).toBe(
             'above $0, waived on the first payout',

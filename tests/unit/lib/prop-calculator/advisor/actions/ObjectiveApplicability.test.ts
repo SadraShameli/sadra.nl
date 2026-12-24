@@ -7,6 +7,8 @@ import {
 } from '~/lib/prop-calculator/advisor/actions/ObjectiveApplicability';
 import { SizingObjective } from '~/lib/prop-calculator/advisor/SizingObjective';
 
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
+
 describe('objectiveApplicability (F-V15, Hard Rule 3, Hard Rule 5, Mistake 10)', () => {
     it('lets RuinFirst apply on NextSlot and Compare', () => {
         for (const surface of [
@@ -21,7 +23,6 @@ describe('objectiveApplicability (F-V15, Hard Rule 3, Hard Rule 5, Mistake 10)',
                 ObjectiveApplicabilityVerdict.Applicable,
             );
             expect(result.effectiveObjective).toBe(SizingObjective.RuinFirst);
-            expect(result.reason).toBeNull();
         }
     });
 
@@ -44,12 +45,13 @@ describe('objectiveApplicability (F-V15, Hard Rule 3, Hard Rule 5, Mistake 10)',
                 ObjectiveApplicabilityVerdict.NotApplicable,
             );
             expect(result.effectiveObjective).toBe(SizingObjective.MonthlyNet);
-            expect(result.reason).toMatch(
-                /evals risk the most the constraints allow/,
-            );
-            expect(result.reason).toMatch(/funded risk is a fixed amount/);
-            expect(result.reason).not.toMatch(/hard rule|mistake \d/i);
         }
+        const reason = ENGINE_TEXT.t(
+            'advisor.objective.ruinFirstNotApplicable',
+        );
+        expect(reason).toMatch(/evals risk the most the constraints allow/);
+        expect(reason).toMatch(/funded risk is a fixed amount/);
+        expect(reason).not.toMatch(/hard rule|mistake \d/i);
     });
 
     it('lets MonthlyNet and CycleCash apply on every surface unchanged', () => {
@@ -63,7 +65,6 @@ describe('objectiveApplicability (F-V15, Hard Rule 3, Hard Rule 5, Mistake 10)',
                     ObjectiveApplicabilityVerdict.Applicable,
                 );
                 expect(result.effectiveObjective).toBe(objective);
-                expect(result.reason).toBeNull();
             }
         }
     });

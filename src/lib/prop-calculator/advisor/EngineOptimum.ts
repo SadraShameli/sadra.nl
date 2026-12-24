@@ -3,7 +3,10 @@ import {
     type Dollars,
     dollars,
 } from '~/lib/prop-calculator/core';
-import { type FundedCandidateRefusalDetail } from '~/lib/prop-calculator/optimize';
+import {
+    type FundedCandidateLabel,
+    type FundedCandidateRefusalDetail,
+} from '~/lib/prop-calculator/optimize';
 import { type SimOutputs } from '~/lib/prop-calculator/simulator';
 
 export enum EngineOptimumRefusalKind {
@@ -33,7 +36,7 @@ export interface EngineOptimum {
     readonly expectedMonthlyNetStandardError: null | number;
     readonly expectedMonthlyRealizedNet: number;
     readonly expectedMonthlyRealizedNetStandardError: null | number;
-    readonly label: string;
+    readonly label: FundedCandidateLabel;
     readonly policy: FundedWinnerPolicy;
     readonly rows: readonly EngineOptimumRow[];
     readonly survivors: number;
@@ -41,7 +44,7 @@ export interface EngineOptimum {
 
 export interface EngineOptimumPlacedRow {
     readonly kind: EngineOptimumRowKind.Placed;
-    readonly label: string;
+    readonly label: FundedCandidateLabel;
     readonly out: SimOutputs;
 }
 
@@ -52,7 +55,7 @@ export interface EngineOptimumRefusal {
 
 export interface EngineOptimumRefusedRow {
     readonly kind: EngineOptimumRowKind.Refused;
-    readonly label: string;
+    readonly label: FundedCandidateLabel;
     readonly reason: EngineOptimumRefusal;
 }
 

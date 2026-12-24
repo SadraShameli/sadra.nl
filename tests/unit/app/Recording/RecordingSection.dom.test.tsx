@@ -18,12 +18,12 @@ vi.mock('~/trpc/react', async () => {
         },
     });
 });
-vi.mock('~/app/(app)/_components/Recording/HeadphoneStage', () => ({
+vi.mock('~/app/[locale]/(app)/_components/Recording/HeadphoneStage', () => ({
     HeadphoneStage: ({ children }: { children: unknown }) => children,
 }));
 
 const { default: RecordingSection } =
-    await import('~/app/(app)/_components/Recording/Recording');
+    await import('~/app/[locale]/(app)/_components/Recording/Recording');
 
 it('says the recordings could not be loaded instead of calling them missing', () => {
     const html = renderToStaticMarkup(

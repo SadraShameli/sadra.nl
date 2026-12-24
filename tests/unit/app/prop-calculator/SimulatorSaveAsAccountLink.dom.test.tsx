@@ -2,9 +2,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SimulatorView } from '~/app/(app)/prop-calculator/(tools)/simulator/SimulatorView';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { accountPrefillHref } from '~/app/(app)/prop-calculator/accounts/_components/accountPrefill';
+import { SimulatorView } from '~/app/[locale]/(app)/prop-calculator/(tools)/simulator/SimulatorView';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { accountPrefillHref } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountPrefill';
 import { NO_PLAN_OPT_INS, type PlanOptIns } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
 
@@ -18,37 +18,52 @@ const harness = vi.hoisted((): SimulatorHarness => ({
 
 vi.mock('next/dynamic', () => ({ default: () => renderNothing }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/ToolPageHeading', () => ({
-    ToolPageHeading: () => null,
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorInputsForm', () => ({
-    CalculatorInputsForm: () => null,
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/PercentileBar', () => ({
-    default: () => null,
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/value/ValueChainCard', () => ({
-    ValueChainCard: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    () => ({
+        ToolPageHeading: () => null,
+    }),
+);
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/value/FundedValueCard',
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorInputsForm',
+    () => ({
+        CalculatorInputsForm: () => null,
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/PercentileBar',
+    () => ({
+        default: () => null,
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/value/ValueChainCard',
+    () => ({
+        ValueChainCard: () => null,
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/value/FundedValueCard',
     () => ({ FundedValueCard: () => null }),
 );
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useBaseResult: () => ({ error: null, isPending: false, result: null }),
-    useCalculatorActions: () => ({}),
-    useCalculatorInputs: () => ({
-        planOptIns: harness.planOptIns,
-        simInputs: {},
-        state: defaultCalculatorState(),
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useBaseResult: () => ({ error: null, isPending: false, result: null }),
+        useCalculatorActions: () => ({}),
+        useCalculatorInputs: () => ({
+            planOptIns: harness.planOptIns,
+            simInputs: {},
+            state: defaultCalculatorState(),
+        }),
+        useLabSlots: () => ({ chartType: 'days-to-pass', pinned: null }),
     }),
-    useLabSlots: () => ({ chartType: 'days-to-pass', pinned: null }),
-}));
+);
 
 vi.mock('~/lib/auth/client', () => ({
     useSession: () => ({ data: null, error: null, isPending: false }),

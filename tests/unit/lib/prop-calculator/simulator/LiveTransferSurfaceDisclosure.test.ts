@@ -13,15 +13,16 @@ import {
 } from '~/lib/prop-calculator';
 import { LiveApplicabilityNote } from '~/lib/prop-calculator/firms';
 import {
-    LIVE_TRANSFER_CONCLUDING_PAYOUT_TEXT,
-    LIVE_TRANSFER_CONTINUATION_TEXT,
-    LIVE_TRANSFER_NOTE_TEXT,
     LiveTransferContinuationKind,
     liveTransferContinuationNotes,
+    liveTransferContinuationText,
     liveTransferDisclosureLines,
     liveTransferHazardLines,
+    liveTransferNoteText,
     liveTransferSentLiveText,
 } from '~/lib/prop-calculator/simulator';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 function planOf(
     firm: FirmId,
@@ -46,16 +47,17 @@ describe('a plan that is not modeled only because its live builder is unverified
             liveTransferContinuationNotes(
                 flex,
                 LiveTransferContinuationKind.NotModeled,
-            ),
+            ).map((note) => liveTransferNoteText(ENGINE_TEXT, note)),
         ).toEqual([
-            LIVE_TRANSFER_NOTE_TEXT[
-                LiveApplicabilityNote.FundedNextFlexTriggerConflict
-            ],
+            ENGINE_TEXT.t(
+                `simulator.liveTransfer.note.${LiveApplicabilityNote.FundedNextFlexTriggerConflict}`,
+            ),
         ]);
     });
 
     it('puts the Flex note after the $0 continuation line in the hazard lines', () => {
         const lines = liveTransferHazardLines(
+            ENGINE_TEXT,
             flex,
             HAZARD,
             InstrumentSymbol.MNQ,
@@ -64,13 +66,14 @@ describe('a plan that is not modeled only because its live builder is unverified
 
         expect(lines).toEqual([
             'Live transfer: 30.0% per paid payout (your assumption, not a firm rule).',
-            LIVE_TRANSFER_CONCLUDING_PAYOUT_TEXT,
-            LIVE_TRANSFER_CONTINUATION_TEXT[
-                LiveTransferContinuationKind.NotModeled
-            ],
-            LIVE_TRANSFER_NOTE_TEXT[
-                LiveApplicabilityNote.FundedNextFlexTriggerConflict
-            ],
+            ENGINE_TEXT.t('simulator.liveTransfer.concludingPayout'),
+            liveTransferContinuationText(
+                ENGINE_TEXT,
+                LiveTransferContinuationKind.NotModeled,
+            ),
+            ENGINE_TEXT.t(
+                `simulator.liveTransfer.note.${LiveApplicabilityNote.FundedNextFlexTriggerConflict}`,
+            ),
         ]);
     });
 
@@ -86,10 +89,9 @@ describe('a plan that is not modeled only because its live builder is unverified
 
 describe('the Lucid Daily and Alpha notes say what the tool assumes beyond the firm pages (R-V6 b, c)', () => {
     it('says the Lucid Daily credit is paid net of the 90/10 split, which the live page does not state, and may be paid only after KYC', () => {
-        const text =
-            LIVE_TRANSFER_NOTE_TEXT[
-                LiveApplicabilityNote.LucidDailyTransitionPayoutIsPastCash
-            ];
+        const text = ENGINE_TEXT.t(
+            `simulator.liveTransfer.note.${LiveApplicabilityNote.LucidDailyTransitionPayoutIsPastCash}`,
+        );
 
         expect(text).toContain('net of the 90/10 split');
         expect(text).toContain('does not state');
@@ -98,10 +100,9 @@ describe('the Lucid Daily and Alpha notes say what the tool assumes beyond the f
     });
 
     it("calls the split the tool's own reading, names the Payouts and Funded Account articles as the pages that state 90/10 for funded accounts, and adds sub account approval to the KYC condition (N-92)", () => {
-        const text =
-            LIVE_TRANSFER_NOTE_TEXT[
-                LiveApplicabilityNote.LucidDailyTransitionPayoutIsPastCash
-            ];
+        const text = ENGINE_TEXT.t(
+            `simulator.liveTransfer.note.${LiveApplicabilityNote.LucidDailyTransitionPayoutIsPastCash}`,
+        );
 
         expect(text).toContain("this tool's own reading");
         expect(text).toContain('Payouts and Funded Account articles');
@@ -111,8 +112,9 @@ describe('the Lucid Daily and Alpha notes say what the tool assumes beyond the f
     });
 
     it('says the tool does not model the Scaling Daily Loss Limit both Alpha live programs share', () => {
-        const text =
-            LIVE_TRANSFER_NOTE_TEXT[LiveApplicabilityNote.AlphaPrimeNotModeled];
+        const text = ENGINE_TEXT.t(
+            `simulator.liveTransfer.note.${LiveApplicabilityNote.AlphaPrimeNotModeled}`,
+        );
 
         expect(text).toContain('Scaling Daily Loss Limit (30% of account)');
         expect(text).toContain('does not model');
@@ -122,13 +124,14 @@ describe('the Lucid Daily and Alpha notes say what the tool assumes beyond the f
 
 describe('the share sent live is one sentence in the one hazard wording (PT-73d step 2)', () => {
     it('words the share with the funded horizon', () => {
-        expect(liveTransferSentLiveText(0.413)).toBe(
+        expect(liveTransferSentLiveText(ENGINE_TEXT, 0.413)).toBe(
             '41.3% of runs are sent live within the funded horizon.',
         );
     });
 
     it('inserts the share line right after the assumption line and leaves the lines unchanged without it', () => {
         const withShare = liveTransferHazardLines(
+            ENGINE_TEXT,
             mffuRapidEod,
             HAZARD,
             InstrumentSymbol.MNQ,
@@ -136,6 +139,7 @@ describe('the share sent live is one sentence in the one hazard wording (PT-73d 
             0.413,
         );
         const without = liveTransferHazardLines(
+            ENGINE_TEXT,
             mffuRapidEod,
             HAZARD,
             InstrumentSymbol.MNQ,
@@ -144,7 +148,7 @@ describe('the share sent live is one sentence in the one hazard wording (PT-73d 
 
         expect(withShare).toEqual([
             without[0],
-            liveTransferSentLiveText(0.413),
+            liveTransferSentLiveText(ENGINE_TEXT, 0.413),
             ...without.slice(1),
         ]);
     });
@@ -154,7 +158,7 @@ describe('the share sent live is one sentence in the one hazard wording (PT-73d 
         const notes = liveTransferContinuationNotes(mffuRapidEod, kind);
 
         expect(
-            liveTransferDisclosureLines({
+            liveTransferDisclosureLines(ENGINE_TEXT, {
                 continuation: kind,
                 hazard: HAZARD,
                 notes,
@@ -162,6 +166,7 @@ describe('the share sent live is one sentence in the one hazard wording (PT-73d 
             }),
         ).toEqual(
             liveTransferHazardLines(
+                ENGINE_TEXT,
                 mffuRapidEod,
                 HAZARD,
                 InstrumentSymbol.MNQ,

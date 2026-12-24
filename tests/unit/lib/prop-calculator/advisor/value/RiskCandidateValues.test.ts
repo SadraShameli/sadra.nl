@@ -14,11 +14,9 @@ import {
 } from '~/lib/prop-calculator/advisor/policy';
 import {
     continuationValue,
-    RISK_CANDIDATE_LABEL,
     RiskCandidateBasis,
     riskCandidateValues,
 } from '~/lib/prop-calculator/advisor/value/RiskCandidateValues';
-import { TRADE_VALUE_SWING_ASSUMPTION } from '~/lib/prop-calculator/advisor/value/TradeValueSwing';
 import { ValueResultKind } from '~/lib/prop-calculator/advisor/value/ValueEstimate';
 import {
     type AccountState,
@@ -121,8 +119,6 @@ describe('riskCandidateValues (F-V17, PT-65a step 4)', () => {
         if (outcome.kind !== ValueResultKind.Candidates) {
             throw new Error('expected a candidates result');
         }
-
-        expect(outcome.label).toBe(RISK_CANDIDATE_LABEL);
         expect(outcome.basis).toBe(RiskCandidateBasis.Simulator);
         expect(outcome.rows).toHaveLength(3);
         for (const row of outcome.rows) {
@@ -256,7 +252,6 @@ describe('riskCandidateValues (F-V17, PT-65a step 4)', () => {
 
         expect(outcome.rows).toHaveLength(2);
         for (const row of outcome.rows) {
-            expect(row.swing.assumption).toBe(TRADE_VALUE_SWING_ASSUMPTION);
             expect(Number.isFinite(row.continuationValue.value)).toBe(true);
         }
     });

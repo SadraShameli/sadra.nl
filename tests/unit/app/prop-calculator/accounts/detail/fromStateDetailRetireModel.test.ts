@@ -5,13 +5,13 @@ import {
     OverviewOutcomeKind,
     overviewRequestKey,
     OverviewRequestKind,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     fromStateDetailRequestsOf,
     RetireViewKind,
     retireViewOf,
-} from '~/app/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
-import { uniformSlotEngine } from '~/app/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
+import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
 import {
     dollars,
     findFirm,
@@ -37,6 +37,9 @@ import {
     RetireComparisonVerdict,
 } from '~/lib/prop-calculator/advisor/value';
 import { LiveTransferContinuationKind } from '~/lib/prop-calculator/simulator';
+
+import { ACCOUNT_DETAIL_TEXT } from '../../../../../stubs/accountDetailText';
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
 
 function topStep(): Plan {
     const plan = findFirm(FirmId.TopStep)?.findPlan({
@@ -102,6 +105,8 @@ function retireModelOf(figures: RetireComparisonResult) {
         result: { figures, kind: OverviewRequestKind.RetireComparison },
     };
     const view = retireViewOf(
+        ACCOUNT_DETAIL_TEXT,
+        ENGINE_TEXT,
         { ...uniformSlotEngine(null), outcomes: new Map([[key, outcome]]) },
         built.retire,
     );
@@ -118,12 +123,12 @@ describe('the retire model carries its hazard lines as a typed list (PT-73g step
         });
 
         expect(model.liveTransferNotes).toStrictEqual([
-            `Keeping this account. ${assumptionText(hazardOf(0.41))}`,
-            `A fresh account. ${assumptionText(hazardOf(0.52))}`,
+            `Keeping this account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
+            `A fresh account. ${assumptionText(ENGINE_TEXT, hazardOf(0.52))}`,
         ]);
-        expect(model.note.toLowerCase()).toContain('information only');
-        expect(model.note).not.toContain('Live transfer');
-        expect(model.note).not.toContain('Keeping this account.');
+        expect(model.comparedWith.toLowerCase()).toContain('information only');
+        expect(model.comparedWith).not.toContain('Live transfer');
+        expect(model.comparedWith).not.toContain('Keeping this account.');
     });
 
     it('lists the slot-rate sentence between the keep and fresh-account lines, not inside the note', () => {
@@ -135,10 +140,10 @@ describe('the retire model carries its hazard lines as a typed list (PT-73g step
         });
 
         expect(model.liveTransferNotes).toStrictEqual([
-            `Keeping this account. ${assumptionText(hazardOf(0.41))}`,
+            `Keeping this account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
             SLOT_RATE_TEXT,
         ]);
-        expect(model.note).not.toContain(SLOT_RATE_TEXT);
+        expect(model.comparedWith).not.toContain(SLOT_RATE_TEXT);
     });
 
     it('has an empty list when no hazard was priced', () => {

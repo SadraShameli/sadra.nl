@@ -1,0 +1,23 @@
+export const tradeChecklistHistoryMessages = {
+    activePlan: 'Active plan',
+    clearAll: 'Clear all',
+    count: '{count, plural, one {# assessment} other {# assessments}}',
+    deleteAll: 'Delete all',
+    deleteAllDescription:
+        'Every grade and outcome in your history will be removed permanently.',
+    deleteAllFailed: 'The assessments could not be deleted.',
+    deleteAllTitle: 'Delete all assessments?',
+    deleteDescription: 'This grade and outcome will be removed permanently.',
+    deleteFailed: 'The assessment could not be deleted.',
+    deleteTitle: 'Delete assessment?',
+    editPlan: 'Edit plan',
+    emptyDescription: 'Grade a setup to start your history.',
+    journalHasAll: 'The journal has all of them.',
+    recent: 'Recent',
+    settingUp: 'Setting up your default trading plan.',
+    sort: 'Sort assessments',
+    sorts: { grade: 'Grade', newest: 'Newest', oldest: 'Oldest' },
+    switchPlan: 'Switch plan',
+    switchPlanFailed: 'The plan could not be switched.',
+    unlistedPlan: 'Plan at the time of this assessment',
+} as const;

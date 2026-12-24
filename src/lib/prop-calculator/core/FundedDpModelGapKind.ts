@@ -17,7 +17,7 @@ export type FundedDpModelGap =
       }
     | {
           readonly kind: FundedDpModelGapKind.CalendarWeekInactivityIgnored;
-          readonly message: string;
+          readonly sessionsPerWeek: number;
       }
     | {
           readonly kind: FundedDpModelGapKind.FundedGridSaturationHigh;

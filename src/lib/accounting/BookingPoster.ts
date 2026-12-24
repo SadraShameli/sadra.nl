@@ -13,17 +13,23 @@ import {
     HeldBookingError,
     PausedRunError,
 } from '~/lib/accounting/core/BookingLookup';
+import { explanationOf, reasonOf } from '~/lib/accounting/core/ExplainedError';
 import {
     isRefusedByProvider,
     RateLimitError,
 } from '~/lib/accounting/core/provider-error';
+import { failureOf } from '~/lib/accounting/runs/failureOf';
 import {
     minutesUntilSettled,
     type PostingLease,
     SETTLE_MINUTES,
     TIME_LIMIT,
 } from '~/lib/accounting/runs/PostingLease';
-import { errorMessage } from '~/lib/errorMessage';
+import {
+    errorText,
+    type ErrorTextList,
+    errorTextList,
+} from '~/lib/i18n/ErrorText';
 
 class BookingAttempt implements PostingAttempt {
     hasBeenLookedUp = false;
@@ -41,7 +47,10 @@ class BookingAttempt implements PostingAttempt {
         const minutes = at === undefined ? 0 : minutesUntilSettled(at);
         if (minutes > 0) {
             throw new HeldBookingError(
-                `it was not found there, but an attempt less than ${SETTLE_MINUTES} minutes ago may still arrive; try again in ${minutes} min`,
+                errorText('accounting.posting.mayStillArrive', {
+                    minutes: String(minutes),
+                    settleMinutes: String(SETTLE_MINUTES),
+                }),
             );
         }
     }
@@ -57,7 +66,10 @@ class BookingAttempt implements PostingAttempt {
         const duplicate = await this.guard.findDuplicate(this.booking);
         if (duplicate === undefined) return;
         throw new HeldBookingError(
-            `Possible duplicate: mutation ${duplicate.externalId} on ${duplicate.date} has the same amount and ledger`,
+            errorText('accounting.posting.sameAmountAndLedger', {
+                date: duplicate.date,
+                externalId: duplicate.externalId,
+            }),
         );
     }
 
@@ -86,20 +98,27 @@ export class BookingPoster {
         attempt: BookingAttempt,
         previous: RunOutcome | undefined,
     ): null | RunOutcome {
-        const message = errorMessage(error);
+        const reason = reasonOf(error);
         const isCutOff = error instanceof PausedRunError;
-        if (isCutOff && attempt.hasSent) return this.uncertainOutcome(message);
+        if (isCutOff && attempt.hasSent) return this.uncertainOutcome(reason);
         if (isCutOff || error instanceof RateLimitError) {
-            this.pause(message, attempt);
+            this.pause(explanationOf(error), attempt);
             return null;
         }
         if (isRefusedByProvider(error)) {
-            return { error: message, status: 'failed' };
+            return { ...failureOf(explanationOf(error)), status: 'failed' };
         }
         if (error instanceof HeldBookingError) {
             const now = new Date().toISOString();
             return {
-                error: `${attempt.hasSent ? 'Not finished at' : 'Not sent to'} ${this.label}: ${message}.`,
+                ...failureOf(
+                    errorText(
+                        attempt.hasSent
+                            ? 'accounting.posting.notFinished'
+                            : 'accounting.posting.notSent',
+                        { label: this.label, reason },
+                    ),
+                ),
                 status: 'failed',
                 ...((attempt.isResend || error.isThere) && {
                     mayBePosted: true,
@@ -109,14 +128,17 @@ export class BookingPoster {
                 }),
             };
         }
-        return this.uncertainOutcome(message);
+        return this.uncertainOutcome(reason);
     }
 
     private pause(reason: string, attempt: BookingAttempt): void {
         this.pausedBecause ??=
             this.isAnyLookedUp || attempt.hasBeenLookedUp
                 ? reason
-                : `${reason} while the books at ${this.label} were still being looked through (if this happens every time, they are too large to post from here)`;
+                : errorText('accounting.posting.lookupUnfinished', {
+                      label: this.label,
+                      reason: errorTextList([reason], ''),
+                  });
     }
 
     private async sent(
@@ -153,14 +175,22 @@ export class BookingPoster {
                 resolve();
             });
         });
-        if (attempt.hasSent) return this.uncertainOutcome(TIME_LIMIT);
+        if (attempt.hasSent) {
+            return this.uncertainOutcome(errorTextList([TIME_LIMIT], ''));
+        }
         if (!signal.aborted) this.pause(TIME_LIMIT, attempt);
         return null;
     }
 
-    private uncertainOutcome(reason: string): RunOutcome {
+    private uncertainOutcome(reason: ErrorTextList): RunOutcome {
         return {
-            error: `${this.label} did not confirm this booking, so it may be there: ${reason}. Send the run again in ${SETTLE_MINUTES} minutes; it is looked up by its id first.`,
+            ...failureOf(
+                errorText('accounting.posting.unconfirmed', {
+                    label: this.label,
+                    minutes: String(SETTLE_MINUTES),
+                    reason,
+                }),
+            ),
             mayBePosted: true,
             status: 'failed',
             uncertainAt: new Date().toISOString(),

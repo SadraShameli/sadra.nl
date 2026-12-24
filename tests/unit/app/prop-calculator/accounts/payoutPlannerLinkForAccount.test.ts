@@ -5,19 +5,18 @@ import {
     type PayoutPlannerResult,
     PayoutPlannerResultKind,
     planPayoutReadiness,
-} from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+} from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
     decodePayoutPlannerUrlState,
     hasPayoutPlannerUrlRequest,
     payoutPlannerRulebookRequest,
-} from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
 import {
-    PAYOUT_PLANNER_LINK_REFUSAL_TEXT,
     payoutPlannerLinkForAccount,
     type PayoutPlannerLinkInput,
     PayoutPlannerLinkKind,
     PayoutPlannerLinkRefusal,
-} from '~/app/(app)/prop-calculator/accounts/_components/payoutPlannerLinkForAccount';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/payoutPlannerLinkForAccount';
 import { AccountReadIssueKind } from '~/lib/prop-accounts';
 import {
     ALL_FIRMS,
@@ -42,6 +41,10 @@ import {
     ruleCappedWithdrawable,
     SizingStage,
 } from '~/lib/prop-calculator/advisor';
+
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../../../../stubs/toolPagesText';
 
 const TODAY = '2026-12-24';
 const SNAPSHOT_ON = '2026-12-10';
@@ -157,7 +160,7 @@ function plannedFrom(
     if (link.kind === PayoutPlannerLinkKind.Refused) return null;
     const query = new URLSearchParams(link.href.split('?', 2)[1]);
     const state = decodePayoutPlannerUrlState(query);
-    return planPayoutReadiness({
+    return planPayoutReadiness(TOOL_PAGES_TEXT, ENGINE_TEXT, {
         ...state,
         asOf: TODAY,
         requestSize: hasPayoutPlannerUrlRequest(query)
@@ -408,7 +411,9 @@ describe('an account the planner cannot take over gets no link, with the reason'
             kind: PayoutPlannerLinkKind.Refused,
             refusal,
         });
-        expect(PAYOUT_PLANNER_LINK_REFUSAL_TEXT[refusal]).toMatch(/because/);
+        expect(
+            ACCOUNT_DETAIL_TEXT.t(`state.planPayout.refusal.${refusal}`),
+        ).toMatch(/because/);
     });
 
     it('refuses a live account and an evaluation of every plan', () => {

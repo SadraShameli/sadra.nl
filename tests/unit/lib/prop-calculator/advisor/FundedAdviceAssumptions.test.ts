@@ -23,6 +23,8 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { InstrumentSymbol } from '~/lib/prop-calculator/core';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 const TOPSTEP_STANDARD_ID: PlanId = {
     accountSize: 50_000,
     firm: FirmId.TopStep,
@@ -127,7 +129,9 @@ describe('funded advice lists the defaults its engine inputs ran on (PT-104, F-1
     it('lists every assumption once even when the account and the engine policy both raise it', () => {
         const advice = assembled();
         const kinds = kindsOf(advice);
-        const texts = advice.assumptions.map(assumptionText);
+        const texts = advice.assumptions.map((assumption) =>
+            assumptionText(ENGINE_TEXT, assumption),
+        );
 
         expect(
             kinds.filter(

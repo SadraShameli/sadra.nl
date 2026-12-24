@@ -4,11 +4,12 @@ import {
     activeSubnavGroup,
     subnavHref,
     SubnavMatch,
-} from '~/app/(app)/_components/routeSubnavLinks';
-import { ACCOUNTS_NAV_ITEMS } from '~/app/(app)/prop-calculator/accounts/_components/accountsNavItems';
+} from '~/app/[locale]/(app)/_components/routeSubnavLinks';
+import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountsNavItems';
 import { compareText } from '~/lib/prop-accounts';
 import { routes } from '~/lib/site/routes';
 
+import { navigationLabel } from '../../navigationLabel';
 import { currentSubnavLabels, subnavPages } from '../../subnavPages';
 import { accountsPageRoutes, hasAccountsPage } from '../accountsPageFiles';
 
@@ -30,13 +31,9 @@ function navPageHrefs(): string[] {
 
 describe('ACCOUNTS_NAV_ITEMS', () => {
     it('lists the short section nav in order', () => {
-        expect(ACCOUNTS_NAV_ITEMS.map((item) => item.label)).toEqual([
-            'Overview',
-            'Weekly review',
-            'Ledger',
-            'Planning',
-            'Setup',
-        ]);
+        expect(
+            ACCOUNTS_NAV_ITEMS.map((item) => navigationLabel(item.labelKey)),
+        ).toEqual(['Overview', 'Weekly review', 'Ledger', 'Planning', 'Setup']);
     });
 
     it('groups the planning pages and the setup pages', () => {
@@ -45,8 +42,11 @@ describe('ACCOUNTS_NAV_ITEMS', () => {
         );
         expect(
             groups.map((item) => [
-                item.label,
-                item.pages?.map((page) => [page.label, page.href]),
+                navigationLabel(item.labelKey),
+                item.pages?.map((page) => [
+                    navigationLabel(page.labelKey),
+                    page.href,
+                ]),
             ]),
         ).toEqual([
             [
@@ -101,7 +101,7 @@ describe('ACCOUNTS_NAV_ITEMS', () => {
             ...ACCOUNTS_NAV_ITEMS,
             ...subnavPages(ACCOUNTS_NAV_ITEMS),
         ]) {
-            expect(entry.label.trim()).not.toBe('');
+            expect(navigationLabel(entry.labelKey).trim()).not.toBe('');
         }
     });
 
@@ -186,11 +186,11 @@ describe('the current accounts nav item', () => {
 describe('the accounts group tabs', () => {
     it('show only on a grouped page', () => {
         expect(
-            activeSubnavGroup(accounts.rounds, ACCOUNTS_NAV_ITEMS)?.label,
-        ).toBe('Planning');
+            activeSubnavGroup(accounts.rounds, ACCOUNTS_NAV_ITEMS)?.labelKey,
+        ).toBe('accounts.planning');
         expect(
-            activeSubnavGroup(accounts.firms, ACCOUNTS_NAV_ITEMS)?.label,
-        ).toBe('Setup');
+            activeSubnavGroup(accounts.firms, ACCOUNTS_NAV_ITEMS)?.labelKey,
+        ).toBe('accounts.setup');
         expect(
             activeSubnavGroup(accounts.index, ACCOUNTS_NAV_ITEMS),
         ).toBeUndefined();

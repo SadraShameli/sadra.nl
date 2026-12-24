@@ -2,8 +2,8 @@ import { act, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { HEADER_HEIGHT_VARIABLE } from '~/app/(app)/_components/headerHeight';
-import { useHeaderHeightVariable } from '~/app/(app)/_components/useHeaderHeightVariable';
+import { HEADER_HEIGHT_VARIABLE } from '~/app/[locale]/(app)/_components/headerHeight';
+import { useHeaderHeightVariable } from '~/app/[locale]/(app)/_components/useHeaderHeightVariable';
 
 const HEADER_HEIGHT = 113;
 

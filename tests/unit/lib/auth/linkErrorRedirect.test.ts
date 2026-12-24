@@ -20,12 +20,11 @@ type Harness = ReturnType<typeof buildHarness>;
 function expectAuthError(
     response: Response,
     expected: Record<string, null | string>,
+    page: string = routes.auth.error,
 ): void {
     expect(response.status).toBe(302);
     const location = new URL(response.headers.get('location') ?? '', BASE_URL);
-    expect(location.origin + location.pathname).toBe(
-        BASE_URL + routes.auth.error,
-    );
+    expect(location.origin + location.pathname).toBe(BASE_URL + page);
     for (const [name, value] of Object.entries(expected)) {
         expect(location.searchParams.get(name), name).toBe(value);
     }
@@ -64,6 +63,26 @@ describe('verification links', () => {
         );
         expectAuthError(response, { error: 'INVALID_TOKEN' });
     });
+
+    it.each([
+        { callbackUrl: '/profile?error=mine', url: '/nl/profile?error=mine' },
+        { callbackUrl: '/', url: '/nl' },
+        { callbackUrl: null, url: '/nl//evil.example' },
+    ])(
+        'keeps the Dutch reader of $url on the Dutch error page',
+        async ({ callbackUrl, url }) => {
+            const { get } = buildHarness();
+            const query = new URLSearchParams({
+                callbackURL: url,
+                token: 'broken',
+            });
+            expectAuthError(
+                await get(`${BASE_URL}/api/auth/verify-email?${query}`),
+                { callbackUrl, error: 'INVALID_TOKEN' },
+                `/nl${routes.auth.error}`,
+            );
+        },
+    );
 
     it('leaves a good link and a second click on their callback', async () => {
         const { get, signUp } = buildHarness();

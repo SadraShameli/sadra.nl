@@ -3,12 +3,12 @@ import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AnalyticsDashboard } from '~/app/(app)/lifting/_components/AnalyticsDashboard';
-import { ExerciseProgress } from '~/app/(app)/lifting/_components/ExerciseProgress';
-import { GoalsView } from '~/app/(app)/lifting/_components/GoalsView';
-import { TodayHero } from '~/app/(app)/lifting/_components/TodayHero';
-import { HistoryPanel } from '~/app/(app)/trade-checklist/_components/HistoryPanel';
-import { JournalView } from '~/app/(app)/trade-checklist/_components/JournalView';
+import { AnalyticsDashboard } from '~/app/[locale]/(app)/lifting/_components/AnalyticsDashboard';
+import { ExerciseProgress } from '~/app/[locale]/(app)/lifting/_components/ExerciseProgress';
+import { GoalsView } from '~/app/[locale]/(app)/lifting/_components/GoalsView';
+import { TodayHero } from '~/app/[locale]/(app)/lifting/_components/TodayHero';
+import { HistoryPanel } from '~/app/[locale]/(app)/trade-checklist/_components/HistoryPanel';
+import { JournalView } from '~/app/[locale]/(app)/trade-checklist/_components/JournalView';
 import { DatePicker, DateRangePicker } from '~/components/ui/date-picker';
 
 import { assessment } from './trade-checklist/assessmentFixture';
@@ -34,7 +34,7 @@ vi.mock('next/navigation', () => ({
     useRouter: () => ({ replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock('~/app/(app)/lifting/_components/TrendChart', () => ({
+vi.mock('~/app/[locale]/(app)/lifting/_components/TrendChart', () => ({
     TrendChart: ({ data }: { data: { date: string }[] }) => (
         <output>{data.map(({ date }) => date).join(', ')}</output>
     ),

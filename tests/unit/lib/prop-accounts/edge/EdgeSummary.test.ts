@@ -27,20 +27,21 @@ import {
 } from '~/lib/trading/analytics';
 import { OUTCOME_VALUES } from '~/lib/trading/types';
 
+import { englishErrorText } from '../../../../stubs/engineText';
 import { posixPath } from '../../../posixPath';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..');
 const EDGE_MODULE = /['"]~\/lib\/prop-accounts\/edge(?:\/[\w.]+)?['"]/;
 const EDGE_IMPORTERS = [
-    'src/app/(app)/prop-calculator/accounts/_components/overview/FirmsTile.tsx',
-    'src/app/(app)/prop-calculator/accounts/edge/EdgeView.tsx',
-    'src/app/(app)/prop-calculator/accounts/edge/page.tsx',
-    'src/app/(app)/prop-calculator/accounts/firms/FirmsView.tsx',
-    'src/app/(app)/prop-calculator/accounts/firms/page.tsx',
-    'src/app/(app)/prop-calculator/accounts/next-slot/NextSlotView.tsx',
-    'src/app/(app)/prop-calculator/accounts/next-slot/page.tsx',
-    'src/app/(app)/prop-calculator/accounts/page.tsx',
-    'src/app/(app)/prop-calculator/accounts/rounds/RoundsView.tsx',
+    'src/app/[locale]/(app)/prop-calculator/accounts/_components/overview/FirmsTile.tsx',
+    'src/app/[locale]/(app)/prop-calculator/accounts/edge/EdgeView.tsx',
+    'src/app/[locale]/(app)/prop-calculator/accounts/edge/page.tsx',
+    'src/app/[locale]/(app)/prop-calculator/accounts/firms/FirmsView.tsx',
+    'src/app/[locale]/(app)/prop-calculator/accounts/firms/page.tsx',
+    'src/app/[locale]/(app)/prop-calculator/accounts/next-slot/NextSlotView.tsx',
+    'src/app/[locale]/(app)/prop-calculator/accounts/next-slot/page.tsx',
+    'src/app/[locale]/(app)/prop-calculator/accounts/page.tsx',
+    'src/app/[locale]/(app)/prop-calculator/accounts/rounds/RoundsView.tsx',
     'src/server/api/routers/propAccounts/edge.ts',
 ];
 
@@ -317,6 +318,13 @@ describe('measuredRewardToRisk (PT-61d, F-V22)', () => {
     });
 });
 
+function writtenIssues({ issues }: ReturnType<typeof checkEdgeRange>) {
+    return [...issues].map(([field, message]) => [
+        field,
+        englishErrorText(message),
+    ]);
+}
+
 describe('checkEdgeRange', () => {
     it('accepts an open, a one-sided and an ordered range', () => {
         for (const range of [
@@ -342,7 +350,7 @@ describe('checkEdgeRange', () => {
         (field, date) => {
             const check = checkEdgeRange({ [field]: date });
             expect(check.isValid).toBe(false);
-            expect([...check.issues]).toEqual([
+            expect(writtenIssues(check)).toEqual([
                 [field, 'must be a date from 2000 through 2100'],
             ]);
         },
@@ -351,7 +359,7 @@ describe('checkEdgeRange', () => {
     it('puts the ordering problem on the To field', () => {
         const check = checkEdgeRange({ from: '2026-09-30', to: '2026-09-01' });
         expect(check.isValid).toBe(false);
-        expect([...check.issues]).toEqual([
+        expect(writtenIssues(check)).toEqual([
             ['to', 'the range ends before it starts'],
         ]);
     });
