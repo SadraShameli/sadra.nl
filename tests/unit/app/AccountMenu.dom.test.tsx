@@ -156,11 +156,7 @@ describe('AccountMenu', () => {
                     item.querySelectorAll('svg').length,
                 ]),
         ).toEqual(
-            ['GitHub', 'LinkedIn', 'Instagram', 'YouTube'].map((title) => [
-                title,
-                '',
-                1,
-            ]),
+            ['GitHub', 'Instagram', 'YouTube'].map((title) => [title, '', 1]),
         );
     });
 

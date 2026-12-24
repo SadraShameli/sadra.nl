@@ -117,7 +117,6 @@ type SiteManifest = {
 };
 
 export const GITHUB_PROFILE_URL = 'https://github.com/SadraShameli';
-export const LINKEDIN_PROFILE_URL = 'https://linkedin.com/in/sadrashameli';
 const SITE_OWNER_NAME = 'Sadra Shameli';
 
 export const siteContent: SiteData = {
@@ -165,7 +164,6 @@ export const siteContent: SiteData = {
 
 export const accountMenuProfiles: readonly SocialProfile[] = [
     { platform: 'github', title: 'GitHub', url: GITHUB_PROFILE_URL },
-    { platform: 'linkedin', title: 'LinkedIn', url: LINKEDIN_PROFILE_URL },
     ...siteContent.socialLinks,
 ];
 
