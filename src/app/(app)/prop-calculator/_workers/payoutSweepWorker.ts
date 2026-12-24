@@ -41,7 +41,7 @@ function isPayoutOutlookRequest(
     return 'isEligible' in request;
 }
 
-function optionalDollars(amount: null | number): Dollars | null {
+function dollarsOrNull(amount: null | number): Dollars | null {
     return amount === null ? null : dollars(amount);
 }
 
@@ -55,13 +55,13 @@ function runOutlook(request: PayoutOutlookRequest): PayoutOutlookResult {
     const { account } = reconstructPayoutPlannerAccount({
         asOf: request.asOf,
         balance: dollars(request.balance),
-        balanceAtLastPayout: optionalDollars(request.balanceAtLastPayout),
-        cycleBestDayProfit: optionalDollars(request.cycleBestDayProfit),
+        balanceAtLastPayout: dollarsOrNull(request.balanceAtLastPayout),
+        cycleBestDayProfit: dollarsOrNull(request.cycleBestDayProfit),
         firstFundedTradeOn: request.firstFundedTradeOn,
-        floorAtLastPayout: optionalDollars(request.floorAtLastPayout),
+        floorAtLastPayout: dollarsOrNull(request.floorAtLastPayout),
         lastPayoutOn: request.lastPayoutOn,
         payoutsTaken: request.payoutsTaken,
-        peak: optionalDollars(request.peak),
+        peak: dollarsOrNull(request.peak),
         plan,
         qualifyingDaysSinceLastPayout: request.qualifyingDaysSinceLastPayout,
         requestSize: dollars(request.requestSize),
