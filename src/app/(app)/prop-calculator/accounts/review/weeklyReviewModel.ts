@@ -114,10 +114,6 @@ export interface WeeklyReviewDecisionRow {
 
 export type WeeklyReviewDraft = Partial<WeeklyReviewSnapshotValues>;
 
-interface WeeklyReviewEventRow extends SnapshotEventRow {
-    readonly accountId: string;
-}
-
 export interface WeeklyReviewLastDecision {
     readonly acceptedRiskCents: number;
     readonly actualRiskCents: null | number;
@@ -229,6 +225,10 @@ interface WeeklyReviewDecisionSubmitEntry {
     readonly accountId: string;
     readonly headlineRiskCents: number;
     readonly stage: AccountStage;
+}
+
+interface WeeklyReviewEventRow extends SnapshotEventRow {
+    readonly accountId: string;
 }
 
 interface WeeklyReviewRow {
