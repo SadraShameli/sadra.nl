@@ -94,7 +94,7 @@ export default function RecordingSection({
                         aria-label={t('download')}
                         className={cn(
                             'app-recording__download',
-                            'size-11 shrink-0 lg:size-9 border border-line-strong text-ink hover:border-line-hover hover:bg-surface-raised',
+                            'size-11 shrink-0 lg:size-9 border border-line-strong text-ink hover:border-line-hover hover:bg-surface-high',
                         )}
                         disabled={!hasRecordings}
                         onClick={() => {

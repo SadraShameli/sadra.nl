@@ -124,7 +124,7 @@ function TableHeader({
     return (
         <thead
             className={cn(
-                'bg-surface-high/40 [&_tr]:border-b [&_tr]:border-line [&_tr]:hover:bg-transparent',
+                'bg-muted [&_tr]:border-b [&_tr]:border-line [&_tr]:hover:bg-transparent',
                 className,
             )}
             data-slot="table-header"
@@ -137,7 +137,7 @@ function TableRow({ className, ...properties }: React.ComponentProps<'tr'>) {
     return (
         <tr
             className={cn(
-                'border-b border-line-faint transition-colors hover:bg-surface data-[state=selected]:bg-surface-high',
+                'border-b border-line-faint transition-colors hover:bg-muted data-[state=selected]:bg-surface-high',
                 className,
             )}
             data-slot="table-row"

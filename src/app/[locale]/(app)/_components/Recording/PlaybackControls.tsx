@@ -66,7 +66,7 @@ export function PlaybackControls({
 
             <Button
                 aria-label={t('previous')}
-                className="app-recording__previous size-11 border border-line-strong p-0 text-ink hover:border-line-hover hover:bg-surface-raised"
+                className="app-recording__previous size-11 border border-line-strong p-0 text-ink hover:border-line-hover hover:bg-surface-high"
                 disabled={!hasRecordings || !canGoPrevious}
                 onClick={onPrevious}
                 type="button"
@@ -103,7 +103,7 @@ export function PlaybackControls({
 
             <Button
                 aria-label={t('next')}
-                className="app-recording__next size-11 border border-line-strong p-0 text-ink hover:border-line-hover hover:bg-surface-raised"
+                className="app-recording__next size-11 border border-line-strong p-0 text-ink hover:border-line-hover hover:bg-surface-high"
                 disabled={!hasRecordings || !canGoNext}
                 onClick={onNext}
                 type="button"

@@ -316,7 +316,7 @@ function SortablePlanRow({
             <li
                 className={cn(
                     'app-profile__plan-row',
-                    'relative grid min-h-13 grid-cols-[minmax(0,1fr)_auto_2rem] items-center gap-x-3 border-b border-line-faint bg-ground py-2 data-dragging:z-10 transition-colors hover:bg-surface motion-reduce:transition-none',
+                    'relative grid min-h-13 grid-cols-[minmax(0,1fr)_auto_2rem] items-center gap-x-3 border-b border-line-faint bg-ground py-2 data-dragging:z-10 transition-colors hover:bg-muted motion-reduce:transition-none',
                     PLAN_COLUMNS_CLASS,
                 )}
                 data-state={plan.isActive ? 'active' : undefined}

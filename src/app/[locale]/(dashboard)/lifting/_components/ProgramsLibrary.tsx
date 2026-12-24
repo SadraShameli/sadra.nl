@@ -713,7 +713,7 @@ function OfficialProgramCard({
             className="group block"
             href={routes.lifting.program(program.slug)}
         >
-            <Card className="h-full gap-2 py-4 transition hover:border-border hover:bg-card">
+            <Card className="h-full gap-2 py-4 transition hover:border-line-hover hover:bg-muted">
                 <CardContent className="flex h-full flex-col gap-3">
                     <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2">

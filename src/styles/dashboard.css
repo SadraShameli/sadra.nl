@@ -130,5 +130,6 @@ body:has(.app-dashboard) {
 }
 
 .dark body:has(.app-dashboard) {
-    --sidebar: var(--surface);
+    --ink-nav: var(--ink);
+    --sidebar: var(--ground);
 }

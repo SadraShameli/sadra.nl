@@ -11,7 +11,7 @@
         --primary-foreground: var(--on-camel);
         --secondary: var(--surface-high);
         --secondary-foreground: var(--ink);
-        --muted: var(--surface-sunken);
+        --muted: var(--surface-muted);
         --muted-foreground: var(--ink-muted);
         --accent: var(--surface-high);
         --accent-foreground: var(--ink);

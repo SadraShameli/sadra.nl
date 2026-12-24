@@ -129,7 +129,7 @@ export function ResultsCharts({ result }: { result: ConversionResult }) {
                                     {format.wholeEuros(row.value)}
                                 </span>
                             </div>
-                            <div className="h-1.5 overflow-hidden rounded-full bg-surface-sunken">
+                            <div className="h-1.5 overflow-hidden rounded-full bg-surface-high">
                                 <div
                                     className="h-full rounded-full bg-camel"
                                     style={{
