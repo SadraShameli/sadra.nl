@@ -2,6 +2,7 @@
 
 import '~/styles/styles.css';
 import { MeshBackground } from '~/components/MeshBackground';
+import { Candle } from '~/components/objects';
 import {
     ErrorScreen,
     type SectionErrorProperties,
@@ -35,9 +36,13 @@ export default function GlobalError({ error, retry }: SectionErrorProperties) {
                     <MeshBackground />
                     <ErrorScreen
                         error={error}
+                        heading={{
+                            before: 'Something went',
+                            emphasis: 'wrong.',
+                        }}
                         lead="The site hit an unexpected error. Your data is safe. Try again, and if it keeps happening, come back in a few minutes."
+                        object={Candle}
                         retry={retry}
-                        title={GLOBAL_ERROR_TITLE}
                     />
                 </SiteThemeProvider>
             </body>

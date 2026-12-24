@@ -1,4 +1,5 @@
 import { SiteChrome } from '~/app/(app)/_components/SiteChrome';
+import { Compass } from '~/components/objects';
 import { StatusCode, StatusScreen } from '~/components/StatusScreen';
 
 export default function NotFound() {
@@ -6,8 +7,9 @@ export default function NotFound() {
         <SiteChrome>
             <StatusScreen
                 code={StatusCode.NotFound}
-                lead="The URL you're looking for doesn't exist, has been moved, or was never here."
-                title="This page slipped through the cracks."
+                heading={{ before: 'Page', emphasis: 'not found.' }}
+                lead="This address doesn't exist, or the page has moved. Check the address, or go back to the home page."
+                object={<Compass />}
             />
         </SiteChrome>
     );

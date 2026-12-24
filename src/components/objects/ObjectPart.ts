@@ -1,10 +1,13 @@
 export enum ObjectKind {
+    Candle = 'candle',
     Card = 'card',
     CodeLock = 'code-lock',
+    Compass = 'compass',
     Deed = 'deed',
     Key = 'key',
     Letter = 'letter',
     Padlock = 'padlock',
+    PowerSwitch = 'power-switch',
     Vault = 'vault',
 }
 
@@ -13,11 +16,16 @@ export enum ObjectPart {
     Body = 'body',
     Cut = 'cut',
     Dial = 'dial',
+    Flame = 'flame',
     FlapBack = 'flap-back',
     FlapFront = 'flap-front',
     Floor = 'floor',
+    Glow = 'glow',
     Handwheel = 'handwheel',
     Keyhole = 'keyhole',
+    Lamp = 'lamp',
+    Lever = 'lever',
+    Needle = 'needle',
     Page = 'page',
     Pen = 'pen',
     Ring = 'ring',
@@ -28,5 +36,7 @@ export enum ObjectPart {
     Shaving = 'shaving',
     Sheen = 'sheen',
     Signature = 'signature',
+    Smoke = 'smoke',
+    Spark = 'spark',
     Wheel = 'wheel',
 }

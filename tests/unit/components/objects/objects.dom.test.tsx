@@ -12,13 +12,16 @@ import {
 } from 'vitest';
 
 import {
+    Candle,
     CodeLock,
+    Compass,
     CutKey,
     Deed,
     Letter,
     LetterState,
     MemberCard,
     Padlock,
+    PowerSwitch,
     Vault,
 } from '~/components/objects';
 
@@ -36,6 +39,11 @@ const EVERY_OBJECT = [
     ],
     ['vault', <Vault key="vault" />],
     ['deed', <Deed key="deed" />],
+    ['compass', <Compass key="compass" />],
+    ['tripped switch', <PowerSwitch isPowered={false} key="tripped" />],
+    ['closed switch', <PowerSwitch isPowered key="closed" />],
+    ['snuffed candle', <Candle isPowered={false} key="snuffed" />],
+    ['lit candle', <Candle isPowered key="lit" />],
 ] as const;
 
 describe('the objects', () => {
