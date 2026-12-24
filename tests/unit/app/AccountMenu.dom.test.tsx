@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountMenu } from '~/app/[locale]/(app)/_components/AccountMenu';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
-import { siteContent } from '~/lib/site/content';
+import { accountMenuProfiles } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 
 import { withMessages } from '../../stubs/withMessages';
@@ -118,7 +118,7 @@ describe('AccountMenu', () => {
             ]),
         ).toEqual([
             ['Log in', routes.auth.login],
-            ...siteContent.socialLinks.map(({ title, url }) => [title, url]),
+            ...accountMenuProfiles.map(({ title, url }) => [title, url]),
         ]);
     });
 
@@ -150,7 +150,7 @@ describe('AccountMenu', () => {
         expect(items.map(nameOf)).toEqual([
             'Log out',
             'Profile',
-            ...siteContent.socialLinks.map(({ title }) => title),
+            ...accountMenuProfiles.map(({ title }) => title),
         ]);
         expect(items[1]?.getAttribute('href')).toBe(routes.profile.index);
 

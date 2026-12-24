@@ -1,13 +1,15 @@
 import { Button } from '~/components/ui/button';
 import { SocialIcon } from '~/components/ui/social-icon';
-import { siteContent } from '~/lib/site/content';
+import { type SocialProfile } from '~/lib/site/content';
 
 export function SocialLinkButtons({
     onFollow,
+    profiles,
 }: {
     readonly onFollow?: () => void;
+    readonly profiles: readonly SocialProfile[];
 }) {
-    return siteContent.socialLinks.map((profile) => (
+    return profiles.map((profile) => (
         <Button asChild key={profile.url} size="icon-tap" variant="capsule">
             <a
                 aria-label={profile.title}

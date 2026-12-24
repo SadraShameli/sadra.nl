@@ -33,7 +33,7 @@ export default async function ContactPage() {
                 </ScopedMessages>
                 <div className="contact-social">
                     <span>{t('social')}</span>
-                    <SocialLinkButtons />
+                    <SocialLinkButtons profiles={siteContent.socialLinks} />
                 </div>
             </CapsulePage>
         </PageTransition>

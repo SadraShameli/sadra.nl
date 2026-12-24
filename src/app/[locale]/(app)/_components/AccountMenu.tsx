@@ -17,6 +17,7 @@ import { useSignOut } from '~/lib/auth/useSignOut';
 import { LOCALES } from '~/lib/i18n/Locale';
 import { localeName } from '~/lib/i18n/localeName';
 import { useSwitchLanguage } from '~/lib/i18n/useSwitchLanguage';
+import { accountMenuProfiles } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 import { ColorMode, parseColorMode } from '~/lib/theme';
 
@@ -123,7 +124,10 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                 </div>
                 <AccountMenuRow label={t('socials')}>
                     <div className="flex">
-                        <SocialLinkButtons onFollow={close} />
+                        <SocialLinkButtons
+                            onFollow={close}
+                            profiles={accountMenuProfiles}
+                        />
                     </div>
                 </AccountMenuRow>
             </PopoverContent>
