@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 
-import { Button, Heading, Link, Text } from 'react-email';
+import { Heading, Link, Text } from 'react-email';
 
 import type { SignUpProof } from '~/lib/auth/emailLinkOptions';
 
@@ -8,6 +8,7 @@ import { EmailLink, emailLinkLifetimeText } from '~/lib/auth/EmailLink';
 import { EmailKind } from '~/lib/email/EmailKind';
 import { EmailMessage } from '~/lib/email/message';
 import { BaseEmail } from '~/lib/email/templates/base';
+import { EmailButton } from '~/lib/email/templates/EmailButton';
 import { EmailCode } from '~/lib/email/templates/EmailCode';
 import { routes } from '~/lib/site/routes';
 import { SITE_NAME } from '~/lib/site/siteName';
@@ -66,12 +67,7 @@ function EmailVerificationTemplate({
             <Text className="mt-0 mb-6 text-sm/6 text-ink-soft">
                 {`${signUp === null ? 'Click' : 'If that was you, click'} the button below to verify your email address. This link expires in ${emailLinkLifetimeText(EmailLink.Verification)}.`}
             </Text>
-            <Button
-                className="block rounded-full selected-pill px-6 py-3 text-center text-sm font-semibold no-underline"
-                href={url}
-            >
-                Verify email
-            </Button>
+            <EmailButton href={url}>Verify email</EmailButton>
             {signUp === null ? (
                 <Text className="mt-5 mb-0 text-xs text-ink-muted">
                     If you didn't request this, you can safely ignore this

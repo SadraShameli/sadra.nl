@@ -20,5 +20,5 @@ export const EMAIL_FONT_FAMILIES = {
         'Arial',
         'sans-serif',
     ],
-    serif: ['Bodoni Moda', 'Didot', 'Bodoni 72', 'Georgia', 'serif'],
+    serif: ['Bodoni Moda', 'Didot', "'Bodoni 72'", 'Georgia', 'serif'],
 } as const;
