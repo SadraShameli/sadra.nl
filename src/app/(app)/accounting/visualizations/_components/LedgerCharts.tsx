@@ -518,7 +518,7 @@ function LedgerScopeFilters({
         },
     ];
     return (
-        <div className="grid w-full min-w-0 grid-cols-2 items-start gap-3 md:flex md:w-auto md:flex-wrap md:items-end">
+        <div className="grid w-full min-w-0 grid-cols-2 gap-3 md:flex md:w-auto md:flex-wrap">
             {fields.map((field, index) => {
                 const id = `${filterId}-${String(index)}`;
                 return (
@@ -533,7 +533,7 @@ function LedgerScopeFilters({
                             {...field}
                             className={cn(
                                 FILTER_FIELD_WIDTH,
-                                'justify-between px-3 text-left',
+                                'grow justify-between px-3 text-left',
                             )}
                             disabled={disabled}
                             id={id}
@@ -543,7 +543,7 @@ function LedgerScopeFilters({
             })}
             {onResetScope !== undefined && (
                 <Button
-                    className="col-span-2 justify-self-start"
+                    className="col-span-2 self-end justify-self-start"
                     disabled={disabled}
                     onClick={onResetScope}
                     size="sm"
