@@ -161,7 +161,8 @@ export function HistoryPanel({
                         </ItemGroup>
                     </ScrollArea>
                     <ListLimitNote
-                        count={count}
+                        className={isPending ? 'invisible' : undefined}
+                        count={isPending ? RECENT_ASSESSMENT_LIMIT : count}
                         hint={t('history.journalHasAll')}
                         limit={RECENT_ASSESSMENT_LIMIT}
                         noun="assessments"
@@ -244,7 +245,9 @@ function PendingHistoryRow() {
                 </ItemMedia>
                 <ItemContent className="min-w-0">
                     <ItemTitle className="flex-wrap">
-                        <SkeletonText />
+                        <span>
+                            <SkeletonText />
+                        </span>
                     </ItemTitle>
                     <ItemDescription>
                         <SkeletonText className="w-20" />

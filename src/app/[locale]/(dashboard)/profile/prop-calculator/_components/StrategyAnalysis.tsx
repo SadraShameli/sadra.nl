@@ -4,7 +4,12 @@ import { type ReactNode, useMemo } from 'react';
 
 import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
-import { StatStrip, type StatStripItem } from '~/components/StatStrip';
+import { SampledSentence } from '~/components/SampledText';
+import {
+    knownCaption,
+    StatStrip,
+    type StatStripItem,
+} from '~/components/StatStrip';
 import { Separator } from '~/components/ui/separator';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -30,6 +35,7 @@ import {
     kellySizing,
 } from './kellySizing';
 import { panelDescription } from './kpiDescriptions';
+import { SAMPLE_SHARE } from './pendingSamples';
 import { formatSignedPercent } from './signedPercent';
 import { type ToolPagesText } from './ToolPagesText';
 import { type ToolsText } from './ToolsText';
@@ -105,6 +111,8 @@ export default function StrategyAnalysis({
     const show = (write: (ready: NonNullable<typeof figures>) => ReactNode) =>
         readyValue(figures, write);
     const hasEdge = winrate > breakEvenWinRate(rrRatio);
+    const sampleSignedPercent = (digits: number) =>
+        formatSignedPercent(format, SAMPLE_SHARE / 100, digits);
 
     return (
         <div className="app-prop-calculator__strategy-analysis flex flex-col gap-6">
@@ -141,6 +149,26 @@ export default function StrategyAnalysis({
                             ),
                             id: 'annualized-roi',
                             label: t('strategyAnalysis.annualizedRoi'),
+                            pendingCaption: (
+                                <SampledSentence
+                                    write={(sampled) =>
+                                        t(
+                                            'strategyAnalysis.annualizedRoiCaption',
+                                            {
+                                                month: sampled(
+                                                    sampleSignedPercent(2),
+                                                ),
+                                                trade: sampled(
+                                                    sampleSignedPercent(3),
+                                                ),
+                                                week: sampled(
+                                                    sampleSignedPercent(2),
+                                                ),
+                                            },
+                                        )
+                                    }
+                                />
+                            ),
                             value: show(({ breakdown }) =>
                                 t('strategyAnalysis.annualizedRoiValue', {
                                     percent: formatSignedPercent(
@@ -152,9 +180,11 @@ export default function StrategyAnalysis({
                             ),
                         },
                         {
-                            caption: t('strategyAnalysis.avgTradeSizeCaption', {
-                                ratio: format.fixed(rrRatio, 2),
-                            }),
+                            ...knownCaption(
+                                t('strategyAnalysis.avgTradeSizeCaption', {
+                                    ratio: format.fixed(rrRatio, 2),
+                                }),
+                            ),
                             id: 'avg-trade-size',
                             label: t('strategyAnalysis.avgTradeSize'),
                             value: show(({ averageTrade }) => (
@@ -183,6 +213,21 @@ export default function StrategyAnalysis({
                             ),
                             id: 'trades-per-pass',
                             label: t('strategyAnalysis.tradesPerPass'),
+                            pendingCaption: (
+                                <SampledSentence
+                                    write={(sampled) =>
+                                        t(
+                                            'strategyAnalysis.tradesPerPassCaption',
+                                            {
+                                                losses: sampled('10'),
+                                                percent:
+                                                    format.percent(winrate),
+                                                wins: sampled('10'),
+                                            },
+                                        )
+                                    }
+                                />
+                            ),
                             value: show(({ breakdown }) => (
                                 <ValueOrMissing
                                     reason={t('missingReason.noPass')}
@@ -202,10 +247,12 @@ export default function StrategyAnalysis({
                             )),
                         },
                         {
-                            caption: t('strategyAnalysis.sumRCaption', {
-                                loss: format.fixed(1, 2),
-                                win: format.fixed(rrRatio, 2),
-                            }),
+                            ...knownCaption(
+                                t('strategyAnalysis.sumRCaption', {
+                                    loss: format.fixed(1, 2),
+                                    win: format.fixed(rrRatio, 2),
+                                }),
+                            ),
                             id: 'sum-r-per-pass',
                             label: t('strategyAnalysis.sumR'),
                             value: show(({ breakdown }) => (
@@ -231,6 +278,17 @@ export default function StrategyAnalysis({
                             ),
                             id: 'drawdown-percent',
                             label: t('strategyAnalysis.drawdownPercent'),
+                            pendingCaption: (
+                                <SampledSentence
+                                    write={(sampled) =>
+                                        t('strategyAnalysis.drawdownWorst', {
+                                            percent: sampled(
+                                                format.percent(SAMPLE_SHARE, 2),
+                                            ),
+                                        })
+                                    }
+                                />
+                            ),
                             value: show(({ result }) =>
                                 t('strategyAnalysis.drawdownAvg', {
                                     percent: format.percent(
@@ -251,6 +309,22 @@ export default function StrategyAnalysis({
                             ),
                             id: 'balance-range',
                             label: t('strategyAnalysis.balanceRange'),
+                            pendingCaption: (
+                                <SampledSentence
+                                    write={(sampled) =>
+                                        t(
+                                            'strategyAnalysis.balanceRangeCaption',
+                                            {
+                                                count: sampled(
+                                                    format.count(
+                                                        baseInputs.trials,
+                                                    ),
+                                                ),
+                                            },
+                                        )
+                                    }
+                                />
+                            ),
                             value: show(
                                 ({ breakdown }) =>
                                     `${format.compactCurrency(breakdown.minBal)} – ${format.compactCurrency(breakdown.maxBal)}`,
@@ -429,8 +503,10 @@ export default function StrategyAnalysis({
                                     ),
                                 },
                                 {
-                                    caption: t(
-                                        'strategyAnalysis.edgeLeverageCaption',
+                                    ...knownCaption(
+                                        t(
+                                            'strategyAnalysis.edgeLeverageCaption',
+                                        ),
                                     ),
                                     id: 'edge-leverage',
                                     label: t('strategyAnalysis.edgeLeverage'),
@@ -507,7 +583,7 @@ export default function StrategyAnalysis({
                             isLoading={figures === null}
                             items={[
                                 {
-                                    caption: drawdownBasis,
+                                    ...knownCaption(drawdownBasis),
                                     id: 'full-kelly',
                                     label: t('strategyAnalysis.fullKelly'),
                                     value: show(({ kelly }) =>
@@ -515,7 +591,7 @@ export default function StrategyAnalysis({
                                     ),
                                 },
                                 {
-                                    caption: drawdownBasis,
+                                    ...knownCaption(drawdownBasis),
                                     id: 'half-kelly',
                                     label: t('strategyAnalysis.halfKelly'),
                                     value: show(({ kelly }) =>
@@ -523,7 +599,7 @@ export default function StrategyAnalysis({
                                     ),
                                 },
                                 {
-                                    caption: averageRiskBasis,
+                                    ...knownCaption(averageRiskBasis),
                                     id: 'average-risk',
                                     label: t('strategyAnalysis.averageRisk'),
                                     value: show(({ kelly }) => (
@@ -662,7 +738,7 @@ function kellyIndexItem(
 ): StatStripItem {
     if (index === null) {
         return {
-            caption: hasEdge ? basis : undefined,
+            ...knownCaption(hasEdge ? basis : undefined),
             id: 'kelly-index',
             label: t('strategyAnalysis.kellyIndex'),
             value: null,

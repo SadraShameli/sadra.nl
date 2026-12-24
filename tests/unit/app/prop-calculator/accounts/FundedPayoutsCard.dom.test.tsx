@@ -125,6 +125,22 @@ describe('FundedPayoutsCard', () => {
         ).not.toBeNull();
     });
 
+    it('keeps a line for the modeled share while the engine has not answered', () => {
+        const linesWith = (overrides: Partial<Row>) => {
+            render(model([row(overrides)]));
+            return container.querySelectorAll(':scope tbody tr').length;
+        };
+        const whileComputing = linesWith({
+            modeledCounts: null,
+            modeledFundedValue: 'Pending',
+            modeledProbabilities: null,
+        });
+        expect(container.querySelectorAll(':scope tbody tr')[1]?.textContent).toBe(
+            'Alpha Prop $50K (modeled share)',
+        );
+        expect(linesWith({})).toBe(whileComputing);
+    });
+
     it('draws only the realized distribution and says the engine has none when it answered without one', async () => {
         await renderDistributions(model([row({ modeledProbabilities: null })]));
         expect(container.textContent).toContain(

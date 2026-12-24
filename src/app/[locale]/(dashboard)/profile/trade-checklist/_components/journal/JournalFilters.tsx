@@ -6,6 +6,7 @@ import {
     MENTAL_FLAGS,
     type MentalFlag,
 } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AssessmentBadges';
+import { useIsPagePending } from '~/components/PendingPage';
 import { Badge } from '~/components/ui/badge';
 import { FilterIsoDateRange } from '~/components/ui/filter-iso-date-range';
 import { FilterMultiSelect } from '~/components/ui/filter-multi-select';
@@ -70,6 +71,7 @@ export function JournalFilters({
     state,
 }: JournalFiltersProperties) {
     const { format, t } = useText('tradeChecklist');
+    const isPending = useIsPagePending();
     const windowOptions = useMemo(() => {
         const seen = new Map<string, string>();
         for (const r of rows) {
@@ -121,7 +123,7 @@ export function JournalFilters({
                 placeholder={t('journal.allSetupTypes')}
                 selected={state.setupTypes}
             />
-            {windowOptions.length > 0 && (
+            {(isPending || windowOptions.length > 0) && (
                 <FilterMultiSelect
                     label={t('journal.window')}
                     onChange={(windowIds) => onChange({ ...state, windowIds })}
@@ -130,7 +132,7 @@ export function JournalFilters({
                     selected={state.windowIds}
                 />
             )}
-            {planOptions.length > 1 && (
+            {(isPending || planOptions.length > 0) && (
                 <FilterMultiSelect
                     label={t('shared.plan')}
                     onChange={(planIds) => onChange({ ...state, planIds })}

@@ -3,16 +3,40 @@ import { type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import { PendingAnalytics } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AnalyticsDashboard';
+import {
+    AnalyticsDashboard,
+    PendingAnalytics,
+} from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AnalyticsDashboard';
 import { PendingCalendar } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/CalendarView';
 import { PendingChecklist } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/ChecklistShell';
+import { PendingJournal } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/JournalView';
 import { PendingPrep } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/PrepView';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
+import { type LightAssessment } from '~/lib/trading/analytics';
+
+import { assessment } from './assessmentFixture';
 
 vi.mock('~/lib/trading/actions', () => ({}));
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ refresh: vi.fn() }),
 }));
+
+const ANALYZED: LightAssessment = {
+    actualRiskTaken: null,
+    componentScores: assessment().result.componentScores,
+    createdAt: new Date('2026-09-10T14:00:00Z'),
+    executionDeviations: null,
+    followedPlan: null,
+    grade: 'A',
+    id: 'analyzed',
+    outcome: 'win',
+    outcomeR: 1,
+    planId: 'plan',
+    planSnapshotWindows: [],
+    score: 90,
+    setupType: null,
+    windowId: null,
+};
 
 function firstPaint(screen: ReactNode): HTMLElement {
     const page = document.createElement('div');
@@ -41,6 +65,11 @@ describe('the checklist screens before their data', () => {
                 'Newest',
                 'Clear all',
             ],
+        },
+        {
+            name: 'journal',
+            screen: <PendingJournal />,
+            texts: ['Assessments', 'All windows', 'All plans', 'Score'],
         },
         {
             name: 'prep',
@@ -81,12 +110,42 @@ describe('the checklist screens before their data', () => {
 
     it('claims no score, count or month that is not known yet', () => {
         expect(firstPaint(<PendingPrep />).textContent).not.toContain('0 / 7');
-        expect(firstPaint(<PendingChecklist />).textContent).not.toContain(
-            '0 assessments',
-        );
+        const checklist = firstPaint(<PendingChecklist />);
+        for (const reserved of checklist.querySelectorAll('.invisible'))
+            reserved.remove();
+        expect(checklist.textContent).not.toContain('0 assessments');
         const calendar = firstPaint(<PendingCalendar />).textContent;
         expect(calendar).not.toMatch(/\d/u);
         expect(calendar).not.toContain('Invalid');
+    });
+
+    it('keeps the line of the history limit free without showing it', () => {
+        const reserved = firstPaint(<PendingChecklist />).querySelector(
+            ':scope .app-trade-checklist__history .invisible',
+        );
+        expect(reserved?.textContent).toContain('newest 50 assessments');
+    });
+
+    it('gives a placeholder its own line inside a flex row, so the row is as high as with a value', () => {
+        const rows = firstPaint(<PendingAnalytics />).querySelectorAll(
+            ':scope .app-trade-checklist__outcome-distribution li > div:first-child, :scope .app-trade-checklist__deviations-list li',
+        );
+        expect(rows.length).toBeGreaterThan(0);
+        for (const row of rows)
+            expect(
+                row.querySelector(':scope > [data-slot="skeleton"]'),
+            ).toBeNull();
+    });
+
+    it('keeps the plan filter that was there while loading when there is only one plan', () => {
+        const page = firstPaint(
+            <AnalyticsDashboard
+                assessments={[ANALYZED]}
+                plans={[{ id: 'plan', name: 'Only plan' }]}
+                unreadableCount={0}
+            />,
+        );
+        expect(page.textContent).toContain('All plans');
     });
 
     it('paints the first step at once instead of fading it in', () => {

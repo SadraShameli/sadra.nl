@@ -61,6 +61,7 @@ import {
 } from '~/lib/prop-calculator';
 import {
     AccountAction,
+    AdviceStalenessKind,
     type MeasuredRebuyLag,
     PENDING_PAYOUT_COUNTS_NOT_CHECKED,
     type ReconstructedAccount,
@@ -100,7 +101,11 @@ import {
 } from './OptimaTable';
 import { PayoutAdviceCard } from './PayoutAdviceCard';
 import { PayoutReadyBanner } from './PayoutReadyBanner';
-import { PendingAdvice, PendingNextTrade } from './PendingAdvice';
+import {
+    PendingAdvice,
+    PendingAdviceNotice,
+    PendingNextTrade,
+} from './PendingAdvice';
 import {
     buildSizingAdvisor,
     personalAdvisorOptionsOf,
@@ -189,6 +194,12 @@ type SnapshotRow =
     RouterOutputs['propAccounts']['snapshot']['listForAccount'][number];
 
 const EMPTY_DECISIONS: DecisionRows = [];
+
+const KINDS_WITHOUT_ADVICE: ReadonlySet<BuiltKind> = new Set([
+    BuiltKind.Inactive,
+    BuiltKind.NoSnapshot,
+    BuiltKind.NotModeled,
+]);
 
 const POSITION_SIZING_DEBOUNCE_MS = 500;
 
@@ -382,9 +393,7 @@ export function AdvicePanel({ id }: { readonly id: string }) {
         ],
     );
 
-    const isWithoutAdvice =
-        built.kind === BuiltKind.Inactive ||
-        built.kind === BuiltKind.NoSnapshot;
+    const isWithoutAdvice = KINDS_WITHOUT_ADVICE.has(built.kind);
 
     if (!isWithoutAdvice && session.isPending) return <PendingAdvice />;
 
@@ -793,8 +802,20 @@ function ComputedAdvice({
         riskUnit: built.riskUnit,
     });
 
+    const isWithoutSizing =
+        advisor.isSuspended() ||
+        advisor.staleness().kind === AdviceStalenessKind.Stale;
+    const knownStoredSolves =
+        dpAdvice.data?.length === 0 ? (
+            <DpAdviceSection query={dpAdvice} />
+        ) : undefined;
+
     if (adviceState.phase === AccountAdvicePhase.Loading) {
-        return <PendingAdvice />;
+        return isWithoutSizing ? (
+            <PendingAdviceNotice />
+        ) : (
+            <PendingAdvice storedSolves={knownStoredSolves} />
+        );
     }
 
     if (adviceState.phase === AccountAdvicePhase.Failed) {
@@ -815,7 +836,9 @@ function ComputedAdvice({
         );
     }
 
-    if (views === null) return <PendingAdvice />;
+    if (views === null) {
+        return <PendingAdvice storedSolves={knownStoredSolves} />;
+    }
 
     const { valueView, view } = views;
 

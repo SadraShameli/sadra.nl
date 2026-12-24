@@ -767,6 +767,45 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
     });
 
+    it('holds the space of the full advice while the worker is running on a current balance', () => {
+        answerEverything();
+        render();
+
+        expect(container.textContent).toContain('Engine optima');
+        expect(container.textContent).toContain('Running loss after');
+    });
+
+    it('holds only the space of a notice while the worker is running on an outdated balance', () => {
+        answerEverything({
+            'snapshot.listForAccount': answer([
+                { ...snapshot(), asOf: '2026-09-01' },
+            ]),
+        });
+        render();
+
+        expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+        expect(container.textContent).not.toContain('Engine optima');
+    });
+
+    it('never announces sizing for a ledger-only account while the session loads', () => {
+        answerEverything({
+            'account.get': answer(
+                account({
+                    externalFirmId: 'external-firm-1',
+                    firmId: null,
+                    planLabel: 'My prop account',
+                    planSerial: null,
+                    tracking: AccountTracking.LedgerOnly,
+                }),
+            ),
+        });
+        sessionBox.state = { data: null, error: null, isPending: true };
+        render();
+
+        expect(container.textContent).not.toContain('Engine optima');
+        expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
+    });
+
     it('shows an error state when the advice worker fails', () => {
         answerEverything();
         adviceBox.state = {

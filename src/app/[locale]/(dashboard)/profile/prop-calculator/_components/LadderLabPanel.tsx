@@ -99,7 +99,10 @@ import {
     type LadderSearchState,
 } from './ladderSearchTypes';
 import { describeUnscorableLadderRun } from './ladderUnscorable';
-import { CalculatorObjectiveChip } from './ObjectiveChip';
+import {
+    CalculatorObjectiveChip,
+    CalculatorObjectiveNotes,
+} from './ObjectiveChip';
 import {
     ladderObjectiveStar,
     ladderRungPlacements,
@@ -748,6 +751,8 @@ export default function LadderLabPanel({
                         </div>
                     </div>
                 )}
+
+                <CalculatorObjectiveNotes />
             </ToolPanel>
         </div>
     );

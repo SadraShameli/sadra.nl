@@ -256,15 +256,26 @@ export function ConnectionsManager() {
                     >
                         <ul className="m-0 flex list-none flex-col p-0">
                             {credentialsQ.isPending &&
-                                PLACEHOLDER_ROWS[role].map((row) => (
+                                PLACEHOLDER_ROWS[role].map((row, index) => (
                                     <ConnectionRow
                                         badges={
-                                            <Badge className="h-5.5">
-                                                <SkeletonText className="w-16" />
-                                            </Badge>
+                                            <>
+                                                <Badge className="h-5.5">
+                                                    <SkeletonText className="w-16" />
+                                                </Badge>
+                                                {index === 0 && (
+                                                    <Badge>{t('active')}</Badge>
+                                                )}
+                                                <Badge className="h-5.5">
+                                                    <SkeletonText className="w-32" />
+                                                </Badge>
+                                            </>
                                         }
                                         detail={
-                                            <SkeletonText className="w-40" />
+                                            <>
+                                                <SkeletonText className="w-60" />
+                                                <SkeletonText className="mr-40 w-10 md:hidden" />
+                                            </>
                                         }
                                         key={row}
                                         label={<SkeletonText />}

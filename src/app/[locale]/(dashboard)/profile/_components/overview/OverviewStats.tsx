@@ -18,7 +18,7 @@ export function OverviewStats({
     const [lastPayout] = overview.payouts;
     return (
         <StatStrip
-            className="[&>dl]:grid [&>dl]:grid-cols-2 lg:[&>dl]:grid-cols-3"
+            className="[&_dd+dd]:min-h-8 md:[&_dd+dd]:min-h-0 [&>dl]:grid [&>dl]:grid-cols-2 lg:[&>dl]:grid-cols-3"
             isLoading={isLoading}
             items={[
                 {

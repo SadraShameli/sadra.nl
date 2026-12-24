@@ -32,6 +32,7 @@ import {
     DATA_TABLE_ALIGN_CLASS_NAME,
     DataTableAlign,
     type DataTableColumn,
+    type DataTableColumnMeta,
     dataTableFeatures,
     DataTableKind,
     DataTableNarrowLayout,
@@ -388,6 +389,7 @@ export function DataTable<TData extends RowData>({
                                                 column={column.columnDef}
                                                 isCards={isCards}
                                                 key={column.id}
+                                                rowIndex={index}
                                             />
                                         ))}
                                 </TableRow>
@@ -674,9 +676,11 @@ function DataTableHead<TData extends RowData>({
 function DataTableLoadingCell<TData extends RowData>({
     column,
     isCards,
+    rowIndex,
 }: {
     readonly column: DataTableColumn<TData>;
     readonly isCards: boolean;
+    readonly rowIndex: number;
 }) {
     const label = isCards ? phoneLabelOf(column) : undefined;
     const align = column.meta?.align;
@@ -688,17 +692,30 @@ function DataTableLoadingCell<TData extends RowData>({
             )}
             data-label={label}
         >
-            <SkeletonText
-                className={
-                    column.meta?.isRowActions === true ||
-                    column.meta?.isHeaderHidden === true
-                        ? 'w-4'
-                        : column.meta?.isRowHeader === true
-                          ? 'w-32'
-                          : 'w-20'
-                }
-            />
+            {column.meta?.pending?.(rowIndex) ?? (
+                <DataTableLoadingValue meta={column.meta} />
+            )}
         </TableCell>
+    );
+}
+
+function DataTableLoadingValue({
+    meta,
+}: {
+    readonly meta: DataTableColumnMeta | undefined;
+}) {
+    if (meta?.isRowActions === true) {
+        return (
+            <span className="inline-flex size-8 items-center justify-center">
+                <SkeletonText className="w-4" />
+            </span>
+        );
+    }
+    if (meta?.isHeaderHidden === true) return <SkeletonText className="w-4" />;
+    return (
+        <SkeletonText
+            className={meta?.isRowHeader === true ? 'w-32' : 'w-20'}
+        />
     );
 }
 

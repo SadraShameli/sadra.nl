@@ -245,6 +245,7 @@ export function PayoutsSection({
                         initialSorting={NEWEST_FIRST}
                         isLoading={isListPending(query)}
                         rowId={(row) => row.id}
+                        skeletonRows={2}
                     />
                     <GrossOnlyPayoutsNote
                         count={summarizeCash([], rows ?? []).grossOnlyPayouts}

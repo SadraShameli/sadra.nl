@@ -199,6 +199,18 @@ export function TransactionsBrowser() {
                 },
                 header: t('match'),
                 id: 'match',
+                meta: {
+                    pending: () => (
+                        <div className="flex flex-col items-start gap-0.5">
+                            <Badge className="h-5.5">
+                                <SkeletonText className="w-16" />
+                            </Badge>
+                            <span>
+                                <SkeletonText className="w-48" />
+                            </span>
+                        </div>
+                    ),
+                },
             },
         ],
         [directionLabel, format, rows, t],

@@ -1,5 +1,6 @@
 import {
     type AccountValueColumns,
+    AtRiskKind,
     type AtRiskView,
     EvPerAttemptKind,
     type EvPerAttemptView,
@@ -16,6 +17,7 @@ import { MissingValue } from '~/components/MissingValue';
 import { Badge } from '~/components/ui/badge';
 import { Collapsible, CollapsibleContent } from '~/components/ui/collapsible';
 import InfoPopover from '~/components/ui/info-popover';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { AccountAction } from '~/lib/prop-calculator/advisor';
@@ -97,6 +99,11 @@ export function NextPayoutFigure({
     return (
         <>
             <NextPayoutValue nextPayout={nextPayout} />
+            {isNoteCollapsed && nextPayout.kind === NextPayoutKind.Pending && (
+                <div className="flex h-8 items-center justify-end">
+                    <SkeletonText className="w-20" />
+                </div>
+            )}
             {nextPayout.note !== null &&
                 (isNoteFolded ? (
                     <Collapsible className="flex flex-col text-xs text-muted-foreground">
@@ -175,6 +182,7 @@ function AtRiskLine({ atRisk }: { readonly atRisk: AtRiskView }) {
     return (
         <div className="mt-1 text-xs">
             <p>{atRisk.text}</p>
+            {atRisk.kind === AtRiskKind.AtLeast && <PendingNoteLine />}
             {atRisk.note !== null && (
                 <p className="text-muted-foreground">{atRisk.note}</p>
             )}
@@ -193,6 +201,7 @@ function EvPerAttemptLines({
             return (
                 <div className="mt-1 text-xs text-muted-foreground">
                     {t('values.evPerAttempt.label')} <ComputingFigure />
+                    <PendingNoteLine />
                 </div>
             );
         }
@@ -213,4 +222,12 @@ function EvPerAttemptLines({
             );
         }
     }
+}
+
+function PendingNoteLine() {
+    return (
+        <p>
+            <SkeletonText className="w-32" />
+        </p>
+    );
 }

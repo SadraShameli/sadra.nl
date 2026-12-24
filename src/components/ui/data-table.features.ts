@@ -104,6 +104,7 @@ export type DataTableColumnMeta = {
     isRowActions?: boolean;
     isRowHeader?: boolean;
     label?: string;
+    pending?: (rowIndex: number) => ReactNode;
 };
 
 export type DataTableNarrowLayout =

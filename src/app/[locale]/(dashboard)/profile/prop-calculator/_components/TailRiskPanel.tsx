@@ -5,21 +5,22 @@ import { type ReactNode, useMemo } from 'react';
 
 import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
-import { StatStrip } from '~/components/StatStrip';
+import { SampledSentence } from '~/components/SampledText';
+import { knownCaption, StatStrip } from '~/components/StatStrip';
 import {
     DataTable,
     type DataTableColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 import { percentile } from '~/lib/prop-calculator/stats';
-import { cn } from '~/lib/utilities';
 
 import { readyValue } from './bankroll/bankrollStatItems';
 import { benchCaption } from './benchCaption';
-import { CAPTIONED_ROWS_CLASS, CaptionedFigure } from './CaptionedFigure';
+import { CaptionedFigure, PendingCaptionedFigure } from './CaptionedFigure';
 import {
     gainChanceBench,
     lossChanceBench,
@@ -67,25 +68,25 @@ export default function TailRiskPanel({ result }: TailRiskPanelProperties) {
                 isLoading={figures === null}
                 items={[
                     {
-                        caption: t('tailRisk.var95Caption'),
+                        ...knownCaption(t('tailRisk.var95Caption')),
                         id: 'var-95',
                         label: t('tailRisk.var95'),
                         value: show((m) => format.compactCurrency(m.var95)),
                     },
                     {
-                        caption: t('tailRisk.cvar95Caption'),
+                        ...knownCaption(t('tailRisk.cvar95Caption')),
                         id: 'cvar-95',
                         label: t('tailRisk.cvar95'),
                         value: show((m) => format.compactCurrency(m.cvar95)),
                     },
                     {
-                        caption: t('tailRisk.var99Caption'),
+                        ...knownCaption(t('tailRisk.var99Caption')),
                         id: 'var-99',
                         label: t('tailRisk.var99'),
                         value: show((m) => format.compactCurrency(m.var99)),
                     },
                     {
-                        caption: t('tailRisk.cvar99Caption'),
+                        ...knownCaption(t('tailRisk.cvar99Caption')),
                         id: 'cvar-99',
                         label: t('tailRisk.cvar99'),
                         value: show((m) => format.compactCurrency(m.cvar99)),
@@ -101,6 +102,18 @@ export default function TailRiskPanel({ result }: TailRiskPanelProperties) {
                         ),
                         id: 'tail-ratio',
                         label: t('tailRisk.tailRatio'),
+                        pendingCaption: (
+                            <SampledSentence
+                                write={(sampled) =>
+                                    benchCaption(
+                                        t('tailRisk.tailRatioCaption'),
+                                        sampled(
+                                            t('tailRisk.ratioBench.marginal'),
+                                        ),
+                                    )
+                                }
+                            />
+                        ),
                         value: show((m) =>
                             Number.isFinite(m.tailRatio)
                                 ? format.fixed(m.tailRatio, 2)
@@ -236,6 +249,7 @@ function TailRiskTable({ rows }: { rows: null | TailRiskRow[] }) {
                 ),
                 header: t('tailRisk.loss'),
                 id: 'lossP',
+                meta: { pending: PendingCaptionedFigure },
             },
             {
                 accessorFn: (r) => r.gainP ?? undefined,
@@ -254,6 +268,14 @@ function TailRiskTable({ rows }: { rows: null | TailRiskRow[] }) {
                 },
                 header: t('tailRisk.gain'),
                 id: 'gainP',
+                meta: {
+                    pending: (index) =>
+                        index === SCENARIO_COUNT - 1 ? (
+                            <SkeletonText className="w-20" />
+                        ) : (
+                            <PendingCaptionedFigure />
+                        ),
+                },
             },
         ],
         [format, t],
@@ -267,10 +289,7 @@ function TailRiskTable({ rows }: { rows: null | TailRiskRow[] }) {
             kind={DataTableKind.Comparison}
             rowId={(r) => String(r.fractionOfCapital)}
             skeletonRows={SCENARIO_COUNT}
-            tableClassName={cn(
-                'app-prop-calculator__tail-risk-table tabular-nums',
-                rows === null && CAPTIONED_ROWS_CLASS,
-            )}
+            tableClassName="app-prop-calculator__tail-risk-table tabular-nums"
         />
     );
 }

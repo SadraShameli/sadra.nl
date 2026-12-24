@@ -11,6 +11,7 @@ import {
     RowActionKind,
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
+import { SampledText } from '~/components/SampledText';
 import { StatStrip, StatStripSize } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -50,6 +51,7 @@ import { DeferredDistributionChart } from './DeferredDistributionChart';
 import { DayStopRuleStyle, describeDayStopRule } from './describeDayStopRule';
 import { LabScenarioDialog } from './LabScenarioDialog';
 import { labScenarioLabel } from './labScenarioLabel';
+import { SAMPLE_AMOUNT, SAMPLE_SHARE } from './pendingSamples';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
 import { type ToolsText } from './ToolsText';
 import { type LabLinkOutcome, LabLinkStatus, type LabScenario } from './types';
@@ -310,8 +312,27 @@ export default function StrategyLabPanel({
 
                 {verdict === null && pending && (
                     <StatusRow
-                        detail={<SkeletonText className="w-full max-w-md" />}
-                        title={<SkeletonText className="w-64" />}
+                        detail={
+                            <SampledText>
+                                {t('lab.verdictWarning', {
+                                    percent: format.percent(SAMPLE_SHARE),
+                                })}
+                            </SampledText>
+                        }
+                        title={
+                            <SampledText>
+                                {t.rich('lab.verdict', {
+                                    amount: format.currency(SAMPLE_AMOUNT),
+                                    label: labScenarioLabel(
+                                        toolsText,
+                                        scenarios[0]?.label ?? '',
+                                    ),
+                                    strong: (chunks) => (
+                                        <strong>{chunks}</strong>
+                                    ),
+                                })}
+                            </SampledText>
+                        }
                         tone={StatusTone.Neutral}
                     />
                 )}

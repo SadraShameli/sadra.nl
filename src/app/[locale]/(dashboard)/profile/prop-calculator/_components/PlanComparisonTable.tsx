@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 
 import { packInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/simulationInputs';
 import { InfoNote } from '~/components/InfoNote';
+import { SampledText } from '~/components/SampledText';
 import { Badge } from '~/components/ui/badge';
 import {
     DataTable,
@@ -28,7 +29,7 @@ import {
     simInputsSizingIssue,
 } from '~/lib/prop-calculator/simulator';
 
-import { CAPTIONED_ROWS_CLASS } from './CaptionedFigure';
+import { PendingCaptionedFigure } from './CaptionedFigure';
 import { ComputationId } from './ComputationId';
 import {
     ComparisonRankingLabel,
@@ -176,7 +177,12 @@ export default function PlanComparisonTable({
                 cell: ({ row }) => row.original.plan.label,
                 header: t('column.plan'),
                 id: 'plan',
-                meta: { isRowHeader: true },
+                meta: {
+                    isRowHeader: true,
+                    pending: (index) => (
+                        <SampledText>{comparedPlans[index]?.label}</SampledText>
+                    ),
+                },
             },
             {
                 accessorFn: (r) => r.ptdd,
@@ -192,6 +198,7 @@ export default function PlanComparisonTable({
                 ),
                 header: t('planStats.ptdd'),
                 id: 'ptdd',
+                meta: { pending: PendingCaptionedFigure },
             },
             {
                 accessorFn: (r) => r.out.evalPassProbability,
@@ -271,6 +278,7 @@ export default function PlanComparisonTable({
         [
             accountsPerSession,
             activePlan,
+            comparedPlans,
             firm,
             format,
             hasScreenHourInputs,
@@ -299,7 +307,6 @@ export default function PlanComparisonTable({
                     label={t('comparison.planFilters')}
                 />
             ) : null}
-            <ComparisonRankingNote ranked={ranked} />
             {!isFirstRun && rows.length === 0 ? null : (
                 <p className="m-0 text-xs text-muted-foreground">
                     {isFirstRun
@@ -332,13 +339,11 @@ export default function PlanComparisonTable({
                     kind={DataTableKind.Comparison}
                     rowId={(r) => JSON.stringify(r.plan.id)}
                     skeletonRows={comparedPlans.length}
-                    tableClassName={
-                        isFirstRun ? CAPTIONED_ROWS_CLASS : undefined
-                    }
                 />
             ) : (
                 <SimulationFailureNotice message={error} />
             )}
+            {isFirstRun ? null : <ComparisonRankingNote ranked={ranked} />}
         </div>
     );
 }

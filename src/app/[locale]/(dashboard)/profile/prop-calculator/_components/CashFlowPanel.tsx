@@ -8,12 +8,12 @@ import { FilterToolbar } from '~/components/FilterToolbar';
 import { InfoNote } from '~/components/InfoNote';
 import { NearViewport } from '~/components/NearViewport';
 import { PanelSubheading } from '~/components/PanelSubheading';
-import { StatStrip } from '~/components/StatStrip';
+import { SampledText } from '~/components/SampledText';
+import { knownCaption, StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Field, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
-import { SkeletonText } from '~/components/ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { useText } from '~/lib/i18n/useText';
 import { type SimInputs, TRADING_DAYS_PER_YEAR } from '~/lib/prop-calculator';
@@ -268,23 +268,25 @@ export default function CashFlowPanel({
                     isLoading={result === null}
                     items={[
                         {
-                            caption: t('cashFlow.through', {
-                                horizon: t(
-                                    `cashFlow.horizonOption.${horizon.id}`,
-                                ),
-                            }),
+                            ...knownCaption(
+                                t('cashFlow.through', {
+                                    horizon: t(
+                                        `cashFlow.horizonOption.${horizon.id}`,
+                                    ),
+                                }),
+                            ),
                             id: 'median-final-net',
                             label: t('cashFlow.medianFinalNet'),
                             value: format.compactCurrency(finalNet50),
                         },
                         {
-                            caption: t('cashFlow.p10Caption'),
+                            ...knownCaption(t('cashFlow.p10Caption')),
                             id: 'p10-final-net',
                             label: t('cashFlow.p10'),
                             value: format.compactCurrency(finalNet10),
                         },
                         {
-                            caption: t('cashFlow.netNegativeCaption'),
+                            ...knownCaption(t('cashFlow.netNegativeCaption')),
                             id: 'p-final-net-negative',
                             label: t('cashFlow.netNegative'),
                             value: format.simulatedShare(
@@ -293,13 +295,15 @@ export default function CashFlowPanel({
                             ),
                         },
                         {
-                            caption: t('cashFlow.p90Caption'),
+                            ...knownCaption(t('cashFlow.p90Caption')),
                             id: 'p90-final-net',
                             label: t('cashFlow.p90'),
                             value: format.compactCurrency(finalNet90),
                         },
                         {
-                            caption: t('cashFlow.medianBreakEvenCaption'),
+                            ...knownCaption(
+                                t('cashFlow.medianBreakEvenCaption'),
+                            ),
                             id: 'median-break-even',
                             label: t('cashFlow.medianBreakEven'),
                             value: (
@@ -319,7 +323,7 @@ export default function CashFlowPanel({
                             ),
                         },
                         {
-                            caption: t('cashFlow.everBreakEvenCaption'),
+                            ...knownCaption(t('cashFlow.everBreakEvenCaption')),
                             id: 'p-ever-break-even',
                             label: t('cashFlow.everBreakEven'),
                             value: format.simulatedShare(
@@ -328,7 +332,7 @@ export default function CashFlowPanel({
                             ),
                         },
                         {
-                            caption: t('cashFlow.roiOnSpendCaption'),
+                            ...knownCaption(t('cashFlow.roiOnSpendCaption')),
                             id: 'roi-on-spend',
                             label: t('cashFlow.roiOnSpend'),
                             value: (
@@ -346,7 +350,18 @@ export default function CashFlowPanel({
                 <>
                     <p className="text-xs text-muted-foreground">
                         {result === null ? (
-                            <SkeletonText className="w-full max-w-2xl" />
+                            <SampledText>
+                                {projectionAssumptionsText(engineText, {
+                                    evaluation: null,
+                                    funded: {
+                                        rewardRisk: rrRatio,
+                                        risks: [riskPerTrade],
+                                        tradesPerDay: effectiveTradesPerDay,
+                                    },
+                                    horizonDays: horizon.days,
+                                    winrate,
+                                })}
+                            </SampledText>
                         ) : (
                             projectionAssumptionsText(
                                 engineText,

@@ -319,12 +319,14 @@ describe('SetupCard budget check (PT-81 steps 1 and 4)', () => {
         expect(alerts()).toEqual(['worker failed']);
     });
 
-    it('shows the per-attempt figures as skeletons while the base simulation runs', () => {
+    it('holds the place of the usual outcome note while the base simulation runs', () => {
         harness.result = null;
         render(stateOf({ budget: dollars(500) }));
-        expect(isSkeleton('Attempt cost')).toBe(true);
-        expect(isSkeleton('P(attempt pays)')).toBe(true);
-        expect(isSkeleton('Minimum budget for your threshold')).toBe(true);
+        expect(
+            container.querySelector(
+                ':scope .app-status-row [data-slot="skeleton"][aria-hidden="true"]',
+            )?.textContent,
+        ).toBe('No positive edge: no budget makes this safe.');
         expect(container.textContent).not.toContain('n/a');
         expect(container.textContent).not.toContain('$0');
     });

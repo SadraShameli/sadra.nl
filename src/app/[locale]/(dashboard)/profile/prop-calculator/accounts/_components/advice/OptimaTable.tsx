@@ -114,6 +114,7 @@ export function OptimaTable({
                     ),
                     header: t('advicePanel.optima.column.result'),
                     id: OptimaTableColumn.Result,
+                    meta: { pending: () => <PendingOptimum /> },
                 },
             ]}
             data={[...rows]}
@@ -217,5 +218,24 @@ function TextList({
                 <li key={String(index)}>{text}</li>
             ))}
         </ul>
+    );
+}
+
+const PENDING_FIGURES = [0, 1, 2] as const;
+
+function PendingOptimum() {
+    return (
+        <div>
+            <p>
+                <SkeletonText className="w-48" />
+            </p>
+            <ul className="mt-1 flex flex-col gap-0.5 text-xs">
+                {PENDING_FIGURES.map((figure) => (
+                    <li key={figure}>
+                        <SkeletonText className="w-40" />
+                    </li>
+                ))}
+            </ul>
+        </div>
     );
 }

@@ -70,7 +70,7 @@ export function AnalyticsDashboard({
                 'flex flex-col gap-6',
             )}
         >
-            {(isPending || plans.length > 1) && (
+            {(isPending || plans.length > 0) && (
                 <FilterToolbar label={t('analytics.filters')}>
                     <FilterSelect
                         label={t('shared.plan')}

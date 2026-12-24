@@ -1,6 +1,12 @@
 'use client';
 
-import { Copy, Download, FileText, Languages } from 'lucide-react';
+import {
+    Copy,
+    Download,
+    FileText,
+    Languages,
+    MoreHorizontal,
+} from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -15,6 +21,7 @@ import {
     RowActionsMenu,
     type RowSelectAction,
 } from '~/components/RowActionsMenu';
+import { Button } from '~/components/ui/button';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState } from '~/components/ui/empty-state';
 import {
@@ -268,12 +275,25 @@ function PendingDocuments() {
                         >
                             <ItemContent className="min-w-0 basis-56">
                                 <ItemTitle className="text-base">
-                                    <SkeletonText className={width} />
+                                    <span>
+                                        <SkeletonText className={width} />
+                                    </span>
                                 </ItemTitle>
                                 <ItemDescription>
                                     <SkeletonText className="w-24" />
                                 </ItemDescription>
                             </ItemContent>
+                            <ItemActions>
+                                <Button
+                                    aria-hidden
+                                    inert
+                                    size="icon-sm"
+                                    type="button"
+                                    variant="ghost"
+                                >
+                                    <MoreHorizontal />
+                                </Button>
+                            </ItemActions>
                         </Item>
                     </Fragment>
                 ))}

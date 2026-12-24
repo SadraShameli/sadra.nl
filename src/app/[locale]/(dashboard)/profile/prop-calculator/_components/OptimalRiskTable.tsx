@@ -68,6 +68,7 @@ interface OptimalRiskTableProperties {
     bankroll?: Dollars | null;
     baseInputs: Omit<SimInputs, 'riskPerTrade'>;
     currentRiskPercent: number;
+    isBankrollPending?: boolean;
     plan: Plan;
 }
 
@@ -75,6 +76,7 @@ export default function OptimalRiskTable({
     bankroll = null,
     baseInputs,
     currentRiskPercent,
+    isBankrollPending = false,
     plan,
 }: OptimalRiskTableProperties) {
     const toolsText = useText('propTools');
@@ -148,6 +150,8 @@ export default function OptimalRiskTable({
     );
 
     const closestRiskPct = nearestRisk(currentRiskPercent);
+    const hasBankrollColumns =
+        bankroll !== null || (isBankrollPending && isFirstRun);
 
     const columns = useMemo<DataTableColumn<Row>[]>(
         () => [
@@ -220,7 +224,7 @@ export default function OptimalRiskTable({
                 header: t('column.cycleNet'),
                 id: 'cycleNet',
             },
-            ...(bankroll === null ? [] : bankrollColumns(toolsText)),
+            ...(hasBankrollColumns ? bankrollColumns(toolsText) : []),
             roiColumn<Row>(toolsText),
             {
                 accessorFn: (r) => r.out.maxLosingStreakP95,
@@ -230,7 +234,7 @@ export default function OptimalRiskTable({
                 id: 'streak',
             },
         ],
-        [bankroll, closestRiskPct, format, starred, t, toolsText],
+        [closestRiskPct, format, hasBankrollColumns, starred, t, toolsText],
     );
 
     return (

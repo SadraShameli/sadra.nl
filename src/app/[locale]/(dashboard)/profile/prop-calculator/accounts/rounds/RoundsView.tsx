@@ -21,6 +21,8 @@ import {
     LEDGER_LIST_INPUT,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import { SampleBadge } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/SampleBadge';
+import { PendingBadge } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingBadge';
+import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingSentence';
 import {
     QueryErrorNotice,
     RulebookErrorNotice,
@@ -118,6 +120,8 @@ enum RoundsByFirmColumn {
 }
 
 const EMPTY_EXTERNAL_FIRMS: Parameters<typeof firmSelectOptions>[0] = [];
+const PENDING_FIRM_ROWS = 2;
+const PENDING_ROUNDS = 3;
 
 const roundFormShape = z.object({
     budgetCents: z.string(),
@@ -282,6 +286,8 @@ export function RoundsView() {
             ? worker.state.reason
             : null;
 
+    const hasPerFirmRows = model === null || model.perFirm.length > 0;
+
     return (
         <div className="flex flex-col gap-6">
             <StaleDataNotice
@@ -334,19 +340,19 @@ export function RoundsView() {
                     result={nextRoundResult}
                 />
             )}
-            {model !== null &&
-                (model.perFirm.length > 0 ||
-                    model.unassignedRoundCount > 0) && (
+            {(model === null ||
+                hasPerFirmRows ||
+                model.unassignedRoundCount > 0) && (
                     <ToolPanel
                         contentClassName="gap-3"
                         info={
-                            model.perFirm.length > 0
+                            hasPerFirmRows
                                 ? t('byFirm.info')
                                 : undefined
                         }
                         title={t('byFirm.title')}
                     >
-                        {model.perFirm.length > 0 && (
+                        {hasPerFirmRows && (
                             <DataTable
                                 aria-label={t('byFirm.title')}
                                 columns={[
@@ -467,14 +473,21 @@ export function RoundsView() {
                                         ),
                                         header: t('byFirm.columns.sample'),
                                         id: RoundsByFirmColumn.Sample,
+                                        meta: {
+                                            pending: () => (
+                                                <PendingBadge className="w-16" />
+                                            ),
+                                        },
                                     },
                                 ]}
-                                data={[...model.perFirm]}
+                                data={[...(model?.perFirm ?? [])]}
+                                isLoading={model === null}
                                 kind={DataTableKind.Comparison}
                                 rowId={(row) => row.key}
+                                skeletonRows={PENDING_FIRM_ROWS}
                             />
                         )}
-                        {model.unassignedRoundCount > 0 && (
+                        {model !== null && model.unassignedRoundCount > 0 && (
                             <p className="text-xs text-muted-foreground">
                                 {t('byFirm.withoutFirm', {
                                     rounds: String(model.unassignedRoundCount),
@@ -545,6 +558,7 @@ export function RoundsView() {
                                 ),
                                 header: t('rounds.columns.budget'),
                                 id: RoundColumn.Budget,
+                                meta: { pending: () => <PendingBudget /> },
                             },
                             {
                                 accessorFn: (row) => row.sortValues.netCents,
@@ -637,12 +651,16 @@ export function RoundsView() {
                                 ),
                                 header: t('rounds.columns.likeThisNetNegative'),
                                 id: RoundColumn.PRoundLikeThisNetNegative,
-                                meta: { align: DataTableAlign.End },
+                                meta: {
+                                    align: DataTableAlign.End,
+                                    pending: () => <PendingLikeThis />,
+                                },
                             },
                         ]}
                         data={[...(model?.rounds ?? [])]}
                         isLoading={model === null}
                         rowId={(row) => row.id}
+                        skeletonRows={PENDING_ROUNDS}
                     />
                 )}
             </ToolPanel>
@@ -736,9 +754,15 @@ function NextRoundCard({
                     />
                 </div>
             )}
-            {result !== null && (
+            {(result !== null || failureReason === null) && (
                 <p className="text-xs text-muted-foreground">
-                    {result.assumptionsText}
+                    {result?.assumptionsText ?? (
+                        <>
+                            <SkeletonText className="w-full" />{' '}
+                            <SkeletonText className="w-full md:hidden" />{' '}
+                            <SkeletonText className="w-80" />
+                        </>
+                    )}
                 </p>
             )}
         </ToolPanel>
@@ -795,6 +819,34 @@ function NextRoundOption({
             {scaleGateNote !== null && (
                 <WarningNote className="text-xs">{scaleGateNote}</WarningNote>
             )}
+        </div>
+    );
+}
+
+function PendingBudget() {
+    return (
+        <div className="flex flex-col gap-1">
+            <span>
+                <SkeletonText className="w-20" />
+            </span>
+            <Progress aria-hidden value={0} />
+        </div>
+    );
+}
+
+function PendingLikeThis() {
+    const { t } = useText('propAccountPages.rounds');
+    return (
+        <div>
+            <div>
+                <SkeletonText className="w-20" />
+            </div>
+            <div className="text-xs text-muted-foreground">
+                <PendingSentence
+                    className="w-6"
+                    write={(chance) => t('rounds.closedForm', { chance })}
+                />
+            </div>
         </div>
     );
 }

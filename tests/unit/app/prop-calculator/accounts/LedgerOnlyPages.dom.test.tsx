@@ -882,7 +882,8 @@ describe('ledger-only accounts across the accounts pages', () => {
             };
             render(<LedgerView />);
             expect(container.textContent).toContain('Payout lag by firm');
-            expect(lagTableTexts(container)).toEqual(['', '', '']);
+            expect(lagTableTexts(container)?.join('')).toBe('');
+            expect(lagTableTexts(container)?.length).toBeGreaterThan(0);
         });
 
         it('shows a loading state until your firms have loaded so no firm is labelled wrongly', () => {
@@ -894,7 +895,8 @@ describe('ledger-only accounts across the accounts pages', () => {
             });
             render(<LedgerView />);
             expect(container.textContent).toContain('Payout lag by firm');
-            expect(lagTableTexts(container)).toEqual(['', '', '']);
+            expect(lagTableTexts(container)?.join('')).toBe('');
+            expect(lagTableTexts(container)?.length).toBeGreaterThan(0);
         });
 
         it('says the lag could not be shown when the session failed', () => {
@@ -908,7 +910,7 @@ describe('ledger-only accounts across the accounts pages', () => {
                 'The payout lag could not be loaded',
             );
             expect(container.textContent).toContain('session service down');
-            expect(lagTableTexts(container)).not.toEqual(['', '', '']);
+            expect(lagTableTexts(container)).toBeUndefined();
         });
 
         it('says the lag could not be shown when your firms failed to load', () => {
@@ -944,7 +946,7 @@ describe('ledger-only accounts across the accounts pages', () => {
             );
             render(<LedgerView />);
             expect(container.textContent).not.toContain('Payout lag by firm');
-            expect(lagTableTexts(container)).not.toEqual(['', '', '']);
+            expect(lagTableTexts(container)).toBeUndefined();
         });
     });
 

@@ -27,7 +27,7 @@ export function ComputingFigure() {
     const t = useTranslations('common.status');
     return (
         <span>
-            <SkeletonText className="w-16" />
+            <SkeletonText className="w-[8em]" />
             <span className="sr-only">{t('computing')}</span>
         </span>
     );

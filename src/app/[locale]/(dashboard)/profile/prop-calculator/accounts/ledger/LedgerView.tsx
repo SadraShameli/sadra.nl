@@ -163,7 +163,9 @@ const NEWEST_ENTRY_FIRST = [{ desc: true, id: LedgerColumn.Date }];
 
 const NEWEST_TRANSFER_FIRST = [{ desc: true, id: TransferColumn.Date }];
 
+const PENDING_ENTRIES = 10;
 const PENDING_FIGURE = '…';
+const PENDING_FIRMS = 3;
 
 const CSV_MIME_TYPE = 'text/csv;charset=utf-8';
 
@@ -1151,6 +1153,7 @@ function LedgerTable({
             }}
             rowId={(entry) => `${entry.kind}-${ledgerEntryId(entry)}`}
             search={{ onChange: onSearchChange, value: search }}
+            skeletonRows={PENDING_ENTRIES}
             toolbarEnd={toolbarEnd}
         />
     );
@@ -1278,7 +1281,7 @@ function PayoutLagCard({
                 isLoading={isLoading}
                 kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
-                skeletonRows={1}
+                skeletonRows={PENDING_FIRMS}
             />
         </div>
     );

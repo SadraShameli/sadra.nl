@@ -22,12 +22,14 @@ const PENDING_ALERTS = 3;
 
 export function AlertsCenter({
     alerts,
+    pendingAlerts = PENDING_ALERTS,
 }: {
     readonly alerts: readonly OverviewAlert[];
+    readonly pendingAlerts?: number;
 }) {
     const isPending = useIsPagePending();
     const { t } = useText('propOverview');
-    if (isPending) return <PendingAlerts />;
+    if (isPending) return <PendingAlerts count={pendingAlerts} />;
     if (alerts.length === 0) {
         return (
             <EmptyState
@@ -101,10 +103,10 @@ function AlertIcon({ severity }: { readonly severity: AlertSeverity }) {
     }
 }
 
-function PendingAlerts() {
+function PendingAlerts({ count }: { readonly count: number }) {
     return (
         <ul className="flex flex-col divide-y divide-border rounded-lg border">
-            {Array.from({ length: PENDING_ALERTS }, (_, index) => (
+            {Array.from({ length: count }, (_, index) => (
                 <li className="flex flex-col gap-3 p-3" key={index}>
                     <div className="flex items-center gap-3">
                         <CircleDashed aria-hidden className="size-4 shrink-0" />

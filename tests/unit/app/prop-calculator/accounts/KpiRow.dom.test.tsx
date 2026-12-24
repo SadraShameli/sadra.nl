@@ -87,4 +87,21 @@ describe('KpiRow', () => {
         ]);
         expect(labels()).toEqual(['Net']);
     });
+
+    it('holds the space of the detail of a KPI the engine is still computing', () => {
+        render([
+            kpi({
+                kind: OverviewKpiKind.ExpectedNet,
+                label: 'Expected net per slot per month',
+                value: 'Pending',
+            }),
+        ]);
+        const [value, detail] = container.querySelectorAll('dd');
+        expect(value?.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(
+            1,
+        );
+        expect(
+            detail?.querySelectorAll('[data-slot="skeleton"]').length,
+        ).toBeGreaterThan(10);
+    });
 });

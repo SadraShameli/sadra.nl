@@ -32,12 +32,6 @@ import { type ToolsText } from './ToolsText';
 
 const objectiveSchema = z.enum(SizingObjective);
 
-interface ObjectiveChipProperties extends ObjectiveNotesProperties {
-    className?: string;
-    objective: SizingObjective;
-    onChange: (objective: SizingObjective) => void;
-}
-
 interface ObjectiveNotesProperties {
     choiceNotes?: readonly string[];
     note?: null | string;
@@ -49,28 +43,17 @@ interface ObjectiveSelectProperties {
 }
 
 export function CalculatorObjectiveChip({ className }: { className?: string }) {
-    const chip = useCalculatorObjectiveChip();
-    return <ObjectiveChip className={className} {...chip} />;
-}
-
-export function ObjectiveChip({
-    choiceNotes = [],
-    className,
-    note = null,
-    objective,
-    onChange,
-}: ObjectiveChipProperties) {
+    const { objective, onChange } = useCalculatorObjectiveChip();
     return (
-        <div
-            className={cn(
-                'app-prop-calculator__objective-chip flex flex-col gap-2',
-                className,
-            )}
-        >
+        <div className={cn('app-prop-calculator__objective-chip', className)}>
             <ObjectiveSelect objective={objective} onChange={onChange} />
-            <ObjectiveNotes choiceNotes={choiceNotes} note={note} />
         </div>
     );
+}
+
+export function CalculatorObjectiveNotes() {
+    const { choiceNotes, note } = useCalculatorObjectiveChip();
+    return <ObjectiveNotes choiceNotes={choiceNotes} note={note} />;
 }
 
 export function objectiveChoiceNotes(

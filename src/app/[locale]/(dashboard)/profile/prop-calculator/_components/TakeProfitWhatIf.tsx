@@ -10,6 +10,7 @@ import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(dashboard)/profile/prop-calcula
 import { useDebouncedValue } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation';
 import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
+import { SampledText } from '~/components/SampledText';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
@@ -19,6 +20,7 @@ import { stableJson } from '~/lib/stableJson';
 
 import {
     defaultTakeProfitWhatIfInputs,
+    takeProfitWhatIfNonAnchorLabel,
     takeProfitWhatIfRequest,
     takeProfitWhatIfRowViews,
 } from './takeProfitWhatIfModel';
@@ -153,6 +155,22 @@ export default function TakeProfitWhatIf() {
                                 ),
                                 header: t('takeProfit.note'),
                                 id: TakeProfitColumn.Note,
+                                meta: {
+                                    pending: (index) => (
+                                        <Badge className="max-w-full min-w-0 wrap-anywhere whitespace-normal">
+                                            <SampledText>
+                                                {cardInputs.rrCandidates[
+                                                    index
+                                                ] === cardInputs.anchorRrRatio
+                                                    ? t('takeProfit.documented')
+                                                    : takeProfitWhatIfNonAnchorLabel(
+                                                          toolsText,
+                                                          cardInputs.anchorRrRatio,
+                                                      )}
+                                            </SampledText>
+                                        </Badge>
+                                    ),
+                                },
                             },
                         ]}
                         data={rows === null ? [] : [...rows]}

@@ -211,7 +211,10 @@ function JournalScreen({
                 cell: ({ row }) => <GradeTile grade={row.original.grade} />,
                 header: t('shared.grade'),
                 id: 'grade',
-                meta: { isRowHeader: true },
+                meta: {
+                    isRowHeader: true,
+                    pending: () => <GradeTile grade="" />,
+                },
             },
             {
                 accessorKey: 'score',

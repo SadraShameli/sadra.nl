@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 
 import { isAwaitingToolsResult } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/BankrollRunStatus';
 import { useToolsRequest } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useToolsRequest';
+import { SAMPLE_AMOUNT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/pendingSamples';
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPagesText';
 import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolsText';
 import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
@@ -13,6 +14,7 @@ import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/profile/prop-calcul
 import { ValueOrMissing } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ValueOrMissing';
 import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { InfoNote } from '~/components/InfoNote';
+import { SampledSentence, SampledText } from '~/components/SampledText';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
@@ -44,13 +46,16 @@ import {
     ValueCardsInputKind,
 } from './valueCardsModel';
 
+const PENDING_SAMPLE_SIZE = 5;
 const SAMPLE_SIZE_ERROR_ID = 'funded-value-sample-size-error';
 
 export function FundedValueCard({
     cards,
+    isRulebookLoading = false,
     rulebookSampleThreshold,
 }: {
     cards: ValueCardsInput;
+    isRulebookLoading?: boolean;
     rulebookSampleThreshold: null | number;
 }) {
     const writeError = useErrorText();
@@ -88,6 +93,8 @@ export function FundedValueCard({
                   ),
     );
 
+    const pendingSampleSize =
+        sampleSize ?? (isRulebookLoading ? PENDING_SAMPLE_SIZE : null);
     const isRefused = cards.kind === ValueCardsInputKind.Refused;
     const shouldShowWorkerOutput = !isRefused && !isSampleSizeInvalid;
     const result =
@@ -180,7 +187,9 @@ export function FundedValueCard({
                                 toolsText,
                                 engineText,
                                 result,
-                                settled.sampleSize,
+                                result === null
+                                    ? pendingSampleSize
+                                    : settled.sampleSize,
                             )}
                         />
                     )}
@@ -240,14 +249,36 @@ function fundedValueItems(
     sampleSize: null | number,
 ): StatStripItem[] {
     const { format, t } = toolText;
-    const trialsCaption =
-        result === null
-            ? ''
-            : t('fundedValue.trials', { count: String(result.trials) });
+    const trialsCaption = {
+        caption:
+            result === null
+                ? null
+                : t('fundedValue.trials', { count: String(result.trials) }),
+        pendingCaption: (
+            <SampledSentence
+                write={(sampled) =>
+                    t('fundedValue.trials', { count: sampled('2000') })
+                }
+            />
+        ),
+    };
+    const pendingRangeCaption = (
+        <SampledSentence
+            write={(sampled) =>
+                t('fundedValue.rangeCaption', {
+                    caption: engineText.t('advisor.value.sampleRange'),
+                    count: sampled(String(sampleSize)),
+                })
+            }
+        />
+    );
+    const sampleRange = (lower: string, upper: string) => (
+        <SampledText>{t('fundedValue.range', { lower, upper })}</SampledText>
+    );
     const hasSampleSize = sampleSize !== null;
     return [
         {
-            caption: trialsCaption,
+            ...trialsCaption,
             id: 'expected-payout',
             label: t('fundedValue.expectedPayout'),
             value:
@@ -260,7 +291,7 @@ function fundedValueItems(
                   {
                       caption:
                           result === null
-                              ? ''
+                              ? null
                               : sampleRangeCaption(
                                     toolText,
                                     engineText,
@@ -268,6 +299,11 @@ function fundedValueItems(
                                 ),
                       id: 'dollar-range',
                       label: t('fundedValue.dollarRange'),
+                      pendingCaption: pendingRangeCaption,
+                      pendingValue: sampleRange(
+                          format.wholeOrCentsCurrency(SAMPLE_AMOUNT),
+                          format.wholeOrCentsCurrency(SAMPLE_AMOUNT),
+                      ),
                       value:
                           result === null ? null : (
                               <ValueOrMissing
@@ -284,7 +320,7 @@ function fundedValueItems(
               ]
             : []),
         {
-            caption: trialsCaption,
+            ...trialsCaption,
             id: 'mean-payouts',
             label: t('fundedValue.meanPayouts'),
             value:
@@ -308,7 +344,7 @@ function fundedValueItems(
                   {
                       caption:
                           result === null
-                              ? ''
+                              ? null
                               : sampleRangeCaption(
                                     toolText,
                                     engineText,
@@ -316,6 +352,11 @@ function fundedValueItems(
                                 ),
                       id: 'payout-range',
                       label: t('fundedValue.payoutRange'),
+                      pendingCaption: pendingRangeCaption,
+                      pendingValue: sampleRange(
+                          format.fixed(1, 2),
+                          format.fixed(1, 2),
+                      ),
                       value:
                           result === null ? null : (
                               <ValueOrMissing

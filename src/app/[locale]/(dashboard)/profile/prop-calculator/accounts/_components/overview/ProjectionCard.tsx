@@ -10,6 +10,7 @@ import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
 import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 
 import { ModelFailureNote, ModelStatusPanel } from './ModelStatusPanel';
@@ -190,6 +191,16 @@ export const ProjectionCard = memo(function ProjectionCard({
     );
 });
 
+function PendingAssumptions() {
+    return (
+        <p className="text-xs">
+            <SkeletonText className="w-full" />{' '}
+            <SkeletonText className="w-full md:hidden" />{' '}
+            <SkeletonText className="w-40 md:hidden" />
+        </p>
+    );
+}
+
 function PendingProjectionDetail() {
     const { t } = useText('propOverview');
     return (
@@ -200,6 +211,7 @@ function PendingProjectionDetail() {
                     write={(plan) => t('projection.chartTitle', { plan })}
                 />
             </PanelSubheading>
+            <PendingAssumptions />
             <ChartSkeleton size={ChartSize.Tall} />
         </div>
     );
@@ -214,6 +226,7 @@ function ProjectionDetail({ row }: { readonly row: ProjectionRow }) {
                     <PanelSubheading>
                         {t('projection.chartTitle', { plan: row.plan })}
                     </PanelSubheading>
+                    <PendingAssumptions />
                     <ChartSkeleton size={ChartSize.Tall} />
                 </>
             )}

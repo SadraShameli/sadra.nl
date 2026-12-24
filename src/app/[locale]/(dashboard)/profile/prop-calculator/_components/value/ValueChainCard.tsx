@@ -2,12 +2,17 @@
 
 import { isAwaitingToolsResult } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/BankrollRunStatus';
 import { useToolsRequest } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useToolsRequest';
+import {
+    SAMPLE_AMOUNT,
+    SAMPLE_ERROR,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/pendingSamples';
 import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { useDebouncedValue } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation';
 import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { InfoNote } from '~/components/InfoNote';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { SampledText } from '~/components/SampledText';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
@@ -21,6 +26,7 @@ import {
     valueAssumptionText,
     ValueChainStepKind,
 } from '~/lib/prop-calculator/advisor/value';
+import { type UncertainValue } from '~/lib/prop-calculator/stats';
 import { stableJson } from '~/lib/stableJson';
 
 import {
@@ -35,6 +41,11 @@ import {
     valueChainToolsRequest,
 } from './valueCardsModel';
 import { stepAssumptionsHeading } from './valueChainStepLabels';
+
+const SAMPLE_VALUE: UncertainValue = {
+    standardError: SAMPLE_ERROR,
+    value: SAMPLE_AMOUNT,
+};
 
 export function ValueChainCard({
     cards,
@@ -77,6 +88,22 @@ export function ValueChainCard({
             ? toolsWorkerCancelledText(toolText, worker.state)
             : null;
     const isComputing = refusal === null && isAwaitingToolsResult(worker.state);
+    const stepCaption = (
+        gapFromPrevious: null | UncertainValue,
+        creditInclusive: UncertainValue,
+    ) =>
+        [
+            gapFromPrevious === null
+                ? null
+                : t('valueChain.gap', {
+                      gap: signedCurrencyText(format, gapFromPrevious.value),
+                  }),
+            t('valueChain.credit', {
+                value: uncertainCurrencyText(format, creditInclusive),
+            }),
+        ]
+            .filter((line) => line !== null)
+            .join(' · ');
 
     return (
         <section aria-labelledby="value-chain-heading">
@@ -105,11 +132,19 @@ export function ValueChainCard({
                                 (kind) =>
                                     !isInstantFunded ||
                                     kind !== ValueChainStepKind.EvalStart,
-                            ).map((kind) => ({
-                                caption: '',
+                            ).map((kind, index) => ({
+                                caption: null,
                                 id: kind,
                                 label: engineText.t(
                                     `advisor.value.step.${kind}`,
+                                ),
+                                pendingCaption: (
+                                    <SampledText>
+                                        {stepCaption(
+                                            index === 0 ? null : SAMPLE_VALUE,
+                                            SAMPLE_VALUE,
+                                        )}
+                                    </SampledText>
                                 ),
                                 value: null,
                             }))}
@@ -125,24 +160,10 @@ export function ValueChainCard({
                     {result === null ? null : (
                         <StatStrip
                             items={cardSteps.map((step) => ({
-                                caption: [
-                                    step.gapFromPrevious === null
-                                        ? null
-                                        : t('valueChain.gap', {
-                                              gap: signedCurrencyText(
-                                                  format,
-                                                  step.gapFromPrevious.value,
-                                              ),
-                                          }),
-                                    t('valueChain.credit', {
-                                        value: uncertainCurrencyText(
-                                            format,
-                                            step.creditInclusive,
-                                        ),
-                                    }),
-                                ]
-                                    .filter((line) => line !== null)
-                                    .join(' · '),
+                                caption: stepCaption(
+                                    step.gapFromPrevious,
+                                    step.creditInclusive,
+                                ),
                                 id: step.kind,
                                 label: engineText.t(
                                     `advisor.value.step.${step.kind}`,

@@ -21,6 +21,7 @@ import {
     LEDGER_LIST_INPUT,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import { PendingBadge } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingBadge';
+import { PendingText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingText';
 import {
     EngagementsErrorNotice,
     JournalErrorNotice,
@@ -100,6 +101,7 @@ type FirmEngagementRow = z.infer<typeof propFirmEngagementOutputSchema>;
 
 const EMPTY_EXTERNAL_FIRMS: readonly ExternalFirmName[] = [];
 const EMPTY_ENGAGEMENTS: readonly FirmEngagementRow[] = [];
+const PENDING_CONDITION_LENGTHS = [39, 38, 50, 41] as const;
 
 const firmStatusFormShape = z.object({
     reason: z.enum(FirmEngagementReason),
@@ -367,6 +369,9 @@ export function FirmsView() {
                                 ),
                                 header: t('columns.transferRate'),
                                 id: FirmRosterColumn.TransferRate,
+                                meta: {
+                                    pending: () => <PendingTransferRate />,
+                                },
                             },
                             rowActionsColumn<FirmRosterEntry>({
                                 actionsOf: (entry) => [
@@ -706,6 +711,19 @@ function formatRate(
           });
 }
 
+function PendingTransferRate() {
+    return (
+        <div>
+            <div>
+                <SkeletonText className="w-20" />
+            </div>
+            <div className="text-xs">
+                <SkeletonText className="w-16" />
+            </div>
+        </div>
+    );
+}
+
 function ScaleGateCard({
     scaleGate,
 }: {
@@ -730,10 +748,13 @@ function ScaleGateCard({
             title={t('scaleGate.title')}
         >
             {scaleGate === null ? (
-                <p className="text-sm">
-                    <SkeletonText className="w-96" />{' '}
-                    <SkeletonText className="w-40 md:hidden" />
-                </p>
+                <ul className="list-disc pl-5 text-sm text-muted-foreground">
+                    {PENDING_CONDITION_LENGTHS.map((characters) => (
+                        <li key={characters}>
+                            <PendingText characters={characters} />
+                        </li>
+                    ))}
+                </ul>
             ) : scaleGate.status === ScaleGateStatus.ThresholdsNotSet ? (
                 <p className="text-sm text-muted-foreground">
                     {t('scaleGate.thresholdsNotSet')}

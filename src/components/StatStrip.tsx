@@ -25,6 +25,8 @@ export interface StatStripItem {
     readonly isKnown?: boolean;
     readonly isLoading?: boolean;
     readonly label: string;
+    readonly pendingCaption?: ReactNode;
+    readonly pendingValue?: ReactNode;
     readonly tone?: StatTone;
     readonly value: ReactNode;
 }
@@ -45,6 +47,12 @@ const CELL_BASIS_CLASS: Readonly<Record<StatStripSize, string>> = {
     [StatStripSize.Default]: 'basis-40',
     [StatStripSize.Large]: 'basis-40',
 };
+
+export function knownCaption(
+    text: ReactNode,
+): Pick<StatStripItem, 'caption' | 'pendingCaption'> {
+    return { caption: text, pendingCaption: text };
+}
 
 export function StatStrip({
     className,
@@ -102,19 +110,19 @@ export function StatStrip({
                                     VALUE_CLASS[size],
                                 )}
                             >
-                                {isItemLoading ? (
-                                    <SkeletonText className="w-20" />
-                                ) : (
-                                    item.value
-                                )}
+                                {isItemLoading
+                                    ? (item.pendingValue ?? (
+                                          <SkeletonText className="w-20" />
+                                      ))
+                                    : item.value}
                             </dd>
                             {item.caption !== undefined && (
                                 <dd className="m-0 text-xs text-ink-muted">
-                                    {isItemLoading ? (
-                                        <SkeletonText className="w-28" />
-                                    ) : (
-                                        item.caption
-                                    )}
+                                    {isItemLoading
+                                        ? (item.pendingCaption ?? (
+                                              <SkeletonText className="w-28" />
+                                          ))
+                                        : item.caption}
                                 </dd>
                             )}
                         </div>

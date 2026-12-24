@@ -94,7 +94,12 @@ export function TodayHero() {
                     {active.isPending ? (
                         <Button className="gap-2" inert type="button">
                             <Play className="size-4" />
-                            <SkeletonText className="w-24 bg-current/30" />
+                            <span className="relative">
+                                <span aria-hidden className="invisible">
+                                    {t('shared.startWorkout')}
+                                </span>
+                                <SkeletonText className="absolute inset-0 my-auto w-full bg-current/30" />
+                            </span>
                         </Button>
                     ) : active.data ? (
                         <Button asChild className="gap-2">

@@ -68,6 +68,18 @@ const TOOLS: readonly [string, () => ReactNode, readonly string[]][] = [
     ['bankroll', BankrollView, ['Bankroll', 'Setup', 'Projection', 'Batch']],
     ['ladder lab', LadderLabView, ['Ladder lab', 'Ladder grid']],
 ];
+const RESERVED_TEXT: Readonly<Record<string, readonly string[]>> = {
+    analysis: ['of the $2,000 eval drawdown', 'max safe risk is'],
+    bankroll: ['No positive edge', 'too few to tell'],
+    'payout planner': ['Engine optimum:', 'Mid-size requests'],
+    simulator: [
+        'credit-free; with end-of-horizon credit',
+        'Range n accounts could show ($)',
+        'Range n accounts could show (payouts)',
+    ],
+    sizing: ['P(no payout)', 'P(batch < 0)'],
+    'strategy lab': ['Verdict:'],
+};
 const WAITS_FOR_RUN = 'ladder lab';
 const TOOLS_WITH_A_START_STATE = new Set(['bankroll', WAITS_FOR_RUN]);
 
@@ -125,6 +137,10 @@ describe('a prop calculator tool as its own loading screen', () => {
                 expect(
                     container.querySelector('[data-slot="empty"]'),
                 ).toBeNull();
+            }
+            const reserved = RESERVED_TEXT[name] ?? [];
+            for (const text of reserved) {
+                expect(container.textContent).toContain(text);
             }
             expect(startedWorker).not.toHaveBeenCalled();
             expect(window.location.href).toBe(address);

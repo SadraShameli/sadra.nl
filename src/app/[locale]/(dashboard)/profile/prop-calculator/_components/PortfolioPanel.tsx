@@ -10,7 +10,11 @@ import {
     RowActionKind,
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
-import { StatStrip, type StatStripItem } from '~/components/StatStrip';
+import {
+    knownCaption,
+    StatStrip,
+    type StatStripItem,
+} from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import {
@@ -375,7 +379,7 @@ export function portfolioRoiItem(
     roi: null | Roi,
 ): StatStripItem {
     return {
-        caption: t('portfolio.roiCaption'),
+        ...knownCaption(t('portfolio.roiCaption')),
         id: 'portfolio-roi',
         info: <p>{t('portfolio.roiInfo')}</p>,
         isLoading: roi === null,

@@ -503,6 +503,7 @@ export function ViolationsSection({
                     initialSorting={NEWEST_FIRST}
                     isLoading={isListPending(query)}
                     rowId={(row) => row.id}
+                    skeletonRows={1}
                 />
             )}
             {canRecord && (

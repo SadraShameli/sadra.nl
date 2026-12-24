@@ -7,7 +7,10 @@ import {
     useCalculatorActions,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
 import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
-import { CalculatorObjectiveChip } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ObjectiveChip';
+import {
+    CalculatorObjectiveChip,
+    CalculatorObjectiveNotes,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ObjectiveChip';
 import {
     DEFAULT_RULEBOOK,
     type RulebookParameters,
@@ -131,6 +134,7 @@ describe('the objective chip says how the objective was chosen (PT-63c, F-V15)',
             root.render(
                 <CalculatorProvider>
                     <CalculatorObjectiveChip />
+                    <CalculatorObjectiveNotes />
                     <StateControls />
                 </CalculatorProvider>,
             );

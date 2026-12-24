@@ -255,6 +255,7 @@ export function FeesSection({
                     initialSorting={NEWEST_FIRST}
                     isLoading={isListPending(query)}
                     rowId={(row) => row.id}
+                    skeletonRows={2}
                 />
             )}
             {canRecord && (

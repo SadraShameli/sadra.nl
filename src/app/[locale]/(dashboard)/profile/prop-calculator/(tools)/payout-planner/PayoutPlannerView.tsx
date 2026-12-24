@@ -33,6 +33,12 @@ import {
     payoutPlannerRulebookRequest,
     type PayoutPlannerUrlState,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
+import {
+    SAMPLE_AMOUNT,
+    SAMPLE_COUNT,
+    SAMPLE_ERROR,
+    SAMPLE_SHARE,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/pendingSamples';
 import { ToolId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading';
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPagesText';
@@ -63,13 +69,13 @@ import {
 import { payoutStakeViewOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceValueModel';
 import { type AssumptionView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
 import { AssumptionsList } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AssumptionsList';
-import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingSentence';
 import { DetailList } from '~/components/DetailList';
 import { InfoNote } from '~/components/InfoNote';
 import { InputsBesideResults } from '~/components/InputsBesideResults';
 import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
+import { SampledSentence, SampledText } from '~/components/SampledText';
 import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -134,8 +140,8 @@ const SWEEP_HEADING_ID = 'payout-planner-sweep-heading';
 const ASSUMPTIONS_HEADING_ID = 'payout-planner-assumptions-heading';
 const MID_SIZE_BAND_MIN = 1000;
 const MID_SIZE_BAND_MAX = 2000;
-const PENDING_PATH_GATES = 12;
 const PENDING_SWEEP_SIZES = 7;
+const SAMPLE_DAY = '2026-01-01';
 const SWEEP_SEED = 42;
 const SWEEP_TRIALS = 2000;
 enum SweepColumn {
@@ -162,6 +168,10 @@ interface PayoutPolicy {
 }
 
 type PayoutReadinessResult = ReturnType<typeof planPayoutReadiness>;
+
+interface PendingReadinessProperties {
+    readonly result: null | PayoutReadinessResult;
+}
 
 interface SweepNote {
     readonly id: string;
@@ -430,43 +440,37 @@ function PayoutPlannerAssumptions({
             assumptionViewOf(engineText, assumption),
         ),
     ];
+    const writeLead = (write: (figure: string) => string) =>
+        t('assumptions.lead', {
+            cushion: write(
+                format.wholeOrCentsCurrency(
+                    payout.retainedCushionCents / CENTS_PER_DOLLAR,
+                ),
+            ),
+            horizon: String(fundedHorizonDays),
+            ratio: write(format.exact(strategy.rr)),
+            risk: write(
+                format.wholeOrCentsCurrency(
+                    funded.riskCents / CENTS_PER_DOLLAR,
+                ),
+            ),
+            seed: String(seed),
+            takeProfit: write(
+                format.wholeOrCentsCurrency(
+                    funded.takeProfitCents / CENTS_PER_DOLLAR,
+                ),
+            ),
+            trades: write(String(funded.tradesPerDayMax)),
+            trials: String(trials),
+            winrate: write(format.percent(strategy.winrate)),
+        });
     return (
         <ToolPanel
             description={
                 isPending ? (
-                    <PendingSentence
-                        write={(gap) =>
-                            t('assumptions.lead', {
-                                cushion: gap,
-                                horizon: String(fundedHorizonDays),
-                                ratio: gap,
-                                risk: gap,
-                                seed: String(seed),
-                                takeProfit: gap,
-                                trades: gap,
-                                trials: String(trials),
-                                winrate: gap,
-                            })
-                        }
-                    />
+                    <SampledSentence write={writeLead} />
                 ) : (
-                    t('assumptions.lead', {
-                        cushion: format.wholeOrCentsCurrency(
-                            payout.retainedCushionCents / CENTS_PER_DOLLAR,
-                        ),
-                        horizon: String(fundedHorizonDays),
-                        ratio: format.exact(strategy.rr),
-                        risk: format.wholeOrCentsCurrency(
-                            funded.riskCents / CENTS_PER_DOLLAR,
-                        ),
-                        seed: String(seed),
-                        takeProfit: format.wholeOrCentsCurrency(
-                            funded.takeProfitCents / CENTS_PER_DOLLAR,
-                        ),
-                        trades: String(funded.tradesPerDayMax),
-                        trials: String(trials),
-                        winrate: format.percent(strategy.winrate),
-                    })
+                    writeLead((figure) => figure)
                 )
             }
             title={t('assumptions.title')}
@@ -474,9 +478,12 @@ function PayoutPlannerAssumptions({
         >
             {isPending ? (
                 <ul className="flex flex-col gap-1 text-sm">
-                    {views.map(({ text }) => (
+                    {views.map(({ bias, text }) => (
                         <li key={text}>
-                            <SkeletonText className="w-full max-w-2xl" />
+                            <SampledText>{text}</SampledText>{' '}
+                            <Badge>
+                                <SampledText>{bias}</SampledText>
+                            </Badge>
                         </li>
                     ))}
                 </ul>
@@ -1120,6 +1127,22 @@ function PayoutPlannerTool({ search }: { readonly search: string }) {
         [toolText, engineText, state, rulebook, asOf],
     );
 
+    const sampleResult = useMemo(
+        () =>
+            rulebook === null
+                ? planPayoutReadiness(
+                      toolText,
+                      engineText,
+                      accountInputFor(
+                          typedState,
+                          toolRulebook,
+                          asOf === '' ? SAMPLE_DAY : asOf,
+                      ),
+                  )
+                : null,
+        [asOf, engineText, rulebook, toolRulebook, toolText, typedState],
+    );
+
     const sweepJob = useMemo((): CachedWorkerJob<PayoutSweepRequest> | null => {
         if (policy === null || !isRequestSizeValid) return null;
         const request = sweepRequestFor(
@@ -1226,7 +1249,9 @@ function PayoutPlannerTool({ search }: { readonly search: string }) {
                                     <RulebookStatusNotice
                                         isFailed={isRulebookFailed}
                                     >
-                                        <PendingStatusRow />
+                                        <PendingReadiness
+                                            result={sampleResult}
+                                        />
                                     </RulebookStatusNotice>
                                 ) : isInputValid ? (
                                     <PayoutPlannerReadinessSummary
@@ -1266,7 +1291,7 @@ function PayoutPlannerTool({ search }: { readonly search: string }) {
                                     <RulebookStatusNotice
                                         isFailed={isRulebookFailed}
                                     >
-                                        <PendingOutlook />
+                                        <PendingOutlook result={sampleResult} />
                                     </RulebookStatusNotice>
                                 ) : isInputValid ? (
                                     <PayoutPlannerOutlookSection
@@ -1536,15 +1561,19 @@ function PayoutSweepOutcome({
     );
 }
 
-function PendingOutlook() {
+function PendingOutlook({ result }: PendingReadinessProperties) {
+    const text = useText('propToolPages');
+    const path = result !== null && isPlanned(result) ? result.path : [];
     return (
         <div className="flex flex-col gap-3 text-sm">
             <ul className="flex flex-col gap-1.5">
-                {Array.from({ length: PENDING_PATH_GATES }, (_, index) => (
-                    <li className="flex items-start gap-2" key={index}>
+                {path.map((step) => (
+                    <li className="flex items-start gap-2" key={step.gate}>
                         <Skeleton className="mt-0.5 size-4 shrink-0 rounded-full" />
-                        <span className="flex-1">
-                            <SkeletonText className="w-full max-w-md" />
+                        <span className="first-letter:uppercase">
+                            <SampledText>
+                                {payoutPathStepText(text, step)}
+                            </SampledText>
                         </span>
                     </li>
                 ))}
@@ -1556,19 +1585,39 @@ function PendingOutlook() {
 
 function PendingOutlookFigures() {
     const engineText = useText('propEngine');
-    const { t } = useText('propToolPages.payoutPlanner.outlook');
+    const { format, t } = useText('propToolPages.payoutPlanner.outlook');
     return (
         <StatStrip
             isLoading
             items={[
                 {
-                    caption: '',
+                    caption: null,
                     id: 'days-to-next-payout',
                     label: t('daysToPayoutAmongPaying', {
                         amongPaying: engineText.t(
                             'advisor.nextPayout.amongPaying',
                         ),
                     }),
+                    pendingCaption: (
+                        <SampledSentence
+                            write={(sampled) =>
+                                engineText.t(
+                                    'advisor.nextPayout.payingTrials',
+                                    {
+                                        paying: sampled(
+                                            format.count(SWEEP_TRIALS),
+                                        ),
+                                        share: sampled(
+                                            format.percent(SAMPLE_SHARE),
+                                        ),
+                                        trials: sampled(
+                                            format.count(SWEEP_TRIALS),
+                                        ),
+                                    },
+                                )
+                            }
+                        />
+                    ),
                     value: null,
                 },
                 {
@@ -1581,26 +1630,72 @@ function PendingOutlookFigures() {
     );
 }
 
-function PendingStatusRow() {
+function PendingReadiness({ result }: PendingReadinessProperties) {
+    const engineText = useText('propEngine');
+    const text = useText('propToolPages');
+    const isBlocked = result?.kind === PayoutPlannerResultKind.Blocked;
     return (
         <StatusRow
-            detail={<SkeletonText className="w-40" />}
-            title={<SkeletonText className="w-full max-w-sm" />}
+            detail={
+                isBlocked ? (
+                    <SampledText>{result.waitText}</SampledText>
+                ) : (
+                    <SkeletonText className="w-40" />
+                )
+            }
+            title={
+                isBlocked ? (
+                    <SampledText>
+                        {payoutBlockReasonText(
+                            text,
+                            engineText,
+                            result.readiness.reason,
+                        )}
+                    </SampledText>
+                ) : (
+                    <SkeletonText className="w-full max-w-sm" />
+                )
+            }
             tone={StatusTone.Neutral}
         />
     );
 }
 
 function PendingSweep() {
+    const { format, t } = useText('propToolPages.payoutPlanner.sweep');
+    const net = sampleWithError(format.wholeOrCentsCurrency);
+    const share = format.percent(SAMPLE_SHARE);
+    const size = format.wholeOrCentsCurrency(SAMPLE_COUNT);
     return (
         <div className="flex flex-col gap-2">
             <SweepTable outcome={null} />
-            <p className="text-xs">
-                <SkeletonText className="w-full" />
-            </p>
-            <p className="text-xs">
-                <SkeletonText className="w-full" />
-            </p>
+            <ul className="flex flex-col gap-1 text-xs">
+                <li>
+                    <SampledText>
+                        {t('optimum', {
+                            bust: share,
+                            documentedBust: share,
+                            documentedNet: net,
+                            documentedSize: size,
+                            net,
+                            size,
+                        })}
+                    </SampledText>
+                </li>
+                <li>
+                    <SampledText>{t('higherBust')}</SampledText>
+                </li>
+                <li>
+                    <SampledText>
+                        {t('midSize', {
+                            from: format.wholeOrCentsCurrency(
+                                MID_SIZE_BAND_MIN,
+                            ),
+                            to: format.wholeOrCentsCurrency(MID_SIZE_BAND_MAX),
+                        })}
+                    </SampledText>
+                </li>
+            </ul>
         </div>
     );
 }
@@ -1720,6 +1815,10 @@ function RulebookStatusNotice({
     ) : (
         children
     );
+}
+
+function sampleWithError(format: (value: number) => string): string {
+    return `${format(SAMPLE_AMOUNT)}${standardErrorText(SAMPLE_ERROR, format)}`;
 }
 
 function standardErrorText(
@@ -1928,6 +2027,13 @@ function SweepTable({ outcome }: { outcome: null | SweepOutcome }) {
                     ),
                     header: t('creditInclusive'),
                     id: SweepColumn.CreditInclusive,
+                    meta: {
+                        pending: () => (
+                            <SampledText>
+                                {sampleWithError(format.wholeOrCentsCurrency)}
+                            </SampledText>
+                        ),
+                    },
                 },
                 {
                     cell: ({ row: { original: row } }) => (
@@ -1941,6 +2047,13 @@ function SweepTable({ outcome }: { outcome: null | SweepOutcome }) {
                     ),
                     header: t('creditFree'),
                     id: SweepColumn.CreditFree,
+                    meta: {
+                        pending: () => (
+                            <SampledText>
+                                {sampleWithError(format.wholeOrCentsCurrency)}
+                            </SampledText>
+                        ),
+                    },
                 },
                 {
                     cell: ({ row: { original: row } }) => (
@@ -1962,6 +2075,13 @@ function SweepTable({ outcome }: { outcome: null | SweepOutcome }) {
                     ),
                     header: t('bustProbability'),
                     id: SweepColumn.BustProbability,
+                    meta: {
+                        pending: () => (
+                            <SampledText>
+                                {`${format.percent(SAMPLE_SHARE)}${standardErrorText(SAMPLE_SHARE / 10, format.percent)}`}
+                            </SampledText>
+                        ),
+                    },
                 },
                 ...(isTransferPriced
                     ? [

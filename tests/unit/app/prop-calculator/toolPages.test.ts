@@ -248,7 +248,7 @@ const PINNED_PANEL_PROPS: Readonly<Record<string, readonly string[]>> = {
         'activePolicy={state.evalDayPolicy}baseInputs={simInputs}onApply={setEvalDayPolicy}',
     ],
     OptimalRiskTable: [
-        'bankroll={roundBudgetCents===null?null:dollars(roundBudgetCents/CENTS_PER_DOLLAR)}baseInputs={simInputs}currentRiskPercent={state.sizingMode===SizingMode.Percent?state.riskPercent:riskDollarsToPercent(state.riskDollars,state.plan.accountSize)}plan={state.plan}',
+        'bankroll={roundBudgetCents===null?null:dollars(roundBudgetCents/CENTS_PER_DOLLAR)}baseInputs={simInputs}currentRiskPercent={state.sizingMode===SizingMode.Percent?state.riskPercent:riskDollarsToPercent(state.riskDollars,state.plan.accountSize)}isBankrollPending={status===ToolRulebookStatus.Loading}plan={state.plan}',
     ],
     PercentileBar: [
         "description={kpiDescription(toolText,'finalBalance')}formatValue={format.compactCurrency}label={t('finalBalance')}percentiles={readyValue(result,(ready)=>({p5:ready.finalBalanceP5,p25:ready.finalBalanceP25,p50:ready.finalBalanceP50,p75:ready.finalBalanceP75,p95:ready.finalBalanceP95}))}referenceLine={{label:t('startingBalance'),value:state.plan.accountSize}}",

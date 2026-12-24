@@ -6,7 +6,11 @@ import {
     NextPayoutValue,
     ValueDetailLines,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountValueCells';
-import { ExpectedPayoutsKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountValueColumns';
+import {
+    ExpectedPayoutsKind,
+    NextPayoutKind,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountValueColumns';
+import { PendingText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingText';
 import {
     ErrorNoticeTitle,
     QueryErrorNotice,
@@ -20,7 +24,10 @@ import { PendingPage } from '~/components/PendingPage';
 import { StatStrip } from '~/components/StatStrip';
 import { useText } from '~/lib/i18n/useText';
 
-import { PendingHeaderFigures } from './PendingDetailParts';
+import {
+    PENDING_PAYOUT_NOTE_CHARACTERS,
+    PendingHeaderFigures,
+} from './PendingDetailParts';
 
 export function DetailHeaderFigures({
     accountId,
@@ -78,7 +85,14 @@ export function DetailHeaderFigures({
                         ),
                     },
                     {
-                        caption: nextPayout.note ?? undefined,
+                        caption:
+                            nextPayout.kind === NextPayoutKind.Pending ? (
+                                <PendingText
+                                    characters={PENDING_PAYOUT_NOTE_CHARACTERS}
+                                />
+                            ) : (
+                                (nextPayout.note ?? undefined)
+                            ),
                         id: 'next-payout',
                         label: t('accounts.column.nextPayout'),
                         value: <NextPayoutValue nextPayout={nextPayout} />,

@@ -83,6 +83,8 @@ type EngagementFirmColumns =
 type EventRow =
     RouterOutputs['propAccounts']['event']['listForAccount'][number];
 
+const PENDING_EVENT_WIDTHS = ['w-32', 'w-24', 'w-28'] as const;
+
 const eventFormShape = z.object({
     bustCause: z.enum(BustCause),
     kind: z.union([z.enum(AccountEventKind), z.literal(UNSET_SELECT_VALUE)]),
@@ -139,12 +141,14 @@ export function EventsSection({
             )}
             {isListPending(query) && (
                 <ol className="flex flex-col gap-2 text-sm">
-                    <li className="flex flex-col">
-                        <span>
-                            <SkeletonText className="w-20" />{' '}
-                            <SkeletonText className="w-32" />
-                        </span>
-                    </li>
+                    {PENDING_EVENT_WIDTHS.map((width) => (
+                        <li className="flex flex-col" key={width}>
+                            <span>
+                                <SkeletonText className="w-20" />{' '}
+                                <SkeletonText className={width} />
+                            </span>
+                        </li>
+                    ))}
                 </ol>
             )}
             {rows !== undefined && rows.length > 0 && (

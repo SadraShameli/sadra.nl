@@ -20,6 +20,7 @@ import {
     DataTableKind,
     DataTableNarrowLayout,
 } from '~/components/ui/data-table';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
@@ -73,7 +74,9 @@ function fundedPayoutsColumns(
             (_, count): DataTableColumn<FundedPayoutsLineRow> => ({
                 cell: ({ row: { original: line } }) =>
                     line.kind === FundedPayoutsLine.Modeled
-                        ? line.row.modeledCounts?.[count]
+                        ? line.row.modeledCounts === null
+                            ? <SkeletonText className="w-10" />
+                            : line.row.modeledCounts[count]
                         : line.row.counts[count],
                 header:
                     count === payoutCountCap
@@ -133,7 +136,8 @@ function linesOf(
 ): FundedPayoutsLineRow[] {
     return rows.flatMap((row) => [
         { kind: FundedPayoutsLine.Realized, row },
-        ...(row.modeledCounts === null
+        ...(row.modeledCounts === null &&
+        !isPendingFigure(row.modeledFundedValue)
             ? []
             : [{ kind: FundedPayoutsLine.Modeled, row }]),
     ]);

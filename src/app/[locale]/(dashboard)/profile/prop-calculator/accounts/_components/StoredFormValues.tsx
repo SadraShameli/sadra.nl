@@ -2,6 +2,7 @@
 
 import { createContext, type ReactNode, use } from 'react';
 
+import { PendingText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingText';
 import { SelectValue } from '~/components/ui/select';
 import { SkeletonText } from '~/components/ui/skeleton';
 
@@ -29,7 +30,13 @@ export function StoredSelectValue({
     readonly placeholder?: string;
 }) {
     return useAreStoredValuesPending() ? (
-        <SkeletonText className="w-32" />
+        <span className="min-w-0">
+            {typeof children === 'string' && children !== '' ? (
+                <PendingText characters={children.length} />
+            ) : (
+                <SkeletonText className="w-32" />
+            )}
+        </span>
     ) : (
         <SelectValue placeholder={placeholder}>{children}</SelectValue>
     );

@@ -24,7 +24,9 @@ export function CvSectionOrder({
     return (
         <FieldSet className="gap-2">
             <FieldLegend variant="label">{t('order')}</FieldLegend>
-            <FieldDescription>{t('orderDescription')}</FieldDescription>
+            <FieldDescription className="nth-last-2:mt-0">
+                {t('orderDescription')}
+            </FieldDescription>
             <Sortable
                 getItemLabel={(id) =>
                     sections.find((section) => section.id === id)?.title ?? ''

@@ -4,6 +4,7 @@ import { Pin, PinOff } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { SampledSentence } from '~/components/SampledText';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Card, CardContent } from '~/components/ui/card';
@@ -19,6 +20,7 @@ import AttemptEconomicsCard from './economics/AttemptEconomicsCard';
 import { attemptEconomicsCardModel } from './economics/attemptEconomicsModel';
 import { describeFirstPayoutGate } from './firstPayoutGate';
 import { kpiDescription } from './kpiDescriptions';
+import { SAMPLE_AMOUNT, SAMPLE_SHARE } from './pendingSamples';
 import { type ToolsText } from './ToolsText';
 import { ValueOrMissing } from './ValueOrMissing';
 
@@ -45,6 +47,7 @@ interface KpiItemProperties {
     id: string;
     info: ReactNode;
     label: string;
+    pendingSub?: ReactNode;
     sub: ReactNode;
     value: ReactNode;
 }
@@ -139,6 +142,12 @@ export default function ResultsPanel({
         latest === null ? maxAttempts > 1 : latest.expectedAttempts > 1.01;
     const show = (write: (ready: SimOutputs) => ReactNode) =>
         readyValue(latest, write);
+    const minDaysText =
+        plan.minTradingDays === 0
+            ? t('results.noMinDays')
+            : t('results.minDays', { days: String(plan.minTradingDays) });
+    const sampleAmount = format.currency(SAMPLE_AMOUNT);
+    const sampleShare = format.percent(SAMPLE_SHARE);
 
     return (
         <ToolPanel
@@ -228,6 +237,16 @@ export default function ResultsPanel({
                                 </>
                             ),
                             label: t('column.evalPass'),
+                            pendingSub: (
+                                <SampledSentence
+                                    write={(sampled) =>
+                                        t('results.outcomeSub', {
+                                            bust: sampled(sampleShare),
+                                            timeout: sampled(sampleShare),
+                                        })
+                                    }
+                                />
+                            ),
                             sub: show((result) =>
                                 t('results.outcomeSub', {
                                     bust: shareOfTrialsText(
@@ -280,6 +299,15 @@ export default function ResultsPanel({
                                 </>
                             ),
                             label: t('column.fundedSurvive'),
+                            pendingSub: (
+                                <SampledSentence
+                                    write={(sampled) =>
+                                        t('results.fundedSurviveSub', {
+                                            busted: sampled(sampleShare),
+                                        })
+                                    }
+                                />
+                            ),
                             sub: show((result) =>
                                 t('results.fundedSurviveSub', {
                                     busted: shareOfTrialsText(
@@ -342,12 +370,7 @@ export default function ResultsPanel({
                                 </>
                             ),
                             label: t('results.avgDaysToPass'),
-                            sub:
-                                plan.minTradingDays === 0
-                                    ? t('results.noMinDays')
-                                    : t('results.minDays', {
-                                          days: String(plan.minTradingDays),
-                                      }),
+                            ...knownSub(minDaysText),
                             value: show((result) => (
                                 <ValueOrMissing
                                     reason={t('missingReason.noPassDays')}
@@ -372,6 +395,15 @@ export default function ResultsPanel({
                                     />
                                 ),
                             label: t('results.totalCost'),
+                            pendingSub: (
+                                <SampledSentence
+                                    write={(sampled) =>
+                                        t('results.p90Budget', {
+                                            amount: sampled(sampleAmount),
+                                        })
+                                    }
+                                />
+                            ),
                             sub: show((result) =>
                                 t('results.p90Budget', {
                                     amount: format.currency(
@@ -391,10 +423,12 @@ export default function ResultsPanel({
                                 </p>
                             ),
                             label: t('results.firstPayout'),
-                            sub: describeFirstPayoutGate(
-                                toolsText,
-                                engineText,
-                                plan,
+                            ...knownSub(
+                                describeFirstPayoutGate(
+                                    toolsText,
+                                    engineText,
+                                    plan,
+                                ),
                             ),
                             value: show((result) => (
                                 <ValueOrMissing
@@ -459,6 +493,15 @@ export default function ResultsPanel({
                                 </>
                             ),
                             label: t('results.monthlyNet'),
+                            pendingSub: (
+                                <SampledSentence
+                                    write={(sampled) =>
+                                        t('results.monthlyNetSub', {
+                                            amount: sampled(sampleAmount),
+                                        })
+                                    }
+                                />
+                            ),
                             sub: show((result) =>
                                 t('results.monthlyNetSub', {
                                     amount: format.currency(
@@ -491,7 +534,7 @@ export default function ResultsPanel({
                                           </>
                                       ),
                                       label: t('results.evPerAttempt'),
-                                      sub: t('results.evPerAttemptSub'),
+                                      ...knownSub(t('results.evPerAttemptSub')),
                                       value: (
                                           <ValueOrMissing
                                               reason={t(
@@ -547,7 +590,7 @@ export default function ResultsPanel({
                                 </>
                             ),
                             label: t('results.maxLosingStreak'),
-                            sub: 'P50 / P95',
+                            ...knownSub('P50 / P95'),
                             value: show(
                                 (result) =>
                                     `${format.streak(result.maxLosingStreakP50)} / ${format.streak(result.maxLosingStreakP95)}`,
@@ -564,7 +607,7 @@ export default function ResultsPanel({
                                 </p>
                             ),
                             label: t('results.bustBeforePassing'),
-                            sub: t('results.bustBeforePassingSub'),
+                            ...knownSub(t('results.bustBeforePassingSub')),
                             value: show((result) =>
                                 shareOfTrialsText(
                                     format,
@@ -581,6 +624,15 @@ export default function ResultsPanel({
                                 </p>
                             ),
                             label: t('results.risk5Losses'),
+                            pendingSub: (
+                                <SampledSentence
+                                    write={(sampled) =>
+                                        t('results.risk5LossesSub', {
+                                            percent: sampled(sampleShare),
+                                        })
+                                    }
+                                />
+                            ),
                             sub: show((result) =>
                                 result.risk10LossesPercent > 0.05
                                     ? t('results.risk5LossesSub', {
@@ -606,6 +658,15 @@ export default function ResultsPanel({
                                 <p>{kpiDescription(pagesText, 'roiOnCost')}</p>
                             ),
                             label: t('results.roiOnCost'),
+                            pendingSub: (
+                                <SampledSentence
+                                    write={(sampled) =>
+                                        t('results.roiOnCostSub', {
+                                            amount: sampled(sampleAmount),
+                                        })
+                                    }
+                                />
+                            ),
                             sub: show((result) =>
                                 t('results.roiOnCostSub', {
                                     amount: format.currency(result.expectedNet),
@@ -628,7 +689,7 @@ export default function ResultsPanel({
                                 </p>
                             ),
                             label: t('results.tradesPerPass'),
-                            sub: t('results.tradesPerPassSub'),
+                            ...knownSub(t('results.tradesPerPassSub')),
                             value: show((result) => (
                                 <ValueOrMissing
                                     reason={t('missingReason.noPass')}
@@ -798,7 +859,7 @@ export default function ResultsPanel({
                                     </p>
                                 ),
                                 label: t('results.breakEven'),
-                                sub: t('results.breakEvenSub'),
+                                ...knownSub(t('results.breakEvenSub')),
                                 value: show((result) =>
                                     format.currency(
                                         result.breakEvenFundedProfit,
@@ -906,9 +967,15 @@ function deltaVerdict({ positive }: DeltaChip): string {
     return positive ? 'better' : 'worse';
 }
 
+function knownSub(
+    text: ReactNode,
+): Pick<KpiItemProperties, 'pendingSub' | 'sub'> {
+    return { pendingSub: text, sub: text };
+}
+
 function kpiItem(
     { t }: ToolsText,
-    { delta, id, info, label, sub, value }: KpiItemProperties,
+    { delta, id, info, label, pendingSub, sub, value }: KpiItemProperties,
 ): StatStripItem {
     return {
         caption: (
@@ -927,6 +994,7 @@ function kpiItem(
         id,
         info,
         label,
+        pendingCaption: pendingSub,
         value,
     };
 }

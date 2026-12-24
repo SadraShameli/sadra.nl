@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { packInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/simulationInputs';
 import { FilterToolbar } from '~/components/FilterToolbar';
 import { InfoNote } from '~/components/InfoNote';
+import { SampledText } from '~/components/SampledText';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import {
     DataTable,
@@ -253,6 +254,13 @@ export default function FirmComparisonTable({
                 ),
                 header: t('column.plan'),
                 id: 'plan',
+                meta: {
+                    pending: (index) => (
+                        <SampledText>
+                            {candidates[index]?.plan.label}
+                        </SampledText>
+                    ),
+                },
             },
             {
                 accessorFn: (r) => r.out.evalPassProbability,
@@ -322,6 +330,7 @@ export default function FirmComparisonTable({
         ],
         [
             accountsPerSession,
+            candidates,
             format,
             hasScreenHourInputs,
             hoursPerDay,
@@ -346,7 +355,6 @@ export default function FirmComparisonTable({
                     label={t('comparison.firmFilters')}
                 />
             ) : null}
-            <ComparisonRankingNote ranked={ranked} />
             {!isFirstRun && rows.length === 0 ? null : (
                 <p className="m-0 text-xs text-muted-foreground">
                     {shownRows.length < ranked.rows.length
@@ -381,6 +389,7 @@ export default function FirmComparisonTable({
             ) : (
                 <SimulationFailureNotice message={error} />
             )}
+            {isFirstRun ? null : <ComparisonRankingNote ranked={ranked} />}
         </div>
     );
 }

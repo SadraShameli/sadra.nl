@@ -39,6 +39,7 @@ import {
     OverviewSectionStatus,
     PortfolioSource,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { PendingText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingText';
 import {
     ErrorNoticeTitle,
     FirmListNotice,
@@ -167,6 +168,8 @@ const PENDING_LIFECYCLE: AccountLifecycleState = {
     stage: AccountStage.Funded,
     status: AccountStatus.Active,
 };
+
+const PENDING_ACCOUNT_ALERTS = 1;
 
 const PENDING_LIST = { data: undefined, error: null } as const;
 
@@ -665,7 +668,7 @@ export function PendingAccountDetail({
                 </DetailSection>
                 {advice}
                 <DetailSection id="alerts" title={t('state.section.alerts')}>
-                    <AlertsCenter alerts={[]} />
+                    <AlertsCenter alerts={[]} pendingAlerts={PENDING_ACCOUNT_ALERTS} />
                 </DetailSection>
                 <DetailSection
                     id="snapshots"
@@ -734,7 +737,7 @@ function AccountAlerts({ alerts }: { readonly alerts: OverviewAlerts }) {
         case OverviewSectionStatus.Pending: {
             return (
                 <PendingPage>
-                    <AlertsCenter alerts={[]} />
+                    <AlertsCenter alerts={[]} pendingAlerts={PENDING_ACCOUNT_ALERTS} />
                 </PendingPage>
             );
         }
@@ -1291,7 +1294,7 @@ function SnapshotHistory({
                 <>
                     {rows === undefined && (
                         <p className="text-sm">
-                            <SkeletonText className="w-96" />
+                            <PendingText characters={110} />
                         </p>
                     )}
                     {latest !== undefined && (
@@ -1339,6 +1342,11 @@ function SnapshotHistory({
                             >
                                 <SnapshotHistoryChart series={series} />
                             </NearViewport>
+                        )}
+                        {rows === undefined && (
+                            <p className="text-xs">
+                                <PendingText characters={40} />
+                            </p>
                         )}
                         {series.markers.length > 0 && (
                             <ul

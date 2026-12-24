@@ -1,6 +1,6 @@
 export const EMAIL_COLORS = {
     camel: '#000000',
-    danger: '#000000',
+    danger: '#c10007',
     ground: '#ffffff',
     ink: '#000000',
     'ink-muted': '#666666',

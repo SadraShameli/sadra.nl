@@ -14,6 +14,14 @@ import { createContext, type ReactNode, use, useState } from 'react';
 const IsPagePending = createContext(false);
 
 export function PendingPage({ children }: { readonly children: ReactNode }) {
+    return useIsPagePending() ? children : <HeldPage>{children}</HeldPage>;
+}
+
+export function useIsPagePending(): boolean {
+    return use(IsPagePending);
+}
+
+function HeldPage({ children }: { readonly children: ReactNode }) {
     const t = useTranslations('common.status');
     const shared = useQueryClient();
     const [held] = useState(() => {
@@ -42,8 +50,4 @@ export function PendingPage({ children }: { readonly children: ReactNode }) {
             </IsRestoringProvider>
         </QueryClientProvider>
     );
-}
-
-export function useIsPagePending(): boolean {
-    return use(IsPagePending);
 }

@@ -176,10 +176,6 @@ export function FundedOptimizerView() {
                                 onChange={objectiveChip.onChange}
                             />
                         </FilterToolbar>
-                        <ObjectiveNotes
-                            choiceNotes={objectiveChip.choiceNotes}
-                            note={objectiveChip.note}
-                        />
                         <FundedOptimizerResult
                             progress={sweep.progress}
                             reason={sweep.reason}
@@ -187,6 +183,10 @@ export function FundedOptimizerView() {
                             result={sweep.result}
                             sort={ranking.sort}
                             state={sweep.phase}
+                        />
+                        <ObjectiveNotes
+                            choiceNotes={objectiveChip.choiceNotes}
+                            note={objectiveChip.note}
                         />
                     </ToolPanel>
                 </section>

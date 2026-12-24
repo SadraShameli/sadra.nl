@@ -62,15 +62,6 @@ export function CompareView() {
                             {...screenHourFilters}
                         />
                     </FilterToolbar>
-                    <ObjectiveNotes
-                        choiceNotes={objectiveChoiceNotes(
-                            toolsText,
-                            engineText,
-                            choice,
-                            state.objective,
-                            state.objective,
-                        )}
-                    />
                 </Card>
                 <ToolSection
                     description={t('plansWithin', {
@@ -113,6 +104,15 @@ export function CompareView() {
                 <DeferredPanel>
                     <CopySplitSection />
                 </DeferredPanel>
+                <ObjectiveNotes
+                    choiceNotes={objectiveChoiceNotes(
+                        toolsText,
+                        engineText,
+                        choice,
+                        state.objective,
+                        state.objective,
+                    )}
+                />
             </div>
         </>
     );

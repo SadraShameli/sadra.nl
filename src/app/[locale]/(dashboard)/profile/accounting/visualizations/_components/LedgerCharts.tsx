@@ -68,6 +68,7 @@ interface LedgerScopeProperties {
     readonly scope: ReturnScope;
 }
 
+const SCOPE_FILTER_CLASS = cn(FILTER_FIELD_WIDTH, 'min-h-13.5');
 const PLACEHOLDER_OPTION = 'pending';
 const PLACEHOLDER_OPTIONS = [
     {
@@ -577,7 +578,7 @@ function LedgerScopeFilters({
                         </Label>
                         {isLoading ? (
                             <ToolbarSelect
-                                className={FILTER_FIELD_WIDTH}
+                                className={SCOPE_FILTER_CLASS}
                                 disabled
                                 id={id}
                                 label={field.label}
@@ -589,7 +590,7 @@ function LedgerScopeFilters({
                             <FilterMultiSelect
                                 {...field}
                                 className={cn(
-                                    FILTER_FIELD_WIDTH,
+                                    SCOPE_FILTER_CLASS,
                                     'grow justify-between px-3 text-left',
                                 )}
                                 disabled={disabled}

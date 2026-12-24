@@ -275,6 +275,9 @@ describe('CompareView mounts the objective chip and hands the objective and bank
         expect(text).toContain('$1,000');
         expect(text).toContain('$5,000');
         expect(text).toContain('this page ranks by ruin first');
+        expect(text.indexOf('Chosen automatically')).toBeGreaterThan(
+            text.indexOf('Firm comparison'),
+        );
         expect(text).not.toContain('sizing stays on');
         expect(text).not.toContain(TOOLS_TEXT.t('objective.ruinFirstNote'));
     });

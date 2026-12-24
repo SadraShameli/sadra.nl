@@ -9,7 +9,8 @@ import {
     vShapeBench,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/drawdownBench';
 import { PanelSubheading } from '~/components/PanelSubheading';
-import { StatStrip } from '~/components/StatStrip';
+import { SampledSentence } from '~/components/SampledText';
+import { knownCaption, StatStrip } from '~/components/StatStrip';
 import {
     DataTable,
     type DataTableColumn,
@@ -19,11 +20,11 @@ import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 import { mean } from '~/lib/prop-calculator/stats';
-import { cn } from '~/lib/utilities';
 
 import { readyValue } from './bankroll/bankrollStatItems';
 import { benchCaption } from './benchCaption';
-import { CAPTIONED_ROWS_CLASS, CaptionedFigure } from './CaptionedFigure';
+import { CaptionedFigure, PendingCaptionedFigure } from './CaptionedFigure';
+import { SAMPLE_COUNT } from './pendingSamples';
 import { recoveryTaxBench } from './recoveryTaxBench';
 import { ValueOrMissing } from './ValueOrMissing';
 
@@ -86,6 +87,20 @@ export default function DrawdownDurationPanel({
                         ),
                         id: 'time-underwater',
                         label: t('drawdownDuration.underwater'),
+                        pendingCaption: (
+                            <SampledSentence
+                                write={(sampled) =>
+                                    benchCaption(
+                                        t('drawdownDuration.underwaterCaption'),
+                                        sampled(
+                                            t(
+                                                'drawdownDuration.underwaterBench.prolonged',
+                                            ),
+                                        ),
+                                    )
+                                }
+                            />
+                        ),
                         value: show((m) => format.percent(m.avgUnderwaterPct)),
                     },
                     {
@@ -97,6 +112,16 @@ export default function DrawdownDurationPanel({
                         ),
                         id: 'episodes-per-path',
                         label: t('drawdownDuration.episodes'),
+                        pendingCaption: (
+                            <SampledSentence
+                                write={(sampled) =>
+                                    t('drawdownDuration.episodesCaption', {
+                                        paths: sampled(String(SAMPLE_COUNT)),
+                                        total: sampled(String(SAMPLE_COUNT)),
+                                    })
+                                }
+                            />
+                        ),
                         value: show((m) =>
                             format.fixed(m.avgEpisodesPerPath, 1),
                         ),
@@ -126,7 +151,7 @@ export default function DrawdownDurationPanel({
                         )),
                     },
                     {
-                        caption: t('drawdownDuration.avgDepthCaption'),
+                        ...knownCaption(t('drawdownDuration.avgDepthCaption')),
                         id: 'avg-depth',
                         label: t('drawdownDuration.avgDepth'),
                         value: show((m) => format.percent(m.avgDepth)),
@@ -144,6 +169,22 @@ export default function DrawdownDurationPanel({
                         ),
                         id: 'avg-recovery',
                         label: t('drawdownDuration.avgRecovery'),
+                        pendingCaption: (
+                            <SampledSentence
+                                write={(sampled) =>
+                                    benchCaption(
+                                        t(
+                                            'drawdownDuration.avgRecoveryCaption',
+                                        ),
+                                        sampled(
+                                            t(
+                                                'drawdownDuration.recoveryTimeBench.moderate',
+                                            ),
+                                        ),
+                                    )
+                                }
+                            />
+                        ),
                         value: show((m) => (
                             <ValueOrMissing
                                 reason={t('missingReason.drawdownDuration')}
@@ -164,6 +205,20 @@ export default function DrawdownDurationPanel({
                         ),
                         id: 'v-shape',
                         label: t('drawdownDuration.vShape'),
+                        pendingCaption: (
+                            <SampledSentence
+                                write={(sampled) =>
+                                    benchCaption(
+                                        t('drawdownDuration.vShapeCaption'),
+                                        sampled(
+                                            t(
+                                                'drawdownDuration.vShapeBench.mostly fast',
+                                            ),
+                                        ),
+                                    )
+                                }
+                            />
+                        ),
                         value: show((m) => format.percent(m.vShapePct)),
                     },
                 ]}
@@ -318,6 +373,7 @@ function RecoveryTaxTable({ avgDepth }: { avgDepth: null | number }) {
                 ),
                 header: t('drawdownDuration.gainToBreakEven'),
                 id: 'gain',
+                meta: { pending: PendingCaptionedFigure },
             },
         ],
         [format, t],
@@ -330,10 +386,7 @@ function RecoveryTaxTable({ avgDepth }: { avgDepth: null | number }) {
             kind={DataTableKind.Comparison}
             rowId={(r) => String(r.ddPct)}
             skeletonRows={RECOVERY_DRAWDOWNS.length}
-            tableClassName={cn(
-                'app-prop-calculator__recovery-tax-table tabular-nums',
-                avgDepth === null && CAPTIONED_ROWS_CLASS,
-            )}
+            tableClassName="app-prop-calculator__recovery-tax-table tabular-nums"
         />
     );
 }

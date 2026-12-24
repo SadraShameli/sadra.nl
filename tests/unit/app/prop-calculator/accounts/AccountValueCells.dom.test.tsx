@@ -2,7 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ValueDetailLines } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountValueCells';
+import {
+    NextPayoutFigure,
+    ValueDetailLines,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountValueCells';
 import {
     type AccountValueColumns,
     EvPerAttemptKind,
@@ -60,5 +63,19 @@ describe('ValueDetailLines', () => {
             container.querySelector('[data-slot="skeleton"]'),
         ).not.toBeNull();
         expect(container.querySelector(':scope p div')).toBeNull();
+    });
+
+    it('keeps the line under the next payout while it is being computed', () => {
+        act(() => {
+            root.render(
+                <NextPayoutFigure
+                    isNoteCollapsed
+                    nextPayout={pendingColumns().nextPayout}
+                />,
+            );
+        });
+        expect(
+            container.querySelectorAll('[data-slot="skeleton"]'),
+        ).toHaveLength(2);
     });
 });

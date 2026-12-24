@@ -752,6 +752,14 @@ describe('from-state views', () => {
                         textContent.includes('Comparing with a fresh account'),
                 ),
             ).toBe(true);
+            for (const heading of [
+                'Path to the next payout',
+                'Position in the value chain of the plan',
+                'Keep or start a fresh account',
+                'Days left to earn',
+            ]) {
+                expect(container.textContent).toContain(heading);
+            }
         });
 
         it('says the rulebook could not be loaded, with the error, instead of saying it has not loaded', () => {

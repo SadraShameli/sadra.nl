@@ -15,14 +15,7 @@ import {
     CircleAlert,
     ClipboardList,
 } from 'lucide-react';
-import {
-    type ReactNode,
-    useEffect,
-    useId,
-    useMemo,
-    useRef,
-    useState,
-} from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { STICKY_ACTION_BAR_PROPS } from '~/app/[locale]/(app)/_components/ScrollToTop';
@@ -54,16 +47,15 @@ import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
-import { Field, FieldError, FieldLabel } from '~/components/ui/field';
+import { FieldError } from '~/components/ui/field';
 import InfoPopover from '~/components/ui/info-popover';
-import { Input } from '~/components/ui/input';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { WarningNote } from '~/components/WarningNote';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import {
-    type AccountStage,
+    AccountStage,
     AccountTracking,
     compareText,
     ruleViolationKindLabel,
@@ -79,7 +71,7 @@ import { type AccountsText } from '~/lib/prop-accounts/core';
 import { accountsMessage, accountsPartText } from '~/lib/prop-accounts/core';
 import { type DecisionAdherence } from '~/lib/prop-accounts/metrics';
 import { snapshotFieldLabel } from '~/lib/prop-accounts/snapshots';
-import { type Plan } from '~/lib/prop-calculator';
+import { findFirm, FirmId, type Plan } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
@@ -436,7 +428,13 @@ export function WeeklyReviewView() {
         stagesQuery.isPending ||
         violationsQuery.isPending
     ) {
-        return <PendingWeeklyReview />;
+        return isHeld ? (
+            <PendingWeeklyReview />
+        ) : (
+            <PendingPage>
+                <PendingWeeklyReview />
+            </PendingPage>
+        );
     }
 
     const hasRefreshError = queries.some(
@@ -1103,24 +1101,20 @@ function MissingFieldsLine({
     );
 }
 
-const PENDING_FIELD_WIDTHS = [
-    'w-36',
-    'w-40',
-    'w-44',
-    'w-40',
-    'w-44',
-    'w-36',
-    'w-32',
-    'w-32',
-    'w-28',
-    'w-44',
-    'w-28',
-] as const;
+const PENDING_SNAPSHOT_RULES: readonly SnapshotFieldRule[] = (
+    findFirm(FirmId.TopStep)?.plans.slice(0, 1) ?? []
+).flatMap((plan) =>
+    snapshotFieldRules(plan, AccountStage.Funded).filter(
+        (rule) => rule.field !== SnapshotField.AsOf,
+    ),
+);
+
+function ignoreFieldChange(): void {
+    return;
+}
 
 function PendingReviewAccount() {
     const { t } = useText('propAccountPages.review');
-    const accountsText = useText('propAccounts');
-    const balanceId = useId();
     return (
         <ToolPanel
             actions={
@@ -1139,31 +1133,29 @@ function PendingReviewAccount() {
             contentClassName="gap-4"
             title={<SkeletonText className="w-40" />}
         >
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                <Field>
-                    <FieldLabel htmlFor={balanceId}>
-                        {snapshotFieldLabel(
-                            accountsText,
-                            SnapshotField.Balance,
-                        )}
-                    </FieldLabel>
-                    <Input disabled id={balanceId} />
-                </Field>
-                {PENDING_FIELD_WIDTHS.map((width, index) => (
-                    <Field key={index}>
-                        <p className="text-sm">
-                            <SkeletonText className={width} />
-                        </p>
-                        <Input aria-hidden disabled />
-                    </Field>
-                ))}
-            </div>
+            <SnapshotFields
+                fieldWarnings={[]}
+                formIssues={[]}
+                formWarnings={[]}
+                hintDisplay={SnapshotHintDisplay.Popover}
+                idPrefix="pending"
+                isReadOnly
+                issues={[]}
+                onChange={ignoreFieldChange}
+                rules={PENDING_SNAPSHOT_RULES}
+                values={emptySnapshotFormValues('')}
+            />
+            <p className="text-sm">
+                <SkeletonText className="w-96" />{' '}
+                <SkeletonText className="w-40 md:hidden" />
+            </p>
             <div className="flex flex-col gap-1 border-t border-border pt-4 text-sm">
                 <p>
                     <SkeletonText className="w-56" />
                 </p>
                 <p>
-                    <SkeletonText className="w-80" />
+                    <SkeletonText className="w-80" />{' '}
+                    <SkeletonText className="w-20 md:hidden" />
                 </p>
             </div>
             <div className="flex items-center justify-between gap-2">
@@ -1183,7 +1175,6 @@ function PendingReviewAccount() {
 function PendingWeeklyReview() {
     const { t } = useText('propAccountPages.review');
     return (
-        <PendingPage>
             <div className="flex flex-col gap-6">
                 <ToolPanel
                     description={
@@ -1198,11 +1189,28 @@ function PendingWeeklyReview() {
                     title={t('adherence.title')}
                 >
                     <StatusRow
+                        detail={
+                            <PendingSentence
+                                className="w-3"
+                                write={(decisions) =>
+                                    t('adherence.notRecorded', {
+                                        count: 2,
+                                        decisions,
+                                    })
+                                }
+                            />
+                        }
                         title={
-                            <>
-                                <SkeletonText className="w-72" />{' '}
-                                <SkeletonText className="w-24 md:hidden" />
-                            </>
+                            <PendingSentence
+                                className="w-4"
+                                write={(gap) =>
+                                    t('adherence.rate', {
+                                        followed: gap,
+                                        measured: gap,
+                                        rate: gap,
+                                    })
+                                }
+                            />
                         }
                         tone={StatusTone.Neutral}
                     />
@@ -1212,7 +1220,11 @@ function PendingWeeklyReview() {
                         <PendingSentence
                             className="w-4"
                             write={(accounts) =>
-                                t('notUpdated', { accounts, count: 1 })
+                                t('notUpdatedUnchanged', {
+                                    accounts,
+                                    count: 2,
+                                    option: t('recordUnchanged'),
+                                })
                             }
                         />
                     }
@@ -1251,7 +1263,6 @@ function PendingWeeklyReview() {
                     <SkeletonText className="w-48" />
                 </ReviewSubmitBar>
             </div>
-        </PendingPage>
     );
 }
 

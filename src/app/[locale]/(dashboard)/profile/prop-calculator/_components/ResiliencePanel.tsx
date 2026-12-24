@@ -2,17 +2,18 @@
 
 import { useMemo } from 'react';
 
-import { StatStrip } from '~/components/StatStrip';
+import { SampledText } from '~/components/SampledText';
+import { knownCaption, StatStrip } from '~/components/StatStrip';
 import {
     DataTable,
     type DataTableColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
-import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { type SimInputs, type SimOutputs } from '~/lib/prop-calculator';
 
 import { readyValue } from './bankroll/bankrollStatItems';
+import { SAMPLE_AMOUNT, SAMPLE_SHARE } from './pendingSamples';
 import {
     listedStreaks,
     resilienceFigures,
@@ -43,13 +44,13 @@ export default function ResiliencePanel({
                 isLoading={data === null}
                 items={[
                     {
-                        caption: t('resilience.lossToleranceCaption'),
+                        ...knownCaption(t('resilience.lossToleranceCaption')),
                         id: 'loss-tolerance',
                         label: t('resilience.lossTolerance'),
                         value: readyValue(data, (ready) => ready.lossToler),
                     },
                     {
-                        caption: t('resilience.worstStreakCaption'),
+                        ...knownCaption(t('resilience.worstStreakCaption')),
                         id: 'p95-worst-streak',
                         label: t('resilience.worstStreak'),
                         value: readyValue(data, (ready) => ready.p95),
@@ -78,7 +79,18 @@ export default function ResiliencePanel({
 
             {data === null ? (
                 <p className="m-0 text-xs">
-                    <SkeletonText className="w-full max-w-xl" />
+                    <SampledText>
+                        {t.rich('resilience.safeRisk', {
+                            losses: '10',
+                            percent: format.percent(SAMPLE_SHARE / 10, 2),
+                            risk: format.wholeOrCentsCurrency(SAMPLE_AMOUNT),
+                            strong: (chunks) => (
+                                <span className="font-mono font-semibold">
+                                    {chunks}
+                                </span>
+                            ),
+                        })}
+                    </SampledText>
                 </p>
             ) : (
                 data.p95 > 0 && (

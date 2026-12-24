@@ -291,15 +291,11 @@ export function BookingsTable({
                             label={t('counterpart')}
                             placeholder={t('allCounterparts')}
                         />
-                        {(table
-                            .getColumn('sourceCurrency')
-                            ?.getFacetedUniqueValues().size ?? 0) > 1 && (
-                            <DataTableFacetSelect
-                                column={table.getColumn('sourceCurrency')}
-                                label={t('currency')}
-                                placeholder={t('allCurrencies')}
-                            />
-                        )}
+                        <DataTableFacetSelect
+                            column={table.getColumn('sourceCurrency')}
+                            label={t('currency')}
+                            placeholder={t('allCurrencies')}
+                        />
                         <FilterDateRange
                             align="end"
                             label={t('dateFilter')}
@@ -1050,8 +1046,13 @@ function BookingLedgerCell({
 }) {
     const t = useTranslations('accounting.bookings.table');
     const { onEdit, options } = use(BookingLedgerContext);
-    return isLocked || options.length === 0 ? (
-        <span>{booking.counterpartLedger.label}</span>
+    if (isLocked) return <span>{booking.counterpartLedger.label}</span>;
+    return options.length === 0 ? (
+        <span className="-ml-2.5 flex min-h-8 w-56 items-center border border-transparent px-2.5 py-1 whitespace-normal">
+            <span className="min-w-0 pr-6 wrap-anywhere">
+                {booking.counterpartLedger.label}
+            </span>
+        </span>
     ) : (
         <LedgerCombobox
             className="-ml-2.5 min-h-8 w-56 border-transparent bg-transparent px-2.5 py-1 shadow-none hover:border-line-hover dark:border-transparent dark:bg-transparent dark:hover:border-line-hover"

@@ -433,6 +433,7 @@ function PendingEdgeResult() {
                         strong: () => <SkeletonText className="w-6" />,
                     })}
                 </p>
+                <PendingBadge className="w-24" />
             </div>
             <div className="grid gap-4 md:grid-cols-2">
                 <PendingEdgeMetricPanel

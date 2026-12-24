@@ -164,8 +164,12 @@ function PendingDeviations() {
         <ul className={DEVIATIONS_CLASS}>
             {Array.from({ length: PENDING_DEVIATIONS }, (_, index) => (
                 <li className={DEVIATION_CLASS} key={index}>
-                    <SkeletonText className="w-32" />
-                    <SkeletonText className="w-20" />
+                    <span>
+                        <SkeletonText className="w-32" />
+                    </span>
+                    <span className="text-xs">
+                        <SkeletonText className="w-20" />
+                    </span>
                 </li>
             ))}
         </ul>

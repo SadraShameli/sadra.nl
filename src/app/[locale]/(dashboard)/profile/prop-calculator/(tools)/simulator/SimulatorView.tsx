@@ -23,7 +23,10 @@ import { SimulationFailureNotice } from '~/app/[locale]/(dashboard)/profile/prop
 import { ToolId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading';
 import { ToolSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolSection';
-import { useToolRulebook } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolRulebook';
+import {
+    ToolRulebookStatus,
+    useToolRulebook,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolRulebook';
 import { FundedValueCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/FundedValueCard';
 import {
     valueBasisText,
@@ -57,7 +60,11 @@ export function SimulatorView() {
     const { chartType, pinned } = useLabSlots();
     const actions = useCalculatorActions();
 
-    const { rulebook, source: rulebookSource } = useToolRulebook();
+    const {
+        rulebook,
+        source: rulebookSource,
+        status: rulebookStatus,
+    } = useToolRulebook();
     const valueCards = useMemo(
         () => valueCardsInputFor(toolText, toolsText, state, rulebook),
         [rulebook, state, toolText, toolsText],
@@ -211,6 +218,9 @@ export function SimulatorView() {
                     <DeferredPanel>
                         <FundedValueCard
                             cards={valueCards}
+                            isRulebookLoading={
+                                rulebookStatus === ToolRulebookStatus.Loading
+                            }
                             rulebookSampleThreshold={
                                 rulebook.samples.minFundedAccounts
                             }

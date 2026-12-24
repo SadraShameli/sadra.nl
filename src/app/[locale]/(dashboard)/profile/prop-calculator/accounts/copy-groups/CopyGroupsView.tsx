@@ -23,6 +23,7 @@ import {
     LEDGER_LIST_INPUT,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import { PendingBadge } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingBadge';
+import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingSentence';
 import {
     LoadFailuresNotice,
     QueryErrorNotice,
@@ -31,6 +32,7 @@ import { InfoNote } from '~/components/InfoNote';
 import { useIsPagePending } from '~/components/PendingPage';
 import { RowActionKind, RowActionsMenu } from '~/components/RowActionsMenu';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
+import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -55,6 +57,7 @@ import {
     propRejectionOf,
 } from '~/lib/schemas/propAccountOutputs';
 import { routes } from '~/lib/site/routes';
+import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
 
 import { type CopyGroupsText } from './copyGroupSimulationModel';
@@ -773,28 +776,112 @@ function mixedStageAdvice(
     });
 }
 
+function PendingAddForm() {
+    const { t } = useText('propAccountPages.copyGroups');
+    const selectId = useId();
+    return (
+        <div className="flex flex-wrap items-end gap-3">
+            <Field className="w-auto min-w-64">
+                <FieldLabel htmlFor={selectId}>
+                    <span>
+                        <PendingSentence
+                            className="w-24"
+                            write={(group) =>
+                                t('members.accountToAdd', { group })
+                            }
+                        />
+                    </span>
+                </FieldLabel>
+                <Select disabled value="">
+                    <SelectTrigger id={selectId}>
+                        <SelectValue placeholder={t('members.choose')} />
+                    </SelectTrigger>
+                </Select>
+            </Field>
+            <Button disabled type="button" variant="outline">
+                {t('members.add')}
+            </Button>
+        </div>
+    );
+}
+
 function PendingGroupSection() {
+    const { t } = useText('propAccountPages.copyGroups');
     return (
         <ToolPanel
+            actions={
+                <>
+                    <Button
+                        aria-hidden
+                        disabled
+                        size="icon"
+                        type="button"
+                        variant="ghost"
+                    >
+                        <Pencil />
+                    </Button>
+                    <Button
+                        aria-hidden
+                        disabled
+                        size="icon"
+                        type="button"
+                        variant="ghost"
+                    >
+                        <Trash2 />
+                    </Button>
+                </>
+            }
             contentClassName="gap-4"
             description={<SkeletonText className="w-40" />}
             title={<SkeletonText className="w-40" />}
         >
-            <PendingMembers />
+            <PendingMembers rowClassName="min-h-12" rows={2} />
+            <StatStrip
+                isLoading
+                items={[
+                    {
+                        caption: '',
+                        id: 'size',
+                        label: t('sizing.groupSize'),
+                        value: null,
+                    },
+                    {
+                        caption: '',
+                        id: 'exposure',
+                        label: t('sizing.maxDailyLoss'),
+                        value: null,
+                    },
+                ]}
+            />
+            <PendingAddForm />
         </ToolPanel>
     );
 }
 
-function PendingMembers() {
+function PendingMembers({
+    rowClassName,
+    rows = 1,
+}: {
+    readonly rowClassName?: string;
+    readonly rows?: number;
+}) {
     return (
         <ul className="flex flex-col divide-y rounded-lg border">
-            <li className="flex flex-wrap items-center gap-2 px-3 py-2">
-                <SkeletonText className="w-32" />
-                <PendingBadge className="w-12" />
-                <span className="text-xs">
-                    <SkeletonText className="w-16" />
-                </span>
-            </li>
+            {Array.from({ length: rows }, (_, index) => (
+                <li
+                    className={cn(
+                        'flex flex-wrap items-center gap-2 px-3 py-2',
+                        rowClassName,
+                    )}
+                    key={index}
+                >
+                    <SkeletonText className="w-32" />
+                    <PendingBadge className="w-12" />
+                    <span className="text-xs">
+                        <SkeletonText className="w-16" />
+                    </span>
+                </li>
+            ))}
         </ul>
     );
 }

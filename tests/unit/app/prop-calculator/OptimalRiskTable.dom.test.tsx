@@ -17,6 +17,7 @@ import {
     CalculatorActionType,
     defaultCalculatorState,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { CalculatorObjectiveNotes } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ObjectiveChip';
 import OptimalRiskTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/OptimalRiskTable';
 import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
@@ -230,12 +231,15 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         harness.state = state;
         act(() => {
             root.render(
-                <OptimalRiskTable
-                    bankroll={bankroll}
-                    baseInputs={buildSimInputs(state)}
-                    currentRiskPercent={1}
-                    plan={state.plan}
-                />,
+                <>
+                    <OptimalRiskTable
+                        bankroll={bankroll}
+                        baseInputs={buildSimInputs(state)}
+                        currentRiskPercent={1}
+                        plan={state.plan}
+                    />
+                    <CalculatorObjectiveNotes />
+                </>,
             );
         });
     }

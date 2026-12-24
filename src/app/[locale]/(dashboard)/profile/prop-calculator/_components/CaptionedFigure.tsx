@@ -1,9 +1,9 @@
 import { type ReactNode } from 'react';
 
-export const CAPTIONED_ROWS_CLASS = 'md:[&_tbody_tr]:h-[3.0625rem]';
+import { SkeletonText } from '~/components/ui/skeleton';
 
 interface CaptionedFigureProperties {
-    caption: null | string;
+    caption: ReactNode;
     figure: ReactNode;
 }
 
@@ -18,5 +18,14 @@ export function CaptionedFigure({
                 <span className="text-xs text-muted-foreground">{caption}</span>
             )}
         </span>
+    );
+}
+
+export function PendingCaptionedFigure() {
+    return (
+        <CaptionedFigure
+            caption={<SkeletonText className="w-12" />}
+            figure={<SkeletonText className="w-20" />}
+        />
     );
 }

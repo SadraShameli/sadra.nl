@@ -74,8 +74,12 @@ function PendingOutcomes() {
             {Array.from({ length: PENDING_OUTCOMES }, (_, index) => (
                 <li className="flex flex-col gap-1.5" key={index}>
                     <div className="flex items-baseline justify-between gap-3 text-sm">
-                        <SkeletonText className="w-16" />
-                        <SkeletonText className="w-14" />
+                        <span>
+                            <SkeletonText className="w-16" />
+                        </span>
+                        <span>
+                            <SkeletonText className="w-14" />
+                        </span>
                     </div>
                     <Progress aria-hidden className="h-1.5" value={0} />
                 </li>

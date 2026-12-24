@@ -39,6 +39,7 @@ import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculat
 import { useToolRulebook } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolRulebook';
 import { ValueOrMissing } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ValueOrMissing';
 import { InputsBesideResults } from '~/components/InputsBesideResults';
+import { SampledText } from '~/components/SampledText';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -556,7 +557,10 @@ function PositionSizeSummary({
                             />
                         ),
                     },
-                ]}
+                ].map((item) => ({
+                    ...item,
+                    pendingCaption: <SampledText>{item.caption}</SampledText>,
+                }))}
             />
             {result.riskDisplay.disclosure === null ? null : (
                 <p className="text-sm text-muted-foreground">

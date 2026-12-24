@@ -30,7 +30,7 @@ export function CvRichTextField({
                 <Field data-invalid={fieldState.invalid}>
                     <FieldLabel id={labelId}>{label}</FieldLabel>
                     {isPending ? (
-                        <div className="h-34.5 rounded-md border border-line" />
+                        <div className="h-34.75 rounded-md border border-line" />
                     ) : (
                         <RichTextEditor
                             className="max-h-[50dvh]"

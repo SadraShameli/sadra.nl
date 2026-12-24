@@ -91,6 +91,24 @@ describe('a page whose data is held back', () => {
         expect(container.textContent).toContain('2026');
     });
 
+    it('waits once when one pending page stands inside another', () => {
+        act(() => {
+            root.render(
+                <QueryClientProvider client={createQueryClient()}>
+                    <PendingPage>
+                        <PendingPage>
+                            <p>Rounds</p>
+                        </PendingPage>
+                    </PendingPage>
+                </QueryClientProvider>,
+            );
+        });
+        expect(
+            container.querySelectorAll('[data-slot="pending-page"]'),
+        ).toHaveLength(1);
+        expect(container.textContent).toContain('Rounds');
+    });
+
     it('keeps the headings and labels and holds back only the values', () => {
         act(() => {
             root.render(

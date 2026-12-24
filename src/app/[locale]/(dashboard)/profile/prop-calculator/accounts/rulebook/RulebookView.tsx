@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 
 import { STICKY_ACTION_BAR_PROPS } from '~/app/[locale]/(app)/_components/ScrollToTop';
 import { PendingBadge } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingBadge';
+import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingSentence';
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
 import { ruleSourceListText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/ruleSourceText';
 import {
@@ -268,10 +269,21 @@ function DeviationCard({ parsed }: { parsed: null | RulebookParameters }) {
             title={t('deviation.title')}
         >
             {isPending && (
-                <p>
-                    <PendingBadge className="w-24" />{' '}
-                    <SkeletonText className="w-64" />
-                </p>
+                <>
+                    <p>
+                        <PendingSentence
+                            className="w-96"
+                            write={(label) =>
+                                t('deviation.headlinePreview', { label })
+                            }
+                        />{' '}
+                        <SkeletonText className="w-28 md:hidden" />
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                        <PendingBadge className="w-44" />
+                        <PendingBadge className="w-28" />
+                    </div>
+                </>
             )}
             {deviation === null && !isPending && (
                 <p className="text-muted-foreground">

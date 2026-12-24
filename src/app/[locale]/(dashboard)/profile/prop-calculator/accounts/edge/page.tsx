@@ -48,9 +48,10 @@ async function PropAccountsEdgeContent() {
     await requireSessionUser(
         loginRedirectFor(routes.propCalculator.accounts.edge),
     );
-    await prefetch(
-        trpc.propAccounts.edge.summary.queryOptions(ALL_JOURNAL_DAYS),
-    );
+    await Promise.all([
+        prefetch(trpc.propAccounts.edge.summary.queryOptions(ALL_JOURNAL_DAYS)),
+        prefetch(trpc.propAccounts.rulebook.get.queryOptions()),
+    ]);
     return (
         <HydrateClient>
             <EdgeView />

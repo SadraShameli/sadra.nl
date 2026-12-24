@@ -2,10 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 
-import { useBankrollVariant } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useBankrollVariant';
 import { useCalculatorInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
 import { DeferredPanel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/DeferredPanel';
 import { InputsSummary } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary';
+import { CalculatorObjectiveNotes } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ObjectiveChip';
 import OptimalRiskTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/OptimalRiskTable';
 import { riskDollarsToPercent } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/riskConversion';
 import SensitivityHeatmap from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SensitivityHeatmap';
@@ -14,13 +14,17 @@ import { ToolId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_comp
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading';
 import { ToolSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolSection';
 import { SizingMode } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import {
+    ToolRulebookStatus,
+    useToolRulebook,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolRulebook';
 import { CENTS_PER_DOLLAR, dollars } from '~/lib/prop-calculator';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
 
 export function SizingView() {
     const t = useTranslations('propToolPages.section.sizing');
     const { simInputs, state } = useCalculatorInputs();
-    const { rulebook } = useBankrollVariant();
+    const { rulebook, status } = useToolRulebook();
     const roundBudgetCents = rulebook.bankroll.defaultRoundBudgetCents;
 
     return (
@@ -49,6 +53,9 @@ export function SizingView() {
                                       state.plan.accountSize,
                                   )
                         }
+                        isBankrollPending={
+                            status === ToolRulebookStatus.Loading
+                        }
                         plan={state.plan}
                     />
                 </ToolSection>
@@ -69,6 +76,7 @@ export function SizingView() {
                 <DeferredPanel>
                     <TakeProfitWhatIf />
                 </DeferredPanel>
+                <CalculatorObjectiveNotes />
             </div>
         </>
     );

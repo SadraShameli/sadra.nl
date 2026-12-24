@@ -698,14 +698,22 @@ function RankedTable({
         <>
             <ObjectiveNotes choiceNotes={choiceNotes} />
             <InfoNote>
-                {model?.sortNote ?? (
-                    <>
-                        <SkeletonText className="w-96" />{' '}
-                        <SkeletonText className="w-72 md:hidden" />{' '}
-                        <SkeletonText className="w-24 md:hidden" />
-                    </>
-                )}
+                {model?.sortNote ?? t('sort.objective')}
             </InfoNote>
+            {model === null && (
+                <InfoNote>
+                    <PendingSentence
+                        className="w-3"
+                        write={(gap) =>
+                            t('capacity', {
+                                limit: gap,
+                                remaining: gap,
+                                used: gap,
+                            })
+                        }
+                    />
+                </InfoNote>
+            )}
             {capacityNote !== null && <InfoNote>{capacityNote}</InfoNote>}
             <DataTable
                 columns={[

@@ -35,7 +35,7 @@ const SCREENS: readonly {
     },
     {
         headings: ['Bookings'],
-        known: ['transactions since', 'Unknown txns', 'All counterparts'],
+        known: ['transactions since', 'Unknown txns', 'All currencies'],
         name: 'run detail',
         view: <RunDetail initial={undefined} />,
     },
@@ -65,7 +65,7 @@ const SCREENS: readonly {
     },
     {
         headings: ['Accounting', 'Transaction sources'],
-        known: ['Where bookings are posted.'],
+        known: ['Where bookings are posted.', 'Active'],
         name: 'connections',
         view: <ConnectionsManager />,
     },

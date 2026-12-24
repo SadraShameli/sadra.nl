@@ -188,6 +188,11 @@ describe('the run page', () => {
         expect(harness.start).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps the currency filter for a run in one currency', () => {
+        render(runOf({}));
+        expect(container.textContent).toContain('All currencies');
+    });
+
     it('offers no posting while the run is being posted', () => {
         render(runOf({ status: 'posting' }));
         expect(button('Continue')).toBeUndefined();

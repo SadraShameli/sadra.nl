@@ -35,6 +35,7 @@ import { EmptyState, EmptyStatePanel } from '~/components/ui/empty-state';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { FilterToggle } from '~/components/ui/filter-toggle';
 import InfoPopover from '~/components/ui/info-popover';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { WarningNote } from '~/components/WarningNote';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
@@ -99,7 +100,7 @@ import {
 
 const OPTION_PREFIX = 'option:';
 
-const PENDING_ACCOUNTS = 1;
+const PENDING_ACCOUNTS = 5;
 
 enum AccountColumn {
     Account = 'account',
@@ -462,6 +463,7 @@ function accountColumns(
             ),
             header: t('accounts.column.firmAndPlan'),
             id: AccountColumn.FirmAndPlan,
+            meta: { pending: () => <PendingLines lines={1} /> },
         },
         {
             accessorFn: ({ account }) =>
@@ -508,7 +510,10 @@ function accountColumns(
             ),
             header: t('accounts.column.expectedPayouts'),
             id: AccountColumn.ExpectedPayouts,
-            meta: { align: DataTableAlign.End },
+            meta: {
+                align: DataTableAlign.End,
+                pending: () => <PendingLines lines={2} />,
+            },
         },
         {
             accessorFn: ({ account }) =>
@@ -526,7 +531,10 @@ function accountColumns(
             ),
             header: t('accounts.column.nextPayout'),
             id: AccountColumn.NextPayout,
-            meta: { align: DataTableAlign.End },
+            meta: {
+                align: DataTableAlign.End,
+                pending: () => <PendingLines lines={1} />,
+            },
         },
         {
             accessorFn: (row) => row.latestSnapshot?.balanceCents,
@@ -550,7 +558,10 @@ function accountColumns(
                 ),
             header: t('accounts.column.balance'),
             id: AccountColumn.Balance,
-            meta: { align: DataTableAlign.End },
+            meta: {
+                align: DataTableAlign.End,
+                pending: () => <PendingLines lines={1} />,
+            },
         },
         {
             accessorFn: (row) => row.cushionCents,
@@ -776,6 +787,21 @@ function inactiveReason(
     return account.archivedAt === null
         ? accountStatusLabel(text, account.status)
         : text.t('accounts.archived');
+}
+
+function PendingLines({ lines }: { readonly lines: number }) {
+    return (
+        <div>
+            <div>
+                <SkeletonText className="w-20" />
+            </div>
+            {Array.from({ length: lines }, (_, index) => (
+                <div className="text-xs" key={index}>
+                    <SkeletonText className="w-24" />
+                </div>
+            ))}
+        </div>
+    );
 }
 
 function valueCell(

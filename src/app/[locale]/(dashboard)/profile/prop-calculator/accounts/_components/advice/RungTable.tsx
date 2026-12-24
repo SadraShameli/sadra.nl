@@ -23,6 +23,7 @@ export interface RungTableRow {
 }
 
 const CURRENCY_DECIMALS = 2;
+const PENDING_RUNGS = 2;
 
 export function RungTable({
     label,
@@ -38,6 +39,7 @@ export function RungTable({
             columns={rungColumns(text)}
             data={[...rungs]}
             kind={DataTableKind.Sequence}
+            skeletonRows={PENDING_RUNGS}
         />
     );
 }

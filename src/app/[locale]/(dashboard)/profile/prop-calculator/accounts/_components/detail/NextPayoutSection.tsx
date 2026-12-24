@@ -15,6 +15,7 @@ import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { useText } from '~/lib/i18n/useText';
+import { TradingPhase } from '~/lib/prop-calculator';
 import {
     type AccountSnapshotInput,
     type ReconstructedAccount,
@@ -34,7 +35,12 @@ import {
     RetireViewKind,
     retireViewOf,
 } from './fromStateDetail';
-import { PendingFromState } from './PendingDetailParts';
+import {
+    PendingChainPosition,
+    PendingFromState,
+    PendingNextPayout,
+    PendingRetire,
+} from './PendingDetailParts';
 
 export function NextPayoutSection({
     account,
@@ -66,7 +72,7 @@ export function NextPayoutSection({
     }
     switch (detail.kind) {
         case FromStateDetailKind.Pending: {
-            return <PendingFromState />;
+            return <PendingNextPayout phase={phaseOf(account)} />;
         }
         case FromStateDetailKind.Ready: {
             return (
@@ -88,9 +94,9 @@ function ChainPosition({ view }: { readonly view: ChainPositionView }) {
     switch (view.kind) {
         case ChainPositionViewKind.Pending: {
             return (
-                <InfoNote role="status">
-                    {t('fromState.chain.pending')}
-                </InfoNote>
+                <PendingChainPosition>
+                    <span role="status">{t('fromState.chain.pending')}</span>
+                </PendingChainPosition>
             );
         }
         case ChainPositionViewKind.Ready: {
@@ -152,14 +158,20 @@ function ChainPosition({ view }: { readonly view: ChainPositionView }) {
     }
 }
 
-function FromStateBlock({ view }: { readonly view: AccountFromStateView }) {
+function FromStateBlock({
+    phase,
+    view,
+}: {
+    readonly phase: TradingPhase;
+    readonly view: AccountFromStateView;
+}) {
     switch (view.kind) {
         case AccountFromStateViewKind.Failed:
         case AccountFromStateViewKind.Refused: {
             return <SimulationFailureNotice message={view.reason} />;
         }
         case AccountFromStateViewKind.Pending: {
-            return <PendingFromState />;
+            return <PendingFromState phase={phase} />;
         }
         case AccountFromStateViewKind.Ready: {
             return <AccountFromStateDetails model={view.model} />;
@@ -169,6 +181,12 @@ function FromStateBlock({ view }: { readonly view: AccountFromStateView }) {
 
 function listText(labels: readonly string[]): string {
     return labels.length === 0 ? 'none' : labels.join(', ');
+}
+
+function phaseOf(account: ReconstructedAccount): TradingPhase {
+    return account.kind === TradingPhase.Eval
+        ? TradingPhase.Eval
+        : TradingPhase.Funded;
 }
 
 function ReadyNextPayout({
@@ -203,7 +221,7 @@ function ReadyNextPayout({
     );
     return (
         <div className="flex flex-col gap-4">
-            <FromStateBlock view={view} />
+            <FromStateBlock phase={phaseOf(account)} view={view} />
             <InfoNote
                 info={t('fromState.personalRules.note')}
                 infoTitle={t('fromState.personalRules.title')}
@@ -221,6 +239,11 @@ function ReadyNextPayout({
                         ))}
                     </ul>
                 </div>
+            )}
+            {view.kind === AccountFromStateViewKind.Pending && (
+                <PendingChainPosition>
+                    <span role="status">{t('fromState.chain.pending')}</span>
+                </PendingChainPosition>
             )}
             {view.kind === AccountFromStateViewKind.Ready && (
                 <ChainPosition
@@ -254,9 +277,9 @@ function RetireInformation({ view }: { readonly view: RetireView }) {
         }
         case RetireViewKind.Pending: {
             return (
-                <InfoNote role="status">
-                    {t('fromState.retire.pending')}
-                </InfoNote>
+                <PendingRetire>
+                    <span role="status">{t('fromState.retire.pending')}</span>
+                </PendingRetire>
             );
         }
         case RetireViewKind.Ready: {

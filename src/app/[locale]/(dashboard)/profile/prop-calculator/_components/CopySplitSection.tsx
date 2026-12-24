@@ -285,9 +285,6 @@ export default function CopySplitSection() {
                         <AlertDescription>{failureReason}</AlertDescription>
                     </Alert>
                 )}
-                {fallbackNote === null ? null : (
-                    <StatusRow title={fallbackNote} tone={StatusTone.Warn} />
-                )}
                 {(rows.length > 0 || isComputing) && (
                     <DataTable
                         columns={[
@@ -439,6 +436,9 @@ export default function CopySplitSection() {
                         }
                         skeletonRows={parsed.inputs?.splits.length}
                     />
+                )}
+                {fallbackNote === null ? null : (
+                    <StatusRow title={fallbackNote} tone={StatusTone.Warn} />
                 )}
             </ToolPanel>
         </section>
