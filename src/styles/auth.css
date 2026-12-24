@@ -2,15 +2,25 @@
     --app-header-height: 84px;
     --rise-index: 0;
 
-    background:
-        radial-gradient(70vw 60vh at 50% 0, var(--glow), transparent 75%),
-        var(--ground);
     color: var(--ink);
     display: flex;
     flex: 1;
     flex-direction: column;
     font-size: 14px;
     line-height: 1.5;
+}
+
+.app-auth::before {
+    background: radial-gradient(
+        70vw 60vh at 50% 0,
+        var(--glow),
+        transparent 75%
+    );
+    content: '';
+    inset: 0;
+    pointer-events: none;
+    position: fixed;
+    z-index: -11;
 }
 
 .app-auth__header {
