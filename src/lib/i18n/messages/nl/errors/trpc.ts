@@ -6,6 +6,6 @@ export const dutchTrpcErrorMessages: Translated<typeof trpcErrorMessages> = {
     inputInvalid: 'De invoer is niet geldig',
     internal: 'Interne serverfout',
     unauthorized: 'Log in om verder te gaan',
-    valueInvalid: '{field}: deze waarde is niet geldig',
-    valueUnreadable: '{field} kan niet worden gelezen',
+    valueInvalid: 'Het veld "{field}" heeft een ongeldige waarde',
+    valueUnreadable: 'Het veld "{field}" kan niet worden gelezen',
 };

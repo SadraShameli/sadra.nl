@@ -60,7 +60,9 @@ describe('validationMessage', () => {
                 inDutch,
                 false,
             ),
-        ).toBe('Location name: deze waarde is niet geldig. Kies een maat.');
+        ).toBe(
+            'Het veld "Location name" heeft een ongeldige waarde. Kies een maat.',
+        );
         expect(validationMessage(errorFor(schema, 'x'), inDutch, false)).toBe(
             'De invoer is niet geldig.',
         );
@@ -93,5 +95,14 @@ describe('unreadableValuesText', () => {
         expect(
             unreadableTextFor(schema, { reserveMonths: 'x', share: 2 }),
         ).toBe('Reserve months cannot be read; The share is above 100%');
+    });
+
+    it('quotes the field name in a Dutch sentence', () => {
+        const schema = z.object({ reserveMonths: z.number() });
+        const error = errorFor(schema, { reserveMonths: 'x' });
+        const text = unreadableValuesText(error);
+        expect(errorTextIn(Locale.Dutch)(text ?? '')).toBe(
+            'Het veld "Reserve months" kan niet worden gelezen',
+        );
     });
 });
