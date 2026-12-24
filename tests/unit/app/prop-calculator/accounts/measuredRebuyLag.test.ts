@@ -223,11 +223,12 @@ describe('the measured-to-advisor lag mapping lives in one place (PT-37b)', () =
     });
 
     it('serves the detail helper and the overview model from the library mapping', () => {
-        expect(sourceOf('_components/measuredRebuyLag.ts')).toContain(
-            'measuredRebuyLagOfDefault(',
-        );
-        expect(sourceOf('_components/overview/overviewModel.ts')).toContain(
-            'measuredRebuyLagOfDefault(',
-        );
+        for (const source of [
+            sourceOf('_components/measuredRebuyLag.ts'),
+            sourceOf('_components/overview/overviewModel.ts'),
+        ]) {
+            expect(source).toContain('measuredRebuyLagFromStats(');
+            expect(source).not.toContain('measuredRebuyLagOfDefault');
+        }
     });
 });

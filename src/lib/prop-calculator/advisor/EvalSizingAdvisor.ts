@@ -236,8 +236,9 @@ export class EvalSizingAdvisor extends SizingAdvisor<EvalRuleContext> {
         const dayLimits = personalDayLimitsOf(personalCaps, personalDll);
         const elapsedDays = elapsedDaysOf(account);
         const isFromState = elapsedDays > 0;
+        const policy = this.enginePolicy();
         const score: EngineLadderScoreConfig = {
-            commission: NO_COMMISSION,
+            commission: policy.commissionPerRoundTrip,
             cushion: account.cushion,
             maxDays: maxEvalDays,
             positionSizing: positionSizing
@@ -262,7 +263,7 @@ export class EvalSizingAdvisor extends SizingAdvisor<EvalRuleContext> {
             ...(documentedLadder !== null && { documentedLadder }),
             grid: this.ladderGrid(),
             maxGridSize: EVAL_LADDER_MAX_GRID_SIZE,
-            policy: this.enginePolicy(),
+            policy,
             score,
             seed: seed ?? EVAL_LADDER_DEFAULT_SEED,
             source: isFromState

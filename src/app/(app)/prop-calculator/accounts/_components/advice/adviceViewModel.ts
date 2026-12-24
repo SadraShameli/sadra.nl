@@ -64,6 +64,7 @@ import {
     type NextPayoutProjectionEngineOptimumResult,
     NextPayoutTimingKind,
     nextPayoutTimingOf,
+    PAYOUT_AFTER_SNAPSHOT_TEXT,
     type PayoutAdvice,
     type PayoutCap,
     PayoutCapKind,
@@ -313,6 +314,8 @@ const DP_VALUES_HIDDEN_TEXT =
     'Value figures are stored with this row but are shown only once the DP is validated.';
 
 const DP_STALE_TEXT: Readonly<Record<DpAdviceStalenessReason, string>> = {
+    [DpAdviceStalenessReason.NewerPayout]:
+        'A payout was entered or taken off after this solve, so the solve may be for a higher balance.',
     [DpAdviceStalenessReason.NewerSnapshot]:
         'A newer balance snapshot exists, so this solve is for an earlier state.',
     [DpAdviceStalenessReason.PlanRulesChanged]:
@@ -991,6 +994,14 @@ function nextPayoutProjectionRowOf(
                 standardError: timing.sessionDays.standardError,
                 text: `Expected ${timing.sessionDays.value.toFixed(1)} sessions to the first payout ${NEXT_PAYOUT_AMONG_PAYING_TEXT} (${nextPayoutEvidenceText(projection)}).`,
                 value: timing.sessionDays.value,
+            };
+        }
+        case NextPayoutTimingKind.NeedsNewSnapshot: {
+            return {
+                ...row,
+                standardError: null,
+                text: `${PAYOUT_AFTER_SNAPSHOT_TEXT} (${nextPayoutEvidenceText(projection)}).`,
+                value: null,
             };
         }
         case NextPayoutTimingKind.NoTrialPaid: {

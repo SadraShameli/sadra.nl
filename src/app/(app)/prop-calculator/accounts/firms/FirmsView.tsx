@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import type { propFirmEngagementOutputSchema } from '~/lib/schemas/propRecordOutputs';
 
+import { useTodayIsoDate } from '~/app/(app)/prop-calculator/_components/useTodayIsoDate';
 import { ACCOUNT_LIST_INPUT } from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
 import { FirmsSkeleton } from '~/app/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import {
@@ -124,6 +125,7 @@ const firmStatusFormShape = z.object({
 });
 
 export function FirmsView() {
+    const today = useTodayIsoDate();
     const api = useTRPC();
     const session = useSession();
     const accountsQuery = useQuery(
@@ -181,7 +183,7 @@ export function FirmsView() {
             payouts: payoutsQuery.data,
         });
         return firmsModelOf({
-            asOf: todayIsoDate(new Date()),
+            asOf: today,
             ledger,
             thresholds: rulebook.samples,
             trades,
@@ -194,6 +196,7 @@ export function FirmsView() {
         payoutsQuery.data,
         rulebook,
         session.data?.user.id,
+        today,
         trades,
     ]);
 

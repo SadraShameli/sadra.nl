@@ -83,6 +83,34 @@ describe('payoutLag', () => {
         });
     });
 
+    it('counts the same payout on copied accounts once, averaging the copies', () => {
+        const copy = { copyGroupId: 'group', purchasedOn: '2026-08-01' };
+        const leader = account(EVAL_PLAN, copy);
+        const follower = account(EVAL_PLAN, copy);
+        const alone = account(EVAL_PLAN, { purchasedOn: '2026-08-01' });
+        const paid = (
+            owner: typeof leader,
+            requestedOn: string,
+            paidOn: string,
+            approvedOn: null | string = null,
+        ) => payout(owner, 40_000, { approvedOn, paidOn, requestedOn });
+        const [firm] = payoutLag(
+            ledger({
+                accounts: [leader, follower, alone],
+                events: [leader, follower, alone].map(purchased),
+                payouts: [
+                    paid(follower, '2026-09-20', '2026-09-26', '2026-09-22'),
+                    paid(leader, '2026-09-01', '2026-09-03'),
+                    paid(follower, '2026-09-01', '2026-09-05'),
+                    paid(leader, '2026-09-20', '2026-09-28'),
+                    paid(alone, '2026-09-01', '2026-09-09'),
+                ],
+            }),
+        ).perFirm;
+        expect(firm?.requestToPaid).toMatchObject({ n: 3, value: 6 });
+        expect(firm?.requestToApproval).toMatchObject({ n: 1, value: 2 });
+    });
+
     it('is empty for an empty ledger', () => {
         expect(payoutLag(ledger({})).perFirm).toEqual([]);
     });

@@ -15,6 +15,7 @@ import {
 } from '~/lib/prop-calculator/stats';
 
 import { attemptsOf, isFundedAccount } from './Attempts';
+import { copyKeyOf, independentValues } from './IndependentSamples';
 import {
     type LedgerAccount,
     type PortfolioLedger,
@@ -74,8 +75,8 @@ function firmReturn(
     const payouts = accounts.flatMap((entry) => entry.payouts);
     const cash = summarizeCash(fees, payouts);
     const paidDates = paidPayoutDates(accounts);
-    const ownMean = asUncertain(sampledMean(accounts.map(netCentsOf)));
-    const otherMean = asUncertain(sampledMean(otherAccounts.map(netCentsOf)));
+    const ownMean = asUncertain(meanNetOf(accounts));
+    const otherMean = asUncertain(meanNetOf(otherAccounts));
     return {
         accounts: accounts.length,
         accountsWithPayout: accounts.filter((entry) =>
@@ -101,6 +102,17 @@ function firmReturn(
         ).length,
         verdict: noiseVerdict(ownMean, otherMean, { sharedSeed: false }),
     };
+}
+
+function meanNetOf(accounts: readonly LedgerAccount[]): null | SampledEstimate {
+    return sampledMean(
+        independentValues(
+            accounts.map((entry) => ({
+                ...copyKeyOf(entry),
+                value: netCentsOf(entry),
+            })),
+        ),
+    );
 }
 
 function netCentsOf(entry: LedgerAccount): number {

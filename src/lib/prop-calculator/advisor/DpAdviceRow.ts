@@ -20,6 +20,7 @@ export enum DpAdviceGap {
 }
 
 export enum DpAdviceStalenessReason {
+    NewerPayout = 'newer-payout',
     NewerSnapshot = 'newer-snapshot',
     PlanRulesChanged = 'plan-rules-changed',
     SolverVersionChanged = 'solver-version-changed',
@@ -110,6 +111,7 @@ export type DpAdviceSamples =
 export interface DpAdviceStalenessInput {
     readonly currentPlanRulesFingerprint: string;
     readonly currentSolverVersion?: number;
+    readonly hasNewerPayout?: boolean;
     readonly latestSnapshotId: string;
 }
 
@@ -206,6 +208,9 @@ export function dpAdviceStaleness(
     const reasons: DpAdviceStalenessReason[] = [];
     if (row.snapshotId !== input.latestSnapshotId) {
         reasons.push(DpAdviceStalenessReason.NewerSnapshot);
+    }
+    if (input.hasNewerPayout) {
+        reasons.push(DpAdviceStalenessReason.NewerPayout);
     }
     if (
         row.solverVersion !==

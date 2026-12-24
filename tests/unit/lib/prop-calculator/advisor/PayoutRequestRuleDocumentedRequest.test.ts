@@ -117,6 +117,7 @@ function liveContext(override: null | number) {
     const context: LivePayoutRuleContext = {
         livePlan,
         paidPayoutsSinceLastLiveAccount: null,
+        pendingPayouts: dollars(0),
         personalRequestOverride: override === null ? null : dollars(override),
         personalRetainedCushion: null,
         stage: SizingStage.Live,

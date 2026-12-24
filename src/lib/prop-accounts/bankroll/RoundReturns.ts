@@ -31,6 +31,10 @@ import {
 import { mulberry32 } from '~/lib/prop-calculator/rng';
 import { percentile } from '~/lib/prop-calculator/stats';
 
+import {
+    type RealizedSampleNote,
+    realizedSampleNoteOf,
+} from './RealizedLossRisk';
 import { roundBudgetStatus, type RoundBudgetStatus } from './RoundBudget';
 import { roundCycleDaysOf } from './RoundCycle';
 
@@ -94,16 +98,24 @@ export interface RoundReturnsInputs {
 export interface RoundReturnsResult {
     readonly perFirm: readonly RoundFirmSummary[];
     readonly rounds: readonly RoundReturn[];
+    readonly sampleNote: null | RealizedSampleNote;
     readonly unassignedRoundCount: number;
 }
 
 export function roundReturns(inputs: RoundReturnsInputs): RoundReturnsResult {
+    const sampleNote = realizedSampleNoteOf(
+        inputs.poolNetValuesDollars,
+        inputs.sampleThresholds,
+    );
+    const pooled =
+        sampleNote === null ? inputs : { ...inputs, poolNetValuesDollars: [] };
     const rounds = inputs.ledger.rounds.map((round) =>
-        roundReturnOf(inputs, round),
+        roundReturnOf(pooled, round),
     );
     return {
         perFirm: perFirmSummaries(rounds, inputs.sampleThresholds),
         rounds,
+        sampleNote,
         unassignedRoundCount: rounds.filter((round) => round.firmKey === null)
             .length,
     };

@@ -125,7 +125,10 @@ describe('the board, the advisor and the eligible alert count a pending payout t
     function surfacesAt(cap: number) {
         const account = fundedAccountFor(plan);
         const sibling = fundedAccountFor(plan);
-        const funded = eligibleFunded(plan, plan.accountSize + 20_000, 1000);
+        const funded = {
+            ...eligibleFunded(plan, plan.accountSize + 20_000),
+            pendingPayoutCount: 1,
+        };
         const entry = reconstructedEntry(account.id, plan, funded);
         return withPolicy(
             plan,

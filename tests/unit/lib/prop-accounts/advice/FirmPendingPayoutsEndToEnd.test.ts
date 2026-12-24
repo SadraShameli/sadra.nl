@@ -117,6 +117,7 @@ function accountRow(): ModeledAccountRow<SnapshotAccountRow> {
 
 function paidOn(day: string): SnapshotPayoutRow {
     return {
+        approvedOn: null,
         grossCents: usdCents(100_000),
         netCents: usdCents(90_000),
         paidOn: day,
@@ -133,6 +134,7 @@ function registryPlan(): Plan {
 
 function requestedOn(day: string): SnapshotPayoutRow {
     return {
+        approvedOn: null,
         grossCents: usdCents(50_000),
         netCents: null,
         paidOn: null,

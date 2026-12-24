@@ -365,6 +365,55 @@ describe('roundsPageModel', () => {
             roundId: closedRound.id,
             status: AccountStatus.Busted,
         });
+        const winner = account(EVAL_PLAN, {
+            purchasedOn: '2026-06-01',
+            status: AccountStatus.Busted,
+        });
+        const model = roundsPageModel(
+            ledger({
+                accounts: [member, winner],
+                events: [
+                    event(member, AccountEventKind.Busted, '2026-06-15'),
+                    event(winner, AccountEventKind.EvalPassed, '2026-06-05'),
+                    event(winner, AccountEventKind.Busted, '2026-06-25'),
+                ],
+                fees: [member, winner].map((owner) =>
+                    fee(owner, FeeKind.EvalPurchase, 15_000, '2026-06-01'),
+                ),
+                payouts: [
+                    payout(winner, 90_000, {
+                        netCents: 90_000,
+                        paidOn: '2026-06-20',
+                    }),
+                ],
+                rounds: [closedRound],
+            }),
+            { ...THRESHOLDS, minEvalAttempts: 2 },
+            14,
+            [],
+            TODAY,
+        );
+        const [row] = model.rounds;
+        if (row === undefined) throw new Error('expected the round to appear');
+        expect(row.likeThisEndsNetNegativeModeled).toMatch(
+            /^\d\d\.\d% \(bootstrap estimate over 1 attempt, 500 resamples\)$/,
+        );
+        expect(row.likeThisEndsNetNegativeClosedForm).toBe('50.0%');
+    });
+
+    it('says one ended attempt is too few for a P(round net negative)', () => {
+        const closedRound = round(
+            EVAL_PLAN,
+            'Q1 push',
+            '2026-06-01',
+            RoundStatus.Closed,
+            { closedOn: '2026-07-01' },
+        );
+        const member = account(EVAL_PLAN, {
+            purchasedOn: '2026-06-01',
+            roundId: closedRound.id,
+            status: AccountStatus.Busted,
+        });
         const model = roundsPageModel(
             ledger({
                 accounts: [member],
@@ -380,9 +429,9 @@ describe('roundsPageModel', () => {
         const [row] = model.rounds;
         if (row === undefined) throw new Error('expected the round to appear');
         expect(row.likeThisEndsNetNegativeModeled).toBe(
-            '100.0% (bootstrap estimate over 1 attempt, 500 resamples)',
+            '1 ended attempt (copied accounts count once) is too few to tell whether there is an edge',
         );
-        expect(row.likeThisEndsNetNegativeClosedForm).toBe('100.0%');
+        expect(row.likeThisEndsNetNegativeClosedForm).toBe(NOT_APPLICABLE);
     });
 
     it('suggests a round for accounts purchased close together at the same firm and not yet in a round', () => {

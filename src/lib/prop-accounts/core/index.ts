@@ -163,6 +163,12 @@ export {
     paidPayoutCash,
     type PayoutCashFields,
 } from './PaidPayout';
+export {
+    payoutDebitedOn,
+    type PayoutDebitFields,
+    payoutsDebitedBetween,
+    payoutsDebitedGrossBetween,
+} from './PayoutDebit';
 export { PayoutStatus } from './PayoutStatus';
 export {
     isWithinPayoutTolerance,
@@ -181,6 +187,7 @@ export {
     describePlanOptIn,
     describeUnresolvedPlan,
     findStoredFirm,
+    hasUnreadablePersonalRules,
     isLedgerOnlyPlanKey,
     type LedgerOnlyPlanKey,
     MAX_PLAN_SERIAL_LENGTH,
@@ -198,6 +205,8 @@ export {
     refinePlanKey,
     resolvePlanKey,
     type StoredFirmId,
+    UNKNOWN_PERSONAL_CUSHION_NOTE,
+    UNREADABLE_PERSONAL_RULES_TEXT,
     UnresolvedPlanReason,
 } from './PlanKey';
 export {

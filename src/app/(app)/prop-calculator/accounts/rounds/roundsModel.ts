@@ -9,7 +9,6 @@ import {
     type NextRoundToolsRequest,
     ToolsRequestKind,
 } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
-import { measuredRebuyLagFromStats } from '~/app/(app)/prop-calculator/accounts/_components/measuredRebuyLag';
 import { DEFAULT_REALIZED_HORIZON_DAYS } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { formatPercent, NOT_APPLICABLE } from '~/lib/format';
 import {
@@ -23,6 +22,7 @@ import {
     firmKeyOf,
     formatUsdCents,
     type LedgerRoundRow,
+    measuredRebuyLagFromStats,
     perAttemptNetCents,
     type PortfolioLedger,
     realizedOutcomes,
@@ -371,7 +371,9 @@ export function roundsPageModel(
                     compareText(b.openedOn, a.openedOn) ||
                     compareText(a.label, b.label),
             )
-            .map((row) => roundRow(row, firms)),
+            .map((row) =>
+                roundRow(row, firms, result.sampleNote?.text ?? null),
+            ),
         suggestions: roundSuggestions(candidates, roundGapDays).map((row) =>
             roundSuggestionRow(row, firms),
         ),
@@ -561,6 +563,7 @@ function roundFirmSummaryRow(
 function roundRow(
     round: RoundReturn,
     firms: readonly ExternalFirmName[],
+    sampleNoteText: null | string,
 ): RoundRow {
     const { budget } = round;
     return {
@@ -590,7 +593,7 @@ function roundRow(
                 : `${(round.likeThisEndsNetNegativeClosedForm * 100).toFixed(1)}%`,
         likeThisEndsNetNegativeModeled:
             round.likeThisEndsNetNegative === null
-                ? NOT_APPLICABLE
+                ? (sampleNoteText ?? NOT_APPLICABLE)
                 : `${(round.likeThisEndsNetNegative.value.value * 100).toFixed(1)}% (bootstrap estimate over ${round.likeThisEndsNetNegative.attempts} attempt${round.likeThisEndsNetNegative.attempts === 1 ? '' : 's'}, ${round.likeThisEndsNetNegative.value.n} resamples)`,
         netCents: formatUsdCents(usdCents(round.netCents)),
         openedOn: round.openedOn,

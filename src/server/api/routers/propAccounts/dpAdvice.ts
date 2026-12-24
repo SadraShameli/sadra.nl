@@ -2,6 +2,13 @@ import 'server-only';
 import { z } from 'zod';
 
 import {
+    compareText,
+    payoutDebitedOn,
+    type PayoutDebitFields,
+    payoutsDebitedBetween,
+    todayIsoDate,
+} from '~/lib/prop-accounts/core';
+import {
     type DpAdviceRecord,
     DpAdviceRepo,
     PropAccountRepo,
@@ -11,7 +18,10 @@ import { dpAdviceStaleness } from '~/lib/prop-calculator/advisor';
 import { accountIdSchema } from '~/lib/schemas/propAccounts';
 import { propDpAdviceOutputSchema } from '~/lib/schemas/propRecordOutputs';
 import { createTRPCRouter } from '~/server/api/trpc';
-import { type PropAccountSnapshotRow } from '~/server/db/schemas/prop';
+import {
+    type PropAccountSnapshotRow,
+    type PropPayoutRow,
+} from '~/server/db/schemas/prop';
 
 import { propProcedure } from './mutationGuard';
 
@@ -20,6 +30,9 @@ const UNKNOWN_CURRENT_VALUE = '';
 type AccountWithFingerprint = Awaited<
     ReturnType<typeof withPlanRulesChanged>
 >[number];
+
+type StalenessPayoutRow = PayoutDebitFields &
+    Pick<PropPayoutRow, 'accountId' | 'updatedAt'>;
 
 export const propDpAdviceRouter = createTRPCRouter({
     latestForAll: propProcedure
@@ -31,13 +44,15 @@ export const propDpAdviceRouter = createTRPCRouter({
             ).latestPerAccount();
             if (records.length === 0) return [];
             const repo = new PropAccountRepo(ctx.db, ctx.userId);
-            const [accounts, snapshots] = await Promise.all([
+            const [accounts, payouts, snapshots] = await Promise.all([
                 repo.listAccounts({ includeArchived: true }),
+                repo.listPayouts(),
                 repo.latestSnapshots(),
             ]);
             return withStaleness(
                 records,
                 snapshots,
+                payouts,
                 await withPlanRulesChanged(accounts),
             );
         }),
@@ -57,17 +72,38 @@ export const propDpAdviceRouter = createTRPCRouter({
                 : withStaleness(
                       records,
                       await repo.latestSnapshots(),
+                      await repo.listPayouts(account.id),
                       await withPlanRulesChanged([account]),
                   );
         }),
 });
 
+function hasPayoutSinceSolve(
+    record: Pick<DpAdviceRecord, 'accountId' | 'solvedAt'>,
+    snapshotAsOf: string | undefined,
+    payouts: readonly StalenessPayoutRow[],
+): boolean {
+    if (snapshotAsOf === undefined) return false;
+    const solvedAt = new Date(record.solvedAt);
+    const solvedOn = todayIsoDate(solvedAt);
+    return payoutsDebitedBetween(
+        payouts.filter((payout) => payout.accountId === record.accountId),
+        snapshotAsOf,
+        todayIsoDate(new Date()),
+    ).some(
+        (payout) =>
+            payout.updatedAt > solvedAt ||
+            compareText(payoutDebitedOn(payout) ?? '', solvedOn) > 0,
+    );
+}
+
 function withStaleness(
     records: readonly DpAdviceRecord[],
     latestSnapshots: readonly Pick<
         PropAccountSnapshotRow,
-        'accountId' | 'id'
+        'accountId' | 'asOf' | 'id'
     >[],
+    payouts: readonly StalenessPayoutRow[],
     accounts: readonly Pick<
         AccountWithFingerprint,
         'currentPlanRulesFingerprint' | 'id'
@@ -75,6 +111,9 @@ function withStaleness(
 ) {
     const snapshotIds = new Map(
         latestSnapshots.map((snapshot) => [snapshot.accountId, snapshot.id]),
+    );
+    const snapshotDates = new Map(
+        latestSnapshots.map((snapshot) => [snapshot.accountId, snapshot.asOf]),
     );
     const fingerprints = new Map(
         accounts.map((account) => [
@@ -88,6 +127,11 @@ function withStaleness(
             ...dpAdviceStaleness(record, {
                 currentPlanRulesFingerprint:
                     fingerprints.get(record.accountId) ?? UNKNOWN_CURRENT_VALUE,
+                hasNewerPayout: hasPayoutSinceSolve(
+                    record,
+                    snapshotDates.get(record.accountId),
+                    payouts,
+                ),
                 latestSnapshotId:
                     snapshotIds.get(record.accountId) ?? UNKNOWN_CURRENT_VALUE,
             }),

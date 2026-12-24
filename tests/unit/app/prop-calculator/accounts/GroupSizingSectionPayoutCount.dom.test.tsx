@@ -139,6 +139,7 @@ function sectionOf(
                 simulationMembers: [],
             },
             staleMembers: [],
+            unreadableMembers: [],
             unsizedMembers: [],
         },
         null,

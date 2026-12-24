@@ -64,6 +64,45 @@ describe('roundReturns', () => {
         });
     });
 
+    it.each([
+        { hasChance: false, pool: [-100, 50] },
+        { hasChance: false, pool: [300, 300, 300, 300, 300] },
+        { hasChance: false, pool: [-100, -100, -100, -100, -100] },
+        { hasChance: true, pool: [300, -100, -100, -100, -100] },
+    ])(
+        'gives a chance of a losing round only from a pool of enough attempts with a win and a loss ($hasChance, $pool)',
+        ({ hasChance, pool }) => {
+            const r = round(
+                EVAL_PLAN,
+                'Round 1',
+                '2026-01-01',
+                RoundStatus.Open,
+            );
+            const member = account(EVAL_PLAN, { roundId: r.id });
+            const [row] = roundReturns({
+                draws: 200,
+                ledger: ledger({
+                    accounts: [member],
+                    events: [
+                        event(member, AccountEventKind.Purchased, '2026-01-01'),
+                        event(member, AccountEventKind.Busted, '2026-01-05'),
+                    ],
+                    fees: [
+                        fee(member, FeeKind.EvalPurchase, 10_000, '2026-01-01'),
+                    ],
+                    rounds: [r],
+                }),
+                poolNetValuesDollars: pool,
+                sampleThresholds: THRESHOLDS,
+                seed: 1,
+            }).rounds;
+            expect(row?.likeThisEndsNetNegative !== null).toBe(hasChance);
+            expect(row?.likeThisEndsNetNegativeClosedForm !== null).toBe(
+                hasChance,
+            );
+        },
+    );
+
     it('nets refund fees out of the spend', () => {
         const r = round(EVAL_PLAN, 'Round 1', '2026-01-01', RoundStatus.Open);
         const member = account(EVAL_PLAN, { roundId: r.id });

@@ -15,6 +15,8 @@ import {
     latestEventOn,
     type ModeledAccountRow,
     paidPayoutCash,
+    payoutDebitedOn,
+    payoutsDebitedBetween,
     PayoutStatus,
     personalMaxRiskOf,
     readPersonalRulesOrNull,
@@ -100,7 +102,12 @@ export type SnapshotFirmCount = FirmPayoutCount | PendingPayoutCountsOutcome;
 
 export type SnapshotPayoutRow = Pick<
     PropPayoutRow,
-    'grossCents' | 'netCents' | 'paidOn' | 'requestedOn' | 'status'
+    | 'approvedOn'
+    | 'grossCents'
+    | 'netCents'
+    | 'paidOn'
+    | 'requestedOn'
+    | 'status'
 >;
 
 export type SnapshotSnapshotRow = Pick<
@@ -234,9 +241,14 @@ export function snapshotInputFrom(
         );
     }
 
-    const paidPayouts = payouts.filter(
-        (payout) => payout.status === PayoutStatus.Paid,
-    );
+    const paidPayouts = payouts.filter((payout) => {
+        const debitedOn = payoutDebitedOn(payout);
+        return (
+            payout.status === PayoutStatus.Paid &&
+            debitedOn !== null &&
+            compareText(debitedOn, resolvedAsOf) <= 0
+        );
+    });
     const paidCash = paidPayouts
         .map((payout) => paidPayoutCash(payout))
         .filter((cash) => cash !== null);
@@ -257,17 +269,16 @@ export function snapshotInputFrom(
         );
     }
 
-    const requestedPayouts = payouts.filter(
-        (payout) => payout.status === PayoutStatus.Requested,
-    );
-    const pendingRequests = requestedPayouts.filter(
-        (payout) => compareText(payout.requestedOn, resolvedAsOf) > 0,
-    );
-    const requestedPayoutsAssumedInBalance =
-        requestedPayouts.length - pendingRequests.length;
-    const pendingPayoutCents = sumUsdCents(
-        pendingRequests.map((payout) => payout.grossCents),
-    );
+    const requestedPayoutsAssumedInBalance = payouts.filter((payout) => {
+        const debitedOn = payoutDebitedOn(payout);
+        return (
+            debitedOn === resolvedAsOf ||
+            (payout.status === PayoutStatus.Requested &&
+                debitedOn !== null &&
+                compareText(debitedOn, resolvedAsOf) < 0)
+        );
+    }).length;
+    const newerPayouts = payoutsDebitedBetween(payouts, resolvedAsOf, asOf);
 
     const balanceCents =
         snapshot?.balanceCents ?? usdCentsFromDollars(account.accountSize);
@@ -302,7 +313,10 @@ export function snapshotInputFrom(
         lastTradedOn: snapshot?.lastTradedOn ?? undefined,
         liveStartBalance: optionalDollars(account.liveStartBalanceCents),
         payoutsTaken: snapshot?.payoutsTaken ?? paidPayouts.length,
-        pendingPayouts: usdCentsToDollars(pendingPayoutCents),
+        pendingPayouts: usdCentsToDollars(
+            sumUsdCents(newerPayouts.map((payout) => payout.grossCents)),
+        ),
+        pendingPayoutsTaken: newerPayouts.length,
         purchasedOn: account.purchasedOn,
         qualifyingDaysSinceLastPayout:
             snapshot?.qualifyingDaysSinceLastPayout ?? undefined,

@@ -40,6 +40,7 @@ import {
     useCachedWorkerTask,
 } from '~/app/(app)/prop-calculator/_components/useCachedWorkerTask';
 import { SIM_DEBOUNCE_MS } from '~/app/(app)/prop-calculator/_components/useCalculator';
+import { useTodayIsoDate } from '~/app/(app)/prop-calculator/_components/useTodayIsoDate';
 import {
     ToolRulebookStatus,
     useToolRulebook,
@@ -81,7 +82,6 @@ import {
     effectivePayoutRequest,
     type Plan,
     serializePlanId,
-    todayIsoDate,
 } from '~/lib/prop-calculator';
 import {
     type Assumption,
@@ -99,6 +99,7 @@ import {
     type NextPayoutProjection,
     NextPayoutTimingKind,
     nextPayoutTimingOf,
+    PAYOUT_AFTER_SNAPSHOT_TEXT,
     type PayoutSizeSweepOptimum,
     PayoutSizeSweepResultKind,
     type PayoutSizeSweepRow,
@@ -234,7 +235,7 @@ export function PayoutPlannerView() {
             ),
         );
     }
-    const asOf = todayIsoDate(new Date());
+    const asOf = useTodayIsoDate();
 
     const policy = useMemo(
         () => (rulebook === null ? null : policyFor(state.plan, rulebook)),
@@ -617,6 +618,9 @@ function nextPayoutDaysText(projection: NextPayoutProjection): string {
             return `${value.toFixed(1)} days${
                 standardError === null ? '' : ` (±${standardError.toFixed(1)})`
             }`;
+        }
+        case NextPayoutTimingKind.NeedsNewSnapshot: {
+            return PAYOUT_AFTER_SNAPSHOT_TEXT;
         }
         case NextPayoutTimingKind.NoTrialPaid: {
             return NEXT_PAYOUT_NO_TRIAL_PAID_TEXT;

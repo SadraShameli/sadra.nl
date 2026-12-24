@@ -30,6 +30,7 @@ import {
     NextActionSourceKind,
     type NextActionView,
     type RealizedAttemptFigures,
+    SUSPENDED_NOT_VALUED_TEXT,
 } from '~/app/(app)/prop-calculator/accounts/_components/accountValueColumns';
 import {
     accountFromStateRequestOf,
@@ -45,7 +46,6 @@ import {
     type FromStateDetailRequests,
     fromStateDetailRequestsOf,
 } from '~/app/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
-import { measuredRebuyLagFromStats } from '~/app/(app)/prop-calculator/accounts/_components/measuredRebuyLag';
 import { previousAccountOf } from '~/app/(app)/prop-calculator/accounts/_components/overview/accountFromStateModel';
 import {
     type EngineSlot,
@@ -75,9 +75,11 @@ import {
     type FirmPayoutCount,
     firmPayoutCountOrNull,
     firmPayoutCounts,
+    hasUnreadablePersonalRules,
     isActiveAccount,
     isLedgerOnlyAccount,
     latestTwoSnapshots,
+    measuredRebuyLagFromStats,
     type ModeledAccountRow,
     paidPayoutsSinceLastLiveAccountFor,
     payoutReadinessBoardOf,
@@ -89,6 +91,7 @@ import {
     SnapshotAdviceInputKind,
     snapshotInputFrom,
     trackedAccountOf,
+    UNREADABLE_PERSONAL_RULES_TEXT,
 } from '~/lib/prop-accounts';
 import {
     type Plan,
@@ -96,7 +99,6 @@ import {
     TradingPhase,
 } from '~/lib/prop-calculator';
 import {
-    AccountAction,
     DEFAULT_RULEBOOK,
     type MeasuredRebuyLag,
     type ReconstructedAccount,
@@ -194,12 +196,6 @@ const MISSING_ACCOUNT_TEXT =
     'This account is not among the accounts that were loaded, so no figures from its state can be computed.';
 
 const MISSING_STATE_TEXT = 'its state could not be built';
-
-const SUSPENDED_ACTION_TEXT =
-    'Suspended: no sizing until the account is Active again';
-
-const SUSPENDED_NOT_VALUED_TEXT =
-    'A suspended account is neither sized nor valued.';
 
 const MIXED_USERS_TEXT =
     'The accounts belong to more than one user, so no values are shown.';
@@ -504,6 +500,13 @@ function modeledPrepared(inputs: ModeledPreparationInputs): PreparedAccount {
             accountStateUnavailableText(row, state.state.reason),
         );
     }
+    if (hasUnreadablePersonalRules(row)) {
+        return unavailablePrepared(
+            accountId,
+            NextActionSourceKind.NotModeled,
+            UNREADABLE_PERSONAL_RULES_TEXT,
+        );
+    }
     const { latest, plan } = state.state;
     const planSerial = serializePlanId(plan.id);
     const measuredRebuyLag = measuredRebuyLagFromStats(
@@ -538,11 +541,7 @@ function modeledPrepared(inputs: ModeledPreparationInputs): PreparedAccount {
         return {
             accountId,
             input: {
-                action: {
-                    action: AccountAction.NotModeled,
-                    reason: SUSPENDED_NOT_VALUED_TEXT,
-                    text: SUSPENDED_ACTION_TEXT,
-                },
+                action,
                 kind: AccountValueInputKind.NotValued,
                 reason: SUSPENDED_NOT_VALUED_TEXT,
             },
@@ -866,6 +865,7 @@ function unavailableActionKind(
     switch (reason.kind) {
         case AccountStateUnavailableKind.FirmCountUnknown:
         case AccountStateUnavailableKind.LedgerOnly:
+        case AccountStateUnavailableKind.UnreadablePersonalRules:
         case AccountStateUnavailableKind.UnresolvedPlan: {
             return NextActionSourceKind.NotModeled;
         }

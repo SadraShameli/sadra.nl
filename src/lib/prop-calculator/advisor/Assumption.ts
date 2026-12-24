@@ -162,9 +162,9 @@ const ASSUMPTION_KIND_TEXT: Readonly<Record<AssumptionTextKind, string>> = {
     [AssumptionKind.PeakReplacedByDashboardFloor]:
         'No highest balance was entered, so the entered dashboard floor stands in for the reconstructed floor and the lock state is assumed unlocked.',
     [AssumptionKind.PendingPayoutAssumedInBalance]:
-        'A payout request dated on or before the snapshot is assumed to be in the balance, so it is not deducted again, and a request the firm has not yet debited would overstate readiness.',
+        'A payout request dated on or before the snapshot is assumed to be in the balance, so it is not deducted again, and a request the firm has not yet debited would overstate readiness. The same goes for a payout taken off on the snapshot date itself.',
     [AssumptionKind.PendingPayoutDeducted]:
-        'A pending payout request was deducted from the balance.',
+        'A payout that left the account after the snapshot was deducted from the balance.',
     [AssumptionKind.PercentCandidatesLeftOut]:
         'Percent-of-cushion candidates are left out without a stop distance.',
     [AssumptionKind.PositionSizingUnspecified]:

@@ -63,6 +63,7 @@ function capBoundAccount(id: PlanId) {
             accountId: 'capped',
             events: [],
             paidPayouts: [payoutOf(usdCentsFromDollars(paid))],
+            personalRulebook: DEFAULT_RULEBOOK,
             state: reconstructedEntry('capped', plan, latest, {
                 asOf: '2026-09-23',
                 previous,
@@ -99,6 +100,7 @@ function evalAccount(
         accountId,
         events: [],
         paidPayouts: [],
+        personalRulebook: DEFAULT_RULEBOOK,
         state: reconstructedEntry(
             accountId,
             plan,
@@ -135,6 +137,7 @@ function fundedAccount(
         accountId,
         events: [],
         paidPayouts: [],
+        personalRulebook: DEFAULT_RULEBOOK,
         state: reconstructedEntry(accountId, plan, fundedAt(latestProfit), {
             asOf,
             previous: fundedAt(previousProfit),
@@ -160,8 +163,9 @@ function fundedAt(extraProfit: number) {
 
 function payoutOf(grossCents: number) {
     return {
+        approvedOn: null,
         grossCents: usdCents(grossCents),
-        paidOn: '2026-09-23',
+        requestedOn: '2026-09-23',
         status: PayoutStatus.Paid,
     };
 }
@@ -186,7 +190,7 @@ function withdrawableDropCents(
     );
 }
 
-const BASE = { availableBankrollCents: AVAILABLE, rulebook: DEFAULT_RULEBOOK };
+const BASE = { availableBankrollCents: AVAILABLE };
 
 describe('dayLossShareOf', () => {
     it('is empty for no accounts', () => {
@@ -243,6 +247,7 @@ describe('dayLossShareOf', () => {
                     accountId: 'f1',
                     events: [],
                     paidPayouts: [payoutOf(usdCentsFromDollars(withdrawable))],
+                    personalRulebook: DEFAULT_RULEBOOK,
                     state: reconstructedEntry('f1', plan, afterPayout, {
                         asOf: '2026-09-23',
                         previous,
@@ -282,6 +287,7 @@ describe('dayLossShareOf', () => {
                     accountId: 'f1',
                     events: [],
                     paidPayouts: [payoutOf(usdCentsFromDollars(withdrawable))],
+                    personalRulebook: DEFAULT_RULEBOOK,
                     state: reconstructedEntry('f1', plan, afterLoss, {
                         asOf: '2026-09-23',
                         previous,
@@ -319,6 +325,7 @@ describe('dayLossShareOf', () => {
                     accountId: 'f1',
                     events: [],
                     paidPayouts: [payoutOf(usdCentsFromDollars(paid))],
+                    personalRulebook: DEFAULT_RULEBOOK,
                     state: reconstructedEntry('f1', plan, afterLoss, {
                         asOf: '2026-09-23',
                         previous,
@@ -353,6 +360,7 @@ describe('dayLossShareOf', () => {
                     accountId: 'none',
                     events: [],
                     paidPayouts: [],
+                    personalRulebook: DEFAULT_RULEBOOK,
                     state: reconstructedEntry('none', plan, fundedAt(1000))
                         .state,
                 },
@@ -460,7 +468,6 @@ describe('dayLossShareOf', () => {
                     }),
                 ],
                 availableBankrollCents: available,
-                rulebook: DEFAULT_RULEBOOK,
             });
             expect(result.days.every((day) => day.share === null)).toBe(true);
             expect(result.worstDay?.date).toBe('2026-09-23');
@@ -539,6 +546,7 @@ describe('dayLossShareOf', () => {
                     accountId: 'f1',
                     events: [],
                     paidPayouts: [],
+                    personalRulebook: DEFAULT_RULEBOOK,
                     state: reconstructedEntry('f1', plan, fundedAt(1000)).state,
                 },
             ],
@@ -569,6 +577,7 @@ describe('dayLossShareOf', () => {
                     accountId: 'live',
                     events: [],
                     paidPayouts: [],
+                    personalRulebook: DEFAULT_RULEBOOK,
                     state: reconstructedEntry(
                         'live',
                         plan,
@@ -580,6 +589,7 @@ describe('dayLossShareOf', () => {
                     accountId: 'none',
                     events: [],
                     paidPayouts: [],
+                    personalRulebook: DEFAULT_RULEBOOK,
                     state: notReconstructed({
                         kind: AccountStateUnavailableKind.NoSnapshot,
                     }),
@@ -605,6 +615,7 @@ describe('dayLossShareOf', () => {
                     accountId: 'moved',
                     events: [],
                     paidPayouts: [],
+                    personalRulebook: DEFAULT_RULEBOOK,
                     state: reconstructedEntry('moved', plan, fundedAt(1000), {
                         previous: evalReconstructed(plan),
                     }).state,
@@ -694,6 +705,7 @@ describe('dayLossShareOf', () => {
                         paidPayouts: [
                             payoutOf(usdCentsFromDollars(withdrawable)),
                         ],
+                        personalRulebook: DEFAULT_RULEBOOK,
                         state: reconstructedEntry('capped', plan, afterPayout, {
                             asOf: '2026-09-23',
                             previous: kept,

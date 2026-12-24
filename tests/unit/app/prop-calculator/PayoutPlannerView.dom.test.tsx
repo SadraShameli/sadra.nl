@@ -10,6 +10,7 @@ import { ComputationId } from '~/app/(app)/prop-calculator/_components/Computati
 import {
     PAST_PAYOUTS_NOT_COUNTED_TEXT,
     PLANNER_LIVE_TRIGGERS_NOT_CHECKED_TEXT,
+    planPayoutReadiness,
 } from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import { decodePayoutPlannerUrlState } from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
 import { ComputationCacheContext } from '~/app/(app)/prop-calculator/_components/useDebouncedSimulation';
@@ -112,6 +113,11 @@ const sessionState = vi.hoisted((): { current: SessionState } => ({
 const rulebookQueryState = vi.hoisted((): { current: RulebookQueryState } => ({
     current: { data: undefined, isError: false },
 }));
+
+vi.mock(
+    '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel',
+    { spy: true },
+);
 
 vi.mock('next/navigation', () => ({
     useSearchParams: () => new URLSearchParams(searchState.query),
@@ -644,6 +650,21 @@ describe('PayoutPlannerView (PT-31e)', () => {
             expect(
                 sectionOf('Path to payout').querySelectorAll('li').length,
             ).toBeGreaterThan(0);
+        });
+
+        it('moves to the next day in a page left open past midnight (PT-34e)', () => {
+            vi.setSystemTime(new Date('2026-09-26T12:00:00Z'));
+            render(<PayoutPlannerView />);
+            expect(vi.mocked(planPayoutReadiness).mock.lastCall?.[0].asOf).toBe(
+                '2026-09-26',
+            );
+            vi.setSystemTime(new Date('2026-09-27T00:00:01Z'));
+            act(() => {
+                document.dispatchEvent(new Event('visibilitychange'));
+            });
+            expect(vi.mocked(planPayoutReadiness).mock.lastCall?.[0].asOf).toBe(
+                '2026-09-27',
+            );
         });
 
         it('replaces the readiness and the path to payout with the fix-the-field text for an invalid balance', () => {

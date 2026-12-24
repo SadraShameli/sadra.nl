@@ -13,7 +13,7 @@ import {
 import { fundedWithdrawableDollarsOf } from './FirmProfitConcentration';
 
 export interface FundedWithdrawableAfterPayoutInputs {
-    readonly payoutsPaidGrossCents: UsdCents;
+    readonly payoutsDebitedGrossCents: UsdCents;
     readonly previous: ReconstructedFundedOrEvalAccount;
     readonly rulebook: RulebookParameters;
 }
@@ -26,16 +26,16 @@ export interface FundedWithdrawableLossInputs extends FundedWithdrawableAfterPay
 export function fundedWithdrawableAfterPayoutCents(
     inputs: FundedWithdrawableAfterPayoutInputs,
 ): UsdCents {
-    const { payoutsPaidGrossCents, previous, rulebook } = inputs;
+    const { payoutsDebitedGrossCents, previous, rulebook } = inputs;
     const afterPayout: ReconstructedFundedOrEvalAccount =
-        payoutsPaidGrossCents > 0
+        payoutsDebitedGrossCents > 0
             ? {
                   ...previous,
                   state: {
                       ...previous.state,
                       balance: dollars(
                           previous.state.balance -
-                              usdCentsToDollars(payoutsPaidGrossCents),
+                              usdCentsToDollars(payoutsDebitedGrossCents),
                       ),
                   },
               }
@@ -52,7 +52,7 @@ export function fundedWithdrawableLossCents(
         fundedWithdrawableAfterPayoutCents(inputs);
     const droppedCents =
         withdrawableAfterPayoutCents - inputs.latestWithdrawableCents;
-    if (inputs.payoutsPaidGrossCents <= 0) {
+    if (inputs.payoutsDebitedGrossCents <= 0) {
         return usdCents(Math.max(0, droppedCents));
     }
     const lostTradingProfitCents = usdCentsFromDollars(

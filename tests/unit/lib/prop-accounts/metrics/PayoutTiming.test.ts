@@ -98,6 +98,49 @@ describe('payoutTiming', () => {
         expect(plan?.betweenPayouts).toBeNull();
     });
 
+    it('counts copied accounts bought on one day as one sample, per payout, at their average (PT-88)', () => {
+        const leader = account(EVAL_PLAN, {
+            copyGroupId: 'group',
+            purchasedOn: '2026-01-01',
+        });
+        const follower = account(EVAL_PLAN, {
+            copyGroupId: 'group',
+            purchasedOn: '2026-01-01',
+        });
+        const alone = account(EVAL_PLAN, { purchasedOn: '2026-01-01' });
+        const paidOn = (owner: typeof leader, dates: readonly string[]) =>
+            dates.map((date) =>
+                payout(owner, 40_000, {
+                    paidOn: date,
+                    status: PayoutStatus.Paid,
+                }),
+            );
+        const result = payoutTiming(
+            ledger({
+                accounts: [leader, follower, alone],
+                events: [leader, follower, alone].flatMap((owner) => [
+                    purchased(owner),
+                    event(owner, AccountEventKind.EvalPassed, '2026-01-05'),
+                ]),
+                payouts: [
+                    ...paidOn(leader, [
+                        '2026-01-15',
+                        '2026-01-25',
+                        '2026-02-14',
+                    ]),
+                    ...paidOn(follower, ['2026-01-17', '2026-01-31']),
+                    ...paidOn(alone, ['2026-01-25']),
+                ],
+            }),
+            TODAY,
+        );
+        const plan = result.perPlan.find(
+            (p) => p.planSerial === EVAL_PLAN.serial,
+        );
+        expect(plan?.toFirstPayout).toMatchObject({ n: 2, value: 15.5 });
+        expect(plan?.betweenPayouts).toMatchObject({ n: 2, value: 16 });
+    });
+
     it('excludes a paid payout dated before the funded transition rather than counting a negative lag', () => {
         const owner = account(EVAL_PLAN, { purchasedOn: '2026-01-01' });
         const result = payoutTiming(

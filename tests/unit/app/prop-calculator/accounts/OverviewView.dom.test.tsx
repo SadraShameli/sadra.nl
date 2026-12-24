@@ -876,10 +876,10 @@ describe('OverviewView', () => {
             'Injected capital',
             'Reinvested payouts',
             'Withdrawals',
-            'Realized P(an attempt pays)',
-            'Realized P(net below zero) at 1 attempt',
-            'Realized P(no payout)',
         ]);
+        expect(bankroll?.textContent).toContain(
+            '1 ended attempt (copied accounts count once) is too few to tell',
+        );
         expect(
             labels.filter((label) => label === 'Injected capital'),
         ).toHaveLength(1);

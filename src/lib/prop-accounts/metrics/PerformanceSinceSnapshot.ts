@@ -1,13 +1,13 @@
 import {
     AccountEventKind,
     compareText,
-    PayoutStatus,
-    sumUsdCents,
-    type UsdCents,
+    type PayoutDebitFields,
+    payoutsDebitedGrossBetween,
     usdCentsToDollars,
 } from '~/lib/prop-accounts/core';
 import {
     type ReconstructedAccount,
+    type ReconstructedFundedOrEvalAccount,
     ReconstructedLiveKind,
 } from '~/lib/prop-calculator/advisor';
 
@@ -28,17 +28,13 @@ export interface PerformanceEventRow {
     readonly occurredOn: string;
 }
 
-export interface PerformancePayoutRow {
-    readonly grossCents: UsdCents;
-    readonly paidOn: null | string;
-    readonly status: PayoutStatus;
-}
+export type PerformancePayoutRow = PayoutDebitFields;
 
 export type PerformanceSinceSnapshot =
     | {
           readonly kind: PerformanceComparabilityKind.Comparable;
           readonly normalizedBalanceChange: number;
-          readonly payoutsPaidGross: number;
+          readonly payoutsDebitedGross: number;
           readonly profitPerTradingDay: null | number;
           readonly profitSinceSnapshot: number;
           readonly tradingDaysElapsed: null | number;
@@ -47,6 +43,12 @@ export type PerformanceSinceSnapshot =
           readonly kind: PerformanceComparabilityKind.NotComparable;
           readonly reason: PerformanceIncomparabilityReason;
       };
+
+export function accountAtSnapshot(
+    account: ReconstructedFundedOrEvalAccount,
+): ReconstructedFundedOrEvalAccount {
+    return account.atSnapshot ?? account;
+}
 
 export function performanceSinceSnapshot(
     latest: ReconstructedAccount,
@@ -80,20 +82,11 @@ export function performanceSinceSnapshot(
         return notComparable(PerformanceIncomparabilityReason.LiveNotModeled);
     }
 
-    const payoutsPaidGrossCents = sumUsdCents(
-        payouts
-            .filter(
-                (payout) =>
-                    payout.status === PayoutStatus.Paid &&
-                    payout.paidOn !== null &&
-                    compareText(payout.paidOn, previousAsOf) > 0 &&
-                    compareText(payout.paidOn, latestAsOf) <= 0,
-            )
-            .map((payout) => payout.grossCents),
+    const payoutsDebitedGross = usdCentsToDollars(
+        payoutsDebitedGrossBetween(payouts, previousAsOf, latestAsOf),
     );
-    const payoutsPaidGross = usdCentsToDollars(payoutsPaidGrossCents);
     const normalizedBalanceChange = latestBalance - previousBalance;
-    const profitSinceSnapshot = normalizedBalanceChange + payoutsPaidGross;
+    const profitSinceSnapshot = normalizedBalanceChange + payoutsDebitedGross;
     const tradingDaysElapsed = tradingDaysBetween(latest, previous);
     const profitPerTradingDay =
         tradingDaysElapsed === null || tradingDaysElapsed <= 0
@@ -103,7 +96,7 @@ export function performanceSinceSnapshot(
     return {
         kind: PerformanceComparabilityKind.Comparable,
         normalizedBalanceChange,
-        payoutsPaidGross,
+        payoutsDebitedGross,
         profitPerTradingDay,
         profitSinceSnapshot,
         tradingDaysElapsed,
@@ -111,9 +104,7 @@ export function performanceSinceSnapshot(
 }
 
 function balanceOf(account: ReconstructedAccount): null | number {
-    return account.kind === ReconstructedLiveKind.Live
-        ? (account.state?.balance ?? null)
-        : account.state.balance;
+    return (account.atSnapshot ?? account).state?.balance ?? null;
 }
 
 function notComparable(

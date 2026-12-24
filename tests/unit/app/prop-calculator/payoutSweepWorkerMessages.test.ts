@@ -19,7 +19,11 @@ import {
     type RulebookParameters,
     runPayoutSizeSweep,
 } from '~/lib/prop-calculator/advisor';
-import { type Plan, TopStepVariant } from '~/lib/prop-calculator/core';
+import {
+    type Plan,
+    TopStepVariant,
+    TradingPhase,
+} from '~/lib/prop-calculator/core';
 
 function requirePlan(value: null | Plan | undefined, message: string): Plan {
     if (value === null || value === undefined) throw new Error(message);
@@ -255,6 +259,18 @@ describe('payoutOutlookCacheKey', () => {
         const a = payoutOutlookCacheKey(outlookRequest({ balance: 60_000 }));
         const b = payoutOutlookCacheKey(outlookRequest({ balance: 61_000 }));
         expect(a).not.toBe(b);
+    });
+
+    it('changes with the start state of the spec', () => {
+        const start: DocumentedPolicySpec['start'] = {
+            phase: TradingPhase.Eval,
+            state: TOPSTEP_50K.initialState(),
+        };
+        const fresh = payoutOutlookCacheKey(outlookRequest());
+        const fromState = payoutOutlookCacheKey(
+            outlookRequest({ spec: { ...specFor(2000), start } }),
+        );
+        expect(fromState).not.toBe(fresh);
     });
 
     it('changes with eligibility (the stakeComparison is eligible-only)', () => {

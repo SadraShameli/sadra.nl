@@ -109,6 +109,8 @@ vi.mock('~/trpc/react', async () => {
                 decision: {
                     latestForAll: harness.query('decision.latestForAll'),
                 },
+                event: { list: harness.query('event.list') },
+                payout: { list: harness.query('payout.list') },
                 review: {
                     stagesOn: harness.query('review.stagesOn'),
                     submit: harness.mutation('review.submit'),
@@ -165,12 +167,15 @@ function accountRow(id: string, label: string, overrides = {}) {
         accountSize: PLAN.accountSize,
         dashboardConvention: DashboardBalanceConvention.Nominal,
         firmId: FIRM.id,
+        firstFundedTradeOn: null,
+        fundedOn: null,
         id,
         label,
         liveStartBalanceCents: null,
         optIns: NO_PLAN_OPT_INS,
         personalRules: null,
         planSerial: serializePlanId(PLAN.id),
+        purchasedOn: '2026-08-01',
         readIssues: [],
         stage: AccountStage.Eval,
         status: AccountStatus.Active,
@@ -236,6 +241,8 @@ function seed(
             ],
         ),
     );
+    harness.queries.set('event.list', answer([]));
+    harness.queries.set('payout.list', answer([]));
     harness.queries.set('rulebook.get', answer(DEFAULT_RULEBOOK));
     harness.queries.set('violation.list', answer(options.violations ?? []));
     harness.queries.set(

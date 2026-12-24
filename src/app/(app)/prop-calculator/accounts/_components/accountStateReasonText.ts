@@ -15,8 +15,11 @@ export type AccountStateReasonAccount = Pick<
     'accountSize' | 'firmId' | 'planSerial'
 >;
 
-export const NO_DASHBOARD_FLOOR_REASON =
+const NO_DASHBOARD_FLOOR_REASON =
     'The latest snapshot has no drawdown floor from the firm dashboard, so the cushion cannot be computed.';
+
+const NO_CUSHION_AFTER_PAYOUT_REASON =
+    'A payout is newer than the last snapshot, so the floor is unknown. Enter a new snapshot to see the cushion.';
 
 const LIVE_EXPOSURE_NOT_MODELED_TEXT =
     'sizing is not modeled yet for live accounts';
@@ -42,6 +45,9 @@ export function accountStateUnavailableText(
         }
         case AccountStateUnavailableKind.ReconstructionError: {
             return reconstructionErrorText(reason.reason);
+        }
+        case AccountStateUnavailableKind.UnreadablePersonalRules: {
+            return 'its saved caps and limits cannot be read, so a figure could break a limit you set';
         }
         case AccountStateUnavailableKind.UnresolvedPlan: {
             return account === undefined
@@ -72,6 +78,14 @@ export function exposureUnavailableText(
     }
 }
 
+export function missingCushionReason(
+    pendingPayouts: number | undefined,
+): string {
+    return (pendingPayouts ?? 0) > 0
+        ? NO_CUSHION_AFTER_PAYOUT_REASON
+        : NO_DASHBOARD_FLOOR_REASON;
+}
+
 function firmCountUnknownText(reason: FirmCountUnknownReason): string {
     switch (reason) {
         case FirmCountUnknownReason.InvalidDate: {
@@ -90,6 +104,9 @@ function reconstructionErrorText(reason: ReconstructionErrorReason): string {
         }
         case ReconstructionErrorReason.IntradayPeakRequired: {
             return 'its intraday-trailing drawdown needs the highest intraday balance on the snapshot';
+        }
+        case ReconstructionErrorReason.NewSnapshotRequired: {
+            return 'a payout is newer than its last snapshot, so its floor is unknown: enter a new snapshot';
         }
     }
 }

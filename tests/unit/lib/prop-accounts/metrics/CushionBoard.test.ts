@@ -175,6 +175,28 @@ describe('cushionBoardOf', () => {
         expect(board.rows.map((row) => row.accountId)).toEqual(['near', 'far']);
     });
 
+    it('ranks inside each stage, because the ratios of different stages have different units (PT-22)', () => {
+        const plan = mffProPlan();
+        const fundedNear = fundedReconstructed(plan, {
+            balance: plan.accountSize + 250,
+        });
+        const fundedFar = fundedReconstructed(plan, {
+            balance: plan.accountSize + 5000,
+        });
+        const board = cushionBoardOf(DEFAULT_RULEBOOK, [
+            reconstructedEntry('funded-far', plan, fundedFar),
+            reconstructedEntry('eval', plan, evalReconstructed(plan)),
+            reconstructedEntry('funded-near', plan, fundedNear),
+        ]);
+        expect(
+            board.rows.map(({ accountId, rank }) => [accountId, rank]),
+        ).toEqual([
+            ['eval', 1],
+            ['funded-near', 1],
+            ['funded-far', 2],
+        ]);
+    });
+
     it('produces cent values only through usdCentsFromDollars', () => {
         const plan = mffProPlan();
         const funded = fundedReconstructed(plan, {

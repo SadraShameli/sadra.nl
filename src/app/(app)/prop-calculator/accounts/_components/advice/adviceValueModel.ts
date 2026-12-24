@@ -179,6 +179,7 @@ export interface PayoutStakeView {
 export interface RiskCandidateRowView {
     readonly continuation: UncertainValue;
     readonly contractsText: null | string;
+    readonly creditFreeNetOfDurationCharge: number;
     readonly isDocumented: boolean;
     readonly isEngineOptimum: boolean;
     readonly monthlyNetCharge: number;
@@ -189,6 +190,7 @@ export interface RiskCandidateRowView {
 }
 
 export interface RiskCandidatesView {
+    readonly creditNote: null | string;
     readonly isRanked: boolean;
     readonly label: string;
     readonly liveTransferNotes: readonly string[];
@@ -547,6 +549,7 @@ export function riskCandidatesViewOf(
             row.placement.contracts === null
                 ? null
                 : `${String(row.placement.contracts)} contract${row.placement.contracts === 1 ? '' : 's'}`,
+        creditFreeNetOfDurationCharge: row.creditFreeNetOfDurationCharge,
         isDocumented:
             documentedRisk !== null && isDocumentedRow(row, documentedRisk),
         isEngineOptimum: position === 0,
@@ -557,6 +560,7 @@ export function riskCandidatesViewOf(
         riskDollars: row.placement.placedRisk,
     }));
     return {
+        creditNote: isRanked ? creditNoteOf(views) : null,
         isRanked,
         label,
         liveTransferNotes: [
@@ -694,6 +698,12 @@ function candidatesNetOfReplacementFee(
                         ...row.continuationValue,
                         value: row.continuationValue.value - charge,
                     },
+                    creditFreeContinuationValue: {
+                        ...row.creditFreeContinuationValue,
+                        value: row.creditFreeContinuationValue.value - charge,
+                    },
+                    creditFreeNetOfDurationCharge:
+                        row.creditFreeNetOfDurationCharge - charge,
                     netOfDurationCharge: row.netOfDurationCharge - charge,
                 };
             })
@@ -719,6 +729,17 @@ function candidatesSectionOf(
         kind: ValueSectionKind.Ready,
         view: riskCandidatesViewOf(slot.value, documentedRisk, context),
     };
+}
+
+function creditNoteOf(rows: readonly RiskCandidateRowView[]): null | string {
+    const [first] = rows;
+    const [creditFreeFirst] = rows.toSorted(
+        (a, b) =>
+            b.creditFreeNetOfDurationCharge - a.creditFreeNetOfDurationCharge,
+    );
+    return creditFreeFirst === undefined || creditFreeFirst === first
+        ? null
+        : `The order depends on the end-of-horizon credit: without the credit, ${creditFreeFirst.risk.text} would come first.`;
 }
 
 function documentedRewardMultipleOf(

@@ -1,5 +1,5 @@
 import { type UsdCents, usdCentsFromDollars } from '~/lib/prop-accounts/core';
-import { type Plan, TradingPhase } from '~/lib/prop-calculator';
+import { dollars, type Plan, TradingPhase } from '~/lib/prop-calculator';
 import {
     cappedFundedRisk,
     type ReconstructedAccount,
@@ -39,6 +39,8 @@ export interface CushionBoardRow {
     readonly asOf: string;
     readonly cushionCents: null | UsdCents;
     readonly floorCents: null | UsdCents;
+    readonly pendingPayouts: number;
+    readonly rank: number;
     readonly ratio: CushionRatio;
 }
 
@@ -61,7 +63,8 @@ export function cushionBoardOf(
     rulebook: RulebookParameters,
     entries: readonly AccountStateEntry[],
 ): CushionBoard {
-    const rows: CushionBoardRow[] = [];
+    type UnrankedRow = Omit<CushionBoardRow, 'rank'>;
+    const rows: UnrankedRow[] = [];
     const unavailable: CushionBoardUnavailableRow[] = [];
     for (const entry of entries) {
         const { state } = entry;
@@ -82,12 +85,19 @@ export function cushionBoardOf(
                     : usdCentsFromDollars(ratio.cushion),
             floorCents:
                 ratio.floor === null ? null : usdCentsFromDollars(ratio.floor),
+            pendingPayouts: state.latest.reconstructed.pendingPayouts ?? 0,
             ratio,
         });
     }
     return {
-        rows: rows.toSorted(
-            (left, right) => rankOf(left.ratio) - rankOf(right.ratio),
+        rows: Object.values(CushionRatioBasis).flatMap((basis) =>
+            rows
+                .filter((row) => row.ratio.basis === basis)
+                .toSorted(
+                    (left, right) =>
+                        sortKeyOf(left.ratio) - sortKeyOf(right.ratio),
+                )
+                .map((row, index) => ({ ...row, rank: index + 1 })),
         ),
         unavailable,
     };
@@ -178,6 +188,7 @@ function liveRatio(
         retainedCushionForStage(rulebook, {
             livePlan: account.livePlan,
             paidPayoutsSinceLastLiveAccount: null,
+            pendingPayouts: dollars(account.pendingPayouts ?? 0),
             personalRequestOverride: null,
             personalRetainedCushion: null,
             stage: SizingStage.Live,
@@ -195,10 +206,6 @@ function liveRatio(
     };
 }
 
-function rankOf(ratio: CushionRatio): number {
-    return ratio.ratio ?? Infinity;
-}
-
 function ratioOf(
     cushion: null | number,
     basisAmount: null | number,
@@ -206,4 +213,8 @@ function ratioOf(
     return cushion === null || basisAmount === null || basisAmount <= 0
         ? null
         : cushion / basisAmount;
+}
+
+function sortKeyOf(ratio: CushionRatio): number {
+    return ratio.ratio ?? Infinity;
 }

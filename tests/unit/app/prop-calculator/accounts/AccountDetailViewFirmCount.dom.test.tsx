@@ -8,6 +8,7 @@ import type * as DetailStateModule from '~/app/(app)/prop-calculator/accounts/_c
 
 import {
     AccountEventKind,
+    AccountReadIssueKind,
     AccountStage,
     AccountStatus,
     AccountTracking,
@@ -525,6 +526,37 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
             container.querySelector('[aria-label="Loading the account state"]'),
         ).not.toBeNull();
     });
+
+    it.each([
+        { isShown: true, readIssues: [] },
+        {
+            isShown: false,
+            readIssues: [{ kind: AccountReadIssueKind.CorruptPersonalRules }],
+        },
+    ])(
+        'offers to simulate the account only when its saved limits can be read ($isShown)',
+        ({ isShown, readIssues }) => {
+            const own = account(OWN_ID, { readIssues });
+            answerEverything(answer([]), [own]);
+            harness.queries.set('account.get', answer(own));
+            harness.queries.set(
+                'snapshot.listForAccount',
+                answer([
+                    {
+                        ...snapshot('s2', '2026-09-20', 5_100_000),
+                        highestEodBalanceCents: 5_100_000,
+                    },
+                ]),
+            );
+
+            render();
+
+            expect(container.textContent).toContain('Live transition preview');
+            expect(
+                container.textContent.includes('Simulate this account'),
+            ).toBe(isShown);
+        },
+    );
 
     it('says the firm count could not be computed when the accounts list holds no account of the firm', () => {
         answerEverything(answer([]), []);

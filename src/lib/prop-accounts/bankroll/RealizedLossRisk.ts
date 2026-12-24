@@ -1,7 +1,9 @@
 import {
     attemptsOf,
+    copyKeyOf,
     costAnalytics,
     fundedSince,
+    independentValues,
     isCohortEndedAttempt,
     paidCountByDate,
     payoutTiming,
@@ -11,6 +13,7 @@ import {
     sampledRate,
 } from '~/lib/prop-accounts/metrics';
 import { type Dollars, dollars, fraction } from '~/lib/prop-calculator';
+import { type SampleThresholds } from '~/lib/prop-calculator/advisor';
 import {
     bankrollAttemptsAt,
     bankrollCohortRisk,
@@ -24,6 +27,15 @@ import { clamp, mean } from '~/lib/prop-calculator/stats';
 export const REALIZED_LOSS_RISK_SEED = 42;
 export const TO_FIRST_PAYOUT_FALLBACK_DAYS = 30;
 
+const COPIES_COUNT_ONCE = 'copied accounts count once';
+const DEFAULT_MIN_REALIZED_ATTEMPTS = 5;
+
+export enum RealizedSampleKind {
+    AllLost = 'all-lost',
+    NoneLost = 'none-lost',
+    TooFew = 'too-few',
+}
+
 export interface RealizedLossRisk {
     readonly attemptPaysRate: null | SampledEstimate;
     readonly attempts: null | number;
@@ -36,6 +48,7 @@ export interface RealizedLossRisk {
     readonly noPayoutProbability: null | number;
     readonly reason: EconomicsReason | null;
     readonly sampleCount: number;
+    readonly sampleNote: null | RealizedSampleNote;
     readonly toFirstPayoutDays: number;
     readonly toFirstPayoutMeasured: boolean;
 }
@@ -47,8 +60,14 @@ export interface RealizedLossRiskInputs {
     readonly draws: number;
     readonly ledger: PortfolioLedger;
     readonly lossRiskThreshold: null | number;
+    readonly sampleThresholds: SampleThresholds;
     readonly seed: number;
     readonly toFirstPayoutFallbackDays: number;
+}
+
+export interface RealizedSampleNote {
+    readonly kind: RealizedSampleKind;
+    readonly text: string;
 }
 
 export function pooledAttemptCostCentsOf(
@@ -84,25 +103,39 @@ export function realizedLossRisk(
         inputs.asOfDate,
         toFirstPayoutDays,
     );
+    const sampleNote = realizedSampleNoteOf(
+        netValuesCents,
+        inputs.sampleThresholds,
+    );
     const base = {
         attemptPaysRate,
         meanNetPerAttemptCents: meanNetCents,
         sampleCount: netValuesCents.length,
+        sampleNote,
         toFirstPayoutDays,
         toFirstPayoutMeasured: measuredDays !== null,
     };
-    if (netValuesCents.length === 0 || meanNetCents <= 0) {
+    if (
+        sampleNote !== null ||
+        netValuesCents.length === 0 ||
+        meanNetCents <= 0
+    ) {
+        const reason =
+            sampleNote === null ||
+            sampleNote.kind === RealizedSampleKind.AllLost
+                ? EconomicsReason.NoPositiveEdge
+                : EconomicsReason.TooFewAttempts;
         return {
             ...base,
             attempts: null,
             batchLossProbability: null,
             minimumBudget: {
                 disclosures: [],
-                reason: EconomicsReason.NoPositiveEdge,
+                reason,
                 value: null,
             },
             noPayoutProbability: null,
-            reason: EconomicsReason.NoPositiveEdge,
+            reason,
         };
     }
     const attemptCostDollars = inputs.attemptCostCents / 100;
@@ -144,6 +177,37 @@ export function realizedLossRisk(
     };
 }
 
+export function realizedSampleNoteOf(
+    netValues: readonly number[],
+    { minEvalAttempts }: SampleThresholds,
+): null | RealizedSampleNote {
+    const count = netValues.length;
+    if (count === 0) return null;
+    if (count < (minEvalAttempts ?? DEFAULT_MIN_REALIZED_ATTEMPTS)) {
+        const subject = `${count === 1 ? '1 ended attempt' : `${String(count)} ended attempts`} (${COPIES_COUNT_ONCE}) ${count === 1 ? 'is' : 'are'}`;
+        const below =
+            minEvalAttempts === null
+                ? ''
+                : ` below your minimum of ${String(minEvalAttempts)},`;
+        return {
+            kind: RealizedSampleKind.TooFew,
+            text: `${subject}${below} too few to tell whether there is an edge`,
+        };
+    }
+    if (netValues.every((net) => net < 0)) {
+        return {
+            kind: RealizedSampleKind.AllLost,
+            text: `${count === 1 ? 'The only attempt' : `All ${String(count)} attempts`} lost money (${COPIES_COUNT_ONCE})`,
+        };
+    }
+    return netValues.every((net) => net >= 0)
+        ? {
+              kind: RealizedSampleKind.NoneLost,
+              text: `${count === 1 ? 'The only attempt has not' : `None of the ${String(count)} attempts`} lost money yet (${COPIES_COUNT_ONCE}), so the risk of a loss cannot be estimated`,
+          }
+        : null;
+}
+
 function batchLossProbabilityOf(
     netValuesDollars: readonly number[],
     attempts: number,
@@ -183,20 +247,23 @@ function pooledAttemptPaysRate(
     asOfDate: string,
     horizonDays: number,
 ): null | SampledEstimate {
-    let successes = 0;
-    let attempts = 0;
-    for (const entry of ledger.resolvedAccounts) {
-        if (!isCohortEndedAttempt(entry, asOfDate, horizonDays)) continue;
-        const entryAttempts = attemptsOf(entry);
-        if (entryAttempts <= 0) continue;
-        attempts += entryAttempts;
-        const funded = fundedSince(entry);
-        if (
-            funded !== null &&
-            paidCountByDate(entry, funded.on, asOfDate) > 0
-        ) {
-            successes += 1;
-        }
-    }
-    return sampledRate(successes, attempts);
+    const shares = independentValues(
+        ledger.resolvedAccounts.flatMap((entry) => {
+            if (!isCohortEndedAttempt(entry, asOfDate, horizonDays)) return [];
+            const attempts = attemptsOf(entry);
+            const funded = fundedSince(entry);
+            const hasPaid =
+                funded !== null &&
+                paidCountByDate(entry, funded.on, asOfDate) > 0;
+            return Array.from({ length: attempts }, (_, ordinal) => ({
+                ...copyKeyOf(entry),
+                ordinal,
+                value: hasPaid && ordinal === attempts - 1 ? 1 : 0,
+            }));
+        }),
+    );
+    return sampledRate(
+        shares.filter((share) => share > 0.5).length,
+        shares.length,
+    );
 }

@@ -110,7 +110,7 @@ describe('fundedWithdrawableLossCents on an uncapped plan', () => {
         expect(
             fundedWithdrawableLossCents({
                 latestWithdrawableCents: withdrawableCentsOf(latest),
-                payoutsPaidGrossCents: usdCents(0),
+                payoutsDebitedGrossCents: usdCents(0),
                 previous,
                 profitSinceSnapshotDollars: -19_000,
                 rulebook: DEFAULT_RULEBOOK,
@@ -125,7 +125,7 @@ describe('fundedWithdrawableLossCents on an uncapped plan', () => {
         expect(
             fundedWithdrawableLossCents({
                 latestWithdrawableCents: usdCents(0),
-                payoutsPaidGrossCents: withdrawableCents,
+                payoutsDebitedGrossCents: withdrawableCents,
                 previous,
                 profitSinceSnapshotDollars: -5000,
                 rulebook: DEFAULT_RULEBOOK,
@@ -140,7 +140,7 @@ describe('fundedWithdrawableLossCents on an uncapped plan', () => {
         expect(
             fundedWithdrawableLossCents({
                 latestWithdrawableCents: usdCents(0),
-                payoutsPaidGrossCents: paidCents,
+                payoutsDebitedGrossCents: paidCents,
                 previous,
                 profitSinceSnapshotDollars: -20_000,
                 rulebook: DEFAULT_RULEBOOK,
@@ -155,7 +155,7 @@ describe('fundedWithdrawableLossCents on an uncapped plan', () => {
         expect(
             fundedWithdrawableLossCents({
                 latestWithdrawableCents: usdCents(0),
-                payoutsPaidGrossCents: paidCents,
+                payoutsDebitedGrossCents: paidCents,
                 previous,
                 profitSinceSnapshotDollars: -1500,
                 rulebook: DEFAULT_RULEBOOK,
@@ -169,7 +169,7 @@ describe('fundedWithdrawableLossCents on an uncapped plan', () => {
         expect(
             fundedWithdrawableLossCents({
                 latestWithdrawableCents: usdCents(0),
-                payoutsPaidGrossCents: withdrawableCents,
+                payoutsDebitedGrossCents: withdrawableCents,
                 previous,
                 profitSinceSnapshotDollars: 0,
                 rulebook: DEFAULT_RULEBOOK,
@@ -184,7 +184,7 @@ describe('fundedWithdrawableLossCents on an uncapped plan', () => {
         expect(
             fundedWithdrawableLossCents({
                 latestWithdrawableCents,
-                payoutsPaidGrossCents: usdCents(0),
+                payoutsDebitedGrossCents: usdCents(0),
                 previous,
                 profitSinceSnapshotDollars: 16_000,
                 rulebook: DEFAULT_RULEBOOK,
@@ -198,7 +198,7 @@ describe('fundedWithdrawableLostToResetCents', () => {
         const previous = previousOf(mffProPlan(), 20_000);
         expect(
             fundedWithdrawableLostToResetCents({
-                payoutsPaidGrossCents: usdCents(0),
+                payoutsDebitedGrossCents: usdCents(0),
                 previous,
                 rulebook: DEFAULT_RULEBOOK,
             }),
@@ -210,7 +210,7 @@ describe('fundedWithdrawableLostToResetCents', () => {
         const paidCents = usdCents(withdrawableCentsOf(previous) + 5_000_000);
         expect(
             fundedWithdrawableLostToResetCents({
-                payoutsPaidGrossCents: paidCents,
+                payoutsDebitedGrossCents: paidCents,
                 previous,
                 rulebook: DEFAULT_RULEBOOK,
             }),
@@ -226,7 +226,7 @@ describe.each(CAP_BOUND_PLANS)(
             const withdrawableCents = withdrawableCentsOf(previous);
             expect(withdrawableCents).toBeGreaterThan(0);
             const lost = fundedWithdrawableLostToResetCents({
-                payoutsPaidGrossCents: withdrawableCents,
+                payoutsDebitedGrossCents: withdrawableCents,
                 previous,
                 rulebook: DEFAULT_RULEBOOK,
             });
@@ -242,7 +242,7 @@ describe.each(CAP_BOUND_PLANS)(
             expect(
                 fundedWithdrawableLossCents({
                     latestWithdrawableCents: usdCents(0),
-                    payoutsPaidGrossCents: withdrawableCents,
+                    payoutsDebitedGrossCents: withdrawableCents,
                     previous,
                     profitSinceSnapshotDollars: -lostTradingProfit,
                     rulebook: DEFAULT_RULEBOOK,

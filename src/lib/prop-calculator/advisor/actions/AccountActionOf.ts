@@ -1,6 +1,7 @@
 import { AccountAction } from '~/lib/prop-calculator/advisor/AccountAction';
 import { type Advice } from '~/lib/prop-calculator/advisor/Advice';
 import { AdviceStalenessKind } from '~/lib/prop-calculator/advisor/AdviceStaleness';
+import { DifferenceReason } from '~/lib/prop-calculator/advisor/DifferenceReason';
 import {
     type PayoutReadiness,
     PayoutReadinessKind,
@@ -22,6 +23,13 @@ export function accountActionOf(
     retireVerdict: null | RetireComparisonVerdict,
     settings: AccountActionSettings,
 ): AccountActionResult {
+    if (
+        advice.differenceReasons.some(
+            (reason) => reason.kind === DifferenceReason.Suspended,
+        )
+    ) {
+        return { action: AccountAction.Suspended, retireVerdict };
+    }
     if (advice.staleness.kind === AdviceStalenessKind.Stale) {
         return { action: AccountAction.EnterSnapshot, retireVerdict };
     }

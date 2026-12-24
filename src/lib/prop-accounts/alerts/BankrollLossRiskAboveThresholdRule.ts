@@ -1,9 +1,11 @@
 import { formatPercent } from '~/lib/format';
 import {
-    sampleAdequacy,
-    SampleKind,
-    SampleLevel,
-} from '~/lib/prop-accounts/core';
+    type RealizedLossRisk,
+    RealizedSampleKind,
+    type RealizedSampleNote,
+} from '~/lib/prop-accounts/bankroll';
+import { formatUsdCents } from '~/lib/prop-accounts/core';
+import { roundCents } from '~/lib/prop-accounts/metrics';
 import { EconomicsReason } from '~/lib/prop-calculator/economics';
 
 import { type AccountAlert, AlertSubjectKind } from './AccountAlert';
@@ -18,32 +20,54 @@ export class BankrollLossRiskAboveThresholdRule extends AlertRule {
     evaluate(context: AlertContext): readonly AccountAlert[] {
         const threshold = context.rulebook.bankroll.lossRiskThreshold;
         const result = context.realizedLossRisk;
-        if (
-            threshold === null ||
-            result === null ||
-            result.reason === EconomicsReason.NoPositiveEdge
-        )
+        if (threshold === null || result === null || result.sampleCount === 0)
             return [];
-        const sampleLevel = sampleAdequacy(
-            SampleKind.EvalAttempts,
-            result.sampleCount,
-            context.rulebook.samples,
-        );
-        if (
-            sampleLevel === null ||
-            sampleLevel === SampleLevel.None ||
-            result.batchLossProbability === null ||
-            result.batchLossProbability.value <= threshold
-        )
-            return [];
+        const { sampleNote } = result;
+        const message =
+            sampleNote === null
+                ? messageOf(result, threshold)
+                : sampleNoteMessageOf(sampleNote, threshold);
+        if (message === null) return [];
         return [
             {
                 disclosures: [],
                 kind: this.kind,
-                message: `Your realized P(batch net < 0) is ${formatPercent(result.batchLossProbability.value)} at the ${String(result.attempts ?? 0)} attempts your available bankroll buys (n=${String(result.sampleCount)}), above your ${formatPercent(threshold)} threshold`,
-                severity: AlertSeverity.Warning,
+                message,
+                severity:
+                    sampleNote === null ||
+                    sampleNote.kind === RealizedSampleKind.AllLost
+                        ? AlertSeverity.Warning
+                        : AlertSeverity.Info,
                 subject: { accountIds: [], kind: AlertSubjectKind.Portfolio },
             },
         ];
+    }
+}
+
+function messageOf(result: RealizedLossRisk, threshold: number): null | string {
+    const sample = `(n=${String(result.sampleCount)}, copied accounts count once)`;
+    if (result.reason === EconomicsReason.NoPositiveEdge) {
+        return `Your realized net is ${formatUsdCents(roundCents(result.meanNetPerAttemptCents))} per attempt ${sample}, so there is no positive edge: more attempts are not expected to make money, and no minimum bankroll can be given for your ${formatPercent(threshold)} loss-risk threshold`;
+    }
+    const { batchLossProbability } = result;
+    return batchLossProbability === null ||
+        batchLossProbability.value <= threshold
+        ? null
+        : `Your realized P(batch net < 0) is ${formatPercent(batchLossProbability.value)} at the ${String(result.attempts ?? 0)} attempts your available bankroll buys ${sample}, above your ${formatPercent(threshold)} threshold`;
+}
+
+function sampleNoteMessageOf(
+    note: RealizedSampleNote,
+    threshold: number,
+): string {
+    const limit = `your ${formatPercent(threshold)} loss-risk threshold`;
+    switch (note.kind) {
+        case RealizedSampleKind.AllLost: {
+            return `${note.text}, so no bankroll can be shown to meet ${limit}`;
+        }
+        case RealizedSampleKind.NoneLost:
+        case RealizedSampleKind.TooFew: {
+            return `${note.text}; ${limit} cannot be checked yet`;
+        }
     }
 }
