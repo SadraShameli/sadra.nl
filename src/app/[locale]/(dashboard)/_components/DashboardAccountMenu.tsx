@@ -14,11 +14,11 @@ import {
 } from '~/components/ui/dropdown-menu';
 import { SidebarMenuButton } from '~/components/ui/sidebar';
 import { Skeleton } from '~/components/ui/skeleton';
+import { useSignOut } from '~/lib/auth/useSignOut';
 import { routes } from '~/lib/site/routes';
 import { oppositeColorMode, parseColorMode } from '~/lib/theme';
 
 import { type DashboardUser } from './DashboardUser';
-import { useSignOut } from './useSignOut';
 
 export function DashboardAccountMenu({
     user,
@@ -26,7 +26,7 @@ export function DashboardAccountMenu({
     readonly user: DashboardUser | null;
 }) {
     const t = useTranslations('profile.shell');
-    const { isPending, signOut } = useSignOut();
+    const { isPending, label: signOutLabel, signOut } = useSignOut();
     const { resolvedTheme, setTheme } = useTheme();
     if (user === null) {
         return (
@@ -93,7 +93,7 @@ export function DashboardAccountMenu({
                 </DropdownMenuItem>
                 <DropdownMenuItem disabled={isPending} onSelect={signOut}>
                     <LogOut aria-hidden />
-                    {t(isPending ? 'signingOut' : 'signOut')}
+                    {signOutLabel}
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>

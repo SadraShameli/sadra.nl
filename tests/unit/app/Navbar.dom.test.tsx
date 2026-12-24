@@ -156,7 +156,7 @@ describe('Navbar', () => {
         await act(async () => {
             root.render(
                 <Navbar
-                    accountLink={null}
+                    accountMenu={null}
                     menuExtras={{
                         [NavMenuId.Tools]: (
                             <NavProductCard product={ACCOUNTING_NAV_PRODUCT} />

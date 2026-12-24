@@ -3,8 +3,16 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
     account: {
+        day: 'Dag',
+        language: 'Taal',
         logIn: 'Inloggen',
+        menu: 'Account en instellingen',
+        night: 'Nacht',
         profile: 'Profiel',
+        signingOut: 'Uitloggen…',
+        signOut: 'Uitloggen',
+        signOutFailed: 'Uitloggen is niet gelukt. Probeer het opnieuw.',
+        theme: 'Thema',
     },
     accounting: {
         bookingRules: 'Boekingsregels',

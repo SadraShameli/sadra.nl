@@ -1,7 +1,15 @@
 export const navigationMessages = {
     account: {
+        day: 'Day',
+        language: 'Language',
         logIn: 'Log in',
+        menu: 'Account and settings',
+        night: 'Night',
         profile: 'Profile',
+        signingOut: 'Logging out…',
+        signOut: 'Log out',
+        signOutFailed: 'Could not log out. Please try again.',
+        theme: 'Theme',
     },
     accounting: {
         bookingRules: 'Booking rules',

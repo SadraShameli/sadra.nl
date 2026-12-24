@@ -1,0 +1,153 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ThemeProvider } from 'next-themes';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { AccountMenu } from '~/app/[locale]/(app)/_components/AccountMenu';
+import { Locale } from '~/lib/i18n/Locale';
+import { siteContent } from '~/lib/site/content';
+import { routes } from '~/lib/site/routes';
+
+import { withMessages } from '../../stubs/withMessages';
+import { stubLocationAssign } from './stubLocationAssign';
+
+const auth = vi.hoisted(() => ({
+    signOut: vi.fn(() => Promise.resolve({ data: { success: true } })),
+}));
+
+vi.mock('~/lib/auth/client', () => ({
+    authClient: { signOut: auth.signOut },
+}));
+vi.mock('next/navigation', () => ({ usePathname: () => routes.contact }));
+
+function choice(name: string): HTMLElement {
+    const option = [
+        ...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
+    ].find((candidate) => candidate.textContent === name);
+    if (option === undefined) throw new Error(`no choice ${name}`);
+    return option;
+}
+
+async function choose(item: HTMLElement | undefined) {
+    if (item === undefined) throw new Error('no such menu item');
+    await act(async () => {
+        item.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+}
+
+function menuItems(): HTMLElement[] {
+    return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+}
+
+describe('AccountMenu', () => {
+    let container: HTMLDivElement;
+    let root: Root;
+
+    async function open(isSignedIn: boolean, locale = Locale.English) {
+        act(() => {
+            root.render(
+                withMessages(
+                    locale,
+                    <QueryClientProvider client={new QueryClient()}>
+                        <ThemeProvider attribute="class" defaultTheme="dark">
+                            <AccountMenu signedIn={isSignedIn} />
+                        </ThemeProvider>
+                    </QueryClientProvider>,
+                ),
+            );
+        });
+        await act(async () => {
+            container.querySelector('button')?.dispatchEvent(
+                new KeyboardEvent('keydown', {
+                    bubbles: true,
+                    key: 'Enter',
+                }),
+            );
+            await Promise.resolve();
+        });
+    }
+
+    beforeEach(() => {
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        vi.stubGlobal('matchMedia', () => ({
+            addListener: vi.fn(),
+            matches: true,
+            removeListener: vi.fn(),
+        }));
+        window.history.replaceState(null, '', routes.contact);
+        container = document.createElement('div');
+        document.body.append(container);
+        root = createRoot(container);
+    });
+
+    afterEach(() => {
+        act(() => {
+            root.unmount();
+        });
+        container.remove();
+        window.history.replaceState(null, '', '/');
+        document.documentElement.className = '';
+        localStorage.clear();
+        vi.clearAllMocks();
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+    });
+
+    it('offers a visitor the login and the social profiles, and no log out', async () => {
+        await open(false);
+
+        expect(
+            menuItems().map((item) => [
+                item.textContent,
+                item.getAttribute('href'),
+            ]),
+        ).toEqual([
+            ['Log in', routes.auth.login],
+            ...siteContent.socialLinks.map(({ title, url }) => [title, url]),
+        ]);
+    });
+
+    it('links a signed-in user to the profile and logs out', async () => {
+        const assign = stubLocationAssign();
+        await open(true);
+        const items = menuItems();
+
+        expect(items[0]?.textContent).toBe('Profile');
+        expect(items[0]?.getAttribute('href')).toBe(routes.profile.index);
+        expect(items.at(-1)?.textContent).toBe('Log out');
+
+        await choose(items.at(-1));
+        expect(auth.signOut).toHaveBeenCalledOnce();
+        await vi.waitFor(() =>
+            expect(assign).toHaveBeenCalledExactlyOnceWith(routes.home),
+        );
+    });
+
+    it('opens the same page in the other language', async () => {
+        const assign = stubLocationAssign();
+        await open(false);
+
+        expect(choice('English').getAttribute('aria-checked')).toBe('true');
+        await choose(choice('Nederlands'));
+        expect(assign).toHaveBeenCalledExactlyOnceWith(`/nl${routes.contact}`);
+    });
+
+    it('switches the theme and stays open', async () => {
+        await open(false);
+
+        expect(choice('Night').getAttribute('aria-checked')).toBe('true');
+        await choose(choice('Day'));
+        expect(document.documentElement.classList.contains('light')).toBe(true);
+        expect(choice('Day').getAttribute('aria-checked')).toBe('true');
+    });
+
+    it('speaks Dutch', async () => {
+        await open(true, Locale.Dutch);
+
+        expect(document.body.textContent).toContain('Taal');
+        expect(document.body.textContent).toContain('Thema');
+        expect(menuItems().at(-1)?.textContent).toBe('Uitloggen');
+    });
+});

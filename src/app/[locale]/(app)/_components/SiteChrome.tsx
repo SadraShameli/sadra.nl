@@ -1,6 +1,6 @@
 import { type ReactNode, Suspense } from 'react';
 
-import { AccountLink } from './AccountLink';
+import { AccountMenu } from './AccountMenu';
 import Footer from './Footer';
 import { MAIN_CONTENT_ID } from './mainContent';
 import Navbar from './Navbar';
@@ -9,15 +9,15 @@ import {
     RootResumeGroup,
 } from './navigation/RootNavigationGroups';
 import { NavMenuId } from './navigation/siteNavigation';
-import { SessionAccountLink } from './SessionAccountLink';
+import { SessionAccountMenu } from './SessionAccountMenu';
 
 export function SiteChrome({ children }: { readonly children: ReactNode }) {
     return (
         <>
             <Navbar
-                accountLink={
-                    <Suspense fallback={<AccountLink signedIn={false} />}>
-                        <SessionAccountLink />
+                accountMenu={
+                    <Suspense fallback={<AccountMenu signedIn={false} />}>
+                        <SessionAccountMenu />
                     </Suspense>
                 }
                 menuExtras={{

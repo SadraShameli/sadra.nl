@@ -3,9 +3,9 @@ import {
     SESSION_UPDATE_INTERVAL_SECONDS,
 } from '~/lib/auth/server';
 
-import { SyncedAccountLink } from './SyncedAccountLink';
+import { SyncedAccountMenu } from './SyncedAccountMenu';
 
-export async function SessionAccountLink() {
+export async function SessionAccountMenu() {
     const session = await getServerSession();
     const refreshAt =
         session === null
@@ -13,7 +13,7 @@ export async function SessionAccountLink() {
             : session.session.updatedAt.getTime() +
               SESSION_UPDATE_INTERVAL_SECONDS * 1000;
     return (
-        <SyncedAccountLink
+        <SyncedAccountMenu
             refreshAt={refreshAt}
             userId={session?.user.id ?? null}
         />

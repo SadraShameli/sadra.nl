@@ -4,7 +4,6 @@ import { House, Menu, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, Suspense, useRef, useState } from 'react';
 
-import { ColorModeToggle } from '~/components/ColorModeToggle';
 import {
     Accordion,
     AccordionItem,
@@ -29,7 +28,6 @@ import { siteContent } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 
-import { LanguagePicker } from './LanguagePicker';
 import {
     DesktopMenuPanel,
     NAV_MENU_SCROLL_CLASS,
@@ -42,7 +40,6 @@ import {
     navMenuForPath,
     type NavMenuId,
 } from './navigation/siteNavigation';
-import { SocialLinkButtons } from './SocialLinkButtons';
 import {
     type ActiveHomeNavItem,
     HomeNavTarget,
@@ -61,7 +58,7 @@ const CLOSED_MENU = '';
 const PHONE_MENU_ROW_CLASS = 'px-4 py-3 text-base font-medium text-ink';
 
 interface NavbarProperties {
-    readonly accountLink: ReactNode;
+    readonly accountMenu: ReactNode;
     readonly menuExtras: NavMenuExtras;
 }
 
@@ -97,7 +94,7 @@ function navbarHighlight(
 }
 
 function NavbarView({
-    accountLink,
+    accountMenu,
     menuExtras,
     pathname,
 }: NavbarProperties & { readonly pathname: null | string }) {
@@ -143,7 +140,7 @@ function NavbarView({
                                     className="pointer-events-none absolute top-0 left-0 rounded-full bg-surface-high opacity-0 transition-[transform,width,height,opacity] duration-300 ease-out motion-reduce:transition-none"
                                     ref={indicatorReference}
                                 />
-                                <span className="pr-1 pl-3 font-serif text-xl leading-none text-ink max-[22rem]:hidden md:hidden">
+                                <span className="pr-1 pl-3 font-serif text-xl leading-none text-ink md:hidden">
                                     {siteContent.manifest.shortName}
                                 </span>
                                 <NavigationMenuList className="hidden md:flex">
@@ -202,12 +199,7 @@ function NavbarView({
                                         <House aria-hidden strokeWidth={1.6} />
                                     </Link>
                                 </Button>
-                                <div className="hidden items-center gap-1 md:flex">
-                                    <SocialLinkButtons className="app-shell__social-link" />
-                                </div>
-                                <LanguagePicker className="app-shell__language" />
-                                <ColorModeToggle className="app-shell__color-mode" />
-                                {accountLink}
+                                {accountMenu}
                                 <PopoverTrigger asChild>
                                     <Button
                                         aria-label={t(
@@ -268,9 +260,6 @@ function NavbarView({
                                             </AccordionItem>
                                         ))}
                                     </Accordion>
-                                    <div className="mt-2 flex items-center gap-1 px-2 pt-2">
-                                        <SocialLinkButtons className="app-shell__social-link" />
-                                    </div>
                                 </PopoverContent>
                             </div>
                         </div>

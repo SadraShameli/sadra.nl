@@ -12,11 +12,11 @@ import {
     DialogTitle,
 } from '~/components/ui/dialog';
 import { useSidebar } from '~/components/ui/sidebar';
+import { useSignOut } from '~/lib/auth/useSignOut';
 import { usePathname } from '~/lib/i18n/navigation';
 import { cn } from '~/lib/utilities';
 
 import { type DashboardGroup } from './navigationItems';
-import { useSignOut } from './useSignOut';
 
 const ROW_CLASS =
     'flex h-11 w-full items-center gap-2.5 border-t border-line-faint text-ink first:border-t-0 aria-[current=page]:font-semibold focus-camel';
@@ -28,7 +28,7 @@ export function DashboardMenuDialog({
 }) {
     const t = useTranslations('profile');
     const { openMobile, setOpenMobile } = useSidebar();
-    const { isPending, signOut } = useSignOut();
+    const { isPending, label: signOutLabel, signOut } = useSignOut();
     const pathname = usePathname();
     return (
         <Dialog onOpenChange={setOpenMobile} open={openMobile}>
@@ -81,7 +81,7 @@ export function DashboardMenuDialog({
                         variant="ghost"
                     >
                         <LogOut aria-hidden className="size-4 text-ink-muted" />
-                        {t(isPending ? 'shell.signingOut' : 'shell.signOut')}
+                        {signOutLabel}
                     </Button>
                 </nav>
             </DialogContent>

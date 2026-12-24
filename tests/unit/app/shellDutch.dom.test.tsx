@@ -61,7 +61,7 @@ describe('the shell in Dutch', () => {
     });
 
     it('labels the navbar', () => {
-        render(<Navbar accountLink={null} menuExtras={{}} />);
+        render(<Navbar accountMenu={null} menuExtras={{}} />);
 
         const main = container.querySelector('nav[aria-label="Hoofdmenu"]');
         expect(

@@ -21,7 +21,7 @@ it('renders the section links ahead of the page while the pathname is pending', 
     const container = document.createElement('div');
     container.innerHTML = renderToString(
         <>
-            <Navbar accountLink={null} menuExtras={{}} />
+            <Navbar accountMenu={null} menuExtras={{}} />
             <RouteSubnavLayout
                 ariaLabel="Lifting"
                 items={[

@@ -3,10 +3,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useSignOut } from '~/app/[locale]/(dashboard)/_components/useSignOut';
+import { useSignOut } from '~/lib/auth/useSignOut';
 import { routes } from '~/lib/site/routes';
 
-import { stubLocationAssign } from '../stubLocationAssign';
+import { stubLocationAssign } from '../../app/stubLocationAssign';
 
 interface Mounted {
     readonly container: HTMLDivElement;
@@ -43,9 +43,9 @@ function cachedQueryCount(client: QueryClient): number {
 
 async function clickSignOut(): Promise<void> {
     const button = [...document.querySelectorAll('button')].find((node) =>
-        /sign out/i.test(node.textContent),
+        /log out/i.test(node.textContent),
     );
-    if (button === undefined) throw new TypeError('no sign out button');
+    if (button === undefined) throw new TypeError('no log out button');
     await act(async () => {
         button.click();
         await settle();
@@ -81,10 +81,10 @@ async function settle(): Promise<void> {
 }
 
 function SignOutButton() {
-    const { signOut } = useSignOut();
+    const { label, signOut } = useSignOut();
     return (
         <button onClick={signOut} type="button">
-            Sign out
+            {label}
         </button>
     );
 }

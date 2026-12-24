@@ -11,9 +11,9 @@ import {
     DropdownMenuRadioItem,
     DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
-import { languageSwitchUrl } from '~/lib/i18n/languageSwitchUrl';
 import { LOCALES } from '~/lib/i18n/Locale';
 import { localeName } from '~/lib/i18n/localeName';
+import { switchLanguage } from '~/lib/i18n/switchLanguage';
 import { cn } from '~/lib/utilities';
 
 export function LanguagePicker({ className }: { readonly className?: string }) {
@@ -47,12 +47,7 @@ export function LanguagePicker({ className }: { readonly className?: string }) {
                         <DropdownMenuRadioItem
                             key={option}
                             lang={option}
-                            onSelect={() => {
-                                if (option === locale) return;
-                                window.location.assign(
-                                    languageSwitchUrl(window.location, option),
-                                );
-                            }}
+                            onSelect={() => switchLanguage(locale, option)}
                             value={option}
                         >
                             {localeName(option)}

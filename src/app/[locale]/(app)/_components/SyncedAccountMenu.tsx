@@ -2,9 +2,9 @@
 
 import { useEffect } from 'react';
 
-import { AccountLink } from './AccountLink';
+import { AccountMenu } from './AccountMenu';
 
-export function SyncedAccountLink({
+export function SyncedAccountMenu({
     refreshAt,
     userId,
 }: {
@@ -40,5 +40,5 @@ export function SyncedAccountLink({
             window.removeEventListener('pageshow', restore);
         };
     }, [refreshAt, userId]);
-    return <AccountLink signedIn={Boolean(userId)} />;
+    return <AccountMenu signedIn={Boolean(userId)} />;
 }

@@ -97,7 +97,7 @@ describe('SessionsList row menu', () => {
 
     it('retains the current session when signing out everywhere else', async () => {
         const button = [...container.querySelectorAll('button')].find((node) =>
-            node.textContent.includes('Sign out everywhere else'),
+            node.textContent.includes('Log out everywhere else'),
         );
         await act(async () => {
             button?.click();
