@@ -56,9 +56,12 @@ import {
 import {
     type BankrollPolicy,
     type BankrollTimelineResult,
-    type MonthlyShortfall,
     type PhaseAssumptions,
     type ProjectionAssumptions,
+    PurchaseCostKind,
+    PurchaseLimitKind,
+    type PurchaseOutlook,
+    PurchaseOutlookKind,
     type WaitingLimit,
     WaitingLimitKind,
 } from '~/lib/prop-calculator/portfolioTimeline';
@@ -826,11 +829,22 @@ const waitingLimitSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal(WaitingLimitKind.Kept) }),
 ]) satisfies z.ZodType<WaitingLimit>;
 
-const monthlyShortfallSchema = z.object({
-    budget: positiveNumberSchema.transform(dollars),
-    needed: positiveNumberSchema.transform(dollars),
-    windowDays: positiveIntSchema,
-}) satisfies z.ZodType<MonthlyShortfall>;
+const purchaseOutlookSchema = z.discriminatedUnion('kind', [
+    z.object({
+        budget: positiveNumberSchema.transform(dollars),
+        kind: z.literal(PurchaseOutlookKind.AtRisk),
+        needed: positiveNumberSchema.transform(dollars),
+        windowDays: positiveIntSchema,
+    }),
+    z.object({ kind: z.literal(PurchaseOutlookKind.Covered) }),
+    z.object({
+        available: finiteNumberSchema.nonnegative().transform(dollars),
+        cost: z.enum(PurchaseCostKind),
+        kind: z.literal(PurchaseOutlookKind.Nothing),
+        limit: z.enum(PurchaseLimitKind),
+        needed: positiveNumberSchema.transform(dollars),
+    }),
+]) satisfies z.ZodType<PurchaseOutlook>;
 
 const phaseAssumptionsSchema = z.object({
     rewardRisk: positiveNumberSchema,
@@ -851,7 +865,7 @@ const bankrollTimelineResultSchema = z.object({
         accountLimit: positiveIntSchema,
         isDefaultLimit: z.boolean(),
         liveTransferHazard: fractionSchema.transform(fraction).nullable(),
-        monthlyShortfall: monthlyShortfallSchema.nullable(),
+        purchase: purchaseOutlookSchema,
         waitingLimit: waitingLimitSchema.nullable(),
     }),
     cardsBoughtP50: finiteNumberSchema,

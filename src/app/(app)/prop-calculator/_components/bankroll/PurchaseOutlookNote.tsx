@@ -1,15 +1,15 @@
 import { WarningNote } from '~/components/WarningNote';
 import {
     type BankrollBuyingPolicy,
-    monthlyShortfallText,
+    purchaseOutlookText,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
-export function MonthlyShortfallNote({
+export function PurchaseOutlookNote({
     policy,
 }: {
     readonly policy: BankrollBuyingPolicy;
 }) {
-    const text = monthlyShortfallText(policy);
+    const text = purchaseOutlookText(policy);
     return text === null ? null : (
         <WarningNote className="text-xs">{text}</WarningNote>
     );

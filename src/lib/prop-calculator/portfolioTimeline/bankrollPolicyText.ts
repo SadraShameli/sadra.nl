@@ -2,6 +2,9 @@ import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
 
 import {
     type BankrollBuyingPolicy,
+    PurchaseCostKind,
+    PurchaseLimitKind,
+    PurchaseOutlookKind,
     type WaitingLimit,
     WaitingLimitKind,
 } from './types';
@@ -9,7 +12,7 @@ import {
 export function bankrollPolicyText(policy: BankrollBuyingPolicy): string {
     const { liveTransferHazard, waitingLimit } = policy;
     return [
-        `Buying policy: ${accountLimitText(policy)}. A purchase needs the evaluation fee plus the activation fee of every open evaluation in cash.`,
+        `Buying policy: ${accountLimitText(policy)}. A purchase needs the evaluation fee plus the activation fee of every open evaluation, in cash and inside your budgets.`,
         waitingLimitText(waitingLimit),
         ...(liveTransferHazard === null
             ? []
@@ -19,12 +22,28 @@ export function bankrollPolicyText(policy: BankrollBuyingPolicy): string {
     ].join(' ');
 }
 
-export function monthlyShortfallText({
-    monthlyShortfall,
+export function nothingBoughtText(policy: BankrollBuyingPolicy): null | string {
+    return policy.purchase.kind === PurchaseOutlookKind.Nothing
+        ? purchaseOutlookText(policy)
+        : null;
+}
+
+export function purchaseOutlookText({
+    purchase,
 }: BankrollBuyingPolicy): null | string {
-    if (monthlyShortfall === null) return null;
-    const { budget, needed, windowDays } = monthlyShortfall;
-    return `${formatWholeOrCentsCurrency(budget)} a month does not cover the ${formatWholeOrCentsCurrency(needed)} for the evaluation and activation within ${windowDays} days, so a pass is lost unless its window reaches into the next month.`;
+    switch (purchase.kind) {
+        case PurchaseOutlookKind.AtRisk: {
+            return `${formatWholeOrCentsCurrency(purchase.budget)} a month does not cover the ${formatWholeOrCentsCurrency(purchase.needed)} for the evaluation and activation within ${purchase.windowDays} days, so a pass is lost unless its window reaches into the next month.`;
+        }
+        case PurchaseOutlookKind.Covered: {
+            return null;
+        }
+        case PurchaseOutlookKind.Nothing: {
+            const available = formatWholeOrCentsCurrency(purchase.available);
+            const needed = formatWholeOrCentsCurrency(purchase.needed);
+            return `Nothing is bought: ${limitText(purchase.limit, available)} does not cover the ${needed} ${costText(purchase.cost)}.`;
+        }
+    }
 }
 
 function accountLimitText(policy: BankrollBuyingPolicy): string {
@@ -33,6 +52,34 @@ function accountLimitText(policy: BankrollBuyingPolicy): string {
     return isDefaultLimit
         ? `no capacity is set, so ${limit}, the number of funded accounts the plan allows`
         : `${limit}, the capacity you set`;
+}
+
+function costText(cost: PurchaseCostKind): string {
+    switch (cost) {
+        case PurchaseCostKind.Activation: {
+            return 'activation, so a pass could never be activated';
+        }
+        case PurchaseCostKind.Evaluation: {
+            return 'evaluation';
+        }
+        case PurchaseCostKind.EvaluationAndActivation: {
+            return 'for the evaluation and activation';
+        }
+    }
+}
+
+function limitText(limit: PurchaseLimitKind, available: string): string {
+    switch (limit) {
+        case PurchaseLimitKind.Bankroll: {
+            return `the ${available} bankroll`;
+        }
+        case PurchaseLimitKind.MonthlyBudget: {
+            return `${available} a month`;
+        }
+        case PurchaseLimitKind.RoundBudget: {
+            return `the ${available} round budget`;
+        }
+    }
 }
 
 function waitingLimitText(limit: null | WaitingLimit): string {

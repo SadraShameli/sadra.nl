@@ -1,5 +1,9 @@
 export { runAccountTimeline } from './accountTimeline';
-export { bankrollPolicyText, monthlyShortfallText } from './bankrollPolicyText';
+export {
+    bankrollPolicyText,
+    nothingBoughtText,
+    purchaseOutlookText,
+} from './bankrollPolicyText';
 export { simulateBankrollTimeline } from './bankrollTimeline';
 export { runEvalToFundedCycle } from './fundedCycle';
 export { simulatePortfolioTimeline } from './portfolio';
@@ -15,12 +19,15 @@ export {
     type CardResult,
     DEFAULT_DAY_BUDGET,
     type EvalToFundedCycleOptions,
-    type MonthlyShortfall,
     type PayoutEvent,
     type PhaseAssumptions,
     type PortfolioTimelineInputs,
     type PortfolioTimelineResult,
     type ProjectionAssumptions,
+    PurchaseCostKind,
+    PurchaseLimitKind,
+    type PurchaseOutlook,
+    PurchaseOutlookKind,
     type WaitingLimit,
     WaitingLimitKind,
 } from './types';

@@ -110,6 +110,11 @@ interface FundedCard extends CardIdentity {
     readonly startDay: number;
 }
 
+interface KeptAmounts {
+    readonly inMonth: number;
+    readonly inTotal: number;
+}
+
 type OpenCard = EvaluationCard | FundedCard | WaitingCard;
 
 interface PendingCredit {
@@ -211,7 +216,7 @@ class BankrollTrial {
 
     private buy(day: number): void {
         const { isInstantFunded } = this.context.funded.plan;
-        while (this.canBuy()) {
+        while (this.canBuy(day)) {
             const stream = this.leastHeldStream();
             const identity: CardIdentity = {
                 rng: mulberry32(
@@ -241,7 +246,7 @@ class BankrollTrial {
         }
     }
 
-    private canBuy(): boolean {
+    private canBuy(day: number): boolean {
         const { cardCapacity, copyAccounts, funded } = this.context;
         const { plan } = funded;
         const { isInstantFunded: isInstant } = plan;
@@ -250,9 +255,9 @@ class BankrollTrial {
         return (
             this.cards.length < cardCapacity &&
             this.hasFundedPlace() &&
-            this.canPay(
+            this.canPayKeeping(
                 this.prices.purchase,
-                this.activationsDue(isInstant ? evaluations : evaluations + 1),
+                this.keptForOpenCards(day, isInstant ? 0 : 1),
             ) &&
             hasEvaluationPlace(
                 plan.id.firm,
@@ -268,13 +273,21 @@ class BankrollTrial {
         );
     }
 
-    private canPay(amount: number, keptInCash = 0): boolean {
+    private canPay(amount: number): boolean {
+        return this.canPayKeeping(amount, { inMonth: 0, inTotal: 0 });
+    }
+
+    private canPayKeeping(
+        amount: number,
+        { inMonth, inTotal }: KeptAmounts,
+    ): boolean {
         const { monthlyBudget, roundBudget } = this.context.bankroll;
         return (
-            this.cash >= amount + keptInCash &&
+            this.cash >= amount + inTotal &&
             (monthlyBudget === null ||
-                this.monthSpent + amount <= monthlyBudget) &&
-            (roundBudget === null || this.spent + amount <= roundBudget)
+                this.monthSpent + amount + inMonth <= monthlyBudget) &&
+            (roundBudget === null ||
+                this.spent + amount + inTotal <= roundBudget)
         );
     }
 
@@ -289,11 +302,27 @@ class BankrollTrial {
         );
     }
 
-    private activationsDue(openEvaluations: number): number {
-        return (
-            (openEvaluations + this.countOf(CardStage.Waiting)) *
-            this.prices.activation
+    private keptForOpenCards(day: number, added: number): KeptAmounts {
+        const { activation, monthly, purchase } = this.prices;
+        const { monthlyBudget } = this.context.bankroll;
+        const monthEnd =
+            (Math.floor(day / TRADING_DAYS_PER_MONTH) + 1) *
+            TRADING_DAYS_PER_MONTH;
+        const evaluations = this.cards.filter(
+            (card) => card.stage === CardStage.Evaluation,
         );
+        const renewals = evaluations.filter(
+            (card) => card.nextRenewalDay < monthEnd,
+        ).length;
+        const open = evaluations.length + this.countOf(CardStage.Waiting);
+        const isAttemptInMonth =
+            monthlyBudget === null || purchase + activation <= monthlyBudget;
+        return {
+            inMonth:
+                (open + (isAttemptInMonth ? added : 0)) * activation +
+                renewals * monthly,
+            inTotal: (open + added) * activation,
+        };
     }
 
     private creditPayouts(day: number): void {
@@ -413,10 +442,7 @@ class BankrollTrial {
         if (
             card.attempt.days === 0 ||
             !this.hasFundedPlace() ||
-            !this.canPay(
-                price,
-                this.activationsDue(this.countOf(CardStage.Evaluation) + 1),
-            )
+            !this.canPayKeeping(price, this.keptForOpenCards(day, 1))
         ) {
             return;
         }

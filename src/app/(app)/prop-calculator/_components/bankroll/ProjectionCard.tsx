@@ -16,6 +16,7 @@ import { fraction } from '~/lib/prop-calculator';
 import { type ProjectionMonthEnd } from '~/lib/prop-calculator/economics';
 import {
     bankrollPolicyText,
+    nothingBoughtText,
     projectionAssumptionsText,
 } from '~/lib/prop-calculator/portfolioTimeline';
 import { stableJson } from '~/lib/stableJson';
@@ -44,7 +45,7 @@ import {
     parseBankrollPositiveIntField,
     parseBankrollReinvestFractionField,
 } from './bankrollUrlState';
-import { MonthlyShortfallNote } from './MonthlyShortfallNote';
+import { PurchaseOutlookNote } from './PurchaseOutlookNote';
 import { useBankrollVariant } from './useBankrollVariant';
 import { useToolsRequest } from './useToolsRequest';
 
@@ -109,6 +110,9 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
             ? worker.state.result
             : null;
 
+    const isNothingBought =
+        projection !== null &&
+        nothingBoughtText(projection.result.buyingPolicy) !== null;
     const cycle = bankrollCycleInput(state.cycleMultiple, state.cycleDays);
     const illustration =
         projection === null ||
@@ -255,38 +259,55 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                     />
                 ) : (
                     <>
-                        <StatStrip
-                            items={projectionItems(
-                                bankrollProjectionSummary(projection.result),
-                            )}
-                        />
+                        {isNothingBought ? null : (
+                            <StatStrip
+                                items={projectionItems(
+                                    bankrollProjectionSummary(
+                                        projection.result,
+                                    ),
+                                )}
+                            />
+                        )}
                         <p className="text-xs text-muted-foreground">
                             {projectionAssumptionsText(
                                 projection.result.assumptions,
                             )}
                         </p>
-                        <MonthlyShortfallNote
+                        <PurchaseOutlookNote
                             policy={projection.result.buyingPolicy}
-                        />{' '}
+                        />
                         <p className="text-xs text-muted-foreground">
                             {bankrollPolicyText(projection.result.buyingPolicy)}
                         </p>
-                        <MonthEndBands monthEnds={projection.monthEnds} />
-                        {illustration === undefined ||
-                        illustration === null ? null : (
-                            <p className="text-xs text-muted-foreground">
-                                {BANKROLL_CLOSED_FORM_ILLUSTRATION_LABEL} (
-                                {bankrollCycleDescription(illustration)}):{' '}
-                                {illustration.quantity.value === null ? (
-                                    <MissingValue
-                                        reason={MISSING_REASON.lossOutcome}
-                                    />
-                                ) : (
-                                    formatWholeOrCentsCurrency(
-                                        illustration.quantity.value,
-                                    )
+                        {isNothingBought ? null : (
+                            <>
+                                <MonthEndBands
+                                    monthEnds={projection.monthEnds}
+                                />
+                                {illustration === undefined ||
+                                illustration === null ? null : (
+                                    <p className="text-xs text-muted-foreground">
+                                        {
+                                            BANKROLL_CLOSED_FORM_ILLUSTRATION_LABEL
+                                        }{' '}
+                                        (
+                                        {bankrollCycleDescription(illustration)}
+                                        ):{' '}
+                                        {illustration.quantity.value ===
+                                        null ? (
+                                            <MissingValue
+                                                reason={
+                                                    MISSING_REASON.lossOutcome
+                                                }
+                                            />
+                                        ) : (
+                                            formatWholeOrCentsCurrency(
+                                                illustration.quantity.value,
+                                            )
+                                        )}
+                                    </p>
                                 )}
-                            </p>
+                            </>
                         )}
                     </>
                 )

@@ -22,7 +22,7 @@ import {
     type BankrollPolicy,
     bankrollPolicyText,
     type BankrollTimelineInputs,
-    monthlyShortfallText,
+    purchaseOutlookText,
     simulateBankrollTimeline,
     WaitingLimitKind,
 } from '~/lib/prop-calculator/portfolioTimeline';
@@ -654,7 +654,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
         expect(bankrollPolicyText(out.buyingPolicy)).toContain(
             'The firm lets you keep a passed account, so it waits without a limit for a place or its activation money.',
         );
-        expect(monthlyShortfallText(out.buyingPolicy)).toBeNull();
+        expect(purchaseOutlookText(out.buyingPolicy)).toBeNull();
     });
 
     it('holds a pass for the days of the example of the firm, whatever the idle limit, and says so', () => {
@@ -683,7 +683,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             }),
         );
 
-        expect(monthlyShortfallText(out.buyingPolicy)).toBe(
+        expect(purchaseOutlookText(out.buyingPolicy)).toBe(
             '$120 a month does not cover the $150 for the evaluation and activation within 7 days, so a pass is lost unless its window reaches into the next month.',
         );
     });
@@ -715,7 +715,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             }),
         );
 
-        const shortfall = monthlyShortfallText(out.buyingPolicy);
+        const shortfall = purchaseOutlookText(out.buyingPolicy);
         if (text === null) expect(shortfall).toBeNull();
         else expect(shortfall).toContain(text);
     });
@@ -731,7 +731,7 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             }),
         );
 
-        expect(out.buyingPolicy.monthlyShortfall).toBeNull();
+        expect(purchaseOutlookText(out.buyingPolicy)).toBeNull();
     });
 
     it('keeps the idle limit when that ends first', () => {

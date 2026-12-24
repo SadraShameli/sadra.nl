@@ -16,7 +16,12 @@ import {
     BankrollLeverKind,
     BankrollLeverLabel,
 } from '~/lib/prop-calculator/economics';
-import { WaitingLimitKind } from '~/lib/prop-calculator/portfolioTimeline';
+import {
+    PurchaseCostKind,
+    PurchaseLimitKind,
+    PurchaseOutlookKind,
+    WaitingLimitKind,
+} from '~/lib/prop-calculator/portfolioTimeline';
 import { type SimOutputs } from '~/lib/prop-calculator/simulator';
 
 import {
@@ -229,8 +234,9 @@ function timelineResult(finalCashP50 = 7000) {
             accountLimit: 3,
             isDefaultLimit: true,
             liveTransferHazard: null,
-            monthlyShortfall: {
+            purchase: {
                 budget: 650,
+                kind: PurchaseOutlookKind.AtRisk,
                 needed: 680,
                 windowDays: 7,
             },
@@ -447,6 +453,44 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             'deterministic illustration, not a forecast',
         );
         expect(container.textContent).not.toContain('2x every 21 trading days');
+    });
+
+    it('says in place of the figures that the budget buys nothing', () => {
+        act(() => {
+            root.render(<BankrollView />);
+        });
+        enterProjectionInputs();
+        const result = {
+            ...timelineResult(),
+            buyingPolicy: {
+                ...timelineResult().buyingPolicy,
+                purchase: {
+                    available: 100,
+                    cost: PurchaseCostKind.Evaluation,
+                    kind: PurchaseOutlookKind.Nothing,
+                    limit: PurchaseLimitKind.MonthlyBudget,
+                    needed: 209,
+                },
+            },
+        };
+        act(() => {
+            toolsWorkerBox.instances[1]?.setState({
+                phase: RealToolsWorkerPhase.Succeeded,
+                result: {
+                    kind: ToolsResponseKind.Projection,
+                    monthEnds: monthEndRows(),
+                    result,
+                    runId: 1,
+                },
+            });
+        });
+
+        expect(container.textContent).toContain(
+            'Nothing is bought: $100 a month does not cover the $209 evaluation.',
+        );
+        expect(container.textContent).not.toContain('Path ruin');
+        expect(container.textContent).not.toContain('1.40x');
+        expect(container.textContent).not.toContain('at each month end');
     });
 
     it('shows the closed-form figure of the entered cycle beside bands, with the multiple and days it assumed (PT-82 step 5)', () => {
@@ -889,7 +933,9 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                                     accountLimit: 3,
                                     isDefaultLimit: true,
                                     liveTransferHazard: null,
-                                    monthlyShortfall: null,
+                                    purchase: {
+                                        kind: PurchaseOutlookKind.Covered,
+                                    },
                                     waitingLimit: {
                                         kind: WaitingLimitKind.Idle,
                                         sessions: 5,
@@ -919,7 +965,9 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                                     accountLimit: 3,
                                     isDefaultLimit: true,
                                     liveTransferHazard: null,
-                                    monthlyShortfall: null,
+                                    purchase: {
+                                        kind: PurchaseOutlookKind.Covered,
+                                    },
                                     waitingLimit: {
                                         kind: WaitingLimitKind.Idle,
                                         sessions: 5,

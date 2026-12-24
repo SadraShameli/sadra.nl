@@ -32,8 +32,9 @@ import {
 import {
     bankrollPolicyText,
     type BankrollTimelineResult,
-    monthlyShortfallText,
+    nothingBoughtText,
     projectionAssumptionsText,
+    purchaseOutlookText,
     simulateBankrollTimeline,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
@@ -106,16 +107,11 @@ const command = defineCommand({
                 for (const line of replayHeaderLines(run)) ui.muted(line);
             }
 
-            const table = new TablePrinter([
-                { align: 'left', label: '', width: 22 },
-                { label: '', width: 0 },
-            ]);
-            for (const row of projectSummaryRows(out)) {
-                table.printRow(row);
-            }
-
-            const shortfall = monthlyShortfallText(out.buyingPolicy);
-            if (shortfall !== null) ui.warn(shortfall);
+            const outlook = purchaseOutlookText(out.buyingPolicy);
+            const isNothingBought =
+                nothingBoughtText(out.buyingPolicy) !== null;
+            if (!isNothingBought) printSummary(out);
+            if (outlook !== null) ui.warn(outlook);
             ui.muted(`  ${projectionAssumptionsText(out.assumptions)}`);
             ui.muted(`  ${bankrollPolicyText(out.buyingPolicy)}`);
             if (timelineInputs.replayTally !== undefined) {
@@ -125,6 +121,8 @@ const command = defineCommand({
                     ui.muted(line);
                 }
             }
+
+            if (isNothingBought) return;
 
             ui.muted('\n  month ends (spend and payouts are P50 per month):');
             const monthTable = new TablePrinter([
@@ -228,4 +226,14 @@ export function projectSummaryRows(
 
 function multipleLabel(start: number, end: number): string {
     return start <= 0 ? 'n/a' : `${(end / start).toFixed(2)}x`;
+}
+
+function printSummary(out: BankrollTimelineResult): void {
+    const table = new TablePrinter([
+        { align: 'left', label: '', width: 22 },
+        { label: '', width: 0 },
+    ]);
+    for (const row of projectSummaryRows(out)) {
+        table.printRow(row);
+    }
 }

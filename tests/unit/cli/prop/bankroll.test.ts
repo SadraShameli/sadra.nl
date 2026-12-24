@@ -1074,6 +1074,30 @@ describe('prop bankroll project month ends and round budget (PT-80)', () => {
         ).toHaveLength(3);
     });
 
+    it('says that the budget buys nothing instead of printing figures', async () => {
+        const argv = [
+            '--firm',
+            'alphafutures',
+            '--variant',
+            'zero',
+            ...THREE_MONTHS.slice(SMALL_PLAN.length),
+            '--start',
+            '5000',
+            '--monthly-budget',
+            '100',
+        ];
+        const stdout = await plainRun(
+            projectCommand,
+            parseArgs<typeof projectArguments>(argv, projectArguments),
+            argv,
+        );
+        expect(stdout).toMatch(
+            /Nothing is bought: \$100 a month does not cover the \$[\d,]+ evaluation\./,
+        );
+        expect(stdout).not.toContain('P(final net < 0)');
+        expect(stdout).not.toContain('month ends');
+    });
+
     it('names the month that cannot carry an Apex evaluation and its activation', async () => {
         const argv = [
             '--firm',

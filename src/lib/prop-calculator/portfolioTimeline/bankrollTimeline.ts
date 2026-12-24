@@ -39,10 +39,14 @@ import {
 } from './BankrollTrial';
 import { projectionAssumptionsOf } from './projectionAssumptions';
 import {
+    type BankrollPolicy,
     type BankrollTimelineInputs,
     type BankrollTimelineResult,
     DEFAULT_DAY_BUDGET,
-    type MonthlyShortfall,
+    PurchaseCostKind,
+    PurchaseLimitKind,
+    type PurchaseOutlook,
+    PurchaseOutlookKind,
     type WaitingLimit,
     WaitingLimitKind,
 } from './types';
@@ -136,9 +140,17 @@ export function simulateBankrollTimeline(
     const accountLimit =
         bankroll.maxConcurrentAccounts ?? plan.maxFundedAccounts;
     const waitingLimit = waitingLimitOf(plan);
+    const purchase = purchaseOutlookOf(
+        plan,
+        bankroll,
+        bankrollPricesOf(plan, discounts, copyAccounts),
+    );
     const context: BankrollTrialContext = {
         bankroll,
-        cardCapacity: Math.floor(accountLimit / copyAccounts),
+        cardCapacity:
+            purchase.kind === PurchaseOutlookKind.Nothing
+                ? 0
+                : Math.floor(accountLimit / copyAccounts),
         copyAccounts,
         dayBudget,
         evalDayPolicy,
@@ -238,11 +250,7 @@ export function simulateBankrollTimeline(
                 liveTransferHazard === undefined || liveTransferHazard === 0
                     ? null
                     : liveTransferHazard,
-            monthlyShortfall: monthlyShortfallOf(
-                plan,
-                bankroll.monthlyBudget,
-                bankrollPricesOf(plan, discounts, copyAccounts),
-            ),
+            purchase,
             waitingLimit,
         },
         cardsBoughtP50: percentile(
@@ -297,27 +305,60 @@ function idleSessionLimitOf(plan: Plan): null | number {
         : sessionDaysForCalendarDays(idleDays);
 }
 
-function monthlyShortfallOf(
+function purchaseOutlookOf(
     plan: Plan,
-    monthlyBudget: Dollars | null,
+    { monthlyBudget, roundBudget, startingBankroll }: BankrollPolicy,
     { activation, purchase }: BankrollPrices,
-): MonthlyShortfall | null {
-    const window = timedWindowOf(plan.activationWindow);
-    if (
-        monthlyBudget === null ||
-        window === null ||
-        plan.isInstantFunded ||
-        activation <= 0 ||
-        sessionDaysForCalendarDays(window.days) >= TRADING_DAYS_PER_MONTH ||
-        purchase + activation <= monthlyBudget
-    ) {
-        return null;
+): PurchaseOutlook {
+    const reserve = plan.isInstantFunded ? 0 : activation;
+    const attempt = dollars(purchase + reserve);
+    const attemptCost =
+        reserve > 0
+            ? PurchaseCostKind.EvaluationAndActivation
+            : PurchaseCostKind.Evaluation;
+    const limits: readonly (readonly [
+        PurchaseLimitKind,
+        Dollars | null,
+        PurchaseCostKind,
+        number,
+    ])[] = [
+        [PurchaseLimitKind.Bankroll, startingBankroll, attemptCost, attempt],
+        [PurchaseLimitKind.RoundBudget, roundBudget, attemptCost, attempt],
+        [
+            PurchaseLimitKind.MonthlyBudget,
+            monthlyBudget,
+            PurchaseCostKind.Evaluation,
+            purchase,
+        ],
+        [
+            PurchaseLimitKind.MonthlyBudget,
+            monthlyBudget,
+            PurchaseCostKind.Activation,
+            reserve,
+        ],
+    ];
+    for (const [limit, available, cost, needed] of limits) {
+        if (available === null || needed <= available) continue;
+        return {
+            available,
+            cost,
+            kind: PurchaseOutlookKind.Nothing,
+            limit,
+            needed: dollars(needed),
+        };
     }
-    return {
-        budget: monthlyBudget,
-        needed: dollars(purchase + activation),
-        windowDays: window.days,
-    };
+    const window = timedWindowOf(plan.activationWindow);
+    return monthlyBudget === null ||
+        window === null ||
+        attempt <= monthlyBudget ||
+        sessionDaysForCalendarDays(window.days) >= TRADING_DAYS_PER_MONTH
+        ? { kind: PurchaseOutlookKind.Covered }
+        : {
+              budget: monthlyBudget,
+              kind: PurchaseOutlookKind.AtRisk,
+              needed: attempt,
+              windowDays: window.days,
+          };
 }
 
 function resolvePhaseDayPolicy(

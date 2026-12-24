@@ -78,6 +78,7 @@ import {
     type BankrollPolicy,
     bankrollPolicyText,
     type BankrollTimelineResult,
+    nothingBoughtText,
     projectionAssumptionsText,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
@@ -125,6 +126,7 @@ export interface NextRoundCardModel {
 
 export interface NextRoundOptionSummary {
     readonly medianMonthlyNet: string;
+    readonly nothingBought: null | string;
     readonly pathRuin: string;
     readonly pRoundNetNegative: string;
     readonly scaleGateNote: null | string;
@@ -527,6 +529,7 @@ function nextRoundOptionSummary(
         medianMonthlyNet: formatUsdCents(
             usdCentsFromDollars(medianMonthlyNetOf(result, dayBudget)),
         ),
+        nothingBought: nothingBoughtText(result.buyingPolicy),
         pathRuin: formatSimulatedShare(result.pathRuin, result.trials),
         pRoundNetNegative: formatSimulatedShare(
             result.pFinalNetNegative,

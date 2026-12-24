@@ -34,6 +34,7 @@ import {
 } from '~/lib/prop-calculator/economics';
 import {
     type BankrollTimelineResult,
+    PurchaseOutlookKind,
     WaitingLimitKind,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
@@ -325,7 +326,7 @@ function timelineResult(): BankrollTimelineResult {
             accountLimit: 3,
             isDefaultLimit: true,
             liveTransferHazard: null,
-            monthlyShortfall: null,
+            purchase: { kind: PurchaseOutlookKind.Covered },
             waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
         },
         cardsBoughtP50: 3,

@@ -16,6 +16,7 @@ import {
 } from '~/lib/prop-calculator';
 import {
     bankrollPolicyText,
+    nothingBoughtText,
     type ProjectionAssumptions,
     projectionAssumptionsText,
 } from '~/lib/prop-calculator/portfolioTimeline';
@@ -45,7 +46,7 @@ import {
     parseBankrollPositiveIntField,
     parseBankrollReinvestFractionField,
 } from './bankrollUrlState';
-import { MonthlyShortfallNote } from './MonthlyShortfallNote';
+import { PurchaseOutlookNote } from './PurchaseOutlookNote';
 import { StrategyBRiskField } from './StrategyBRiskField';
 import { useBankrollVariant } from './useBankrollVariant';
 import { useToolsRequest } from './useToolsRequest';
@@ -257,27 +258,32 @@ export function TwoStrategiesCard({
                         <>
                             {results === null ? null : (
                                 <>
-                                    {' '}
                                     <p className="text-xs text-muted-foreground">
                                         {bankrollPolicyText(
                                             results[0].buyingPolicy,
                                         )}
                                     </p>
-                                    <MonthlyShortfallNote
+                                    <PurchaseOutlookNote
                                         policy={results[0].buyingPolicy}
                                     />
                                 </>
                             )}
-                            <StrategySummary
-                                assumptions={results?.[0].assumptions}
-                                label="A"
-                                summary={summaries[0]}
-                            />
-                            <StrategySummary
-                                assumptions={results?.[1].assumptions}
-                                label="B"
-                                summary={summaries[1]}
-                            />
+                            {results !== null &&
+                            nothingBoughtText(results[0].buyingPolicy) !==
+                                null ? null : (
+                                <>
+                                    <StrategySummary
+                                        assumptions={results?.[0].assumptions}
+                                        label="A"
+                                        summary={summaries[0]}
+                                    />
+                                    <StrategySummary
+                                        assumptions={results?.[1].assumptions}
+                                        label="B"
+                                        summary={summaries[1]}
+                                    />
+                                </>
+                            )}
                         </>
                     )}
                     {figures === null ? null : (

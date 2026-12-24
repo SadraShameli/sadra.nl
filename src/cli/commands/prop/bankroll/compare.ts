@@ -20,7 +20,7 @@ import {
     TradingInputs,
 } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
-import { formatCurrency } from '~/lib/format';
+import { formatCurrency, NOT_APPLICABLE } from '~/lib/format';
 import { fraction } from '~/lib/prop-calculator';
 import {
     BankrollLeverLabel,
@@ -29,6 +29,7 @@ import {
 } from '~/lib/prop-calculator/economics';
 import {
     bankrollPolicyText,
+    nothingBoughtText,
     projectionAssumptionsText,
     simulateBankrollTimeline,
 } from '~/lib/prop-calculator/portfolioTimeline';
@@ -147,6 +148,18 @@ const command = defineCommand({
                 });
                 assumptionTexts.add(projectionAssumptionsText(out.assumptions));
                 policyTexts.add(bankrollPolicyText(out.buyingPolicy));
+                const nothingBought = nothingBoughtText(out.buyingPolicy);
+                if (nothingBought !== null) {
+                    table.printRow([
+                        String(risk),
+                        NOT_APPLICABLE,
+                        NOT_APPLICABLE,
+                        NOT_APPLICABLE,
+                        NOT_APPLICABLE,
+                        nothingBought,
+                    ]);
+                    continue;
+                }
                 const lastIndex = out.days.length - 1;
                 const finalP50 = out.cashP50[lastIndex] ?? 0;
                 const cycleMultiple =

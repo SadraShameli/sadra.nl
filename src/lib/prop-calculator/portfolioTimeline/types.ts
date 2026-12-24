@@ -27,6 +27,24 @@ import {
 
 export { TRADING_DAYS_PER_YEAR as DEFAULT_DAY_BUDGET } from '~/lib/prop-calculator/core/constants';
 
+export enum PurchaseCostKind {
+    Activation = 'activation',
+    Evaluation = 'evaluation',
+    EvaluationAndActivation = 'evaluation-and-activation',
+}
+
+export enum PurchaseLimitKind {
+    Bankroll = 'bankroll',
+    MonthlyBudget = 'monthly-budget',
+    RoundBudget = 'round-budget',
+}
+
+export enum PurchaseOutlookKind {
+    AtRisk = 'at-risk',
+    Covered = 'covered',
+    Nothing = 'nothing',
+}
+
 export enum WaitingLimitKind {
     Activation = 'activation',
     AtLeast = 'at-least',
@@ -69,7 +87,7 @@ export interface BankrollBuyingPolicy {
     accountLimit: number;
     isDefaultLimit: boolean;
     liveTransferHazard: Fraction0to1 | null;
-    monthlyShortfall: MonthlyShortfall | null;
+    purchase: PurchaseOutlook;
     waitingLimit: null | WaitingLimit;
 }
 
@@ -168,12 +186,6 @@ export interface FundedCardResult {
     resetCharges: readonly DatedCharge[];
 }
 
-export interface MonthlyShortfall {
-    budget: Dollars;
-    needed: Dollars;
-    windowDays: number;
-}
-
 export type PassedEvaluation = Pick<EvalAttemptResult, 'state' | 'streak'> & {
     totals: TradeTotals;
 };
@@ -240,6 +252,22 @@ export interface ProjectionAssumptions {
     readonly horizonDays: number;
     readonly winrate: null | number;
 }
+
+export type PurchaseOutlook =
+    | {
+          available: Dollars;
+          cost: PurchaseCostKind;
+          kind: PurchaseOutlookKind.Nothing;
+          limit: PurchaseLimitKind;
+          needed: Dollars;
+      }
+    | {
+          budget: Dollars;
+          kind: PurchaseOutlookKind.AtRisk;
+          needed: Dollars;
+          windowDays: number;
+      }
+    | { kind: PurchaseOutlookKind.Covered };
 
 export type WaitingLimit =
     | { days: number; kind: WaitingLimitKind.AtLeast; sessions: number }

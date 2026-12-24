@@ -676,30 +676,36 @@ function NextRoundOption({
                 <span className="text-sm font-medium">{label}</span>
                 {recommended && <Badge>Recommended</Badge>}
             </div>
-            <StatStrip
-                items={[
-                    {
-                        id: 'budget',
-                        label: 'Budget',
-                        value: summary.startingBankroll,
-                    },
-                    {
-                        id: 'median-monthly-net',
-                        label: 'Median monthly net (P50)',
-                        value: summary.medianMonthlyNet,
-                    },
-                    {
-                        id: 'round-net-negative',
-                        label: 'P(round net negative)',
-                        value: summary.pRoundNetNegative,
-                    },
-                    {
-                        id: 'path-ruin',
-                        label: 'Path ruin',
-                        value: summary.pathRuin,
-                    },
-                ]}
-            />
+            {summary.nothingBought === null ? (
+                <StatStrip
+                    items={[
+                        {
+                            id: 'budget',
+                            label: 'Budget',
+                            value: summary.startingBankroll,
+                        },
+                        {
+                            id: 'median-monthly-net',
+                            label: 'Median monthly net (P50)',
+                            value: summary.medianMonthlyNet,
+                        },
+                        {
+                            id: 'round-net-negative',
+                            label: 'P(round net negative)',
+                            value: summary.pRoundNetNegative,
+                        },
+                        {
+                            id: 'path-ruin',
+                            label: 'Path ruin',
+                            value: summary.pathRuin,
+                        },
+                    ]}
+                />
+            ) : (
+                <WarningNote className="text-xs">
+                    {summary.nothingBought}
+                </WarningNote>
+            )}
             {summary.scaleGateNote !== null && (
                 <WarningNote className="text-xs">
                     {summary.scaleGateNote}

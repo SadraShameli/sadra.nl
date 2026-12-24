@@ -29,7 +29,10 @@ import {
     type TradingFirm,
 } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
-import { WaitingLimitKind } from '~/lib/prop-calculator/portfolioTimeline';
+import {
+    PurchaseOutlookKind,
+    WaitingLimitKind,
+} from '~/lib/prop-calculator/portfolioTimeline';
 
 import { typeInto } from '../../../components/formDialog';
 import {
@@ -1042,7 +1045,7 @@ function fakeTimelineResult(cashEnd: number) {
             accountLimit: 3,
             isDefaultLimit: true,
             liveTransferHazard: null,
-            monthlyShortfall: null,
+            purchase: { kind: PurchaseOutlookKind.Covered },
             waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
         },
         cardsBoughtP50: 1,

@@ -9,7 +9,10 @@ import {
     LifetimePayoutCapBasis,
     RebuyLagBasis,
 } from '~/lib/prop-calculator/advisor';
-import { WaitingLimitKind } from '~/lib/prop-calculator/portfolioTimeline';
+import {
+    PurchaseOutlookKind,
+    WaitingLimitKind,
+} from '~/lib/prop-calculator/portfolioTimeline';
 
 import { TEST_ASSUMPTIONS } from '../../lib/prop-calculator/fixtures/projectionAssumptions';
 
@@ -105,7 +108,7 @@ export function projectionResult(runId: number): ToolsWorkerResult {
                 accountLimit: 3,
                 isDefaultLimit: true,
                 liveTransferHazard: null,
-                monthlyShortfall: null,
+                purchase: { kind: PurchaseOutlookKind.Covered },
                 waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
             },
             cardsBoughtP50: 1,
