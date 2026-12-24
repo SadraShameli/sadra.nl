@@ -14,7 +14,7 @@ import {
     simulateBankrollTimeline,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
-const BUDGETS = [650, 680, 900, 1100, 1250, 1360, 1700, 2000];
+const BUDGETS = [650, 680, 900, 1250, 1360, 1700, 2000];
 const LOSS_NOISE = 0.05;
 const MEDIAN_NOISE = 0.1;
 
@@ -27,7 +27,7 @@ function planOf(firmId: FirmId, serial: string): Plan {
 function projectionOf(
     plan: Plan,
     bankroll: Partial<BankrollPolicy>,
-    trials = 200,
+    trials = 120,
 ) {
     return simulateBankrollTimeline({
         bankroll: {

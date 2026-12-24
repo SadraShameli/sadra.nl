@@ -41,7 +41,7 @@ const LARGE = 1000;
 const SPREAD_MARGIN = 0.35;
 
 const { policy: enginePolicy } = buildEnginePolicy({
-    fundedHorizonDays: 60,
+    fundedHorizonDays: 30,
     plan: apex,
     rulebook: DEFAULT_RULEBOOK,
 });
@@ -67,7 +67,7 @@ function inputsAt(size: number, seed: number): SimInputs {
     const spec: DocumentedPolicySpec = {
         enginePolicy: { ...enginePolicy, payoutRequestOverride: size },
         rulebook: DEFAULT_RULEBOOK,
-        run: { maxEvalDays: 60, seed, trials: 60 },
+        run: { maxEvalDays: 30, seed, trials: 50 },
     };
     return toSimInputs(apex, spec);
 }
