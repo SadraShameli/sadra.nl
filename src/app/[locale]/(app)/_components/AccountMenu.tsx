@@ -1,6 +1,6 @@
 'use client';
 
-import { Globe, LogOut, Moon, Sun, UserRound } from 'lucide-react';
+import { AtSign, Globe, LogOut, Moon, Sun, UserRound } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 
@@ -121,12 +121,20 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                 <DropdownMenuSeparator className={SEPARATOR_CLASS} />
                 <DropdownMenuGroup
                     aria-label={t('socials')}
-                    className="flex justify-between"
+                    className="flex min-h-11 items-center pr-1 pl-2.5 md:min-h-9.5"
                 >
+                    <span className="mr-auto flex items-center gap-2.5 text-sm font-medium text-ink-nav">
+                        <AtSign
+                            aria-hidden
+                            className="size-4.5"
+                            strokeWidth={1.6}
+                        />
+                        {t('socials')}
+                    </span>
                     {accountMenuProfiles.map((profile) => (
                         <DropdownMenuItem
                             asChild
-                            className="size-11 justify-center rounded-full p-0 text-ink-nav md:size-9"
+                            className="size-7.5 justify-center rounded-full p-0 text-ink-nav"
                             key={profile.url}
                         >
                             <a
