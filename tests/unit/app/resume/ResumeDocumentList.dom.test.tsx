@@ -8,7 +8,7 @@ import {
     type ResumeDocumentRowActions,
     type ResumeDocumentVersion,
     ResumePdfParameter,
-} from '~/app/[locale]/(app)/resume/_components/ResumeDocumentList';
+} from '~/app/[locale]/(dashboard)/profile/resume/_components/ResumeDocumentList';
 import { type RowAction } from '~/components/RowActionsMenu';
 import { Locale } from '~/lib/i18n/Locale';
 

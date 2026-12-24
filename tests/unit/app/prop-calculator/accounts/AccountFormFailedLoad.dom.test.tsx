@@ -44,7 +44,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { AccountCreator } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountForm');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountForm');
 
 describe('the account form whose choices failed', () => {
     let container: HTMLDivElement;

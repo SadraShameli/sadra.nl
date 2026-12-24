@@ -153,7 +153,8 @@ describe('callbackUrlSchema (same-origin guard)', () => {
     it('accepts a same-origin path', () => {
         expect(callbackUrlSchema.safeParse('/profile').success).toBe(true);
         expect(
-            callbackUrlSchema.safeParse('/trade-checklist/journal').success,
+            callbackUrlSchema.safeParse('/profile/trade-checklist/journal')
+                .success,
         ).toBe(true);
     });
 

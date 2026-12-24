@@ -4,7 +4,7 @@ import {
     ACCOUNTING_NAV,
     AccountingSection,
     accountingSectionPage,
-} from '~/app/[locale]/(dashboard)/accounting/_components/AccountingSection';
+} from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingSection';
 import { compareText } from '~/lib/prop-accounts';
 import { routes } from '~/lib/site/routes';
 

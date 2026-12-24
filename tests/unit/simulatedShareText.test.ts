@@ -2,8 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { attemptEconomicsCardModel } from '~/app/[locale]/(dashboard)/prop-calculator/_components/economics/attemptEconomicsModel';
-import { estimatePercent } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/uncertainText';
+import { attemptEconomicsCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/economics/attemptEconomicsModel';
+import { estimatePercent } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/uncertainText';
 import { projectSummaryRows } from '~/cli/commands/prop/bankroll/project';
 import { riskRows } from '~/cli/commands/prop/bankroll/risk';
 import { compareRowCells } from '~/cli/commands/prop/compare/command';
@@ -30,7 +30,7 @@ import { ENGINE_TEXT } from '../stubs/engineText';
 import { TOOL_PAGES_TEXT } from '../stubs/toolPagesText';
 
 const SOURCE_ROOTS = [
-    'src/app/[locale]/(dashboard)/prop-calculator',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator',
     'src/cli/commands/prop',
     'src/lib/prop-accounts',
     'src/lib/prop-calculator',

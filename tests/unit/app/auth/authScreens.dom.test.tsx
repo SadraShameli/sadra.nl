@@ -74,7 +74,7 @@ const { SignupForm } = await import('~/app/[locale]/(auth)/signup/SignupForm');
 const { LinkSent } =
     await import('~/app/[locale]/(auth)/verify-request/LinkSent');
 
-const CALLBACK_URL = '/prop-calculator/accounts/new?firm=apex';
+const CALLBACK_URL = '/profile/prop-calculator/accounts/new?firm=apex';
 const CODE = '204815';
 const EMAIL = 'owner@example.com';
 const PASSWORD = 'Quartz-Lantern-Harbor-97';

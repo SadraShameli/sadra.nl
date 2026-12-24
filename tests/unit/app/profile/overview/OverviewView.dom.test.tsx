@@ -213,7 +213,7 @@ describe('OverviewView', () => {
         show(FULL);
         const day = container.querySelector('a[aria-label="22 Dec: -1.0R"]');
         expect(day?.getAttribute('href')).toBe(
-            '/trade-checklist/journal?date=2026-12-22',
+            '/profile/trade-checklist/journal?date=2026-12-22',
         );
     });
 

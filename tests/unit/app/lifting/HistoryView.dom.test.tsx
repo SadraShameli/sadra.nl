@@ -63,7 +63,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { HistoryView } =
-    await import('~/app/[locale]/(dashboard)/lifting/_components/HistoryView');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/HistoryView');
 
 describe('HistoryView row menu', () => {
     let container: HTMLDivElement;
@@ -95,7 +95,7 @@ describe('HistoryView row menu', () => {
     it('links the workout page from the row menu', () => {
         openRowActions('Workout');
         expect(rowActionItem('Open').getAttribute('href')).toBe(
-            `/lifting/workouts/${WORKOUT_ID}`,
+            `/profile/lifting/workouts/${WORKOUT_ID}`,
         );
     });
 

@@ -2,9 +2,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseAccountAdviceModule from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/useAccountAdvice';
+import type * as UseAccountAdviceModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/useAccountAdvice';
 
-import { AdvisorRequestOutcomeKind } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/advisorWorkerMessages';
+import { AdvisorRequestOutcomeKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/advisorWorkerMessages';
 import {
     AccountStage,
     AccountStatus,
@@ -110,7 +110,10 @@ const harness = vi.hoisted(() => {
     };
 });
 
-vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
 
 vi.mock('sonner', () => ({
     toast: { error: vi.fn(), success: vi.fn() },
@@ -138,7 +141,7 @@ vi.mock('~/lib/auth/client', () => ({
 }));
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -214,7 +217,7 @@ const adviceBox = vi.hoisted(() => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/useAccountAdvice',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/useAccountAdvice',
     async (importOriginal) => {
         const actual = await importOriginal<typeof UseAccountAdviceModule>();
         return {
@@ -240,9 +243,9 @@ vi.mock(
 );
 
 const { AccountAdvicePhase } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/useAccountAdvice');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/useAccountAdvice');
 const { AdvicePanel } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/AdvicePanel');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel');
 
 function account() {
     return {

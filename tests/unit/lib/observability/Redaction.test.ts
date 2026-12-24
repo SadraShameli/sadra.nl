@@ -125,7 +125,10 @@ describe('withoutSecrets', () => {
             String.raw`"{\"password\":\"[Filtered]\",\"id\":1}"`,
         ],
         ['/reset-password', '/reset-password'],
-        ['/prop-calculator?plan=a&wr=0.4', '/prop-calculator?plan=a&wr=0.4'],
+        [
+            '/profile/prop-calculator?plan=a&wr=0.4',
+            '/profile/prop-calculator?plan=a&wr=0.4',
+        ],
     ])('turns %s into %s', (text, expected) => {
         expect(withoutSecrets(text)).toBe(expected);
         expect(withoutSecrets(expected)).toBe(expected);

@@ -6,7 +6,7 @@ import {
     ledgerRecordedLadderRowOf,
     OptimumRowStatus,
     type PersonalLimits,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     type AccountState,
     ApexVariant,

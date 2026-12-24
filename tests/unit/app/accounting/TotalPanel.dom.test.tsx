@@ -8,7 +8,7 @@ import type {
     ConversionResult,
 } from '~/lib/accounting/core/types';
 
-import { TotalPanel } from '~/app/[locale]/(dashboard)/accounting/_components/ResultTables';
+import { TotalPanel } from '~/app/[locale]/(dashboard)/profile/accounting/_components/ResultTables';
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
 import { LedgerId } from '~/lib/accounting/core/ids';

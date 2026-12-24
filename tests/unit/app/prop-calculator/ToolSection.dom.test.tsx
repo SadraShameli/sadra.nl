@@ -6,7 +6,7 @@ import { HEADER_SCROLL_MARGIN } from '~/app/[locale]/(app)/_components/headerHei
 import {
     ToolSection,
     useSectionComputing,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolSection';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolSection';
 import { FirmId } from '~/lib/prop-calculator';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
 

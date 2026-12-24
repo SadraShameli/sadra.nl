@@ -13,9 +13,9 @@ import {
 import {
     AccountCreator,
     AccountEditor,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountForm';
-import { accountStatusLabel } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountListFilters';
-import { AccountDetailView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/AccountDetailView';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountForm';
+import { accountStatusLabel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
+import { AccountDetailView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/AccountDetailView';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     AccountReadIssueKind,
@@ -116,10 +116,13 @@ const harness = vi.hoisted(() => {
     };
 });
 
-vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));

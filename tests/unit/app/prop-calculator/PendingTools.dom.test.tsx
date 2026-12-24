@@ -3,22 +3,22 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AnalysisView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/analysis/AnalysisView';
-import { BankrollView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/bankroll/BankrollView';
-import { CashFlowView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/cash-flow/CashFlowView';
-import { CompareView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/compare/CompareView';
-import { FundedOptimizerView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/funded-optimizer/FundedOptimizerView';
-import { LadderLabView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/ladder-lab/LadderLabView';
-import { PayoutPlannerView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/payout-planner/PayoutPlannerView';
-import { PlannerView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/planner/PlannerView';
-import { PositionSizeView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/position-size/PositionSizeView';
-import { SimulatorView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/simulator/SimulatorView';
-import { SizingView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/sizing/SizingView';
-import { StrategyLabView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/strategy-lab/StrategyLabView';
-import { PendingCalculator } from '~/app/[locale]/(dashboard)/prop-calculator/_components/PendingCalculator';
+import { AnalysisView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/analysis/AnalysisView';
+import { BankrollView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/bankroll/BankrollView';
+import { CashFlowView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/cash-flow/CashFlowView';
+import { CompareView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/compare/CompareView';
+import { FundedOptimizerView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/funded-optimizer/FundedOptimizerView';
+import { LadderLabView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/ladder-lab/LadderLabView';
+import { PayoutPlannerView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/payout-planner/PayoutPlannerView';
+import { PlannerView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/planner/PlannerView';
+import { PositionSizeView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/position-size/PositionSizeView';
+import { SimulatorView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/simulator/SimulatorView';
+import { SizingView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/sizing/SizingView';
+import { StrategyLabView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/strategy-lab/StrategyLabView';
+import { PendingCalculator } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PendingCalculator';
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/simulator',
+    usePathname: () => '/profile/prop-calculator/simulator',
     useRouter: () => ({ replace: vi.fn() }),
     useSearchParams: () => {
         throw new Error('a pending tool must not read the address');
@@ -68,7 +68,8 @@ const TOOLS: readonly [string, () => ReactNode, readonly string[]][] = [
     ['bankroll', BankrollView, ['Bankroll', 'Setup', 'Projection', 'Batch']],
     ['ladder lab', LadderLabView, ['Ladder lab', 'Ladder grid']],
 ];
-const TOOLS_WITH_A_START_STATE = new Set(['bankroll', 'ladder lab']);
+const WAITS_FOR_RUN = 'ladder lab';
+const TOOLS_WITH_A_START_STATE = new Set(['bankroll', WAITS_FOR_RUN]);
 
 describe('a prop calculator tool as its own loading screen', () => {
     let container: HTMLDivElement;
@@ -118,8 +119,8 @@ describe('a prop calculator tool as its own loading screen', () => {
             );
             expect(shown).toEqual(expect.arrayContaining([...headings]));
             expect(
-                container.querySelectorAll('[data-slot="skeleton"]').length,
-            ).toBeGreaterThan(0);
+                container.querySelector('[data-slot="skeleton"]') === null,
+            ).toBe(name === WAITS_FOR_RUN);
             if (!TOOLS_WITH_A_START_STATE.has(name)) {
                 expect(
                     container.querySelector('[data-slot="empty"]'),

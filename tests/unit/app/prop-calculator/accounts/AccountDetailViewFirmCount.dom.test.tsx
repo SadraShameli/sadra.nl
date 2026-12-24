@@ -4,7 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as DetailStateModule from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/detailState';
+import type * as DetailStateModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/detailState';
 
 import {
     AccountEventKind,
@@ -105,10 +105,13 @@ const harness = vi.hoisted(() => {
     };
 });
 
-vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -189,7 +192,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/detailState',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/detailState',
     async (importOriginal) => {
         const actual = await importOriginal<typeof DetailStateModule>();
         return {
@@ -201,9 +204,9 @@ vi.mock(
 );
 
 const { AccountDetailView } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/AccountDetailView');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/AccountDetailView');
 const { previousReconstructionOf, stateCardOf } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/detailState');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/detailState');
 
 const PLAN = apexEod50k();
 
@@ -586,7 +589,7 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
 describe('no caller reads a firm count of its own account only (PT-36k, F-145)', () => {
     const base = path.resolve(
         import.meta.dirname,
-        '../../../../../src/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail',
+        '../../../../../src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail',
     );
 
     it.each(['detailState.ts', 'AccountDetailView.tsx'])(

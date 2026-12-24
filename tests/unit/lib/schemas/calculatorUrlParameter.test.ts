@@ -12,6 +12,7 @@ const FIRM_KEY_CHECKERS = [
         'app',
         '[locale]',
         '(dashboard)',
+        'profile',
         'prop-calculator',
         '_components',
         'useCalculator.ts',

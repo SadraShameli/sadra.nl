@@ -2,7 +2,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LedgersBrowser } from '~/app/[locale]/(dashboard)/accounting/_components/LedgersBrowser';
+import { LedgersBrowser } from '~/app/[locale]/(dashboard)/profile/accounting/_components/LedgersBrowser';
 import { routes } from '~/lib/site/routes';
 
 const harness = vi.hoisted(() => ({

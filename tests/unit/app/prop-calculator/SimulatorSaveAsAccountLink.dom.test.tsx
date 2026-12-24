@@ -2,9 +2,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SimulatorView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/simulator/SimulatorView';
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
-import { accountPrefillHref } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountPrefill';
+import { SimulatorView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/simulator/SimulatorView';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { accountPrefillHref } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPrefill';
 import { NO_PLAN_OPT_INS, type PlanOptIns } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
 
@@ -19,40 +19,40 @@ const harness = vi.hoisted((): SimulatorHarness => ({
 vi.mock('next/dynamic', () => ({ default: () => renderNothing }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorInputsForm',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorInputsForm',
     () => ({
         CalculatorInputsForm: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/PercentileBar',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PercentileBar',
     () => ({
         default: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/value/ValueChainCard',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/ValueChainCard',
     () => ({
         ValueChainCard: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/value/FundedValueCard',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/FundedValueCard',
     () => ({ FundedValueCard: () => null }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useBaseResult: () => ({ error: null, isPending: false, result: null }),
         useCalculatorActions: () => ({}),

@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type SetupAccountRow } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
-import { SetupAccountsTable } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/SetupAccountsTable';
+import { type SetupAccountRow } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { SetupAccountsTable } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/SetupAccountsTable';
 import { routes } from '~/lib/site/routes';
 
 import { pickOption } from './pickOption';

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ConversionResult } from '~/lib/accounting/core/types';
 
-import { AccountingDashboard } from '~/app/[locale]/(dashboard)/accounting/_components/AccountingDashboard';
+import { AccountingDashboard } from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingDashboard';
 import { isoDateSchema } from '~/lib/accounting/core/date';
 import { formatDisplayDate } from '~/lib/format';
 

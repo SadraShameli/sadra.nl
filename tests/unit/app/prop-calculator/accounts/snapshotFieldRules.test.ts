@@ -13,9 +13,9 @@ import {
     SnapshotFormResultKind,
     type SnapshotFormValues,
     validateSnapshotDraft,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/snapshotFieldRules';
-import * as snapshotFieldRulesModule from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/snapshotFieldRules';
-import { type SnapshotPlausibilityContext } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/snapshotPlausibilityIssues';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/snapshotFieldRules';
+import * as snapshotFieldRulesModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/snapshotFieldRules';
+import { type SnapshotPlausibilityContext } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/snapshotPlausibilityIssues';
 import {
     AccountStage,
     compareText,

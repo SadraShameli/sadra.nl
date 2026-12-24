@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
     LabLinkStatus,
     type LabScenario,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
     decodeLabLink,
     decodeState,
     encodeState,
     type LabLinkDecode,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import { CorrelationMode, DayStopRuleKind } from '~/lib/prop-calculator';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 

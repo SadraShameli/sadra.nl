@@ -4,13 +4,13 @@ import { act, cloneElement, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseToolsWorkerModule from '~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker';
+import type * as UseToolsWorkerModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 
 import {
     type BankrollPlanVariantInputs,
     ToolsRequestKind,
     ToolsResponseKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { Locale } from '~/lib/i18n/Locale';
 import { FirmId, serializePlanId } from '~/lib/prop-calculator';
 import {
@@ -43,7 +43,7 @@ const variantBox = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/useBankrollVariant',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useBankrollVariant',
     () => ({
         useBankrollVariant: () => ({
             rulebook: undefined,
@@ -54,7 +54,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker',
     async (importOriginal) => {
         const React = await import('react');
         const actual = await importOriginal<typeof UseToolsWorkerModule>();
@@ -87,9 +87,9 @@ vi.mock(
 );
 
 const { SpendPayoutCurveCard } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/SpendPayoutCurveCard');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/SpendPayoutCurveCard');
 const { ToolsWorkerPhase: RealToolsWorkerPhase } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker');
 
 function requireInput(element: Element | null): HTMLInputElement {
     if (element === null) throw new Error('expected the input to exist');
@@ -274,7 +274,7 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
         });
 
         await act(async () => {
-            await import('~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/CurveChart');
+            await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/CurveChart');
         });
 
         expect(

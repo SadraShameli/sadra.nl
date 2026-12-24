@@ -2,16 +2,16 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CapUsageCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/CapUsageCard';
-import { CushionBoardCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/CushionBoardCard';
-import { DiversificationCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/DiversificationCard';
-import { FunnelCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/FunnelCard';
+import { CapUsageCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/CapUsageCard';
+import { CushionBoardCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/CushionBoardCard';
+import { DiversificationCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/DiversificationCard';
+import { FunnelCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/FunnelCard';
 import {
     type CushionBoardCardModel,
     type TimelineCardModel,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
-import { TimelineCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/TimelineCard';
-import { ViolationsCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/ViolationsCard';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { TimelineCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/TimelineCard';
+import { ViolationsCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/ViolationsCard';
 import { RuleViolationKind } from '~/lib/prop-accounts';
 
 type CushionRow = CushionBoardCardModel['rows'][number];

@@ -2,10 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as ContractsSizingModule from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/contractsSizingModel';
-import type * as UseAccountAdviceModule from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/useAccountAdvice';
+import type * as ContractsSizingModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/contractsSizingModel';
+import type * as UseAccountAdviceModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/useAccountAdvice';
 
-import { AdvisorRequestOutcomeKind } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/advisorWorkerMessages';
+import { AdvisorRequestOutcomeKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/advisorWorkerMessages';
 import {
     AccountEventKind,
     AccountReadIssueKind,
@@ -112,7 +112,10 @@ const harness = vi.hoisted(() => {
     };
 });
 
-vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
 
 vi.mock('sonner', () => ({
     toast: { error: vi.fn(), success: vi.fn() },
@@ -140,7 +143,7 @@ vi.mock('~/lib/auth/client', () => ({
 }));
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -216,7 +219,7 @@ const adviceBox = vi.hoisted(() => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/useAccountAdvice',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/useAccountAdvice',
     async (importOriginal) => {
         const actual = await importOriginal<typeof UseAccountAdviceModule>();
         return {
@@ -242,7 +245,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/contractsSizingModel',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/contractsSizingModel',
     async (importOriginal) => {
         const actual = await importOriginal<typeof ContractsSizingModule>();
         return {
@@ -253,11 +256,11 @@ vi.mock(
 );
 
 const { AccountAdvicePhase } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/useAccountAdvice');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/useAccountAdvice');
 const { contractsSizingOf } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/contractsSizingModel');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/contractsSizingModel');
 const { AdvicePanel } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/AdvicePanel');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel');
 const { EvalSizingAdvisor, FundedSizingAdvisor } =
     await import('~/lib/prop-calculator/advisor');
 const { TradingPhase } = await import('~/lib/prop-calculator/core');
@@ -1949,9 +1952,9 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             if (link === undefined)
                 throw new Error('no Size in contracts link');
             const href = link.getAttribute('href') ?? '';
-            expect(href.startsWith('/prop-calculator/position-size?')).toBe(
-                true,
-            );
+            expect(
+                href.startsWith('/profile/prop-calculator/position-size?'),
+            ).toBe(true);
             const query = new URLSearchParams(href.split('?', 2)[1]);
             expect(query.get('psr')).toBe(String(risk));
             expect(query.get('psp')).toBe(serializePlanId(PLAN.id));

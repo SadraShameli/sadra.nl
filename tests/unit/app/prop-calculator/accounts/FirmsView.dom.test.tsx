@@ -4,8 +4,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { firmsModelOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/firms/firmsModel';
-import { FirmsView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/firms/FirmsView';
+import { firmsModelOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/firms/firmsModel';
+import { FirmsView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/firms/FirmsView';
 import {
     AccountStage,
     AccountStatus,
@@ -85,14 +85,14 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/accounts/firms/firmsModel',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/firms/firmsModel',
     {
         spy: true,
     },
 );
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts/firms',
+    usePathname: () => '/profile/prop-calculator/accounts/firms',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -691,7 +691,7 @@ describe('FirmsView', () => {
         const source = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/[locale]/(dashboard)/prop-calculator/accounts/firms/FirmsView.tsx',
+                'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/firms/FirmsView.tsx',
             ),
             'utf8',
         );

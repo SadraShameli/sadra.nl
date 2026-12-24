@@ -10,7 +10,7 @@ import {
     ToolsResponseKind,
     type ToolsWorkerRequest,
     type ToolsWorkerResult,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import {
     DayStopRuleKind,
     dollars,

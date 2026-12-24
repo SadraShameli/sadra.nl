@@ -18,7 +18,7 @@ test('accounting dashboard shell commits under instant()', async ({
     await instant(
         page,
         async () => {
-            await page.goto('/accounting');
+            await page.goto('/profile/accounting');
             await expect(
                 page.getByRole('heading', {
                     exact: true,

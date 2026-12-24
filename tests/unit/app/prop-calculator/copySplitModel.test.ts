@@ -7,12 +7,12 @@ import {
     copySplitRowViews,
     defaultCopySplitInputs,
     parseCopySplitInputs,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/copySplitModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/copySplitModel';
 import {
     type BankrollPlanVariantInputs,
     type CopySplitToolsResult,
     ToolsRequestKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { DayStopRuleKind, FirmId } from '~/lib/prop-calculator';
 import {
     LifetimePayoutCapBasis,

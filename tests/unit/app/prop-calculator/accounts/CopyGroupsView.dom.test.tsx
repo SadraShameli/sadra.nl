@@ -5,17 +5,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type CopyGroupAccount,
     copyGroupRows,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
 import {
     type OverviewAccountRow,
     type OverviewSnapshotRow,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
-import { ruleSourceListText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/ruleSourceText';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { ruleSourceListText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/ruleSourceText';
 import {
     bindingMemberIdsOf,
     copyGroupSizingSectionsOf,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
-import { CopyGroupsView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/copy-groups/CopyGroupsView';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
+import { CopyGroupsView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/copy-groups/CopyGroupsView';
 import { formatCurrency, formatDisplayDate, formatPercent } from '~/lib/format';
 import {
     AccountReadIssueKind,
@@ -147,7 +147,7 @@ const harness = await vi.hoisted(async () => {
 });
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts/copy-groups',
+    usePathname: () => '/profile/prop-calculator/accounts/copy-groups',
     useRouter: () => ({ replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));

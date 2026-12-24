@@ -9,7 +9,7 @@ import {
     previousReconstructionOf,
     StateCardKind,
     stateCardOf,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/detailState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/detailState';
 import {
     type FirmPayoutCount,
     firmPayoutCountOf,

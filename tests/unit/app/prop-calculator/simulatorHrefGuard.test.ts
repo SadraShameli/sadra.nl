@@ -2,12 +2,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
-import { simulatorHref } from '~/app/[locale]/(dashboard)/prop-calculator/_components/simulatorHref';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { simulatorHref } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/simulatorHref';
 import {
     encodeState,
     ObjectiveUrlMode,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import { routes } from '~/lib/site/routes';
 
 const SRC_ROOT = path.join(process.cwd(), 'src');
@@ -16,6 +16,7 @@ const CALCULATOR_ROOT = path.join(
     'app',
     '[locale]',
     '(dashboard)',
+    'profile',
     'prop-calculator',
 );
 const BUILDER_FILE = path.join(

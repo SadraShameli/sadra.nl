@@ -4,9 +4,9 @@ import {
     type FromStateDetail,
     FromStateDetailKind,
     fromStateDetailRequestsOf,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/fromStateDetail';
-import { NextPayoutSection } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/NextPayoutSection';
-import { useOverviewWorker } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/useOverviewWorker';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/fromStateDetail';
+import { NextPayoutSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/NextPayoutSection';
+import { useOverviewWorker } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/useOverviewWorker';
 import { type PersonalRules } from '~/lib/prop-accounts';
 import { type Plan } from '~/lib/prop-calculator';
 import {

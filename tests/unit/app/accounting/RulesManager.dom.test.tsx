@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RulesManager } from '~/app/[locale]/(dashboard)/accounting/_components/RulesManager';
+import { RulesManager } from '~/app/[locale]/(dashboard)/profile/accounting/_components/RulesManager';
 
 import {
     cancelDialog,
@@ -113,7 +113,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/accounting/_components/useActiveCredentials',
+    '~/app/[locale]/(dashboard)/profile/accounting/_components/useActiveCredentials',
     () => ({
         useActiveCredentials: () => ({
             accounting: {

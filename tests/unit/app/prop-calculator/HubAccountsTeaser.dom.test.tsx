@@ -2,14 +2,14 @@ import { act, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { HubAccountsTeaser } from '~/app/[locale]/(dashboard)/prop-calculator/_components/hub/HubAccountsTeaser';
-import { type AccountListAccount } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountListFilters';
+import { HubAccountsTeaser } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/hub/HubAccountsTeaser';
+import { type AccountListAccount } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import {
     accountStatesForRows,
     hubPortfolioOf,
     type OverviewSnapshotRow,
     portfolioAlerts,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     AccountEventKind,
     AccountStage,
@@ -109,7 +109,7 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel',
     { spy: true },
 );
 

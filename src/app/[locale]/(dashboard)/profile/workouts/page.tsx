@@ -21,7 +21,18 @@ export default async function WorkoutsPage() {
     const { t } = await serverText('profile.pages.workouts');
     const workouts = await serverText('profile.workouts');
     return (
-        <DashboardPage actions={<Button asChild><Link href={routes.lifting.log}><Play />{workouts.t('start')}</Link></Button>} description={t('description')} title={t('title')}>
+        <DashboardPage
+            actions={
+                <Button asChild>
+                    <Link href={routes.lifting.log}>
+                        <Play />
+                        {workouts.t('start')}
+                    </Link>
+                </Button>
+            }
+            description={t('description')}
+            title={t('title')}
+        >
             <ScopedMessages namespaces={['lifting']}>
                 <Suspense
                     fallback={

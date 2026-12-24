@@ -2,12 +2,12 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CalculatorProvider } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider';
+import { CalculatorProvider } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
 import {
     toolCatalogEntry,
     ToolId,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
-import { ToolPageHeading } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
+import { ToolPageHeading } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading';
 import { toolBlurbMessages } from '~/lib/i18n/messages/en/propToolPages/tools';
 import { routes } from '~/lib/site/routes';
 
@@ -45,14 +45,14 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/ShareLinkButton',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ShareLinkButton',
     () => ({
         default: () => <button data-testid="share-link" type="button" />,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/SavedScenarios',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SavedScenarios',
     () => ({
         default: () => <div data-testid="saved-scenarios" />,
     }),

@@ -138,6 +138,6 @@ export const dutchResumeMessages: Translated<typeof resumeMessages> = {
     page: {
         lead: 'Opgemaakt als pdf, om direct te bekijken of te downloaden.',
         section: 'Het cv',
-        title: 'Cv',
+        title: 'Cv’s',
     },
 };

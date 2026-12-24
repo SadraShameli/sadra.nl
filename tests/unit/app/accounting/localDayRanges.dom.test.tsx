@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { FilterDateRangeProperties } from '~/components/ui/filter-date-range';
 
-import { RuleFormDialog } from '~/app/[locale]/(dashboard)/accounting/_components/RulesManager';
-import { TransactionsBrowser } from '~/app/[locale]/(dashboard)/accounting/_components/TransactionsBrowser';
+import { RuleFormDialog } from '~/app/[locale]/(dashboard)/profile/accounting/_components/RulesManager';
+import { TransactionsBrowser } from '~/app/[locale]/(dashboard)/profile/accounting/_components/TransactionsBrowser';
 import { Dialog } from '~/components/ui/dialog';
 import { LedgerId } from '~/lib/accounting/core/ids';
 

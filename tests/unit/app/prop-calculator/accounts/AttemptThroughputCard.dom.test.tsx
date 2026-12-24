@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AttemptThroughputCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/AttemptThroughputCard';
-import { type AttemptThroughputCardModel } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
+import { AttemptThroughputCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/AttemptThroughputCard';
+import { type AttemptThroughputCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 
 import { infoText } from '../infoPopover';
 

@@ -9,7 +9,7 @@ import {
     LiveToolRefusal,
     LiveToolStatus,
     modeledLiveTool,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/live/liveToolModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/live/liveToolModel';
 import {
     ALL_FIRMS,
     buildApexLivePlan,

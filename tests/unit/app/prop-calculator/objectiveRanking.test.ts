@@ -10,7 +10,7 @@ import {
     riskRowFigures,
     riskTableObjective,
     starredRows,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/objectiveRanking';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/objectiveRanking';
 import { CompareSortKey, rankRows } from '~/cli/commands/prop/compare/command';
 import { ladderRankingsFor } from '~/cli/commands/prop/ladder/command';
 import { dpObjectiveSolverConfig } from '~/cli/commands/prop/optimize/dp/command';
@@ -544,7 +544,7 @@ describe('RuinFirst never changes sizing: every consumer that takes an objective
             ...sourceFiles('src/lib/prop-calculator/core'),
             path.join(
                 ROOT,
-                'src/app/[locale]/(dashboard)/prop-calculator/_components/OptimalRiskTable.tsx',
+                'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/OptimalRiskTable.tsx',
             ),
         ];
         const offenders = scanned
@@ -559,7 +559,7 @@ describe('RuinFirst never changes sizing: every consumer that takes an objective
             'src/cli/commands/prop/ladder/command.ts',
             'src/cli/commands/prop/optimize/dp/command.ts',
             'src/cli/commands/prop/optimize/funded/command.ts',
-            'src/app/[locale]/(dashboard)/prop-calculator/_components/LadderLabPanel.tsx',
+            'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/LadderLabPanel.tsx',
         ].map((file) => path.join(ROOT, file));
         const offenders = consumers
             .filter((file) => isNamingRuinFirst(file, switchCase))

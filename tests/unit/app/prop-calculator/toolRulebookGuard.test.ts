@@ -8,6 +8,7 @@ const CALCULATOR_ROOT = path.join(
     'app',
     '[locale]',
     '(dashboard)',
+    'profile',
     'prop-calculator',
 );
 const COMPONENTS_ROOT = path.join(CALCULATOR_ROOT, '_components');

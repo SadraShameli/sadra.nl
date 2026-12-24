@@ -2,7 +2,7 @@ import { type MetadataRoute } from 'next';
 
 import { LOCALES } from '~/lib/i18n/Locale';
 import { localizedPath } from '~/lib/i18n/localePath';
-import { disallowedCrawlPaths } from '~/lib/site/routes';
+import { disallowedCrawlPaths, PUBLIC_PREFIXES } from '~/lib/site/routes';
 import { getPublicSiteOrigin } from '~/lib/site/url';
 
 export default function robots(): MetadataRoute.Robots {
@@ -11,15 +11,17 @@ export default function robots(): MetadataRoute.Robots {
         host: base,
         rules: [
             {
-                allow: '/',
-                disallow: LOCALES.flatMap((locale) =>
-                    disallowedCrawlPaths.map((path) =>
-                        localizedPath(path, locale),
-                    ),
-                ),
+                allow: ['/', ...inEveryLocale(PUBLIC_PREFIXES)],
+                disallow: inEveryLocale(disallowedCrawlPaths),
                 userAgent: '*',
             },
         ],
         sitemap: `${base}/sitemap.xml`,
     };
+}
+
+function inEveryLocale(paths: readonly string[]): string[] {
+    return LOCALES.flatMap((locale) =>
+        paths.map((path) => localizedPath(path, locale)),
+    );
 }

@@ -7,8 +7,8 @@ import type * as PropAccounts from '~/lib/prop-accounts';
 import {
     type OverviewRequest,
     OverviewRequestKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
-import { useAccountValuesWithEngine } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/useAccountValues';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
+import { useAccountValuesWithEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/useAccountValues';
 import {
     AccountEventKind,
     AccountStage,
@@ -68,13 +68,13 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/useTodayIsoDate',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate',
     () => ({
         useTodayIsoDate: () => '2026-09-28',
     }),
@@ -100,10 +100,10 @@ const workerBox = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/useOverviewWorker',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/useOverviewWorker',
     async () => {
         const { uniformSlotEngine } =
-            await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/engineSlot');
+            await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot');
         return {
             useOverviewWorker: (requests: readonly OverviewRequest[]) => {
                 workerBox.requests = requests;

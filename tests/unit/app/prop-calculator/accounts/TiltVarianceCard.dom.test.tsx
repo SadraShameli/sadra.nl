@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type TiltVarianceCardModel } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
-import { TiltVarianceCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/TiltVarianceCard';
+import { type TiltVarianceCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { TiltVarianceCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/TiltVarianceCard';
 
 function model(
     overrides: Partial<TiltVarianceCardModel> = {},

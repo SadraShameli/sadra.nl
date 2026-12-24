@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { withCallbackUrl } from '~/app/[locale]/(auth)/_components/callbackLinks';
 import { routes } from '~/lib/site/routes';
 
-const CALLBACK_URL = '/prop-calculator/accounts/new?firm=apex';
+const CALLBACK_URL = '/profile/prop-calculator/accounts/new?firm=apex';
 
 const { $context } = betterAuth({
     baseURL: 'https://site.example',

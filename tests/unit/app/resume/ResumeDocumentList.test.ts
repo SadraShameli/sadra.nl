@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
     deleteDocumentRowActions,
     type ResumeDocumentVersion,
-} from '~/app/[locale]/(app)/resume/_components/ResumeDocumentList';
+} from '~/app/[locale]/(dashboard)/profile/resume/_components/ResumeDocumentList';
 import { StandardRowAction } from '~/components/RowActionsMenu';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';

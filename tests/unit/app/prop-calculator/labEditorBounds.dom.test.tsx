@@ -10,15 +10,15 @@ import {
     vi,
 } from 'vitest';
 
-import StrategyLabPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/StrategyLabPanel';
+import StrategyLabPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/StrategyLabPanel';
 import {
     LabLinkStatus,
     type LabScenario,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
     decodeLabLink,
     encodeState,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import {
     CorrelationMode,
     DayStopRuleKind,

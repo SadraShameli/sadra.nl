@@ -2,7 +2,7 @@ import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DefaultTradingPlanSetup } from '~/app/[locale]/(dashboard)/trade-checklist/_components/DefaultTradingPlanSetup';
+import { DefaultTradingPlanSetup } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/DefaultTradingPlanSetup';
 
 const actions = vi.hoisted(() => ({
     createDefaultTradingPlan: vi.fn(() => Promise.resolve()),
@@ -64,9 +64,9 @@ describe('DefaultTradingPlanSetup', () => {
             );
         });
         expect(container.textContent).toContain('Checklist');
-        expect(
-            container.querySelector('[role="status"]')?.classList,
-        ).toContain('sr-only');
+        expect(container.querySelector('[role="status"]')?.classList).toContain(
+            'sr-only',
+        );
         expect(container.querySelector('[role="status"]')?.textContent).toBe(
             'Setting up your default trading plan.',
         );

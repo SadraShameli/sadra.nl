@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useTodayIsoDate';
+import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate';
 import { PendingPage } from '~/components/PendingPage';
 
 const MS_PER_MINUTE = 60_000;

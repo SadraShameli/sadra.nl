@@ -6,13 +6,13 @@ import {
     takeProfitWhatIfNonAnchorLabel,
     takeProfitWhatIfRequest,
     takeProfitWhatIfRowViews,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/takeProfitWhatIfModel';
-import { computeToolsResult } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorker';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/takeProfitWhatIfModel';
+import { computeToolsResult } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorker';
 import {
     type BankrollPlanVariantInputs,
     ToolsRequestKind,
     ToolsResponseKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { findFirm, FirmId, serializePlanId } from '~/lib/prop-calculator';
 import {
     LifetimePayoutCapBasis,

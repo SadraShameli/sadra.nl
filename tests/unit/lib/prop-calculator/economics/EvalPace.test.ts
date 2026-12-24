@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import * as labMath from '~/app/[locale]/(dashboard)/prop-calculator/_components/lab/labMath';
+import * as labMath from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/lab/labMath';
 import {
     dollars,
     fraction,

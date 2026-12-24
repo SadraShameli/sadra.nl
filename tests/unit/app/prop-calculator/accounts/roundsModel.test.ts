@@ -9,7 +9,7 @@ import {
     NextRoundRecommendation,
     nextRoundResultSummaryOf,
     roundsPageModel,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rounds/roundsModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rounds/roundsModel';
 import { NOT_APPLICABLE } from '~/lib/format';
 import {
     AccountEventKind,
@@ -1067,17 +1067,17 @@ describe('roundsModel duplication guards (PT-62e)', () => {
     const roundsModelSource = readFileSync(
         path.join(
             process.cwd(),
-            'src/app/[locale]/(dashboard)/prop-calculator/accounts/rounds/roundsModel.ts',
+            'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rounds/roundsModel.ts',
         ),
         'utf8',
     );
 
     it('reads the shared default eval and funded day constants, not its own copy', () => {
         expect(roundsModelSource).toMatch(
-            /import\s*{[^}]*DEFAULT_FUNDED_HORIZON_DAYS[^}]*}\s*from\s*'~\/app\/\[locale\]\/\(dashboard\)\/prop-calculator\/_components\/calculatorReducer'/,
+            /import\s*{[^}]*DEFAULT_FUNDED_HORIZON_DAYS[^}]*}\s*from\s*'~\/app\/\[locale\]\/\(dashboard\)\/profile\/prop-calculator\/_components\/calculatorReducer'/,
         );
         expect(roundsModelSource).toMatch(
-            /import\s*{[^}]*DEFAULT_MAX_EVAL_DAYS[^}]*}\s*from\s*'~\/app\/\[locale\]\/\(dashboard\)\/prop-calculator\/_components\/calculatorReducer'/,
+            /import\s*{[^}]*DEFAULT_MAX_EVAL_DAYS[^}]*}\s*from\s*'~\/app\/\[locale\]\/\(dashboard\)\/profile\/prop-calculator\/_components\/calculatorReducer'/,
         );
         expect(roundsModelSource).not.toMatch(/=\s*60;/);
     });

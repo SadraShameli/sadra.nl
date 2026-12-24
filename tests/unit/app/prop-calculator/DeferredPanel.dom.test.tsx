@@ -2,11 +2,11 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 
-import { useIsComputationHeld } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ComputationHold';
-import { DeferredPanel } from '~/app/[locale]/(dashboard)/prop-calculator/_components/DeferredPanel';
+import { useIsComputationHeld } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ComputationHold';
+import { DeferredPanel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/DeferredPanel';
 
 vi.unmock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/DeferredPanel',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/DeferredPanel',
 );
 
 function Panel() {

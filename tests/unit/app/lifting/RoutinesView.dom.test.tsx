@@ -73,7 +73,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { RoutinesView } =
-    await import('~/app/[locale]/(dashboard)/lifting/_components/RoutinesView');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/RoutinesView');
 
 describe('RoutinesView start buttons', () => {
     let container: HTMLDivElement;

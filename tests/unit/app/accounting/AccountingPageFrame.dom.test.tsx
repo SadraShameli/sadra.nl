@@ -2,11 +2,11 @@ import { act, type ReactNode, use } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AccountingPageFrame } from '~/app/[locale]/(dashboard)/accounting/_components/AccountingPageFrame';
+import { AccountingPageFrame } from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingPageFrame';
 import {
     AccountingSection,
     accountingSectionPage,
-} from '~/app/[locale]/(dashboard)/accounting/_components/AccountingSection';
+} from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingSection';
 import { routes } from '~/lib/site/routes';
 import { TRPCReactProvider } from '~/trpc/react';
 
@@ -37,13 +37,13 @@ describe('AccountingPageFrame', () => {
         act(() => {
             root.render(
                 <TRPCReactProvider>
-                <AccountingPageFrame
-                    className="frame-under-test"
-                    pending={<p>pending screen</p>}
-                    section={section}
-                >
-                    {content}
-                </AccountingPageFrame>
+                    <AccountingPageFrame
+                        className="frame-under-test"
+                        pending={<p>pending screen</p>}
+                        section={section}
+                    >
+                        {content}
+                    </AccountingPageFrame>
                 </TRPCReactProvider>,
             );
         });

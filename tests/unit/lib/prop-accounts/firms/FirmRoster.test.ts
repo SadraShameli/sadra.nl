@@ -28,7 +28,7 @@ const CONSUMER_FILES = [
     path.join(process.cwd(), 'src/lib/prop-accounts/firms/FirmRoster.ts'),
     path.join(
         process.cwd(),
-        'src/app/[locale]/(dashboard)/prop-calculator/accounts/firms/FirmsView.tsx',
+        'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/firms/FirmsView.tsx',
     ),
 ] as const;
 

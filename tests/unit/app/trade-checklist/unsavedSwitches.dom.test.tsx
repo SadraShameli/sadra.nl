@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { TradingPlanRow } from '~/lib/trading/types';
 
-import { ChecklistShell } from '~/app/[locale]/(dashboard)/trade-checklist/_components/ChecklistShell';
-import { PrepView } from '~/app/[locale]/(dashboard)/trade-checklist/_components/PrepView';
+import { ChecklistShell } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/ChecklistShell';
+import { PrepView } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/PrepView';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 

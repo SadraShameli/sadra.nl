@@ -13,7 +13,7 @@ vi.mock('recharts', async (importOriginal) => {
     };
 });
 
-import AccountsPassedDistributionChart from '~/app/[locale]/(dashboard)/prop-calculator/_components/AccountsPassedDistributionChart';
+import AccountsPassedDistributionChart from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/AccountsPassedDistributionChart';
 
 describe('AccountsPassedDistributionChart caption prop (PT-61b)', () => {
     let container: HTMLDivElement;

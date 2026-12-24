@@ -16,7 +16,7 @@ import {
 import {
     toolCatalogEntry,
     ToolId,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { ROLE } from '~/lib/auth/roles';
 import { routes } from '~/lib/site/routes';
 

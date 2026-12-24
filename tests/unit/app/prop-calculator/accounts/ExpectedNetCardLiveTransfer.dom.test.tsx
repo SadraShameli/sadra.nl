@@ -2,11 +2,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ExpectedNetCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/ExpectedNetCard';
+import { ExpectedNetCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/ExpectedNetCard';
 import {
     type ExpectedNetCardModel,
     ExpectedNetStatus,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 
 import { infoContent, withInfoTexts } from '../infoPopover';
 import { inlineWarningNotes, warningNotes } from './warningNotes';

@@ -7,13 +7,13 @@ import {
     OverviewOutcomeKind,
     overviewRequestKey,
     OverviewRequestKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 import {
     FromStateDetailKind,
     fromStateDetailRequestsOf,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/fromStateDetail';
-import { NextPayoutSection } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/NextPayoutSection';
-import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/fromStateDetail';
+import { NextPayoutSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/NextPayoutSection';
+import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
 import {
     dollars,
     findFirm,
@@ -44,10 +44,13 @@ import { LiveTransferContinuationKind } from '~/lib/prop-calculator/simulator';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { infoContent } from '../infoPopover';
 
-vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts/x',
+    usePathname: () => '/profile/prop-calculator/accounts/x',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));

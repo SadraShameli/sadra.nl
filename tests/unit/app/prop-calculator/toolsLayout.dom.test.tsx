@@ -2,9 +2,9 @@ import { act, type Context, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import PropCalculatorToolsLayout from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/layout';
-import { readRecentTools } from '~/app/[locale]/(dashboard)/prop-calculator/_components/hub/recentTools';
-import { ToolId } from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
+import PropCalculatorToolsLayout from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/layout';
+import { readRecentTools } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/hub/recentTools';
+import { ToolId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { Locale } from '~/lib/i18n/Locale';
 import { routes } from '~/lib/site/routes';
 
@@ -17,7 +17,7 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     async () => {
         const { createContext } = await import('react');
         const context = createContext(false);
@@ -49,7 +49,7 @@ vi.mock('~/lib/auth/client', () => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/LinkParameterNotice',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/LinkParameterNotice',
     () => ({
         LinkParameterNotice: () => null,
     }),

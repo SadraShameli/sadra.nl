@@ -11,10 +11,10 @@ import {
     type OverviewRequest,
     overviewRequestKey,
     OverviewRequestKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
-import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/engineSlot';
-import { type OverviewEngine } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
-import { NextSlotView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/next-slot/NextSlotView';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
+import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
+import { type OverviewEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { NextSlotView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/next-slot/NextSlotView';
 import {
     ALL_FIRMS,
     CumulativeAmountTrigger,
@@ -98,7 +98,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/useOverviewWorker',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/useOverviewWorker',
     () => {
         const engines = new WeakMap<
             readonly OverviewRequest[],
@@ -408,7 +408,7 @@ describe('NextSlotView', () => {
         const source = readFileSync(
             path.resolve(
                 import.meta.dirname,
-                '../../../../../src/app/[locale]/(dashboard)/prop-calculator/accounts/next-slot/NextSlotView.tsx',
+                '../../../../../src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/next-slot/NextSlotView.tsx',
             ),
             'utf8',
         );

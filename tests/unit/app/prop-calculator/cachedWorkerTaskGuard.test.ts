@@ -8,6 +8,7 @@ const PROP_CALCULATOR_ROOT = path.join(
     'app',
     '[locale]',
     '(dashboard)',
+    'profile',
     'prop-calculator',
 );
 const RUN_BOOKKEEPING = /startedKeyReference|runKeyReference/;
@@ -134,7 +135,7 @@ describe('one midnight-aware today on the account pages', () => {
 
 describe('today is the date where the user is, not the UTC date', () => {
     it.each([
-        'src/app/[locale]/(dashboard)/prop-calculator',
+        'src/app/[locale]/(dashboard)/profile/prop-calculator',
         'src/cli/commands/prop',
         'src/server/api/routers/propAccounts',
         'src/lib/prop-accounts/server',

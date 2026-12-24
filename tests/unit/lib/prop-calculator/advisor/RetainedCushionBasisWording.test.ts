@@ -73,6 +73,7 @@ describe('one retained-cushion basis wording for the planner, the value chain an
             'app',
             '[locale]',
             '(dashboard)',
+            'profile',
             'prop-calculator',
             '(tools)',
             'payout-planner',

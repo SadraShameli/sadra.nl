@@ -2,11 +2,11 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ComputationCache } from '~/app/[locale]/(dashboard)/prop-calculator/_components/computationCache';
-import { type LabScenario } from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
-import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useDebouncedSimulation';
-import { useLabSimulation } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useLabSimulation';
-import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
+import { ComputationCache } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/computationCache';
+import { type LabScenario } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation';
+import { useLabSimulation } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useLabSimulation';
+import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import {
     CorrelationMode,
     DayStopRuleKind,

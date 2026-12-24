@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpRight, ChevronDown, ChevronRight, Search } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Suspense, use, useState } from 'react';
 
@@ -246,12 +246,6 @@ function NavigationItemLink({
             >
                 <entry.icon aria-hidden />
                 <span>{label}</span>
-                {entry.isOutside && (
-                    <ArrowUpRight
-                        aria-hidden
-                        className="ml-auto size-3.25! opacity-60 group-data-[collapsible=icon]:hidden"
-                    />
-                )}
             </BlockableLink>
         </SidebarMenuButton>
     );

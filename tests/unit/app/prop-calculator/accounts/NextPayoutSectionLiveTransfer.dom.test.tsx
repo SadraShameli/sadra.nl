@@ -7,7 +7,7 @@ import {
     overviewOutcomeOf,
     type OverviewRequest,
     overviewRequestKey,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 import {
     dollars,
     findFirm,
@@ -28,10 +28,13 @@ import {
 import { infoText } from '../infoPopover';
 import { NextPayoutSectionWithWorker } from './NextPayoutSectionWithWorker';
 
-vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts/x',
+    usePathname: () => '/profile/prop-calculator/accounts/x',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));

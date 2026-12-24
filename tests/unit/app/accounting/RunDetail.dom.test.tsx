@@ -2,7 +2,7 @@ import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RunDetail } from '~/app/[locale]/(dashboard)/accounting/_components/RunDetail';
+import { RunDetail } from '~/app/[locale]/(dashboard)/profile/accounting/_components/RunDetail';
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
 import { CredentialId, LedgerId, RunId } from '~/lib/accounting/core/ids';
@@ -35,7 +35,7 @@ vi.mock('sonner', () => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/accounting/_components/useImportStream',
+    '~/app/[locale]/(dashboard)/profile/accounting/_components/useImportStream',
     () => ({
         useImportStream: () => ({
             abort: vi.fn(),

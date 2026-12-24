@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import { SetRow } from '~/app/[locale]/(dashboard)/lifting/_components/log/SetRow';
-import { ProgramDayCard } from '~/app/[locale]/(dashboard)/lifting/_components/ProgramDayCard';
+import { SetRow } from '~/app/[locale]/(dashboard)/profile/lifting/_components/log/SetRow';
+import { ProgramDayCard } from '~/app/[locale]/(dashboard)/profile/lifting/_components/ProgramDayCard';
 import { Locale } from '~/lib/i18n/Locale';
 
 import { withMessages } from '../../../stubs/withMessages';

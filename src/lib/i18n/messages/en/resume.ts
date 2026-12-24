@@ -133,6 +133,6 @@ export const resumeMessages = {
     page: {
         lead: 'Formatted as a PDF, view inline or download.',
         section: 'The resume',
-        title: 'Resume',
+        title: 'Resumes',
     },
 } as const;

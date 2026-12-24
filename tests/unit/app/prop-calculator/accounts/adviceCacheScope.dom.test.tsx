@@ -2,10 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ComputationCache } from '~/app/[locale]/(dashboard)/prop-calculator/_components/computationCache';
-import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useDebouncedSimulation';
-import { AccountsCacheProvider } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsCacheProvider';
-import { AdvicePanel } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/AdvicePanel';
+import { ComputationCache } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/computationCache';
+import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation';
+import { AccountsCacheProvider } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountsCacheProvider';
+import { AdvicePanel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel';
 import {
     AccountStage,
     AccountStatus,
@@ -113,7 +113,10 @@ const workerBox = vi.hoisted(() => {
     return { FakeWorker };
 });
 
-vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
 
 vi.mock('sonner', () => ({
     toast: { error: vi.fn(), success: vi.fn() },
@@ -124,7 +127,7 @@ vi.mock('~/lib/auth/client', () => ({
 }));
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));

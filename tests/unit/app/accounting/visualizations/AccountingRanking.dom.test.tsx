@@ -2,15 +2,15 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MetricUnit } from '~/app/[locale]/(dashboard)/accounting/visualizations/_components/AccountingChart';
+import { MetricUnit } from '~/app/[locale]/(dashboard)/profile/accounting/visualizations/_components/AccountingChart';
 import {
     AccountingChartView,
     AccountingChartViewContext,
-} from '~/app/[locale]/(dashboard)/accounting/visualizations/_components/AccountingChartTypeSelect';
+} from '~/app/[locale]/(dashboard)/profile/accounting/visualizations/_components/AccountingChartTypeSelect';
 import {
     AccountingRanking,
     type RankingItem,
-} from '~/app/[locale]/(dashboard)/accounting/visualizations/_components/AccountingRanking';
+} from '~/app/[locale]/(dashboard)/profile/accounting/visualizations/_components/AccountingRanking';
 
 describe('AccountingRanking', () => {
     let container: HTMLDivElement;

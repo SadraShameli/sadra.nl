@@ -2,7 +2,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import NewPropAccountPage from '~/app/[locale]/(dashboard)/prop-calculator/accounts/new/page';
+import NewPropAccountPage from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/new/page';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     ALL_FIRMS,
@@ -31,7 +31,7 @@ vi.mock('next/navigation', () => ({
     redirect: (href: string) => {
         throw new Error(`unexpected redirect to ${href}`);
     },
-    usePathname: () => '/prop-calculator/accounts/new',
+    usePathname: () => '/profile/prop-calculator/accounts/new',
     useRouter: () => ({ push: vi.fn() }),
 }));
 
@@ -46,7 +46,7 @@ vi.mock('~/trpc/server', () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountForm',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountForm',
     () => ({
         AccountCreator: (properties: Record<string, unknown>) => (
             <output className="account-creator-under-test">
@@ -77,7 +77,7 @@ describe('new account page prefill', () => {
 
     async function render(
         parameters: Awaited<
-            PageProps<'/[locale]/prop-calculator/accounts/new'>['searchParams']
+            PageProps<'/[locale]/profile/prop-calculator/accounts/new'>['searchParams']
         >,
     ) {
         const page = await resolveServerTree(

@@ -20,7 +20,7 @@ const ROOT_USER: DashboardUser = {
     role: ROLE.ROOT,
 };
 
-const LIFTING_SETTINGS = '/profile/lifting-settings';
+const LIFTING_SETTINGS = '/profile/lifting/settings';
 
 const navigation = vi.hoisted(() => ({ pathname: '' }));
 

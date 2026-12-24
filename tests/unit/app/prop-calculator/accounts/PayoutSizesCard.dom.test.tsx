@@ -16,8 +16,8 @@ vi.mock('recharts', async (importOriginal) => {
 import {
     PayoutBalanceBandKey,
     type PayoutSizesCardModel,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
-import { PayoutSizesCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/PayoutSizesCard';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { PayoutSizesCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/PayoutSizesCard';
 
 function model(
     overrides: Partial<PayoutSizesCardModel> = {},

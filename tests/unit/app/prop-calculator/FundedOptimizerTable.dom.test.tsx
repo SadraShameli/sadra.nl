@@ -5,11 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
     FundedSweepProgress,
     FundedSweepResult,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/fundedSweepWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/fundedSweepWorkerMessages';
 
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
-import { type CalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
-import { WorkerTaskPhase } from '~/app/[locale]/(dashboard)/prop-calculator/_components/workerTaskState';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { WorkerTaskPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/workerTaskState';
 import { Locale } from '~/lib/i18n/Locale';
 import { findFirm, FirmId, serializePlanId } from '~/lib/prop-calculator';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
@@ -55,14 +55,14 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: renderNothing,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/InputsSummary',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary',
     () => ({
         InputsSummary: renderNothing,
     }),
@@ -73,7 +73,7 @@ const currentState = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         ObjectiveQueryFailure: {
             BankrollSummary: 'bankroll-summary',
@@ -96,7 +96,7 @@ const sweepBox = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/fundedOptimizer/useFundedSweep',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/useFundedSweep',
     () => ({
         useFundedSweep: () => ({
             phase: sweepBox.phase,
@@ -112,7 +112,7 @@ function renderNothing(): null {
 }
 
 const { FundedOptimizerView } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/(tools)/funded-optimizer/FundedOptimizerView');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/funded-optimizer/FundedOptimizerView');
 
 const TRIALS = 20;
 

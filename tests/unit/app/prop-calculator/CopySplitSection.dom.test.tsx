@@ -16,20 +16,20 @@ import type {
     BankrollPlanVariantInputs,
     ToolsWorkerRequest,
     ToolsWorkerResult,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 
-import { RulebookSource } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/rulebookSource';
-import { type ObjectiveChoice } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider';
+import { RulebookSource } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/rulebookSource';
+import { type ObjectiveChoice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
 import {
     type CalculatorAction,
     defaultCalculatorState,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
-import CopySplitSection from '~/app/[locale]/(dashboard)/prop-calculator/_components/CopySplitSection';
-import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import CopySplitSection from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CopySplitSection';
+import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 import {
     ToolsRequestKind,
     ToolsResponseKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { Locale } from '~/lib/i18n/Locale';
 import { DayStopRuleKind, FirmId } from '~/lib/prop-calculator';
 import {
@@ -125,7 +125,7 @@ const VARIANT: BankrollPlanVariantInputs = {
 };
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorActions: () => ({ dispatch: harness.dispatch }),
         useCalculatorInputs: () => ({
@@ -140,7 +140,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/useBankrollVariant',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useBankrollVariant',
     () => ({
         useBankrollVariant: () => ({
             rulebook: harness.rulebook ?? DEFAULT_RULEBOOK,
@@ -152,7 +152,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/useToolsRequest',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useToolsRequest',
     () => ({
         useToolsRequest: (
             requestKey: null | string,
@@ -178,7 +178,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/useDebouncedSimulation',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation',
     () => ({ useDebouncedValue: <T,>(value: T) => value }),
 );
 
@@ -681,7 +681,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         const source = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/[locale]/(dashboard)/prop-calculator/_components/CopySplitSection.tsx',
+                'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/CopySplitSection.tsx',
             ),
             'utf8',
         );

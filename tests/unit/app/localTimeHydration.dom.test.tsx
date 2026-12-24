@@ -3,12 +3,12 @@ import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AnalyticsDashboard } from '~/app/[locale]/(dashboard)/lifting/_components/AnalyticsDashboard';
-import { ExerciseProgress } from '~/app/[locale]/(dashboard)/lifting/_components/ExerciseProgress';
-import { GoalsView } from '~/app/[locale]/(dashboard)/lifting/_components/GoalsView';
-import { TodayHero } from '~/app/[locale]/(dashboard)/lifting/_components/TodayHero';
-import { HistoryPanel } from '~/app/[locale]/(dashboard)/trade-checklist/_components/HistoryPanel';
-import { JournalView } from '~/app/[locale]/(dashboard)/trade-checklist/_components/JournalView';
+import { AnalyticsDashboard } from '~/app/[locale]/(dashboard)/profile/lifting/_components/AnalyticsDashboard';
+import { ExerciseProgress } from '~/app/[locale]/(dashboard)/profile/lifting/_components/ExerciseProgress';
+import { GoalsView } from '~/app/[locale]/(dashboard)/profile/lifting/_components/GoalsView';
+import { TodayHero } from '~/app/[locale]/(dashboard)/profile/lifting/_components/TodayHero';
+import { HistoryPanel } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/HistoryPanel';
+import { JournalView } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/JournalView';
 import { DatePicker, DateRangePicker } from '~/components/ui/date-picker';
 
 import { assessment } from './trade-checklist/assessmentFixture';
@@ -34,11 +34,14 @@ vi.mock('next/navigation', () => ({
     useRouter: () => ({ replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock('~/app/[locale]/(dashboard)/lifting/_components/TrendChart', () => ({
-    TrendChart: ({ data }: { data: { date: string }[] }) => (
-        <output>{data.map(({ date }) => date).join(', ')}</output>
-    ),
-}));
+vi.mock(
+    '~/app/[locale]/(dashboard)/profile/lifting/_components/TrendChart',
+    () => ({
+        TrendChart: ({ data }: { data: { date: string }[] }) => (
+            <output>{data.map(({ date }) => date).join(', ')}</output>
+        ),
+    }),
+);
 vi.mock('~/trpc/react', async () => {
     const { trpcDoubleReact } = await import('../../stubs/trpcDouble');
     const { lateEvening, loaded, mutation } = harness;

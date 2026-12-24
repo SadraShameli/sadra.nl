@@ -4,8 +4,8 @@ import { act, type ReactNode, useContext } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type ComputationCache } from '~/app/[locale]/(dashboard)/prop-calculator/_components/computationCache';
-import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useDebouncedSimulation';
+import { type ComputationCache } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/computationCache';
+import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation';
 import { Locale } from '~/lib/i18n/Locale';
 
 import { resolveServerTree } from '../../resolveServerTree';
@@ -17,7 +17,10 @@ const probe = vi.hoisted(() => ({
     seen: [] as (ComputationCache | null)[],
 }));
 
-vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
 
 vi.mock('next/cache', async (importOriginal) => {
     const stubs = await import('../../nextRequestStubs');
@@ -59,7 +62,7 @@ vi.mock('~/trpc/server', () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/AccountDetailView',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/AccountDetailView',
     () => ({
         AccountDetailView: ({ advice }: { readonly advice: ReactNode }) =>
             advice,
@@ -68,7 +71,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/AdvicePanel',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel',
     () => ({
         AdvicePanel: () => {
             probe.seen.push(useContext(ComputationCacheContext));
@@ -78,9 +81,9 @@ vi.mock(
 );
 
 const { default: PropAccountDetailPage } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/[id]/page');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/[id]/page');
 const { default: PropAccountsLayout } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/layout');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/layout');
 
 function CacheProbe() {
     probe.seen.push(useContext(ComputationCacheContext));
@@ -169,6 +172,7 @@ describe('the accounts pages share one computation cache (PT-34c, PT-21c)', () =
                 'app',
                 '[locale]',
                 '(dashboard)',
+                'profile',
                 'prop-calculator',
                 'accounts',
                 '_components',

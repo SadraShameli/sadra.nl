@@ -77,14 +77,6 @@ describe('dashboardGroupsFor', () => {
             hrefsFor(ROLE.ROOT).filter((href) => !isPrivatePath(href)),
         ).toEqual([routes.propCalculator.index]);
     });
-
-    it('marks what still opens outside the dashboard', () => {
-        const outside = dashboardGroupsFor(ROLE.ROOT)
-            .flatMap((group) => group.items)
-            .filter((entry) => entry.isOutside)
-            .map((entry) => entry.href);
-        expect(outside).toEqual([routes.resume.index]);
-    });
 });
 
 describe('dashboardLocation', () => {
@@ -99,6 +91,7 @@ describe('dashboardLocation', () => {
             routes.profile.tradingPlans,
         ]);
         expect(whereIs(routes.profile.account)).toEqual(['account', null]);
+        expect(whereIs(routes.resume.cvNew)).toEqual(['resumes', null]);
         expect(whereIs('/profile/unknown')).toBeNull();
     });
 

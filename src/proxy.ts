@@ -56,17 +56,12 @@ export function proxyRedirect(
 export const config = {
     matcher: [
         '/((?!api/|_next/|_vercel/|monitoring|apple-icon|icon|opengraph-image|twitter-image|.*[.].*).*)',
-        '/:locale(en|nl)?/accounting/:path*',
-        '/:locale(en|nl)?/lifting/:path*',
         '/:locale(en|nl)?/profile/:path*',
-        '/:locale(en|nl)?/trade-checklist/:path*',
-        '/:locale(en|nl)?/prop-calculator/accounts/:path*',
-        '/:locale(en|nl)?/resume/:path*',
     ],
 };
 
 function isResumePdf(pathname: string): boolean {
-    const name = pathname.split('/', 3)[2];
+    const name = pathname.split('/').at(-2);
     return name !== undefined && pathname === routes.resume.pdf(name);
 }
 

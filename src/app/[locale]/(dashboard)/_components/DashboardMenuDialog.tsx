@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpRight, ChevronRight, LogOut } from 'lucide-react';
+import { ChevronRight, LogOut } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { BlockableLink } from '~/components/NavigationBlocker';
@@ -110,12 +110,6 @@ function MenuRow({
                 >
                     <entry.icon aria-hidden className="size-4 text-ink-muted" />
                     {label}
-                    {entry.isOutside && (
-                        <ArrowUpRight
-                            aria-hidden
-                            className="ml-auto size-3.75 text-ink-muted"
-                        />
-                    )}
                 </BlockableLink>
                 {hasPages && (
                     <CollapsibleTrigger asChild>

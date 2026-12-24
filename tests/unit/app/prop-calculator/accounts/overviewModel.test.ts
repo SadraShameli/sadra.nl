@@ -14,13 +14,13 @@ import {
     type PlanValuesFigures,
     type PortfolioProjectionFigures,
     ValueChainStepOutcomeKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
-import { accountAlerts } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/accountAlerts';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
+import { accountAlerts } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/accountAlerts';
 import {
     AccountFromStateViewKind,
     MilestoneValueViewKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/accountFromStateModel';
-import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/accountFromStateModel';
+import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
 import {
     accountEventKindLabel,
     accountStatesFromLoad,
@@ -75,7 +75,7 @@ import {
     SetupRowStatus,
     staleLoadNoticeOf,
     violationsFor,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     formatCurrency,
     formatDisplayDate,

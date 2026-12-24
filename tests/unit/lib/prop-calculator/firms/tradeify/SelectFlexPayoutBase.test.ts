@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
     PayoutPlannerResultKind,
     planPayoutReadiness,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
     adviceReportLines,
     adviseArguments,

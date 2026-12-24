@@ -8,7 +8,7 @@ import {
     type OverviewRequest,
     OverviewRequestKind,
     ValueChainStepOutcomeKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 import {
     dollars,
     findFirm,

@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Booking } from '~/lib/accounting/core/types';
 import type { ImportEvent } from '~/lib/accounting/runner-types';
 
-import { PushPanel } from '~/app/[locale]/(dashboard)/accounting/_components/PushPanel';
-import { BookingsTable } from '~/app/[locale]/(dashboard)/accounting/_components/ResultTables';
+import { PushPanel } from '~/app/[locale]/(dashboard)/profile/accounting/_components/PushPanel';
+import { BookingsTable } from '~/app/[locale]/(dashboard)/profile/accounting/_components/ResultTables';
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
 import { LedgerId, RunId } from '~/lib/accounting/core/ids';
@@ -49,7 +49,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/accounting/_components/useImportStream',
+    '~/app/[locale]/(dashboard)/profile/accounting/_components/useImportStream',
     () => ({
         useImportStream: () => ({
             abort: vi.fn(),

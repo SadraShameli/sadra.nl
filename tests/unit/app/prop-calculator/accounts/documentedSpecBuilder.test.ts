@@ -7,7 +7,7 @@ import {
     overviewPlanOptInsOf,
     overviewRequestsFor,
     withPersonalPolicy,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 import { type AccountPersonalPolicy } from '~/lib/prop-accounts';
 import {
     type Dollars,
@@ -32,6 +32,7 @@ const APP_ROOT = path.join(
     'app',
     '[locale]',
     '(dashboard)',
+    'profile',
     'prop-calculator',
 );
 const WORKERS = path.join(APP_ROOT, '_workers');

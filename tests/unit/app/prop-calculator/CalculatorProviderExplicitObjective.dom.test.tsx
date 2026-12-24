@@ -6,13 +6,13 @@ import {
     CalculatorProvider,
     useCalculatorActions,
     useCalculatorInputs,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
 import {
     CalculatorActionType,
     defaultCalculatorState,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
-import { readLastToolQuery } from '~/app/[locale]/(dashboard)/prop-calculator/_components/lastToolQuery';
-import { encodeState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { readLastToolQuery } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/lastToolQuery';
+import { encodeState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import {
     DEFAULT_RULEBOOK,
     type RulebookParameters,

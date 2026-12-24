@@ -2,11 +2,11 @@ import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { hubCardHref } from '~/app/[locale]/(dashboard)/prop-calculator/_components/HubToolCards';
+import { hubCardHref } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/HubToolCards';
 import {
     toolCatalogEntry,
     ToolId,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { sectionMessages } from '~/lib/i18n/messages/en/propToolPages/tools';
 import { propToolsMessages } from '~/lib/i18n/messages/en/propTools';
 import { indexableRoutes, routes } from '~/lib/site/routes';
@@ -26,6 +26,7 @@ const CALCULATOR_ROOT = path.join(
     'app',
     '[locale]',
     '(dashboard)',
+    'profile',
     'prop-calculator',
 );
 const COMPONENTS_ROOT = path.join(CALCULATOR_ROOT, '_components');

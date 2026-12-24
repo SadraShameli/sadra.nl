@@ -166,7 +166,7 @@ describe('one active-account rule (PT-75b, F-V25)', () => {
     it('has a single body that tests status Active together with the archived date across the accounts code', () => {
         const sourceFiles = [
             'src/lib/prop-accounts',
-            'src/app/[locale]/(dashboard)/prop-calculator',
+            'src/app/[locale]/(dashboard)/profile/prop-calculator',
             'src/server/api/routers/propAccounts',
         ].flatMap((folder) =>
             readdirSync(path.resolve(ROOT, folder), {

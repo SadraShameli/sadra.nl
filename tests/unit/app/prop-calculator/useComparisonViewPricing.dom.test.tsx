@@ -24,16 +24,16 @@ vi.mock('~/components/ui/info-popover', () => ({
 }));
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/compare',
+    usePathname: () => '/profile/prop-calculator/compare',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     async () => {
         const { defaultCalculatorState } =
-            await import('~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer');
+            await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer');
         return {
             useCalculatorActions: () => ({ applyState: vi.fn() }),
             useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
@@ -44,12 +44,12 @@ vi.mock(
 import {
     type ComparisonViewRequest,
     useComparisonView,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/FirmComparisonTable';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FirmComparisonTable';
 import {
     BatchLossCache,
     type PricedComparisonRow,
     type RankedComparison,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/objectiveRanking';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/objectiveRanking';
 import {
     dollars,
     findFirm,

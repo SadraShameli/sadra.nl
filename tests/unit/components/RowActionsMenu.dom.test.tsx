@@ -137,7 +137,7 @@ describe('the row actions menu', () => {
                 <RowActionsMenu
                     actions={[
                         linkRowAction({
-                            href: `/lifting/workouts/${recordId}`,
+                            href: `/profile/lifting/workouts/${recordId}`,
                             label: 'Open',
                         }),
                         downloadRowAction({
@@ -153,7 +153,7 @@ describe('the row actions menu', () => {
         openRowActions('Take 1');
         expect(rowActionLabels()).toEqual(['Open', 'Download']);
         expect(rowActionItem('Open').getAttribute('href')).toBe(
-            '/lifting/workouts/take-1',
+            '/profile/lifting/workouts/take-1',
         );
         expect(rowActionItem('Download').getAttribute('href')).toBe(
             '/api/recording/1',

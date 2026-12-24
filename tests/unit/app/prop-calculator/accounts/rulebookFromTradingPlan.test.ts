@@ -9,7 +9,7 @@ import {
     rulebookFormSchema,
     rulebookToFormValues,
     TEXT_FIELDS,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rulebook/rulebookFormValues';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rulebook/rulebookFormValues';
 import {
     describeTradingPlanImportChange,
     rulebookFromTradingPlan,
@@ -19,7 +19,7 @@ import {
     type TradingPlanRisk,
     tradingPlanSourceFrom,
     TradingPlanSourceKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rulebook/rulebookFromTradingPlan';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rulebook/rulebookFromTradingPlan';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { DayStopRuleKind, FirmId, fraction } from '~/lib/prop-calculator';
 import {
@@ -873,7 +873,7 @@ describe('rulebook form codec module', () => {
     it('lives outside the client view so server code and tests can import it', () => {
         const source = readFileSync(
             new URL(
-                '../../../../../src/app/[locale]/(dashboard)/prop-calculator/accounts/rulebook/rulebookFormValues.ts',
+                '../../../../../src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rulebook/rulebookFormValues.ts',
                 import.meta.url,
             ),
             'utf8',

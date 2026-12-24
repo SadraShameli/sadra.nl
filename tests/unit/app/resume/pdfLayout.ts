@@ -1,7 +1,7 @@
 import { pdf } from '@react-pdf/renderer';
 import { getDocumentProxy } from 'unpdf';
 
-import { resumePdfDocument } from '~/app/(app)/resume/_pdf/resumePdfDocument';
+import { resumePdfDocument } from '~/app/(app)/profile/resume/_pdf/resumePdfDocument';
 import { type Locale } from '~/lib/i18n/Locale';
 import { ResumeFormat, ResumePdfKind } from '~/lib/resume';
 import { type CvDocument } from '~/lib/schemas/resume';

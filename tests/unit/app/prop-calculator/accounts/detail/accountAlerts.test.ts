@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { accountAlerts } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/accountAlerts';
+import { accountAlerts } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/accountAlerts';
 import {
     type OverviewAccountRow,
     type OverviewAlerts,
@@ -10,7 +10,7 @@ import {
     type OverviewSnapshotRow,
     type PortfolioQueries,
     PortfolioSource,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     AccountEventKind,
     AccountStage,
@@ -695,7 +695,7 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
 describe('the alert-extras helpers have one copy (PT-69c, F-V29)', () => {
     const accountsRoot = path.resolve(
         import.meta.dirname,
-        '../../../../../../src/app/[locale]/(dashboard)/prop-calculator/accounts',
+        '../../../../../../src/app/[locale]/(dashboard)/profile/prop-calculator/accounts',
     );
     const sources = readdirSync(accountsRoot, {
         recursive: true,

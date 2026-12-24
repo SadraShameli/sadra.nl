@@ -8,10 +8,10 @@ import {
     type OneStepTreeView,
     type RiskCandidatesView,
     ValueSectionKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceValueModel';
-import { EvSwingRow } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/EvSwingRow';
-import { OneStepTree } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/OneStepTree';
-import { RiskCandidatesTable } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/RiskCandidatesTable';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceValueModel';
+import { EvSwingRow } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/EvSwingRow';
+import { OneStepTree } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/OneStepTree';
+import { RiskCandidatesTable } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/RiskCandidatesTable';
 
 import { clickColumnHeader, columnTexts } from '../tableSorting';
 

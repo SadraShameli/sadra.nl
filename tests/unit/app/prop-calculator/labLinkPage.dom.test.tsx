@@ -2,10 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { StrategyLabView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/strategy-lab/StrategyLabView';
-import { CalculatorProvider } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider';
-import { type LabScenario } from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
-import { encodeState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
+import { StrategyLabView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/strategy-lab/StrategyLabView';
+import { CalculatorProvider } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
+import { type LabScenario } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { encodeState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import {
     CorrelationMode,
     DayStopRuleKind,
@@ -24,19 +24,19 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('next/dynamic', async () => {
     const panel =
-        await import('~/app/[locale]/(dashboard)/prop-calculator/_components/StrategyLabPanel');
+        await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/StrategyLabPanel');
     return { default: () => panel.default };
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: renderNothing,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/InputsSummary',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary',
     () => ({
         InputsSummary: renderNothing,
     }),

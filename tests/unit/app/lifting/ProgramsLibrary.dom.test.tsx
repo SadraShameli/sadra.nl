@@ -17,7 +17,7 @@ const ENROLLMENT_ID = '00000000-0000-4000-8000-000000000051';
 const PROGRAM_ID = '00000000-0000-4000-8000-000000000052';
 const PAUSED_ENROLLMENT_ID = '00000000-0000-4000-8000-000000000053';
 const PROGRAM_NAME = 'Two day plan';
-const PROGRAM_HREF = '/lifting/programs/two-day-plan';
+const PROGRAM_HREF = '/profile/lifting/programs/two-day-plan';
 
 const harness = vi.hoisted(() => ({
     deleted: [] as unknown[],
@@ -137,7 +137,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { ProgramsLibrary } =
-    await import('~/app/[locale]/(dashboard)/lifting/_components/ProgramsLibrary');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/ProgramsLibrary');
 
 describe('ProgramsLibrary active enrollment', () => {
     let container: HTMLDivElement;

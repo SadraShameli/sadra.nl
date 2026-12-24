@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { advisorWorkerCacheKey } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/advisorWorkerMessages';
+import { advisorWorkerCacheKey } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/advisorWorkerMessages';
 import {
     type AccountState,
     dollars,

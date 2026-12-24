@@ -8,8 +8,8 @@ import {
     OverviewRequestKind,
     overviewRequestsFor,
     overviewWorkerRequestSchema,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
-import { nextSlotRequestsOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/next-slot/nextSlotModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
+import { nextSlotRequestsOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/next-slot/nextSlotModel';
 import {
     AccountEventKind,
     AccountStage,

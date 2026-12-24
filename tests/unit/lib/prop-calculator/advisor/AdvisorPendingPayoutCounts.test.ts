@@ -48,7 +48,7 @@ const ROOT = path.resolve(import.meta.dirname, '../../../../..');
 const SCANNED_SOURCE_DIRECTORIES = [
     'src/lib/prop-accounts',
     'src/lib/prop-calculator/advisor',
-    'src/app/[locale]/(dashboard)/prop-calculator',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator',
 ] as const;
 
 const MFF_PRO_ID: PlanId = {

@@ -45,9 +45,9 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { CoverLetters } =
-    await import('~/app/[locale]/(app)/resume/_components/CoverLetters');
+    await import('~/app/[locale]/(dashboard)/profile/resume/_components/CoverLetters');
 const { CvList } =
-    await import('~/app/[locale]/(app)/resume/_components/CvList');
+    await import('~/app/[locale]/(dashboard)/profile/resume/_components/CvList');
 
 const LISTS: readonly { readonly list: ReactNode; readonly noun: string }[] = [
     { list: <CoverLetters resumeName="sadra" />, noun: 'cover letters' },

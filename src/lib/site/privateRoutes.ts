@@ -4,6 +4,7 @@ import { type AppRoute } from '~/lib/i18n/AppRoute';
 import {
     type PathWithQuery,
     PRIVATE_PREFIXES,
+    PUBLIC_PREFIXES,
     routes,
     sameOriginRouteSchema,
     withQuery,
@@ -21,8 +22,9 @@ export function currentCallbackUrl(): AppRoute {
 }
 
 export function isPrivatePath(pathname: string): boolean {
-    return PRIVATE_PREFIXES.some(
-        (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    return (
+        longestPrefixOf(pathname, PRIVATE_PREFIXES) >
+        longestPrefixOf(pathname, PUBLIC_PREFIXES)
     );
 }
 
@@ -44,5 +46,20 @@ export function readCallbackUrl(
 ): AppRoute {
     return withFallback(callbackUrlSchema, routes.home).parse(
         searchParameters.get('callbackUrl'),
+    );
+}
+
+function longestPrefixOf(
+    pathname: string,
+    prefixes: readonly string[],
+): number {
+    return Math.max(
+        0,
+        ...prefixes
+            .filter(
+                (prefix) =>
+                    pathname === prefix || pathname.startsWith(`${prefix}/`),
+            )
+            .map((prefix) => prefix.length),
     );
 }

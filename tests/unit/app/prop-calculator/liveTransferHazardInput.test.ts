@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
     CalculatorActionType,
     calculatorReducer,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
-import { simInputsCacheKey } from '~/app/[locale]/(dashboard)/prop-calculator/_components/simInputsCacheKey';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { simInputsCacheKey } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/simInputsCacheKey';
 import {
     decodeState,
     encodeState,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
-import { buildSimInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { fraction } from '~/lib/prop-calculator';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';

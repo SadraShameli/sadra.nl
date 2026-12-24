@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const APP_ROOT = path.join(
     process.cwd(),
-    'src/app/[locale]/(dashboard)/prop-calculator',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator',
 );
 const SOURCE_FILE = /\.tsx?$/;
 const NOTICE_CALL = /(?<![.\w])rulebookSourceNotice\(/;

@@ -11,17 +11,17 @@ import {
     overviewRequestKey,
     OverviewRequestKind,
     ValueChainStepOutcomeKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
-import { LiveTransitionPreviewCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/LiveTransitionPreviewCard';
-import { PlanPayoutLink } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/PlanPayoutLink';
-import { SimulateAccountLink } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/SimulateAccountLink';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
+import { LiveTransitionPreviewCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/LiveTransitionPreviewCard';
+import { PlanPayoutLink } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/PlanPayoutLink';
+import { SimulateAccountLink } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/SimulateAccountLink';
 import {
     AccountFromStateViewKind,
     accountFromStateViewOf,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/accountFromStateModel';
-import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/engineSlot';
-import { NextPayoutCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/NextPayoutCard';
-import { type NextPayoutCardModel } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/accountFromStateModel';
+import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
+import { NextPayoutCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/NextPayoutCard';
+import { type NextPayoutCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import { Locale } from '~/lib/i18n/Locale';
 import { AccountReadIssueKind, usdCents } from '~/lib/prop-accounts';
 import {
@@ -55,10 +55,13 @@ import { infoContent, infoText, withInfoTexts } from '../infoPopover';
 import { detailListEntries } from './detailListEntries';
 import { NextPayoutSectionWithWorker } from './NextPayoutSectionWithWorker';
 
-vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts/x',
+    usePathname: () => '/profile/prop-calculator/accounts/x',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));

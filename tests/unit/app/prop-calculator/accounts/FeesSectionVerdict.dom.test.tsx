@@ -4,7 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FeesSection } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/FeesSection';
+import { FeesSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/FeesSection';
 import {
     FeeKind,
     feePrefillCents,
@@ -42,7 +42,7 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -199,7 +199,7 @@ describe('the list price of a fee is computed in one place (PT-91, F-V32)', () =
     const metrics = path.join(src, 'lib/prop-accounts/metrics');
     const feesSection = path.join(
         src,
-        'app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/FeesSection.tsx',
+        'app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/FeesSection.tsx',
     );
 
     it('finds feePrefillCents among the fee and reconciliation metrics files only in FeeReconciliation.ts', () => {

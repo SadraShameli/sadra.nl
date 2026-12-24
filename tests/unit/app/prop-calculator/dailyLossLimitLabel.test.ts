@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dailyLossLimitLabel } from '~/app/[locale]/(dashboard)/prop-calculator/_components/dailyLossLimitLabel';
+import { dailyLossLimitLabel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/dailyLossLimitLabel';
 import {
     ALL_FIRMS,
     APEX_LIVE_DAILY_LOSS_LIMIT,

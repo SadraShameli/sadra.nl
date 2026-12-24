@@ -9,22 +9,25 @@ describe('subnavHref', () => {
     it('appends the query to an item that opts in', () => {
         expect(
             subnavHref(
-                { carriesQuery: true, href: '/prop-calculator/analysis' },
+                {
+                    carriesQuery: true,
+                    href: '/profile/prop-calculator/analysis',
+                },
                 'firm=apex&wr=0.400',
             ),
-        ).toBe('/prop-calculator/analysis?firm=apex&wr=0.400');
+        ).toBe('/profile/prop-calculator/analysis?firm=apex&wr=0.400');
     });
 
     it('leaves an item without the opt-in on its base href', () => {
         expect(
-            subnavHref({ href: '/prop-calculator/rules' }, 'firm=apex'),
-        ).toBe('/prop-calculator/rules');
+            subnavHref({ href: '/profile/prop-calculator/rules' }, 'firm=apex'),
+        ).toBe('/profile/prop-calculator/rules');
         expect(
             subnavHref(
-                { carriesQuery: false, href: '/prop-calculator/rules' },
+                { carriesQuery: false, href: '/profile/prop-calculator/rules' },
                 'firm=apex',
             ),
-        ).toBe('/prop-calculator/rules');
+        ).toBe('/profile/prop-calculator/rules');
     });
 
     it('gives the base href for an empty query or a bare question mark', () => {
@@ -53,11 +56,11 @@ describe('subnavHref', () => {
 
 describe('a nav item that groups several pages', () => {
     const progress = subnavGroup('lifting.progress', [
-        { href: '/lifting/analytics', labelKey: 'lifting.analytics' },
-        { href: '/lifting/body', labelKey: 'lifting.body' },
+        { href: '/profile/lifting/analytics', labelKey: 'lifting.analytics' },
+        { href: '/profile/lifting/body', labelKey: 'lifting.body' },
     ]);
 
     it('links to its first page', () => {
-        expect(progress.href).toBe('/lifting/analytics');
+        expect(progress.href).toBe('/profile/lifting/analytics');
     });
 });

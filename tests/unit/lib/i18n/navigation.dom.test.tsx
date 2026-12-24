@@ -19,7 +19,7 @@ const nextRouter = vi.hoisted(() => ({
 vi.mock('next/navigation', () => ({
     permanentRedirect: vi.fn(),
     redirect: vi.fn(),
-    usePathname: () => '/nl/prop-calculator/simulator',
+    usePathname: () => '/nl/profile/prop-calculator/simulator',
     useRouter: () => nextRouter,
 }));
 

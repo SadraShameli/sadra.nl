@@ -7,12 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     RulesUrlParameter,
     RulesView,
-} from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/rules/RulesView';
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/rules/RulesView';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     toolCatalogEntry,
     ToolId,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { NOT_APPLICABLE } from '~/lib/format';
 import { ALL_FIRMS, type TradingFirm } from '~/lib/prop-calculator';
 import { describePlanRules } from '~/lib/prop-calculator/describe';
@@ -30,20 +30,20 @@ const navigation = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/rules',
+    usePathname: () => '/profile/prop-calculator/rules',
     useRouter: () => ({ replace: navigation.replace }),
     useSearchParams: () => new URLSearchParams(navigation.query),
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorInputs: () => ({ debouncedQuery: '' }),
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorToolbar',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorToolbar',
     () => ({
         CalculatorToolbar: () => (
             <button className="calculator-toolbar-under-test" type="button">
@@ -159,7 +159,7 @@ describe('RulesView', () => {
         const source = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/[locale]/(dashboard)/prop-calculator/(tools)/rules/RulesView.tsx',
+                'src/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/rules/RulesView.tsx',
             ),
             'utf8',
         );

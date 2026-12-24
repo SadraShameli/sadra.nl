@@ -19,8 +19,8 @@ import {
     scenarioStoreFor,
     type StoredScenario,
     validateAccountScenario,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/savedScenarioSync';
-import { type SavedScenarioRecord } from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/savedScenarioSync';
+import { type SavedScenarioRecord } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import { type KeyValueStorage } from '~/lib/browserStorage';
 import { PROP_QUOTA_LIMITS } from '~/lib/prop-accounts/server';
 import {

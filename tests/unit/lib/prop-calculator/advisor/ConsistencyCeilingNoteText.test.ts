@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
     AdviceDisplayKind,
     adviceViewModel,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     adviceReportLines,
     adviseArguments,
@@ -52,8 +52,8 @@ const REPO_ROOT = process.cwd();
 
 const CONSUMER_FILES = [
     'src/cli/commands/prop/advise/command.ts',
-    'src/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceViewModel.ts',
-    'src/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/DailyPlanCardView.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel.ts',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/DailyPlanCardView.tsx',
 ];
 
 function adviceWithNote(note: ConsistencyCeilingNote): Advice {

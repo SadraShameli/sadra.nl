@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { payoutBlockReasonText as plannerPayoutBlockReasonText } from '~/app/[locale]/(dashboard)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { payoutBlockReasonText as plannerPayoutBlockReasonText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
     AdviceDisplayKind,
     adviceViewModel,
@@ -8,7 +8,7 @@ import {
     OptimumRowStatus,
     payoutBlockReasonText,
     type PersonalLimits,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     type AccountState,
     type Dollars,

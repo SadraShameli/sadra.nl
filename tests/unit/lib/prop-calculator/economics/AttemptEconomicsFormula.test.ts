@@ -16,7 +16,7 @@ const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..');
 
 const SIM_COMMAND = 'src/cli/commands/prop/sim/command.ts';
 const WEB_MODEL =
-    'src/app/[locale]/(dashboard)/prop-calculator/_components/economics/attemptEconomicsModel.ts';
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/economics/attemptEconomicsModel.ts';
 const HELPER = 'src/lib/prop-calculator/economics/AttemptEconomicsFormula.ts';
 const MESSAGES = 'src/lib/i18n/messages/en/propEngine/economics.ts';
 

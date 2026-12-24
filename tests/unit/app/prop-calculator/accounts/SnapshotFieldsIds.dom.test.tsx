@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     emptySnapshotFormValues,
     type SnapshotFieldIssue,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/snapshotFieldRules';
-import { SnapshotFields } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/SnapshotFields';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/snapshotFieldRules';
+import { SnapshotFields } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/SnapshotFields';
 import {
     AccountStage,
     SnapshotField,

@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest';
 
 import { type RouteSubnavItem } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
 import { subnavHref } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
-import { withPageStateBlobsOnly } from '~/app/[locale]/(dashboard)/prop-calculator/_components/pageQuery';
+import { withPageStateBlobsOnly } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/pageQuery';
 import {
     LINKED_TOOL_CATALOG,
     pageStateBlobsOf,
     toolCatalogEntry,
     ToolId,
     toolsByGroup,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import {
     toolNavItems,
     toolNavPage,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolNavItems';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolNavItems';
 
 import { navigationLabel } from '../navigationLabel';
 import { hasToolPage } from './toolPageFiles';

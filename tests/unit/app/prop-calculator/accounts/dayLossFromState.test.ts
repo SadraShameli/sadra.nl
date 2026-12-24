@@ -12,15 +12,15 @@ import {
     OverviewRequestKind,
     ValueChainStepOutcomeKind,
     withPreviousAccount,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 import {
     evalValueLossDollarsOf,
     previousAccountOf,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/accountFromStateModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/accountFromStateModel';
 import {
     type SlotEngine,
     uniformSlotEngine,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
 import {
     type FirmPayoutCount,
     FirmPayoutCountResultKind,
@@ -529,7 +529,7 @@ describe('the accounts pages send the previous snapshot through the one shared b
     const SOURCE = readFileSync(
         path.join(
             REPO_ROOT,
-            'src/app/[locale]/(dashboard)/prop-calculator/accounts/_components/useAccountValues.ts',
+            'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/useAccountValues.ts',
         ),
         'utf8',
     );

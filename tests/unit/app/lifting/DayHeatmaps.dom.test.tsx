@@ -2,8 +2,8 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AnalyticsDashboard } from '~/app/[locale]/(dashboard)/lifting/_components/AnalyticsDashboard';
-import { GoalsView } from '~/app/[locale]/(dashboard)/lifting/_components/GoalsView';
+import { AnalyticsDashboard } from '~/app/[locale]/(dashboard)/profile/lifting/_components/AnalyticsDashboard';
+import { GoalsView } from '~/app/[locale]/(dashboard)/profile/lifting/_components/GoalsView';
 import { Locale } from '~/lib/i18n/Locale';
 
 import { withPageMessages } from '../../../stubs/withMessages';

@@ -3,10 +3,10 @@ import { type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import { PendingAnalytics } from '~/app/[locale]/(dashboard)/trade-checklist/_components/AnalyticsDashboard';
-import { PendingCalendar } from '~/app/[locale]/(dashboard)/trade-checklist/_components/CalendarView';
-import { PendingChecklist } from '~/app/[locale]/(dashboard)/trade-checklist/_components/ChecklistShell';
-import { PendingPrep } from '~/app/[locale]/(dashboard)/trade-checklist/_components/PrepView';
+import { PendingAnalytics } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AnalyticsDashboard';
+import { PendingCalendar } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/CalendarView';
+import { PendingChecklist } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/ChecklistShell';
+import { PendingPrep } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/PrepView';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 
 vi.mock('~/lib/trading/actions', () => ({}));

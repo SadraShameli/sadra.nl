@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { computeToolsResult } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorker';
+import { computeToolsResult } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorker';
 import {
     type BankrollPlanReference,
     type BankrollPlanVariantInputs,
     ToolsRequestKind,
     ToolsResponseKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import {
     findFirm,
     FirmId,

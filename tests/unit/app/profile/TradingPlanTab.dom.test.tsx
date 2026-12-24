@@ -48,7 +48,7 @@ vi.mock('~/app/[locale]/(dashboard)/profile/_components/PlanEditor', () => ({
     ),
 }));
 vi.mock(
-    '~/app/[locale]/(dashboard)/trade-checklist/_components/DefaultTradingPlanSetup',
+    '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/DefaultTradingPlanSetup',
     () => ({ DefaultTradingPlanSetup: () => null }),
 );
 vi.mock('~/lib/trading/actions', () => ({

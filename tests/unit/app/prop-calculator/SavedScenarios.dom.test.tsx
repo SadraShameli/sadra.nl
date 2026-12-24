@@ -2,12 +2,12 @@ import { act, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
-import SavedScenarios from '~/app/[locale]/(dashboard)/prop-calculator/_components/SavedScenarios';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import SavedScenarios from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SavedScenarios';
 import {
     type EncodeStateOptions,
     ObjectiveUrlMode,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 import { OBJECTIVE_URL_PARAMETER } from '~/lib/schemas/url';

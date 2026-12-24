@@ -2,30 +2,30 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseToolsWorkerModule from '~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker';
+import type * as UseToolsWorkerModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 
-import { AnalysisView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/analysis/AnalysisView';
-import { SimulatorView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/simulator/SimulatorView';
-import { CalculatorInputsForm } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorInputsForm';
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
-import CashFlowPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/CashFlowPanel';
-import FirmComparisonTable from '~/app/[locale]/(dashboard)/prop-calculator/_components/FirmComparisonTable';
-import { funnelWhatIfFromForm } from '~/app/[locale]/(dashboard)/prop-calculator/_components/FunnelWhatIfSection';
-import OptimalRiskTable from '~/app/[locale]/(dashboard)/prop-calculator/_components/OptimalRiskTable';
-import PlanComparisonTable from '~/app/[locale]/(dashboard)/prop-calculator/_components/PlanComparisonTable';
-import PortfolioPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/PortfolioPanel';
-import RuleStressTestPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/RuleStressTestPanel';
-import SensitivityHeatmap from '~/app/[locale]/(dashboard)/prop-calculator/_components/SensitivityHeatmap';
-import StrategyLabPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/StrategyLabPanel';
+import { AnalysisView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/analysis/AnalysisView';
+import { SimulatorView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/simulator/SimulatorView';
+import { CalculatorInputsForm } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorInputsForm';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import CashFlowPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CashFlowPanel';
+import FirmComparisonTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FirmComparisonTable';
+import { funnelWhatIfFromForm } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FunnelWhatIfSection';
+import OptimalRiskTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/OptimalRiskTable';
+import PlanComparisonTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PlanComparisonTable';
+import PortfolioPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PortfolioPanel';
+import RuleStressTestPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/RuleStressTestPanel';
+import SensitivityHeatmap from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SensitivityHeatmap';
+import StrategyLabPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/StrategyLabPanel';
 import {
     type CalculatorState,
     ChartType,
     LabLinkStatus,
     type LabScenario,
     type PortfolioEntry,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
-import { buildSimInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
-import { useCashFlowSimulation } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCashFlowSimulation';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
+import { useCashFlowSimulation } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCashFlowSimulation';
 import { formatCompactCurrency } from '~/lib/format';
 import {
     ALL_FIRMS,
@@ -113,7 +113,7 @@ vi.mock(import('@hookform/resolvers/zod'), async (importOriginal) => {
 });
 
 vi.mock(
-    import('~/app/[locale]/(dashboard)/prop-calculator/_components/useCashFlowSimulation'),
+    import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCashFlowSimulation'),
     async (importOriginal) => {
         const actual = await importOriginal();
         return {
@@ -132,21 +132,21 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: renderNothing,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/InputsSummary',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary',
     () => ({
         InputsSummary: renderNothing,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker',
     async (importOriginal) => {
         const actual = await importOriginal<typeof UseToolsWorkerModule>();
         return {
@@ -180,7 +180,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useBaseResult: () => currentProvider().base,
         useCalculatorActions: () => harness.actions,

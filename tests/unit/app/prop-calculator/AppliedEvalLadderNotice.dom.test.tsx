@@ -13,14 +13,14 @@ import {
 import {
     AppliedEvalLadderNotice,
     EvalLadderScope,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/AppliedEvalLadderNotice';
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
-import { InputsSummary } from '~/app/[locale]/(dashboard)/prop-calculator/_components/InputsSummary';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/AppliedEvalLadderNotice';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { InputsSummary } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary';
 import {
     describeAppliedEvalLadder,
     describeNonDefaultRungSizing,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/inputsSummaryRows';
-import { type CalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/inputsSummaryRows';
+import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
     type DayPolicy,
     DayStopRuleKind,
@@ -45,7 +45,7 @@ const harness = vi.hoisted((): NoticeHarness => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorActions: () => ({
             setEvalDayPolicy: harness.setEvalDayPolicy,
@@ -56,7 +56,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/EditInputsDialog',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/EditInputsDialog',
     () => ({
         EditInputsDialog: () => null,
     }),

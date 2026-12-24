@@ -2,9 +2,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { AccountListBoards } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountListFilters';
-import type * as UseAccountValuesModule from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/useAccountValues';
-import type { AccountValues } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/useAccountValues';
+import type { AccountListBoards } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
+import type * as UseAccountValuesModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/useAccountValues';
+import type { AccountValues } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/useAccountValues';
 
 import {
     AccountStage,
@@ -84,13 +84,13 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/useAccountValues',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/useAccountValues',
     async (importOriginal) => ({
         ...(await importOriginal<typeof UseAccountValuesModule>()),
         useAccountValuesWithEngine: () => ({ values: harness.values }),

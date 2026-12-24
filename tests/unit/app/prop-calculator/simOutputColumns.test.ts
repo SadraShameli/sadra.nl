@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { measuredPassDays } from '~/app/[locale]/(dashboard)/prop-calculator/_components/simOutputColumns';
+import { measuredPassDays } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/simOutputColumns';
 
 describe('measuredPassDays', () => {
     it('gives the median days as a number', () => {

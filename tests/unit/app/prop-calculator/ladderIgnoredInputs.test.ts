@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { describeLadderIgnoredInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ladderIgnoredInputs';
+import { describeLadderIgnoredInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderIgnoredInputs';
 import { LadderIgnoredInput, SIM_DEFAULTS } from '~/lib/prop-calculator';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';

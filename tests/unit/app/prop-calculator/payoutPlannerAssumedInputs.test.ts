@@ -5,7 +5,7 @@ import {
     PayoutPlannerMissingInput,
     PayoutPlannerResultKind,
     planPayoutReadiness,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
     ALL_FIRMS,
     dollars,

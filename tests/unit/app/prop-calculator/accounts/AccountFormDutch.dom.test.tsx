@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AccountCreator } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountForm';
+import { AccountCreator } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountForm';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
 import {
@@ -21,7 +21,7 @@ const ACCOUNT_ID = '11111111-1111-4111-8111-111111111111';
 const create = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/nl/prop-calculator/accounts/new',
+    usePathname: () => '/nl/profile/prop-calculator/accounts/new',
     useRouter: () => ({ push: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));

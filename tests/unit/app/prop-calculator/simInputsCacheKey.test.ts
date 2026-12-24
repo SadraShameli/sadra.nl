@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { portfolioCacheKey } from '~/app/[locale]/(dashboard)/prop-calculator/_components/portfolioCacheKey';
-import { simInputsCacheKey } from '~/app/[locale]/(dashboard)/prop-calculator/_components/simInputsCacheKey';
-import { type PortfolioEntry } from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
+import { portfolioCacheKey } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/portfolioCacheKey';
+import { simInputsCacheKey } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/simInputsCacheKey';
+import { type PortfolioEntry } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
     type CashFlowSimulationArguments,
     cashFlowSimulationCacheKey,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCashFlowSimulation';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCashFlowSimulation';
 import {
     AlphaFuturesVariant,
     type CouponDiscounts,

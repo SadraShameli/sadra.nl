@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     AccountCreator,
     AccountEditor,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountForm';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountForm';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     AccountStage,

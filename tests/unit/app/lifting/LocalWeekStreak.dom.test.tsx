@@ -3,8 +3,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AnalyticsDashboard } from '~/app/[locale]/(dashboard)/lifting/_components/AnalyticsDashboard';
-import { TodayHero } from '~/app/[locale]/(dashboard)/lifting/_components/TodayHero';
+import { AnalyticsDashboard } from '~/app/[locale]/(dashboard)/profile/lifting/_components/AnalyticsDashboard';
+import { TodayHero } from '~/app/[locale]/(dashboard)/profile/lifting/_components/TodayHero';
 
 const harness = vi.hoisted(() => ({
     sessions: [] as Date[],

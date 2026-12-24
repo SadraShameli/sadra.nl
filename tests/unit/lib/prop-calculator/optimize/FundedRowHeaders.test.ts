@@ -15,7 +15,7 @@ import { ENGINE_TEXT } from '../../../../stubs/engineText';
 const SOURCE_ROOT = path.join(process.cwd(), 'src');
 
 const SCANNED_FOLDERS = [
-    path.join('app', '[locale]', '(dashboard)', 'prop-calculator'),
+    path.join('app', '[locale]', '(dashboard)', 'profile', 'prop-calculator'),
     'cli',
     path.join('lib', 'prop-calculator'),
     path.join('lib', 'i18n', 'messages', 'en'),

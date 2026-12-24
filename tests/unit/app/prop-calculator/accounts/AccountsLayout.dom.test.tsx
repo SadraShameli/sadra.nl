@@ -45,16 +45,17 @@ vi.mock('~/trpc/server', () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/OverviewView',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/OverviewView',
     () => ({ OverviewView: () => null, PendingOverview: () => null }),
 );
 
 const { default: PropAccountsLayout, generateMetadata } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/layout');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/layout');
 const { default: PropAccountsPage } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/page');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/page');
 
-const LOGIN_REDIRECT = '/login?callbackUrl=%2Fprop-calculator%2Faccounts';
+const LOGIN_REDIRECT =
+    '/login?callbackUrl=%2Fprofile%2Fprop-calculator%2Faccounts';
 const TEMPORARY_REDIRECT = 307;
 const ACCOUNTS_APP_DIR = propCalculatorAppDir('accounts');
 const PAGE_SESSION_GUARD = /loginRedirectFor\(|openAccountPage\(/;

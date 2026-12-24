@@ -6,8 +6,8 @@ import {
     OptimumFigureKind,
     OptimumRowStatus,
     type OptimumRowView,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceViewModel';
-import { OptimaTable } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/OptimaTable';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
+import { OptimaTable } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/OptimaTable';
 import { AdviceSource } from '~/lib/prop-calculator/advisor';
 
 const LADDER_ROW: OptimumRowView = {

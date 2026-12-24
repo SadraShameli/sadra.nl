@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
-import { nextUrl } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorUrlSync';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { nextUrl } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorUrlSync';
 import {
     decodeState,
     encodeState,
     ObjectiveUrlMode,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
-import { isObjectiveInSearch } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
+import { isObjectiveInSearch } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { ALL_FIRMS } from '~/lib/prop-calculator';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { routes } from '~/lib/site/routes';

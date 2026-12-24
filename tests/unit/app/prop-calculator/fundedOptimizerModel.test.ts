@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     type FundedOptimizerCalculatorInputs,
     fundedOptimizerLiveTransferLines,
@@ -13,8 +13,8 @@ import {
     fundedOptimizerTrialsNote,
     FundedPolicyBasis,
     fundedSweepPlan,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
-import { MAX_FUNDED_SWEEP_TRIALS } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/fundedSweepWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
+import { MAX_FUNDED_SWEEP_TRIALS } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/fundedSweepWorkerMessages';
 import { formatCurrency, formatPercent } from '~/lib/format';
 import {
     CENTS_PER_DOLLAR,

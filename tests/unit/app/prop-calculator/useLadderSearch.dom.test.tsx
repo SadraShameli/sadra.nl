@@ -2,17 +2,17 @@ import { act, Activity } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ladderSearchInputsFor } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ladderLabRestore';
+import { ladderSearchInputsFor } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderLabRestore';
 import {
     LadderRunPhase,
     type LadderSearchInputs,
     type LadderSearchState,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/ladderSearchTypes';
-import { useLadderSearch } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useLadderSearch';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderSearchTypes';
+import { useLadderSearch } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useLadderSearch';
 import {
     type LadderWorkerRequest,
     LadderWorkerResponseKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/ladderWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/ladderWorkerMessages';
 import {
     ApexVariant,
     DayStopRuleKind,

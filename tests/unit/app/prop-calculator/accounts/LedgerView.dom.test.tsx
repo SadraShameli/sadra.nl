@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LedgerView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/ledger/LedgerView';
+import { LedgerView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/ledger/LedgerView';
 import { Locale } from '~/lib/i18n/Locale';
 import {
     AccountStage,
@@ -93,7 +93,7 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts/ledger',
+    usePathname: () => '/profile/prop-calculator/accounts/ledger',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));

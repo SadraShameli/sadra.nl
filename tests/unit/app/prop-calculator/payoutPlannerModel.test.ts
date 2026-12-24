@@ -13,7 +13,7 @@ import {
     planPayoutOutlook,
     planPayoutReadiness,
     simStayCeilingText,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
     CumulativeAmountTrigger,
     type Dollars,

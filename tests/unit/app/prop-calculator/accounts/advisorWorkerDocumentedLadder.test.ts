@@ -5,7 +5,7 @@ import {
     advisorRequestOutcomeOf,
     advisorWorkerCacheKey,
     type AdvisorWorkerRequest,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/advisorWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/advisorWorkerMessages';
 import {
     type AccountState,
     ApexVariant,

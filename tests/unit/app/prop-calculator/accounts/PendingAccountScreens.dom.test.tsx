@@ -6,18 +6,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     AccountCreator,
     AccountEditor,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountForm';
-import { PendingAdvice } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/PendingAdvice';
-import { PendingAccountDetail } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/AccountDetailView';
-import { CopyGroupsView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/copy-groups/CopyGroupsView';
-import { EdgeView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/edge/EdgeView';
-import { FirmsView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/firms/FirmsView';
-import { ImportView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/import/ImportView';
-import { LedgerView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/ledger/LedgerView';
-import { NextSlotView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/next-slot/NextSlotView';
-import { WeeklyReviewView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/review/WeeklyReviewView';
-import { RoundsView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rounds/RoundsView';
-import { RulebookView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rulebook/RulebookView';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountForm';
+import { PendingAdvice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/PendingAdvice';
+import { PendingAccountDetail } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/AccountDetailView';
+import { CopyGroupsView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/copy-groups/CopyGroupsView';
+import { EdgeView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/edge/EdgeView';
+import { FirmsView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/firms/FirmsView';
+import { ImportView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/import/ImportView';
+import { LedgerView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/ledger/LedgerView';
+import { NextSlotView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/next-slot/NextSlotView';
+import { WeeklyReviewView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/review/WeeklyReviewView';
+import { RoundsView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rounds/RoundsView';
+import { RulebookView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rulebook/RulebookView';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { PendingPage } from '~/components/PendingPage';
 import { NO_PLAN_OPT_INS } from '~/lib/prop-calculator';
@@ -93,11 +93,7 @@ const SCREENS: readonly Screen[] = [
         view: <WeeklyReviewView />,
     },
     {
-        headings: [
-            'Firm and plan',
-            'Details',
-            'Personal stricter rules',
-        ],
+        headings: ['Firm and plan', 'Details', 'Personal stricter rules'],
         known: ['Purchased on', 'Copy group', 'Save'],
         name: 'account edit',
         view: <AccountEditor id="" />,
@@ -140,9 +136,7 @@ describe('an account page while its data is held back', () => {
 
     function show(view: ReactNode) {
         act(() => {
-            root.render(
-                <HeldBack>{view}</HeldBack>,
-            );
+            root.render(<HeldBack>{view}</HeldBack>);
         });
     }
 
@@ -258,9 +252,7 @@ describe('an account page while its data is held back', () => {
             }
         }
         vi.stubGlobal('Date', WatchedDate);
-        renderToString(
-            <HeldBack>{view}</HeldBack>,
-        );
+        renderToString(<HeldBack>{view}</HeldBack>);
         expect(reads).toEqual([]);
     });
 });

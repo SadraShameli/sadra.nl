@@ -13,13 +13,13 @@ import {
 import {
     type ComputationId,
     type ComputationResultMap,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/ComputationId';
-import StrategyLabPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/StrategyLabPanel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ComputationId';
+import StrategyLabPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/StrategyLabPanel';
 import {
     LabLinkStatus,
     type LabScenario,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
-import { type LabResult } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useLabSimulation';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { type LabResult } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useLabSimulation';
 import {
     CorrelationMode,
     DayStopRuleKind,

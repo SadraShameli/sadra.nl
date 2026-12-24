@@ -1,12 +1,12 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     fundedTierOptions,
     normalizePositionSizeInput,
     type PositionSizeInput,
     positionSizePhases,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/positionSize/positionSizeModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/positionSize/positionSizeModel';
 import {
     decodePositionSize,
     defaultPositionSize,
@@ -19,9 +19,9 @@ import {
     parsePositionSizeStop,
     parsePositionSizeUnit,
     PositionSizeUrlParameter,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/positionSize/positionSizeUrlState';
-import { type CalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
-import { encodeState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/positionSize/positionSizeUrlState';
+import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { encodeState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import {
     ALL_FIRMS,
     ContractLimitKind,

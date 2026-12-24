@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 
-import { assessmentLabel } from '~/app/[locale]/(dashboard)/trade-checklist/_components/AssessmentBadges';
-import { JournalView } from '~/app/[locale]/(dashboard)/trade-checklist/_components/JournalView';
+import { assessmentLabel } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AssessmentBadges';
+import { JournalView } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/JournalView';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 
@@ -157,7 +157,9 @@ describe('the journal assessments table', () => {
             link.textContent,
             link.getAttribute('href'),
         ]);
-        expect(links).toEqual([['Run the checklist', '/trade-checklist']]);
+        expect(links).toEqual([
+            ['Run the checklist', '/profile/trade-checklist'],
+        ]);
         expect(container.querySelector('table')).toBeNull();
         expect(container.querySelector('input')).toBeNull();
     });

@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import TradingInputs from '~/app/[locale]/(dashboard)/prop-calculator/_components/TradingInputs';
+import TradingInputs from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/TradingInputs';
 
 import { infoText } from './infoPopover';
 import { tradingInputsProperties } from './tradingInputsFixture';

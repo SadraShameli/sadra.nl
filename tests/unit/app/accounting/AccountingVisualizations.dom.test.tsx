@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 
-import { AccountingVisualizations } from '~/app/[locale]/(dashboard)/accounting/visualizations/_components/AccountingVisualizations';
+import { AccountingVisualizations } from '~/app/[locale]/(dashboard)/profile/accounting/visualizations/_components/AccountingVisualizations';
 import { MutationKind } from '~/lib/accounting/core/MutationKind';
 import { CredentialKind } from '~/lib/accounting/credentials/registry';
 import { MutationHistoryCoverage } from '~/lib/accounting/providers/provider';

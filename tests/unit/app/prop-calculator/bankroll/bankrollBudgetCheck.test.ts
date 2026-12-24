@@ -4,7 +4,7 @@ import {
     bankrollBudgetCheck,
     BankrollBudgetCheckKind,
     bankrollBudgetShortText,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/bankrollBudgetCheck';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/bankrollBudgetCheck';
 import { dollars } from '~/lib/prop-calculator';
 import {
     type BankrollMinimumBudget,

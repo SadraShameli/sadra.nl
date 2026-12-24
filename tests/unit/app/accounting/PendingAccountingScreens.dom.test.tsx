@@ -3,15 +3,15 @@ import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AccountingDashboard } from '~/app/[locale]/(dashboard)/accounting/_components/AccountingDashboard';
-import { ConnectionsManager } from '~/app/[locale]/(dashboard)/accounting/_components/ConnectionsManager';
-import { LedgersBrowser } from '~/app/[locale]/(dashboard)/accounting/_components/LedgersBrowser';
-import { MutationsBrowser } from '~/app/[locale]/(dashboard)/accounting/_components/MutationsBrowser';
-import { RulesManager } from '~/app/[locale]/(dashboard)/accounting/_components/RulesManager';
-import { RunDetail } from '~/app/[locale]/(dashboard)/accounting/_components/RunDetail';
-import { RunsBrowser } from '~/app/[locale]/(dashboard)/accounting/_components/RunsBrowser';
-import { TransactionsBrowser } from '~/app/[locale]/(dashboard)/accounting/_components/TransactionsBrowser';
-import { PendingVisualizations } from '~/app/[locale]/(dashboard)/accounting/visualizations/_components/AccountingVisualizations';
+import { AccountingDashboard } from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingDashboard';
+import { ConnectionsManager } from '~/app/[locale]/(dashboard)/profile/accounting/_components/ConnectionsManager';
+import { LedgersBrowser } from '~/app/[locale]/(dashboard)/profile/accounting/_components/LedgersBrowser';
+import { MutationsBrowser } from '~/app/[locale]/(dashboard)/profile/accounting/_components/MutationsBrowser';
+import { RulesManager } from '~/app/[locale]/(dashboard)/profile/accounting/_components/RulesManager';
+import { RunDetail } from '~/app/[locale]/(dashboard)/profile/accounting/_components/RunDetail';
+import { RunsBrowser } from '~/app/[locale]/(dashboard)/profile/accounting/_components/RunsBrowser';
+import { TransactionsBrowser } from '~/app/[locale]/(dashboard)/profile/accounting/_components/TransactionsBrowser';
+import { PendingVisualizations } from '~/app/[locale]/(dashboard)/profile/accounting/visualizations/_components/AccountingVisualizations';
 import { PendingPage } from '~/components/PendingPage';
 import { TRPCReactProvider } from '~/trpc/react';
 

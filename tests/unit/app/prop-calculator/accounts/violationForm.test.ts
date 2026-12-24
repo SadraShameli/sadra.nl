@@ -5,7 +5,7 @@ import {
     NO_LINKED_DECISION,
     violationEditFormValues,
     violationFormSchema,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/violationForm';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/violationForm';
 import { RuleViolationKind, usdCents } from '~/lib/prop-accounts';
 
 const ACCOUNT_ID = 'a1111111-1111-4111-8111-111111111111';

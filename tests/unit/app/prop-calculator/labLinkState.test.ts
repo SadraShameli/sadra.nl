@@ -5,19 +5,19 @@ import {
     CalculatorActionType,
     calculatorReducer,
     nextLabScenario,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     type CalculatorState,
     type LabLinkOutcome,
     LabLinkStatus,
     type LabScenario,
     LinkParameter,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
     decodeState,
     encodeState,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
-import { initialStateFromSearch } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
+import { initialStateFromSearch } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
     ApexVariant,

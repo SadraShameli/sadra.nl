@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type BankrollUrlState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/bankrollUrlState';
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import { type BankrollUrlState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/bankrollUrlState';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import { AccountEventKind, FeeKind } from '~/lib/prop-accounts/core';
 import { dollars, fraction } from '~/lib/prop-calculator';
 import { type RulebookParameters } from '~/lib/prop-calculator/advisor';
@@ -104,7 +104,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useBaseResult: () => ({
             error: null,
@@ -128,14 +128,14 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/useTodayIsoDate',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate',
     () => ({
         useTodayIsoDate: () => '2026-06-01',
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/useToolsRequest',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useToolsRequest',
     () => ({
         useToolsRequest: () => ({
             cancel: vi.fn(),
@@ -146,7 +146,7 @@ vi.mock(
 );
 
 const { SetupCard } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/SetupCard');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/SetupCard');
 
 function loadLedger(): void {
     const accounts = Array.from({ length: 6 }, () => account(INSTANT_PLAN));

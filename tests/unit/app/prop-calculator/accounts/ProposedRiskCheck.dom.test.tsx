@@ -7,13 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type PayoutStakeView,
     ValueSectionKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceValueModel';
-import { PayoutReadyBanner } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/PayoutReadyBanner';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceValueModel';
+import { PayoutReadyBanner } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/PayoutReadyBanner';
 import {
     type RecordedRiskCheck,
     type RiskCheckInputs,
     type RiskCheckView,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/riskCheckModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/riskCheckModel';
 import { RuleViolationKind } from '~/lib/prop-accounts';
 import { NextTradeRiskVerdict } from '~/lib/prop-calculator/advisor';
 
@@ -31,7 +31,7 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -94,7 +94,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { ProposedRiskCheck } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/ProposedRiskCheck');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/ProposedRiskCheck');
 
 const VIDEO_FIGURES = ['600', '350', '466'];
 

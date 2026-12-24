@@ -25,9 +25,11 @@ function callbackOf(redirect: string): null | string {
 
 describe('isPrivatePath', () => {
     it('guards the accounts area and every route below it', () => {
-        expect(isPrivatePath('/prop-calculator/accounts')).toBe(true);
-        expect(isPrivatePath('/prop-calculator/accounts/x')).toBe(true);
-        expect(isPrivatePath('/prop-calculator/accounts/new')).toBe(true);
+        expect(isPrivatePath('/profile/prop-calculator/accounts')).toBe(true);
+        expect(isPrivatePath('/profile/prop-calculator/accounts/x')).toBe(true);
+        expect(isPrivatePath('/profile/prop-calculator/accounts/new')).toBe(
+            true,
+        );
         expect(
             isPrivatePath(
                 routes.propCalculator.accounts.edit(
@@ -38,22 +40,25 @@ describe('isPrivatePath', () => {
     });
 
     it('keeps the hub and the calculator tools public', () => {
-        expect(isPrivatePath('/prop-calculator')).toBe(false);
-        expect(isPrivatePath('/prop-calculator/simulator')).toBe(false);
+        expect(isPrivatePath('/profile/prop-calculator')).toBe(false);
+        expect(isPrivatePath('/profile/prop-calculator/simulator')).toBe(false);
         expect(isPrivatePath(routes.propCalculator.compare)).toBe(false);
         expect(isPrivatePath(routes.propCalculator.payoutPlanner)).toBe(false);
     });
 
     it('does not treat a sibling that only shares the prefix text as private', () => {
-        expect(isPrivatePath('/prop-calculator/accountsx')).toBe(false);
+        expect(isPrivatePath('/profile/prop-calculator/accountsx')).toBe(false);
         expect(isPrivatePath('/profilex')).toBe(false);
     });
 
     it('keeps profile and trade-checklist private', () => {
         expect(isPrivatePath('/profile')).toBe(true);
         expect(isPrivatePath('/profile/anything')).toBe(true);
-        expect(isPrivatePath('/trade-checklist')).toBe(true);
-        expect(isPrivatePath('/trade-checklist/journal')).toBe(true);
+        expect(isPrivatePath('/profile/trade-checklist')).toBe(true);
+        expect(isPrivatePath('/profile/trade-checklist/journal')).toBe(true);
+        expect(isPrivatePath(routes.accounting.index)).toBe(true);
+        expect(isPrivatePath(routes.lifting.settings)).toBe(true);
+        expect(isPrivatePath(routes.resume.index)).toBe(true);
     });
 
     it('leaves public pages alone', () => {
@@ -67,7 +72,6 @@ describe('isPrivatePath', () => {
             routes.propCalculator.accounts.index,
         );
         expect(PRIVATE_PREFIXES).toContain(routes.profile.index);
-        expect(PRIVATE_PREFIXES).toContain(routes.tradeChecklist.index);
     });
 });
 
@@ -76,48 +80,56 @@ describe('loginRedirectFor', () => {
         expect(
             callbackOf(
                 loginRedirectFor(
-                    '/prop-calculator/accounts/new',
+                    '/profile/prop-calculator/accounts/new',
                     '?firm=apex&plan=x',
                 ),
             ),
-        ).toBe('/prop-calculator/accounts/new?firm=apex&plan=x');
+        ).toBe('/profile/prop-calculator/accounts/new?firm=apex&plan=x');
     });
 
     it('uses the bare path when there is no search', () => {
-        expect(callbackOf(loginRedirectFor('/prop-calculator/accounts'))).toBe(
-            '/prop-calculator/accounts',
-        );
         expect(
-            callbackOf(loginRedirectFor('/prop-calculator/accounts', '')),
-        ).toBe('/prop-calculator/accounts');
+            callbackOf(loginRedirectFor('/profile/prop-calculator/accounts')),
+        ).toBe('/profile/prop-calculator/accounts');
+        expect(
+            callbackOf(
+                loginRedirectFor('/profile/prop-calculator/accounts', ''),
+            ),
+        ).toBe('/profile/prop-calculator/accounts');
     });
 
     it('accepts a search without its leading question mark', () => {
         expect(
             callbackOf(
-                loginRedirectFor('/prop-calculator/accounts/new', 'a=1'),
+                loginRedirectFor(
+                    '/profile/prop-calculator/accounts/new',
+                    'a=1',
+                ),
             ),
-        ).toBe('/prop-calculator/accounts/new?a=1');
+        ).toBe('/profile/prop-calculator/accounts/new?a=1');
     });
 
     it('drops a search that would make the callbackUrl unsafe and keeps the path', () => {
         expect(
             callbackOf(
                 loginRedirectFor(
-                    '/prop-calculator/accounts',
+                    '/profile/prop-calculator/accounts',
                     String.raw`?next=\evil.com`,
                 ),
             ),
-        ).toBe('/prop-calculator/accounts');
+        ).toBe('/profile/prop-calculator/accounts');
     });
 
     it('drops an oversized search and keeps the path', () => {
         const oversized = `?q=${'a'.repeat(600)}`;
         expect(
             callbackOf(
-                loginRedirectFor('/prop-calculator/accounts', oversized),
+                loginRedirectFor(
+                    '/profile/prop-calculator/accounts',
+                    oversized,
+                ),
             ),
-        ).toBe('/prop-calculator/accounts');
+        ).toBe('/profile/prop-calculator/accounts');
     });
 
     it('omits the callbackUrl when even the path is not a safe same-origin path', () => {
@@ -127,10 +139,10 @@ describe('loginRedirectFor', () => {
 
     it('only ever emits a callbackUrl that the schema accepts', () => {
         const cases: readonly [string, string][] = [
-            ['/prop-calculator/accounts/new', '?firm=apex&plan=x'],
+            ['/profile/prop-calculator/accounts/new', '?firm=apex&plan=x'],
             ['/profile', '?tab=trading'],
-            ['/trade-checklist/journal', ''],
-            ['/prop-calculator/accounts', '?x=%0A'],
+            ['/profile/trade-checklist/journal', ''],
+            ['/profile/prop-calculator/accounts', '?x=%0A'],
         ];
         for (const [pathname, search] of cases) {
             const callback = callbackOf(loginRedirectFor(pathname, search));
@@ -175,7 +187,7 @@ describe('readCallbackUrl', () => {
     ];
 
     it('returns a safe same-origin callbackUrl as it is', () => {
-        const safe = '/prop-calculator/accounts/new?firm=apex';
+        const safe = '/profile/prop-calculator/accounts/new?firm=apex';
         expect(readCallbackUrl(callbackQuery(safe))).toBe(safe);
     });
 

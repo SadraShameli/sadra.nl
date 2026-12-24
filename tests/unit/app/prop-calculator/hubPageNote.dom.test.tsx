@@ -2,26 +2,26 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import PropertyCalculatorPage from '~/app/[locale]/(dashboard)/prop-calculator/page';
+import PropertyCalculatorPage from '~/app/[locale]/(dashboard)/profile/prop-calculator/page';
 
 import { resolveServerTree } from '../resolveServerTree';
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/hub/HubAccountsTeaser',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/hub/HubAccountsTeaser',
     () => ({
         HubAccountsTeaser: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/hub/HubRecentTools',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/hub/HubRecentTools',
     () => ({
         HubRecentTools: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/HubToolCards',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/HubToolCards',
     () => ({
         HubToolCards: () => null,
     }),

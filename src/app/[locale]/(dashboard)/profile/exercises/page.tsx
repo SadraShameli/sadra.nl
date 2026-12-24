@@ -1,7 +1,10 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { ExercisesManager, NewExerciseButton } from '~/app/[locale]/(dashboard)/profile/_components/lifting/ExercisesManager';
+import {
+    ExercisesManager,
+    NewExerciseButton,
+} from '~/app/[locale]/(dashboard)/profile/_components/lifting/ExercisesManager';
 import { DashboardPage } from '~/components/dashboard';
 import { PendingPage } from '~/components/PendingPage';
 import { ScopedMessages } from '~/components/ScopedMessages';
@@ -11,9 +14,23 @@ import { serverText } from '~/lib/i18n/serverText';
 export default async function ExercisesPage() {
     const { t } = await serverText('profile.pages.exercises');
     return (
-        <DashboardPage actions={<ScopedMessages namespaces={['lifting']}><NewExerciseButton /></ScopedMessages>} description={t('description')} title={t('title')}>
+        <DashboardPage
+            actions={
+                <ScopedMessages namespaces={['lifting']}>
+                    <NewExerciseButton />
+                </ScopedMessages>
+            }
+            description={t('description')}
+            title={t('title')}
+        >
             <ScopedMessages namespaces={['lifting']}>
-                <Suspense fallback={<PendingPage><ExercisesManager /></PendingPage>}>
+                <Suspense
+                    fallback={
+                        <PendingPage>
+                            <ExercisesManager />
+                        </PendingPage>
+                    }
+                >
                     <ExercisesContent />
                 </Suspense>
             </ScopedMessages>

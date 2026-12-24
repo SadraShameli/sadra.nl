@@ -5,7 +5,7 @@ import {
     type DpAdviceRecordInput,
     dpAdviceRowViewsOf,
     DpSamplesViewKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     dollars,
     FundedDpModelGapKind,

@@ -45,7 +45,7 @@ describe('splitLocale', () => {
         expect(splitLocale(requested)).toEqual({ locale, pathname });
     });
 
-    it.each(['/', '/contact', '/prop-calculator/accounts'])(
+    it.each(['/', '/contact', '/profile/prop-calculator/accounts'])(
         'finds %s again in its Dutch path',
         (pathname) => {
             expect(splitLocale(localizedPath(pathname, Locale.Dutch))).toEqual({

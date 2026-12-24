@@ -2,9 +2,9 @@ import { act, type ReactNode, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ComputationCache } from '~/app/[locale]/(dashboard)/prop-calculator/_components/computationCache';
-import { ComputationId } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ComputationId';
-import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useDebouncedSimulation';
+import { ComputationCache } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/computationCache';
+import { ComputationId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ComputationId';
+import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation';
 import {
     type AccountFromStateFigures,
     type DocumentedRunFigures,
@@ -15,18 +15,18 @@ import {
     OverviewRequestKind,
     overviewRequestsKey,
     ValueChainStepOutcomeKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
-import { type AccountListAccount } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountListFilters';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
+import { type AccountListAccount } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import {
     overviewSectionHref,
     OverviewSectionId,
     OverviewTab,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewSections';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewSections';
 import {
     OverviewView,
     PendingOverview,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/OverviewView';
-import PropAccountsPage from '~/app/[locale]/(dashboard)/prop-calculator/accounts/page';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/OverviewView';
+import PropAccountsPage from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/page';
 import { formatDisplayDate } from '~/lib/format';
 import {
     AccountEventKind,
@@ -126,7 +126,7 @@ vi.mock('next/navigation', async () => {
         redirect: (href: string) => {
             throw new Error(`unexpected redirect to ${href}`);
         },
-        usePathname: () => '/prop-calculator/accounts',
+        usePathname: () => '/profile/prop-calculator/accounts',
         useRouter: () => ({
             replace: (href: string) => {
                 navigation.replace(href);

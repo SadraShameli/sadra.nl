@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     DEFAULT_ENTRY_INSTRUMENT,
     InstrumentStopEntry,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/InstrumentStopEntry';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/InstrumentStopEntry';
 import { Locale } from '~/lib/i18n/Locale';
 import { InstrumentSymbol } from '~/lib/prop-calculator';
 

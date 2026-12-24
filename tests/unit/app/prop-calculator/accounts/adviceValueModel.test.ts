@@ -4,19 +4,19 @@ import {
     fundedTierOptions,
     positionSizeFor,
     siblingInstrumentSeverityText,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/positionSize/positionSizeModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/positionSize/positionSizeModel';
 import {
     decodePositionSize,
     PositionSizeUrlParameter,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/positionSize/positionSizeUrlState';
-import { formatRiskDisplay } from '~/app/[locale]/(dashboard)/prop-calculator/_components/riskDisplay';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/positionSize/positionSizeUrlState';
+import { formatRiskDisplay } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/riskDisplay';
 import {
     AdvisorRequestOutcomeKind,
     advisorValueOutcomeOf,
     type AdvisorValueRequest,
     type AdvisorValueResult,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/advisorWorkerMessages';
-import { accountActionFor } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/accountActionModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/advisorWorkerMessages';
+import { accountActionFor } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/accountActionModel';
 import {
     AdviceValueRequestKind,
     adviceValueRequestOf,
@@ -34,8 +34,8 @@ import {
     valueRunNoteOf,
     ValueSectionKind,
     valueSentLiveShareOf,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceValueModel';
-import { contractsSizingOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/contractsSizingModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceValueModel';
+import { contractsSizingOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/contractsSizingModel';
 import {
     dayStopReasonOf,
     EMPTY_RISK_CHECK_INPUTS,
@@ -46,7 +46,7 @@ import {
     riskChecksOf,
     riskCheckViewOf,
     todaysDecisionsOf,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/riskCheckModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/riskCheckModel';
 import { formatCurrency, formatPercent } from '~/lib/format';
 import { usdCentsFromDollars } from '~/lib/prop-accounts';
 import {

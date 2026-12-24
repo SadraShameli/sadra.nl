@@ -2,15 +2,15 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { FundedSweepResult } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/fundedSweepWorkerMessages';
+import type { FundedSweepResult } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/fundedSweepWorkerMessages';
 import type * as PropCalculatorModule from '~/lib/prop-calculator';
 
 import {
     CalculatorActionType,
     defaultCalculatorState,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
-import { type CalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
-import { WorkerTaskPhase } from '~/app/[locale]/(dashboard)/prop-calculator/_components/workerTaskState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { WorkerTaskPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/workerTaskState';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 
 import { flatLabel } from '../../../stubs/fundedCandidateLabels';
@@ -64,14 +64,14 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: renderNothing,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/InputsSummary',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary',
     () => ({
         InputsSummary: renderNothing,
     }),
@@ -86,7 +86,7 @@ const dispatched = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         ObjectiveQueryFailure: {
             BankrollSummary: 'bankroll-summary',
@@ -110,7 +110,7 @@ const sweepBox = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/fundedOptimizer/useFundedSweep',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/useFundedSweep',
     () => ({
         useFundedSweep: () =>
             sweepBox.result === null
@@ -145,7 +145,7 @@ const { FundedCandidateBuildKind } =
 const { simulate } = await import('~/lib/prop-calculator/simulator');
 const { TopStepVariant } = await import('~/lib/prop-calculator/core');
 const { FundedOptimizerView } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/(tools)/funded-optimizer/FundedOptimizerView');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/funded-optimizer/FundedOptimizerView');
 
 class VerifiedNoCountTriggerPolicy extends FirmAccountPolicy {
     override lifetimePayoutCapOverride() {

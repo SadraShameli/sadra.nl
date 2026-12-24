@@ -2,12 +2,12 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ExposureCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/ExposureCard';
+import { ExposureCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/ExposureCard';
 import {
     type ExposureCardModel,
     type ReadinessBoardCardModel,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
-import { ReadinessBoardCard } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/ReadinessBoardCard';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { ReadinessBoardCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/ReadinessBoardCard';
 
 import { withInfoTexts } from '../infoPopover';
 

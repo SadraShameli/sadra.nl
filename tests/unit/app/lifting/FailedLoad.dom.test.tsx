@@ -87,29 +87,29 @@ const SETTINGS_NOUN = 'your unit settings';
 const SAME_IN_DUTCH = 'routines';
 
 const { AddExerciseSheet } =
-    await import('~/app/[locale]/(dashboard)/lifting/_components/log/AddExerciseSheet');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/log/AddExerciseSheet');
 const { AnalyticsDashboard } =
-    await import('~/app/[locale]/(dashboard)/lifting/_components/AnalyticsDashboard');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/AnalyticsDashboard');
 const { BodyView } =
-    await import('~/app/[locale]/(dashboard)/lifting/_components/BodyView');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/BodyView');
 const { ExerciseProgress } =
-    await import('~/app/[locale]/(dashboard)/lifting/_components/ExerciseProgress');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/ExerciseProgress');
 const { ExercisesBrowser } =
-    await import('~/app/[locale]/(dashboard)/lifting/_components/ExercisesBrowser');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/ExercisesBrowser');
 const { GoalsView } =
-    await import('~/app/[locale]/(dashboard)/lifting/_components/GoalsView');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/GoalsView');
 const { HistoryView } =
-    await import('~/app/[locale]/(dashboard)/lifting/_components/HistoryView');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/HistoryView');
 const { LogShell } =
-    await import('~/app/[locale]/(dashboard)/lifting/_components/log/LogShell');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/log/LogShell');
 const { ProgramEnrollCard } =
-    await import('~/app/[locale]/(dashboard)/lifting/_components/ProgramEnrollCard');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/ProgramEnrollCard');
 const { ProgramsLibrary } =
-    await import('~/app/[locale]/(dashboard)/lifting/_components/ProgramsLibrary');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/ProgramsLibrary');
 const { RoutinesView } =
-    await import('~/app/[locale]/(dashboard)/lifting/_components/RoutinesView');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/RoutinesView');
 const { TodayHero } =
-    await import('~/app/[locale]/(dashboard)/lifting/_components/TodayHero');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/TodayHero');
 
 const PROGRAM = {
     category: 'strength',

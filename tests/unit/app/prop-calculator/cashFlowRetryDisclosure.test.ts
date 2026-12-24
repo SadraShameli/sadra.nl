@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     kpiDescription,
     panelDescription,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/kpiDescriptions';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/kpiDescriptions';
 import { FirmId, RetryKind } from '~/lib/prop-calculator/core';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 

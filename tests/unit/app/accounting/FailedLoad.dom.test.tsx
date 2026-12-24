@@ -101,7 +101,7 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 vi.mock(
-    '~/app/[locale]/(dashboard)/accounting/_components/useImportStream',
+    '~/app/[locale]/(dashboard)/profile/accounting/_components/useImportStream',
     () => ({
         useImportStream: () => ({
             abort: vi.fn(),
@@ -115,23 +115,23 @@ vi.mock(
 );
 
 const { AccountingDashboard } =
-    await import('~/app/[locale]/(dashboard)/accounting/_components/AccountingDashboard');
+    await import('~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingDashboard');
 const { ConnectionsManager } =
-    await import('~/app/[locale]/(dashboard)/accounting/_components/ConnectionsManager');
+    await import('~/app/[locale]/(dashboard)/profile/accounting/_components/ConnectionsManager');
 const { CounterpartNameSelect } =
-    await import('~/app/[locale]/(dashboard)/accounting/_components/CounterpartNameSelect');
+    await import('~/app/[locale]/(dashboard)/profile/accounting/_components/CounterpartNameSelect');
 const { LedgersBrowser } =
-    await import('~/app/[locale]/(dashboard)/accounting/_components/LedgersBrowser');
+    await import('~/app/[locale]/(dashboard)/profile/accounting/_components/LedgersBrowser');
 const { MutationsBrowser } =
-    await import('~/app/[locale]/(dashboard)/accounting/_components/MutationsBrowser');
+    await import('~/app/[locale]/(dashboard)/profile/accounting/_components/MutationsBrowser');
 const { PushPanel } =
-    await import('~/app/[locale]/(dashboard)/accounting/_components/PushPanel');
+    await import('~/app/[locale]/(dashboard)/profile/accounting/_components/PushPanel');
 const { RulesManager } =
-    await import('~/app/[locale]/(dashboard)/accounting/_components/RulesManager');
+    await import('~/app/[locale]/(dashboard)/profile/accounting/_components/RulesManager');
 const { RunsBrowser } =
-    await import('~/app/[locale]/(dashboard)/accounting/_components/RunsBrowser');
+    await import('~/app/[locale]/(dashboard)/profile/accounting/_components/RunsBrowser');
 const { TransactionsBrowser } =
-    await import('~/app/[locale]/(dashboard)/accounting/_components/TransactionsBrowser');
+    await import('~/app/[locale]/(dashboard)/profile/accounting/_components/TransactionsBrowser');
 const { RunId } = await import('~/lib/accounting/core/ids');
 
 const CONNECTIONS = 'your connections';

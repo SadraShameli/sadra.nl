@@ -80,7 +80,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { GoalsView } =
-    await import('~/app/[locale]/(dashboard)/lifting/_components/GoalsView');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/GoalsView');
 
 describe('GoalsView target calendar', () => {
     let container: HTMLDivElement;

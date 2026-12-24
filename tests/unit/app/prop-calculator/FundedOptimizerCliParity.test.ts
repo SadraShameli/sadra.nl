@@ -3,8 +3,8 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
-import { buildSimInputs as pureBuildSimInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorSimInputs';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { buildSimInputs as pureBuildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorSimInputs';
 import {
     type FundedOptimizerCalculatorInputs,
     fundedOptimizerRanking,
@@ -13,10 +13,10 @@ import {
     fundedOptimizerSweep,
     fundedSweepPlan,
     fundedSweepSimInputs,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
-import { SizingMode } from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
-import { buildSimInputs as hookBuildSimInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
-import { type FundedSweepResult } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/fundedSweepWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
+import { SizingMode } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { buildSimInputs as hookBuildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
+import { type FundedSweepResult } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/fundedSweepWorkerMessages';
 import {
     readFundedCandidates,
     resolveFundedSort,
@@ -59,7 +59,7 @@ import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 const SCANNED_FOLDERS = [
-    path.join('app', '[locale]', '(dashboard)', 'prop-calculator'),
+    path.join('app', '[locale]', '(dashboard)', 'profile', 'prop-calculator'),
     'cli',
     path.join('lib', 'prop-calculator'),
 ];

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { payoutPathStepText } from '~/app/[locale]/(dashboard)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { payoutPathStepText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
     type OverviewOutcome,
     OverviewOutcomeKind,
@@ -11,7 +11,7 @@ import {
     type ValueChainFigures,
     type ValueChainStepFigures,
     ValueChainStepOutcomeKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 import {
     ChainPositionViewKind,
     chainPositionViewOf,
@@ -20,8 +20,8 @@ import {
     RetireViewKind,
     retireViewOf,
     valueChainPositionOf,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/fromStateDetail';
-import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/fromStateDetail';
+import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
 import { type PersonalRules, usdCents } from '~/lib/prop-accounts';
 import {
     type Dollars,

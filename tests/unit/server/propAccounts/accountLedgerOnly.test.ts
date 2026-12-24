@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { ledgerOnlySnapshotRules } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/snapshotFieldRules';
+import { ledgerOnlySnapshotRules } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/snapshotFieldRules';
 import {
     AccountEventKind,
     AccountStage,

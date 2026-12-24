@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { LIFTING_NAV } from '~/app/[locale]/(dashboard)/lifting/_components/liftingNav';
+import { LIFTING_NAV } from '~/app/[locale]/(dashboard)/profile/lifting/_components/liftingNav';
 import { compareText } from '~/lib/prop-accounts';
 import { routes } from '~/lib/site/routes';
 
@@ -74,7 +74,9 @@ describe('LIFTING_NAV', () => {
         const hrefs = subnavPages(LIFTING_NAV).map((page) => page.href);
         expect(new Set(hrefs).size).toBe(hrefs.length);
         expect(hrefs.toSorted(compareText)).toEqual(
-            [...STATIC_LIFTING_PAGES].toSorted(compareText),
+            STATIC_LIFTING_PAGES.filter(
+                (page) => page !== lifting.settings,
+            ).toSorted(compareText),
         );
         expect(hrefs).toContain(lifting.routines);
     });

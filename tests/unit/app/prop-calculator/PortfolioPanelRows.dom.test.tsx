@@ -10,10 +10,10 @@ import {
     vi,
 } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
-import { buildSimInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorSimInputs';
-import PortfolioPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/PortfolioPanel';
-import { type PortfolioEntry } from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorSimInputs';
+import PortfolioPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PortfolioPanel';
+import { type PortfolioEntry } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
     ALL_FIRMS,
     InstrumentSymbol,

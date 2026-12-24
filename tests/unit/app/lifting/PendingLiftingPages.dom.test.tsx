@@ -6,28 +6,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ProgramRow } from '~/lib/lifting/OfficialCatalog';
 
-import { AnalyticsDashboard } from '~/app/[locale]/(dashboard)/lifting/_components/AnalyticsDashboard';
-import { BodyView } from '~/app/[locale]/(dashboard)/lifting/_components/BodyView';
-import { ExerciseProgress } from '~/app/[locale]/(dashboard)/lifting/_components/ExerciseProgress';
-import { ExercisesBrowser } from '~/app/[locale]/(dashboard)/lifting/_components/ExercisesBrowser';
-import { GoalsView } from '~/app/[locale]/(dashboard)/lifting/_components/GoalsView';
-import { HistoryView } from '~/app/[locale]/(dashboard)/lifting/_components/HistoryView';
-import { PendingDetailHeader } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingDetailHeader';
-import { LogShell } from '~/app/[locale]/(dashboard)/lifting/_components/log/LogShell';
-import {
-    PENDING_SETTINGS,
-    PENDING_WORKOUT,
-} from '~/app/[locale]/(dashboard)/lifting/_components/pendingRecords';
-import { ProgramEnrollCard } from '~/app/[locale]/(dashboard)/lifting/_components/ProgramEnrollCard';
-import { PendingScheduleTabs } from '~/app/[locale]/(dashboard)/lifting/_components/ProgramScheduleTabs';
-import { ProgramsLibrary } from '~/app/[locale]/(dashboard)/lifting/_components/ProgramsLibrary';
-import { RoutinesView } from '~/app/[locale]/(dashboard)/lifting/_components/RoutinesView';
-import { TodayHero } from '~/app/[locale]/(dashboard)/lifting/_components/TodayHero';
-import { WorkoutDetailView } from '~/app/[locale]/(dashboard)/lifting/_components/WorkoutDetail';
 import { ExercisesManager } from '~/app/[locale]/(dashboard)/profile/_components/lifting/ExercisesManager';
 import { ProgramsManager } from '~/app/[locale]/(dashboard)/profile/_components/lifting/ProgramsManager';
 import { WorkoutsManager } from '~/app/[locale]/(dashboard)/profile/_components/lifting/WorkoutsManager';
 import { LiftingSettingsForm } from '~/app/[locale]/(dashboard)/profile/_components/LiftingSettingsForm';
+import { AnalyticsDashboard } from '~/app/[locale]/(dashboard)/profile/lifting/_components/AnalyticsDashboard';
+import { BodyView } from '~/app/[locale]/(dashboard)/profile/lifting/_components/BodyView';
+import { ExerciseProgress } from '~/app/[locale]/(dashboard)/profile/lifting/_components/ExerciseProgress';
+import { ExercisesBrowser } from '~/app/[locale]/(dashboard)/profile/lifting/_components/ExercisesBrowser';
+import { GoalsView } from '~/app/[locale]/(dashboard)/profile/lifting/_components/GoalsView';
+import { HistoryView } from '~/app/[locale]/(dashboard)/profile/lifting/_components/HistoryView';
+import { PendingDetailHeader } from '~/app/[locale]/(dashboard)/profile/lifting/_components/LiftingDetailHeader';
+import { LogShell } from '~/app/[locale]/(dashboard)/profile/lifting/_components/log/LogShell';
+import {
+    PENDING_SETTINGS,
+    PENDING_WORKOUT,
+} from '~/app/[locale]/(dashboard)/profile/lifting/_components/pendingRecords';
+import { ProgramEnrollCard } from '~/app/[locale]/(dashboard)/profile/lifting/_components/ProgramEnrollCard';
+import { PendingScheduleTabs } from '~/app/[locale]/(dashboard)/profile/lifting/_components/ProgramScheduleTabs';
+import { ProgramsLibrary } from '~/app/[locale]/(dashboard)/profile/lifting/_components/ProgramsLibrary';
+import { RoutinesView } from '~/app/[locale]/(dashboard)/profile/lifting/_components/RoutinesView';
+import { TodayHero } from '~/app/[locale]/(dashboard)/profile/lifting/_components/TodayHero';
+import { WorkoutDetailView } from '~/app/[locale]/(dashboard)/profile/lifting/_components/WorkoutDetail';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { PendingPage } from '~/components/PendingPage';
 import { TooltipProvider } from '~/components/ui/tooltip';
@@ -126,7 +126,9 @@ const SCREENS: readonly {
     },
     {
         name: 'an exercise',
-        screen: <ExerciseProgress initialTrend={{ exerciseId: '', ...RANGE }} />,
+        screen: (
+            <ExerciseProgress initialTrend={{ exerciseId: '', ...RANGE }} />
+        ),
         texts: ['Estimated 1RM trend', 'Last 90 days', 'Personal records'],
     },
     {
@@ -217,28 +219,32 @@ describe('lifting pages whose data is held back', () => {
     it('names no month and no day before the browser knows the date', () => {
         container.innerHTML = renderToString(held(<GoalsView />));
         const calendar = container.querySelector('[data-slot="calendar"]');
-        expect(calendar?.querySelectorAll('[data-slot="skeleton"]').length)
-            .toBeGreaterThan(28);
+        expect(
+            calendar?.querySelectorAll('[data-slot="skeleton"]').length,
+        ).toBeGreaterThan(28);
         expect(calendar?.textContent).not.toMatch(/\d/);
     });
 
-    it.each(SCREENS)('renders $name on the server without a clock', ({ screen }) => {
-        const RealDate = Date;
-        const readClock = vi.fn();
-        class ClocklessDate extends RealDate {
-            static override now(): number {
-                readClock();
-                return 0;
+    it.each(SCREENS)(
+        'renders $name on the server without a clock',
+        ({ screen }) => {
+            const RealDate = Date;
+            const readClock = vi.fn();
+            class ClocklessDate extends RealDate {
+                static override now(): number {
+                    readClock();
+                    return 0;
+                }
+                constructor(...parts: unknown[]) {
+                    if (parts.length === 0) readClock();
+                    super(...(parts as [number]));
+                }
             }
-            constructor(...parts: unknown[]) {
-                if (parts.length === 0) readClock();
-                super(...(parts as [number]));
-            }
-        }
-        vi.stubGlobal('Date', ClocklessDate);
-        harness.seeds.length = 0;
-        renderToString(held(screen));
-        expect(harness.seeds.filter(Boolean)).toEqual([]);
-        expect(readClock).not.toHaveBeenCalled();
-    });
+            vi.stubGlobal('Date', ClocklessDate);
+            harness.seeds.length = 0;
+            renderToString(held(screen));
+            expect(harness.seeds.filter(Boolean)).toEqual([]);
+            expect(readClock).not.toHaveBeenCalled();
+        },
+    );
 });

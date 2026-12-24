@@ -11,6 +11,7 @@ const APP_ROOT = path.join(process.cwd(), 'src', 'app');
 const SHARED_TEXT = path.join(
     '[locale]',
     '(dashboard)',
+    'profile',
     'prop-calculator',
     'accounts',
     '_components',

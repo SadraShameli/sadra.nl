@@ -51,6 +51,7 @@ export function buildPublicPageMetadata({
             type: 'website',
             url: localizedPath(canonical, locale),
         },
+        robots: { follow: true, index: true },
         title: absoluteTitle ? { absolute: title } : title,
         twitter: {
             card: 'summary_large_image',

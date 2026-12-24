@@ -4,7 +4,7 @@ import {
     describeResetFee,
     describeRetry,
     hasResetOption,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/retryDescription';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/retryDescription';
 import {
     type CouponDiscounts,
     dollars,

@@ -13,9 +13,9 @@ vi.mock('recharts', async (importOriginal) => {
     };
 });
 
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
-import ResultsPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/ResultsPanel';
-import { buildSimInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import ResultsPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ResultsPanel';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { formatCurrency } from '~/lib/format';
 import {
     LifetimeCapScope,
@@ -472,7 +472,7 @@ describe('ResultsPanel places the payouts-per-funded-account distribution (F-V8,
             );
         });
         await act(async () => {
-            await import('~/app/[locale]/(dashboard)/prop-calculator/_components/AccountsPassedDistributionChart');
+            await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/AccountsPassedDistributionChart');
         });
         const chart = container.querySelector(
             '.app-prop-calculator__accounts-passed-chart',

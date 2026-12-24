@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     SetRow,
     type SetRowData,
-} from '~/app/[locale]/(dashboard)/lifting/_components/log/SetRow';
+} from '~/app/[locale]/(dashboard)/profile/lifting/_components/log/SetRow';
 
 function loggedSet(id: string, completedAt: Date | null): SetRowData {
     return {

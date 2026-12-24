@@ -7,17 +7,17 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { OverviewView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/OverviewView';
-import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
-import { CopyGroupsView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/copy-groups/CopyGroupsView';
-import { EdgeView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/edge/EdgeView';
-import { FirmsView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/firms/FirmsView';
-import { ImportView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/import/ImportView';
-import { LedgerView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/ledger/LedgerView';
-import { NextSlotView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/next-slot/NextSlotView';
-import { WeeklyReviewView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/review/WeeklyReviewView';
-import { RoundsView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rounds/RoundsView';
-import { RulebookView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rulebook/RulebookView';
+import { OverviewView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/OverviewView';
+import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
+import { CopyGroupsView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/copy-groups/CopyGroupsView';
+import { EdgeView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/edge/EdgeView';
+import { FirmsView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/firms/FirmsView';
+import { ImportView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/import/ImportView';
+import { LedgerView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/ledger/LedgerView';
+import { NextSlotView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/next-slot/NextSlotView';
+import { WeeklyReviewView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/review/WeeklyReviewView';
+import { RoundsView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rounds/RoundsView';
+import { RulebookView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rulebook/RulebookView';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     StaleDataNotice,
@@ -61,7 +61,7 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -153,7 +153,7 @@ describe('a prop page whose first load failed', () => {
         ['copy groups', <CopyGroupsView key="page" userId="user-a" />],
         ['import', <ImportView key="page" />],
         ['review', <WeeklyReviewView key="page" />],
-        ['rulebook', <RulebookView key="page" tradingPlan={null as never} />],
+        ['rulebook', <RulebookView key="page" tradingPlan={null} />],
     ])(
         'says so once on the %s page, with one way to try again',
         (_page, view) => {

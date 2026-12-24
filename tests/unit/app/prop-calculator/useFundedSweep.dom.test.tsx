@@ -2,30 +2,30 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     ComputationCache,
     initialFor,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/computationCache';
-import { ComputationId } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ComputationId';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/computationCache';
+import { ComputationId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ComputationId';
 import {
     type FundedOptimizerCalculatorInputs,
     fundedOptimizerRequest,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
-import { useFundedSweep } from '~/app/[locale]/(dashboard)/prop-calculator/_components/fundedOptimizer/useFundedSweep';
-import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useDebouncedSimulation';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
+import { useFundedSweep } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/useFundedSweep';
+import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation';
 import {
     IDLE_WORKER_TASK,
     reduceWorkerTask,
     type WorkerTaskEvent,
     WorkerTaskEventKind,
     type WorkerTaskState,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/workerTaskState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/workerTaskState';
 import {
     fundedSweepCacheKey,
     type FundedSweepRequest,
     type FundedSweepResult,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/fundedSweepWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/fundedSweepWorkerMessages';
 import { findFirm, FirmId, serializePlanId } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import { type Plan, TopStepVariant } from '~/lib/prop-calculator/core';
@@ -42,7 +42,7 @@ const fakeWorker = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/useWorkerTask',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useWorkerTask',
     async () => {
         const React = await import('react');
         return {

@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { recentPrTableColumns } from '~/app/[locale]/(dashboard)/lifting/_components/shared/prTableColumns';
+import { recentPrTableColumns } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/prTableColumns';
 import { DataTable } from '~/components/ui/data-table';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';

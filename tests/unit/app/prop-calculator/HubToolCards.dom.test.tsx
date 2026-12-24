@@ -4,13 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as BrowserStorageModule from '~/lib/browserStorage';
 
-import { HubToolCards } from '~/app/[locale]/(dashboard)/prop-calculator/_components/HubToolCards';
-import { writeLastToolQuery } from '~/app/[locale]/(dashboard)/prop-calculator/_components/lastToolQuery';
+import { HubToolCards } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/HubToolCards';
+import { writeLastToolQuery } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/lastToolQuery';
 import {
     LINKED_TOOL_CATALOG,
     type ToolCatalogEntry,
     toolsByGroup,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 
 import { navigationLabel } from '../navigationLabel';
 import { basePath } from './toolPageFiles';

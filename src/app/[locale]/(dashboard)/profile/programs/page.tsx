@@ -21,9 +21,26 @@ export default async function ProgramsPage() {
     const { t } = await serverText('profile.pages.programs');
     const programs = await serverText('profile.programs');
     return (
-        <DashboardPage actions={<Button asChild><Link href={routes.lifting.programs}><Plus />{programs.t('browse')}</Link></Button>} description={t('description')} title={t('title')}>
+        <DashboardPage
+            actions={
+                <Button asChild>
+                    <Link href={routes.lifting.programs}>
+                        <Plus />
+                        {programs.t('browse')}
+                    </Link>
+                </Button>
+            }
+            description={t('description')}
+            title={t('title')}
+        >
             <ScopedMessages namespaces={['lifting']}>
-                <Suspense fallback={<PendingPage><ProgramsManager /></PendingPage>}>
+                <Suspense
+                    fallback={
+                        <PendingPage>
+                            <ProgramsManager />
+                        </PendingPage>
+                    }
+                >
                     <ProgramsContent />
                 </Suspense>
             </ScopedMessages>

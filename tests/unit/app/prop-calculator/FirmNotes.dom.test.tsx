@@ -2,7 +2,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FirmNotes } from '~/app/[locale]/(dashboard)/prop-calculator/_components/FirmNotes';
+import { FirmNotes } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FirmNotes';
 import { Locale } from '~/lib/i18n/Locale';
 import { VestMarkets } from '~/lib/prop-calculator/firms';
 

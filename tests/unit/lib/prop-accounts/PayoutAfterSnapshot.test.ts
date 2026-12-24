@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { accountActionFor } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/accountActionModel';
-import { payoutPathLinesOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/fromStateDetail';
+import { accountActionFor } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/accountActionModel';
+import { payoutPathLinesOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/fromStateDetail';
 import { PayoutEligibleRule } from '~/lib/prop-accounts/alerts';
 import { AccountStage } from '~/lib/prop-accounts/core';
 import {

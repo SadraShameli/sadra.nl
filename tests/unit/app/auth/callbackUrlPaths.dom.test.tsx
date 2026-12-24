@@ -78,7 +78,7 @@ const REJECTED_CALLBACK_URLS: readonly RejectedCallbackUrl[] = [
     { label: 'a path over 512 characters', url: `/${'a'.repeat(600)}` },
 ];
 
-const ACCEPTED_CALLBACK_URL = '/prop-calculator/accounts/new?firm=apex';
+const ACCEPTED_CALLBACK_URL = '/profile/prop-calculator/accounts/new?firm=apex';
 
 function callbackUrlSentBy(call: AuthCall): unknown {
     const calls: readonly (readonly unknown[])[] = call.mock.calls;

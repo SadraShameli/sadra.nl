@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     advisorWorkerCacheKey,
     type AdvisorWorkerRequest,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/advisorWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/advisorWorkerMessages';
 import {
     type AccountState,
     ApexVariant,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { describeConsistencyBadge } from '~/app/[locale]/(dashboard)/prop-calculator/_components/consistencyBadge';
+import { describeConsistencyBadge } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/consistencyBadge';
 import {
     ALL_FIRMS,
     AlphaFuturesVariant,

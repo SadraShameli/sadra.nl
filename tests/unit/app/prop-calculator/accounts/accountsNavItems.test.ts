@@ -4,7 +4,7 @@ import {
     subnavHref,
     SubnavMatch,
 } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
-import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountsNavItems';
+import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountsNavItems';
 import { compareText } from '~/lib/prop-accounts';
 import { routes } from '~/lib/site/routes';
 
@@ -180,6 +180,6 @@ describe('the current accounts nav item', () => {
         expect(currentItems(routes.propCalculator.simulator)).toEqual([
             'Simulator',
         ]);
-        expect(currentItems('/prop-calculator/accountsx')).toEqual([]);
+        expect(currentItems('/profile/prop-calculator/accountsx')).toEqual([]);
     });
 });

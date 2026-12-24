@@ -4,12 +4,12 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseAccountAdviceModule from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/useAccountAdvice';
+import type * as UseAccountAdviceModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/useAccountAdvice';
 
 import {
     AdviceValueRequestKind,
     adviceValueRequestOf,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceValueModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceValueModel';
 import {
     AccountEventKind,
     AccountStage,
@@ -95,12 +95,15 @@ const harness = vi.hoisted(() => {
 
 const adviceBox = vi.hoisted(() => ({ inputs: [] as unknown[] }));
 
-vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/useTodayIsoDate',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate',
     () => ({
         useTodayIsoDate: () => '2026-09-28',
     }),
@@ -115,7 +118,7 @@ vi.mock('~/lib/auth/client', () => ({
 }));
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -162,7 +165,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/useAccountAdvice',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/useAccountAdvice',
     async (importOriginal) => {
         const actual = await importOriginal<typeof UseAccountAdviceModule>();
         return {
@@ -183,7 +186,7 @@ vi.mock(
 );
 
 const { AdvicePanel } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/AdvicePanel');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel');
 
 const CONFIRMED_SOURCE = {
     fetchedOn: '2026-09-01',
@@ -513,7 +516,7 @@ describe('a suspended account never reaches the value request builder through a 
         const source = readFileSync(
             path.resolve(
                 import.meta.dirname,
-                '../../../../../src/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/AdvicePanel.tsx',
+                '../../../../../src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel.tsx',
             ),
             'utf8',
         );

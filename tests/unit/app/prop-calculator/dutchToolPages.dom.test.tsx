@@ -3,11 +3,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PayoutPlannerView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/payout-planner/PayoutPlannerView';
-import { PositionSizeView } from '~/app/[locale]/(dashboard)/prop-calculator/(tools)/position-size/PositionSizeView';
-import { storedAccountText } from '~/app/[locale]/(dashboard)/prop-calculator/_components/payoutPlanner/payoutPlannerStoredAccount';
-import { PositionSizeUrlParameter } from '~/app/[locale]/(dashboard)/prop-calculator/_components/positionSize/positionSizeUrlState';
-import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
+import { PayoutPlannerView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/payout-planner/PayoutPlannerView';
+import { PositionSizeView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/position-size/PositionSizeView';
+import { storedAccountText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerStoredAccount';
+import { PositionSizeUrlParameter } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/positionSize/positionSizeUrlState';
+import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
 import { Locale } from '~/lib/i18n/Locale';
 import { messagesIn } from '~/lib/i18n/messages';
 import { type ScopedNamespace } from '~/lib/i18n/sectionCatalog';
@@ -41,15 +41,15 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({ ToolPageHeading: () => null }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/useCachedWorkerTask',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCachedWorkerTask',
     async () => {
         const { WorkerTaskPhase } =
-            await import('~/app/[locale]/(dashboard)/prop-calculator/_components/workerTaskState');
+            await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/workerTaskState');
         return {
             useCachedWorkerTask: () => ({
                 state: { phase: WorkerTaskPhase.Idle },

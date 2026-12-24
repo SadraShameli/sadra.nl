@@ -44,7 +44,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { DecisionLog } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/DecisionLog');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/DecisionLog');
 
 type DecisionRow = NonNullable<
     ComponentProps<typeof DecisionLog>['decisions']

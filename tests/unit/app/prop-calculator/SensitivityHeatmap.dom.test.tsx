@@ -14,7 +14,7 @@ vi.mock('recharts', async (importOriginal) => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/useDebouncedSimulation',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation',
     () => ({
         useDebouncedComputation: (
             _id: unknown,
@@ -29,9 +29,9 @@ vi.mock(
     }),
 );
 
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
-import SensitivityHeatmap from '~/app/[locale]/(dashboard)/prop-calculator/_components/SensitivityHeatmap';
-import { buildSimInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import SensitivityHeatmap from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SensitivityHeatmap';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 
 const COMPACT_MULTIPLIER: Readonly<Record<string, number>> = {
     '': 1,

@@ -11,20 +11,19 @@ import {
     type NavMenu,
     navMenuForPath,
     NavMenuId,
-    RESUME_NAV_ENTRY,
 } from '~/app/[locale]/(app)/_components/navigation/siteNavigation';
 import { type NavigationKey } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
 import {
     ACCOUNTING_NAV,
     ACCOUNTING_TITLE_KEY,
-} from '~/app/[locale]/(dashboard)/accounting/_components/AccountingSection';
-import { LIFTING_NAV } from '~/app/[locale]/(dashboard)/lifting/_components/liftingNav';
+} from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingSection';
+import { LIFTING_NAV } from '~/app/[locale]/(dashboard)/profile/lifting/_components/liftingNav';
 import {
     LINKED_TOOL_CATALOG,
     ToolId,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
-import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountsNavItems';
-import { TRADE_CHECKLIST_NAV } from '~/app/[locale]/(dashboard)/trade-checklist/_components/tradeChecklistNav';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
+import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountsNavItems';
+import { TRADE_CHECKLIST_NAV } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/tradeChecklistNav';
 import { siteTools, ToolTicker } from '~/lib/site/content';
 import { HomeSectionId } from '~/lib/site/homeSections';
 import { routes, sameOriginRoute } from '~/lib/site/routes';
@@ -128,7 +127,6 @@ describe('the navbar items', () => {
         for (const entry of [
             ...NAV_MENUS.flatMap((menu) => menu.entries),
             ACCOUNTING_NAV_ENTRY,
-            RESUME_NAV_ENTRY,
         ]) {
             expect(navigationLabel(entry.labelKey).trim()).not.toBe('');
             expect(navigationLabel(entry.descriptionKey).trim()).not.toBe('');
@@ -275,7 +273,7 @@ describe('the navbar highlight', () => {
         );
         expect(navMenuForPath(routes.lifting.log)).toBe(NavMenuId.Tools);
         expect(navMenuForPath(routes.accounting.runs)).toBe(NavMenuId.Tools);
-        expect(navMenuForPath(routes.resume.index)).toBe(NavMenuId.Portfolio);
+        expect(navMenuForPath(routes.resume.index)).toBeNull();
         expect(navMenuForPath(routes.contact)).toBe(NavMenuId.About);
         expect(navMenuForPath(routes.legal.privacy)).toBe(NavMenuId.About);
         expect(navMenuForPath('/unknown')).toBeNull();

@@ -2,15 +2,15 @@ import { act, lazy, Suspense } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as DebouncedSimulationModule from '~/app/[locale]/(dashboard)/prop-calculator/_components/useDebouncedSimulation';
+import type * as DebouncedSimulationModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation';
 
 import {
     RulebookSource,
     rulebookSourceNotice,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/rulebookSource';
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
-import { type CalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
-import { buildSimInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/rulebookSource';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
 import { TOOL_PAGES_TEXT } from '../../../../stubs/toolPagesText';
@@ -77,7 +77,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorActions: () => ({
             dispatch: vi.fn(),
@@ -95,7 +95,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/useDebouncedSimulation',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation',
     async (importOriginal) => ({
         ...(await importOriginal<typeof DebouncedSimulationModule>()),
         useDebouncedComputation: () => ({
@@ -107,7 +107,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/useToolsRequest',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useToolsRequest',
     () => ({
         useToolsRequest: () => ({
             cancel: vi.fn(),
@@ -118,28 +118,28 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/InputsSummary',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary',
     () => ({
         InputsSummary: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/SensitivityHeatmap',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SensitivityHeatmap',
     () => ({
         default: () => null,
     }),
 );
 
 const { SizingView } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/(tools)/sizing/SizingView');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/sizing/SizingView');
 
 const FAILED_TEXT = rulebookSourceNotice(
     TOOL_PAGES_TEXT,

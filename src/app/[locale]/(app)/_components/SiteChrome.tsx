@@ -4,10 +4,7 @@ import { AccountMenu } from './AccountMenu';
 import Footer from './Footer';
 import { MAIN_CONTENT_ID } from './mainContent';
 import Navbar from './Navbar';
-import {
-    RootAccountingEntry,
-    RootResumeEntry,
-} from './navigation/RootNavigationEntries';
+import { RootAccountingEntry } from './navigation/RootNavigationEntries';
 import { NavMenuId } from './navigation/siteNavigation';
 import { SessionAccountMenu } from './SessionAccountMenu';
 
@@ -21,11 +18,6 @@ export function SiteChrome({ children }: { readonly children: ReactNode }) {
                     </Suspense>
                 }
                 menuExtras={{
-                    [NavMenuId.Portfolio]: (
-                        <Suspense fallback={null}>
-                            <RootResumeEntry />
-                        </Suspense>
-                    ),
                     [NavMenuId.Tools]: (
                         <Suspense fallback={null}>
                             <RootAccountingEntry />

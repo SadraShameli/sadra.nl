@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     recoveryTaxBench,
     RecoveryTaxBench,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/recoveryTaxBench';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/recoveryTaxBench';
 
 describe('recoveryTaxBench grades the gain required on the thresholds the removed colours used', () => {
     it.each([

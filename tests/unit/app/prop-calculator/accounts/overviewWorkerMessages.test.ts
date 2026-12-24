@@ -27,7 +27,7 @@ import {
     type ValueChainFigures,
     ValueChainStepOutcomeKind,
     withPreviousAccount,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 import {
     CENTS_PER_DOLLAR,
     CumulativeAmountTrigger,
@@ -1125,6 +1125,7 @@ describe('the projection timeline gaps come from the one shared rule', () => {
                 'app',
                 '[locale]',
                 '(dashboard)',
+                'profile',
                 'prop-calculator',
                 '_workers',
                 'overviewWorkerMessages.ts',
@@ -1143,6 +1144,7 @@ describe('the projection timeline gaps come from the one shared rule', () => {
                 'app',
                 '[locale]',
                 '(dashboard)',
+                'profile',
                 'prop-calculator',
                 '_workers',
                 'overviewWorkerMessages.ts',
@@ -1972,6 +1974,7 @@ describe('the funded milestone is the lib request-now value (PT-37b)', () => {
                 'app',
                 '[locale]',
                 '(dashboard)',
+                'profile',
                 'prop-calculator',
                 '_workers',
                 'overviewWorkerMessages.ts',
@@ -2130,6 +2133,7 @@ describe('the overview chain is the lib value chain (PT-67e, F-V17, F-V18)', () 
                 'app',
                 '[locale]',
                 '(dashboard)',
+                'profile',
                 'prop-calculator',
                 '_workers',
                 'overviewWorkerMessages.ts',

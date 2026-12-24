@@ -208,7 +208,7 @@ describe('suspendedAccountIdsOf', () => {
 describe('one exclusivity account builder', () => {
     it.each([
         'src/server/api/routers/propAccounts/event.ts',
-        'src/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/liveExclusivityPreview.ts',
+        'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/liveExclusivityPreview.ts',
     ])(
         '%s builds its accounts and Suspend ids through the shared helpers',
         (file) => {
@@ -259,7 +259,7 @@ describe('one sibling readability rule (PT-36i)', () => {
 
     it.each([
         'src/server/api/routers/propAccounts/event.ts',
-        'src/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/liveExclusivityPreview.ts',
+        'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/liveExclusivityPreview.ts',
     ])(
         '%s decides sibling readability through the shared helper, with no plan-key resolution of its own',
         (file) => {

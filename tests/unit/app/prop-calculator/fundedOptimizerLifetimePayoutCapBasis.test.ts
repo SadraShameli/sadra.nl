@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { FundedOptimizerCalculatorInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
+import type { FundedOptimizerCalculatorInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
 import type * as PropCalculatorModule from '~/lib/prop-calculator';
 import type { Plan } from '~/lib/prop-calculator/core';
 
@@ -28,9 +28,9 @@ vi.mock('~/lib/prop-calculator', async (importOriginal) => {
 });
 
 const { defaultCalculatorState } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer');
 const { fundedOptimizerRequest } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel');
 const {
     findFirm,
     FirmAccountPolicy,

@@ -2,12 +2,12 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { KpiRow } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/KpiRow';
+import { KpiRow } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/KpiRow';
 import {
     KpiState,
     type OverviewKpi,
     OverviewKpiKind,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import { NOT_APPLICABLE } from '~/lib/format';
 
 import { infoText } from '../infoPopover';

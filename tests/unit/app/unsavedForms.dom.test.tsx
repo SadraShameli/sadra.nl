@@ -3,11 +3,11 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ContactCard } from '~/app/[locale]/(app)/contact/ContactCard';
-import { CvEditor } from '~/app/[locale]/(app)/resume/_components/cvEditor/CvEditor';
 import { AccountDetailsForm } from '~/app/[locale]/(dashboard)/profile/_components/AccountDetailsForm';
 import { LiftingSettingsForm } from '~/app/[locale]/(dashboard)/profile/_components/LiftingSettingsForm';
-import { PrepChecklist } from '~/app/[locale]/(dashboard)/trade-checklist/_components/prep/PrepChecklist';
-import { WizardStepper } from '~/app/[locale]/(dashboard)/trade-checklist/_components/WizardStepper';
+import { CvEditor } from '~/app/[locale]/(dashboard)/profile/resume/_components/cvEditor/CvEditor';
+import { PrepChecklist } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/prep/PrepChecklist';
+import { WizardStepper } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/WizardStepper';
 import {
     BlockableLink,
     NavigationBlockerProvider,

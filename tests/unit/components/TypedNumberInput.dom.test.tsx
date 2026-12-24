@@ -12,7 +12,7 @@ import { typeInto } from './formDialog';
 const INPUT_TAG = /<Input\b(?:(?!\/>)[\s\S])*\/>/gu;
 const NUMBER_KEYBOARD = /inputMode="(?:decimal|numeric)"|inputMode=\{/u;
 const LOCALIZED_ELSEWHERE = new Set([
-    'src/app/[locale]/(dashboard)/prop-calculator/_components/LadderLabPanel.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/LadderLabPanel.tsx',
     'src/components/ui/iso-date-picker.tsx',
 ]);
 

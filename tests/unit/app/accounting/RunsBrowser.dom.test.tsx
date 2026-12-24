@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RunsBrowser } from '~/app/[locale]/(dashboard)/accounting/_components/RunsBrowser';
+import { RunsBrowser } from '~/app/[locale]/(dashboard)/profile/accounting/_components/RunsBrowser';
 import { formatDisplayDateTime } from '~/lib/format';
 import { routes } from '~/lib/site/routes';
 

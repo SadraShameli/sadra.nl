@@ -11,6 +11,7 @@ const VIEW_MODEL = path.join(
     'app',
     '[locale]',
     '(dashboard)',
+    'profile',
     'prop-calculator',
     'accounts',
     '_components',

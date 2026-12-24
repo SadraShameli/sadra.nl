@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -17,7 +17,7 @@ import {
     QueryErrorNotice,
     RulebookErrorNotice,
     UnlistedFirmsErrorNotice,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
 
 import { propCalculatorAppDir } from '../appPageFiles';
 
@@ -191,21 +191,21 @@ describe('query-error notice duplication guard (PT-62e / PT-58f)', () => {
         const ledgerText = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/[locale]/(dashboard)/prop-calculator/accounts/ledger/LedgerView.tsx',
+                'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/ledger/LedgerView.tsx',
             ),
             'utf8',
         );
         const roundsText = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/[locale]/(dashboard)/prop-calculator/accounts/rounds/RoundsView.tsx',
+                'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rounds/RoundsView.tsx',
             ),
             'utf8',
         );
         for (const text of [ledgerText, roundsText]) {
             expect(text).not.toContain('TriangleAlert');
             expect(text).toMatch(
-                /import\s*{[^}]*\bQueryErrorNotice\b[^}]*}\s*from\s*'~\/app\/\[locale\]\/\(dashboard\)\/prop-calculator\/accounts\/_components\/QueryErrorNotice'/,
+                /import\s*{[^}]*\bQueryErrorNotice\b[^}]*}\s*from\s*'~\/app\/\[locale\]\/\(dashboard\)\/profile\/prop-calculator\/accounts\/_components\/QueryErrorNotice'/,
             );
         }
     });

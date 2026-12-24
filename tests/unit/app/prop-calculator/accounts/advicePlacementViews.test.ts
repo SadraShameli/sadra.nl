@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
     AdviceDisplayKind,
     adviceViewModel,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     riskChecksOf,
     riskCheckViewOf,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/riskCheckModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/riskCheckModel';
 import {
     type AccountState,
     dollars,

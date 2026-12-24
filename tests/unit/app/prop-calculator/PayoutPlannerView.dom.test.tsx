@@ -5,19 +5,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     ComputationCache,
     initialFor,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/computationCache';
-import { ComputationId } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ComputationId';
-import { planPayoutReadiness } from '~/app/[locale]/(dashboard)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
-import { storedAccountText } from '~/app/[locale]/(dashboard)/prop-calculator/_components/payoutPlanner/payoutPlannerStoredAccount';
-import { decodePayoutPlannerUrlState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
-import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useDebouncedSimulation';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/computationCache';
+import { ComputationId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ComputationId';
+import { planPayoutReadiness } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { storedAccountText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerStoredAccount';
+import { decodePayoutPlannerUrlState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
+import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation';
 import {
     IDLE_WORKER_TASK,
     reduceWorkerTask,
     type WorkerTaskEvent,
     WorkerTaskEventKind,
     type WorkerTaskState,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/workerTaskState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/workerTaskState';
 import {
     payoutOutlookCacheKey,
     type PayoutOutlookRequest,
@@ -25,8 +25,8 @@ import {
     payoutSweepCacheKey,
     type PayoutSweepRequest,
     type PayoutSweepResult,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_workers/payoutSweepWorkerMessages';
-import { payoutStakeViewOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceValueModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/payoutSweepWorkerMessages';
+import { payoutStakeViewOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceValueModel';
 import { formatWholeOrCentsCurrency } from '~/lib/format';
 import {
     ALL_FIRMS,
@@ -119,7 +119,7 @@ const rulebookQueryState = vi.hoisted((): { current: RulebookQueryState } => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/payoutPlanner/payoutPlannerModel',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel',
     { spy: true },
 );
 
@@ -145,21 +145,21 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: renderNothing,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/FirmPlanPicker',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FirmPlanPicker',
     () => ({
         default: renderNothing,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/useWorkerTask',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useWorkerTask',
     async () => {
         const React = await import('react');
         return {
@@ -198,7 +198,7 @@ vi.mock(
 );
 
 const { PayoutPlannerView } =
-    await import('~/app/[locale]/(dashboard)/prop-calculator/(tools)/payout-planner/PayoutPlannerView');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/payout-planner/PayoutPlannerView');
 
 const BASE_OPTIMUM = buildBaseOptimum();
 const FIX_FIELD_TEXT = 'Fix the highlighted field to see the readiness.';

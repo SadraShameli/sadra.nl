@@ -5,7 +5,7 @@ import {
     SNAPSHOT_FORM_FIELDS,
     type SnapshotPlausibilityContext,
     snapshotPlausibilityIssues,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/snapshotPlausibilityIssues';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/snapshotPlausibilityIssues';
 import {
     AccountStage,
     compareText,

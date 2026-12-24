@@ -51,7 +51,7 @@ const PAGE_MODULES: Readonly<Record<string, () => Promise<TitledPage>>> = {
         import('~/app/[locale]/(auth)/verify-request/page'),
 };
 
-const CALLBACK_URL = '/prop-calculator/accounts/new?firm=apex';
+const CALLBACK_URL = '/profile/prop-calculator/accounts/new?firm=apex';
 const LINK_EXPIRED_TEXT = 'This reset link has expired or already been used.';
 
 async function htmlOf(page: ReactNode): Promise<string> {

@@ -6,7 +6,7 @@ const PAGES = [
     '/profile',
     '/profile/account',
     '/profile/workouts',
-    '/profile/lifting-settings',
+    '/profile/lifting/settings',
     '/profile/sensor-hub',
 ];
 

@@ -17,11 +17,11 @@ import {
     SubnavMatch,
     type SubnavPage,
 } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
-import { ACCOUNTING_NAV } from '~/app/[locale]/(dashboard)/accounting/_components/AccountingSection';
-import { LIFTING_NAV } from '~/app/[locale]/(dashboard)/lifting/_components/liftingNav';
-import { toolNavItems } from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolNavItems';
-import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountsNavItems';
-import { TRADE_CHECKLIST_NAV } from '~/app/[locale]/(dashboard)/trade-checklist/_components/tradeChecklistNav';
+import { ACCOUNTING_NAV } from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingSection';
+import { LIFTING_NAV } from '~/app/[locale]/(dashboard)/profile/lifting/_components/liftingNav';
+import { toolNavItems } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolNavItems';
+import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountsNavItems';
+import { TRADE_CHECKLIST_NAV } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/tradeChecklistNav';
 import { isAdminOrAbove, isRoot, type Role, ROLE } from '~/lib/auth/roles';
 import { type AppRoute } from '~/lib/i18n/AppRoute';
 import { type MessageKey } from '~/lib/i18n/Translator';
@@ -43,7 +43,6 @@ export interface DashboardItem {
     readonly href: AppRoute;
     readonly icon: LucideIcon;
     readonly isInAccountMenu: boolean;
-    readonly isOutside: boolean;
     readonly label: DashboardItemLabel;
     readonly pages: (calculatorQuery: string) => readonly DashboardPageLink[];
     readonly role: Role;
@@ -59,7 +58,7 @@ export type DashboardPageLink = RouteSubnavItem | SubnavPage;
 type DashboardItemLabel = MessageKey<'profile.navigation.items'>;
 
 type DashboardItemOptions = Partial<
-    Pick<DashboardItem, 'isInAccountMenu' | 'isOutside' | 'pages' | 'role'>
+    Pick<DashboardItem, 'isInAccountMenu' | 'pages' | 'role'>
 >;
 
 const PROP_CALCULATOR_HUB: DashboardPageLink = {
@@ -89,7 +88,6 @@ function item(
         href,
         icon,
         isInAccountMenu: false,
-        isOutside: false,
         label,
         pages: noPages,
         role: ROLE.USER,
@@ -156,7 +154,6 @@ const DASHBOARD_GROUPS: readonly DashboardGroup[] = [
             }),
             item(routes.profile.users, 'users', Users, { role: ROLE.ADMIN }),
             item(routes.resume.index, 'resumes', FileText, {
-                isOutside: true,
                 role: ROLE.ROOT,
             }),
         ],
@@ -204,7 +201,7 @@ function locationsAt(
     const pages = entry.pages('');
     const isHere =
         pathname === entry.href ||
-        (pages.length > 0 && isBelow(pathname, entry.href));
+        (entry.href !== routes.profile.index && isBelow(pathname, entry.href));
     return [
         ...pages
             .filter(

@@ -4,11 +4,11 @@ import { type NavigationKey } from '~/app/[locale]/(app)/_components/routeSubnav
 import {
     ACCOUNTING_NAV,
     ACCOUNTING_TITLE_KEY,
-} from '~/app/[locale]/(dashboard)/accounting/_components/AccountingSection';
-import { LIFTING_NAV } from '~/app/[locale]/(dashboard)/lifting/_components/liftingNav';
-import { LINKED_TOOL_CATALOG } from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
-import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountsNavItems';
-import { TRADE_CHECKLIST_NAV } from '~/app/[locale]/(dashboard)/trade-checklist/_components/tradeChecklistNav';
+} from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingSection';
+import { LIFTING_NAV } from '~/app/[locale]/(dashboard)/profile/lifting/_components/liftingNav';
+import { LINKED_TOOL_CATALOG } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
+import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountsNavItems';
+import { TRADE_CHECKLIST_NAV } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/tradeChecklistNav';
 import { type AppRoute } from '~/lib/i18n/AppRoute';
 import {
     type FeaturedPortfolioProject,
@@ -40,7 +40,6 @@ export enum NavEntryId {
     PropCalculator = 'prop-calculator',
     Readings = 'readings',
     Recordings = 'recordings',
-    Resume = 'resume',
     SensorHub = 'sensor-hub',
     Terms = 'terms',
     TradeChecklist = 'trade-checklist',
@@ -252,16 +251,6 @@ export const NAV_MENUS: readonly NavMenu[] = [
     },
 ];
 
-export const RESUME_NAV_ENTRY: NavEntry = {
-    descriptionKey: 'menu.resumeDescription',
-    href: sameOriginRoute(routes.resume.index, ''),
-    id: NavEntryId.Resume,
-    labelKey: 'menu.resume',
-    links: pathLinks([
-        { href: routes.resume.index, labelKey: 'menu.resumeDocuments' },
-    ]),
-};
-
 export function navEntryPages(
     { href, links }: NavEntry,
     overview: NavLink | undefined,
@@ -289,7 +278,6 @@ const PATH_MENUS: readonly (readonly [string, NavMenuId])[] = [
     [routes.tradeChecklist.index, NavMenuId.Tools],
     [routes.lifting.index, NavMenuId.Tools],
     [routes.accounting.index, NavMenuId.Tools],
-    [routes.resume.index, NavMenuId.Portfolio],
     [routes.contact, NavMenuId.About],
     [routes.legal.privacy, NavMenuId.About],
     [routes.legal.terms, NavMenuId.About],

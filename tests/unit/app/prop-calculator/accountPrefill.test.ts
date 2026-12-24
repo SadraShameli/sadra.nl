@@ -4,12 +4,12 @@ import {
     CalculatorActionType,
     calculatorReducer,
     defaultCalculatorState,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     decodeState,
     encodeState,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
-import { initialPlanSelection } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountPlanOptions';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
+import { initialPlanSelection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPlanOptions';
 import {
     type AccountPrefill,
     accountPrefillHref,
@@ -17,7 +17,7 @@ import {
     accountPrefillQuery,
     EMPTY_ACCOUNT_PREFILL,
     parseAccountPrefill,
-} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountPrefill';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPrefill';
 import { planKeySchema } from '~/lib/prop-accounts';
 import {
     ALL_FIRMS,

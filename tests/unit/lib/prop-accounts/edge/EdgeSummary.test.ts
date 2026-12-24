@@ -33,15 +33,15 @@ import { posixPath } from '../../../posixPath';
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..');
 const EDGE_MODULE = /['"]~\/lib\/prop-accounts\/edge(?:\/[\w.]+)?['"]/;
 const EDGE_IMPORTERS = [
-    'src/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/FirmsTile.tsx',
-    'src/app/[locale]/(dashboard)/prop-calculator/accounts/edge/EdgeView.tsx',
-    'src/app/[locale]/(dashboard)/prop-calculator/accounts/edge/page.tsx',
-    'src/app/[locale]/(dashboard)/prop-calculator/accounts/firms/FirmsView.tsx',
-    'src/app/[locale]/(dashboard)/prop-calculator/accounts/firms/page.tsx',
-    'src/app/[locale]/(dashboard)/prop-calculator/accounts/next-slot/NextSlotView.tsx',
-    'src/app/[locale]/(dashboard)/prop-calculator/accounts/next-slot/page.tsx',
-    'src/app/[locale]/(dashboard)/prop-calculator/accounts/page.tsx',
-    'src/app/[locale]/(dashboard)/prop-calculator/accounts/rounds/RoundsView.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/FirmsTile.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/edge/EdgeView.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/edge/page.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/firms/FirmsView.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/firms/page.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/next-slot/NextSlotView.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/next-slot/page.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/page.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rounds/RoundsView.tsx',
     'src/server/api/routers/propAccounts/edge.ts',
 ];
 

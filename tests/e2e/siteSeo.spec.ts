@@ -53,7 +53,7 @@ test('the sitemap excludes routes that require signing in', async ({
 }) => {
     const response = await request.get('/sitemap.xml');
     expect(response.status()).toBe(200);
-    expect(await response.text()).not.toContain('/trade-checklist');
+    expect(await response.text()).not.toContain('/profile/trade-checklist');
 });
 
 test('sign-in pages are excluded from search results', async ({ page }) => {

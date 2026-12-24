@@ -2,12 +2,12 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RulebookSource } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/rulebookSource';
+import { RulebookSource } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/rulebookSource';
 import {
     type BankrollVariant,
     useBankrollVariant,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/useBankrollVariant';
-import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useBankrollVariant';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     DEFAULT_RULEBOOK,
     type RulebookParameters,
@@ -32,7 +32,7 @@ const harness = vi.hoisted((): Harness => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
     }),

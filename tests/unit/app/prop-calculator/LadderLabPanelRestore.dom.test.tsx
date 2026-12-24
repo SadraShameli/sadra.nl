@@ -2,19 +2,19 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import LadderLabPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/LadderLabPanel';
-import { ladderSearchInputsFor } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ladderLabRestore';
+import LadderLabPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/LadderLabPanel';
+import { ladderSearchInputsFor } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderLabRestore';
 import {
     type LadderLabForm,
     type LadderResultSlot,
     LadderSlotEvent,
     ladderSlotFor,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/ladderResultSlot';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderResultSlot';
 import {
     type LadderProgress,
     LadderRunPhase,
     type LadderSearchState,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/ladderSearchTypes';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderSearchTypes';
 import { formatWholeOrCentsCurrency } from '~/lib/format';
 import {
     ApexVariant,
@@ -48,7 +48,7 @@ interface RestoreHarness {
 const harness = vi.hoisted((): RestoreHarness => ({ ladderSlot: null }));
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorActions: () => ({
             dispatch: vi.fn(),
@@ -65,7 +65,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/prop-calculator/_components/charts/LadderFrontierChartView',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/charts/LadderFrontierChartView',
     () => ({ default: () => null }),
 );
 
