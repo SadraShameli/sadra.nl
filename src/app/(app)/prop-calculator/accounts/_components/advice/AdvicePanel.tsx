@@ -40,12 +40,14 @@ import { WarningNote } from '~/components/WarningNote';
 import { useSession } from '~/lib/auth/client';
 import {
     type AccountStage,
+    hasUnreadablePersonalRules,
     isEndedStatus,
     isModeledAccount,
     latestTwoSnapshots,
     PlanKeyResolutionKind,
     resolvePlanKey,
     trackedAccountOf,
+    UNREADABLE_PERSONAL_RULES_TEXT,
     usdCentsFromDollars,
 } from '~/lib/prop-accounts';
 import {
@@ -602,6 +604,12 @@ function buildAdvisorInput(args: {
         return {
             kind: BuiltKind.NotModeled,
             reason: "The account's plan could not be resolved.",
+        };
+    }
+    if (hasUnreadablePersonalRules(account)) {
+        return {
+            kind: BuiltKind.NotModeled,
+            reason: UNREADABLE_PERSONAL_RULES_TEXT,
         };
     }
     if (

@@ -105,6 +105,7 @@ import {
     NextPayoutTimingKind,
     nextPayoutTimingOf,
     NO_PENDING_PAYOUT_COUNTS,
+    PAYOUT_AFTER_SNAPSHOT_TEXT,
     type PayoutAdvice,
     type PayoutBlockReason,
     PayoutBlockReasonKind,
@@ -1356,6 +1357,9 @@ function nextPayoutTimingText(projection: NextPayoutProjection): string {
         case NextPayoutTimingKind.InDays: {
             return `${timing.calendarDays.value.toFixed(1)} calendar days ${NEXT_PAYOUT_AMONG_PAYING_TEXT}`;
         }
+        case NextPayoutTimingKind.NeedsNewSnapshot: {
+            return PAYOUT_AFTER_SNAPSHOT_TEXT;
+        }
         case NextPayoutTimingKind.NoTrialPaid: {
             return NEXT_PAYOUT_NO_TRIAL_PAID_TEXT.toLowerCase();
         }
@@ -1391,7 +1395,7 @@ function payoutBlockReasonLines(reason: PayoutBlockReason): string[] {
             return [`payout: not eligible (${reason.gate})`];
         }
         case PayoutBlockReasonKind.PayoutPending: {
-            return ['payout: not eligible (a payout is already pending)'];
+            return [`payout: not eligible (${PAYOUT_AFTER_SNAPSHOT_TEXT})`];
         }
         case PayoutBlockReasonKind.WouldTriggerLive: {
             return [

@@ -144,7 +144,7 @@ describe('a verified firm-total trigger counts every payout requested at the fir
             fundedAccount(plan, {
                 otherAccountsPendingPayoutCount: 1,
                 pendingPayoutCount: 1,
-                pendingPayouts: 500,
+                pendingPayouts: 0,
             }),
             2,
         );
@@ -164,7 +164,7 @@ describe('a verified firm-total trigger counts every payout requested at the fir
         const decision = documentedDecisionOf(
             fundedAccount(plan, {
                 pendingPayoutCount: 2,
-                pendingPayouts: 1000,
+                pendingPayouts: 0,
             }),
             2,
         );
@@ -179,19 +179,19 @@ describe('a verified firm-total trigger counts every payout requested at the fir
         const decision = documentedDecisionOf(
             fundedAccount(plan, {
                 pendingPayoutCount: 1,
-                pendingPayouts: 500,
+                pendingPayouts: 0,
             }),
             2,
         );
         expect(decision?.kind).toBe(PayoutRequestDecisionKind.Request);
     });
 
-    it('does not turn pending dollars into a request when the account counts none', () => {
+    it('blocks on pending dollars alone, because they left after the snapshot', () => {
         const decision = documentedDecisionOf(
             fundedAccount(plan, { pendingPayouts: 500 }),
             3,
         );
-        expect(decision?.kind).toBe(PayoutRequestDecisionKind.Request);
+        expect(decision?.kind).toBe(PayoutRequestDecisionKind.NotEligible);
     });
 });
 

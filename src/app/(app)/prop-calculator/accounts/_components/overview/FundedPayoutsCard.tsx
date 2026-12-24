@@ -2,6 +2,7 @@ import { HandCoins } from 'lucide-react';
 import { memo } from 'react';
 
 import { DeferredDistributionChart } from '~/app/(app)/prop-calculator/_components/DeferredDistributionChart';
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { FigureText } from '~/app/(app)/prop-calculator/accounts/_components/FigureText';
 import {
     hasFigure,
@@ -94,7 +95,10 @@ function fundedPayoutsColumns(
         {
             cell: ({ row: { original: line } }) =>
                 realizedOnly(line, (row) => (
-                    <FigureText text={row.realizedFundedValue} />
+                    <FigureText
+                        reason={MISSING_REASON.fundedDecided}
+                        text={row.realizedFundedValue}
+                    />
                 )),
             header: 'Realized funded value',
             id: FundedPayoutsColumn.RealizedFundedValue,
@@ -104,7 +108,14 @@ function fundedPayoutsColumns(
             cell: ({ row: { original: line } }) =>
                 realizedOnly(line, (row) => (
                     <div>
-                        <FigureText text={row.modeledFundedValue} />
+                        <FigureText
+                            reason={
+                                row.modeledUnavailableReason === null
+                                    ? MISSING_REASON.engine
+                                    : sentenceOf(row.modeledUnavailableReason)
+                            }
+                            text={row.modeledFundedValue}
+                        />
                         {row.fundedValueFlag !== null && (
                             <WarningNote className="flex justify-end text-xs">
                                 {row.fundedValueFlag}

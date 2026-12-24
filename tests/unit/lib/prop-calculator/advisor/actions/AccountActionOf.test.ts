@@ -11,6 +11,7 @@ import {
     type DailyPlanCard,
     DayStopReason,
     DEFAULT_RULEBOOK,
+    DifferenceReason,
     type DocumentedSizing,
     FundedFixedRiskRule,
     type FundedRuleContext,
@@ -123,6 +124,29 @@ describe('accountActionOf (F-V18, F-V19, F-V20, PT-74b step 3)', () => {
             NO_SETTINGS,
         );
         expect(result.action).toBe(AccountAction.EnterSnapshot);
+    });
+
+    it('gives Suspended for a suspended account, before a stale snapshot is asked for (PT-74b)', () => {
+        const suspended = adviceFixture({
+            dailyPlanCard: null,
+            differenceReasons: [{ kind: DifferenceReason.Suspended }],
+            documented: null,
+        });
+        const stale = adviceFixture({
+            ...suspended,
+            staleness: {
+                kind: AdviceStalenessKind.Stale,
+                noHolidayCalendarDisclosure: false,
+                reasons: [AdviceStalenessReason.FundedSnapshotStale],
+                snapshotAsOf: '2026-01-01',
+            },
+        });
+        for (const advice of [suspended, stale]) {
+            expect(
+                accountActionOf(advice, BLOCKED_READINESS, null, NO_SETTINGS)
+                    .action,
+            ).toBe(AccountAction.Suspended);
+        }
     });
 
     it('gives NotModeled when the plan could not size the account (documented is null, fresh)', () => {

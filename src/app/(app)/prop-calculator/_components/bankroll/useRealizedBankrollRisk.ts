@@ -22,6 +22,7 @@ import {
     type Dollars,
     type Fraction0to1,
 } from '~/lib/prop-calculator';
+import { type SampleThresholds } from '~/lib/prop-calculator/advisor';
 import { LOSS_RISK_DRAWS } from '~/lib/prop-calculator/economics';
 import { useTRPC } from '~/trpc/react';
 
@@ -35,6 +36,7 @@ export interface RealizedBankrollRiskInputs {
     readonly budget: Dollars | null;
     readonly costPerAttempt: number;
     readonly lossThreshold: Fraction0to1 | null;
+    readonly samples: SampleThresholds;
     readonly userId: string;
 }
 
@@ -57,6 +59,7 @@ export function useRealizedBankrollRisk({
     budget,
     costPerAttempt,
     lossThreshold,
+    samples,
     userId,
 }: RealizedBankrollRiskInputs): RealizedBankrollRiskState {
     const api = useTRPC();
@@ -113,6 +116,7 @@ export function useRealizedBankrollRisk({
                         payouts,
                     }),
                     lossRiskThreshold: lossThreshold,
+                    sampleThresholds: samples,
                     seed: REALIZED_LOSS_RISK_SEED,
                     toFirstPayoutFallbackDays: TO_FIRST_PAYOUT_FALLBACK_DAYS,
                 }),
@@ -133,6 +137,7 @@ export function useRealizedBankrollRisk({
         hasFailure,
         lossThreshold,
         payouts,
+        samples,
         today,
         userId,
     ]);

@@ -7,6 +7,8 @@ import {
     PayoutEligibleRule,
 } from '~/lib/prop-accounts/alerts';
 import {
+    type AccountReadIssue,
+    AccountReadIssueKind,
     AccountStage,
     formatUsdCents,
     usdCentsFromDollars,
@@ -95,6 +97,19 @@ describe('PayoutEligibleRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.kind).toBe(AlertKind.PayoutEligible);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Info);
+    });
+
+    it('is silent while the personal rules cannot be read, because a larger personal cushion could be ignored (PT-68b)', () => {
+        const { account, entry } = eligibleFixtures();
+        const alertsWith = (readIssues: readonly AccountReadIssue[]) =>
+            alertsOf(rule, {
+                accounts: [{ ...account, readIssues }],
+                accountStates: [entry],
+            });
+        expect(alertsWith([])).toHaveLength(1);
+        expect(
+            alertsWith([{ kind: AccountReadIssueKind.CorruptPersonalRules }]),
+        ).toEqual([]);
     });
 
     it('is silent on any blocking gate, including a pending payout', () => {

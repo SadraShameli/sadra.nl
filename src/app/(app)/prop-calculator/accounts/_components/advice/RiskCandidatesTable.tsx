@@ -26,6 +26,7 @@ const DOCUMENTED_RUNG_STAYS_TEXT =
 enum RiskCandidateColumn {
     Continuation = 'continuation',
     Contracts = 'contracts',
+    CreditFree = 'credit-free',
     NetOfDurationCharge = 'net-of-duration-charge',
     Note = 'note',
     Rank = 'rank',
@@ -45,6 +46,9 @@ export function RiskCandidatesTable({
             <p className="text-sm text-muted-foreground">
                 {DOCUMENTED_RUNG_STAYS_TEXT}
             </p>
+            {view.creditNote !== null && (
+                <p className="text-sm">{view.creditNote}</p>
+            )}
             {view.sizingNote !== null && (
                 <p className="text-sm text-muted-foreground">
                     {view.sizingNote}
@@ -108,6 +112,13 @@ function riskCandidateColumns(
                 formatWholeOrCentsCurrency(row.netOfDurationCharge),
             header: 'Net of duration charge',
             id: RiskCandidateColumn.NetOfDurationCharge,
+            meta: { align: DataTableAlign.End },
+        },
+        {
+            cell: ({ row: { original: row } }) =>
+                formatWholeOrCentsCurrency(row.creditFreeNetOfDurationCharge),
+            header: 'Net of duration charge (without credit)',
+            id: RiskCandidateColumn.CreditFree,
             meta: { align: DataTableAlign.End },
         },
         {

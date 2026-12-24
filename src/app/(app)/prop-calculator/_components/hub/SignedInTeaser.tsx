@@ -5,6 +5,8 @@ import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
+import { useTodayIsoDate } from '~/app/(app)/prop-calculator/_components/useTodayIsoDate';
 import { ValueOrMissing } from '~/app/(app)/prop-calculator/_components/ValueOrMissing';
 import {
     ACCOUNT_LIST_INPUT,
@@ -31,7 +33,6 @@ import {
     type LedgerFeeRow,
     type LedgerPayoutRow,
     summarizeCash,
-    todayIsoDate,
     type UsdCents,
 } from '~/lib/prop-accounts';
 import { routes } from '~/lib/site/routes';
@@ -114,6 +115,7 @@ export default function SignedInTeaser({
     const rulebook = rulebookQuery.data;
     const snapshots = snapshotsQuery.data;
     const transfers = transfersQuery.data;
+    const today = useTodayIsoDate();
     const summary = useMemo(() => {
         if (
             accounts === undefined ||
@@ -148,7 +150,7 @@ export default function SignedInTeaser({
             payouts,
             rulebook,
             snapshots,
-            today: todayIsoDate(new Date()),
+            today,
             transfers,
             userId,
         });
@@ -163,6 +165,7 @@ export default function SignedInTeaser({
         payouts,
         rulebook,
         snapshots,
+        today,
         transfers,
         userId,
     ]);
@@ -234,6 +237,7 @@ export default function SignedInTeaser({
                         label: 'Alerts',
                         value: (
                             <ValueOrMissing
+                                reason={MISSING_REASON.workspaceAlerts}
                                 value={
                                     summary.alertCount === null
                                         ? null

@@ -19,6 +19,9 @@ export {
     type RealizedLossRisk,
     realizedLossRisk,
     type RealizedLossRiskInputs,
+    RealizedSampleKind,
+    type RealizedSampleNote,
+    realizedSampleNoteOf,
     TO_FIRST_PAYOUT_FALLBACK_DAYS,
 } from './RealizedLossRisk';
 export { type RoundBudgetStatus, roundBudgetStatus } from './RoundBudget';

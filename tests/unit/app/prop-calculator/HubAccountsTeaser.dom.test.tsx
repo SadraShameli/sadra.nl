@@ -6,6 +6,7 @@ import { HubAccountsTeaser } from '~/app/(app)/prop-calculator/_components/hub/H
 import { type AccountListAccount } from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
 import {
     accountStatesForRows,
+    hubPortfolioOf,
     type OverviewSnapshotRow,
     portfolioAlerts,
 } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
@@ -106,6 +107,11 @@ const harness = vi.hoisted(() => {
         },
     };
 });
+
+vi.mock(
+    '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel',
+    { spy: true },
+);
 
 vi.mock('~/lib/auth/client', () => ({
     useSession: () =>
@@ -423,6 +429,20 @@ describe('HubAccountsTeaser', () => {
                 (button) => button.textContent === 'Try again',
             );
             expect(retry?.disabled).toBe(false);
+        });
+
+        it('moves to the next day in a page left open past midnight (PT-34e)', async () => {
+            await render();
+            expect(vi.mocked(hubPortfolioOf).mock.lastCall?.[0].today).toBe(
+                TODAY,
+            );
+            vi.setSystemTime(new Date('2026-09-27T00:00:01Z'));
+            act(() => {
+                document.dispatchEvent(new Event('visibilitychange'));
+            });
+            expect(vi.mocked(hubPortfolioOf).mock.lastCall?.[0].today).toBe(
+                '2026-09-27',
+            );
         });
 
         it('shows spend, payouts received, net and active accounts from the ledger rows', async () => {

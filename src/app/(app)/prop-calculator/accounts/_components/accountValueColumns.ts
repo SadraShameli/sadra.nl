@@ -37,6 +37,7 @@ import {
     type NextPayoutProjection,
     NextPayoutTimingKind,
     nextPayoutTimingOf,
+    PAYOUT_AFTER_SNAPSHOT_TEXT,
     PayoutRequestDecisionKind,
     type SampleThresholds,
     SIZING_ASSUMPTION_TEXT,
@@ -232,6 +233,9 @@ const EV_PER_ATTEMPT_NOTE =
 const FRESH_EVAL_WORTH_MORE_TEXT =
     'A fresh eval is worth more than this account net of the retry fee, so the bust cost is shown as $0';
 
+export const SUSPENDED_NOT_VALUED_TEXT =
+    'A suspended account is neither sized nor valued.';
+
 const STOP_FOR_TODAY_TEXT =
     'The documented day plan has no risk room left today.';
 
@@ -350,6 +354,9 @@ function adviceActionOf(advice: Advice): NextActionView {
         }
         case AccountAction.StopForToday: {
             return actionView(action, STOP_FOR_TODAY_TEXT);
+        }
+        case AccountAction.Suspended: {
+            return actionView(action, SUSPENDED_NOT_VALUED_TEXT);
         }
     }
 }
@@ -665,6 +672,13 @@ function readyNextPayoutOf(
                     ),
                     payingShare,
                 },
+            );
+        }
+        case NextPayoutTimingKind.NeedsNewSnapshot: {
+            return nextPayoutView(
+                NextPayoutKind.NoPayout,
+                PAYOUT_AFTER_SNAPSHOT_TEXT,
+                { payingShare: null },
             );
         }
         case NextPayoutTimingKind.NoTrialPaid: {

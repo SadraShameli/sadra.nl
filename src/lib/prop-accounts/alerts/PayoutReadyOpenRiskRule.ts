@@ -2,6 +2,7 @@ import { accountSubstateOf } from '~/lib/prop-accounts/advice';
 import {
     compareText,
     formatUsdCents,
+    hasUnreadablePersonalRules,
     usdCents,
     usdCentsFromDollars,
     usdCentsToDollars,
@@ -51,7 +52,8 @@ export class PayoutReadyOpenRiskRule extends AccountAlertRule {
         if (
             thresholdCents === null ||
             !isActive(monitored) ||
-            state?.kind !== AccountStateKind.Reconstructed
+            state?.kind !== AccountStateKind.Reconstructed ||
+            hasUnreadablePersonalRules(monitored.account)
         ) {
             return null;
         }
@@ -131,7 +133,7 @@ export class PayoutReadyOpenRiskRule extends AccountAlertRule {
         return this.alertFor(
             monitored,
             AlertSeverity.Warning,
-            `A payout is available on this account and the ${basis} risk of ${formatUsdCents(riskCents)} is ${excess} above ${rungClauseOf(check.documentedRung, documentedRung)}; requesting the payout leaves the documented rung unchanged`,
+            `A payout is available on this account and the ${basis} risk of ${formatUsdCents(riskCents)} is ${excess} above ${rungClauseOf(check.documentedRung, documentedRung)}; requesting the payout leaves the documented rung unchanged (priced as the first trade of the day, because a decision records no earlier wins or losses)`,
             liveTriggerDisclosuresOf(
                 row.liveTriggerCoverage,
                 pendingPayoutCounts,

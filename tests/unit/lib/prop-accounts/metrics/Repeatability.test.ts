@@ -17,7 +17,6 @@ import {
     EVAL_PLAN,
     event,
     fee,
-    INSTANT_PLAN,
     ledger,
     payout,
     purchased,
@@ -87,31 +86,6 @@ function threeMonthLedger() {
     });
 }
 
-function twoSlotJuneLedger() {
-    const alpha = account(EVAL_PLAN, {
-        fundedOn: '2026-06-01',
-        purchasedOn: '2026-05-01',
-        stage: AccountStage.Funded,
-    });
-    const bravo = account(EVAL_PLAN, {
-        fundedOn: '2026-06-01',
-        purchasedOn: '2026-05-01',
-        stage: AccountStage.Funded,
-    });
-    return ledger({
-        accounts: [alpha, bravo],
-        events: [
-            purchased(alpha),
-            event(alpha, AccountEventKind.EvalPassed, '2026-06-01'),
-            purchased(bravo),
-            event(bravo, AccountEventKind.EvalPassed, '2026-06-01'),
-        ],
-        payouts: [
-            payout(alpha, 24_000, { netCents: 24_000, paidOn: '2026-06-15' }),
-        ],
-    });
-}
-
 describe('repeatability', () => {
     it('gives count, mean, sample SD, worst, best and share positive over complete months', () => {
         const portfolio = threeMonthLedger();
@@ -140,15 +114,6 @@ describe('repeatability', () => {
             2 / 3,
             6,
         );
-    });
-
-    it('counts a slot month at target when its measured payouts reach the portfolio target', () => {
-        const portfolio = twoSlotJuneLedger();
-        const statement = monthlyStatement(portfolio, '2026-07-01', NO_TARGETS);
-        const slots = realizedNetPerSlot(portfolio, '2026-07-01');
-        const result = repeatability(statement, slots, 20_000);
-        expect(result.perSlot).toMatchObject({ mean: 12_000 });
-        expect(result.perSlot?.shareAtOrAboveTarget?.value).toBe(1);
     });
 
     it('is null without any complete month', () => {
@@ -185,7 +150,7 @@ describe('repeatability', () => {
         expect(result.overall?.mean).toBe(-2000);
     });
 
-    it('counts a slot month at target by its measured payouts, whose per-slot figure is the target over that month slots', () => {
+    it('gives the per-slot month its net only, without a share at the portfolio target (PT-57c)', () => {
         const alpha = account(EVAL_PLAN, {
             fundedOn: '2026-06-01',
             purchasedOn: '2026-05-01',
@@ -223,43 +188,9 @@ describe('repeatability', () => {
             payouts: 12_000,
             payoutsPerSlot: 6000,
         });
-        expect(result.perSlot?.shareAtOrAboveTarget?.value).toBe(1);
+        expect(result.overall?.shareAtOrAboveTarget).not.toBeNull();
+        expect(result.perSlot).not.toHaveProperty('shareAtOrAboveTarget');
         expect(result.perSlot?.mean).toBe(-1000);
-    });
-
-    it('measures the per-slot share on measured accounts only, so an unmeasured account payout lifts the statement and not the slot month', () => {
-        const measured = account(INSTANT_PLAN, { purchasedOn: '2026-06-01' });
-        const unmeasured = account(EVAL_PLAN, {
-            purchasedOn: '2026-06-01',
-            stage: AccountStage.Funded,
-        });
-        const portfolio = ledger({
-            accounts: [measured, unmeasured],
-            events: [purchased(measured), purchased(unmeasured)],
-            payouts: [
-                payout(measured, 6000, {
-                    netCents: 6000,
-                    paidOn: '2026-06-15',
-                }),
-                payout(unmeasured, 6000, {
-                    netCents: 6000,
-                    paidOn: '2026-06-16',
-                }),
-            ],
-        });
-        const { result, slots, statement } = repeatabilityOf(
-            portfolio,
-            '2026-07-01',
-            10_000,
-        );
-        expect(slots.unmeasuredFundedAccounts).toBe(1);
-        expect(statement.months[0]).toMatchObject({
-            meetsPayoutTarget: true,
-            payouts: 12_000,
-        });
-        expect(slots.months[0]).toMatchObject({ payouts: 6000 });
-        expect(result.overall?.shareAtOrAboveTarget?.value).toBe(1);
-        expect(result.perSlot?.shareAtOrAboveTarget?.value).toBe(0);
     });
 
     it('gives the n - 1 sample deviation of the monthly net', () => {
@@ -357,37 +288,5 @@ describe('repeatability', () => {
             interval: wilsonInterval(2, 3),
             n: 3,
         });
-    });
-
-    it('counts payouts exactly at the target as a hit even when the per-slot share is not a whole number of cents', () => {
-        const slotOwners = [0, 1, 2].map(() =>
-            account(EVAL_PLAN, {
-                fundedOn: '2026-06-01',
-                purchasedOn: '2026-05-01',
-                stage: AccountStage.Funded,
-            }),
-        );
-        const [first] = slotOwners;
-        if (first === undefined) throw new Error('missing account');
-        const portfolio = ledger({
-            accounts: slotOwners,
-            events: slotOwners.flatMap((owner) => [
-                purchased(owner),
-                event(owner, AccountEventKind.EvalPassed, '2026-06-01'),
-            ]),
-            payouts: [
-                payout(first, 10_000, {
-                    netCents: 10_000,
-                    paidOn: '2026-06-15',
-                }),
-            ],
-        });
-        const { result, statement } = repeatabilityOf(
-            portfolio,
-            '2026-07-01',
-            10_000,
-        );
-        expect(statement.months[1]?.meetsPayoutTarget).toBe(true);
-        expect(result.perSlot?.shareAtOrAboveTarget?.value).toBe(1);
     });
 });

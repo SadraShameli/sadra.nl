@@ -25,9 +25,9 @@ import { type AccountPendingPayoutCounts } from './AccountSnapshotInput';
 import { documentedPayoutRequest } from './DocumentedPayoutRequest';
 import { RulebookRule } from './DocumentedRule';
 import {
+    payoutAfterSnapshotReason,
     type PayoutBlockReason,
     payoutBlockReasonFromGate,
-    payoutPendingBlockReason,
     type PolicyCitation,
 } from './PayoutBlockReason';
 import {
@@ -76,6 +76,7 @@ export interface FundedPayoutRuleContext {
 export interface LivePayoutRuleContext {
     readonly livePlan: LivePlan;
     readonly paidPayoutsSinceLastLiveAccount: null | number;
+    readonly pendingPayouts: Dollars;
     readonly personalRequestOverride: Dollars | null;
     readonly personalRetainedCushion: Dollars | null;
     readonly stage: SizingStage.Live;
@@ -157,6 +158,7 @@ const fundedPayoutRuleContextSchema = z.strictObject({
 const livePayoutRuleContextSchema = z.strictObject({
     livePlan: z.instanceof(LivePlan),
     paidPayoutsSinceLastLiveAccount: paidPayoutsSinceLastLiveAccountSchema,
+    pendingPayouts: nonNegativeDollarsSchema,
     personalRequestOverride: personalRequestOverrideSchema,
     personalRetainedCushion: nonNegativeDollarsSchema.nullable(),
     stage: z.literal(SizingStage.Live),
@@ -193,38 +195,21 @@ export class PayoutRequestRule extends RulebookRule<PayoutRuleContext> {
             minimumPayoutRequest(plan),
         );
 
-        const netState =
-            context.pendingPayouts > 0
-                ? {
-                      ...state,
-                      balance: dollars(state.balance - context.pendingPayouts),
-                  }
-                : state;
-        const evaluate = (evalState: AccountState) =>
-            evaluateDocumentedPayout({
-                minRetainedCushion: retainedCushion,
-                payoutRequestSize: requestedAmount,
-                plan,
-                state: evalState,
-                tracker,
-            });
-
-        const evaluation = evaluate(netState);
+        const evaluation = evaluateDocumentedPayout({
+            minRetainedCushion: retainedCushion,
+            payoutRequestSize: requestedAmount,
+            plan,
+            state,
+            tracker,
+        });
         switch (evaluation.kind) {
             case PayoutEvaluationKind.Blocked: {
-                const isPending =
-                    netState !== state &&
-                    evaluate(state).kind === PayoutEvaluationKind.Eligible;
-                if (isPending) {
-                    return notEligible(payoutPendingBlockReason(), sources);
-                }
                 const liveTriggerReason = isCycleEndingGate(evaluation.gate)
                     ? null
                     : liveTriggerReasonOf(context);
                 return liveTriggerReason === null
                     ? this.decideBlockedFunded(
                           context,
-                          netState,
                           evaluation.gate,
                           retainedCushion,
                           requestedAmount,
@@ -249,7 +234,6 @@ export class PayoutRequestRule extends RulebookRule<PayoutRuleContext> {
                 }
                 return this.waitOrUnreachableFunded(
                     context,
-                    netState,
                     retainedCushion,
                     requestedAmount,
                     sources,
@@ -260,13 +244,12 @@ export class PayoutRequestRule extends RulebookRule<PayoutRuleContext> {
 
     private decideBlockedFunded(
         context: FundedPayoutRuleContext,
-        netState: AccountState,
         gate: PayoutGate,
         retainedCushion: number,
         requestedAmount: number,
         sources: readonly RuleSource[],
     ): PayoutRequestDecision {
-        const { plan, tracker } = context;
+        const { plan, state, tracker } = context;
         switch (gate) {
             case PayoutGate.AccountConcluded:
             case PayoutGate.FundedConsistency:
@@ -283,34 +266,29 @@ export class PayoutRequestRule extends RulebookRule<PayoutRuleContext> {
             case PayoutGate.NothingWithdrawable: {
                 return this.waitOrUnreachableFunded(
                     context,
-                    netState,
                     retainedCushion,
                     requestedAmount,
                     sources,
                 );
             }
             case PayoutGate.DayGateNotMet: {
-                return waitDecision(
-                    dayGateWait(plan, netState, tracker),
-                    sources,
-                );
+                return waitDecision(dayGateWait(plan, state, tracker), sources);
             }
         }
     }
 
     private waitOrUnreachableFunded(
         context: FundedPayoutRuleContext,
-        netState: AccountState,
         retainedCushion: number,
         requestedAmount: number,
         sources: readonly RuleSource[],
     ): PayoutRequestDecision {
-        const { plan, tracker } = context;
+        const { plan, state, tracker } = context;
         const requiredProfit =
             tracker.payoutsIssued === 0
                 ? plan.minPayoutProfit
                 : (plan.minPayoutProfitPerCycle ?? dollars(0));
-        const pool = poolProfitOf(plan, netState, tracker);
+        const pool = poolProfitOf(plan, state, tracker);
         if (pool < requiredProfit) {
             return waitDecision(
                 {
@@ -323,7 +301,7 @@ export class PayoutRequestRule extends RulebookRule<PayoutRuleContext> {
         const isSafeAndEligibleAt = (extraProfitCents: number): boolean => {
             const hypothetical = replayFundedState(
                 plan,
-                netState,
+                state,
                 extraProfitCents / CENTS_PER_DOLLAR,
             );
             const evaluation = evaluateDocumentedPayout({
@@ -388,6 +366,13 @@ export class PayoutRequestRule extends RulebookRule<PayoutRuleContext> {
 
     decide(context: PayoutRuleContext): PayoutRequestDecision {
         const parsed = this.contextSchema.parse(context);
+        const newerPayout = payoutAfterSnapshotReason(parsed.pendingPayouts);
+        if (newerPayout !== null) {
+            return notEligible(newerPayout, [
+                RuleSource.PayoutSize,
+                RuleSource.HardRule2,
+            ]);
+        }
         switch (parsed.stage) {
             case SizingStage.Funded: {
                 return this.decideFunded(parsed);

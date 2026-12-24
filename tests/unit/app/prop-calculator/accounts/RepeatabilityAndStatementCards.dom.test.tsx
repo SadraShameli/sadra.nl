@@ -78,8 +78,6 @@ const REPEATABILITY: RepeatabilityCardModel = {
         worst: '$550.00',
     },
     perSlot: null,
-    perSlotTargetNote:
-        'The per-slot target divides the portfolio-wide monthly target evenly across the funded slots active that month.',
 };
 
 describe('StatementCard and RepeatabilityCard', () => {

@@ -19,6 +19,8 @@ import {
     isFullyObservedFundedCohort,
     paidCountWithinHorizon,
 } from './FundedPayoutDistribution';
+import { copyKeyOf, independentValues } from './IndependentSamples';
+import { numberedPayoutsOf } from './NumberedPayouts';
 import {
     evalAttemptEnds,
     finalState,
@@ -77,10 +79,16 @@ export function perAttemptNetCents(
     asOfDate: string,
     horizonDays: number,
 ): readonly number[] {
-    return ledger.resolvedAccounts.flatMap((entry) =>
-        isCohortEndedAttempt(entry, asOfDate, horizonDays)
-            ? attemptWindowNetCents(entry)
-            : [],
+    return independentValues(
+        ledger.resolvedAccounts.flatMap((entry) =>
+            isCohortEndedAttempt(entry, asOfDate, horizonDays)
+                ? attemptWindowNetCents(entry).map((value, ordinal) => ({
+                      ...copyKeyOf(entry),
+                      ordinal,
+                      value,
+                  }))
+                : [],
+        ),
     );
 }
 
@@ -150,14 +158,16 @@ function averagePayoutOf(
     const cents = cohortAccounts.flatMap((entry) => {
         const funded = fundedSince(entry);
         if (funded === null) return [];
-        return entry.payouts.flatMap((row) => {
-            const paid = paidPayoutCash(row);
+        return numberedPayoutsOf(entry).flatMap(({ ordinal, payout }) => {
+            const paid = paidPayoutCash(payout);
             if (!paid?.paidOn) return [];
             const lag = isoDaysBetween(funded.on, paid.paidOn);
-            return lag >= 0 && lag <= horizonDays ? paid.cents : [];
+            return lag >= 0 && lag <= horizonDays
+                ? { ...copyKeyOf(entry), ordinal, value: paid.cents }
+                : [];
         });
     });
-    return sampledMean(cents);
+    return sampledMean(independentValues(cents));
 }
 
 function decompositionOf(
@@ -191,12 +201,18 @@ function payoutsPerPaidFundedOf(
     horizonDays: number,
 ): null | SampledEstimate {
     return sampledMean(
-        cohortAccounts.flatMap((entry) => {
-            const funded = fundedSince(entry);
-            if (funded === null) return [];
-            const count = paidCountWithinHorizon(entry, funded.on, horizonDays);
-            return count > 0 ? count : [];
-        }),
+        independentValues(
+            cohortAccounts.flatMap((entry) => {
+                const funded = fundedSince(entry);
+                if (funded === null) return [];
+                const count = paidCountWithinHorizon(
+                    entry,
+                    funded.on,
+                    horizonDays,
+                );
+                return count > 0 ? { ...copyKeyOf(entry), value: count } : [];
+            }),
+        ),
     );
 }
 

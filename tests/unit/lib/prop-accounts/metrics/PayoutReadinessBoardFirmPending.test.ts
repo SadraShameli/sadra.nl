@@ -115,7 +115,7 @@ function pendingEntry({
         cycleBestDayProfit: 20_000,
         lastPayoutBalance: plan.accountSize,
         payoutsIssued,
-        pendingPayouts: 500,
+        pendingPayouts: 0,
     });
     if (funded.fundedTracker === null) {
         throw new Error('expected a funded tracker');

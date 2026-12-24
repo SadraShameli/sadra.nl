@@ -4,6 +4,7 @@ import { HandCoins } from 'lucide-react';
 import { memo } from 'react';
 import { Bar, BarChart, XAxis, YAxis } from 'recharts';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { FigureText } from '~/app/(app)/prop-calculator/accounts/_components/FigureText';
 import { hasFigure } from '~/app/(app)/prop-calculator/accounts/_components/figureValues';
 import { PanelSubheading } from '~/components/PanelSubheading';
@@ -193,7 +194,12 @@ function payoutSizeColumns(
             meta: { align: DataTableAlign.End },
         },
         {
-            cell: ({ row }) => <FigureText text={row.original.mean} />,
+            cell: ({ row }) => (
+                <FigureText
+                    reason={MISSING_REASON.payoutMean}
+                    text={row.original.mean}
+                />
+            ),
             header: 'Mean payout',
             id: PayoutSizeColumn.Mean,
             meta: { align: DataTableAlign.End },
@@ -205,7 +211,10 @@ function payoutSizeColumns(
               ...columns,
               {
                   cell: ({ row }) => (
-                      <FigureText text={row.original.median ?? ''} />
+                      <FigureText
+                          reason={MISSING_REASON.payoutMean}
+                          text={row.original.median ?? ''}
+                      />
                   ),
                   header: medianLabel,
                   id: PayoutSizeColumn.Median,

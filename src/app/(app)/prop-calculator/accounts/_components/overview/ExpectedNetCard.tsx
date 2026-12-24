@@ -1,6 +1,7 @@
 import { Sigma } from 'lucide-react';
 import { memo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import {
     type FigureColumn,
     figureColumns,
@@ -42,6 +43,7 @@ const EXPECTED_NET_FIGURE_COLUMNS: readonly FigureColumn<ExpectedNetRow>[] = [
         align: DataTableAlign.End,
         header: 'Documented policy, monthly net (credit-free)',
         id: ExpectedNetCardColumn.DocumentedPolicyMonthlyNetCreditFree,
+        missingReason: MISSING_REASON.engine,
         textOf: (row) => row.documented.creditFree,
     },
     {
@@ -49,24 +51,28 @@ const EXPECTED_NET_FIGURE_COLUMNS: readonly FigureColumn<ExpectedNetRow>[] = [
         className: 'text-muted-foreground',
         header: 'Documented policy, credit-inclusive',
         id: ExpectedNetCardColumn.DocumentedPolicyCreditInclusive,
+        missingReason: MISSING_REASON.engine,
         textOf: (row) => row.documented.creditInclusive,
     },
     {
         align: DataTableAlign.End,
         header: 'Documented request',
         id: ExpectedNetCardColumn.DocumentedRequest,
+        missingReason: MISSING_REASON.engine,
         textOf: (row) => row.documented.requestSize,
     },
     {
         align: DataTableAlign.End,
         header: 'Documented times slots',
         id: ExpectedNetCardColumn.DocumentedTimesSlots,
+        missingReason: MISSING_REASON.engine,
         textOf: (row) => row.documented.totalCreditFree,
     },
     {
         align: DataTableAlign.End,
         header: 'Payout-size optimum, monthly net (credit-free)',
         id: ExpectedNetCardColumn.PayoutSizeOptimumMonthlyNetCreditFree,
+        missingReason: MISSING_REASON.engine,
         textOf: (row) => row.optimum.creditFree,
     },
     {
@@ -74,30 +80,35 @@ const EXPECTED_NET_FIGURE_COLUMNS: readonly FigureColumn<ExpectedNetRow>[] = [
         className: 'text-muted-foreground',
         header: 'Payout-size optimum, credit-inclusive',
         id: ExpectedNetCardColumn.PayoutSizeOptimumCreditInclusive,
+        missingReason: MISSING_REASON.engine,
         textOf: (row) => row.optimum.creditInclusive,
     },
     {
         align: DataTableAlign.End,
         header: 'Optimum request',
         id: ExpectedNetCardColumn.OptimumRequest,
+        missingReason: MISSING_REASON.engine,
         textOf: (row) => row.optimum.requestSize,
     },
     {
         align: DataTableAlign.End,
         header: 'Optimum times slots',
         id: ExpectedNetCardColumn.OptimumTimesSlots,
+        missingReason: MISSING_REASON.engine,
         textOf: (row) => row.optimum.totalCreditFree,
     },
     {
         align: DataTableAlign.End,
         header: 'Rank, documented',
         id: ExpectedNetCardColumn.RankDocumented,
+        missingReason: MISSING_REASON.ranked,
         textOf: (row) => row.rankDocumented,
     },
     {
         align: DataTableAlign.End,
         header: 'Rank, optimum',
         id: ExpectedNetCardColumn.RankOptimum,
+        missingReason: MISSING_REASON.ranked,
         textOf: (row) => row.rankOptimum,
     },
 ];

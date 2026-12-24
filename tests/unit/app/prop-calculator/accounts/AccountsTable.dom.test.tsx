@@ -11,6 +11,7 @@ import {
     AccountStateUnavailableKind,
     AccountStatus,
     AccountTracking,
+    CushionRatioBasis,
     PayoutReadinessRowKind,
     usdCents,
 } from '~/lib/prop-accounts';
@@ -165,6 +166,24 @@ function archivedToggle(scope: ParentNode): HTMLButtonElement {
     );
     if (toggle === undefined) throw new Error('no show archived toggle');
     return toggle;
+}
+
+function cushionRow(accountId: string, cushion: number) {
+    return {
+        accountId,
+        asOf: '2026-09-24',
+        cushionCents: usdCents(cushion * 100),
+        floorCents: usdCents(5_000_000),
+        pendingPayouts: 0,
+        rank: 1,
+        ratio: {
+            basis: CushionRatioBasis.Funded,
+            basisAmount: 250,
+            cushion,
+            floor: 50_000,
+            ratio: cushion / 250,
+        },
+    };
 }
 
 function ledgerAccount(id: string, label: string, externalFirmId: string) {
@@ -804,6 +823,17 @@ describe('AccountsTable', () => {
                     snapshotOf(CHARLIE_ID, 5_900_000),
                 ]),
             );
+            const boards: AccountListBoards = {
+                cushion: {
+                    rows: [
+                        cushionRow(ALPHA_ID, 2000),
+                        cushionRow(CHARLIE_ID, 9000),
+                    ],
+                    unavailable: [],
+                },
+                readiness: { notApplicable: [], rows: [] },
+            };
+            harness.values = { boards, columns: new Map(), notice: null };
             render();
             await pickOption(
                 ariaLabelledSelect(container, 'Sort by'),

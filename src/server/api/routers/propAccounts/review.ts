@@ -93,11 +93,12 @@ function stagedFor(
         }
         assertModeledForOperation(account, ModeledOperation.PlanRules);
         const plan = resolvedPlanOrThrow(account);
+        const asOf = entry.asOf ?? input.asOf;
         return {
             account,
             plan,
-            snapshot: { ...entry, asOf: input.asOf },
-            stage: reviewStageOf(account, plan, stageStarts, input.asOf),
+            snapshot: { ...entry, asOf },
+            stage: reviewStageOf(account, plan, stageStarts, asOf),
         };
     });
 }
@@ -180,7 +181,7 @@ export const propReviewRouter = createTRPCRouter({
                               .values(
                                   input.snapshots.map((entry) => ({
                                       ...entry,
-                                      asOf: input.asOf,
+                                      asOf: entry.asOf ?? input.asOf,
                                       source: SnapshotSource.WeeklyReview,
                                       userId: ctx.userId,
                                   })),
@@ -188,6 +189,12 @@ export const propReviewRouter = createTRPCRouter({
                               .returning();
                 const snapshotIdByAccount = new Map(
                     insertedSnapshots.map((row) => [row.accountId, row.id]),
+                );
+                const dateByAccount = new Map(
+                    snapshotEntries.map((entry) => [
+                        entry.accountId,
+                        entry.asOf,
+                    ]),
                 );
                 const stageByAccount = new Map(
                     staged.map((entry) => [
@@ -229,7 +236,10 @@ export const propReviewRouter = createTRPCRouter({
                                       }
                                       return {
                                           ...entry,
-                                          decidedOn: input.asOf,
+                                          decidedOn:
+                                              dateByAccount.get(
+                                                  entry.accountId,
+                                              ) ?? input.asOf,
                                           note: null,
                                           snapshotId,
                                           source: AdviceSource.Documented,

@@ -33,7 +33,10 @@ import {
 
 import { type AdviceSource } from './AdviceSource';
 import { applyEnginePolicy } from './EnginePolicyBuilder';
+import { payoutAfterSnapshotReason } from './PayoutBlockReason';
 import { applyPersonalDayLimits, type EnginePolicy } from './policy';
+
+const UNKNOWN_ESTIMATE: UncertainValue = { standardError: null, value: 0 };
 
 export interface NextPayoutProjection {
     readonly accountLostBeforeFirstPayoutProbability: null | number;
@@ -44,12 +47,14 @@ export interface NextPayoutProjection {
     readonly expectedSessionDaysToFirstPayout: UncertainValue;
     readonly firstPayoutCausedBreachProbability: null | number;
     readonly firstPayoutCausedBreachStandardError: null | number;
+    readonly needsNewSnapshot?: true;
     readonly payingTrials: number;
     readonly trials: number;
 }
 
 export interface NextPayoutProjectionRequest {
     readonly base: Omit<SimInputs, 'plan'>;
+    readonly pendingPayouts?: number;
     readonly policy: EnginePolicy;
     readonly source: AdviceSource.NextPayoutProjection;
     readonly start: FundedSimStart;
@@ -69,6 +74,22 @@ export function runNextPayoutProjection(
     const startIssue = simStartIssue(plan, request.start, applied.maxEvalDays);
     if (startIssue !== null) {
         throw new Error(`${SIM_INPUTS_REFUSAL_PREFIX}${startIssue}`);
+    }
+
+    if (payoutAfterSnapshotReason(request.pendingPayouts ?? 0) !== null) {
+        return {
+            accountLostBeforeFirstPayoutProbability: null,
+            accountLostBeforeFirstPayoutStandardError: null,
+            alreadyEligible: false,
+            expectedCalendarDaysToFirstPayout: UNKNOWN_ESTIMATE,
+            expectedResetFeeBeforeFirstPayout: UNKNOWN_ESTIMATE,
+            expectedSessionDaysToFirstPayout: UNKNOWN_ESTIMATE,
+            firstPayoutCausedBreachProbability: null,
+            firstPayoutCausedBreachStandardError: null,
+            needsNewSnapshot: true,
+            payingTrials: 0,
+            trials: applied.trials,
+        };
     }
 
     if (isAlreadyEligible(plan, applied, request.start)) {

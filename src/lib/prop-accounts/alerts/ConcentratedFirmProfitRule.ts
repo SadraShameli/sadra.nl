@@ -3,6 +3,8 @@ import {
     FirmKeyKind,
     firmKeyLabel,
     formatUsdCents,
+    hasUnreadablePersonalRules,
+    UNKNOWN_PERSONAL_CUSHION_NOTE,
     usdCents,
 } from '~/lib/prop-accounts/core';
 import {
@@ -25,6 +27,8 @@ import {
     isActive,
     isModeledMonitored,
     type MonitoredAccount,
+    personalPolicyIn,
+    personalRulebookOf,
     type ResolvedFirmAccount,
     resolvedFirmAccountsOf,
 } from './AlertContext';
@@ -108,9 +112,16 @@ export function firmProfitConcentrationOfContext(
                 accountId: monitored.account.id,
                 firmId: monitored.planKey.firmId,
                 isActive: isActive(monitored),
+                isPersonalCushionUnknown: hasUnreadablePersonalRules(
+                    monitored.account,
+                ),
                 isStale: isStaleSnapshot(monitored, context),
                 movedLiveOn: monitored.movedLiveOn,
                 paidPayouts: monitored.payouts,
+                personalRulebook: personalRulebookOf(
+                    context.rulebook,
+                    personalPolicyIn(context, monitored.account.id),
+                ),
                 state: monitored.accountState ?? {
                     kind: AccountStateKind.Unavailable,
                     reason: { kind: AccountStateUnavailableKind.NoSnapshot },
@@ -133,9 +144,13 @@ function caveatOf(firm: FirmConcentration): string {
             ? null
             : `${plural(firm.unreadableAccounts, 'active account', 'active accounts')} could not be read from a snapshot`,
     ].filter((caveat): caveat is string => caveat !== null);
-    return caveats.length === 0
-        ? ''
-        : ` Withdrawable may be out of date: ${caveats.join(' and ')}.`;
+    const snapshotCaveat =
+        caveats.length === 0
+            ? ''
+            : ` Withdrawable may be out of date: ${caveats.join(' and ')}.`;
+    return firm.unknownPersonalCushions === 0
+        ? snapshotCaveat
+        : `${snapshotCaveat} Note: ${UNKNOWN_PERSONAL_CUSHION_NOTE}.`;
 }
 
 function isConfirmed(source: FirmPolicySource | undefined): boolean {

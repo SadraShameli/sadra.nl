@@ -194,10 +194,10 @@ describe('CopyGroupSimulationCard', () => {
     it('says why a group is not simulated and offers no run', () => {
         render({
             kind: CopyGroupSimulationPlanKind.Unavailable,
-            reason: 'A copy group cannot be sized while a member has no cushion room left.',
+            reason: 'A copy group cannot be sized while a member has no rung left to trade today.',
         });
         expect(container.textContent).toContain(
-            'A copy group cannot be sized while a member has no cushion room left.',
+            'A copy group cannot be sized while a member has no rung left to trade today.',
         );
         expect(container.querySelector('button')).toBeNull();
         expect(FakeWorker.instances).toHaveLength(0);

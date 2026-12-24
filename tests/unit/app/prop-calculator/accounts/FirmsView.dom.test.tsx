@@ -4,6 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { firmsModelOf } from '~/app/(app)/prop-calculator/accounts/firms/firmsModel';
 import { FirmsView } from '~/app/(app)/prop-calculator/accounts/firms/FirmsView';
 import {
     AccountStage,
@@ -80,6 +81,8 @@ const harness = vi.hoisted(() => {
         set,
     };
 });
+
+vi.mock('~/app/(app)/prop-calculator/accounts/firms/firmsModel', { spy: true });
 
 vi.mock('next/navigation', () => ({
     usePathname: () => '/prop-calculator/accounts/firms',
@@ -322,6 +325,18 @@ describe('FirmsView', () => {
         expect(container.textContent).toContain(FIRST_FIRM.displayName);
         const row = element(container, 'tbody tr');
         expect(row.textContent).toContain('1');
+    });
+
+    it('moves to the next day in a page left open past midnight (PT-34e)', () => {
+        render();
+        expect(vi.mocked(firmsModelOf).mock.lastCall?.[0].asOf).toBe(TODAY);
+        vi.setSystemTime(new Date('2026-09-27T00:00:01Z'));
+        act(() => {
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+        expect(vi.mocked(firmsModelOf).mock.lastCall?.[0].asOf).toBe(
+            '2026-09-27',
+        );
     });
 
     it('names the unmet scale-gate condition, or that thresholds are not set', () => {

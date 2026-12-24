@@ -23,8 +23,10 @@ import {
     type CopyGroupSizingMember,
     CopyGroupSizingRejectionKind,
     CopyGroupSizingResultKind,
+    DayStopReason,
     DEFAULT_RULEBOOK,
     NO_PENDING_PAYOUT_COUNTS,
+    NO_PERSONAL_CAPS,
     type ReconstructedFundedOrEvalAccount,
 } from '~/lib/prop-calculator/advisor';
 
@@ -100,6 +102,7 @@ function member(
     options: {
         readonly accountPolicy?: FirmAccountPolicy;
         readonly accountState?: AccountState;
+        readonly dailyProfitCap?: number;
     } = {},
 ): CopyGroupSizingMember {
     return {
@@ -108,6 +111,12 @@ function member(
         id,
         label: id,
         paidPayoutsSinceLastLiveAccount: null,
+        ...(options.dailyProfitCap !== undefined && {
+            personalCaps: {
+                ...NO_PERSONAL_CAPS,
+                dailyProfitCap: dollars(options.dailyProfitCap),
+            },
+        }),
         personalRequestOverride: null,
         personalRetainedCushion: null,
     };
@@ -168,7 +177,7 @@ describe('a copy group with no rung names the real cause (PT-36h review)', () =>
         expect(result.kind).toBe(CopyGroupSizingResultKind.Sized);
     });
 
-    it('still says no cushion room when the member has no cushion', () => {
+    it('says no rung is left today when the member has no cushion', () => {
         const noCushion: AccountState = {
             ...state,
             balance: 50_100,
@@ -182,7 +191,7 @@ describe('a copy group with no rung names the real cause (PT-36h review)', () =>
         expect(result.kind).toBe(CopyGroupSizingResultKind.Rejected);
         if (result.kind !== CopyGroupSizingResultKind.Rejected) return;
         expect(result.rejection.kind).toBe(
-            CopyGroupSizingRejectionKind.NoCushionRoom,
+            CopyGroupSizingRejectionKind.NoRungToday,
         );
     });
 
@@ -206,13 +215,36 @@ describe('a copy group with no rung names the real cause (PT-36h review)', () =>
         expect(result.kind).toBe(CopyGroupSizingResultKind.Rejected);
         if (result.kind !== CopyGroupSizingResultKind.Rejected) return;
         expect(result.rejection.kind).toBe(
-            CopyGroupSizingRejectionKind.NoCushionRoom,
+            CopyGroupSizingRejectionKind.NoRungToday,
         );
         if (
-            result.rejection.kind !== CopyGroupSizingRejectionKind.NoCushionRoom
+            result.rejection.kind !== CopyGroupSizingRejectionKind.NoRungToday
         ) {
             return;
         }
-        expect(result.rejection.memberIds).toEqual(['b']);
+        expect(result.rejection.stops.map((stop) => stop.memberId)).toEqual([
+            'b',
+        ]);
+    });
+
+    it('gives the typed stop reason of each member without a rung (PT-101b)', () => {
+        const result = sizeGroup([
+            member('sized'),
+            member('capped', { dailyProfitCap: 0.01 }),
+            member('empty', {
+                accountState: { ...state, balance: 50_100, threshold: 50_100 },
+            }),
+        ]);
+
+        if (
+            result.kind !== CopyGroupSizingResultKind.Rejected ||
+            result.rejection.kind !== CopyGroupSizingRejectionKind.NoRungToday
+        ) {
+            throw new Error('expected a group without a rung');
+        }
+        expect(result.rejection.stops).toEqual([
+            { memberId: 'capped', reason: DayStopReason.CeilingReached },
+            { memberId: 'empty', reason: DayStopReason.NoLossRoom },
+        ]);
     });
 });

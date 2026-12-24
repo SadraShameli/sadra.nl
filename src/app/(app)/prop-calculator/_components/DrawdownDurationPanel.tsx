@@ -8,6 +8,7 @@ import {
     underwaterBench,
     vShapeBench,
 } from '~/app/(app)/prop-calculator/_components/drawdownBench';
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
@@ -121,6 +122,7 @@ export default function DrawdownDurationPanel({
                             <>
                                 max{' '}
                                 <ValueOrMissing
+                                    reason={MISSING_REASON.drawdownDuration}
                                     value={formatDays(m.maxDuration)}
                                 />
                             </>
@@ -128,7 +130,10 @@ export default function DrawdownDurationPanel({
                         id: 'avg-duration',
                         label: 'Avg DD duration',
                         value: (
-                            <ValueOrMissing value={formatDays(m.avgDuration)} />
+                            <ValueOrMissing
+                                reason={MISSING_REASON.drawdownDuration}
+                                value={formatDays(m.avgDuration)}
+                            />
                         ),
                     },
                     {
@@ -147,7 +152,10 @@ export default function DrawdownDurationPanel({
                         id: 'avg-recovery',
                         label: 'Avg recovery time',
                         value: (
-                            <ValueOrMissing value={formatDays(m.avgRecovery)} />
+                            <ValueOrMissing
+                                reason={MISSING_REASON.drawdownDuration}
+                                value={formatDays(m.avgRecovery)}
+                            />
                         ),
                     },
                     {

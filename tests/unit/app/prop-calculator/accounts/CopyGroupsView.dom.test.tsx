@@ -16,12 +16,9 @@ import {
     copyGroupSizingSectionsOf,
 } from '~/app/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
 import { CopyGroupsView } from '~/app/(app)/prop-calculator/accounts/copy-groups/CopyGroupsView';
-import {
-    GroupSizingSection,
-    GroupSizingViewKind,
-} from '~/app/(app)/prop-calculator/accounts/copy-groups/GroupSizingSection';
 import { formatCurrency, formatDisplayDate, formatPercent } from '~/lib/format';
 import {
+    AccountReadIssueKind,
     AccountStage,
     AccountStatus,
     AccountTracking,
@@ -1347,7 +1344,7 @@ describe('CopyGroupsView', () => {
             );
         });
 
-        it('names the member with no cushion room left when a group is rejected for it', () => {
+        it('names the member without a rung, with its stop reason, when a group is rejected for it', () => {
             const drained = sizingAccount('funded-drained', MAIN.id);
             const roomy = tight();
             const accounts = [drained, roomy];
@@ -1369,7 +1366,7 @@ describe('CopyGroupsView', () => {
             expect(
                 paragraphs.some(
                     (paragraph) =>
-                        /cushion room left/i.test(paragraph) &&
+                        /no loss room remains today/i.test(paragraph) &&
                         paragraph.includes('funded-drained'),
                 ),
             ).toBe(true);
@@ -1461,7 +1458,7 @@ describe('CopyGroupsView', () => {
             render();
             const group = groupSection('Main copy');
             expect(group.textContent).toContain('Not simulated:');
-            expect(group.textContent).toContain('no cushion room left');
+            expect(group.textContent).toContain('no rung left to trade today');
             const buttons = [...group.querySelectorAll('button')];
             expect(
                 buttons.some((candidate) =>
@@ -1552,48 +1549,34 @@ describe('CopyGroupsView', () => {
             expect(container.textContent).toContain('events refetch failed');
         });
 
-        it('says why there is no group size when the ladder is empty, and keeps the exposure line and the stop entry', () => {
-            const accounts = [loose(), tight()];
-            const section = expectedSection(accounts);
-            if (section.result.kind !== CopyGroupSizingResultKind.Sized) {
-                throw new Error('expected the group to be sized');
-            }
-            const emptied = {
-                ...section,
-                result: {
-                    ...section.result,
-                    sizing: { ...section.result.sizing, rungs: [] },
-                },
+        it('withholds every amount while the personal rules of a member cannot be read (PT-68b)', () => {
+            const unreadable = {
+                ...tight(),
+                personalRules: null,
+                readIssues: [
+                    { kind: AccountReadIssueKind.CorruptPersonalRules },
+                ],
             };
-            const [row] = copyGroupRows([MAIN], accounts).groups;
-            if (row === undefined) throw new Error('no row for the group');
-            act(() => {
-                root.render(
-                    <GroupSizingSection
-                        row={row}
-                        sizing={{
-                            kind: GroupSizingViewKind.Ready,
-                            section: emptied,
-                        }}
-                    />,
-                );
-            });
-            const text = container.textContent;
-            expect(text).toContain("No rung fits the group's room today");
-            expect(text).not.toContain('Documented size for every copy');
-            expect(container.querySelector('table')).toBeNull();
-            expect(text).toContain('Worst-case daily loss');
-            expect(
-                container.querySelector(`#copy-group-stop-${MAIN.id}`),
-            ).not.toBeNull();
-        });
-
-        it('does not say there is no room when the ladder has rungs', () => {
-            answerWithSizing([loose(), tight()]);
-            render();
-            expect(groupSection('Main copy').textContent).not.toContain(
-                "No rung fits the group's room today",
+            const accounts = [loose(), unreadable];
+            answerWith([MAIN], accounts);
+            harness.queries.set(
+                'snapshot.latestForAll',
+                answer(
+                    accounts.map((entry) =>
+                        sizingSnapshot(entry.id, LOOSE_BALANCE_CENTS),
+                    ),
+                ),
             );
+            render();
+
+            const group = groupSection('Main copy');
+            expect(group.textContent).toContain(
+                'saved caps and limits cannot be read',
+            );
+            expect(group.textContent).toContain(TIGHT_ID);
+            expect(group.textContent).not.toContain('Documented size');
+            expect(group.textContent).not.toContain('Worst-case daily loss');
+            expect(group.querySelector('table')).toBeNull();
         });
 
         it('names the rung table after its group', () => {

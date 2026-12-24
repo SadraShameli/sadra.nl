@@ -5,6 +5,7 @@ import { ListOrdered } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { z } from 'zod';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import {
     ObjectiveNotes,
     ObjectiveSelect,
@@ -331,13 +332,17 @@ function rankedFigure(
     id: RankedColumn,
     header: string,
     textOf: (row: NextSlotRankedViewRow) => string,
-    isMuted = false,
+    options: {
+        readonly isMuted?: boolean;
+        readonly missingReason?: string;
+    } = {},
 ): FigureColumn<NextSlotRankedViewRow> {
     return {
         align: DataTableAlign.End,
-        className: isMuted ? 'text-muted-foreground' : undefined,
+        className: options.isMuted ? 'text-muted-foreground' : undefined,
         header,
         id,
+        missingReason: options.missingReason,
         textOf,
     };
 }
@@ -399,7 +404,7 @@ const RANKED_FIGURE_COLUMNS: readonly FigureColumn<NextSlotRankedViewRow>[] = [
         RankedColumn.CreditFree,
         'Documented, credit-free',
         (row) => row.creditFree,
-        true,
+        { isMuted: true },
     ),
     rankedFigure(
         RankedColumn.Request,
@@ -410,16 +415,19 @@ const RANKED_FIGURE_COLUMNS: readonly FigureColumn<NextSlotRankedViewRow>[] = [
         RankedColumn.OptimumNet,
         'Payout-size optimum, credit-inclusive',
         (row) => row.optimumNet,
+        { missingReason: MISSING_REASON.nextSlotOptimum },
     ),
     rankedFigure(
         RankedColumn.OptimumRequest,
         'Optimum request',
         (row) => row.optimumRequest,
+        { missingReason: MISSING_REASON.nextSlotOptimum },
     ),
     rankedFigure(
         RankedColumn.OptimumBust,
         'Funded bust at the optimum, share of all simulated attempts',
         (row) => row.optimumBust,
+        { missingReason: MISSING_REASON.nextSlotOptimum },
     ),
     rankedFigure(
         RankedColumn.DocumentedRank,
@@ -430,22 +438,26 @@ const RANKED_FIGURE_COLUMNS: readonly FigureColumn<NextSlotRankedViewRow>[] = [
         RankedColumn.OptimumRank,
         'Rank, optimum',
         (row) => row.optimumRank,
+        { missingReason: MISSING_REASON.nextSlotOptimum },
     ),
     rankedFigure(RankedColumn.CycleNet, 'Cycle net', (row) => row.cycleNet),
     rankedFigure(
         RankedColumn.NoPayout,
         'P(no payout) per attempt',
         (row) => row.noPayout,
+        { missingReason: MISSING_REASON.engine },
     ),
     rankedFigure(
         RankedColumn.BatchLoss,
         'Batch loss risk at your bankroll',
         (row) => row.batchLoss,
+        { missingReason: MISSING_REASON.nextSlotBatchLoss },
     ),
     rankedFigure(
         RankedColumn.PerScreenHour,
         'Net per screen hour',
         (row) => row.perScreenHour,
+        { missingReason: MISSING_REASON.nextSlotScreenHour },
     ),
     rankedFigure(RankedColumn.FreeSlots, 'Free slots', (row) => row.freeSlots),
     rankedFigure(
@@ -486,7 +498,10 @@ function listedColumnsOf(
             ? [
                   {
                       cell: listedPlanCell((row) => (
-                          <FigureText text={row.documentedNet} />
+                          <FigureText
+                              reason={MISSING_REASON.nextSlotNet}
+                              text={row.documentedNet}
+                          />
                       )),
                       header: 'Documented monthly net, credit-inclusive',
                       id: ListedColumn.DocumentedNet,

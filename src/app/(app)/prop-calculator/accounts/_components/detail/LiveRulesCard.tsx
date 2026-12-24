@@ -1,6 +1,7 @@
 import { Radar } from 'lucide-react';
 import { type ReactNode } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { EnterBalancesButton } from '~/app/(app)/prop-calculator/accounts/_components/EnterBalancesButton';
 import { DetailList, type DetailListItem } from '~/components/DetailList';
 import { MissingValue } from '~/components/MissingValue';
@@ -20,7 +21,7 @@ export function LiveRulesCard({ view }: { readonly view: LiveRulesCardView }) {
                     label: 'Drawdown',
                     value:
                         view.drawdown === null ? (
-                            <MissingValue />
+                            <MissingValue reason={MISSING_REASON.liveRule} />
                         ) : (
                             `${formatCurrency(view.drawdown.amount)} ${DRAWDOWN_KIND_TEXT[view.drawdown.kind]}`
                         ),
@@ -30,7 +31,7 @@ export function LiveRulesCard({ view }: { readonly view: LiveRulesCardView }) {
                     label: 'Daily loss limit',
                     value:
                         view.dailyLossLimit === null ? (
-                            <MissingValue />
+                            <MissingValue reason={MISSING_REASON.liveRule} />
                         ) : (
                             formatCurrency(view.dailyLossLimit)
                         ),
@@ -95,5 +96,9 @@ function contractLimitLabel(limit: LiveContractCaps): ReactNode {
         limit.minis === null ? null : `${limit.minis} minis`,
         limit.micros === null ? null : `${limit.micros} micros`,
     ].filter((part) => part !== null);
-    return parts.length === 0 ? <MissingValue /> : parts.join(' / ');
+    return parts.length === 0 ? (
+        <MissingValue reason={MISSING_REASON.liveRule} />
+    ) : (
+        parts.join(' / ')
+    );
 }

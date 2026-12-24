@@ -20,12 +20,14 @@ import {
     formatDisplayDate,
     formatPercent,
 } from '~/lib/format';
+import { UNREADABLE_PERSONAL_RULES_TEXT } from '~/lib/prop-accounts';
 import { TradingPhase } from '~/lib/prop-calculator';
 import {
     type CopyGroupSizingRejection,
     CopyGroupSizingRejectionKind,
     type CopyGroupSizingResult,
     CopyGroupSizingResultKind,
+    DAY_STOP_REASON_TEXT,
     type DocumentedRung,
     LiveTriggerCoverage,
     SIZING_ASSUMPTION_TEXT,
@@ -44,9 +46,6 @@ import {
     type CopyGroupSizingSection,
     withPositionSizing,
 } from './copyGroupSizingModel';
-
-const NO_GROUP_SIZE_TEXT =
-    "No rung fits the group's room today, so the group has no size.";
 
 export enum GroupSizingViewKind {
     Failed = 'failed',
@@ -101,8 +100,15 @@ function ReadyGroupSizing({
                 : withPositionSizing(section, { instrument, stopPoints }),
         [section, instrument, stopPoints],
     );
-    const { asOf, exposure, result, simulation, staleMembers, unsizedMembers } =
-        sized;
+    const {
+        asOf,
+        exposure,
+        result,
+        simulation,
+        staleMembers,
+        unreadableMembers,
+        unsizedMembers,
+    } = sized;
     const isFundedGroup =
         sized.inputs.members.length > 0 &&
         sized.inputs.members.every(
@@ -118,9 +124,17 @@ function ReadyGroupSizing({
         result.kind === CopyGroupSizingResultKind.Sized
             ? result.sizing.rungs
             : [];
-    if (staleMembers.length > 0) {
+    if (staleMembers.length > 0 || unreadableMembers.length > 0) {
         return (
             <div className="flex flex-col gap-3">
+                {unreadableMembers.map((member) => (
+                    <StatusRow
+                        detail={UNREADABLE_PERSONAL_RULES_TEXT}
+                        key={member.memberId}
+                        title={`The group has no size while ${member.label} cannot be checked`}
+                        tone={StatusTone.Warn}
+                    />
+                ))}
                 {staleMembers.map((member) => (
                     <StatusRow
                         detail={`Enter today's balance for ${member.label} to see the group size.`}
@@ -201,13 +215,6 @@ function ReadyGroupSizing({
                     tone={StatusTone.Warn}
                 />
             )}
-            {result.kind === CopyGroupSizingResultKind.Sized &&
-                firstRung === undefined && (
-                    <StatusRow
-                        title={NO_GROUP_SIZE_TEXT}
-                        tone={StatusTone.Warn}
-                    />
-                )}
             {figures.length > 0 && (
                 <StatStrip
                     items={figures}
@@ -274,8 +281,13 @@ function rejectionMemberLineOf(
         case CopyGroupSizingRejectionKind.NoMembers: {
             return null;
         }
-        case CopyGroupSizingRejectionKind.NoCushionRoom: {
-            return `No cushion room left for ${formatConjunctionList(rejection.memberIds.map(labelOf))}.`;
+        case CopyGroupSizingRejectionKind.NoRungToday: {
+            return rejection.stops
+                .map(
+                    ({ memberId, reason }) =>
+                        `${labelOf(memberId)}: ${DAY_STOP_REASON_TEXT[reason]}`,
+                )
+                .join(' ');
         }
     }
 }

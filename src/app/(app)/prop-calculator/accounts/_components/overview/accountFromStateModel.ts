@@ -36,6 +36,7 @@ import {
     type NextPayoutProjection,
     NextPayoutTimingKind,
     nextPayoutTimingOf,
+    PAYOUT_AFTER_SNAPSHOT_TEXT,
     type RulebookParameters,
     type SizingStage,
 } from '~/lib/prop-calculator/advisor';
@@ -251,17 +252,15 @@ export function previousAccountOf(
     ) {
         return null;
     }
-    const candidates = evalDayLossCandidateIdsOf(
-        [
-            {
-                accountId: inputs.accountId,
-                events: inputs.events,
-                paidPayouts: inputs.payouts,
-                state,
-            },
-        ],
-        inputs.rulebook,
-    );
+    const candidates = evalDayLossCandidateIdsOf([
+        {
+            accountId: inputs.accountId,
+            events: inputs.events,
+            paidPayouts: inputs.payouts,
+            personalRulebook: inputs.rulebook,
+            state,
+        },
+    ]);
     if (!candidates.includes(inputs.accountId)) return null;
     const { previous: snapshot } = latestTwoSnapshots(inputs.snapshots);
     const firmCount = inputs.firmCountAt(state.previous.asOf);
@@ -280,12 +279,10 @@ export function previousAccountOf(
 
 function evalDayLossCandidateIdsOf(
     accounts: readonly DayLossAccount[],
-    rulebook: RulebookParameters,
 ): readonly string[] {
     const share = dayLossShareOf({
         accounts,
         availableBankrollCents: null,
-        rulebook,
     });
     return [
         ...share.days.flatMap((day) =>
@@ -404,6 +401,9 @@ function nextPayoutModelOf(
                     ? value
                     : `${value} (SE ${estimate.standardError.toFixed(1)})`;
             }
+            case NextPayoutTimingKind.NeedsNewSnapshot: {
+                return PAYOUT_AFTER_SNAPSHOT_TEXT;
+            }
             case NextPayoutTimingKind.NoTrialPaid: {
                 return NEXT_PAYOUT_NO_TRIAL_PAID_TEXT;
             }
@@ -411,7 +411,9 @@ function nextPayoutModelOf(
     };
     const breach =
         projection.firstPayoutCausedBreachProbability === null
-            ? NEXT_PAYOUT_NO_TRIAL_PAID_TEXT
+            ? timing.kind === NextPayoutTimingKind.NeedsNewSnapshot
+                ? NOT_APPLICABLE
+                : NEXT_PAYOUT_NO_TRIAL_PAID_TEXT
             : estimatePercent({
                   standardError:
                       projection.firstPayoutCausedBreachStandardError,
@@ -434,11 +436,13 @@ function nextPayoutModelOf(
         ),
         payingTrials: nextPayoutEvidenceText(projection),
         resetFee:
-            timing.kind === NextPayoutTimingKind.NoTrialPaid
-                ? NEXT_PAYOUT_NO_TRIAL_PAID_TEXT
-                : estimateCurrency(
-                      projection.expectedResetFeeBeforeFirstPayout,
-                  ),
+            timing.kind === NextPayoutTimingKind.NeedsNewSnapshot
+                ? NOT_APPLICABLE
+                : timing.kind === NextPayoutTimingKind.NoTrialPaid
+                  ? NEXT_PAYOUT_NO_TRIAL_PAID_TEXT
+                  : estimateCurrency(
+                        projection.expectedResetFeeBeforeFirstPayout,
+                    ),
         sessionDays: timed(
             projection.expectedSessionDaysToFirstPayout,
             'sessions',

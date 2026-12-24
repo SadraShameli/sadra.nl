@@ -259,7 +259,7 @@ describe('a pending payout counts toward the live trigger (PT-36g)', () => {
             contextFor(plan, state, trackerWith(state, 1), {
                 liveTriggerPerAccountCap: 3,
                 pendingPayoutCount: 1,
-                pendingPayouts: dollars(100),
+                pendingPayouts: dollars(0),
             }),
         );
         expect(decision).toMatchObject({

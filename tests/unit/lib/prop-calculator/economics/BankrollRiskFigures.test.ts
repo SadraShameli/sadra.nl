@@ -82,11 +82,11 @@ describe('bankrollRisk', () => {
         expect(overridden.lossProbability).toEqual(base.lossProbability);
     });
 
-    it('has no batch loss and a certain no-payout when the bankroll affords no attempt', () => {
+    it('has no batch loss and no no-payout figure when the bankroll affords no attempt', () => {
         expect(bankrollRisk(RUN, dollars(10), 11)).toStrictEqual({
             attempts: 0,
             lossProbability: null,
-            noPayoutProbability: 1,
+            noPayoutProbability: null,
         });
     });
 

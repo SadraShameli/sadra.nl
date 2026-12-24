@@ -3,6 +3,7 @@
 import { CalendarRange } from 'lucide-react';
 import { memo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { FigureText } from '~/app/(app)/prop-calculator/accounts/_components/FigureText';
 import { PanelErrorBoundary } from '~/components/PanelErrorBoundary';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
@@ -139,7 +140,10 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                 },
                 {
                     cell: ({ row }) => (
-                        <FigureText text={row.original.multiple} />
+                        <FigureText
+                            reason={MISSING_REASON.monthSpend}
+                            text={row.original.multiple}
+                        />
                     ),
                     header: 'Multiple',
                     id: StatementCardColumn.Multiple,
@@ -148,6 +152,7 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                 {
                     cell: ({ row }) => (
                         <FigureText
+                            reason={MISSING_REASON.monthSpend}
                             text={row.original.trailingThreeMonthMultiple}
                         />
                     ),
@@ -157,7 +162,10 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                 },
                 {
                     cell: ({ row }) => (
-                        <FigureText text={row.original.payoutGrowth} />
+                        <FigureText
+                            reason={MISSING_REASON.growth}
+                            text={row.original.payoutGrowth}
+                        />
                     ),
                     header: 'Growth',
                     id: StatementCardColumn.Growth,
@@ -166,6 +174,7 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                 {
                     cell: ({ row }) => (
                         <FigureText
+                            reason={MISSING_REASON.target}
                             text={meetsTargetLabel(
                                 row.original.meetsPayoutTarget,
                                 row.original.meetsMultipleTarget,

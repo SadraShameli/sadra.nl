@@ -26,6 +26,7 @@ describe('Addendum to PT-19 (PD-42 type declarations, PT-74b)', () => {
                 'RequestPayout',
                 'Retire',
                 'StopForToday',
+                'Suspended',
                 'Trade',
             ].toSorted((a, b) => a.localeCompare(b)),
         );

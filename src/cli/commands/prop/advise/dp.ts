@@ -23,10 +23,12 @@ import {
     accountStatesOf,
     AccountStatus,
     accountSubstateOf,
+    hasUnreadablePersonalRules,
     latestTwoSnapshots,
     optionalDollars,
     personalMaxRiskOf,
     type PersonalRules,
+    UNREADABLE_PERSONAL_RULES_TEXT,
 } from '~/lib/prop-accounts';
 import { todayIsoDate } from '~/lib/prop-accounts/core';
 import {
@@ -127,6 +129,7 @@ enum DpSkipReason {
     LiveNotModeled = 'live-not-modeled',
     NoDocumentedSizing = 'no-documented-sizing',
     NotActive = 'not-active',
+    PersonalRulesUnreadable = 'personal-rules-unreadable',
     SolveNotConverged = 'solve-not-converged',
     StateUnavailable = 'state-unavailable',
 }
@@ -359,6 +362,7 @@ const SKIP_REASON_TEXT: Readonly<Record<DpSkipReason, string>> = {
     [DpSkipReason.NoDocumentedSizing]:
         'no documented sizing to space the samples from (a stale or suspended snapshot, or no rule for this account)',
     [DpSkipReason.NotActive]: 'the account is not active',
+    [DpSkipReason.PersonalRulesUnreadable]: UNREADABLE_PERSONAL_RULES_TEXT,
     [DpSkipReason.SolveNotConverged]:
         'the solve did not converge, so no DP sizing is shown or stored',
     [DpSkipReason.StateUnavailable]:
@@ -714,6 +718,12 @@ async function loadDpDatabaseTargets(input: {
             account.status !== AccountStatus.Suspended
         ) {
             loads.push(skippedLoad(label, DpSkipReason.NotActive));
+            continue;
+        }
+        if (hasUnreadablePersonalRules(account)) {
+            loads.push(
+                skippedLoad(label, DpSkipReason.PersonalRulesUnreadable),
+            );
             continue;
         }
         const entry = states.find((state) => state.accountId === account.id);

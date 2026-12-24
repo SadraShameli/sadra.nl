@@ -8,6 +8,7 @@ import type * as UseAccountAdviceModule from '~/app/(app)/prop-calculator/accoun
 import { AdvisorRequestOutcomeKind } from '~/app/(app)/prop-calculator/_workers/advisorWorkerMessages';
 import {
     AccountEventKind,
+    AccountReadIssueKind,
     AccountStage,
     AccountStatus,
     AccountTracking,
@@ -615,6 +616,9 @@ function valuesFor(risk: number, overrides: Record<string, unknown> = {}) {
     };
     const candidateRow = (placedRisk: number, value: number) => ({
         continuationValue: { standardError: 5, value },
+        creditFreeContinuationValue: { standardError: 5, value: 0 },
+        creditFreeMonthlyNetCharge: 0,
+        creditFreeNetOfDurationCharge: value,
         monthlyNetCharge: 0,
         netOfDurationCharge: value,
         placement: { contracts: null, intendedRisk: placedRisk, placedRisk },
@@ -725,6 +729,31 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             ),
         ).toBe(false);
         expect(container.textContent).toContain('has ended');
+    });
+
+    it('gives no sizing while the stored personal rules cannot be read, and says why (PT-68b)', () => {
+        answerEverything({
+            'account.get': answer(
+                account({
+                    personalRules: null,
+                    readIssues: [
+                        { kind: AccountReadIssueKind.CorruptPersonalRules },
+                    ],
+                }),
+            ),
+        });
+        adviceBox.state = {
+            advice: realFundedAdvice(),
+            failedOptima: [],
+            phase: AccountAdvicePhase.Ready,
+        };
+        render();
+
+        expect(adviceBox.inputs.filter((input) => input !== null)).toEqual([]);
+        expect(container.textContent).not.toContain('Accept size');
+        expect(container.textContent).toContain(
+            'Its saved caps and limits cannot be read',
+        );
     });
 
     it('shows a loading state while the advice worker is running', () => {

@@ -6,7 +6,10 @@ import {
     AlertSubjectKind,
     BankrollLossRiskAboveThresholdRule,
 } from '~/lib/prop-accounts/alerts';
-import { type RealizedLossRisk } from '~/lib/prop-accounts/bankroll';
+import {
+    type RealizedLossRisk,
+    RealizedSampleKind,
+} from '~/lib/prop-accounts/bankroll';
 import { dollars } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import { EconomicsReason } from '~/lib/prop-calculator/economics';
@@ -21,6 +24,18 @@ const RULEBOOK_WITH_THRESHOLD = {
     samples: { ...DEFAULT_RULEBOOK.samples, minEvalAttempts: 5 },
 };
 
+function noEdgeRisk(
+    overrides: Partial<RealizedLossRisk> = {},
+): RealizedLossRisk {
+    return riskOf({
+        attempts: null,
+        batchLossProbability: null,
+        meanNetPerAttemptCents: -5000,
+        reason: EconomicsReason.NoPositiveEdge,
+        ...overrides,
+    });
+}
+
 function riskOf(overrides: Partial<RealizedLossRisk> = {}): RealizedLossRisk {
     return {
         attemptPaysRate: null,
@@ -31,6 +46,7 @@ function riskOf(overrides: Partial<RealizedLossRisk> = {}): RealizedLossRisk {
         noPayoutProbability: null,
         reason: null,
         sampleCount: 20,
+        sampleNote: null,
         toFirstPayoutDays: 30,
         toFirstPayoutMeasured: true,
         ...overrides,
@@ -76,27 +92,40 @@ describe('BankrollLossRiskAboveThresholdRule', () => {
         ).toEqual([]);
     });
 
-    it('is silent when the sample threshold itself is not set (unrated)', () => {
+    it.each([
+        [-12_345.4, '-$123.45'],
+        [0, '$0'],
+    ])(
+        'fires on a realized edge of zero or below (mean %d cents), without a probability',
+        (meanNetPerAttemptCents, figure) => {
+            const alerts = alertsOf(rule, {
+                realizedLossRisk: noEdgeRisk({ meanNetPerAttemptCents }),
+                rulebook: RULEBOOK_WITH_THRESHOLD,
+            });
+            expect(alerts).toHaveLength(1);
+            expect(alerts[0]?.kind).toBe(
+                AlertKind.BankrollLossRiskAboveThreshold,
+            );
+            expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
+            expect(alerts[0]?.message).toContain(`${figure} per attempt`);
+            expect(alerts[0]?.message).toContain('n=20');
+            expect(alerts[0]?.message).toContain('no positive edge');
+            expect(alerts[0]?.message).not.toContain('P(batch net < 0)');
+        },
+    );
+
+    it('keeps the threshold and sample gates without a positive edge', () => {
         expect(
             alertsOf(rule, {
-                realizedLossRisk: riskOf(),
-                rulebook: {
-                    ...RULEBOOK_WITH_THRESHOLD,
-                    samples: {
-                        ...RULEBOOK_WITH_THRESHOLD.samples,
-                        minEvalAttempts: null,
-                    },
-                },
+                realizedLossRisk: noEdgeRisk(),
+                rulebook: DEFAULT_RULEBOOK,
             }),
         ).toEqual([]);
-    });
-
-    it('is silent with NoPositiveEdge, which the bankroll card shows instead', () => {
         expect(
             alertsOf(rule, {
-                realizedLossRisk: riskOf({
-                    batchLossProbability: null,
-                    reason: EconomicsReason.NoPositiveEdge,
+                realizedLossRisk: noEdgeRisk({
+                    meanNetPerAttemptCents: 0,
+                    sampleCount: 0,
                 }),
                 rulebook: RULEBOOK_WITH_THRESHOLD,
             }),
@@ -114,5 +143,60 @@ describe('BankrollLossRiskAboveThresholdRule', () => {
         expect(alerts[0]?.subject.kind).toBe(AlertSubjectKind.Portfolio);
         expect(alerts[0]?.message).toContain('10.0%');
         expect(alerts[0]?.message).toContain('5.0%');
+    });
+
+    it.each([null, 5])(
+        'warns with the plain fact that every attempt lost, with minimum %s',
+        (minEvalAttempts) => {
+            const [alert] = alertsOf(rule, {
+                realizedLossRisk: noEdgeRisk({
+                    sampleNote: {
+                        kind: RealizedSampleKind.AllLost,
+                        text: 'All 20 attempts lost money',
+                    },
+                }),
+                rulebook: {
+                    ...RULEBOOK_WITH_THRESHOLD,
+                    samples: { ...DEFAULT_RULEBOOK.samples, minEvalAttempts },
+                },
+            });
+            expect(alert?.severity).toBe(AlertSeverity.Warning);
+            expect(alert?.message).toBe(
+                'All 20 attempts lost money, so no bankroll can be shown to meet your 5.0% loss-risk threshold',
+            );
+        },
+    );
+
+    it.each([RealizedSampleKind.NoneLost, RealizedSampleKind.TooFew])(
+        'says the threshold cannot be checked yet for %s, without a probability',
+        (kind) => {
+            const [alert] = alertsOf(rule, {
+                realizedLossRisk: riskOf({
+                    batchLossProbability: null,
+                    sampleNote: { kind, text: 'NOTE' },
+                }),
+                rulebook: {
+                    ...RULEBOOK_WITH_THRESHOLD,
+                    samples: DEFAULT_RULEBOOK.samples,
+                },
+            });
+            expect(alert?.severity).toBe(AlertSeverity.Info);
+            expect(alert?.kind).toBe(AlertKind.BankrollLossRiskNotChecked);
+            expect(alert?.message).toBe(
+                'NOTE; your 5.0% loss-risk threshold cannot be checked yet',
+            );
+        },
+    );
+
+    it('says in every text that copied accounts count once', () => {
+        for (const realizedLossRisk of [riskOf(), noEdgeRisk()]) {
+            const [alert] = alertsOf(rule, {
+                realizedLossRisk,
+                rulebook: RULEBOOK_WITH_THRESHOLD,
+            });
+            expect(alert?.message).toContain(
+                'n=20, copied accounts count once',
+            );
+        }
     });
 });

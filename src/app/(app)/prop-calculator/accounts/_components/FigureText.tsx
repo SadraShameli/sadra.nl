@@ -16,6 +16,7 @@ export interface FigureColumn<Row extends RowData> {
     readonly header: string;
     readonly id: string;
     readonly isRowHeader?: boolean;
+    readonly missingReason?: string;
     readonly reasonOf?: (row: Row) => ReactNode;
     readonly textOf: (row: Row) => string;
 }
@@ -47,7 +48,9 @@ export function figureColumns<Row extends RowData>(
             cell: ({ row }) => (
                 <FigureText
                     className={column.className}
-                    reason={column.reasonOf?.(row.original)}
+                    reason={
+                        column.reasonOf?.(row.original) ?? column.missingReason
+                    }
                     text={column.textOf(row.original)}
                 />
             ),

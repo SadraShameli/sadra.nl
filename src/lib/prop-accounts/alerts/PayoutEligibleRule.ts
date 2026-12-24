@@ -1,6 +1,10 @@
-import { formatUsdCents, usdCentsFromDollars } from '~/lib/prop-accounts/core';
+import {
+    formatUsdCents,
+    hasUnreadablePersonalRules,
+    usdCentsFromDollars,
+} from '~/lib/prop-accounts/core';
 import { AccountStateKind } from '~/lib/prop-accounts/metrics';
-import { TradingPhase } from '~/lib/prop-calculator';
+import { dollars, TradingPhase } from '~/lib/prop-calculator';
 import {
     type FundedPayoutRuleContext,
     fundedPayoutRuleContextOf,
@@ -42,7 +46,12 @@ export class PayoutEligibleRule extends AccountAlertRule {
     ): AccountAlert | null {
         if (!isActive(monitored)) return null;
         const state = monitored.accountState;
-        if (state?.kind !== AccountStateKind.Reconstructed) return null;
+        if (
+            state?.kind !== AccountStateKind.Reconstructed ||
+            hasUnreadablePersonalRules(monitored.account)
+        ) {
+            return null;
+        }
         const liveTrigger = liveTriggerLimitsIn(
             context,
             monitored,
@@ -110,6 +119,7 @@ function payoutRuleContextOf(
                 livePlan: account.livePlan,
                 paidPayoutsSinceLastLiveAccount:
                     liveTrigger.paidPayoutsSinceLastLiveAccount,
+                pendingPayouts: dollars(account.pendingPayouts ?? 0),
                 personalRequestOverride: policy.payoutRequestOverride,
                 personalRetainedCushion: policy.retainedCushionRequest,
                 stage: SizingStage.Live,

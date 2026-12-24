@@ -2,6 +2,7 @@ import { TrendingUp } from 'lucide-react';
 import { memo } from 'react';
 
 import CashFlowBandChartView from '~/app/(app)/prop-calculator/_components/charts/CashFlowBandChartView';
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { SimulationFailureNotice } from '~/app/(app)/prop-calculator/_components/SimulationFailureNotice';
 import { figureColumns } from '~/app/(app)/prop-calculator/accounts/_components/FigureText';
 import { PanelSubheading } from '~/components/PanelSubheading';
@@ -87,47 +88,55 @@ export const ProjectionCard = memo(function ProjectionCard({
                             align: DataTableAlign.End,
                             header: 'Final net, P10',
                             id: ProjectionCardColumn.FinalNetP10,
+                            missingReason: MISSING_REASON.projection,
                             textOf: (row) => row.finalNet.p10,
                         },
                         {
                             align: DataTableAlign.End,
                             header: 'Final net, median',
                             id: ProjectionCardColumn.FinalNetMedian,
+                            missingReason: MISSING_REASON.projection,
                             textOf: (row) => row.finalNet.p50,
                         },
                         {
                             align: DataTableAlign.End,
                             header: 'Final net, P90',
                             id: ProjectionCardColumn.FinalNetP90,
+                            missingReason: MISSING_REASON.projection,
                             textOf: (row) => row.finalNet.p90,
                         },
                         {
                             align: DataTableAlign.End,
                             header: 'Median spend',
                             id: ProjectionCardColumn.MedianSpend,
+                            missingReason: MISSING_REASON.projection,
                             textOf: (row) => row.finalSpendMedian,
                         },
                         {
                             align: DataTableAlign.End,
                             header: 'Median payouts',
                             id: ProjectionCardColumn.MedianPayouts,
+                            missingReason: MISSING_REASON.projection,
                             textOf: (row) => row.finalPayoutMedian,
                         },
                         {
                             align: DataTableAlign.End,
                             header: 'Chance the final net is negative',
                             id: ProjectionCardColumn.ChanceTheFinalNetIsNegative,
+                            missingReason: MISSING_REASON.projection,
                             textOf: (row) => row.probabilityFinalNetNegative,
                         },
                         {
                             align: DataTableAlign.End,
                             header: 'Chance of ever being cash-positive',
                             id: ProjectionCardColumn.ChanceOfEverBeingCashPositive,
+                            missingReason: MISSING_REASON.projection,
                             textOf: (row) => row.probabilityEverPositive,
                         },
                         {
                             header: 'Break-even month',
                             id: ProjectionCardColumn.BreakEvenMonth,
+                            missingReason: MISSING_REASON.projection,
                             textOf: (row) => row.breakEvenMonth,
                         },
                     ],

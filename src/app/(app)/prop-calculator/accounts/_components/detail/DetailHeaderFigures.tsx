@@ -6,6 +6,7 @@ import {
     NextPayoutValue,
     ValueDetailLines,
 } from '~/app/(app)/prop-calculator/accounts/_components/AccountValueCells';
+import { ExpectedPayoutsKind } from '~/app/(app)/prop-calculator/accounts/_components/accountValueColumns';
 import {
     ErrorNoticeTitle,
     QueryErrorNotice,
@@ -87,9 +88,11 @@ export function DetailHeaderFigures({
                 ]}
                 label="Value and next action"
             />
-            <p className="text-xs text-muted-foreground">
-                {FROM_STATE_PERSONAL_RULES_NOTE}
-            </p>
+            {expectedPayouts.kind !== ExpectedPayoutsKind.NotValued && (
+                <p className="text-xs text-muted-foreground">
+                    {FROM_STATE_PERSONAL_RULES_NOTE}
+                </p>
+            )}
         </div>
     );
 }

@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 
 import { useToolsRequest } from '~/app/(app)/prop-calculator/_components/bankroll/useToolsRequest';
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { SIM_DEBOUNCE_MS } from '~/app/(app)/prop-calculator/_components/useCalculator';
 import { useDebouncedValue } from '~/app/(app)/prop-calculator/_components/useDebouncedSimulation';
 import { ToolsWorkerPhase } from '~/app/(app)/prop-calculator/_components/useToolsWorker';
@@ -239,6 +240,7 @@ function fundedValueItems(
                       value:
                           result === null ? null : (
                               <ValueOrMissing
+                                  reason={MISSING_REASON.sampleRange}
                                   value={dollarRangeText(
                                       result.dollarSampleRange,
                                   )}
@@ -276,6 +278,7 @@ function fundedValueItems(
                       value:
                           result === null ? null : (
                               <ValueOrMissing
+                                  reason={MISSING_REASON.sampleRange}
                                   value={sampleRangeText(result.sampleRange)}
                               />
                           ),

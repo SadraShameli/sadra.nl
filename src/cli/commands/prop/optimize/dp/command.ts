@@ -232,7 +232,12 @@ export function dpPayoutSettingsLine(plan: Plan, inputs: DpInputs): string {
     const request =
         resolvedRequestSize === undefined
             ? 'the whole withdrawable amount'
-            : formatCurrency(resolvedRequestSize);
+            : `${formatCurrency(resolvedRequestSize)}${
+                  inputs.payoutRequestSize !== undefined &&
+                  resolvedRequestSize > inputs.payoutRequestSize
+                      ? ` (raised to the plan minimum from --request-size ${formatCurrency(inputs.payoutRequestSize)})`
+                      : ''
+              }`;
     return `payouts in the DP and the empirical run: retained cushion ${formatCurrency(plan.resolveRetainedCushion(inputs.minRetainedCushion))} (the larger of --retain-cushion ${formatCurrency(inputs.minRetainedCushion)} and the plan floor ${formatCurrency(plan.defaultRetainedCushion())}), payout request ${request}`;
 }
 

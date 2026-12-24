@@ -73,6 +73,7 @@ import {
     bustDiagnosisOfAttempt,
     type ExternalFirmName,
     formatUsdCents,
+    hasUnreadablePersonalRules,
     isActiveAccount,
     isModeledAccount,
     latestTwoSnapshots,
@@ -721,7 +722,9 @@ function AccountStateSection({
     snapshotsQuery,
     today,
 }: {
-    readonly account: ModeledAccountRow<SnapshotAccountRow>;
+    readonly account: ModeledAccountRow<
+        Pick<StoredAccount, 'readIssues'> & SnapshotAccountRow
+    >;
     readonly eventsQuery: ListQuery<AccountEventRow>;
     readonly firmPayoutCount: FirmPayoutCountOutcome;
     readonly firmPayoutCountAt: (asOf: string) => FirmPayoutCountOutcome;
@@ -890,19 +893,23 @@ function AccountStateSection({
                             plan={plan}
                         />
                     </div>
-                    <div className="flex flex-col gap-2">
-                        <PanelSubheading>Simulate this account</PanelSubheading>
-                        <SimulateAccountLink
-                            measuredRebuyLag={measuredRebuyLag}
-                            personalMaxRiskPerTrade={reconstructedMaxRiskOf(
-                                view.state.account,
-                            )}
-                            plan={plan}
-                            rulebook={rulebook}
-                            rulebookError={rulebookError}
-                            stage={view.state.input.stage}
-                        />
-                    </div>
+                    {!hasUnreadablePersonalRules(account) && (
+                        <div className="flex flex-col gap-2">
+                            <PanelSubheading>
+                                Simulate this account
+                            </PanelSubheading>
+                            <SimulateAccountLink
+                                measuredRebuyLag={measuredRebuyLag}
+                                personalMaxRiskPerTrade={reconstructedMaxRiskOf(
+                                    view.state.account,
+                                )}
+                                plan={plan}
+                                rulebook={rulebook}
+                                rulebookError={rulebookError}
+                                stage={view.state.input.stage}
+                            />
+                        </div>
+                    )}
                 </>
             )}
         </div>

@@ -163,6 +163,12 @@ export {
     paidPayoutCash,
     type PayoutCashFields,
 } from './PaidPayout';
+export {
+    payoutDebitedOn,
+    type PayoutDebitFields,
+    payoutsDebitedBetween,
+    payoutsDebitedGrossBetween,
+} from './PayoutDebit';
 export { PayoutStatus } from './PayoutStatus';
 export {
     isWithinPayoutTolerance,
@@ -181,6 +187,7 @@ export {
     describePlanOptIn,
     describeUnresolvedPlan,
     findStoredFirm,
+    hasUnreadablePersonalRules,
     isLedgerOnlyPlanKey,
     type LedgerOnlyPlanKey,
     MAX_PLAN_SERIAL_LENGTH,
@@ -198,6 +205,8 @@ export {
     refinePlanKey,
     resolvePlanKey,
     type StoredFirmId,
+    UNKNOWN_PERSONAL_CUSHION_NOTE,
+    UNREADABLE_PERSONAL_RULES_TEXT,
     UnresolvedPlanReason,
 } from './PlanKey';
 export {
@@ -206,7 +215,13 @@ export {
 } from './ReportedPayoutBasis';
 export { RoundStatus, roundStatusLabel } from './RoundStatus';
 export { RuleViolationKind, ruleViolationKindLabel } from './RuleViolationKind';
-export { sampleAdequacy, SampleKind, SampleLevel } from './SampleAdequacy';
+export {
+    minRateSamples,
+    sampleAdequacy,
+    SampleKind,
+    SampleLevel,
+    tooFewForRateText,
+} from './SampleAdequacy';
 export {
     checkSnapshotEntry,
     liveStartEntryIssues,

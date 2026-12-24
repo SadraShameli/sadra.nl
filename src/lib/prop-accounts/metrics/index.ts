@@ -148,8 +148,10 @@ export {
 } from './FunnelDiagnostic';
 export {
     type CopyGroupKey,
+    copyKeyOf,
     independentSampleCount,
     independentSamples,
+    independentValues,
 } from './IndependentSamples';
 export {
     type AccountLiveTriggerProximity,
@@ -203,6 +205,7 @@ export {
     type PlanPayoutTiming,
 } from './PayoutTiming';
 export {
+    accountAtSnapshot,
     PerformanceComparabilityKind,
     type PerformanceEventRow,
     PerformanceIncomparabilityReason,
@@ -308,6 +311,7 @@ export {
     type RepeatabilityStats,
 } from './Repeatability';
 export {
+    measuredRebuyLagFromStats,
     measuredRebuyLagOfDefault,
     type PlanReplacementStats,
     RebuyLagBasis,

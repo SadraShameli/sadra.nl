@@ -1,8 +1,6 @@
 import {
-    measuredRebuyLagOfDefault,
+    measuredRebuyLagFromStats,
     PortfolioLedger,
-    rebuyLagDefault,
-    type ReplacementStats,
     replacementStats,
 } from '~/lib/prop-accounts';
 import { type MeasuredRebuyLag } from '~/lib/prop-calculator/advisor';
@@ -29,13 +27,6 @@ type LedgerAccountRow =
     RouterOutputs['propAccounts']['account']['list'][number];
 
 type LedgerEventRow = RouterOutputs['propAccounts']['event']['list'][number];
-
-export function measuredRebuyLagFromStats(
-    stats: ReplacementStats,
-    planSerial: string,
-): MeasuredRebuyLag | null {
-    return measuredRebuyLagOfDefault(rebuyLagDefault(stats, planSerial));
-}
 
 export function measuredRebuyLagOf(args: {
     readonly accounts: readonly LedgerAccountRow[] | undefined;

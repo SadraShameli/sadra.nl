@@ -1,6 +1,6 @@
 import { Gauge } from 'lucide-react';
 
-import { NO_DASHBOARD_FLOOR_REASON } from '~/app/(app)/prop-calculator/accounts/_components/accountStateReasonText';
+import { missingCushionReason } from '~/app/(app)/prop-calculator/accounts/_components/accountStateReasonText';
 import { EnterBalancesButton } from '~/app/(app)/prop-calculator/accounts/_components/EnterBalancesButton';
 import { QueryErrorNotice } from '~/app/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { MissingValue } from '~/components/MissingValue';
@@ -83,7 +83,9 @@ export function StateCard({ view }: { readonly view: StateCardView }) {
                                 value:
                                     cushion === null ? (
                                         <MissingValue
-                                            reason={NO_DASHBOARD_FLOOR_REASON}
+                                            reason={missingCushionReason(
+                                                view.account.pendingPayouts,
+                                            )}
                                         />
                                     ) : (
                                         formatCurrency(cushion)

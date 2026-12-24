@@ -27,6 +27,7 @@ import { attemptEconomicsCardModel } from './economics/attemptEconomicsModel';
 import { describeFirstPayoutGate } from './firstPayoutGate';
 import { kpiDescriptions } from './kpiDescriptions';
 import {
+    MISSING_REASON,
     NO_COST_ROI_REASON,
     NO_PASS_DAYS_REASON,
     NO_PASS_REASON,
@@ -232,18 +233,21 @@ export default function ResultsPanel({
                                     <p className="mt-2 font-mono text-xs">
                                         P25{' '}
                                         <ValueOrMissing
+                                            reason={NO_PASS_DAYS_REASON}
                                             value={formatDays(
                                                 result.daysToPassP25,
                                             )}
                                         />{' '}
                                         · P50{' '}
                                         <ValueOrMissing
+                                            reason={NO_PASS_DAYS_REASON}
                                             value={formatDays(
                                                 result.daysToPassP50,
                                             )}
                                         />{' '}
                                         · P75{' '}
                                         <ValueOrMissing
+                                            reason={NO_PASS_DAYS_REASON}
                                             value={formatDays(
                                                 result.daysToPassP75,
                                             )}
@@ -340,6 +344,9 @@ export default function ResultsPanel({
                                       sub: 'per attempt, ignores time; not the ranking objective',
                                       value: (
                                           <ValueOrMissing
+                                              reason={
+                                                  MISSING_REASON.attemptValue
+                                              }
                                               value={
                                                   attemptEconomics.economics
                                                       ? formatCurrency(
@@ -617,6 +624,7 @@ function CostBreakdownBody({ plan, result }: CostBreakdownBodyProperties) {
                             </span>
                             <span className="text-foreground">
                                 <ValueOrMissing
+                                    reason={NO_PASS_DAYS_REASON}
                                     value={formatFiniteCurrency(
                                         callback.subscriptionPerFundedAccount,
                                     )}

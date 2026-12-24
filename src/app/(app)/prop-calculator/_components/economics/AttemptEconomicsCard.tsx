@@ -1,3 +1,4 @@
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { ValueOrMissing } from '~/app/(app)/prop-calculator/_components/ValueOrMissing';
 import { DetailList } from '~/components/DetailList';
 import { PanelSubheading } from '~/components/PanelSubheading';
@@ -27,7 +28,12 @@ export default function AttemptEconomicsCard({
                                 id: row.label,
                                 info: row.infoText,
                                 label: row.label,
-                                value: <ValueOrMissing value={row.valueText} />,
+                                value: (
+                                    <ValueOrMissing
+                                        reason={MISSING_REASON.simulatedFinite}
+                                        value={row.valueText}
+                                    />
+                                ),
                             }))}
                         />
                         <p className="mt-1 text-xs wrap-break-word text-muted-foreground">

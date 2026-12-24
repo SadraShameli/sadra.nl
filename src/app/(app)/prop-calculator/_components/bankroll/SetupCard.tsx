@@ -8,6 +8,7 @@ import {
     useBaseResult,
     useCalculatorInputs,
 } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { ToolsWorkerPhase } from '~/app/(app)/prop-calculator/_components/useToolsWorker';
 import { ValueOrMissing } from '~/app/(app)/prop-calculator/_components/ValueOrMissing';
 import { ToolsResponseKind } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
@@ -24,12 +25,16 @@ import { Field } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { useSession } from '~/lib/auth/client';
 import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
-import { type RealizedLossRisk } from '~/lib/prop-accounts/bankroll';
+import {
+    type RealizedLossRisk,
+    RealizedSampleKind,
+} from '~/lib/prop-accounts/bankroll';
 import {
     type Dollars,
     fraction,
     type Fraction0to1,
 } from '~/lib/prop-calculator';
+import { type SampleThresholds } from '~/lib/prop-calculator/advisor';
 import {
     ECONOMICS_REASON_TEXT,
     EconomicsReason,
@@ -81,6 +86,7 @@ interface RealizedRiskSectionProperties {
     budget: Dollars | null;
     costPerAttempt: number;
     lossThreshold: Fraction0to1 | null;
+    samples: SampleThresholds;
     userId: string;
 }
 
@@ -281,6 +287,7 @@ export function SetupCard({ onChange, state }: SetupCardProperties) {
                             budget={budget}
                             costPerAttempt={out.costPerAttempt}
                             lossThreshold={lossThreshold}
+                            samples={rulebook.samples}
                             userId={userId}
                         />
                     )}
@@ -318,7 +325,7 @@ function attemptItems(
                     EconomicsReason.ThresholdNotSet ? (
                         THRESHOLD_NOT_SET_TEXT
                     ) : (
-                        <MissingValue />
+                        <MissingValue reason={MISSING_REASON.minimumBudget} />
                     )
                 ) : (
                     `${formatWholeOrCentsCurrency(ready.minimumBudget.value.budget)} (${String(ready.minimumBudget.value.attempts)} attempts)`
@@ -338,7 +345,7 @@ function budgetItems(
             label: 'Attempts affordable',
             value:
                 pricing.attempts === null ? (
-                    <MissingValue />
+                    <MissingValue reason={MISSING_REASON.budgetAttempt} />
                 ) : (
                     String(pricing.attempts)
                 ),
@@ -351,7 +358,7 @@ function budgetItems(
             value:
                 pricing.batchNetNegativeProbability === null ? (
                     pricing.batchNetNegativeReason === null ? (
-                        <MissingValue />
+                        <MissingValue reason={MISSING_REASON.budgetAttempt} />
                     ) : (
                         ECONOMICS_REASON_TEXT[pricing.batchNetNegativeReason]
                     )
@@ -365,7 +372,7 @@ function budgetItems(
             label: noPayoutLabel(pricing.attempts ?? 0),
             value:
                 pricing.noPayoutProbability === null ? (
-                    <MissingValue />
+                    <MissingValue reason={MISSING_REASON.budgetAttempt} />
                 ) : (
                     formatPercent(pricing.noPayoutProbability, 3)
                 ),
@@ -403,6 +410,7 @@ function realizedItems(
     risk: null | RealizedLossRisk,
     costPerAttempt: number,
 ): readonly StatStripItem[] {
+    const isBatchPriced = risk === null || (risk.attempts ?? 0) >= 1;
     return [
         {
             caption: readyValue(risk, (ready) =>
@@ -414,40 +422,49 @@ function realizedItems(
             label: 'Realized P(attempt pays)',
             value: readyValue(risk, (ready) =>
                 ready.attemptPaysRate === null ? (
-                    <MissingValue />
+                    <MissingValue reason={MISSING_REASON.attemptCost} />
                 ) : (
                     formatPercent(ready.attemptPaysRate.value)
                 ),
             ),
         },
-        {
-            id: 'realized-batch-net-negative',
-            label: 'Realized P(batch net < 0)',
-            value: readyValue(risk, (ready) =>
-                ready.batchLossProbability === null ? (
-                    <MissingValue />
-                ) : (
-                    formatPercent(ready.batchLossProbability.value)
-                ),
-            ),
-        },
-        {
-            caption: 'ignores payout size',
-            id: 'realized-no-payout',
-            label: `Realized ${noPayoutLabel(risk === null ? null : (risk.attempts ?? 0))}`,
-            value: readyValue(risk, (ready) =>
-                ready.noPayoutProbability === null ? (
-                    <MissingValue />
-                ) : (
-                    formatPercent(ready.noPayoutProbability, 3)
-                ),
-            ),
-        },
+        ...(isBatchPriced
+            ? [
+                  {
+                      id: 'realized-batch-net-negative',
+                      label: 'Realized P(batch net < 0)',
+                      value: readyValue(risk, (ready) =>
+                          ready.batchLossProbability === null ? (
+                              <MissingValue
+                                  reason={MISSING_REASON.budgetAttempt}
+                              />
+                          ) : (
+                              formatPercent(ready.batchLossProbability.value)
+                          ),
+                      ),
+                  },
+                  {
+                      caption: 'ignores payout size',
+                      id: 'realized-no-payout',
+                      label: `Realized ${noPayoutLabel(risk === null ? null : (risk.attempts ?? 0))}`,
+                      value: readyValue(risk, (ready) =>
+                          ready.noPayoutProbability === null ? (
+                              <MissingValue
+                                  reason={MISSING_REASON.budgetAttempt}
+                              />
+                          ) : (
+                              formatPercent(ready.noPayoutProbability, 3)
+                          ),
+                      ),
+                  },
+              ]
+            : []),
         {
             id: 'realized-minimum-budget',
             label: 'Realized minimum budget',
             value: readyValue(risk, (ready) => (
                 <ValueOrMissing
+                    reason={MISSING_REASON.minimumBudget}
                     value={realizedMinimumBudgetText(
                         ready.minimumBudget,
                         costPerAttempt,
@@ -506,10 +523,26 @@ function RealizedRiskOutcome({
                     </div>
                 );
             }
+            if (risk.sampleNote !== null) {
+                return (
+                    <div className="flex flex-col gap-3">
+                        <PanelSubheading>{REALIZED_HEADING}</PanelSubheading>
+                        <StatusRow
+                            title={`${risk.sampleNote.text}. No probability or budget is shown.`}
+                            tone={
+                                risk.sampleNote.kind ===
+                                RealizedSampleKind.AllLost
+                                    ? StatusTone.Warn
+                                    : StatusTone.Neutral
+                            }
+                        />
+                    </div>
+                );
+            }
             return (
                 <RealizedFigures costPerAttempt={costPerAttempt} risk={risk}>
                     <p className="text-xs text-muted-foreground">
-                        {`Based on ${String(risk.sampleCount)} ended attempts, priced at this plan's attempt cost.`}
+                        {`Based on ${String(risk.sampleCount)} ended attempts (copied accounts count once), priced at this plan's attempt cost.`}
                     </p>
                     {risk.reason === EconomicsReason.NoPositiveEdge ? (
                         <StatusRow
@@ -527,12 +560,14 @@ function RealizedRiskSection({
     budget,
     costPerAttempt,
     lossThreshold,
+    samples,
     userId,
 }: RealizedRiskSectionProperties) {
     const realized = useRealizedBankrollRisk({
         budget,
         costPerAttempt,
         lossThreshold,
+        samples,
         userId,
     });
 

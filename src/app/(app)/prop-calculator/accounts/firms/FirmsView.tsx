@@ -10,6 +10,8 @@ import { z } from 'zod';
 
 import type { propFirmEngagementOutputSchema } from '~/lib/schemas/propRecordOutputs';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
+import { useTodayIsoDate } from '~/app/(app)/prop-calculator/_components/useTodayIsoDate';
 import { ACCOUNT_LIST_INPUT } from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
 import { FirmsSkeleton } from '~/app/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import {
@@ -62,6 +64,7 @@ import {
     firmKeyLabel,
     PortfolioLedger,
     todayIsoDate,
+    tooFewForRateText,
 } from '~/lib/prop-accounts';
 import {
     SCALE_GATE_STATUS_TEXT,
@@ -125,6 +128,7 @@ const firmStatusFormShape = z.object({
 });
 
 export function FirmsView() {
+    const today = useTodayIsoDate();
     const api = useTRPC();
     const session = useSession();
     const accountsQuery = useQuery(
@@ -180,7 +184,7 @@ export function FirmsView() {
             payouts: payoutsQuery.data,
         });
         return firmsModelOf({
-            asOf: todayIsoDate(new Date()),
+            asOf: today,
             ledger,
             thresholds: rulebook.samples,
             trades,
@@ -193,6 +197,7 @@ export function FirmsView() {
         payoutsQuery.data,
         rulebook,
         session.data?.user.id,
+        today,
         trades,
     ]);
 
@@ -319,7 +324,9 @@ export function FirmsView() {
                             {
                                 cell: ({ row: { original: entry } }) =>
                                     entry.firstPurchaseOn === null ? (
-                                        <MissingValue />
+                                        <MissingValue
+                                            reason={MISSING_REASON.firmPurchase}
+                                        />
                                     ) : (
                                         formatDisplayDate(entry.firstPurchaseOn)
                                     ),
@@ -329,7 +336,9 @@ export function FirmsView() {
                             {
                                 cell: ({ row: { original: entry } }) =>
                                     entry.lastActivityOn === null ? (
-                                        <MissingValue />
+                                        <MissingValue
+                                            reason={MISSING_REASON.firmActivity}
+                                        />
                                     ) : (
                                         formatDisplayDate(entry.lastActivityOn)
                                     ),
@@ -636,6 +645,8 @@ function firmStatusSchema(firmKey: FirmKey, existingNote: null | string) {
 }
 
 function formatRate(estimate: SampledEstimate): string {
+    const tooFew = tooFewForRateText(estimate.n);
+    if (tooFew !== null) return tooFew;
     const interval =
         estimate.interval === null
             ? ''

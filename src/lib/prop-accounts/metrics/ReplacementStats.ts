@@ -11,6 +11,11 @@ import {
 
 import { attemptsOf } from './Attempts';
 import {
+    copyKeyOf,
+    type IndependentValue,
+    independentValues,
+} from './IndependentSamples';
+import {
     fundedSince,
     type LedgerAccount,
     type PlanGroup,
@@ -42,6 +47,13 @@ export interface ReplacementStats {
     readonly ledgerOnlyAccounts: number;
     readonly perPlan: readonly PlanReplacementStats[];
     readonly unresolvedAccounts: number;
+}
+
+export function measuredRebuyLagFromStats(
+    stats: ReplacementStats,
+    planSerial: string,
+): MeasuredRebuyLag | null {
+    return measuredRebuyLagOfDefault(rebuyLagDefault(stats, planSerial));
 }
 
 export function measuredRebuyLagOfDefault(
@@ -87,7 +99,7 @@ function planStats(
     ledger: PortfolioLedger,
     group: PlanGroup,
 ): PlanReplacementStats {
-    const lags: number[] = [];
+    const lags: IndependentValue[] = [];
     let unmeasuredReplacements = 0;
     for (const entry of group.accounts) {
         if (entry.row.replacesAccountId === null) continue;
@@ -97,13 +109,15 @@ function planStats(
             unmeasuredReplacements += 1;
             continue;
         }
-        lags.push(
-            weekdaysInRange(
+        lags.push({
+            ...copyKeyOf(entry),
+            value: weekdaysInRange(
                 dayNumberOf(endDate) + 1,
                 dayNumberOf(entry.row.purchasedOn),
             ),
-        );
+        });
     }
+    const lagSessions = sampledMean(independentValues(lags));
     const fundedAccounts = group.accounts.filter(
         (entry) => fundedSince(entry) !== null,
     ).length;
@@ -117,8 +131,8 @@ function planStats(
             fundedAccounts === 0 ? null : attempts / fundedAccounts,
         firmId: group.firmId,
         fundedAccounts,
-        lagSamples: lags.length,
-        lagSessions: sampledMean(lags),
+        lagSamples: lagSessions?.n ?? 0,
+        lagSessions,
         planSerial: group.planSerial,
         unmeasuredReplacements,
     };

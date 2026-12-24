@@ -24,6 +24,7 @@ export type ReconstructedAccount =
 
 export interface ReconstructedFundedOrEvalAccount {
     readonly assumptions: readonly Assumption[];
+    readonly atSnapshot?: ReconstructedFundedOrEvalAccount;
     readonly contractLimit: null | number;
     readonly cushion: number;
     readonly dashboardFloorMismatch?: DashboardFloorMismatch | null;
@@ -41,10 +42,12 @@ export interface ReconstructedFundedOrEvalAccount {
 
 export interface ReconstructedLiveAccount {
     readonly assumptions: readonly Assumption[];
+    readonly atSnapshot?: ReconstructedLiveAccount;
     readonly cushion: null | number;
     readonly dashboardFloorMismatch?: DashboardFloorMismatch | null;
     readonly kind: ReconstructedLiveKind.Live;
     readonly livePlan: LivePlan | null;
+    readonly pendingPayouts?: number;
     readonly personalMaxRiskPerTrade?: null | number;
     readonly plan: Plan;
     readonly state: LiveAccountState | null;

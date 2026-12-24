@@ -367,7 +367,7 @@ describe('copyGroupSizing (PT-26b, F-130)', () => {
         ).toContain('tight');
     });
 
-    it('rejects a group where a member has no cushion room left instead of returning a silent empty ladder', () => {
+    it('rejects a group where a member has no rung left today instead of returning a silent empty ladder', () => {
         const result = copyGroupSizing({
             members: [
                 member('drained', 'Drained', fundedAccount(0)),
@@ -379,14 +379,16 @@ describe('copyGroupSizing (PT-26b, F-130)', () => {
         expect(result.kind).toBe(CopyGroupSizingResultKind.Rejected);
         if (result.kind !== CopyGroupSizingResultKind.Rejected) return;
         expect(result.rejection.kind).toBe(
-            CopyGroupSizingRejectionKind.NoCushionRoom,
+            CopyGroupSizingRejectionKind.NoRungToday,
         );
         if (
-            result.rejection.kind !== CopyGroupSizingRejectionKind.NoCushionRoom
+            result.rejection.kind !== CopyGroupSizingRejectionKind.NoRungToday
         ) {
             return;
         }
-        expect(result.rejection.memberIds).toEqual(['drained']);
+        expect(result.rejection.stops.map((stop) => stop.memberId)).toEqual([
+            'drained',
+        ]);
     });
 
     it('reports whole contracts per member and for the group given an instrument and stop', () => {

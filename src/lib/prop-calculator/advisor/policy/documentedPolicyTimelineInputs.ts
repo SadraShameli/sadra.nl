@@ -9,6 +9,7 @@ import { type PortfolioTimelineInputs } from '~/lib/prop-calculator/portfolioTim
 
 import {
     buildDocumentedDayPolicies,
+    documentedLiveTransferHazard,
     documentedSizedFundedRisk,
     resolveDocumentedPayoutRequestSize,
     resolveDocumentedPlan,
@@ -76,8 +77,8 @@ export function applicableTimelineGaps(
             }
             case DocumentedPolicyTimelineGap.LiveTransferHazard: {
                 return (
-                    Object.keys(rulebook.liveTransfer.hazardPerPaidPayoutByFirm)
-                        .length > 0
+                    (documentedLiveTransferHazard(rulebook, plan.id.firm) ??
+                        0) > 0
                 );
             }
             case DocumentedPolicyTimelineGap.RebuyLagDays: {

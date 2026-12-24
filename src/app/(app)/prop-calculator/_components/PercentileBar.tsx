@@ -2,6 +2,7 @@
 
 import { type ReactNode } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { ToolPanel } from '~/components/ToolPanel';
 import {
     Tooltip,
@@ -99,31 +100,46 @@ export default function PercentileBar({
                         <div>
                             <div className="type-micro">P5</div>
                             <div className="text-foreground">
-                                <ValueOrMissing value={formatValue(p5)} />
+                                <ValueOrMissing
+                                    reason={MISSING_REASON.simulatedFinite}
+                                    value={formatValue(p5)}
+                                />
                             </div>
                         </div>
                         <div>
                             <div className="type-micro">P25</div>
                             <div className="text-foreground">
-                                <ValueOrMissing value={formatValue(p25)} />
+                                <ValueOrMissing
+                                    reason={MISSING_REASON.simulatedFinite}
+                                    value={formatValue(p25)}
+                                />
                             </div>
                         </div>
                         <div>
                             <div className="type-micro">P50</div>
                             <div className="font-semibold text-foreground">
-                                <ValueOrMissing value={formatValue(p50)} />
+                                <ValueOrMissing
+                                    reason={MISSING_REASON.simulatedFinite}
+                                    value={formatValue(p50)}
+                                />
                             </div>
                         </div>
                         <div>
                             <div className="type-micro">P75</div>
                             <div className="text-foreground">
-                                <ValueOrMissing value={formatValue(p75)} />
+                                <ValueOrMissing
+                                    reason={MISSING_REASON.simulatedFinite}
+                                    value={formatValue(p75)}
+                                />
                             </div>
                         </div>
                         <div>
                             <div className="type-micro">P95</div>
                             <div className="text-foreground">
-                                <ValueOrMissing value={formatValue(p95)} />
+                                <ValueOrMissing
+                                    reason={MISSING_REASON.simulatedFinite}
+                                    value={formatValue(p95)}
+                                />
                             </div>
                         </div>
                     </div>

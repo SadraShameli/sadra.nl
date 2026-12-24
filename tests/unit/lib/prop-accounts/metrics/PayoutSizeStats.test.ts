@@ -185,7 +185,8 @@ describe('payoutSizeStats', () => {
                 ],
             }),
             {
-                latestBalanceOnOrBefore: () => ({
+                latestBalanceOnOrBefore: (_accountId, asOf) => ({
+                    asOf,
                     balanceCents: usdCents(51_000),
                     dashboardFloorCents: usdCents(50_000),
                 }),
@@ -193,6 +194,33 @@ describe('payoutSizeStats', () => {
             },
         );
         expect(result.lowBalanceCount).toBe(1);
+    });
+
+    it('takes every payout requested after the snapshot off its balance, at gross (PT-57d)', () => {
+        const owner = account(EVAL_PLAN);
+        const result = payoutSizeStats(
+            ledger({
+                accounts: [owner],
+                events: [purchased(owner)],
+                payouts: ['2026-01-10', '2026-01-20'].map((paidOn) =>
+                    payout(owner, 60_000, {
+                        netCents: 48_000,
+                        paidOn,
+                        status: PayoutStatus.Paid,
+                    }),
+                ),
+            }),
+            {
+                latestBalanceOnOrBefore: () => ({
+                    asOf: '2026-01-05',
+                    balanceCents: usdCents(300_000),
+                    dashboardFloorCents: usdCents(0),
+                }),
+                retainedCushionCents: usdCents(200_000),
+            },
+        );
+        expect(result.byBalance.aboveCushion.count).toBe(1);
+        expect(result.byBalance.lowBalance.count).toBe(1);
     });
 
     it('never flags low balance without a snapshot lookup or a retained cushion', () => {
@@ -264,6 +292,7 @@ describe('payoutSizeStats', () => {
                     return balance === undefined
                         ? null
                         : {
+                              asOf,
                               balanceCents: usdCents(balance.balanceCents),
                               dashboardFloorCents: usdCents(
                                   balance.dashboardFloorCents,

@@ -51,6 +51,7 @@ export enum AccountStateUnavailableKind {
     LedgerOnly = 'ledger-only',
     NoSnapshot = 'no-snapshot',
     ReconstructionError = 'reconstruction-error',
+    UnreadablePersonalRules = 'unreadable-personal-rules',
     UnresolvedPlan = 'unresolved-plan',
 }
 
@@ -120,6 +121,7 @@ export type AccountStateUnavailableReason =
           readonly kind: AccountStateUnavailableKind.ReconstructionError;
           readonly reason: ReconstructionErrorReason;
       }
+    | { readonly kind: AccountStateUnavailableKind.UnreadablePersonalRules }
     | {
           readonly kind: AccountStateUnavailableKind.UnresolvedPlan;
           readonly reason: UnresolvedPlanReason;

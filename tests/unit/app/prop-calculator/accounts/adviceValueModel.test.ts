@@ -36,6 +36,7 @@ import {
     riskCandidatesViewOf,
     SESSION_BOUNDARY_CONTINUES_TEXT,
     valueCumulativeTriggerOf,
+    type ValueFigureContext,
     valueRunNoteOf,
     ValueSectionKind,
     valueSentLiveShareOf,
@@ -269,6 +270,9 @@ function candidateRowOf(
             standardError: 6,
             value: netOfDurationCharge + 20,
         },
+        creditFreeContinuationValue: { standardError: 5, value: 0 },
+        creditFreeMonthlyNetCharge: 0,
+        creditFreeNetOfDurationCharge: netOfDurationCharge,
         monthlyNetCharge: 20,
         netOfDurationCharge,
         placement: { contracts: null, intendedRisk: placedRisk, placedRisk },
@@ -285,6 +289,26 @@ function candidatesOf(
         label: RISK_CANDIDATE_LABEL,
         rows,
     };
+}
+
+function creditSplitView(
+    creditFreeOfLarger: number,
+    context: ValueFigureContext = FUNDED_CONTEXT,
+) {
+    return riskCandidatesViewOf(
+        candidatesOf([
+            {
+                ...candidateRowOf(500, 900),
+                creditFreeNetOfDurationCharge: creditFreeOfLarger,
+            },
+            {
+                ...candidateRowOf(250, 880),
+                creditFreeNetOfDurationCharge: 700,
+            },
+        ]),
+        250,
+        context,
+    );
 }
 
 function decision(
@@ -317,6 +341,9 @@ function flatRowOf(
 ): RiskCandidateRow {
     return {
         continuationValue: { standardError, value },
+        creditFreeContinuationValue: { standardError: 5, value: 0 },
+        creditFreeMonthlyNetCharge: 0,
+        creditFreeNetOfDurationCharge: value,
         monthlyNetCharge: 0,
         netOfDurationCharge: value,
         placement: { contracts: null, intendedRisk: placedRisk, placedRisk },
@@ -671,6 +698,20 @@ describe('a loss that busts the account (PT-67 review)', () => {
         expect(filled.valueAfterLoss).toBeCloseTo(120 - REPLACEMENT_FEE, 10);
         expect(filled.valueAfterWin).toBe(1400);
         expect(filled.valueNow).toBe(1000);
+    });
+
+    it('keeps the rank on the credit-inclusive value and says when the credit-free value ranks another size first (PT-65a)', () => {
+        const sensitive = creditSplitView(600);
+        expect(sensitive.rows.map((row) => row.riskDollars)).toEqual([
+            500, 250,
+        ]);
+        expect(
+            sensitive.rows.map((row) => row.creditFreeNetOfDurationCharge),
+        ).toEqual([600, 700]);
+        expect(sensitive.creditNote).toContain('$250');
+        expect(sensitive.creditNote).toContain('without the credit');
+        expect(creditSplitView(710).creditNote).toBeNull();
+        expect(creditSplitView(600, EVAL_CONTEXT).creditNote).toBeNull();
     });
 
     it('ranks a candidate whose loss busts net of the replacement fee weighted by the chance of that loss', () => {
@@ -1535,6 +1576,9 @@ describe('adviceValueViewOf (PT-67 steps 1 and 2)', () => {
         rows: [
             {
                 continuationValue: { standardError: 5, value: 1500 },
+                creditFreeContinuationValue: { standardError: 5, value: 0 },
+                creditFreeMonthlyNetCharge: 0,
+                creditFreeNetOfDurationCharge: 1500,
                 monthlyNetCharge: 0,
                 netOfDurationCharge: 1500,
                 placement: {
@@ -1546,6 +1590,9 @@ describe('adviceValueViewOf (PT-67 steps 1 and 2)', () => {
             },
             {
                 continuationValue: { standardError: 5, value: 900 },
+                creditFreeContinuationValue: { standardError: 5, value: 0 },
+                creditFreeMonthlyNetCharge: 0,
+                creditFreeNetOfDurationCharge: 900,
                 monthlyNetCharge: 0,
                 netOfDurationCharge: 900,
                 placement: {

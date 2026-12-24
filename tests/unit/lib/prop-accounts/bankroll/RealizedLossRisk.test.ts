@@ -5,13 +5,16 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
     type RealizedLossRisk,
     realizedLossRisk,
+    RealizedSampleKind,
 } from '~/lib/prop-accounts/bankroll';
 import {
     AccountEventKind,
     AccountStage,
+    addIsoDays,
     FeeKind,
 } from '~/lib/prop-accounts/core';
 import { type Dollars } from '~/lib/prop-calculator';
+import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import { type Quantity } from '~/lib/prop-calculator/economics';
 
 import {
@@ -33,8 +36,65 @@ function fundedAccount() {
     return account(INSTANT_PLAN, {});
 }
 
+function kindOf(nets: readonly number[], min: number) {
+    return riskOfNets(nets, min).sampleNote?.kind ?? null;
+}
+
+function lost(count: number): readonly number[] {
+    return Array.from({ length: count }, () => -100);
+}
+
+function mixed(count: number): readonly number[] {
+    return [...won(1), ...lost(count - 1)];
+}
+
+function riskOfNets(
+    netDollars: readonly number[],
+    minEvalAttempts: null | number = null,
+) {
+    const accounts = netDollars.map(() =>
+        account(INSTANT_PLAN, { purchasedOn: '2026-01-01' }),
+    );
+    return realizedLossRisk({
+        asOfDate: '2026-06-01',
+        attemptCostCents: 10_000,
+        availableCents: 100_000,
+        draws: 500,
+        ledger: ledger({
+            accounts,
+            events: accounts.map((acc) =>
+                event(acc, AccountEventKind.Purchased, acc.purchasedOn),
+            ),
+            fees: accounts.map((acc) =>
+                fee(acc, FeeKind.EvalPurchase, 10_000, acc.purchasedOn),
+            ),
+            payouts: accounts.flatMap((acc, index) => {
+                const cents = ((netDollars[index] ?? 0) + 100) * 100;
+                return cents === 0
+                    ? []
+                    : payout(acc, cents, {
+                          netCents: cents,
+                          paidOn: '2026-01-10',
+                      });
+            }),
+        }),
+        lossRiskThreshold: 0.1,
+        sampleThresholds: { ...DEFAULT_RULEBOOK.samples, minEvalAttempts },
+        seed: 1,
+        toFirstPayoutFallbackDays: 30,
+    });
+}
+
 function textOf(relativePath: string): string {
     return readFileSync(path.join(REPO_ROOT, relativePath), 'utf8');
+}
+
+function textOfNets(nets: readonly number[], min: null | number = null) {
+    return riskOfNets(nets, min).sampleNote?.text;
+}
+
+function won(count: number): readonly number[] {
+    return Array.from({ length: count }, () => 300);
 }
 
 describe('realizedLossRisk', () => {
@@ -45,24 +105,32 @@ describe('realizedLossRisk', () => {
     });
 
     it('is NoPositiveEdge when the realized mean net per attempt is not positive', () => {
-        const acc = fundedAccount();
-        const feeRow = fee(acc, FeeKind.EvalPurchase, 50_000, '2026-01-01');
-        const paidRow = payout(acc, 20_000, {
-            netCents: 20_000,
-            paidOn: '2026-01-10',
-        });
+        const accounts = [fundedAccount(), fundedAccount()];
         const result = realizedLossRisk({
             asOfDate: '2026-06-01',
             attemptCostCents: 50_000,
             availableCents: 500_000,
             draws: 500,
             ledger: ledger({
-                accounts: [acc],
-                events: [event(acc, AccountEventKind.Purchased, '2026-01-01')],
-                fees: [feeRow],
-                payouts: [paidRow],
+                accounts,
+                events: accounts.map((acc) =>
+                    event(acc, AccountEventKind.Purchased, '2026-01-01'),
+                ),
+                fees: accounts.map((acc) =>
+                    fee(acc, FeeKind.EvalPurchase, 50_000, '2026-01-01'),
+                ),
+                payouts: accounts.map((acc) =>
+                    payout(acc, 20_000, {
+                        netCents: 20_000,
+                        paidOn: '2026-01-10',
+                    }),
+                ),
             }),
             lossRiskThreshold: null,
+            sampleThresholds: {
+                ...DEFAULT_RULEBOOK.samples,
+                minEvalAttempts: 2,
+            },
             seed: 1,
             toFirstPayoutFallbackDays: 30,
         });
@@ -99,11 +167,47 @@ describe('realizedLossRisk', () => {
                 payouts: [winnerPayout],
             }),
             lossRiskThreshold: null,
+            sampleThresholds: DEFAULT_RULEBOOK.samples,
             seed: 1,
             toFirstPayoutFallbackDays: 30,
         });
         expect(result.attemptPaysRate?.n).toBe(1);
-        expect(result.reason).toBeNull();
+        expect(result.sampleCount).toBe(1);
+    });
+
+    it('counts copied accounts as one attempt in the paying rate and in the sample', () => {
+        const purchasedOn = '2026-01-01';
+        const copies = Array.from({ length: 3 }, () =>
+            account(INSTANT_PLAN, { copyGroupId: 'group', purchasedOn }),
+        );
+        const accounts = [...copies, account(INSTANT_PLAN, { purchasedOn })];
+        const result = realizedLossRisk({
+            asOfDate: '2026-06-01',
+            attemptCostCents: 10_000,
+            availableCents: 40_000,
+            draws: 500,
+            ledger: ledger({
+                accounts,
+                events: accounts.map((acc) =>
+                    event(acc, AccountEventKind.Purchased, acc.purchasedOn),
+                ),
+                fees: accounts.map((acc) =>
+                    fee(acc, FeeKind.EvalPurchase, 10_000, acc.purchasedOn),
+                ),
+                payouts: copies.map((acc) =>
+                    payout(acc, 90_000, {
+                        netCents: 90_000,
+                        paidOn: addIsoDays(acc.purchasedOn, 10),
+                    }),
+                ),
+            }),
+            lossRiskThreshold: null,
+            sampleThresholds: DEFAULT_RULEBOOK.samples,
+            seed: 1,
+            toFirstPayoutFallbackDays: 30,
+        });
+        expect(result.sampleCount).toBe(2);
+        expect(result.attemptPaysRate).toMatchObject({ n: 2, value: 0.5 });
     });
 
     it('computes a positive batch-loss probability at the affordable attempt count', () => {
@@ -127,6 +231,7 @@ describe('realizedLossRisk', () => {
             draws: 1000,
             ledger: ledger({ accounts, events, fees, payouts }),
             lossRiskThreshold: null,
+            sampleThresholds: DEFAULT_RULEBOOK.samples,
             seed: 7,
             toFirstPayoutFallbackDays: 30,
         });
@@ -137,12 +242,64 @@ describe('realizedLossRisk', () => {
         expect(result.noPayoutProbability).not.toBeNull();
     });
 
+    it.each([
+        ...[1, 2, 4].flatMap((count) => [
+            { count, kind: RealizedSampleKind.TooFew, nets: lost(count) },
+            { count, kind: RealizedSampleKind.TooFew, nets: won(count) },
+        ]),
+        ...[2, 4].map((count) => ({
+            count,
+            kind: RealizedSampleKind.TooFew,
+            nets: mixed(count),
+        })),
+        ...[5, 20].flatMap((count) => [
+            { count, kind: RealizedSampleKind.AllLost, nets: lost(count) },
+            { count, kind: RealizedSampleKind.NoneLost, nets: won(count) },
+            { count, kind: null, nets: mixed(count) },
+        ]),
+    ])(
+        'without a minimum, $count attempts with nets $nets are $kind',
+        ({ count, kind, nets }) => {
+            const result = riskOfNets(nets);
+            expect(result.sampleCount).toBe(count);
+            expect(result.sampleNote?.kind ?? null).toBe(kind);
+            if (kind === null) return;
+            expect(result).toMatchObject({
+                batchLossProbability: null,
+                noPayoutProbability: null,
+            });
+            expect(result.minimumBudget.value).toBeNull();
+        },
+    );
+
+    it('words the three notes as plain facts without a probability', () => {
+        expect(textOfNets(lost(20))).toBe(
+            'All 20 attempts lost money (copied accounts count once)',
+        );
+        expect(textOfNets(won(5))).toBe(
+            'None of the 5 attempts lost money yet (copied accounts count once), so the risk of a loss cannot be estimated',
+        );
+        expect(textOfNets([-100, 50])).toBe(
+            '2 ended attempts (copied accounts count once) are too few to tell whether there is an edge',
+        );
+        expect(textOfNets(lost(4), 6)).toBe(
+            '4 ended attempts (copied accounts count once) are below your minimum of 6, too few to tell whether there is an edge',
+        );
+    });
+
+    it('lets your own minimum win over the built-in one, lower or higher', () => {
+        expect(kindOf([300, -100], 2)).toBeNull();
+        expect(kindOf(lost(2), 2)).toBe(RealizedSampleKind.AllLost);
+        expect(kindOf(lost(20), 30)).toBe(RealizedSampleKind.TooFew);
+        expect(kindOf(mixed(5), 6)).toBe(RealizedSampleKind.TooFew);
+    });
+
     it('reports a minimum budget under the loss-risk threshold when set', () => {
         const accounts = Array.from({ length: 6 }, () => fundedAccount());
         const fees = accounts.map((acc, index) =>
             fee(acc, FeeKind.EvalPurchase, 10_000, `2026-01-0${index + 1}`),
         );
-        const payouts = accounts.map((acc, index) =>
+        const payouts = accounts.slice(0, 5).map((acc, index) =>
             payout(acc, 40_000, {
                 netCents: 40_000,
                 paidOn: `2026-01-1${index + 1}`,
@@ -158,6 +315,7 @@ describe('realizedLossRisk', () => {
             draws: 500,
             ledger: ledger({ accounts, events, fees, payouts }),
             lossRiskThreshold: 0.1,
+            sampleThresholds: DEFAULT_RULEBOOK.samples,
             seed: 3,
             toFirstPayoutFallbackDays: 30,
         });
@@ -180,6 +338,7 @@ describe('realizedLossRisk', () => {
                 payouts: [],
             }),
             lossRiskThreshold: null,
+            sampleThresholds: DEFAULT_RULEBOOK.samples,
             seed: 1,
             toFirstPayoutFallbackDays: 45,
         });
@@ -224,6 +383,7 @@ describe('realizedLossRisk keys the minimum budget on the compound distribution 
                 payouts,
             }),
             lossRiskThreshold: 0.05,
+            sampleThresholds: DEFAULT_RULEBOOK.samples,
             seed: 1,
             toFirstPayoutFallbackDays: 30,
         });
@@ -265,6 +425,7 @@ describe('realizedLossRisk pays rate counts every attempt (PT-80)', () => {
                 ],
             }),
             lossRiskThreshold: null,
+            sampleThresholds: DEFAULT_RULEBOOK.samples,
             seed: 1,
             toFirstPayoutFallbackDays: 30,
         });
@@ -305,6 +466,7 @@ describe('realizedLossRisk pays rate counts every attempt (PT-80)', () => {
                 ),
             }),
             lossRiskThreshold: null,
+            sampleThresholds: DEFAULT_RULEBOOK.samples,
             seed: 1,
             toFirstPayoutFallbackDays: 30,
         });
@@ -322,6 +484,7 @@ function firstPayoutResultFor(rows: Parameters<typeof ledger>[0]) {
         draws: 500,
         ledger: ledger(rows),
         lossRiskThreshold: null,
+        sampleThresholds: DEFAULT_RULEBOOK.samples,
         seed: 1,
         toFirstPayoutFallbackDays: 99,
     });
@@ -389,6 +552,6 @@ describe('realizedLossRisk measured days to first payout come from payoutTiming 
         expect(realized).toMatch(/\bpayoutTiming\(/);
         expect(realized).not.toMatch(/\bisoDaysBetween\(/);
         expect(realized).not.toMatch(/\bpaidPayoutCash\(/);
-        expect(timing.match(/\btoFirst\.push\(/g)).toHaveLength(1);
+        expect(timing.match(/\btoFirstPayout: sampledMean\(/g)).toHaveLength(1);
     });
 });

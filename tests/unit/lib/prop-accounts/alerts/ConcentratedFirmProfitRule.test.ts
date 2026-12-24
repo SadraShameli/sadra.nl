@@ -5,16 +5,21 @@ import {
     AlertSeverity,
     AlertSubjectKind,
     ConcentratedFirmProfitRule,
+    firmProfitConcentrationOfContext,
 } from '~/lib/prop-accounts/alerts';
 import {
+    AccountReadIssueKind,
     AccountStage,
     AccountStatus,
     FirmKeyKind,
     firmKeyLabel,
+    UNKNOWN_PERSONAL_CUSHION_NOTE,
 } from '~/lib/prop-accounts/core';
 import {
     ALL_FIRMS,
     DiscretionaryTrigger,
+    dollars,
+    type Dollars,
     FirmAccountPolicy,
     FirmId,
     type LiveTransitionTrigger,
@@ -35,8 +40,10 @@ import {
 import {
     accountFor,
     alertsOf,
+    contextOf,
     movedLiveEvent,
     paidPayout,
+    personalPoliciesFor,
 } from './alertFixtures';
 
 const rule = new ConcentratedFirmProfitRule();
@@ -217,6 +224,23 @@ describe('ConcentratedFirmProfitRule', () => {
         expect(alert?.message).toContain('1 active account could not be read');
     });
 
+    it('still warns, and says the rulebook cushion is used, when saved limits cannot be read', () => {
+        const { account, entry } = fundedAccount();
+        const [alert] = alertsOf(rule, {
+            accounts: [
+                {
+                    ...account,
+                    readIssues: [
+                        { kind: AccountReadIssueKind.CorruptPersonalRules },
+                    ],
+                },
+            ],
+            accountStates: [entry],
+            rulebook: rulebookWith(1, null),
+        });
+        expect(alert?.message).toContain(UNKNOWN_PERSONAL_CUSHION_NOTE);
+    });
+
     it('adds no caveat when every snapshot is fresh and readable', () => {
         const first = fundedAccount();
         const second = fundedAccount();
@@ -347,5 +371,21 @@ describe('ConcentratedFirmProfitRule', () => {
         });
         expect(alerts[0]?.message).not.toContain('publishes no threshold');
         expect(alerts[0]?.message).toContain('No verified');
+    });
+
+    it('keeps a larger personal cushion out of the withdrawable (PT-69)', () => {
+        const { account, entry } = fundedAccount(20_000);
+        const withdrawableWith = (personalCushion: Dollars | null) =>
+            firmProfitConcentrationOfContext(
+                contextOf({
+                    accounts: [account],
+                    accountStates: [entry],
+                    personalPolicies: personalPoliciesFor(account, {
+                        retainedCushionRequest: personalCushion,
+                    }),
+                }),
+            ).totalWithdrawableCents;
+        expect(withdrawableWith(null)).toBeGreaterThan(200_000);
+        expect(withdrawableWith(dollars(18_000))).toBe(190_000);
     });
 });

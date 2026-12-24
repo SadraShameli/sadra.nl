@@ -86,6 +86,12 @@ describe('dpAdviceStaleness', () => {
         ).toEqual([DpAdviceStalenessReason.NewerSnapshot]);
     });
 
+    it('is stale when a payout left the account after the solve', () => {
+        expect(
+            dpAdviceStaleness(row(), { ...fresh(), hasNewerPayout: true }),
+        ).toEqual([DpAdviceStalenessReason.NewerPayout]);
+    });
+
     it('is stale when the row was solved by a different solver version, in either direction', () => {
         expect(
             dpAdviceStaleness(

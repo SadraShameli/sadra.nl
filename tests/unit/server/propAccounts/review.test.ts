@@ -175,6 +175,75 @@ describe('propAccounts.review', () => {
         );
     });
 
+    it('stores an entry with a date of its own, and its decision, under that date', async () => {
+        const { caller, queries } = callerFor(
+            SIGNED_IN,
+            tableResponder({
+                [TABLES.snapshot]: [
+                    snapshotRow({ account_id: IDS.account, id: IDS.snapshot }),
+                ],
+            }),
+        );
+        const input = reviewSubmitInput();
+        await caller.review.submit({
+            ...input,
+            snapshots: input.snapshots.map((entry) => ({
+                ...entry,
+                asOf: '2026-09-24',
+            })),
+        });
+        const [snapshotInsert] = insertsInto(queries, TABLES.snapshot);
+        const [decisionInsert] = insertsInto(queries, TABLES.decision);
+        expect(insertedColumnValues(defined(snapshotInsert), 'as_of')).toEqual([
+            '2026-09-24',
+        ]);
+        expect(
+            insertedColumnValues(defined(decisionInsert), 'decided_on'),
+        ).toEqual(['2026-09-24']);
+    });
+
+    it('refuses to store the same entry date twice', async () => {
+        const { caller, queries } = callerFor(
+            SIGNED_IN,
+            tableResponder({
+                [TABLES.snapshot]: [
+                    snapshotRow({
+                        account_id: IDS.account,
+                        as_of: '2026-09-24',
+                    }),
+                ],
+            }),
+        );
+        const input = reviewSubmitInput();
+        const rejection = caller.review.submit({
+            ...input,
+            snapshots: input.snapshots.map((entry) => ({
+                ...entry,
+                asOf: '2026-09-24',
+            })),
+        });
+        const shape = errorShapeOf(await rejectionOf(rejection));
+        expect(shape.data.propRejection).toEqual(
+            mutationRejection(PropMutationRejection.DuplicateSnapshot),
+        );
+        expect(propWrites(queries)).toHaveLength(0);
+    });
+
+    it('refuses an entry dated before the review date', async () => {
+        const { caller, queries } = callerFor(SIGNED_IN, tableResponder());
+        const input = reviewSubmitInput();
+        await expect(
+            caller.review.submit({
+                ...input,
+                snapshots: input.snapshots.map((entry) => ({
+                    ...entry,
+                    asOf: '2026-09-20',
+                })),
+            }),
+        ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+        expect(propWrites(queries)).toHaveLength(0);
+    });
+
     it('checks ownership of every account before writing anything', async () => {
         const { caller, queries } = callerFor(SIGNED_IN, tableResponder());
         await caller.review.submit(reviewSubmitInput());

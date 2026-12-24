@@ -103,6 +103,12 @@ type DetailedResolution =
 
 type PlanKeyText = Omit<PlanKeyInput, 'readIssues'>;
 
+export const UNKNOWN_PERSONAL_CUSHION_NOTE =
+    'the rulebook cushion is used where the saved limits of an account cannot be read, so the withdrawable may be too high';
+
+export const UNREADABLE_PERSONAL_RULES_TEXT =
+    'Its saved caps and limits cannot be read, so it is not sized: the size could break a limit you set.';
+
 export const planOptInsSchema = z.object({
     takesFundedReset: z.boolean(),
     takesOneTimeEarlyWithdrawal: z.boolean(),
@@ -175,6 +181,14 @@ export function describeUnresolvedPlan(
 export function findStoredFirm(firmId: StoredFirmId): TradingFirm | undefined {
     const knownFirmId = parseFirmId(firmId);
     return knownFirmId === undefined ? undefined : findFirm(knownFirmId);
+}
+
+export function hasUnreadablePersonalRules(account: {
+    readonly readIssues: readonly AccountReadIssue[];
+}): boolean {
+    return account.readIssues.some(
+        (issue) => issue.kind === AccountReadIssueKind.CorruptPersonalRules,
+    );
 }
 
 export function isLedgerOnlyPlanKey(key: object): key is LedgerOnlyPlanKey {

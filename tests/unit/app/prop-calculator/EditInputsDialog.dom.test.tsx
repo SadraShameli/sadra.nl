@@ -32,6 +32,11 @@ const harness = vi.hoisted((): DialogHarness => ({
     state: null,
 }));
 
+vi.mock('~/app/(app)/prop-calculator/_components/useToolRulebook', async () => {
+    const { DEFAULT_RULEBOOK } = await import('~/lib/prop-calculator/advisor');
+    return { useToolRulebook: () => ({ rulebook: DEFAULT_RULEBOOK }) };
+});
+
 vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
     useCalculatorActions: () =>
         new Proxy(harness.actions, {

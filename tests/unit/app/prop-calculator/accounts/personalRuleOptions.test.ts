@@ -433,6 +433,7 @@ describe('readinessBoardInputsOf applies the personal max risk to every stage (P
         const row = {
             firmId: null,
             personalRules,
+            readIssues: [],
             status: AccountStatus.Active,
         };
         const { overrides } = readinessBoardInputsOf(

@@ -6,6 +6,13 @@ import {
 } from '~/lib/prop-accounts/core';
 
 import {
+    copyKeyOf,
+    type IndependentValue,
+    independentValues,
+} from './IndependentSamples';
+import { numberedPayoutsOf } from './NumberedPayouts';
+import {
+    type LedgerAccount,
     type LedgerPayoutRow,
     type PortfolioLedger,
     type SampledEstimate,
@@ -26,26 +33,35 @@ export function payoutLag(ledger: PortfolioLedger): PayoutLag {
     return {
         perFirm: groupByFirmKey(ledger.accounts, (entry) =>
             firmKeyOf(entry.row),
-        ).map(({ firmKey, items }) => {
-            const payouts = items.flatMap((entry) => entry.payouts);
-            return {
-                firmKey,
-                requestToApproval: sampledMean(
-                    payouts.flatMap((row) => lagDays(row, row.approvedOn)),
-                ),
-                requestToPaid: sampledMean(
-                    payouts.flatMap((row) => lagDays(row, row.paidOn)),
-                ),
-            };
-        }),
+        ).map(({ firmKey, items }) => ({
+            firmKey,
+            requestToApproval: meanLagOf(items, (row) => row.approvedOn),
+            requestToPaid: meanLagOf(items, (row) => row.paidOn),
+        })),
     };
 }
 
-function lagDays(
-    payout: LedgerPayoutRow,
-    on: null | string,
-): readonly number[] {
-    return on === null
-        ? []
-        : [dayNumberOf(on) - dayNumberOf(payout.requestedOn)];
+function lagsOf(
+    entry: LedgerAccount,
+    dateOf: (payout: LedgerPayoutRow) => null | string,
+): readonly IndependentValue[] {
+    return numberedPayoutsOf(entry).flatMap(({ ordinal, payout }) => {
+        const on = dateOf(payout);
+        return on === null
+            ? []
+            : {
+                  ...copyKeyOf(entry),
+                  ordinal,
+                  value: dayNumberOf(on) - dayNumberOf(payout.requestedOn),
+              };
+    });
+}
+
+function meanLagOf(
+    entries: readonly LedgerAccount[],
+    dateOf: (payout: LedgerPayoutRow) => null | string,
+): null | SampledEstimate {
+    return sampledMean(
+        independentValues(entries.flatMap((entry) => lagsOf(entry, dateOf))),
+    );
 }

@@ -37,7 +37,7 @@ interface PlanNames {
 }
 
 const PAYOUT_TIMING_EXPLANATION =
-    'Days from funded to the first payout, against days between later payouts, per plan. Accounts that have not paid yet are left out of the first payout mean.';
+    'Days from funded to the first payout, against days between later payouts, per plan. Accounts in one copy group bought on the same day count as one sample, at their average. Accounts that have not paid yet are left out of the first payout mean.';
 
 export function payoutTimingCardOf(
     timing: PayoutTiming,

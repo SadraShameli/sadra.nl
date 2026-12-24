@@ -1587,7 +1587,7 @@ describe('AccountReconstruction.rebuild: a live account deducts payouts requeste
         );
     });
 
-    it('lowers a not-modeled live cushion by the pending payout', () => {
+    it('gives no not-modeled live cushion after a newer payout, because the firm may have moved the floor', () => {
         const account = liveOf(
             baseInput({
                 balance: dollars(54_000),
@@ -1596,7 +1596,8 @@ describe('AccountReconstruction.rebuild: a live account deducts payouts requeste
             }),
             registryPlan(FUNDEDNEXT_LEGACY_ID),
         );
-        expect(account.cushion).toBe(1000);
+        expect(account.cushion).toBeNull();
+        expect(account.atSnapshot?.cushion).toBe(2000);
         expect(kindsOf(account)).toContain(
             AssumptionKind.PendingPayoutDeducted,
         );
