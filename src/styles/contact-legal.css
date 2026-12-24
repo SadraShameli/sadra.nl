@@ -39,9 +39,8 @@
 
 .legal-footer {
     display: flex;
-    font-size: 14px;
-    justify-content: center;
-    margin-top: 22px;
+    font-size: 15px;
+    margin-bottom: -11px;
 }
 
 .legal-footer a {
@@ -62,11 +61,6 @@
 
 :is(.legal-footer, .legal-section) a:hover {
     text-decoration-color: var(--camel);
-}
-
-.legal-footer a:focus-visible {
-    outline: 2px solid var(--camel);
-    outline-offset: 3px;
 }
 
 .legal-section h2 {
