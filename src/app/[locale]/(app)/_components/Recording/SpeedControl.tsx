@@ -34,7 +34,7 @@ export function SpeedControl({
             >
                 {format.decimal(speed)}×
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
+            <DropdownMenuContent align="start" className="rounded-xl">
                 <DropdownMenuRadioGroup
                     onValueChange={(v) =>
                         onSpeedChange(Number(v) as PlaybackSpeed)

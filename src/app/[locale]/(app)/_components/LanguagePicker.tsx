@@ -37,7 +37,11 @@ export function LanguagePicker({ className }: { readonly className?: string }) {
                     />
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={12}>
+            <DropdownMenuContent
+                align="end"
+                className="rounded-xl"
+                sideOffset={12}
+            >
                 <DropdownMenuRadioGroup value={locale}>
                     {LOCALES.map((option) => (
                         <DropdownMenuRadioItem
@@ -51,12 +55,7 @@ export function LanguagePicker({ className }: { readonly className?: string }) {
                             }}
                             value={option}
                         >
-                            <span className="w-6 font-medium uppercase">
-                                {option}
-                            </span>
-                            <span className="text-muted-foreground">
-                                {localeName(option)}
-                            </span>
+                            {localeName(option)}
                         </DropdownMenuRadioItem>
                     ))}
                 </DropdownMenuRadioGroup>

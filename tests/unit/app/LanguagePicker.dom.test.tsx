@@ -79,8 +79,8 @@ describe('LanguagePicker', () => {
                 option.getAttribute('aria-checked'),
             ]),
         ).toEqual([
-            ['en', 'enEnglish', 'false'],
-            ['nl', 'nlNederlands', 'true'],
+            ['en', 'English', 'false'],
+            ['nl', 'Nederlands', 'true'],
         ]);
     });
 
