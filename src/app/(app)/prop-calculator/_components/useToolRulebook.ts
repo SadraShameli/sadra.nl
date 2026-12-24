@@ -33,6 +33,7 @@ const STATUS_BY_SOURCE: Readonly<Record<RulebookSource, ToolRulebookStatus>> = {
     [RulebookSource.DefaultSessionPending]: ToolRulebookStatus.Loading,
     [RulebookSource.DefaultSignedOut]: ToolRulebookStatus.Ready,
     [RulebookSource.User]: ToolRulebookStatus.Ready,
+    [RulebookSource.UserOutdated]: ToolRulebookStatus.Ready,
 };
 
 export function useToolRulebook(): ToolRulebook {

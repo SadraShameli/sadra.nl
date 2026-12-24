@@ -16,6 +16,11 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { DetailList } from '~/components/DetailList';
+import { LoadNotice } from '~/components/LoadedContent';
+import {
+    BlockableLink,
+    useBlockNavigationWhile,
+} from '~/components/NavigationBlocker';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard, SwitchCard } from '~/components/ToggleCard';
@@ -117,7 +122,11 @@ import {
     ExternalFirmPicker,
 } from './ExternalFirmPicker';
 import { PersonalRulesFields } from './PersonalRulesFields';
-import { ErrorNoticeTitle, QueryErrorNotice } from './QueryErrorNotice';
+import {
+    ErrorNoticeTitle,
+    FirmListNotice,
+    QueryErrorNotice,
+} from './QueryErrorNotice';
 import { OPTIONAL_REQUIREMENT, RequirementLabel } from './RequirementLabel';
 import {
     emptySnapshotFormValues,
@@ -137,7 +146,6 @@ import {
 } from './snapshotFieldRules';
 import { SnapshotFields } from './SnapshotFields';
 import { type SnapshotPlausibilityContext } from './snapshotPlausibilityIssues';
-import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 
 type AccountDraft = z.output<typeof accountCreateSchema>;
 
@@ -385,14 +393,14 @@ export function AccountCreator({
     const [stage] = plan === null ? [] : accountStageOptions(plan);
     return (
         <>
-            {externalFirms.error !== null && (
-                <QueryErrorNotice
-                    className="mb-6"
-                    consequence="You can still add an account at a listed firm; a firm you added will not show in the picker until this loads."
-                    message={externalFirms.error.message}
-                    title={ErrorNoticeTitle.Firms}
-                />
-            )}
+            <FirmListNotice
+                className="mb-6"
+                consequence="You can still add an account at a listed firm; a firm you added will not show in the picker until this loads."
+                query={{
+                    data: externalFirms.firms,
+                    error: externalFirms.error,
+                }}
+            />
             <AccountForm
                 defaults={{
                     ...selection,
@@ -576,7 +584,7 @@ function AccountForm({
         (account) => account.id !== stored?.id,
     );
     const submit = useAccountFormSubmit({ form, plan, stored });
-    const confirmLeave = useUnsavedChangesGuard(form.formState.isDirty);
+    useBlockNavigationWhile(form.formState.isDirty);
 
     return (
         <form
@@ -584,6 +592,9 @@ function AccountForm({
             noValidate
             onSubmit={submit.onSubmit}
         >
+            <LoadNotice noun="your accounts" query={accountsQuery} />
+            <LoadNotice noun="your copy groups" query={groupsQuery} />
+            <LoadNotice noun="your rounds" query={roundsQuery} />
             <PlanCard
                 externalFirms={externalFirms}
                 form={form}
@@ -630,7 +641,6 @@ function AccountForm({
                                       stored.id,
                                   )
                         }
-                        onNavigate={confirmLeave}
                     >
                         Cancel
                     </Link>
@@ -1557,9 +1567,9 @@ function ReadOnlyAccount({
                     }}
                 />
                 <Button asChild variant="ghost">
-                    <Link href={routes.propCalculator.accounts.index}>
+                    <BlockableLink href={routes.propCalculator.accounts.index}>
                         Back to accounts
-                    </Link>
+                    </BlockableLink>
                 </Button>
             </div>
         </div>

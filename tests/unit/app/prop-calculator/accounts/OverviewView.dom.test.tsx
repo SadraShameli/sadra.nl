@@ -1247,6 +1247,22 @@ describe('OverviewView', () => {
         expect(headingsByTab()).toEqual(expectedHeadingsByTab());
     });
 
+    it('says the firm list is out of date, not missing, when only its refresh failed', () => {
+        answerEverything([overviewAccount('alpha')]);
+        harness.queries.set('externalFirm.list', {
+            ...answer([]),
+            error: new Error('Failed to fetch'),
+            isError: true,
+        });
+        render();
+        expect(container.textContent).toContain(
+            'The firm list could not be refreshed',
+        );
+        expect(container.textContent).not.toContain(
+            'Your firms could not be loaded',
+        );
+    });
+
     it('warns instead of silently naming firms of your own unlisted when the firm list fails to load', () => {
         answerEverything([overviewAccount('alpha')]);
         harness.queries.set('externalFirm.list', failure('Failed to fetch'));

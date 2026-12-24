@@ -19,6 +19,7 @@ import {
 import { accountEventKindLabel } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { QueryErrorNotice } from '~/app/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { InfoNote } from '~/components/InfoNote';
+import { type LoadedQuery } from '~/components/LoadedContent';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard } from '~/components/ToggleCard';
 import { Button } from '~/components/ui/button';
@@ -185,8 +186,7 @@ export function EventsSection({
             {options.length > 0 && (
                 <EventForm
                     accountId={accountId}
-                    accounts={accountsQuery.data}
-                    accountsFailed={accountsQuery.isError}
+                    accountsQuery={accountsQuery}
                     key={options.map((option) => option.kind).join(',')}
                     onFailure={onFailure}
                     onRecorded={(kind, occurredOn) => {
@@ -216,16 +216,16 @@ export function EventsSection({
 
 function EventForm({
     accountId,
-    accounts,
-    accountsFailed,
+    accountsQuery,
     onFailure,
     onRecorded,
     options,
     preview,
 }: {
     readonly accountId: string;
-    readonly accounts: readonly AccountListAccount[] | undefined;
-    readonly accountsFailed: boolean;
+    readonly accountsQuery: LoadedQuery & {
+        readonly data: readonly AccountListAccount[] | undefined;
+    };
     readonly onFailure: (error: unknown) => void;
     readonly onRecorded: (kind: AccountEventKind, occurredOn: string) => void;
     readonly options: readonly EventOption[];
@@ -267,8 +267,10 @@ function EventForm({
     const isAwaitingConfirmation =
         shown?.requiresConfirmation === true && !isConfirmed;
     const isMovedLive = kind === AccountEventKind.MovedLive;
+    const accounts = accountsQuery.data;
     const isAwaitingAccounts =
-        isMovedLive && accounts === undefined && !accountsFailed;
+        isMovedLive && accounts === undefined && !accountsQuery.isError;
+    const isAccountListOutdated = isMovedLive && accountsQuery.isError;
     const exclusivity = useMemo(
         () =>
             isMovedLive && accounts !== undefined
@@ -296,6 +298,7 @@ function EventForm({
         if (
             isAwaitingConfirmation ||
             isAwaitingAccounts ||
+            isAccountListOutdated ||
             isAwaitingSuspensions ||
             !parsed.success
         ) {
@@ -495,11 +498,30 @@ function EventForm({
                     they are loaded; recording waits until then.
                 </InfoNote>
             )}
-            {isMovedLive && accountsFailed && (
+            {isAccountListOutdated && (
                 <QueryErrorNotice
+                    actions={
+                        <Button
+                            className="mt-2"
+                            onClick={() => void accountsQuery.refetch()}
+                            size="sm"
+                            type="button"
+                            variant="outline"
+                        >
+                            Try again
+                        </Button>
+                    }
                     className="md:col-span-2"
-                    message="Your other accounts could not be loaded, so what the firm's rules do to them is not shown. Recording this event is refused if the firm's policy suspends another of your accounts; reload to see which."
-                    title="Other accounts not loaded"
+                    message={
+                        accounts === undefined
+                            ? "Your other accounts could not be loaded, so what the firm's rules do to them is not shown. Recording waits until they load."
+                            : 'Your other accounts could not be refreshed, so the list below may be out of date. Recording waits until they load again.'
+                    }
+                    title={
+                        accounts === undefined
+                            ? 'Other accounts not loaded'
+                            : 'Other accounts may be out of date'
+                    }
                 />
             )}
             {exclusivity !== null && (
@@ -549,6 +571,7 @@ function EventForm({
                         record.isPending ||
                         isAwaitingConfirmation ||
                         isAwaitingAccounts ||
+                        isAccountListOutdated ||
                         isAwaitingSuspensions
                     }
                     type="submit"

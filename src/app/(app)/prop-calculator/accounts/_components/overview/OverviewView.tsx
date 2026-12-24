@@ -9,7 +9,7 @@ import { useTodayIsoDate } from '~/app/(app)/prop-calculator/_components/useToda
 import { OverviewSkeleton } from '~/app/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { AccountsTableWithValues } from '~/app/(app)/prop-calculator/accounts/_components/AccountsTable';
 import {
-    ErrorNoticeTitle,
+    FirmListNotice,
     QueryErrorNotice,
 } from '~/app/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { useAccountValuesWithEngine } from '~/app/(app)/prop-calculator/accounts/_components/useAccountValues';
@@ -146,13 +146,10 @@ export function OverviewView({ userId }: { readonly userId: string }) {
         <div className="flex flex-col gap-8">
             <LoadFailures issues={load.failures} />
             <StaleLoads issues={load.stale} />
-            {externalFirmsQuery.isError && (
-                <QueryErrorNotice
-                    consequence="Accounts at a firm you added show it as an unlisted firm in the cards below until your firms load."
-                    message={externalFirmsQuery.error.message}
-                    title={ErrorNoticeTitle.Firms}
-                />
-            )}
+            <FirmListNotice
+                consequence="Accounts at a firm you added show it as an unlisted firm in the cards below until your firms load."
+                query={externalFirmsQuery}
+            />
             {load.accounts.status === OverviewSectionStatus.Pending && (
                 <OverviewSkeleton />
             )}

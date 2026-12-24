@@ -22,6 +22,7 @@ import {
     RowActionKind,
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -87,7 +88,11 @@ import {
     ledgerOnlyFirmOptions,
 } from './externalFirmOptions';
 import { ComputingFigure } from './FigureText';
-import { ErrorNoticeTitle, QueryErrorNotice } from './QueryErrorNotice';
+import {
+    ErrorNoticeTitle,
+    FirmListNotice,
+    QueryErrorNotice,
+} from './QueryErrorNotice';
 import { messageWithConsequence } from './sentenceText';
 import {
     ACCOUNT_DELETE_DESCRIPTION,
@@ -270,17 +275,28 @@ export function AccountsTableWithValues({
                         tone={StatusTone.Warn}
                     />
                 )}
-                {snapshotsQuery.isError && (
+                <StaleDataNotice
+                    queries={[snapshotsQuery]}
+                    subject="balances"
+                />
+                {snapshotsQuery.isError && snapshots === undefined && (
                     <QueryErrorNotice
                         message={snapshotsQuery.error.message}
                         title="Balances could not be loaded"
                     />
                 )}
-                {externalFirmsQuery.isError && (
+                <FirmListNotice
+                    consequence="Accounts at a firm you added show it as an unlisted firm until your firms load."
+                    query={externalFirmsQuery}
+                />
+                <StaleDataNotice
+                    queries={[groupsQuery]}
+                    subject="copy groups"
+                />
+                {groupsQuery.isError && groupsQuery.data === undefined && (
                     <QueryErrorNotice
-                        consequence="Accounts at a firm you added show it as an unlisted firm until your firms load."
-                        message={externalFirmsQuery.error.message}
-                        title={ErrorNoticeTitle.Firms}
+                        message={groupsQuery.error.message}
+                        title="Your copy groups could not be loaded"
                     />
                 )}
                 <AccountListFilterBar

@@ -14,6 +14,7 @@ import {
     AccountCreator,
     AccountEditor,
 } from '~/app/(app)/prop-calculator/accounts/_components/AccountForm';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     AccountStage,
     AccountStatus,
@@ -194,7 +195,9 @@ function mountForm(element: ReactNode) {
     document.body.append(container);
     const root = createRoot(container);
     act(() => {
-        root.render(element);
+        root.render(
+            <NavigationBlockerProvider>{element}</NavigationBlockerProvider>,
+        );
     });
     return { container, root };
 }
@@ -380,7 +383,11 @@ describe('the account editor when a refresh fails', () => {
                 isError: true,
             });
             act(() => {
-                root.render(<AccountEditor id={ACCOUNT_ID} />);
+                root.render(
+                    <NavigationBlockerProvider>
+                        <AccountEditor id={ACCOUNT_ID} />
+                    </NavigationBlockerProvider>,
+                );
             });
             expect(labelInput(container).value).toBe('Half typed');
             expect(container.textContent).toContain(

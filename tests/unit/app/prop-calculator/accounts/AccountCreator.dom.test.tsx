@@ -6,6 +6,7 @@ import {
     AccountCreator,
     AccountEditor,
 } from '~/app/(app)/prop-calculator/accounts/_components/AccountForm';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     AccountStage,
     AccountStatus,
@@ -117,11 +118,13 @@ describe('AccountCreator prefilled opt-ins', () => {
     function render(optIns: PlanOptIns) {
         act(() => {
             root.render(
-                <AccountCreator
-                    initialFirm={withFundedReset.firm.id}
-                    initialOptIns={optIns}
-                    initialPlan={serializePlanId(withFundedReset.plan.id)}
-                />,
+                <NavigationBlockerProvider>
+                    <AccountCreator
+                        initialFirm={withFundedReset.firm.id}
+                        initialOptIns={optIns}
+                        initialPlan={serializePlanId(withFundedReset.plan.id)}
+                    />
+                </NavigationBlockerProvider>,
             );
         });
     }
@@ -261,11 +264,13 @@ describe('AccountCreator initial snapshot plausibility', () => {
         root = createRoot(container);
         act(() => {
             root.render(
-                <AccountCreator
-                    initialFirm={fiftyKEval.firm.id}
-                    initialOptIns={NO_PLAN_OPT_INS}
-                    initialPlan={serializePlanId(fiftyKEval.plan.id)}
-                />,
+                <NavigationBlockerProvider>
+                    <AccountCreator
+                        initialFirm={fiftyKEval.firm.id}
+                        initialOptIns={NO_PLAN_OPT_INS}
+                        initialPlan={serializePlanId(fiftyKEval.plan.id)}
+                    />
+                </NavigationBlockerProvider>,
             );
         });
         typeInto(input('input[name="label"]'), 'Plausibility 50K');
@@ -388,11 +393,13 @@ describe('AccountCreator live start balance', () => {
         root = createRoot(container);
         act(() => {
             root.render(
-                <AccountCreator
-                    initialFirm={livePlan.firm.id}
-                    initialOptIns={NO_PLAN_OPT_INS}
-                    initialPlan={serializePlanId(livePlan.plan.id)}
-                />,
+                <NavigationBlockerProvider>
+                    <AccountCreator
+                        initialFirm={livePlan.firm.id}
+                        initialOptIns={NO_PLAN_OPT_INS}
+                        initialPlan={serializePlanId(livePlan.plan.id)}
+                    />
+                </NavigationBlockerProvider>,
             );
         });
         typeInto(inputIn(container, 'input[name="label"]'), 'Live start');
@@ -505,11 +512,13 @@ describe('AccountCreator initial snapshot on a live account', () => {
         root = createRoot(container);
         act(() => {
             root.render(
-                <AccountCreator
-                    initialFirm={livePlan.firm.id}
-                    initialOptIns={NO_PLAN_OPT_INS}
-                    initialPlan={serializePlanId(livePlan.plan.id)}
-                />,
+                <NavigationBlockerProvider>
+                    <AccountCreator
+                        initialFirm={livePlan.firm.id}
+                        initialOptIns={NO_PLAN_OPT_INS}
+                        initialPlan={serializePlanId(livePlan.plan.id)}
+                    />
+                </NavigationBlockerProvider>,
             );
         });
         typeInto(inputIn(container, 'input[name="label"]'), 'Live lock');
@@ -593,11 +602,13 @@ describe('AccountCreator live start issue placement', () => {
         root = createRoot(container);
         act(() => {
             root.render(
-                <AccountCreator
-                    initialFirm={livePlan.firm.id}
-                    initialOptIns={NO_PLAN_OPT_INS}
-                    initialPlan={serializePlanId(livePlan.plan.id)}
-                />,
+                <NavigationBlockerProvider>
+                    <AccountCreator
+                        initialFirm={livePlan.firm.id}
+                        initialOptIns={NO_PLAN_OPT_INS}
+                        initialPlan={serializePlanId(livePlan.plan.id)}
+                    />
+                </NavigationBlockerProvider>,
             );
         });
         typeInto(inputIn(container, 'input[name="label"]'), 'Live twice');
@@ -700,7 +711,11 @@ describe('AccountEditor live start on a funded account', () => {
         document.body.append(container);
         root = createRoot(container);
         act(() => {
-            root.render(<AccountEditor id="stored-account" />);
+            root.render(
+                <NavigationBlockerProvider>
+                    <AccountEditor id="stored-account" />
+                </NavigationBlockerProvider>,
+            );
         });
     });
 
@@ -757,11 +772,13 @@ describe('AccountCreator label validation', () => {
         root = createRoot(container);
         act(() => {
             root.render(
-                <AccountCreator
-                    initialFirm={fiftyKEval.firm.id}
-                    initialOptIns={NO_PLAN_OPT_INS}
-                    initialPlan={serializePlanId(fiftyKEval.plan.id)}
-                />,
+                <NavigationBlockerProvider>
+                    <AccountCreator
+                        initialFirm={fiftyKEval.firm.id}
+                        initialOptIns={NO_PLAN_OPT_INS}
+                        initialPlan={serializePlanId(fiftyKEval.plan.id)}
+                    />
+                </NavigationBlockerProvider>,
             );
         });
         typeInto(

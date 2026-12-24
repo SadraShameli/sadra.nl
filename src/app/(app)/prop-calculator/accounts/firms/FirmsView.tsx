@@ -31,6 +31,7 @@ import { sentenceOf } from '~/app/(app)/prop-calculator/accounts/_components/sen
 import { FormDialog } from '~/components/FormDialog';
 import { MissingValue } from '~/components/MissingValue';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
@@ -153,11 +154,9 @@ export function FirmsView() {
 
     const externalFirms = externalFirmsQuery.data ?? EMPTY_EXTERNAL_FIRMS;
     const engagements = engagementsQuery.data ?? EMPTY_ENGAGEMENTS;
-    const areEngagementsUnavailable =
-        engagementsQuery.isError && engagementsQuery.data === undefined;
     const areEngagementsLoading = engagementsQuery.isPending;
     const canEditEngagement =
-        !areEngagementsUnavailable && !areEngagementsLoading;
+        !engagementsQuery.isError && !areEngagementsLoading;
     const rulebook = rulebookQuery.data ?? DEFAULT_RULEBOOK;
     const trades = edgeQuery.data?.summary.sampleSize ?? 0;
     const isScaleGateLoading = rulebookQuery.isPending || edgeQuery.isPending;
@@ -217,6 +216,26 @@ export function FirmsView() {
 
     return (
         <div className="flex flex-col gap-6">
+            <StaleDataNotice
+                queries={[
+                    accountsQuery,
+                    eventsQuery,
+                    feesQuery,
+                    payoutsQuery,
+                    externalFirmsQuery,
+                    engagementsQuery,
+                    rulebookQuery,
+                    edgeQuery,
+                ]}
+                subject="firms data"
+            />
+            {engagementsQuery.isError &&
+                engagementsQuery.data !== undefined && (
+                    <p className="text-xs text-muted-foreground">
+                        Your firm statuses may be out of date, so saving is
+                        disabled until they load again.
+                    </p>
+                )}
             {externalFirmsQuery.isError &&
                 externalFirmsQuery.data === undefined && (
                     <UnlistedFirmsErrorNotice

@@ -43,6 +43,7 @@ import {
 } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     ErrorNoticeTitle,
+    FirmListNotice,
     QueryErrorNotice,
 } from '~/app/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { periodTerminated } from '~/app/(app)/prop-calculator/accounts/_components/sentenceText';
@@ -440,11 +441,10 @@ export function AccountDetailView({
                     tone={StatusTone.Warn}
                 />
             )}
-            {externalFirmsQuery.isError && account.externalFirmId !== null && (
-                <QueryErrorNotice
+            {account.externalFirmId !== null && (
+                <FirmListNotice
                     consequence="This account shows it as an unlisted firm until your firms load."
-                    message={externalFirmsQuery.error.message}
-                    title={ErrorNoticeTitle.Firms}
+                    query={externalFirmsQuery}
                 />
             )}
             {isReadOnly && (

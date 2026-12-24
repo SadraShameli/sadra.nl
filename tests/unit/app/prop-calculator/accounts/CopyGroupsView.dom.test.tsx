@@ -701,6 +701,20 @@ describe('CopyGroupsView', () => {
         expect(container.textContent).toContain('Failed to fetch');
     });
 
+    it('keeps the groups and says so when a list could not be refreshed', () => {
+        harness.queries.set('account.list', answer([]));
+        harness.queries.set('copyGroup.list', {
+            ...answer([]),
+            error: new Error('Failed to fetch'),
+            isError: true,
+        });
+        render();
+        expect(container.textContent).toContain(
+            'The copy groups data could not be refreshed',
+        );
+        expect(container.textContent).not.toContain('could not be loaded');
+    });
+
     it('validates a new group name with the schema limits before creating it', async () => {
         answerWith([], []);
         render();

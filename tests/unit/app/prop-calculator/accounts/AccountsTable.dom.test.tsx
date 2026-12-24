@@ -535,6 +535,49 @@ describe('AccountsTable', () => {
         );
     });
 
+    it.each([
+        [
+            'snapshot.latestTwoForAll',
+            'The balances could not be refreshed',
+            'Balances could not be loaded',
+        ],
+        [
+            'externalFirm.list',
+            'The firm list could not be refreshed',
+            'Your firms could not be loaded',
+        ],
+        [
+            'copyGroup.list',
+            'The copy groups could not be refreshed',
+            'Your copy groups could not be loaded',
+        ],
+    ])(
+        'tells a failed refresh of %s from a failed load',
+        (name, stale, missing) => {
+            harness.queries.set(
+                'account.list',
+                answer([account(ALPHA_ID, 'Alpha')]),
+            );
+            harness.queries.set(name, {
+                ...answer([]),
+                error: new Error('down'),
+                isError: true,
+            });
+            render();
+            expect(container.textContent).toContain(stale);
+            expect(container.textContent).not.toContain(missing);
+            harness.queries.set(name, {
+                data: undefined,
+                error: new Error('down'),
+                isError: true,
+                isPending: false,
+            });
+            render();
+            expect(container.textContent).toContain(missing);
+            expect(container.textContent).not.toContain(stale);
+        },
+    );
+
     it('shows only the error when the accounts never loaded', () => {
         harness.queries.set('account.list', {
             data: undefined,

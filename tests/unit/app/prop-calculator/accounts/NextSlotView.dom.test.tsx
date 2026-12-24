@@ -445,6 +445,25 @@ describe('NextSlotView', () => {
         ).toHaveLength(0);
     });
 
+    it.each(['account.list', 'edge.summary', 'rulebook.get'])(
+        'keeps the ranking and says it may be out of date when refreshing %s fails',
+        (name) => {
+            answerEverything();
+            harness.queries.set(name, {
+                ...answered([]),
+                ...harness.queries.get(name),
+                error: new Error('refresh down'),
+                isError: true,
+            });
+            render();
+            expect(container.textContent).toContain(
+                'The next slot data could not be refreshed',
+            );
+            expect(container.textContent).toContain('refresh down');
+            expect(container.querySelectorAll('h2').length).toBeGreaterThan(0);
+        },
+    );
+
     it('shows the page with a note when the journal fails to load', () => {
         answerEverything();
         harness.queries.set('edge.summary', {

@@ -31,6 +31,7 @@ export interface MeasuredHazardsState {
     readonly failed: boolean;
     readonly measured: Partial<Record<FirmId, MeasuredHazard>>;
     readonly pending: boolean;
+    readonly refreshFailed: boolean;
     readonly unavailable: Partial<Record<FirmId, UnavailableHazard>>;
 }
 
@@ -45,18 +46,21 @@ const PENDING: MeasuredHazardsState = {
     failed: false,
     measured: NOTHING_MEASURED,
     pending: true,
+    refreshFailed: false,
     unavailable: NOTHING_UNAVAILABLE,
 };
 const FAILED: MeasuredHazardsState = {
     failed: true,
     measured: NOTHING_MEASURED,
     pending: false,
+    refreshFailed: false,
     unavailable: NOTHING_UNAVAILABLE,
 };
 const NOT_AVAILABLE: MeasuredHazardsState = {
     failed: false,
     measured: NOTHING_MEASURED,
     pending: false,
+    refreshFailed: false,
     unavailable: NOTHING_UNAVAILABLE,
 };
 
@@ -88,14 +92,13 @@ export function useMeasuredHazards(): MeasuredHazardsState {
         payoutsQuery.isError;
 
     return useMemo(() => {
-        if (isQueryFailed) return FAILED;
         if (
             accounts === undefined ||
             events === undefined ||
             fees === undefined ||
             payouts === undefined
         ) {
-            return PENDING;
+            return isQueryFailed ? FAILED : PENDING;
         }
         if (userId === undefined) {
             return isSessionPending ? PENDING : NOT_AVAILABLE;
@@ -107,6 +110,7 @@ export function useMeasuredHazards(): MeasuredHazardsState {
             failed: false,
             measured: measuredHazardsOf(rate, ledger),
             pending: false,
+            refreshFailed: isQueryFailed,
             unavailable: unavailableHazardsOf(rate, ledger),
         };
     }, [

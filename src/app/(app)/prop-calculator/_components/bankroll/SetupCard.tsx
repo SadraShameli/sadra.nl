@@ -14,6 +14,7 @@ import { ToolsResponseKind } from '~/app/(app)/prop-calculator/_workers/toolsWor
 import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { Alert, AlertDescription } from '~/components/ui/alert';
@@ -66,6 +67,7 @@ import {
 } from './bankrollUrlState';
 import { useBankrollVariant } from './useBankrollVariant';
 import {
+    type RealizedBankrollRiskState,
     RealizedBankrollRiskStatus,
     useRealizedBankrollRisk,
 } from './useRealizedBankrollRisk';
@@ -468,19 +470,12 @@ function realizedMinimumBudgetText(
         : null;
 }
 
-function RealizedRiskSection({
-    budget,
+function RealizedRiskOutcome({
     costPerAttempt,
-    lossThreshold,
-    userId,
-}: RealizedRiskSectionProperties) {
-    const realized = useRealizedBankrollRisk({
-        budget,
-        costPerAttempt,
-        lossThreshold,
-        userId,
-    });
-
+    realized,
+}: Pick<RealizedRiskSectionProperties, 'costPerAttempt'> & {
+    readonly realized: RealizedBankrollRiskState;
+}) {
     switch (realized.status) {
         case RealizedBankrollRiskStatus.Failed: {
             return (
@@ -526,4 +521,31 @@ function RealizedRiskSection({
             );
         }
     }
+}
+
+function RealizedRiskSection({
+    budget,
+    costPerAttempt,
+    lossThreshold,
+    userId,
+}: RealizedRiskSectionProperties) {
+    const realized = useRealizedBankrollRisk({
+        budget,
+        costPerAttempt,
+        lossThreshold,
+        userId,
+    });
+
+    return (
+        <>
+            <StaleDataNotice
+                queries={realized.queries}
+                subject="realized figures"
+            />
+            <RealizedRiskOutcome
+                costPerAttempt={costPerAttempt}
+                realized={realized}
+            />
+        </>
+    );
 }

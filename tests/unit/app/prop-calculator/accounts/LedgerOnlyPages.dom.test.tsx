@@ -22,6 +22,7 @@ import { OverviewView } from '~/app/(app)/prop-calculator/accounts/_components/o
 import { LEDGER_ONLY_SNAPSHOT_NOTICE } from '~/app/(app)/prop-calculator/accounts/_components/snapshotFieldRules';
 import { ImportView } from '~/app/(app)/prop-calculator/accounts/import/ImportView';
 import { LedgerView } from '~/app/(app)/prop-calculator/accounts/ledger/LedgerView';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     AccountEventKind,
     AccountStage,
@@ -374,7 +375,9 @@ describe('ledger-only accounts across the accounts pages', () => {
 
     function render(node: ReactNode) {
         act(() => {
-            root.render(node);
+            root.render(
+                <NavigationBlockerProvider>{node}</NavigationBlockerProvider>,
+            );
         });
     }
 

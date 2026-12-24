@@ -24,6 +24,7 @@ import {
 } from '~/app/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { messageWithConsequence } from '~/app/(app)/prop-calculator/accounts/_components/sentenceText';
 import { DetailList, DetailListLayout } from '~/components/DetailList';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -336,10 +337,17 @@ function AccountImportTab({
     );
     if (externalFirmsQuery.data !== undefined) {
         return (
-            <AccountImport
-                accounts={accounts}
-                externalFirms={externalFirmsQuery.data}
-            />
+            <>
+                <StaleDataNotice
+                    className="mb-4"
+                    queries={[externalFirmsQuery]}
+                    subject="firm list"
+                />
+                <AccountImport
+                    accounts={accounts}
+                    externalFirms={externalFirmsQuery.data}
+                />
+            </>
         );
     }
     return externalFirmsQuery.isError ? (
@@ -817,6 +825,10 @@ function SnapshotImport({
 
     return (
         <div className="flex flex-col gap-4">
+            <StaleDataNotice
+                queries={[storedQuery]}
+                subject="stored snapshots"
+            />
             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 The import saves nothing if a single row fails.
                 <InfoPopover title="What the preview checks">

@@ -699,9 +699,7 @@ function dpNotValidatedReasonOf(record: DpAdviceRecordInput): string {
 }
 
 function dpProvenanceTextOf(record: DpAdviceRecordInput): string {
-    const solvedOn = formatDisplayDate(
-        record.solvedAt.toISOString().slice(0, 10),
-    );
+    const solvedOn = formatDisplayDate(record.solvedAt);
     const solved =
         record.runtimeMs > 0
             ? `Solved ${solvedOn} in ${(record.runtimeMs / MS_PER_SECOND).toFixed(1)}s`

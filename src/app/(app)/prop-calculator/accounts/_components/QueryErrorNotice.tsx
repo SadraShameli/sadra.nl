@@ -1,6 +1,10 @@
 import { TriangleAlert } from 'lucide-react';
 import { type ReactNode } from 'react';
 
+import {
+    type StaleCheckQuery,
+    StaleDataNotice,
+} from '~/components/StaleDataNotice';
 import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
 import { type TitleTag } from '~/components/ui/title-tag';
 
@@ -53,6 +57,32 @@ export function EngagementsErrorNotice({
             consequence="Every firm counts as active until they load."
             message={message}
             title="Your firm statuses could not be loaded"
+        />
+    );
+}
+
+export function FirmListNotice({
+    className,
+    consequence,
+    query,
+}: {
+    readonly className?: string;
+    readonly consequence: string;
+    readonly query: StaleCheckQuery;
+}) {
+    if (query.error === null) return null;
+    return query.data === undefined ? (
+        <QueryErrorNotice
+            className={className}
+            consequence={consequence}
+            message={query.error.message}
+            title={ErrorNoticeTitle.Firms}
+        />
+    ) : (
+        <StaleDataNotice
+            className={className}
+            queries={[query]}
+            subject="firm list"
         />
     );
 }

@@ -13,6 +13,7 @@ import {
     useTodayIsoDate,
 } from '~/app/(app)/prop-calculator/_components/useTodayIsoDate';
 import { FormDialog } from '~/components/FormDialog';
+import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import {
     deleteRowAction,
@@ -346,6 +347,7 @@ export function ViolationsSection({
     return (
         <>
             <ListQueryStatus query={query} subject="rule violations" />
+            <LoadNotice noun="the linked decisions" query={decisionsQuery} />
             {rows?.length === 0 && (
                 <EmptyState
                     icon={ShieldCheck}

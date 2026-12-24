@@ -25,6 +25,7 @@ import {
     RulebookErrorNotice,
     UnlistedFirmsErrorNotice,
 } from '~/app/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -265,6 +266,19 @@ export function RoundsView() {
 
     return (
         <div className="flex flex-col gap-6">
+            <StaleDataNotice
+                queries={[
+                    accountsQuery,
+                    eventsQuery,
+                    feesQuery,
+                    payoutsQuery,
+                    roundsQuery,
+                    externalFirmsQuery,
+                    rulebookQuery,
+                    bankrollSummaryQuery,
+                ]}
+                subject="rounds data"
+            />
             {externalFirmsQuery.isError &&
                 externalFirmsQuery.data === undefined && (
                     <UnlistedFirmsErrorNotice

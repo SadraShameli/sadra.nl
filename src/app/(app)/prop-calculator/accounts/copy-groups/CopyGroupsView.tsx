@@ -26,6 +26,7 @@ import { QueryErrorNotice } from '~/app/(app)/prop-calculator/accounts/_componen
 import { InfoNote } from '~/components/InfoNote';
 import { CardSkeleton } from '~/components/PageSkeleton';
 import { RowActionKind, RowActionsMenu } from '~/components/RowActionsMenu';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -166,6 +167,10 @@ export function CopyGroupsView({ userId }: { readonly userId: string }) {
                 titleReference={headingReference}
             />
             <div className="flex flex-col gap-8">
+                <StaleDataNotice
+                    queries={[groupsQuery, accountsQuery]}
+                    subject="copy groups data"
+                />
                 <CreateGroupForm />
                 {groupsQuery.isError && groups === undefined && (
                     <QueryErrorNotice

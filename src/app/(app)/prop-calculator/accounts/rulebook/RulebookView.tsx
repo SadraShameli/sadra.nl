@@ -2,7 +2,6 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { type Control, Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -12,6 +11,10 @@ import { DAY_STOP_KIND_LABELS } from '~/app/(app)/prop-calculator/_components/de
 import { RulebookSkeleton } from '~/app/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { QueryErrorNotice } from '~/app/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { ruleSourceListText } from '~/app/(app)/prop-calculator/accounts/_components/ruleSourceText';
+import {
+    BlockableLink,
+    useBlockNavigationWhile,
+} from '~/components/NavigationBlocker';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { SwitchCard } from '~/components/ToggleCard';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -565,11 +568,13 @@ function FundedCard({ control }: { control: Control<RulebookFormValues> }) {
 function HazardField({
     control,
     firmId,
+    isOutdated,
     measured,
     unavailableText,
 }: {
     control: Control<RulebookFormValues>;
     firmId: FirmId;
+    isOutdated: boolean;
     measured: MeasuredHazard | undefined;
     unavailableText: string | undefined;
 }) {
@@ -582,6 +587,7 @@ function HazardField({
                     return (
                         <MeasuredHazardNote
                             firmName={hazardFieldSpec(firmId).label}
+                            isOutdated={isOutdated}
                             measured={measured}
                             setText={setText}
                         />
@@ -635,12 +641,12 @@ function ImportCard({
             {tradingPlan.kind === TradingPlanSourceKind.Missing && (
                 <p className="text-muted-foreground">
                     You have no trading plan yet.{' '}
-                    <Link
+                    <BlockableLink
                         className="underline"
                         href={routes.profile.tradingPlans}
                     >
                         Create one on your profile
-                    </Link>{' '}
+                    </BlockableLink>{' '}
                     to import its risk settings.
                 </p>
             )}
@@ -804,7 +810,8 @@ function LiveTransferCard({
 }: {
     control: Control<RulebookFormValues>;
 }) {
-    const { failed, measured, pending, unavailable } = useMeasuredHazards();
+    const { failed, measured, pending, refreshFailed, unavailable } =
+        useMeasuredHazards();
     return (
         <SectionCard
             info={
@@ -833,10 +840,19 @@ function LiveTransferCard({
                     message="Measured rates unavailable: your ledger could not be loaded, so no measured rate is suggested."
                 />
             )}
+            {refreshFailed && (
+                <StatusRow
+                    className="md:col-span-2"
+                    detail="Your ledger could not be refreshed. The rates below come from the version loaded earlier, so they cannot be filled in until it loads again."
+                    title="The measured rates may be out of date"
+                    tone={StatusTone.Warn}
+                />
+            )}
             {Object.values(FirmId).map((firmId) => (
                 <HazardField
                     control={control}
                     firmId={firmId}
+                    isOutdated={refreshFailed}
                     key={firmId}
                     measured={measured[firmId]}
                     unavailableText={unavailable[firmId]?.text}
@@ -848,10 +864,12 @@ function LiveTransferCard({
 
 function MeasuredHazardNote({
     firmName,
+    isOutdated,
     measured,
     setText,
 }: {
     firmName: string;
+    isOutdated: boolean;
     measured: MeasuredHazard;
     setText: (text: string) => void;
 }) {
@@ -869,6 +887,7 @@ function MeasuredHazardNote({
             {suggestedText !== null && (
                 <Button
                     aria-label={`Use ${suggestedText}% for ${firmName}`}
+                    disabled={isOutdated}
                     onClick={() => {
                         setText(suggestedText);
                     }}
@@ -1094,6 +1113,7 @@ function RulebookForm({
         defaultValues: rulebookToFormValues(stored),
         resolver: zodResolver(rulebookFormSchema, undefined, { raw: true }),
     });
+    useBlockNavigationWhile(form.formState.isDirty);
     const values = useWatch({ control: form.control });
     const current = rulebookFormSchema.safeParse(values);
     const parsed = current.success ? current.data : null;
