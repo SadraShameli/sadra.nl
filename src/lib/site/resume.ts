@@ -1,10 +1,10 @@
 import 'server-only';
 
-import { GITHUB_PROFILE_URL } from './content';
+import { GITHUB_PROFILE_URL, LINKEDIN_PROFILE_URL } from './content';
 
 const linkedIn = {
     title: 'LinkedIn',
-    url: 'https://linkedin.com/in/sadrashameli',
+    url: LINKEDIN_PROFILE_URL,
 };
 
 export const cvLinks = [

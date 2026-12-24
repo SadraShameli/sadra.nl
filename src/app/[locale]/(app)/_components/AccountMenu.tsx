@@ -17,12 +17,12 @@ import { useSignOut } from '~/lib/auth/useSignOut';
 import { LOCALES } from '~/lib/i18n/Locale';
 import { localeName } from '~/lib/i18n/localeName';
 import { useSwitchLanguage } from '~/lib/i18n/useSwitchLanguage';
-import { siteContent } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 import { ColorMode, parseColorMode } from '~/lib/theme';
 
 import { AccountMenuChoice } from './AccountMenuChoice';
 import { AccountMenuRow } from './AccountMenuRow';
+import { SocialLinkButtons } from './SocialLinkButtons';
 import { useIntentPrefetch } from './useIntentPrefetch';
 
 const LINK_CLASS = 'h-11 w-full justify-start px-3.5';
@@ -121,23 +121,11 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                 <div className="px-3.5 py-1.5">
                     <Separator className="bg-line" />
                 </div>
-                {siteContent.socialLinks.map((profile) => (
-                    <Button
-                        asChild
-                        className={LINK_CLASS}
-                        key={profile.url}
-                        variant="capsule"
-                    >
-                        <a
-                            href={profile.url}
-                            onClick={close}
-                            rel="noreferrer"
-                            target="_blank"
-                        >
-                            {profile.title}
-                        </a>
-                    </Button>
-                ))}
+                <AccountMenuRow label={t('socials')}>
+                    <div className="flex">
+                        <SocialLinkButtons onFollow={close} />
+                    </div>
+                </AccountMenuRow>
             </PopoverContent>
         </Popover>
     );

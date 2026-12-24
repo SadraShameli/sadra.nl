@@ -10,6 +10,7 @@ export const navigationMessages = {
         signingOut: 'Logging out…',
         signOut: 'Log out',
         signOutFailed: 'Could not log out. Please try again.',
+        socials: 'Socials',
         theme: 'Theme',
     },
     accounting: {

@@ -13,6 +13,7 @@ export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
         signingOut: 'Uitloggen…',
         signOut: 'Uitloggen',
         signOutFailed: 'Uitloggen is niet gelukt. Probeer het opnieuw.',
+        socials: 'Socials',
         theme: 'Thema',
     },
     accounting: {

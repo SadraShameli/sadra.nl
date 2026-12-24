@@ -53,6 +53,10 @@ function menuItems(): HTMLElement[] {
     ];
 }
 
+function nameOf(item: HTMLElement): null | string {
+    return item.getAttribute('aria-label') ?? item.textContent;
+}
+
 describe('AccountMenu', () => {
     let container: HTMLDivElement;
     let root: Root;
@@ -109,7 +113,7 @@ describe('AccountMenu', () => {
 
         expect(
             menuItems().map((item) => [
-                item.textContent,
+                nameOf(item),
                 item.getAttribute('href'),
             ]),
         ).toEqual([
@@ -118,12 +122,32 @@ describe('AccountMenu', () => {
         ]);
     });
 
+    it('shows every social profile as an icon with a name', async () => {
+        await open(false);
+
+        expect(
+            menuItems()
+                .filter((item) => item.hasAttribute('aria-label'))
+                .map((item) => [
+                    item.getAttribute('aria-label'),
+                    item.textContent,
+                    item.querySelectorAll('svg').length,
+                ]),
+        ).toEqual(
+            ['GitHub', 'LinkedIn', 'Instagram', 'YouTube'].map((title) => [
+                title,
+                '',
+                1,
+            ]),
+        );
+    });
+
     it('links a signed-in user to the profile and logs out', async () => {
         const assign = stubLocationAssign();
         await open(true);
         const items = menuItems();
 
-        expect(items.map((item) => item.textContent)).toEqual([
+        expect(items.map(nameOf)).toEqual([
             'Log out',
             'Profile',
             ...siteContent.socialLinks.map(({ title }) => title),

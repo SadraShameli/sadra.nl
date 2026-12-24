@@ -1,5 +1,6 @@
 import { type Metadata } from 'next';
 
+import { SocialLinkButtons } from '~/app/[locale]/(app)/_components/SocialLinkButtons';
 import { CapsulePage } from '~/components/CapsulePage';
 import { PageTransition } from '~/components/PageTransition';
 import { ScopedMessages } from '~/components/ScopedMessages';
@@ -9,7 +10,6 @@ import { buildPublicPageMetadata } from '~/lib/site/metadata';
 import { routes } from '~/lib/site/routes';
 
 import { ContactCard } from './ContactCard';
-import { SocialLinkButtons } from './SocialLinkButtons';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { format, t } = await serverText('site.contact');
