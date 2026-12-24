@@ -114,11 +114,14 @@ describe('AccountMenu', () => {
         await open(true);
         const items = menuItems();
 
-        expect(items[0]?.textContent).toBe('Profile');
-        expect(items[0]?.getAttribute('href')).toBe(routes.profile.index);
-        expect(items.at(-1)?.textContent).toBe('Log out');
+        expect(items.map((item) => item.textContent)).toEqual([
+            'Log out',
+            'Profile',
+            ...siteContent.socialLinks.map(({ title }) => title),
+        ]);
+        expect(items[1]?.getAttribute('href')).toBe(routes.profile.index);
 
-        await choose(items.at(-1));
+        await choose(items[0]);
         expect(auth.signOut).toHaveBeenCalledOnce();
         await vi.waitFor(() =>
             expect(assign).toHaveBeenCalledExactlyOnceWith(routes.home),
@@ -148,6 +151,6 @@ describe('AccountMenu', () => {
 
         expect(document.body.textContent).toContain('Taal');
         expect(document.body.textContent).toContain('Thema');
-        expect(menuItems().at(-1)?.textContent).toBe('Uitloggen');
+        expect(menuItems()[0]?.textContent).toBe('Uitloggen');
     });
 });

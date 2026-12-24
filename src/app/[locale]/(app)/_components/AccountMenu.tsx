@@ -22,12 +22,14 @@ import { routes } from '~/lib/site/routes';
 import { ColorMode, parseColorMode } from '~/lib/theme';
 
 import { AccountMenuChoice } from './AccountMenuChoice';
+import { AccountMenuRow } from './AccountMenuRow';
 import { useIntentPrefetch } from './useIntentPrefetch';
 
 const ITEM_CLASS =
     'min-h-11 rounded-2xl px-3.5 text-sm font-medium text-ink-nav';
 
-const SEPARATOR_CLASS = 'mx-3.5 my-1.5 bg-line';
+const BUTTON_CLASS =
+    'h-9.5 rounded-full border border-line-strong bg-surface px-4 text-sm text-ink transition-colors focus:border-line-hover motion-reduce:transition-none';
 
 export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
     const t = useTranslations('navigation.account');
@@ -55,16 +57,30 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                 collisionPadding={16}
                 sideOffset={18}
             >
-                <DropdownMenuItem asChild className={ITEM_CLASS}>
-                    <Link
-                        href={
-                            signedIn ? routes.profile.index : routes.auth.login
-                        }
-                        {...prefetch}
-                    >
-                        {t(signedIn ? 'profile' : 'logIn')}
-                    </Link>
-                </DropdownMenuItem>
+                <AccountMenuRow label={t('account')}>
+                    {signedIn ? (
+                        <DropdownMenuItem
+                            className={BUTTON_CLASS}
+                            disabled={isPending}
+                            onSelect={signOut}
+                        >
+                            {signOutLabel}
+                        </DropdownMenuItem>
+                    ) : (
+                        <DropdownMenuItem asChild className={BUTTON_CLASS}>
+                            <Link href={routes.auth.login} {...prefetch}>
+                                {t('logIn')}
+                            </Link>
+                        </DropdownMenuItem>
+                    )}
+                </AccountMenuRow>
+                {signedIn ? (
+                    <DropdownMenuItem asChild className={ITEM_CLASS}>
+                        <Link href={routes.profile.index} {...prefetch}>
+                            {t('profile')}
+                        </Link>
+                    </DropdownMenuItem>
+                ) : null}
                 <AccountMenuChoice
                     label={t('language')}
                     onChoose={(next) => switchLanguage(locale, next)}
@@ -85,7 +101,7 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                     staysOpen
                     value={parseColorMode(resolvedTheme)}
                 />
-                <DropdownMenuSeparator className={SEPARATOR_CLASS} />
+                <DropdownMenuSeparator className="mx-3.5 my-1.5 bg-line" />
                 {siteContent.socialLinks.map((profile) => (
                     <DropdownMenuItem
                         asChild
@@ -101,18 +117,6 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                         </Link>
                     </DropdownMenuItem>
                 ))}
-                {signedIn ? (
-                    <>
-                        <DropdownMenuSeparator className={SEPARATOR_CLASS} />
-                        <DropdownMenuItem
-                            className={ITEM_CLASS}
-                            disabled={isPending}
-                            onSelect={signOut}
-                        >
-                            {signOutLabel}
-                        </DropdownMenuItem>
-                    </>
-                ) : null}
             </DropdownMenuContent>
         </DropdownMenu>
     );

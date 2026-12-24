@@ -5,6 +5,8 @@ import {
     DropdownMenuRadioSegment,
 } from '~/components/ui/dropdown-menu';
 
+import { AccountMenuRow } from './AccountMenuRow';
+
 interface AccountMenuChoiceProperties<Value extends string> {
     readonly label: string;
     readonly onChoose: (value: Value) => void;
@@ -28,8 +30,7 @@ export function AccountMenuChoice<Value extends string>({
 }: AccountMenuChoiceProperties<Value>) {
     const labelId = useId();
     return (
-        <div className="flex min-h-11 items-center justify-between gap-3 pr-1.5 pl-3.5 text-sm font-medium text-ink-nav">
-            <span id={labelId}>{label}</span>
+        <AccountMenuRow label={label} labelId={labelId}>
             <DropdownMenuRadioGroup
                 aria-labelledby={labelId}
                 className="flex rounded-full border border-line p-0.5"
@@ -49,6 +50,6 @@ export function AccountMenuChoice<Value extends string>({
                     </DropdownMenuRadioSegment>
                 ))}
             </DropdownMenuRadioGroup>
-        </div>
+        </AccountMenuRow>
     );
 }
