@@ -52,12 +52,12 @@ describe('N-12 (WP35): the Cash Flow popover discloses how the timeline bills bu
         );
     });
 
-    it('says each retry fee is booked on the day the failed attempt ends and the rest of the eval spend is spread over the eval days', () => {
+    it('says each retry fee is booked on the day the failed attempt ends and every other fee on the day it falls due', () => {
         expect(text).toContain(
             'each retry fee is booked on the day its failed attempt ends',
         );
         expect(text).toContain(
-            "the first eval fee, the subscription months and the activation are spread evenly over the card's eval days",
+            'the first eval fee and subscription month are booked at the purchase, each later month when it renews and the activation on the day of the pass',
         );
     });
 

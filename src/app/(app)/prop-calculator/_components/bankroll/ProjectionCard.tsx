@@ -40,7 +40,6 @@ import {
     parseBankrollPositiveIntField,
     parseBankrollReinvestFractionField,
 } from './bankrollUrlState';
-import { BudgetFaultNote } from './BudgetFaultNote';
 import { useBankrollVariant } from './useBankrollVariant';
 import { useToolsRequest } from './useToolsRequest';
 
@@ -177,7 +176,7 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                     />
                     <BankrollField
                         id="bankroll-capacity"
-                        info="Optional. The most accounts you hold at once, capped at the plan's funded account limit."
+                        info="Optional. The most accounts you hold at once, evaluations included. When empty, the bankroll buys every evaluation it can pay while a funded place is free; the plan's funded account limit always holds."
                         initial={state.capacity}
                         kind={BankrollFieldKind.Integer}
                         label="Capacity"
@@ -251,7 +250,6 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                     />
                 ) : (
                     <>
-                        <BudgetFaultNote />
                         <StatStrip
                             items={projectionItems(
                                 bankrollProjectionSummary(projection.result),

@@ -113,9 +113,6 @@ const roundBudgetArgument = {
     },
 } satisfies ArgsDef;
 
-export const BUDGET_FAULT_NOTE =
-    '  do not set a budget on these figures: a fee that does not fit the money left on its day ends the account, also when it was part-paid, and evaluations take up funded places. Use prop bankroll farm (finding N-95)';
-
 export const bankrollBatchArguments = {
     attempts: {
         default: '100',
@@ -181,7 +178,7 @@ export const bankrollLeversArguments = {
 export const bankrollProjectArguments = {
     capacity: {
         description:
-            'Maximum concurrent accounts (also capped at the plan maxFundedAccounts); omit for the plan cap only',
+            'Maximum concurrent accounts, evaluations included; omit to buy every evaluation the bankroll can pay while a funded place is free. The plan maxFundedAccounts always caps the funded accounts',
         type: 'string',
     },
     'horizon-days': {

@@ -1,7 +1,7 @@
 import { TRADING_DAYS_PER_MONTH } from '~/lib/prop-calculator/core/constants';
 import {
     activationFee,
-    initialEvalFee,
+    evalCheckoutPrice,
     monthlySubscriptionFee,
     retryFee,
     RetryKind,
@@ -247,7 +247,7 @@ class FarmTrial {
             if (item === null) return;
             const { plan } = this.planAt(item);
             const stream = this.leastHeldStream(item);
-            this.pay(item, day, purchasePrice(plan));
+            this.pay(item, day, evalCheckoutPrice(plan.fees));
             this.moneyOf(item).bought += 1;
             if (plan.isInstantFunded) {
                 this.beginFunded(item, stream, day);
@@ -353,7 +353,11 @@ class FarmTrial {
             if (!(
                 used < lowest &&
                 this.canBuy(item, day) &&
-                this.canPay(purchasePrice(plan), monthlyFeeOf(plan), day)
+                this.canPay(
+                    evalCheckoutPrice(plan.fees),
+                    monthlyFeeOf(plan),
+                    day,
+                )
             )) {
                 continue;
             }
@@ -368,7 +372,7 @@ class FarmTrial {
         const { monthlyBudget } = this.rules;
         if (monthlyBudget === null) return;
         const dearest = Math.max(
-            ...this.plans.map(({ plan }) => purchasePrice(plan)),
+            ...this.plans.map(({ plan }) => evalCheckoutPrice(plan.fees)),
         );
         this.moneyLeft = Math.min(this.moneyLeft, dearest) + monthlyBudget;
     }
@@ -542,8 +546,4 @@ export function runFarmTrial(
 
 function monthlyFeeOf(plan: Plan): number {
     return monthlySubscriptionFee(plan.fees);
-}
-
-function purchasePrice(plan: Plan): number {
-    return initialEvalFee(plan.fees) + monthlyFeeOf(plan);
 }

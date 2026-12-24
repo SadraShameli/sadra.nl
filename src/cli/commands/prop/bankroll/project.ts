@@ -32,7 +32,6 @@ import {
 import {
     bankrollProjectArguments,
     type BankrollProjectInputs,
-    BUDGET_FAULT_NOTE,
     readBankrollProjectInputs,
     toBankrollTimelineInputs,
 } from './bankrollFlags';
@@ -81,7 +80,6 @@ const command = defineCommand({
             const out = simulateBankrollTimeline(timelineInputs);
 
             ui.heading(`${plan.label}: bankroll projection`);
-            ui.muted(BUDGET_FAULT_NOTE);
             ui.muted(
                 `  start ${formatCurrency(project.start)} | reinvest ${formatPercent(project.reinvest)} | horizon ${project.horizonDays} days | payout lag ${project.payoutLagDays} days | round budget ${project.roundBudget === null ? 'none' : formatCurrency(project.roundBudget)} | ${project.trials} trials\n`,
             );

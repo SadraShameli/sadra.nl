@@ -476,7 +476,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         expect(table).not.toBeNull();
         const rows = [...(table?.querySelectorAll(':scope tbody tr') ?? [])];
         expect(rows).toHaveLength(3);
-        expect(container.textContent).toContain(
+        expect(container.textContent).not.toContain(
             'Do not set a budget on these figures',
         );
         expect(rows[0]?.textContent).toContain('1 (day 21)');

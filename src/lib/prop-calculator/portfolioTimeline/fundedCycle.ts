@@ -1,4 +1,7 @@
-import { evalPhaseCost } from '~/lib/prop-calculator/core/FeeSchedule';
+import {
+    evalPhaseCharges,
+    evalPhaseCost,
+} from '~/lib/prop-calculator/core/FeeSchedule';
 import {
     assertNonNegativeSafeInteger,
     assertPositiveSafeInteger,
@@ -12,6 +15,8 @@ import {
 import {
     type CardResult,
     type EvalToFundedCycleOptions,
+    type FundedCardOptions,
+    type FundedCardResult,
     type PayoutEvent,
 } from './types';
 
@@ -31,18 +36,12 @@ export function runEvalToFundedCycle(
         commission,
         discounts,
         evalDayPolicy,
-        fundedDayPolicy,
-        fundedRrRatio,
         idleDayProbability,
         maxEvalDays,
         maxFundedDays,
-        minRetainedCushion,
-        payoutRequestPolicy,
-        payoutRequestSize,
         plan,
         positionSizing,
         replay,
-        retryAffordabilityCheck,
         rng,
         rrRatio,
         rungSizing,
@@ -53,7 +52,15 @@ export function runEvalToFundedCycle(
     assertNonNegativeSafeInteger(maxFundedDays, 'maxFundedDays');
 
     const totals = new TradeTotals();
-    const retryResult = runEvalWithRetries({
+    const {
+        attempt,
+        attemptsUsed,
+        daysElapsed,
+        failedAttemptDays,
+        resetFeesPaid,
+        retryCharges,
+        terminalOutcome,
+    } = runEvalWithRetries({
         commission,
         dayPolicy: evalDayPolicy,
         discounts,
@@ -63,7 +70,6 @@ export function runEvalToFundedCycle(
         plan,
         positionSizing,
         replay,
-        retryAffordabilityCheck,
         rng,
         rrRatio,
         rungSizing,
@@ -71,76 +77,70 @@ export function runEvalToFundedCycle(
         totals,
         winrate,
     });
-    const { attemptsUsed, failedAttemptDays, resetFeesPaid, retryCharges } =
-        retryResult;
-    let totalDays = retryResult.daysElapsed;
-    const billableEvalDays = retryResult.daysElapsed;
-
-    if (retryResult.terminalOutcome !== null) {
-        return {
-            attemptsUsed,
-            evalCost: evalPhaseCost(
-                plan.fees,
-                { daysToPass: null, failedAttemptDays, resetFeesPaid },
-                discounts,
-            ),
-            evalDays: billableEvalDays,
-            evalRetryCharges: retryCharges,
-            fundedResetCharges: [],
-            payouts: [],
-            totalDays,
-        };
-    }
-
-    const { state } = retryResult.attempt;
-    plan.beginFundedPhase(state);
-    const stats = newPhaseStats(
-        state.balance,
-        totals,
-        retryResult.attempt.streak,
-    );
-    const sink = new PayoutLog();
-
-    const { daysElapsed: fundedDays, fundedResets } = runFundedDays({
-        commission,
-        dayOffsetBase: totalDays,
-        dayPolicy: fundedDayPolicy,
-        discounts,
-        equityCurve: null,
-        idleDayProbability,
-        maxDays: maxFundedDays,
-        minRetainedCushion,
-        payoutRequestPolicy,
-        payoutRequestSize,
-        plan,
-        positionSizing,
-        replay,
-        rng,
-        rrRatio: fundedRrRatio ?? rrRatio,
-        rungSizing,
-        sink,
-        state,
-        stats,
-        winrate,
-    });
-
-    totalDays += fundedDays;
+    const daysToPass = terminalOutcome === null ? attempt.days : null;
+    const funded: FundedCardResult =
+        terminalOutcome === null
+            ? runFundedCard({
+                  ...options,
+                  dayOffsetBase: daysElapsed,
+                  passed: {
+                      state: attempt.state,
+                      streak: attempt.streak,
+                      totals,
+                  },
+              })
+            : { days: 0, payouts: [], resetCharges: [] };
 
     return {
         attemptsUsed,
-        evalCost: evalPhaseCost(
+        evalCharges: evalPhaseCharges(
             plan.fees,
-            {
-                daysToPass: retryResult.attempt.days,
-                failedAttemptDays,
-                resetFeesPaid,
-            },
+            { daysToPass, failedAttemptDays, retryCharges },
             discounts,
         ),
-        evalDays: billableEvalDays,
+        evalCost: evalPhaseCost(
+            plan.fees,
+            { daysToPass, failedAttemptDays, resetFeesPaid },
+            discounts,
+        ),
+        evalDays: daysElapsed,
         evalRetryCharges: retryCharges,
-        fundedResetCharges: fundedResets,
+        fundedResetCharges: funded.resetCharges,
+        payouts: funded.payouts,
+        totalDays: daysElapsed + funded.days,
+    };
+}
+
+export function runFundedCard(options: FundedCardOptions): FundedCardResult {
+    const { passed, plan } = options;
+    const { state, streak, totals } = passed;
+    plan.beginFundedPhase(state);
+    const sink = new PayoutLog();
+    const { daysElapsed, fundedResets } = runFundedDays({
+        commission: options.commission,
+        dayOffsetBase: options.dayOffsetBase,
+        dayPolicy: options.fundedDayPolicy,
+        discounts: options.discounts,
+        equityCurve: null,
+        idleDayProbability: options.idleDayProbability,
+        maxDays: options.maxFundedDays,
+        minRetainedCushion: options.minRetainedCushion,
+        payoutRequestPolicy: options.payoutRequestPolicy,
+        payoutRequestSize: options.payoutRequestSize,
+        plan,
+        positionSizing: options.positionSizing,
+        replay: options.replay,
+        rng: options.rng,
+        rrRatio: options.fundedRrRatio ?? options.rrRatio,
+        rungSizing: options.rungSizing,
+        sink,
+        state,
+        stats: newPhaseStats(state.balance, totals, streak),
+        winrate: options.winrate,
+    });
+    return {
+        days: daysElapsed,
         payouts: sink.events,
-        totalDays,
+        resetCharges: fundedResets,
     };
 }

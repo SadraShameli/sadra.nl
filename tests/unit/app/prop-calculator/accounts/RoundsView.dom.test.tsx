@@ -633,7 +633,7 @@ describe('RoundsView', () => {
         harness.queries.set('payout.list', answer([paidPayout]));
         render();
 
-        expect(container.textContent).toContain(
+        expect(container.textContent).not.toContain(
             'Do not set a budget on these figures',
         );
         expect(container.textContent).toContain('Next round');

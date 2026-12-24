@@ -19,6 +19,10 @@ import {
     type TradeReplay,
 } from '~/lib/prop-calculator/replay';
 import { type Rng } from '~/lib/prop-calculator/rng';
+import {
+    type EvalAttemptResult,
+    type TradeTotals,
+} from '~/lib/prop-calculator/simulator';
 
 export { TRADING_DAYS_PER_YEAR as DEFAULT_DAY_BUDGET } from '~/lib/prop-calculator/core/constants';
 
@@ -97,6 +101,7 @@ export interface BankrollTimelineResult {
 
 export interface CardResult {
     attemptsUsed: number;
+    evalCharges: readonly DatedCharge[];
     evalCost: number;
     evalDays: number;
     evalRetryCharges: readonly DatedCharge[];
@@ -121,12 +126,29 @@ export interface EvalToFundedCycleOptions {
     plan: Plan;
     positionSizing: null | PositionSizingConfig;
     replay?: ReplayCursor;
-    retryAffordabilityCheck?: (fee: number, dayOffset: number) => boolean;
     rng: Rng;
     rrRatio: number;
     rungSizing: RungSizing;
     winrate: Fraction0to1;
 }
+
+export interface FundedCardOptions extends Omit<
+    EvalToFundedCycleOptions,
+    'cardDayBudget' | 'evalDayPolicy' | 'maxEvalDays'
+> {
+    dayOffsetBase: number;
+    passed: PassedEvaluation;
+}
+
+export interface FundedCardResult {
+    days: number;
+    payouts: readonly PayoutEvent[];
+    resetCharges: readonly DatedCharge[];
+}
+
+export type PassedEvaluation = Pick<EvalAttemptResult, 'state' | 'streak'> & {
+    totals: TradeTotals;
+};
 
 export interface PayoutEvent {
     amount: number;

@@ -114,9 +114,7 @@ export function runEvalAttempt(options: EvalAttemptOptions): EvalAttemptResult {
 }
 
 export function runEvalWithRetries(
-    options: EvalWithRetriesOptions & {
-        retryAffordabilityCheck?: (fee: number, dayOffset: number) => boolean;
-    },
+    options: EvalWithRetriesOptions,
 ): EvalWithRetriesResult {
     const {
         commission,
@@ -130,7 +128,6 @@ export function runEvalWithRetries(
         plan,
         positionSizing,
         replay,
-        retryAffordabilityCheck,
         rng,
         rrRatio,
         rungSizing,
@@ -192,14 +189,9 @@ export function runEvalWithRetries(
             (attempt.days > 0 && daysElapsed < maxTotalEvalDays);
         if (isWithinAttemptCap && isWithinDayBudget) {
             const fee = plan.retryFee(discounts);
-            const isAffordable =
-                retryAffordabilityCheck === undefined ||
-                retryAffordabilityCheck(fee, daysElapsed);
-            if (isAffordable) {
-                resetFeesPaid += fee;
-                retryCharges.push({ dayOffset: daysElapsed, fee });
-                continue;
-            }
+            resetFeesPaid += fee;
+            retryCharges.push({ dayOffset: daysElapsed, fee });
+            continue;
         }
 
         return {

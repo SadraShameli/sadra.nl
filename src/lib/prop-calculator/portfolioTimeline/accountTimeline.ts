@@ -16,7 +16,7 @@ import {
     simInputsSizingIssue,
 } from '~/lib/prop-calculator/simulator';
 
-import { CardChargeCursor } from './DatedChargeCursor';
+import { DatedChargeCursor } from './DatedChargeCursor';
 import { runEvalToFundedCycle } from './fundedCycle';
 import {
     drawFromPayoutBudget,
@@ -123,16 +123,10 @@ export function runAccountTimeline(
         }
 
         const spendBeforeCard = spendSoFar;
-        const evalRetrySpendTotal = card.evalRetryCharges.reduce(
-            (sum, charge) => sum + charge.fee,
-            0,
-        );
-        const cardCharges = new CardChargeCursor({
-            evalDays: card.evalDays,
-            evalRetryCharges: card.evalRetryCharges,
-            fundedResetCharges: card.fundedResetCharges,
-            spreadEvalCost: card.evalCost - evalRetrySpendTotal,
-        });
+        const cardCharges = new DatedChargeCursor([
+            ...card.evalCharges,
+            ...card.fundedResetCharges,
+        ]);
         let payoutIndex = 0;
 
         for (

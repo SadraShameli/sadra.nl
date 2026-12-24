@@ -40,7 +40,6 @@ import {
     parseBankrollPositiveIntField,
     parseBankrollReinvestFractionField,
 } from './bankrollUrlState';
-import { BudgetFaultNote } from './BudgetFaultNote';
 import { StrategyBRiskField } from './StrategyBRiskField';
 import { useBankrollVariant } from './useBankrollVariant';
 import { useToolsRequest } from './useToolsRequest';
@@ -250,7 +249,6 @@ export function TwoStrategiesCard({
                         />
                     ) : (
                         <>
-                            <BudgetFaultNote />
                             <StrategySummary label="A" summary={summaries[0]} />
                             <StrategySummary label="B" summary={summaries[1]} />
                         </>
