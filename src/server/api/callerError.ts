@@ -10,12 +10,13 @@ export const INTERNAL_ERROR_MESSAGE = errorText('trpc.internal');
 export function callerMessageOf(
     error: TRPCError,
     translate: TranslateErrorText,
+    isDetailShown = true,
 ): string {
     if (isUnexpectedFailure(error)) return translate(INTERNAL_ERROR_MESSAGE);
     return error.code === 'BAD_REQUEST' &&
         error.cause instanceof ZodError &&
         error.message === error.cause.message
-        ? validationMessage(error.cause, translate)
+        ? validationMessage(error.cause, translate, isDetailShown)
         : translate(error.message);
 }
 

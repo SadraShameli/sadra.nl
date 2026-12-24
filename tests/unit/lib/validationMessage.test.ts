@@ -48,6 +48,24 @@ describe('validationMessage', () => {
         expect(message).not.toMatch(/[[\]{}]/);
     });
 
+    it('leaves the English detail out for a Dutch reader', () => {
+        const schema = z.object({
+            location_name: z.string().min(1),
+            size: z.number({ error: 'Kies een maat' }),
+        });
+        const inDutch = errorTextIn(Locale.Dutch);
+        expect(
+            validationMessage(
+                errorFor(schema, { location_name: '', size: 'x' }),
+                inDutch,
+                false,
+            ),
+        ).toBe('Location name: deze waarde is niet geldig. Kies een maat.');
+        expect(validationMessage(errorFor(schema, 'x'), inDutch, false)).toBe(
+            'De invoer is niet geldig.',
+        );
+    });
+
     it('says a repeated problem once and stops after three', () => {
         const same = z.array(z.string({ error: 'Pick a sensor' }));
         expect(messageFor(same, [1, 2, 3])).toBe('Pick a sensor.');

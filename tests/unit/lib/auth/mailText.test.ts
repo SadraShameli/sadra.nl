@@ -24,6 +24,23 @@ describe('the language of account mail', () => {
         expect(localeOf({ cookie: 'NEXT_LOCALE=xx' })).toBe(Locale.English);
     });
 
+    it.each([
+        ['/nl/profile/account', Locale.Dutch],
+        ['/en/profile/account', Locale.English],
+    ])(
+        'keeps the language of the approval link %s for the next mail',
+        (callbackUrl, locale) => {
+            const link = new URL('https://x.test/api/auth/verify-email');
+            link.searchParams.set('callbackURL', callbackUrl);
+            const other = locale === Locale.Dutch ? 'en' : 'nl';
+            const headers = new Headers({
+                'accept-language': other,
+                cookie: `NEXT_LOCALE=${other}`,
+            });
+            expect(mailText({ headers }, link.href).format.locale).toBe(locale);
+        },
+    );
+
     it('is the language of the browser when nothing was chosen', () => {
         expect(localeOf({ 'accept-language': 'nl-NL,nl;q=0.9,en;q=0.8' })).toBe(
             Locale.Dutch,

@@ -10,7 +10,7 @@ import { EmailMessage } from '~/lib/email/message';
 import { BaseEmail } from '~/lib/email/templates/base';
 import { EmailButton } from '~/lib/email/templates/EmailButton';
 import { EmailCode } from '~/lib/email/templates/EmailCode';
-import { localizedPath } from '~/lib/i18n/localePath';
+import { explicitLocalePath } from '~/lib/i18n/localePath';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { routes } from '~/lib/site/routes';
 import { SITE_NAME } from '~/lib/site/siteName';
@@ -107,7 +107,7 @@ function EmailVerificationTemplate({
 
 function NotMeNotice({ text }: { text: TextContext<'email'> }) {
     const { format, t } = text;
-    const path = localizedPath(routes.auth.emailLink, format.locale);
+    const path = explicitLocalePath(routes.auth.emailLink, format.locale);
     return (
         <Text className="mt-5 mb-0 text-sm/6 text-ink-soft">
             {t.rich('verification.notMe', {

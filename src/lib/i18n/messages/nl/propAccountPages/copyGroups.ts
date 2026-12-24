@@ -104,7 +104,7 @@ export const dutchCopyGroupsPageMessages: Translated<
     },
     sizing: {
         appearsOnceLoaded:
-            'De sizing en exposure verschijnen hier zodra ze geladen zijn.',
+            'De sizing en blootstelling verschijnen hier zodra ze geladen zijn.',
         belowOneContract:
             'Eén contract bij deze stop riskeert meer dan de toegestane omvang voor {accounts}.',
         contracts: 'Contracten per kopie',
@@ -142,7 +142,7 @@ export const dutchCopyGroupsPageMessages: Translated<
             'Het saldo van {account} is van {date}, te oud om de sizing op te baseren',
         stateUnknown: 'de stand van het account kon niet worden gecontroleerd',
         unreadableTitle:
-            'De groep heeft geen size zolang {account} niet gecontroleerd kan worden',
+            'De groep heeft geen omvang zolang {account} niet kan worden gecontroleerd',
         unsizedTitle: 'De sizing voor {account} kon niet worden bepaald',
     },
     stagesAndFirms: '{stages}. Firms: {firms}',

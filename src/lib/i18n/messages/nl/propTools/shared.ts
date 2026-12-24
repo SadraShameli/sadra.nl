@@ -126,13 +126,13 @@ export const dutchPropToolsSharedMessages: Translated<
         feeEquivalent:
             'De omrekening naar kosten vraagt kosten voor een nieuwe poging boven nul en een drawdown.',
         firmPayoutDate: 'Deze firm heeft nog niet uitbetaald.',
-        firmSpend: 'Hier is niets uitgegeven, dus er is geen veelvoud.',
+        firmSpend: 'Hier is niets uitgegeven, dus er is geen multiple.',
         fundedCost: 'Er is nog geen account funded.',
         fundedDecided: 'Er is nog geen funded account oud genoeg of gesloten.',
         fundedSurvival: 'Er is nog geen account funded.',
         growth: 'De maand ervoor heeft geen payouts om mee te vergelijken.',
         impliedAttempts:
-            'Het plan heeft geen catalogusprijs voor de evaluatie om de uitgaven door te delen.',
+            'Het plan heeft geen lijstprijs voor de evaluatie om de uitgaven door te delen.',
         leverValue: 'Deze knop heeft geen eigen waarde.',
         liveFloor:
             'De ondergrens van dit live account is niet gemodelleerd, of een nieuwere payout heeft die verschoven.',
@@ -143,7 +143,7 @@ export const dutchPropToolsSharedMessages: Translated<
             'Voor deze uitkomsten en deze drempel is geen budget te geven.',
         minStop: 'Er geldt geen contractlimiet, dus elke stop past.',
         monthSpend:
-            'In deze periode is niets uitgegeven, dus er is geen veelvoud.',
+            'In deze periode is niets uitgegeven, dus er is geen multiple.',
         nextSlotBatchLoss:
             'De bankroll is niet ingevuld of is te klein voor een poging op dit plan.',
         nextSlotNet: 'Dit plan is niet gesimuleerd; de reden staat erbij.',
@@ -170,7 +170,7 @@ export const dutchPropToolsSharedMessages: Translated<
         ranked: 'Dit plan staat niet in de rangschikking.',
         rebuyLag: 'Op dit plan is nog geen vervanging gemeten.',
         riskPerPass:
-            'Een direct funded plan heeft geen evaluatie, of geen enkele trade slaagt ervoor.',
+            'Een direct funded plan heeft geen evaluatie, of geen enkele trade haalt die.',
         roundEnded:
             'Er is nog geen account van deze ronde met uitgaven afgelopen.',
         sampleRange:
@@ -182,8 +182,8 @@ export const dutchPropToolsSharedMessages: Translated<
             'De positie zit op de contractlimiet, dus er blijft niets over om te verdelen.',
         sizedStop:
             'Er is geen stopafstand die bij deze positiegrootte precies dit bedrag riskeert.',
-        target: 'Je hebt in je regelboek geen maandelijks payoutdoel of veelvoud ingesteld.',
-        whatIf: 'In dit voorbeeld wordt niets uitgegeven, dus er is geen veelvoud.',
+        target: 'Je hebt in je regelboek geen maandelijks payoutdoel of multiple ingesteld.',
+        whatIf: 'In dit voorbeeld wordt niets uitgegeven, dus er is geen multiple.',
         withdrawableShare: 'Bij geen enkele firm is iets op te nemen.',
         workspaceAlerts: 'De meldingen zijn nog niet berekend.',
     },

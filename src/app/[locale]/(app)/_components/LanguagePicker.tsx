@@ -13,12 +13,13 @@ import {
 } from '~/components/ui/dropdown-menu';
 import { LOCALES } from '~/lib/i18n/Locale';
 import { localeName } from '~/lib/i18n/localeName';
-import { switchLanguage } from '~/lib/i18n/switchLanguage';
+import { useSwitchLanguage } from '~/lib/i18n/useSwitchLanguage';
 import { cn } from '~/lib/utilities';
 
 export function LanguagePicker({ className }: { readonly className?: string }) {
     const t = useTranslations('common.languagePicker');
     const locale = useLocale();
+    const switchLanguage = useSwitchLanguage();
 
     return (
         <DropdownMenu>
@@ -47,7 +48,7 @@ export function LanguagePicker({ className }: { readonly className?: string }) {
                         <DropdownMenuRadioItem
                             key={option}
                             lang={option}
-                            onSelect={() => switchLanguage(locale, option)}
+                            onSelect={() => switchLanguage(option)}
                             value={option}
                         >
                             {localeName(option)}

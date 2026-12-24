@@ -16,7 +16,7 @@ import { Separator } from '~/components/ui/separator';
 import { useSignOut } from '~/lib/auth/useSignOut';
 import { LOCALES } from '~/lib/i18n/Locale';
 import { localeName } from '~/lib/i18n/localeName';
-import { switchLanguage } from '~/lib/i18n/switchLanguage';
+import { useSwitchLanguage } from '~/lib/i18n/useSwitchLanguage';
 import { siteContent } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 import { ColorMode, parseColorMode } from '~/lib/theme';
@@ -32,6 +32,7 @@ const SESSION_BUTTON_CLASS = 'h-9.5';
 export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
     const t = useTranslations('navigation.account');
     const locale = useLocale();
+    const switchLanguage = useSwitchLanguage();
     const { resolvedTheme, setTheme } = useTheme();
     const { isPending, label: signOutLabel, signOut } = useSignOut();
     const prefetch = useIntentPrefetch();
@@ -99,7 +100,7 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                     label={t('language')}
                     onChoose={(next) => {
                         close();
-                        switchLanguage(locale, next);
+                        switchLanguage(next);
                     }}
                     options={LOCALES.map((option) => ({
                         label: localeName(option),

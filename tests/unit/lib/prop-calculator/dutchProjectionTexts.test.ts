@@ -78,7 +78,7 @@ describe('the projection texts in Dutch', () => {
                 ? null
                 : accountsPartText(DUTCH_ACCOUNTS_TEXT, note.message),
         ).toBe(
-            '2 afgelopen pogingen (gekopieerde accounts tellen één keer) zijn minder dan je minimum van 5, te weinig om te zeggen of er een edge is',
+            '2 beëindigde pogingen (gekopieerde accounts tellen één keer) zijn minder dan je minimum van 5, te weinig om te zeggen of er een edge is',
         );
     });
 });

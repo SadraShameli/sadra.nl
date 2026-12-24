@@ -19,10 +19,13 @@ export function unreadableValuesText(error: ZodError): null | string {
 export function validationMessage(
     error: ZodError,
     translate: TranslateErrorText,
+    isDetailShown = true,
 ): string {
     const sentences = new Set(
         error.issues.map(({ message, path }) =>
-            issueSentence(translate(message), path),
+            isDetailShown || !GENERIC_MESSAGE.test(message)
+                ? issueSentence(translate(message), path)
+                : sentenceOf(translate(invalidValueText(path))),
         ),
     );
     const listed = [...sentences].slice(0, MAX_LISTED_ISSUES);
@@ -39,9 +42,19 @@ function fieldLabel(path: readonly PropertyKey[]): string | undefined {
     return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
 
+function invalidValueText(path: readonly PropertyKey[]): string {
+    const label = fieldLabel(path);
+    return label === undefined
+        ? errorText('trpc.inputInvalid')
+        : errorText('trpc.valueInvalid', { field: label });
+}
+
 function issueSentence(message: string, path: readonly PropertyKey[]): string {
     const label = GENERIC_MESSAGE.test(message) ? fieldLabel(path) : undefined;
-    const text = label === undefined ? message : `${label}: ${message}`;
+    return sentenceOf(label === undefined ? message : `${label}: ${message}`);
+}
+
+function sentenceOf(text: string): string {
     return /[.!?]$/.test(text) ? text : `${text}.`;
 }
 

@@ -84,7 +84,7 @@ describe('a sign-up by somebody else', () => {
             `An account for a@b.test was created on ${SITE_NAME} on 24 December 2026 at 00:10 UTC.`,
         );
         expect(line).toContain("Wasn't you? Don't use the link or the code");
-        expect(line).toContain('/login/email');
+        expect(line).toContain('/en/login/email');
     });
 
     it('says it all in Dutch and links to the Dutch page', async () => {

@@ -120,7 +120,12 @@ export const auth = betterAuth({
         issueEmailCode,
         async (to, url, signUp, request) => {
             await mailer.send(
-                new EmailVerificationEmail(mailText(request), to, url, signUp),
+                new EmailVerificationEmail(
+                    mailText(request, url),
+                    to,
+                    url,
+                    signUp,
+                ),
             );
         },
     ),

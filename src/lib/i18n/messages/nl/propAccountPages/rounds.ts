@@ -57,7 +57,7 @@ export const dutchRoundsPageMessages: Translated<typeof roundsPageMessages> = {
             'Na het sluiten van {round} ({plan}), gemodelleerd met een winstpercentage van {winRate} en {rr}:1 (je gerealiseerde slagingspercentage is {passRate} over {attempts}).',
         budget: 'Budget',
         computeFailed: 'De volgende ronde kon niet worden berekend',
-        endedAttempts: 'Je afgelopen pogingen op dit plan: {sample}.',
+        endedAttempts: 'Je beëindigde pogingen op dit plan: {sample}.',
         leftOut:
             'Deze ronde heeft ook {count, plural, one {een lid waarvan niet is gecontroleerd of het plan overeenkomt} other {leden waarvan niet is gecontroleerd of het plan overeenkomt}}. De uitgaven en payouts daarvan zijn weggelaten: {accounts}.',
         medianMonthlyNet: 'Mediaan netto per maand (P50)',

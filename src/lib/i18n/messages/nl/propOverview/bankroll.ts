@@ -20,7 +20,7 @@ export const dutchPropOverviewBankrollMessages: Translated<
         noAttemptCost:
             'Er zijn nog geen kosten per poging vastgelegd, dus het gerealiseerde verliesrisico kan niet worden berekend.',
         noEndedAttempts:
-            'Gerealiseerd verliesrisico: nog geen afgelopen pogingen.',
+            'Gerealiseerd verliesrisico: nog geen beëindigde pogingen.',
         noPayout: 'Gerealiseerde P(geen payout)',
         sample: 'Gemeten over {count, plural, one {{count, number, ::group-off} poging} other {{count, number, ::group-off} pogingen}} (gekopieerde accounts tellen één keer) die binnen {days} dagen na funding {count, plural, one {is} other {zijn}} afgerond ({basis, select, measured {gemeten} other {aangenomen}}).',
         sampleNote:

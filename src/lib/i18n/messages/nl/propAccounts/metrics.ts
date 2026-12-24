@@ -64,7 +64,7 @@ export const dutchSampleNoteMessages: Translated<typeof sampleNoteMessages> = {
         '{count, plural, =1 {De enige poging heeft} other {Alle {count} pogingen hebben}} geld verloren (gekopieerde accounts tellen één keer)',
     noneLost:
         '{count, plural, =1 {De enige poging heeft nog geen geld verloren} other {Geen van de {count} pogingen heeft al geld verloren}} (gekopieerde accounts tellen één keer), dus het risico op verlies is niet te schatten',
-    tooFew: '{count, plural, one {{count} afgelopen poging (gekopieerde accounts tellen één keer) is} other {{count} afgelopen pogingen (gekopieerde accounts tellen één keer) zijn}}{minimum, select, none {} other { minder dan je minimum van {minimum},}} te weinig om te zeggen of er een edge is',
+    tooFew: '{count, plural, one {{count} beëindigde poging (gekopieerde accounts tellen één keer) is} other {{count} beëindigde pogingen (gekopieerde accounts tellen één keer) zijn}}{minimum, select, none {} other { minder dan je minimum van {minimum},}} te weinig om te zeggen of er een edge is',
     tooFewForRate: 'n = {count}, te weinig voor een percentage',
 };
 

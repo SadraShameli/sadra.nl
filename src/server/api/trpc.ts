@@ -7,6 +7,7 @@ import { isAdminOrAbove, isRoot, resolveRole } from '~/lib/auth/roles';
 import { auth, type Session } from '~/lib/auth/server';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { DEFAULT_LOCALE } from '~/lib/i18n/Locale';
 import { localeFromHeaders } from '~/lib/i18n/requestLocale';
 import { withoutSecrets } from '~/lib/observability/Redaction';
 import { isPropRejectionSource } from '~/lib/schemas/propAccountOutputs';
@@ -41,15 +42,14 @@ function isRootSession(context: ContextType | undefined): boolean {
 
 const t = initTRPC.context<typeof createTRPCContext>().create({
     errorFormatter({ ctx, error, shape }) {
-        const translate = errorTextIn(
-            localeFromHeaders(ctx?.headers ?? new Headers()),
-        );
+        const locale = localeFromHeaders(ctx?.headers ?? new Headers());
+        const translate = errorTextIn(locale);
         const isHidden =
             isStorageFailure(error) ||
             (isUnexpectedFailure(error) && !isRootSession(ctx));
         const message = isUnexpectedFailure(error)
             ? translate(shape.message)
-            : callerMessageOf(error, translate);
+            : callerMessageOf(error, translate, locale === DEFAULT_LOCALE);
         return {
             ...shape,
             data: {
