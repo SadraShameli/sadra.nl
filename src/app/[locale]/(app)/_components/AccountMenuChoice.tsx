@@ -1,19 +1,31 @@
-import { useId } from 'react';
+import { ArrowRight, type LucideIcon } from 'lucide-react';
 
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '~/components/ui/select';
+    DropdownMenuPortal,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuSub,
+    DropdownMenuSubContent,
+    DropdownMenuSubTrigger,
+} from '~/components/ui/dropdown-menu';
+import { useDoesMediaMatch } from '~/components/useDoesMediaMatch';
 
-import { AccountMenuRow } from './AccountMenuRow';
+import {
+    ACCOUNT_MENU_ICON_CLASS,
+    ACCOUNT_MENU_ROW_CLASS,
+} from './accountMenuStyle';
+
+const PHONE_QUERY = '(width < 48rem)';
+const BESIDE_ROW = { alignOffset: -6, sideOffset: 10 };
+const BELOW_ROW = { alignOffset: 48, sideOffset: -160 };
 
 interface AccountMenuChoiceProperties<Value extends string> {
+    readonly icon: LucideIcon;
     readonly label: string;
     readonly onChoose: (value: Value) => void;
     readonly options: readonly AccountMenuOption<Value>[];
+    readonly shownValue: string;
+    readonly staysOpen?: boolean;
     readonly value: Value;
 }
 
@@ -24,45 +36,58 @@ interface AccountMenuOption<Value extends string> {
 }
 
 export function AccountMenuChoice<Value extends string>({
+    icon: Icon,
     label,
     onChoose,
     options,
+    shownValue,
+    staysOpen = false,
     value,
 }: AccountMenuChoiceProperties<Value>) {
-    const labelId = useId();
-    const valueId = useId();
+    const isPhone = useDoesMediaMatch(PHONE_QUERY);
     return (
-        <AccountMenuRow label={label} labelId={labelId}>
-            <Select
-                onValueChange={(next) => {
-                    const chosen = options.find(
-                        (option) => option.value === next,
-                    );
-                    if (chosen !== undefined) onChoose(chosen.value);
-                }}
-                value={value}
+        <DropdownMenuSub>
+            <DropdownMenuSubTrigger
+                className={ACCOUNT_MENU_ROW_CLASS}
+                indicator={
+                    <ArrowRight
+                        aria-hidden
+                        className="size-3.5 opacity-60 max-md:rotate-90"
+                    />
+                }
             >
-                <SelectTrigger
-                    aria-labelledby={`${labelId} ${valueId}`}
-                    className="w-36 rounded-full border-line bg-transparent px-3.5 dark:border-line dark:bg-transparent"
+                <Icon
+                    aria-hidden
+                    className={ACCOUNT_MENU_ICON_CLASS}
+                    strokeWidth={1.6}
+                />
+                {label}
+                <span className="ml-auto text-ink-muted">{shownValue}</span>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuPortal>
+                <DropdownMenuSubContent
+                    {...(isPhone ? BELOW_ROW : BESIDE_ROW)}
+                    className="w-40 rounded-xl"
+                    collisionPadding={16}
                 >
-                    <span id={valueId}>
-                        <SelectValue />
-                    </span>
-                </SelectTrigger>
-                <SelectContent align="end" className="rounded-xl">
-                    {options.map((option) => (
-                        <SelectItem
-                            className="min-h-9 rounded-lg"
-                            key={option.value}
-                            lang={option.lang}
-                            value={option.value}
-                        >
-                            {option.label}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-        </AccountMenuRow>
+                    <DropdownMenuRadioGroup value={value}>
+                        {options.map((option) => (
+                            <DropdownMenuRadioItem
+                                className="min-h-11 rounded-lg md:min-h-9"
+                                key={option.value}
+                                lang={option.lang}
+                                onSelect={(event) => {
+                                    if (staysOpen) event.preventDefault();
+                                    onChoose(option.value);
+                                }}
+                                value={option.value}
+                            >
+                                {option.label}
+                            </DropdownMenuRadioItem>
+                        ))}
+                    </DropdownMenuRadioGroup>
+                </DropdownMenuSubContent>
+            </DropdownMenuPortal>
+        </DropdownMenuSub>
     );
 }

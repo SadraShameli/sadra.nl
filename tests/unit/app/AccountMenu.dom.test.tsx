@@ -11,7 +11,6 @@ import { accountMenuProfiles } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 
 import { withMessages } from '../../stubs/withMessages';
-import { pickOption } from './prop-calculator/accounts/pickOption';
 import { stubLocationAssign } from './stubLocationAssign';
 
 const auth = vi.hoisted(() => ({
@@ -34,35 +33,49 @@ async function choose(item: HTMLElement | undefined) {
     });
 }
 
-function dropdown(label: string): HTMLElement {
-    const trigger = [
-        ...document.querySelectorAll<HTMLElement>('[role="combobox"]'),
-    ].find((candidate) => labelOf(candidate).startsWith(label));
-    if (trigger === undefined) throw new Error(`no dropdown ${label}`);
-    return trigger;
-}
-
 function isOpen(): boolean {
-    return document.querySelector('[role="dialog"]') !== null;
-}
-
-function labelOf(trigger: HTMLElement): string {
-    return (trigger.getAttribute('aria-labelledby') ?? '')
-        .split(' ')
-        .map((id) => document.querySelector(`#${CSS.escape(id)}`)?.textContent)
-        .join(' ');
+    return document.querySelector('[role="menu"]') !== null;
 }
 
 function menuItems(): HTMLElement[] {
     return [
         ...document.querySelectorAll<HTMLElement>(
-            '[role="dialog"] :is(a, button:not([role="combobox"]))',
+            '[role="menuitem"]:not([aria-haspopup])',
         ),
     ];
 }
 
 function nameOf(item: HTMLElement): null | string {
     return item.getAttribute('aria-label') ?? item.textContent;
+}
+
+async function pickFrom(label: string, option: string) {
+    await pressEnter(row(label));
+    await choose(
+        [
+            ...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
+        ].find(({ textContent }) => textContent === option),
+    );
+}
+
+async function pressEnter(target: HTMLElement) {
+    await act(async () => {
+        target.focus();
+        target.dispatchEvent(
+            new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+}
+
+function row(label: string): HTMLElement {
+    const found = [
+        ...document.querySelectorAll<HTMLElement>(
+            '[role="menuitem"][aria-haspopup]',
+        ),
+    ].find(({ textContent }) => textContent.startsWith(label));
+    if (found === undefined) throw new Error(`no row ${label}`);
+    return found;
 }
 
 describe('AccountMenu', () => {
@@ -84,17 +97,18 @@ describe('AccountMenu', () => {
                 ),
             );
         });
-        await act(async () => {
-            container.querySelector('button')?.click();
-            await Promise.resolve();
-        });
+        const trigger = container.querySelector('button');
+        if (trigger === null) throw new Error('no menu button');
+        await pressEnter(trigger);
     }
 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         vi.stubGlobal('matchMedia', () => ({
+            addEventListener: vi.fn(),
             addListener: vi.fn(),
             matches: true,
+            removeEventListener: vi.fn(),
             removeListener: vi.fn(),
         }));
         window.history.replaceState(null, '', routes.contact);
@@ -156,13 +170,13 @@ describe('AccountMenu', () => {
         const items = menuItems();
 
         expect(items.map(nameOf)).toEqual([
-            'Log out',
             'Profile',
+            'Log out',
             ...accountMenuProfiles.map(({ title }) => title),
         ]);
-        expect(items[1]?.getAttribute('href')).toBe(routes.profile.index);
+        expect(items[0]?.getAttribute('href')).toBe(routes.profile.index);
 
-        await choose(items[0]);
+        await choose(items[1]);
         expect(auth.signOut).toHaveBeenCalledOnce();
         await vi.waitFor(() =>
             expect(assign).toHaveBeenCalledExactlyOnceWith(routes.home),
@@ -173,8 +187,8 @@ describe('AccountMenu', () => {
         const assign = stubLocationAssign();
         await open(false);
 
-        expect(labelOf(dropdown('Language'))).toBe('Language English');
-        await pickOption(dropdown('Language'), 'Nederlands');
+        expect(row('Language').textContent).toBe('LanguageEN');
+        await pickFrom('Language', 'Nederlands');
         expect(assign).toHaveBeenCalledExactlyOnceWith(`/nl${routes.contact}`);
         expect(isOpen()).toBe(false);
     });
@@ -182,10 +196,10 @@ describe('AccountMenu', () => {
     it('switches the theme and stays open', async () => {
         await open(false);
 
-        expect(labelOf(dropdown('Theme'))).toBe('Theme Night');
-        await pickOption(dropdown('Theme'), 'Day');
+        expect(row('Theme').textContent).toBe('ThemeNight');
+        await pickFrom('Theme', 'Day');
         expect(document.documentElement.classList.contains('light')).toBe(true);
-        expect(labelOf(dropdown('Theme'))).toBe('Theme Day');
+        expect(row('Theme').textContent).toBe('ThemeDay');
         expect(isOpen()).toBe(true);
     });
 
@@ -193,10 +207,9 @@ describe('AccountMenu', () => {
         const assign = stubLocationAssign();
         await open(false);
 
-        await pickOption(dropdown('Theme'), 'Night');
-        await pickOption(dropdown('Language'), 'English');
-        expect(labelOf(dropdown('Theme'))).toBe('Theme Night');
-        expect(labelOf(dropdown('Language'))).toBe('Language English');
+        await pickFrom('Theme', 'Night');
+        expect(row('Theme').textContent).toBe('ThemeNight');
+        await pickFrom('Language', 'English');
         expect(assign).not.toHaveBeenCalled();
     });
 
@@ -205,6 +218,6 @@ describe('AccountMenu', () => {
 
         expect(document.body.textContent).toContain('Taal');
         expect(document.body.textContent).toContain('Thema');
-        expect(menuItems()[0]?.textContent).toBe('Uitloggen');
+        expect(menuItems()[1]?.textContent).toBe('Uitloggen');
     });
 });

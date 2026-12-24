@@ -1,6 +1,5 @@
 export const navigationMessages = {
     account: {
-        account: 'Account',
         day: 'Day',
         language: 'Language',
         logIn: 'Log in',

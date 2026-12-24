@@ -3,7 +3,6 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
     account: {
-        account: 'Account',
         day: 'Dag',
         language: 'Taal',
         logIn: 'Inloggen',

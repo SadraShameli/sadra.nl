@@ -220,9 +220,11 @@ function DropdownMenuSubContent({
 function DropdownMenuSubTrigger({
     children,
     className,
+    indicator = <ChevronRightIcon className="ml-auto size-4" />,
     inset,
     ...properties
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubTrigger> & {
+    indicator?: React.ReactNode;
     inset?: boolean;
 }) {
     return (
@@ -236,7 +238,7 @@ function DropdownMenuSubTrigger({
             {...properties}
         >
             {children}
-            <ChevronRightIcon className="ml-auto size-4" />
+            {indicator}
         </DropdownMenuPrimitive.SubTrigger>
     );
 }
