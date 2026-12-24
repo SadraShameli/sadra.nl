@@ -19,6 +19,7 @@ import {
     type SetupChecklistCardModel,
 } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { SetupChecklistCompact } from '~/app/(app)/prop-calculator/accounts/_components/overview/SetupChecklistCard';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip } from '~/components/StatStrip';
 import { Alert, AlertDescription } from '~/components/ui/alert';
@@ -174,6 +175,7 @@ export default function SignedInTeaser({
                         Your account totals could not be loaded:{' '}
                         {failed.error.message}
                     </AlertDescription>
+                    <RetryFailedLoads className="mt-2" />
                 </Alert>
             </TeaserFrame>
         );
@@ -248,6 +250,7 @@ export default function SignedInTeaser({
                         The alert count could not be checked:{' '}
                         {alertFailure.message}
                     </AlertDescription>
+                    <RetryFailedLoads className="mt-2" />
                 </Alert>
             )}
             <GrossOnlyPayoutsNote count={summary.grossOnlyPayouts} />

@@ -227,6 +227,13 @@ export function RoundsView() {
     );
     const worker = useToolsRequest(nextRoundRequestKey, buildNextRoundRequest);
 
+    const isOutdated = [
+        accountsQuery,
+        externalFirmsQuery,
+        roundsQuery,
+        rulebookQuery,
+    ].some((query) => query.isError);
+
     if (model === null) {
         const failed = [
             accountsQuery,
@@ -238,7 +245,7 @@ export function RoundsView() {
         if (failed?.error) {
             return (
                 <QueryErrorNotice
-                    message={failed.error.message}
+                    query={failed}
                     title="The rounds page could not be loaded"
                 />
             );
@@ -292,7 +299,7 @@ export function RoundsView() {
                 bankrollSummaryQuery.data === undefined && (
                     <QueryErrorNotice
                         consequence={`Option B on the "Next round" card is capped at option A's budget until it loads.`}
-                        message={bankrollSummaryQuery.error.message}
+                        query={bankrollSummaryQuery}
                         title="Your available bankroll could not be loaded"
                     />
                 )}
@@ -564,6 +571,7 @@ export function RoundsView() {
             </ToolPanel>
             <RoundForm
                 externalFirms={externalFirms}
+                isOutdated={isOutdated}
                 key={prefill === null ? 'empty' : JSON.stringify(prefill)}
                 prefill={prefill}
             />
@@ -698,9 +706,11 @@ function NextRoundOption({
 
 function RoundForm({
     externalFirms,
+    isOutdated,
     prefill,
 }: {
     readonly externalFirms: Parameters<typeof firmSelectOptions>[0];
+    readonly isOutdated: boolean;
     readonly prefill: null | RoundPrefill;
 }) {
     const api = useTRPC();
@@ -868,7 +878,9 @@ function RoundForm({
                 <div className="md:col-span-2">
                     <Button
                         disabled={
-                            create.isPending || form.formState.isSubmitting
+                            create.isPending ||
+                            form.formState.isSubmitting ||
+                            isOutdated
                         }
                         type="submit"
                     >

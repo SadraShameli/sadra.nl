@@ -9,12 +9,15 @@ import { useTodayIsoDate } from '~/app/(app)/prop-calculator/_components/useToda
 import { OverviewSkeleton } from '~/app/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { AccountsTableWithValues } from '~/app/(app)/prop-calculator/accounts/_components/AccountsTable';
 import {
+    ErrorNoticeTitle,
     FirmListNotice,
+    LoadFailuresNotice,
     QueryErrorNotice,
 } from '~/app/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { useAccountValuesWithEngine } from '~/app/(app)/prop-calculator/accounts/_components/useAccountValues';
 import { InfoNote } from '~/components/InfoNote';
 import { type PageTab, UrlPageTabs } from '~/components/PageTabs';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -89,6 +92,9 @@ import { TimelineCard } from './TimelineCard';
 import { usePortfolioQueries } from './usePortfolioData';
 import { ViolationsCard } from './ViolationsCard';
 
+const FIRMS_CONSEQUENCE =
+    'Accounts at a firm you added show it as an unlisted firm in the cards below until your firms load.';
+
 const LEDGER_FREE_SECTIONS = [
     OverviewSectionId.Accounts,
     OverviewSectionId.Alerts,
@@ -144,12 +150,21 @@ export function OverviewView({ userId }: { readonly userId: string }) {
     );
     return (
         <div className="flex flex-col gap-8">
-            <LoadFailures issues={load.failures} />
-            <StaleLoads issues={load.stale} />
-            <FirmListNotice
-                consequence="Accounts at a firm you added show it as an unlisted firm in the cards below until your firms load."
-                query={externalFirmsQuery}
+            <LoadFailures
+                firmsError={
+                    externalFirms === undefined
+                        ? (externalFirmsQuery.error?.message ?? null)
+                        : null
+                }
+                issues={load.failures}
             />
+            <StaleLoads issues={load.stale} />
+            {externalFirms !== undefined && (
+                <FirmListNotice
+                    consequence={FIRMS_CONSEQUENCE}
+                    query={externalFirmsQuery}
+                />
+            )}
             {load.accounts.status === OverviewSectionStatus.Pending && (
                 <OverviewSkeleton />
             )}
@@ -258,28 +273,37 @@ function LedgerGapSections({
 }
 
 function LoadFailures({
+    firmsError,
     issues,
 }: {
+    readonly firmsError: null | string;
     readonly issues: readonly PortfolioLoadIssue[];
 }) {
-    if (issues.length === 0) return null;
+    const hasRulebook = issues.some(
+        (issue) => issue.source === PortfolioSource.Rulebook,
+    );
     return (
-        <div className="flex flex-col gap-3">
-            {issues.map((issue) => (
-                <QueryErrorNotice
-                    actions={
-                        issue.source === PortfolioSource.Rulebook ? (
-                            <div className="mt-2">
-                                <RulebookRepairLink />
-                            </div>
-                        ) : undefined
-                    }
-                    key={issue.source}
-                    message={issue.message}
-                    title={issue.title}
-                />
-            ))}
-        </div>
+        <LoadFailuresNotice
+            actions={
+                hasRulebook ? (
+                    <div className="mt-2">
+                        <RulebookRepairLink />
+                    </div>
+                ) : undefined
+            }
+            failures={[
+                ...issues,
+                ...(firmsError === null
+                    ? []
+                    : [
+                          {
+                              consequence: FIRMS_CONSEQUENCE,
+                              message: firmsError,
+                              title: ErrorNoticeTitle.Firms,
+                          },
+                      ]),
+            ]}
+        />
     );
 }
 
@@ -681,9 +705,12 @@ function StaleLoads({
             {issues.map((issue) => (
                 <StatusRow
                     actions={
-                        issue.source === PortfolioSource.Rulebook ? (
-                            <RulebookRepairLink />
-                        ) : undefined
+                        <>
+                            {issue.source === PortfolioSource.Rulebook && (
+                                <RulebookRepairLink />
+                            )}
+                            <RetryFailedLoads />
+                        </>
                     }
                     detail={issue.message}
                     key={issue.source}

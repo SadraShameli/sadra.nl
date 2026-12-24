@@ -450,6 +450,7 @@ export function ViolationsSection({
             )}
             {canRecord && (
                 <AddRecordButton
+                    isDisabled={query.error !== null}
                     label="Add violation"
                     onAdd={dialog.startAdding}
                 />

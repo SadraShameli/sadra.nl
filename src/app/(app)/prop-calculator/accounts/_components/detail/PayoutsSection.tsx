@@ -223,6 +223,7 @@ export function PayoutsSection({
             )}
             {canRecord && (
                 <AddRecordButton
+                    isDisabled={query.error !== null}
                     label="Add payout"
                     onAdd={dialog.startAdding}
                 />

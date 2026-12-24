@@ -65,6 +65,7 @@ import {
     bankAccountUpsertSchema,
     credentialCreateSchema,
     credentialIdSchema,
+    credentialMetaProblems,
     credentialUpdateSchema,
     ledgerReferenceSchema,
     ruleBacktestSchema,
@@ -635,6 +636,16 @@ export const accountingRouter = createTRPCRouter({
                     const descriptor = CredentialRegistry.instance.get(
                         row.kind,
                     );
+                    const [problem] = credentialMetaProblems(
+                        row.kind,
+                        input.meta,
+                    );
+                    if (problem !== undefined) {
+                        throw new TRPCError({
+                            code: 'BAD_REQUEST',
+                            message: problem.message,
+                        });
+                    }
                     patch.meta = descriptor
                         ? descriptor.metaSchema.parse(input.meta)
                         : input.meta;

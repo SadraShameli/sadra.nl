@@ -9,8 +9,10 @@ import {
     type ComponentProps,
     createContext,
     type ReactNode,
+    type RefObject,
     useContext,
     useEffect,
+    useRef,
     useState,
 } from 'react';
 
@@ -19,12 +21,14 @@ import { parseSameOriginRoute } from '~/lib/site/routes';
 
 interface Leave {
     readonly destination?: Route;
+    readonly isLeavingSite?: boolean;
     readonly run?: () => void;
 }
 
 interface NavigationBlockerState {
     readonly askToLeave: (leave: Leave) => void;
     readonly isBlocked: boolean;
+    readonly isLeavingSite: RefObject<boolean>;
     readonly setIsBlocked: (isBlocked: boolean) => void;
 }
 
@@ -71,15 +75,17 @@ export function NavigationBlockerProvider({
     const router = useRouter();
     const [isBlocked, setIsBlocked] = useState(false);
     const [leave, askToLeave] = useState<Leave | null>(null);
+    const isLeavingSite = useRef(false);
     return (
         <NavigationBlockerContext
-            value={{ askToLeave, isBlocked, setIsBlocked }}
+            value={{ askToLeave, isBlocked, isLeavingSite, setIsBlocked }}
         >
             {children}
             <ConfirmDialog
                 confirmLabel="Leave"
                 description="You have unsaved changes. Leaving now discards them."
                 onConfirm={() => {
+                    isLeavingSite.current = leave?.isLeavingSite === true;
                     leave?.run?.();
                     if (leave?.destination !== undefined) {
                         router.push(leave.destination);
@@ -95,6 +101,22 @@ export function NavigationBlockerProvider({
     );
 }
 
+export function useAskBeforeLeavingSite(): {
+    readonly ask: (run: () => void) => void;
+    readonly stay: () => void;
+} {
+    const { askToLeave, isBlocked, isLeavingSite } = useNavigationBlocker();
+    return {
+        ask: (run) => {
+            if (isBlocked) askToLeave({ isLeavingSite: true, run });
+            else run();
+        },
+        stay: () => {
+            isLeavingSite.current = false;
+        },
+    };
+}
+
 export function useAskBeforeLosingChanges(): (run: () => void) => void {
     const { askToLeave, isBlocked } = useNavigationBlocker();
     return (run) => {
@@ -104,20 +126,51 @@ export function useAskBeforeLosingChanges(): (run: () => void) => void {
 }
 
 export function useBlockNavigationWhile(isUnsaved: boolean): void {
-    const { setIsBlocked } = useNavigationBlocker();
+    const { askToLeave, isLeavingSite, setIsBlocked } = useNavigationBlocker();
 
     useEffect(() => {
         setIsBlocked(isUnsaved);
         if (!isUnsaved) return;
         const warnBeforeUnload = (event: BeforeUnloadEvent) => {
-            event.preventDefault();
+            if (!isLeavingSite.current) event.preventDefault();
         };
         window.addEventListener('beforeunload', warnBeforeUnload);
+        const releaseHistory = holdHistoryTraversal(askToLeave);
         return () => {
+            releaseHistory();
             window.removeEventListener('beforeunload', warnBeforeUnload);
             setIsBlocked(false);
         };
-    }, [isUnsaved, setIsBlocked]);
+    }, [askToLeave, isLeavingSite, isUnsaved, setIsBlocked]);
+}
+
+function holdHistoryTraversal(askToLeave: (leave: Leave) => void): () => void {
+    if (!('navigation' in window)) return () => undefined;
+    const { navigation } = window;
+    let isConfirmed = false;
+    const releaseAfter = async ({ finished }: NavigationResult) => {
+        await Promise.allSettled([finished]);
+        isConfirmed = false;
+    };
+    const hold = (event: NavigateEvent) => {
+        if (
+            isConfirmed ||
+            event.navigationType !== 'traverse' ||
+            event.hashChange ||
+            !event.cancelable
+        )
+            return;
+        event.preventDefault();
+        const { key } = event.destination;
+        askToLeave({
+            run: () => {
+                isConfirmed = true;
+                void releaseAfter(navigation.traverseTo(key));
+            },
+        });
+    };
+    navigation.addEventListener('navigate', hold);
+    return () => navigation.removeEventListener('navigate', hold);
 }
 
 function routeOf(href: Route | UrlObject): Route {

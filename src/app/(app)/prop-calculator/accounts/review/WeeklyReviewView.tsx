@@ -36,6 +36,7 @@ import {
     SnapshotHintDisplay,
 } from '~/app/(app)/prop-calculator/accounts/_components/SnapshotFields';
 import { InfoNote } from '~/components/InfoNote';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard } from '~/components/ToggleCard';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -366,7 +367,8 @@ export function WeeklyReviewView() {
     if (hasUnloadedError) {
         return (
             <QueryErrorNotice
-                message="The review needs your accounts, the stage each had on the review date, latest snapshots, latest decisions, violations and rulebook together. It is not shown from partial data, so no adherence rate or size change is built from missing records. Reload the page to try again."
+                canRetry
+                message="The review needs your accounts, the stage each had on the review date, latest snapshots, latest decisions, violations and rulebook together. It is not shown from partial data, so no adherence rate or size change is built from missing records."
                 title="Could not load the weekly review"
             />
         );
@@ -488,7 +490,8 @@ export function WeeklyReviewView() {
         <div className="flex flex-col gap-6">
             {hasRefreshError && (
                 <StatusRow
-                    detail="Some data could not be reloaded, so what you see may be out of date. Your entries are kept. Reload the page to try again."
+                    actions={<RetryFailedLoads />}
+                    detail="Some data could not be reloaded, so what you see may be out of date. Your entries are kept; submitting waits until it loads."
                     title="Could not refresh"
                     tone={StatusTone.Warn}
                 />
@@ -742,7 +745,9 @@ export function WeeklyReviewView() {
                 {...STICKY_ACTION_BAR_PROPS}
             >
                 <Button
-                    disabled={isSubmitting || submission.isPending}
+                    disabled={
+                        isSubmitting || submission.isPending || hasRefreshError
+                    }
                     onClick={() => {
                         void submit();
                     }}

@@ -294,6 +294,20 @@ describe('an accounting view that could not load what it needs', () => {
         );
     });
 
+    it.each([
+        ['ledgers', 'ledgers', <LedgersBrowser key="view" />],
+        ['mutations', 'mutations', <MutationsBrowser key="view" />],
+        ['transactions', 'transactions', <TransactionsBrowser key="view" />],
+        ['runs', 'runs', <RunsBrowser key="view" />],
+    ])(
+        'offers another try when the %s request fails',
+        (noun, failing, view) => {
+            render(view, [failing]);
+            expect(container.textContent).toContain(`Could not fetch ${noun}`);
+            expect(button('Try again').disabled).toBe(false);
+        },
+    );
+
     it('does not start a run from a guessed date', () => {
         render(<AccountingDashboard />, ['latestDate']);
         expect(button('Run plan').disabled).toBe(true);

@@ -182,6 +182,16 @@ function isLiveTransferCardBusy(scope: HTMLElement): boolean {
     );
 }
 
+function renderReadyPlan(root: Root): void {
+    act(() => {
+        root.render(
+            <NavigationBlockerProvider>
+                <RulebookView tradingPlan={READY_PLAN} />
+            </NavigationBlockerProvider>,
+        );
+    });
+}
+
 function requireButton(scope: ParentNode, name: string): HTMLButtonElement {
     const button = buttonIn(scope, name);
     if (button === undefined) throw new Error(`no ${name} button`);
@@ -253,6 +263,22 @@ describe('RulebookView import preview', () => {
         }
         return input;
     }
+
+    it('keeps the form but waits with saving while the rulebook could not be refreshed', () => {
+        harness.rulebookQuery = {
+            ...answered(DEFAULT_RULEBOOK),
+            error: new Error('down'),
+            isError: true,
+        };
+        renderReadyPlan(root);
+        expect(container.textContent).toContain(
+            'The rulebook could not be refreshed',
+        );
+        expect(buttonIn(container, 'Save rulebook')?.disabled).toBe(true);
+        harness.rulebookQuery = answered(DEFAULT_RULEBOOK);
+        renderReadyPlan(root);
+        expect(buttonIn(container, 'Save rulebook')?.disabled).toBe(false);
+    });
 
     it('opens and closes the preview, reporting its state through aria-expanded and aria-controls', () => {
         const button = toggle();

@@ -5,7 +5,7 @@ import { parseISO } from 'date-fns';
 import { ArrowDown, ArrowUp, Filter, Landmark, Plus } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import type { MatchType } from '~/lib/accounting/core/rules/matcher';
@@ -19,6 +19,7 @@ import {
     TaxCodeLoadNotice,
 } from '~/app/(app)/accounting/_components/AccountingLoadNotices';
 import { FormDialog } from '~/components/FormDialog';
+import { FormControlField } from '~/components/FormFields';
 import { InfoNote } from '~/components/InfoNote';
 import {
     LoadedContent,
@@ -47,7 +48,6 @@ import { Dialog } from '~/components/ui/dialog';
 import { EmptyState } from '~/components/ui/empty-state';
 import { FieldError } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
-import { Label } from '~/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -58,7 +58,10 @@ import {
 import { Skeleton } from '~/components/ui/skeleton';
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { CurrencyAmount } from '~/lib/accounting/core/money';
-import { MATCH_TYPES } from '~/lib/accounting/core/rules/matcher';
+import {
+    MATCH_TYPES,
+    rulePatternProblem,
+} from '~/lib/accounting/core/rules/matcher';
 import { CredentialRole } from '~/lib/accounting/credentials/index';
 import { localIsoDate } from '~/lib/localDate';
 import { useTRPC } from '~/trpc/react';
@@ -225,11 +228,14 @@ export function RuleFormDialog({
         ],
     });
 
-    const patternProblem =
+    const storedPatternProblem =
         isEdit && match === mode.match && matchType === mode.matchType
             ? mode.patternProblem
             : null;
+    const patternProblem =
+        rulePatternProblem(matchType, match.trim()) ?? storedPatternProblem;
     const canSave =
+        patternProblem === null &&
         match.trim().length > 0 &&
         display.trim().length > 0 &&
         ledger !== null &&
@@ -279,7 +285,13 @@ export function RuleFormDialog({
                 maxAmount: debounced.maxAmount ?? undefined,
                 minAmount: debounced.minAmount ?? undefined,
             },
-            { enabled: !!sourceCredentialId && debounced.match.length > 0 },
+            {
+                enabled:
+                    !!sourceCredentialId &&
+                    debounced.match.length > 0 &&
+                    rulePatternProblem(debounced.matchType, debounced.match) ===
+                        null,
+            },
         ),
     );
 
@@ -307,11 +319,13 @@ export function RuleFormDialog({
         >
             <LedgerLoadNotice credentialId={credentialId} />
             <TaxCodeLoadNotice credentialId={credentialId} />
-            <Controller
+            <FormControlField
                 control={form.control}
+                label="Match (merchant contains)"
                 name="match"
-                render={({ field }) => (
-                    <Field label="Match (merchant contains)">
+            >
+                {({ field, id }) => (
+                    <>
                         <Input
                             aria-describedby={
                                 patternProblem === null
@@ -319,7 +333,8 @@ export function RuleFormDialog({
                                     : patternProblemId
                             }
                             aria-invalid={patternProblem !== null}
-                            className="h-8 text-xs"
+                            id={id}
+
                             onChange={field.onChange}
                             placeholder="e.g. amazon"
                             ref={field.ref}
@@ -330,139 +345,148 @@ export function RuleFormDialog({
                                 {patternProblem}
                             </FieldError>
                         )}
-                    </Field>
+                    </>
                 )}
-            />
-            <Controller
+            </FormControlField>
+            <FormControlField
                 control={form.control}
+                label="Match type"
                 name="matchType"
-                render={({ field }) => (
-                    <Field label="Match type">
-                        <MatchTypeSelect
-                            onChange={field.onChange}
-                            value={field.value}
-                        />
-                    </Field>
+            >
+                {({ field, id }) => (
+                    <MatchTypeSelect
+                        id={id}
+                        onChange={field.onChange}
+                        value={field.value}
+                    />
                 )}
-            />
-            <Controller
+            </FormControlField>
+            <FormControlField
                 control={form.control}
+                label="Direction"
                 name="direction"
-                render={({ field }) => (
-                    <Field label="Direction">
-                        <DirectionSelect
-                            onChange={field.onChange}
-                            value={field.value}
-                        />
-                    </Field>
+            >
+                {({ field, id }) => (
+                    <DirectionSelect
+                        id={id}
+                        onChange={field.onChange}
+                        value={field.value}
+                    />
                 )}
-            />
-            <Controller
+            </FormControlField>
+            <FormControlField
                 control={form.control}
+                label="Counterpart name"
                 name="display"
-                render={({ field }) => (
-                    <Field label="Counterpart name">
-                        <Input
-                            className="h-8 text-xs"
-                            onChange={field.onChange}
-                            placeholder="e.g. Amazon EU"
-                            ref={field.ref}
-                            value={field.value}
-                        />
-                    </Field>
+            >
+                {({ field, id }) => (
+                    <Input
+                        id={id}
+
+                        onChange={field.onChange}
+                        placeholder="e.g. Amazon EU"
+                        ref={field.ref}
+                        value={field.value}
+                    />
                 )}
-            />
-            <Controller
+            </FormControlField>
+            <FormControlField
                 control={form.control}
+                label="Ledger"
                 name="ledger"
-                render={({ field }) => (
-                    <Field label="Ledger">
-                        <LedgerCombobox
-                            onChange={field.onChange}
-                            options={ledgerOptions}
-                            value={field.value}
-                        />
-                    </Field>
+            >
+                {({ field, id }) => (
+                    <LedgerCombobox
+                        id={id}
+                        onChange={field.onChange}
+                        options={ledgerOptions}
+                        value={field.value}
+                    />
                 )}
-            />
-            <Controller
+            </FormControlField>
+            <FormControlField
                 control={form.control}
+                label="VAT code"
                 name="taxCode"
-                render={({ field }) => (
-                    <Field label="VAT code">
-                        <VatSelect
-                            onChange={field.onChange}
-                            options={taxCodeOptions}
-                            value={field.value === VAT_NONE ? '' : field.value}
-                        />
-                    </Field>
+            >
+                {({ field, id }) => (
+                    <VatSelect
+                        id={id}
+                        onChange={field.onChange}
+                        options={taxCodeOptions}
+                        value={field.value === VAT_NONE ? '' : field.value}
+                    />
                 )}
-            />
+            </FormControlField>
             <div className="grid grid-cols-2 gap-3">
-                <Controller
+                <FormControlField
                     control={form.control}
+                    label="Min amount (optional)"
                     name="minAmount"
-                    render={({ field }) => (
-                        <Field label="Min amount (optional)">
-                            <Input
-                                className="h-8 text-xs"
-                                onChange={field.onChange}
-                                placeholder="e.g. 10"
-                                ref={field.ref}
-                                type="number"
-                                value={field.value}
-                            />
-                        </Field>
-                    )}
-                />
-                <Controller
-                    control={form.control}
-                    name="maxAmount"
-                    render={({ field }) => (
-                        <Field label="Max amount (optional)">
-                            <Input
-                                className="h-8 text-xs"
-                                onChange={field.onChange}
-                                placeholder="e.g. 500"
-                                ref={field.ref}
-                                type="number"
-                                value={field.value}
-                            />
-                        </Field>
-                    )}
-                />
-            </div>
-            <Controller
-                control={form.control}
-                name="currency"
-                render={({ field }) => (
-                    <Field label="Currency (optional)">
+                >
+                    {({ field, id }) => (
                         <Input
-                            className="h-8 text-xs"
-                            onChange={(event) =>
-                                field.onChange(event.target.value.toUpperCase())
-                            }
-                            placeholder="e.g. EUR"
-                            ref={field.ref}
-                            value={field.value}
-                        />
-                    </Field>
-                )}
-            />
-            <Controller
-                control={form.control}
-                name="dateRange"
-                render={({ field }) => (
-                    <Field label="Date range (optional)">
-                        <DateRangePicker
-                            className="h-8 w-full text-xs"
+                            id={id}
+
                             onChange={field.onChange}
-                            placeholder="Any date"
+                            placeholder="e.g. 10"
+                            ref={field.ref}
+                            type="number"
                             value={field.value}
                         />
-                    </Field>
+                    )}
+                </FormControlField>
+                <FormControlField
+                    control={form.control}
+                    label="Max amount (optional)"
+                    name="maxAmount"
+                >
+                    {({ field, id }) => (
+                        <Input
+                            id={id}
+
+                            onChange={field.onChange}
+                            placeholder="e.g. 500"
+                            ref={field.ref}
+                            type="number"
+                            value={field.value}
+                        />
+                    )}
+                </FormControlField>
+            </div>
+            <FormControlField
+                control={form.control}
+                label="Currency (optional)"
+                name="currency"
+            >
+                {({ field, id }) => (
+                    <Input
+                        id={id}
+
+                        onChange={(event) =>
+                            field.onChange(event.target.value.toUpperCase())
+                        }
+                        placeholder="e.g. EUR"
+                        ref={field.ref}
+                        value={field.value}
+                    />
                 )}
-            />
+            </FormControlField>
+            <FormControlField
+                control={form.control}
+                label="Date range (optional)"
+                name="dateRange"
+            >
+                {({ field, id }) => (
+                    <DateRangePicker
+                        className="w-full"
+                        id={id}
+                        onChange={field.onChange}
+                        placeholder="Any date"
+                        value={field.value}
+                    />
+                )}
+            </FormControlField>
             {sourceCredentialId && match.trim().length > 0 && (
                 <BacktestPreview query={backtestQ} />
             )}
@@ -630,36 +654,38 @@ function BankAccountFormDialog({
             {...dialogSubmitLabels(dialogModeOf(isEdit))}
         >
             <LedgerLoadNotice credentialId={credentialId} />
-            <Controller
+            <FormControlField
                 control={form.control}
+                label="Currency"
                 name="currency"
-                render={({ field }) => (
-                    <Field label="Currency">
-                        <Input
-                            className="h-8 text-xs"
-                            onChange={(event) =>
-                                field.onChange(event.target.value.toUpperCase())
-                            }
-                            placeholder="EUR"
-                            ref={field.ref}
-                            value={field.value}
-                        />
-                    </Field>
+            >
+                {({ field, id }) => (
+                    <Input
+                        id={id}
+
+                        onChange={(event) =>
+                            field.onChange(event.target.value.toUpperCase())
+                        }
+                        placeholder="EUR"
+                        ref={field.ref}
+                        value={field.value}
+                    />
                 )}
-            />
-            <Controller
+            </FormControlField>
+            <FormControlField
                 control={form.control}
+                label="Ledger"
                 name="ledger"
-                render={({ field }) => (
-                    <Field label="Ledger">
-                        <LedgerCombobox
-                            onChange={field.onChange}
-                            options={ledgerOptions}
-                            value={field.value}
-                        />
-                    </Field>
+            >
+                {({ field, id }) => (
+                    <LedgerCombobox
+                        id={id}
+                        onChange={field.onChange}
+                        options={ledgerOptions}
+                        value={field.value}
+                    />
                 )}
-            />
+            </FormControlField>
         </FormDialog>
     );
 }
@@ -808,9 +834,11 @@ function BankAccountsCard({
 }
 
 function DirectionSelect({
+    id,
     onChange,
     value,
 }: {
+    id: string;
     onChange: (v: BookingDirection) => void;
     value: BookingDirection;
 }) {
@@ -824,7 +852,7 @@ function DirectionSelect({
             }
             value={value}
         >
-            <SelectTrigger className="h-8 w-full text-xs">
+            <SelectTrigger id={id}>
                 <SelectValue>
                     {DIRECTION_OPTIONS.find((o) => o.value === value)?.label}
                 </SelectValue>
@@ -840,27 +868,12 @@ function DirectionSelect({
     );
 }
 
-function Field({
-    children,
-    label,
-}: {
-    children: React.ReactNode;
-    label: string;
-}) {
-    return (
-        <div className="flex flex-col gap-1.5">
-            <Label className="text-xs tracking-wider text-muted-foreground uppercase">
-                {label}
-            </Label>
-            {children}
-        </div>
-    );
-}
-
 function MatchTypeSelect({
+    id,
     onChange,
     value,
 }: {
+    id: string;
     onChange: (v: MatchType) => void;
     value: MatchType;
 }) {
@@ -871,7 +884,7 @@ function MatchTypeSelect({
             }
             value={value}
         >
-            <SelectTrigger className="h-8 w-full text-xs">
+            <SelectTrigger id={id}>
                 <SelectValue>{MATCH_TYPE_LABEL[value]}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -1144,17 +1157,19 @@ function RulesCard({
 }
 
 function VatSelect({
+    id,
     onChange,
     options,
     value,
 }: {
+    id: string;
     onChange: (v: string) => void;
     options: TaxCodeOption[];
     value: string;
 }) {
     return (
         <Select onValueChange={onChange} value={value}>
-            <SelectTrigger className="h-8 w-full text-xs">
+            <SelectTrigger id={id}>
                 <SelectValue placeholder="VAT code">
                     {options.find((o) => o.code === value)?.label}
                 </SelectValue>

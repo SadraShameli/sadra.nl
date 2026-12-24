@@ -6,6 +6,8 @@ import { RulesManager } from '~/app/(app)/accounting/_components/RulesManager';
 
 import {
     cancelDialog,
+    dialogButton,
+    dialogControl,
     dialogTitled,
     submitDialog,
     typeInto,
@@ -154,7 +156,10 @@ describe('the rules manager rows', () => {
         });
         document.body.replaceChildren();
         backend.isBacktestFetching = false;
-        for (const rule of backend.rules) rule.patternProblem = null;
+        for (const rule of backend.rules) {
+            rule.matchType = 'contains';
+            rule.patternProblem = null;
+        }
         backend.source = undefined;
         vi.clearAllMocks();
         vi.unstubAllGlobals();
@@ -165,6 +170,43 @@ describe('the rules manager rows', () => {
             ...container.querySelectorAll(':scope tbody th[scope="row"]'),
         ].map((cell) => cell.textContent);
         expect(titles).toEqual(['EUR', 'amazon', 'bol']);
+    });
+
+    it('warns at the match field while an unsafe expression is typed, and cannot save it', () => {
+        const [rule] = backend.rules;
+        if (rule === undefined) throw new Error('no rule');
+        rule.matchType = 'regex';
+        act(() => {
+            root.render(<RulesManager key="regex" />);
+        });
+        chooseRowAction('amazon', 'Edit');
+        const dialog = dialogTitled('Edit rule');
+        const match = dialog.querySelector<HTMLInputElement>(
+            ':scope input[placeholder="e.g. amazon"]',
+        );
+        if (match === null) throw new Error('no match field');
+        expect(dialogButton('Save changes').disabled).toBe(false);
+        typeInto(match, '(a+)+');
+        expect(dialog.textContent).toContain('Match repeats a group');
+        expect(match.getAttribute('aria-invalid')).toBe('true');
+        expect(dialogButton('Save changes').disabled).toBe(true);
+        typeInto(match, '[ab]+');
+        expect(dialog.textContent).not.toContain('Match repeats a group');
+        expect(dialogButton('Save changes').disabled).toBe(false);
+    });
+
+    it('labels its fields like every other dialog, with a ledger field as wide as the rest', () => {
+        chooseRowAction('amazon', 'Edit');
+        const labels = [...dialogTitled('Edit rule').querySelectorAll('label')];
+        expect(labels.length).toBeGreaterThan(8);
+        for (const label of labels) {
+            expect(label.className).not.toContain('uppercase');
+            expect(dialogControl(label.textContent)).toBeDefined();
+        }
+        const widths = ['Ledger', 'VAT code'].map((label) =>
+            dialogControl(label).classList.contains('w-full'),
+        );
+        expect(widths).toEqual([true, true]);
     });
 
     describe('a rule whose stored pattern is refused', () => {

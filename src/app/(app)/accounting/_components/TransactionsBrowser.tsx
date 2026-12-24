@@ -11,6 +11,7 @@ import type {
 } from '~/lib/accounting/core/types';
 
 import { LoadNotice } from '~/components/LoadedContent';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -204,6 +205,7 @@ export function TransactionsBrowser() {
             <StaleDataNotice queries={[txnsQ]} subject="transactions" />
             {txnsQ.error && txnsQ.data === undefined ? (
                 <EmptyState
+                    action={<RetryFailedLoads />}
                     description={txnsQ.error.message}
                     title="Could not fetch transactions"
                 />

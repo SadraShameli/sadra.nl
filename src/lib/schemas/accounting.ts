@@ -39,6 +39,38 @@ export const credentialKindSchema = z
 
 export const credentialMetaSchema = z.record(z.string(), z.unknown());
 
+export interface CredentialMetaProblem {
+    readonly message: string;
+    readonly path: PropertyKey[];
+}
+
+export function credentialMetaProblems(
+    kind: string,
+    meta: Record<string, unknown>,
+): CredentialMetaProblem[] {
+    const descriptor = CredentialRegistry.instance.get(kind);
+    const parsed = descriptor?.metaSchema.safeParse(meta);
+    if (descriptor === undefined || parsed?.error === undefined) return [];
+    return parsed.error.issues.map(({ message, path }) => {
+        const field = descriptor.metaFields.find(({ key }) => key === path[0]);
+        const isMissing = field !== undefined && meta[field.key] === undefined;
+        return {
+            message: isMissing ? `${field.label} is required` : message,
+            path,
+        };
+    });
+}
+
+function refuseMetaProblems(
+    kind: string,
+    meta: Record<string, unknown>,
+    context: z.RefinementCtx,
+): void {
+    for (const { message, path } of credentialMetaProblems(kind, meta)) {
+        context.addIssue({ code: 'custom', message, path: ['meta', ...path] });
+    }
+}
+
 export const credentialCreateSchema = z
     .object({
         kind: credentialKindSchema,
@@ -57,7 +89,10 @@ export const credentialCreateSchema = z
             error: 'Secret must be at least 8 characters',
             path: ['secret'],
         },
-    );
+    )
+    .superRefine(({ kind, meta }, context) => {
+        refuseMetaProblems(kind, meta, context);
+    });
 export type CredentialCreateInput = z.infer<typeof credentialCreateSchema>;
 
 export const credentialUpdateSchema = z.object({
@@ -67,6 +102,12 @@ export const credentialUpdateSchema = z.object({
     secret: z.string().min(8).optional(),
 });
 export type CredentialUpdateInput = z.infer<typeof credentialUpdateSchema>;
+
+export function credentialUpdateSchemaFor(kind: string) {
+    return credentialUpdateSchema.superRefine(({ meta }, context) => {
+        if (meta !== undefined) refuseMetaProblems(kind, meta, context);
+    });
+}
 
 export const credentialIdSchema = z.object({ id: z.uuid() });
 

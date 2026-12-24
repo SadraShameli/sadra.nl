@@ -7,6 +7,11 @@ import type { TradingPlanRow } from '~/lib/trading/types';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 
 import {
+    cancelDialog,
+    dialogField,
+    typeInto,
+} from '../../components/formDialog';
+import {
     chooseRowAction,
     clickRowAction,
     confirmRowAction,
@@ -69,6 +74,13 @@ const { TradingPlanTab } =
 const { NavigationBlockerProvider } =
     await import('~/components/NavigationBlocker');
 
+function openNewPlan(): void {
+    const trigger = [...document.querySelectorAll('button')].find(
+        (button) => button.textContent === 'New plan',
+    );
+    act(() => trigger?.click());
+}
+
 function plan(id: string, name: string, isActive: boolean): TradingPlanRow {
     return {
         config: DEFAULT_PLAN,
@@ -123,6 +135,15 @@ describe('TradingPlanTab row menu', () => {
         });
         document.body.replaceChildren();
         vi.unstubAllGlobals();
+    });
+
+    it('forgets the name of a new plan that was cancelled', () => {
+        renderPlans([plan('plan-a', 'Funded', true)]);
+        openNewPlan();
+        typeInto(dialogField('Name'), 'Half typed');
+        cancelDialog();
+        openNewPlan();
+        expect(dialogField('Name').value).toBe('');
     });
 
     it('offers activate only on inactive plans', async () => {

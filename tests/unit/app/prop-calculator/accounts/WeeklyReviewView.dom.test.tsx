@@ -637,6 +637,14 @@ describe('WeeklyReviewView adherence and violations', () => {
         render();
         expect(container.textContent).toContain('Adherence: 50%');
         expect(container.textContent).toContain('Could not refresh');
+        const [submit, retry] = [/^Submit this week/, /^Try again$/].map(
+            (name) =>
+                [...container.querySelectorAll('button')].find((button) =>
+                    name.test(button.textContent),
+                ),
+        );
+        expect(submit?.disabled).toBe(true);
+        expect(retry?.disabled).toBe(false);
         expect(
             dialogTitled('Log a violation').querySelector('form'),
         ).not.toBeNull();

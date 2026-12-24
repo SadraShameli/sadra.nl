@@ -22,7 +22,7 @@ const router = createTRPCRouter({
     }),
 });
 
-it('sends no bound query parameter to the browser, not even to root', async () => {
+it('sends no bound query parameter to the browser, nor the query, not even to root', async () => {
     const response = await fetchRequestHandler({
         createContext: () => ({
             db: {} as never,
@@ -37,7 +37,7 @@ it('sends no bound query parameter to the browser, not even to root', async () =
     });
     const body = await response.text();
 
-    expect(body).toContain('Failed query');
-    expect(body).toContain('stack');
+    expect(body).toContain('Internal server error');
+    expect(body).not.toContain('token_hash');
     expect(body).not.toContain(BOUND_VALUE);
 });

@@ -8,7 +8,9 @@ import { auth, type Session } from '~/lib/auth/server';
 import { withoutSecrets } from '~/lib/observability/Redaction';
 import { isPropRejectionSource } from '~/lib/schemas/propAccountOutputs';
 import {
+    callerMessageOf,
     INTERNAL_ERROR_MESSAGE,
+    isStorageFailure,
     isUnexpectedFailure,
 } from '~/server/api/callerError';
 import { authenticateDevice } from '~/server/api/deviceAuthentication';
@@ -36,10 +38,15 @@ function isRootSession(context: ContextType | undefined): boolean {
 
 const t = initTRPC.context<typeof createTRPCContext>().create({
     errorFormatter({ ctx, error, shape }) {
-        const isHidden = isUnexpectedFailure(error) && !isRootSession(ctx);
+        const isHidden =
+            isStorageFailure(error) ||
+            (isUnexpectedFailure(error) && !isRootSession(ctx));
+        const message = isUnexpectedFailure(error)
+            ? shape.message
+            : callerMessageOf(error);
         return {
             ...shape,
-            message: withoutSecrets(shape.message),
+            message: withoutSecrets(message),
             ...(isHidden && { message: INTERNAL_ERROR_MESSAGE }),
             data: {
                 ...shape.data,

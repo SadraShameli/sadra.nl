@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -247,6 +248,7 @@ export function MutationsBrowser() {
             <StaleDataNotice queries={[mutationsQ]} subject="mutations" />
             {mutationsQ.error && mutationsQ.data === undefined ? (
                 <EmptyState
+                    action={<RetryFailedLoads />}
                     description={mutationsQ.error.message}
                     title="Could not fetch mutations"
                 />

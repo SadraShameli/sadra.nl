@@ -259,7 +259,9 @@ export function LedgerView() {
         if (failure !== undefined) {
             return (
                 <QueryErrorNotice
+                    canRetry
                     message={failure}
+                    onRetry={() => void session.refetch()}
                     title="The payout lag could not be loaded"
                 />
             );
@@ -276,7 +278,9 @@ export function LedgerView() {
         if (userId === undefined) {
             return (
                 <QueryErrorNotice
+                    canRetry
                     message="Your session could not be read."
+                    onRetry={() => void session.refetch()}
                     title="The payout lag could not be loaded"
                 />
             );
@@ -291,7 +295,7 @@ export function LedgerView() {
         if (failed?.error) {
             return (
                 <QueryErrorNotice
-                    message={failed.error.message}
+                    query={failed}
                     title="The ledger could not be loaded"
                 />
             );
@@ -354,7 +358,7 @@ export function LedgerView() {
                 {externalFirmsQuery.isError && externalFirms === undefined && (
                     <QueryErrorNotice
                         consequence="The export is paused until they load."
-                        message={externalFirmsQuery.error.message}
+                        query={externalFirmsQuery}
                         title={ErrorNoticeTitle.Firms}
                     />
                 )}
@@ -516,6 +520,7 @@ function DepositsWithdrawalsSection() {
                     />
                 )}
                 <AddRecordButton
+                    isDisabled={transfersQuery.isError}
                     label="Add transfer"
                     onAdd={dialog.startAdding}
                 />
@@ -672,8 +677,20 @@ function FirmReconciliationSection({
                 title="Firm-reported total reconciliation"
                 titleId="prop-reconciliation-heading"
             >
-                <ListQueryStatus query={accountsQuery} subject="accounts" />
-                <ListQueryStatus query={payoutsQuery} subject="payouts" />
+                {!accountsQuery.isError && (
+                    <ListQueryStatus query={accountsQuery} subject="accounts" />
+                )}
+                {!payoutsQuery.isError && (
+                    <ListQueryStatus query={payoutsQuery} subject="payouts" />
+                )}
+                {[accountsQuery, payoutsQuery].some(
+                    (query) => query.isError && query.data === undefined,
+                ) && (
+                    <p className="m-0 text-sm text-muted-foreground">
+                        The comparison appears once your accounts and payouts
+                        load.
+                    </p>
+                )}
                 <ListQueryStatus
                     query={statementsQuery}
                     subject="firm statements"
@@ -792,6 +809,7 @@ function FirmReconciliationSection({
                     />
                 )}
                 <AddRecordButton
+                    isDisabled={statementsQuery.isError}
                     label="Add statement"
                     onAdd={dialog.startAdding}
                 />

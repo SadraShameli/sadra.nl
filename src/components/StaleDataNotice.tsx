@@ -1,3 +1,4 @@
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 
 export interface StaleCheckQuery {
@@ -20,6 +21,7 @@ export function StaleDataNotice({
     if (!stale?.error) return null;
     return (
         <StatusRow
+            actions={<RetryFailedLoads />}
             className={className}
             detail={stale.error.message}
             title={`The ${subject} could not be refreshed`}

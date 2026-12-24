@@ -15,6 +15,7 @@ import { useMemo, useState } from 'react';
 import { FilterToolbar } from '~/components/FilterToolbar';
 import { InfoNote } from '~/components/InfoNote';
 import { MissingValue } from '~/components/MissingValue';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import {
     deleteRowAction,
     linkRowAction,
@@ -212,7 +213,7 @@ export function AccountsTableWithValues({
     if (accounts === undefined) {
         return (
             <QueryErrorNotice
-                message={accountsQuery.error.message}
+                query={accountsQuery}
                 title={ErrorNoticeTitle.Accounts}
                 titleAs="h2"
             />
@@ -267,6 +268,7 @@ export function AccountsTableWithValues({
             >
                 {accountsQuery.isError && (
                     <StatusRow
+                        actions={<RetryFailedLoads />}
                         detail={messageWithConsequence(
                             accountsQuery.error.message,
                             'The table shows the last loaded accounts.',
@@ -281,7 +283,7 @@ export function AccountsTableWithValues({
                 />
                 {snapshotsQuery.isError && snapshots === undefined && (
                     <QueryErrorNotice
-                        message={snapshotsQuery.error.message}
+                        query={snapshotsQuery}
                         title="Balances could not be loaded"
                     />
                 )}
@@ -295,7 +297,7 @@ export function AccountsTableWithValues({
                 />
                 {groupsQuery.isError && groupsQuery.data === undefined && (
                     <QueryErrorNotice
-                        message={groupsQuery.error.message}
+                        query={groupsQuery}
                         title="Your copy groups could not be loaded"
                     />
                 )}

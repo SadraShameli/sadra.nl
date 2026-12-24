@@ -110,6 +110,7 @@ export function DevicesPanel() {
     );
     const issue = useMutation(
         api.device.issueToken.mutationOptions({
+            gcTime: 0,
             onError: (error) => toast.error(error.message),
             onSuccess: async () => {
                 await queryClient.invalidateQueries(
@@ -132,6 +133,10 @@ export function DevicesPanel() {
 
     const [newOpen, setNewOpen] = useState(false);
     const [editing, setEditing] = useState<DeviceRow | null>(null);
+    const forgetToken = () => {
+        setIssuedToken(null);
+        issue.reset();
+    };
     const [managingSensorsFor, setManagingSensorsFor] = useState<null | number>(
         null,
     );
@@ -366,13 +371,13 @@ export function DevicesPanel() {
             </Dialog>
 
             <Dialog
-                onOpenChange={(o) => !o && setIssuedToken(null)}
+                onOpenChange={(o) => !o && forgetToken()}
                 open={issuedToken !== null}
             >
                 {issuedToken && (
                     <IssuedTokenDialog
                         deviceName={issuedToken.deviceName}
-                        onClose={() => setIssuedToken(null)}
+                        onClose={forgetToken}
                         token={issuedToken.token}
                     />
                 )}

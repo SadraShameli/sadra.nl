@@ -408,6 +408,23 @@ describe('HubAccountsTeaser', () => {
             expect(statValue('Alerts')).toBe(String(listed.length));
         });
 
+        it.each([
+            ['account.list', 'Your account totals could not be loaded'],
+            ['event.list', 'The alert count could not be checked'],
+        ])('offers another try when %s fails', async (list, text) => {
+            harness.queries.set(list, {
+                data: undefined,
+                error: { message: 'down' },
+                isError: true,
+            });
+            await render();
+            expect(container.textContent).toContain(text);
+            const retry = [...container.querySelectorAll('button')].find(
+                (button) => button.textContent === 'Try again',
+            );
+            expect(retry?.disabled).toBe(false);
+        });
+
         it('shows spend, payouts received, net and active accounts from the ledger rows', async () => {
             await render();
             expect(statValue('Spend')).toBe(formatUsdCents(usdCents(20_000)));

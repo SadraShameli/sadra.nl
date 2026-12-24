@@ -17,15 +17,22 @@ export interface ListQuery<Row> {
 }
 
 export function AddRecordButton({
+    isDisabled,
     label,
     onAdd,
 }: {
+    readonly isDisabled: boolean;
     readonly label: string;
     readonly onAdd: () => void;
 }) {
     return (
         <div>
-            <Button onClick={onAdd} type="button" variant="outline">
+            <Button
+                disabled={isDisabled}
+                onClick={onAdd}
+                type="button"
+                variant="outline"
+            >
                 <Plus />
                 {label}
             </Button>
@@ -69,7 +76,7 @@ export function ListQueryStatus<Row>({
     if (query.error !== null) {
         return query.data === undefined ? (
             <QueryErrorNotice
-                message={query.error.message}
+                query={query}
                 title={`The ${subject} could not be loaded`}
             />
         ) : (

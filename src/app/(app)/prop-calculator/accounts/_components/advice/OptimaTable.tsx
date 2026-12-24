@@ -37,7 +37,7 @@ export function DpAdviceSection({ query }: { readonly query: DpAdviceQuery }) {
     if (query.isError && query.data === undefined) {
         return (
             <QueryErrorNotice
-                message={query.error?.message ?? 'The request failed.'}
+                query={query}
                 title="The stored DP solves could not be loaded"
             />
         );

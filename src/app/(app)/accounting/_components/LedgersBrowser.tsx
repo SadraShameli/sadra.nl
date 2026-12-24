@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import { z } from 'zod';
 
 import { LoadNotice } from '~/components/LoadedContent';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -120,6 +121,7 @@ export function LedgersBrowser() {
             <StaleDataNotice queries={[ledgersQ]} subject="ledger accounts" />
             {ledgersQ.error && ledgersQ.data === undefined ? (
                 <EmptyState
+                    action={<RetryFailedLoads />}
                     description={ledgersQ.error.message}
                     title="Could not fetch ledgers"
                 />

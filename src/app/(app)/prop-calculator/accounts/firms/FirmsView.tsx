@@ -206,7 +206,7 @@ export function FirmsView() {
         if (failed?.error) {
             return (
                 <QueryErrorNotice
-                    message={failed.error.message}
+                    query={failed}
                     title="The firms page could not be loaded"
                 />
             );

@@ -810,6 +810,7 @@ function BookingEditDialog({
     });
     const direction = useWatch({ control: form.control, name: 'direction' });
     const fieldId = useId();
+    const ledgerId = useId();
     const directionId = `${fieldId}-direction`;
     const refundId = `${fieldId}-refund`;
     const counterpartId = `${fieldId}-counterpart`;
@@ -874,10 +875,7 @@ function BookingEditDialog({
                             }
                             value={field.value}
                         >
-                            <SelectTrigger
-                                className="h-8 w-full text-xs"
-                                id={directionId}
-                            >
+                            <SelectTrigger id={directionId}>
                                 <SelectValue>
                                     {
                                         DIRECTION_OPTIONS.find(
@@ -926,7 +924,6 @@ function BookingEditDialog({
                             Counterpart
                         </FieldLabel>
                         <Input
-                            className="h-8 text-xs"
                             id={counterpartId}
                             onChange={field.onChange}
                             ref={field.ref}
@@ -940,8 +937,9 @@ function BookingEditDialog({
                 name="counterpartLedger"
                 render={({ field }) => (
                     <Field>
-                        <FieldLabel>Ledger</FieldLabel>
+                        <FieldLabel htmlFor={ledgerId}>Ledger</FieldLabel>
                         <LedgerCombobox
+                            id={ledgerId}
                             onChange={field.onChange}
                             options={ledgerOptions}
                             value={field.value}
@@ -959,10 +957,7 @@ function BookingEditDialog({
                             onValueChange={field.onChange}
                             value={field.value}
                         >
-                            <SelectTrigger
-                                className="h-8 w-full text-xs"
-                                id={taxCodeId}
-                            >
+                            <SelectTrigger id={taxCodeId}>
                                 <SelectValue>
                                     {
                                         taxCodeOptions.find(

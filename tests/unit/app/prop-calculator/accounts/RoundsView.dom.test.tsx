@@ -527,6 +527,10 @@ describe('RoundsView', () => {
                 'The rounds data could not be refreshed',
             );
             expect(container.textContent).toContain('Your rounds');
+            const add = [...container.querySelectorAll('button')].find(
+                (button) => button.textContent === 'Add round',
+            );
+            expect(add?.disabled).toBe(true);
         },
     );
 

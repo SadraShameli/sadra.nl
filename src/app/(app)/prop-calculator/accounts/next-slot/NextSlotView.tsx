@@ -198,7 +198,7 @@ export function NextSlotView({ userId }: { readonly userId: string }) {
     if (failed?.error) {
         return (
             <QueryErrorNotice
-                message={failed.error.message}
+                query={failed}
                 title="Next slot could not be loaded"
             />
         );

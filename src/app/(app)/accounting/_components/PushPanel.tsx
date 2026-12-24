@@ -105,18 +105,10 @@ export function PushPanel({
                 setProgress({ current: event.current, total: event.total });
             }
             if (event.kind !== 'done') continue;
-            const posted = rowMap
-                .values()
-                .filter((r) => r.status === 'posted')
-                .toArray().length;
-            const failed = rowMap
-                .values()
-                .filter((r) => r.status === 'failed')
-                .toArray().length;
-            onCompleted({ failed, posted });
+            onCompleted(sentOutcomes(stream.events));
         }
         completedSeenReference.current = stream.events.length;
-    }, [onCompleted, rowMap, stream.events]);
+    }, [onCompleted, stream.events]);
 
     const handleSend = async () => {
         if (!accountingCredentialId || !runId) return;
@@ -296,4 +288,20 @@ function RowIcon({
     ) : (
         <Circle aria-hidden className="size-3.5 text-ink" />
     );
+}
+
+function sentOutcomes(events: readonly ImportEvent[]): {
+    failed: number;
+    posted: number;
+} {
+    const outcomes = events.filter(
+        (event) => event.kind === 'failed' || event.kind === 'posted',
+    );
+    const count = (kind: 'failed' | 'posted') =>
+        new Set(
+            outcomes
+                .filter((outcome) => outcome.kind === kind)
+                .map((outcome) => outcome.txnId),
+        ).size;
+    return { failed: count('failed'), posted: count('posted') };
 }

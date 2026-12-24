@@ -1,0 +1,26 @@
+import { type ZodError } from 'zod';
+
+const MAX_LISTED_ISSUES = 3;
+const GENERIC_MESSAGE = /^(?:Invalid|Too big|Too small|Unrecognized)\b/;
+
+export function validationMessage(error: ZodError): string {
+    const sentences = new Set(error.issues.map(issueSentence));
+    const listed = [...sentences].slice(0, MAX_LISTED_ISSUES);
+    return listed.join(' ');
+}
+
+function fieldLabel(path: readonly PropertyKey[]): string | undefined {
+    const field = path.findLast((part) => typeof part === 'string');
+    if (field === undefined) return undefined;
+    const words = field
+        .replaceAll(/([a-z\d])([A-Z])/g, '$1 $2')
+        .replaceAll('_', ' ')
+        .toLowerCase();
+    return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
+function issueSentence({ message, path }: ZodError['issues'][number]): string {
+    const label = GENERIC_MESSAGE.test(message) ? fieldLabel(path) : undefined;
+    const text = label === undefined ? message : `${label}: ${message}`;
+    return /[.!?]$/.test(text) ? text : `${text}.`;
+}

@@ -48,6 +48,7 @@ import {
 } from '~/components/ui/popover';
 import { Skeleton } from '~/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import { useIsClient } from '~/components/useIsClient';
 import {
     CredentialRegistry,
     CredentialRole,
@@ -55,6 +56,7 @@ import {
 import { STAGES } from '~/lib/accounting/runner-types';
 import { formatDisplayDate } from '~/lib/format';
 import { DurationFormat } from '~/lib/lifting/format';
+import { localIsoDate } from '~/lib/localDate';
 import { apiRoutes, routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
@@ -136,18 +138,11 @@ const parseIsoDate = (iso: string): Date | undefined => {
     return new Date(Number(y), Number(m) - 1, Number(d));
 };
 
-const formatIsoDate = (date: Date): string => {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-};
-
 const dayAfter = (iso: string): string | undefined => {
     const date = parseIsoDate(iso);
     if (!date) return undefined;
     date.setDate(date.getDate() + 1);
-    return formatIsoDate(date);
+    return localIsoDate(date);
 };
 
 export function AccountingDashboard() {
@@ -690,6 +685,7 @@ function StartDatePicker({
     value: string;
 }) {
     const [open, setOpen] = useState(false);
+    const isClient = useIsClient();
     const date = parseIsoDate(value);
     const today = new Date();
     return (
@@ -701,7 +697,7 @@ function StartDatePicker({
                     variant="outline"
                 >
                     <CalendarDays className="size-3.5" />
-                    {date ? formatDisplayDate(date) : 'Pick a date'}
+                    {date ? isClient && formatDisplayDate(date) : 'Pick a date'}
                 </Button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-auto p-0">
@@ -711,7 +707,7 @@ function StartDatePicker({
                     mode="single"
                     onSelect={(picked) => {
                         if (!picked) return;
-                        onChange(formatIsoDate(picked));
+                        onChange(localIsoDate(picked));
                         setOpen(false);
                     }}
                     selected={date}

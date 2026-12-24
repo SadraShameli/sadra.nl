@@ -450,7 +450,7 @@ export function AccountEditor({ id }: { id: string }) {
     if (accountQuery.data === undefined) {
         return (
             <QueryErrorNotice
-                message={accountQuery.error.message}
+                query={accountQuery}
                 title={ErrorNoticeTitle.Account}
                 titleAs="h2"
             />
@@ -473,7 +473,7 @@ export function AccountEditor({ id }: { id: string }) {
     ) {
         return (
             <QueryErrorNotice
-                message={externalFirms.error.message}
+                query={externalFirms}
                 title={ErrorNoticeTitle.Firms}
                 titleAs="h2"
             />
@@ -520,6 +520,9 @@ export function AccountEditor({ id }: { id: string }) {
                         : storedLedgerOnlyDefaults(account)
                 }
                 externalFirms={storedFirms}
+                isOutdated={
+                    accountQuery.isError || externalFirms.error !== null
+                }
                 onCreateExternalFirm={externalFirms.create}
                 stored={account}
             />
@@ -530,11 +533,13 @@ export function AccountEditor({ id }: { id: string }) {
 function AccountForm({
     defaults,
     externalFirms,
+    isOutdated = false,
     onCreateExternalFirm,
     stored,
 }: {
     defaults: AccountFormValues;
     externalFirms: readonly ExternalFirmName[];
+    isOutdated?: boolean;
     onCreateExternalFirm: CreateExternalFirm | null;
     stored: null | StoredAccount;
 }) {
@@ -629,7 +634,7 @@ function AccountForm({
             {isCreate && <InitialSnapshotCard submit={submit} />}
 
             <div className="flex flex-wrap items-center gap-2">
-                <Button disabled={submit.isSaving} type="submit">
+                <Button disabled={submit.isSaving || isOutdated} type="submit">
                     {isCreate ? 'Add account' : 'Save changes'}
                 </Button>
                 <Button asChild type="button" variant="ghost">

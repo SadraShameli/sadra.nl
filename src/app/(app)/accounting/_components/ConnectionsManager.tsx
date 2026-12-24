@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, KeyRound, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm, useFormState, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import type { CredentialDescriptor } from '~/lib/accounting/credentials/index';
@@ -44,7 +44,7 @@ import {
 } from '~/lib/accounting/credentials/index';
 import {
     type CredentialUpdateInput,
-    credentialUpdateSchema,
+    credentialUpdateSchemaFor,
 } from '~/lib/schemas/accounting';
 import { useTRPC } from '~/trpc/react';
 
@@ -319,7 +319,7 @@ function EditCredentialFields({
 }) {
     const api = useTRPC();
     const updateMut = useMutation(
-        api.accounting.credentials.update.mutationOptions(),
+        api.accounting.credentials.update.mutationOptions({ gcTime: 0 }),
     );
     const form = useForm<CredentialUpdateInput>({
         defaultValues: {
@@ -328,8 +328,9 @@ function EditCredentialFields({
             meta: credential.meta,
             secret: undefined,
         },
-        resolver: zodResolver(credentialUpdateSchema),
+        resolver: zodResolver(credentialUpdateSchemaFor(credential.kind)),
     });
+    const { errors } = useFormState({ control: form.control });
     const label = useWatch({ control: form.control, name: 'label' }) ?? '';
     const secret = useWatch({ control: form.control, name: 'secret' }) ?? '';
     const meta = useWatch({ control: form.control, name: 'meta' }) ?? {};
@@ -370,6 +371,7 @@ function EditCredentialFields({
             <CredentialFormFields
                 credentialId={credential.id}
                 descriptor={descriptor}
+                errors={errors}
                 label={label}
                 meta={meta}
                 onLabelChange={(v) =>

@@ -336,6 +336,7 @@ export function AdvicePanel({ id }: { readonly id: string }) {
     const firmCountFailureAlert =
         firmPayoutCount.kind === FirmPayoutCountKind.Failed ? (
             <QueryErrorNotice
+                canRetry
                 consequence="The advice below does not check a firm-wide live trigger, so a payout it shows may be one the firm moves live."
                 message={firmPayoutCount.message}
                 title={ErrorNoticeTitle.FirmPayoutCount}
@@ -386,7 +387,8 @@ export function AdvicePanel({ id }: { readonly id: string }) {
             />
         ) : (
             <QueryErrorNotice
-                message={session.error.message}
+                onRetry={() => void session.refetch()}
+                query={session}
                 title="The session could not be read"
             />
         );
@@ -413,8 +415,9 @@ export function AdvicePanel({ id }: { readonly id: string }) {
             <div className="flex flex-col gap-2">
                 {blockingQueries.map(({ label, query }) => (
                     <QueryErrorNotice
+                        canRetry={false}
                         key={label}
-                        message={query.error?.message ?? 'The request failed.'}
+                        query={query}
                         title={`The ${label} could not be loaded`}
                     />
                 ))}
@@ -1006,6 +1009,7 @@ function ComputedAdvice({
                 <PanelSubheading>Decision log</PanelSubheading>
                 {decisionsError !== null && (
                     <QueryErrorNotice
+                        canRetry
                         message={decisionsError}
                         title="The decision log could not be loaded"
                     />

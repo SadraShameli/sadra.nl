@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react';
 
 import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { linkRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -222,6 +223,7 @@ export function RunsBrowser() {
             <StaleDataNotice queries={[runsQ]} subject="runs" />
             {runsQ.error && runsQ.data === undefined ? (
                 <EmptyState
+                    action={<RetryFailedLoads />}
                     description={runsQ.error.message}
                     title="Could not fetch runs"
                 />

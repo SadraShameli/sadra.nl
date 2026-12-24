@@ -10,7 +10,6 @@ import {
     type RungTableRow,
 } from '~/app/(app)/prop-calculator/accounts/_components/advice/RungTable';
 import { type CopyGroupRow } from '~/app/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
-import { QueryErrorNotice } from '~/app/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { ruleSourceListText } from '~/app/(app)/prop-calculator/accounts/_components/ruleSourceText';
 import { InfoNote } from '~/components/InfoNote';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
@@ -56,11 +55,10 @@ export enum GroupSizingViewKind {
 }
 
 export type GroupSizingView =
-    | { readonly kind: GroupSizingViewKind.Failed; readonly message: string }
+    | { readonly kind: GroupSizingViewKind.Failed }
     | { readonly kind: GroupSizingViewKind.Pending }
     | {
           readonly kind: GroupSizingViewKind.Ready;
-          readonly refreshFailure?: null | string;
           readonly section: CopyGroupSizingSection;
       };
 
@@ -80,27 +78,16 @@ export function GroupSizingSection({
     }
     if (sizing.kind === GroupSizingViewKind.Failed) {
         return (
-            <QueryErrorNotice
-                message={sizing.message}
-                title="Sizing and exposure could not be checked"
-            />
+            <InfoNote>Sizing and exposure appear here once they load.</InfoNote>
         );
     }
-    return (
-        <ReadyGroupSizing
-            refreshFailure={sizing.refreshFailure ?? null}
-            row={row}
-            section={sizing.section}
-        />
-    );
+    return <ReadyGroupSizing row={row} section={sizing.section} />;
 }
 
 function ReadyGroupSizing({
-    refreshFailure,
     row,
     section,
 }: {
-    readonly refreshFailure: null | string;
     readonly row: CopyGroupRow;
     readonly section: CopyGroupSizingSection;
 }) {
@@ -134,7 +121,6 @@ function ReadyGroupSizing({
     if (staleMembers.length > 0) {
         return (
             <div className="flex flex-col gap-3">
-                <RefreshFailure message={refreshFailure} />
                 {staleMembers.map((member) => (
                     <StatusRow
                         detail={`Enter today's balance for ${member.label} to see the group size.`}
@@ -208,7 +194,6 @@ function ReadyGroupSizing({
     }
     return (
         <div className="flex flex-col gap-4">
-            <RefreshFailure message={refreshFailure} />
             {result.kind === CopyGroupSizingResultKind.Rejected && (
                 <StatusRow
                     detail={memberLine ?? undefined}
@@ -273,17 +258,6 @@ function ReadyGroupSizing({
             )}
             <CopyGroupSimulationCard plan={simulation} />
         </div>
-    );
-}
-
-function RefreshFailure({ message }: { readonly message: null | string }) {
-    if (message === null) return null;
-    return (
-        <QueryErrorNotice
-            consequence="The sizing and exposure shown may be out of date."
-            message={message}
-            title="Sizing and exposure could not be refreshed"
-        />
     );
 }
 

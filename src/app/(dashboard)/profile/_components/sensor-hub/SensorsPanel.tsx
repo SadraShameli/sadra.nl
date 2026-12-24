@@ -290,11 +290,13 @@ export function SensorsPanel() {
             </Dialog>
 
             <Dialog onOpenChange={setUnitsOpen} open={unitsOpen}>
-                <UnitsManagerDialog
-                    onClose={() => setUnitsOpen(false)}
-                    units={unitOptions}
-                    unitsQuery={units}
-                />
+                {unitsOpen && (
+                    <UnitsManagerDialog
+                        onClose={() => setUnitsOpen(false)}
+                        units={unitOptions}
+                        unitsQuery={units}
+                    />
+                )}
             </Dialog>
 
             <Dialog

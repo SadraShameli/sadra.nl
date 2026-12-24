@@ -14,18 +14,22 @@ import {
     CommandItem,
     CommandList,
 } from '~/components/ui/command';
+import { FIELD_SURFACE_CLASS } from '~/components/ui/field-surface';
 import {
     Popover,
     PopoverContent,
     PopoverTrigger,
 } from '~/components/ui/popover';
+import { cn } from '~/lib/utilities';
 
 export function LedgerCombobox({
+    id,
     onChange,
     options,
     placeholder = 'Select ledger…',
     value,
 }: {
+    id?: string;
     onChange: (ledger: LedgerReference) => void;
     options: LedgerReference[];
     placeholder?: string;
@@ -36,18 +40,26 @@ export function LedgerCombobox({
         <Popover onOpenChange={setOpen} open={open}>
             <PopoverTrigger asChild>
                 <Button
-                    className="h-8 w-48 justify-between text-xs font-normal"
+                    className={cn(
+                        FIELD_SURFACE_CLASS,
+                        'w-full min-w-0 justify-between gap-2 px-3 font-normal',
+                        !value && 'text-muted-foreground',
+                    )}
                     disabled={options.length === 0}
+                    id={id}
                     type="button"
-                    variant="outline"
+                    variant={null}
                 >
                     <span className="truncate">
                         {value ? value.label : placeholder}
                     </span>
-                    <ChevronsUpDown className="size-3 opacity-50" />
+                    <ChevronsUpDown className="size-4 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-72 p-0">
+            <PopoverContent
+                align="start"
+                className="w-(--radix-popover-trigger-width) min-w-60 p-0"
+            >
                 <Command>
                     <CommandInput placeholder="Search ledgers…" />
                     <CommandList>

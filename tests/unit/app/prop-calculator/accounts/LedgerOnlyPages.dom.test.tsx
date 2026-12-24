@@ -666,6 +666,18 @@ describe('ledger-only accounts across the accounts pages', () => {
             'every row is ready to import.',
         );
         expect(container.textContent).not.toContain('add the firm first');
+        expect(buttonLabelled(container, 'Import 1 account').disabled).toBe(
+            false,
+        );
+        harness.queries.set('propAccounts.account.list', {
+            ...answer([]),
+            error: new Error('down'),
+            isError: true,
+        });
+        render(<ImportView />);
+        expect(buttonLabelled(container, 'Import 1 account').disabled).toBe(
+            true,
+        );
     });
 
     it('lists every account column with its format behind the import info and marks the required ones', () => {
