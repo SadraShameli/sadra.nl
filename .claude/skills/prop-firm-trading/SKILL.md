@@ -59,9 +59,9 @@ A plan can be priced on a file of real trades instead of a win rate. The file is
 
 **Status, never to be cited as done.** The packages are recorded as implemented or done with their reviews; the tracker's final per-item verification is running (PT50-a and PT50-b) and the repo-wide `bun run check` is still todo. Pending today: WP60 (funded replay builds its policy from the exact day-start cushion, running), WP66a (DP speed part A, running), WP66b (DP speed part B, todo after WP60), PT-36s (one CLI wording for a priced trigger, running), PT-30a to PT-30d (DP advice: no `--dp` or `--store` flag on `prop advise` and no DP row in the advice panel yet), the DP figure reruns, and the close-out fixes (CLOSE-1 verified 13 items and sent four back as WP67a and WP67b, running; the N-86 to N-90 items wait for WP60 and WP66). Blocked: PT-35b (verified per-firm account policies, waits for the user's answers), PT-13b (MES, the CME page returns 403 to automated fetch), B-1 (account sizes other than 50K). The tables behind the accounts area come from migrations 0007 to 0012; the tracker records them as generated and not applied, and I did not check whether the user has applied them since, so confirm that before relying on the accounts area against a given database. Every open question and paste request is listed in `.claude/plans/prop-tools-2026-09-25/HANDOFF.md`.
 
-### Hub and child pages (`/prop-calculator`)
+### Hub and child pages (`/profile/prop-calculator`)
 
-The hub is public and lists the tools; every tool has its own page. Tools that read the shared calculator inputs (firm, plan, risk, win rate, trials) keep one state while you move between them and mirror it in the URL, so a copied link reproduces the inputs. An old `/prop-calculator?firm=...` link redirects to `/prop-calculator/simulator` with the query unchanged.
+The hub is public and lists the tools; every tool has its own page. Tools that read the shared calculator inputs (firm, plan, risk, win rate, trials) keep one state while you move between them and mirror it in the URL, so a copied link reproduces the inputs. An old `/profile/prop-calculator?firm=...` link redirects to `/profile/prop-calculator/simulator` with the query unchanged.
 
 | Page                              | What it answers                                                                                                                                                                        |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -76,7 +76,7 @@ The hub is public and lists the tools; every tool has its own page. Tools that r
 
 Anonymous visitors get the skill's default rulebook (the numbers in "HIS NUMBERS" and "HIS HARD RULES"); only the accounts area reads a stored rulebook.
 
-### Accounts manager (`/prop-calculator/accounts/**`, sign-in required, data in the database under your user)
+### Accounts manager (`/profile/prop-calculator/accounts/**`, sign-in required, data in the database under your user)
 
 Pages: Overview, Add account, Weekly review, Ledger, Import (CSV), Rulebook, Copy groups, Next slot, Edge, Rounds, Firms, plus a detail and edit page per account. Every query is scoped to your user; money is stored as integer cents.
 
