@@ -29,7 +29,7 @@ export function createPanelButton(
     materials: SensorMaterials,
 ): Group {
     const button = new Group();
-    const housing = materials.metal('#0d0c0b', 0.1, 0.4);
+    const housing = materials.metal('#0c0c0c', 0.1, 0.4);
     const cap = new MeshPhysicalMaterial({
         clearcoat: 1,
         clearcoatRoughness: 0.04,

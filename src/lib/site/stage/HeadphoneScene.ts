@@ -73,8 +73,8 @@ export class HeadphoneScene extends StageScene {
     private readonly floor = new StageFloor();
     private readonly headphone = new Headphone();
     private readonly headphoneTurn = new MovingPart();
-    private readonly key = new DirectionalLight(0xff_f3_e2, 3);
-    private readonly rim = new PointLight(0xff_e2_bd, 26, 0, 2);
+    private readonly key = new DirectionalLight(0xf4_f4_f4, 3);
+    private readonly rim = new PointLight(0xe6_e6_e6, 26, 0, 2);
     private unitScale = 1;
     private readonly world = new MovingPart();
 

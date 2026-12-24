@@ -15,8 +15,8 @@ import {
 
 const PIXELS_PER_UNIT = 1200;
 
-export const GOLD = '#c39a5c';
-export const SILKSCREEN_WHITE = '#e4d6bd';
+export const GOLD = '#a1a1a1';
+export const SILKSCREEN_WHITE = '#d7d7d7';
 
 export interface SilkscreenArea {
     readonly context: StageContext;

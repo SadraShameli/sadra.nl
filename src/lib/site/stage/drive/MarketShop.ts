@@ -26,9 +26,9 @@ const STRIPES = 15;
 const STRIPE = 0.232;
 const AWNING_DEPTH = 0.95;
 const CRATES = [
-    { color: '#c2914f', x: -1.3 },
-    { color: '#e2cfa9', x: -0.62 },
-    { color: '#7a4c2a', x: 0.06 },
+    { color: '#9a9a9a', x: -1.3 },
+    { color: '#d1d1d1', x: -0.62 },
+    { color: '#575757', x: 0.06 },
 ] as const;
 
 export class MarketShop {
@@ -149,9 +149,9 @@ export class MarketShop {
 function createSign(name: string, font: string): StageTexture {
     const canvas = createCanvas(SIGN_WIDTH, SIGN_HEIGHT);
     const context = context2d(canvas);
-    context.fillStyle = '#2a1910';
+    context.fillStyle = '#1d1d1d';
     context.fillRect(0, 0, SIGN_WIDTH, SIGN_HEIGHT);
-    context.fillStyle = '#f0e4cd';
+    context.fillStyle = '#e5e5e5';
     context.font = `500 104px ${font}`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';

@@ -39,8 +39,8 @@ const TRACK = new MotionTrack<SensorChannel>(Object.values(SensorChannel), [
 export class SensorScene extends StageScene {
     private readonly display: SensorDisplay;
     private readonly floor = new StageFloor();
-    private readonly key = new DirectionalLight(0xff_f3_e2, 3);
-    private readonly rim = new PointLight(0xff_e2_bd, 30, 0, 2);
+    private readonly key = new DirectionalLight(0xf4_f4_f4, 3);
+    private readonly rim = new PointLight(0xe6_e6_e6, 30, 0, 2);
     private readonly unit: SensorUnit;
     private unitScale = 1;
     private readonly unitTurn = new MovingPart();

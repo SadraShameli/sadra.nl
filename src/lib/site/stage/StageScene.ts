@@ -155,7 +155,7 @@ export abstract class StageScene implements Stage {
     private createEnvironment(palette: StagePalette): WebGLRenderTarget {
         const room = new Scene();
         const roomLight = ROOM_LIGHT[palette.mode];
-        const warm = new Color('#fff6ea');
+        const warm = new Color('#f7f7f7');
         const walls = new MeshBasicMaterial({
             color: palette.ground.clone().multiplyScalar(roomLight),
             side: BackSide,

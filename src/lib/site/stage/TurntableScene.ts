@@ -53,12 +53,12 @@ export class TurntableScene extends StageScene {
     private armLift = ARM_RAISED;
     private armYaw = ARM_REST_YAW;
     private readonly floor = new StageFloor();
-    private readonly key = new DirectionalLight(0xff_f3_e2, 3);
+    private readonly key = new DirectionalLight(0xf4_f4_f4, 3);
     private playLamp = 0;
     private readonly pointer3d: DeckPointer;
     private recordAway = 1;
     private repeatLamp = 0;
-    private readonly rim = new PointLight(0xff_e2_bd, 26, 0, 2);
+    private readonly rim = new PointLight(0xe6_e6_e6, 26, 0, 2);
     private spin = 0;
     private spinSpeed = 0;
     private readonly stopFollowingDeck: () => void;

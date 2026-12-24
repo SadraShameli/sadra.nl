@@ -21,6 +21,12 @@
         color-scheme: dark;
     }
 
+    iframe,
+    img,
+    video {
+        filter: grayscale(1);
+    }
+
     @media print {
         @page {
             margin: 10mm 0;

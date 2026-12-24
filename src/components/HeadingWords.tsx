@@ -23,7 +23,7 @@ export function HeadingWords({
             <Fragment key={index}>
                 {index === 0 ? null : startsEmphasis && stacked ? <br /> : ' '}
                 <RevealWord index={index} isEmphasis={isEmphasis}>
-                    {isEmphasis ? <em className="text-camel">{text}</em> : text}
+                    {isEmphasis ? <em className="text-ink">{text}</em> : text}
                 </RevealWord>
             </Fragment>
         );

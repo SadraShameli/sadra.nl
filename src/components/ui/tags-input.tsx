@@ -84,7 +84,7 @@ function TagsInputList({ className, ...props }: React.ComponentProps<'div'>) {
     return (
         <div
             className={cn(
-                'flex min-h-9 w-full flex-wrap items-center gap-1 rounded-md border border-line-hover bg-background p-1 text-sm transition-[color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 has-aria-invalid:border-destructive has-aria-invalid:ring-destructive/20 dark:border-line-hover dark:bg-input/30 dark:has-aria-invalid:ring-destructive/40',
+                'flex min-h-9 w-full flex-wrap items-center gap-1 rounded-md border border-line-hover bg-background p-1 text-sm transition-[color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 has-aria-invalid:border-destructive has-aria-invalid:ring-destructive/20 dark:border-line-hover dark:bg-ground dark:has-aria-invalid:ring-destructive/40',
                 className,
             )}
             data-slot="tags-input-list"

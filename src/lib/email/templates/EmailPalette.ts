@@ -1,15 +1,15 @@
 export const EMAIL_COLORS = {
-    camel: '#6b5442',
-    danger: '#2b241c',
-    ground: '#efe8dc',
-    ink: '#2b241c',
-    'ink-muted': '#64584a',
-    'ink-soft': '#4a4034',
-    line: '#cfc3ad',
-    'line-faint': '#dbd1bf',
-    'on-camel': '#f6f1e8',
-    surface: '#f6f1e8',
-    'surface-high': '#ded4c1',
+    camel: '#000000',
+    danger: '#000000',
+    ground: '#ffffff',
+    ink: '#000000',
+    'ink-muted': '#666666',
+    'ink-soft': '#171717',
+    line: '#eaeaea',
+    'line-faint': '#f2f2f2',
+    'on-camel': '#ffffff',
+    surface: '#ffffff',
+    'surface-high': '#f2f2f2',
 } as const;
 
 export const EMAIL_FONT_FAMILIES = {

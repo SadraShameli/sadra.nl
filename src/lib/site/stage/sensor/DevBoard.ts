@@ -76,9 +76,9 @@ function createBase(
     silkscreen: Silkscreen,
     materials: SensorMaterials,
 ): Mesh[] {
-    const mask = materials.metal('#100e0c', 0.1, 0.36);
-    const chip = materials.metal('#08080a', 0.1, 0.42);
-    const ceramic = materials.metal('#a58a67', 0.1, 0.5);
+    const mask = materials.metal('#0e0e0e', 0.1, 0.36);
+    const chip = materials.metal('#080808', 0.1, 0.42);
+    const ceramic = materials.metal('#8e8e8e', 0.1, 0.5);
     return [
         block(LENGTH, WIDTH, THICKNESS, [0, 0, 0], mask),
         block(0.096, 0.096, 0.022, [-0.13, -0.02, TOP + 0.011], chip),
@@ -93,7 +93,7 @@ function createBase(
             0.015,
             0.014,
             [-0.27, -0.12, TOP + 0.007],
-            materials.metal('#ffc27d', 0, 0.3),
+            materials.metal('#cdcdcd', 0, 0.3),
         ),
         silkscreen.face({
             height: WIDTH,
@@ -133,7 +133,7 @@ function createConnectors(materials: SensorMaterials): Mesh[] {
 }
 
 function createHeaders(materials: SensorMaterials): Mesh[] {
-    const plastic = materials.metal('#09090a', 0.05, 0.5);
+    const plastic = materials.metal('#090909', 0.05, 0.5);
     const contacts: BufferGeometry[] = [];
     for (let index = 0; index < LEFT_PINS.length; index++) {
         for (const y of [-PIN_ROW_Y, PIN_ROW_Y]) {
@@ -176,7 +176,7 @@ function createModule(
             width,
             depth,
             [x, 0, TOP + depth / 2],
-            materials.metal('#0b0a09', 0.1, 0.4),
+            materials.metal('#0a0a0a', 0.1, 0.4),
         ),
         block(
             SHIELD.length,
@@ -251,7 +251,7 @@ function paintPinNames(context: StageContext, silkscreen: Silkscreen): void {
 }
 
 function paintShield(context: StageContext, silkscreen: Silkscreen): void {
-    context.fillStyle = '#3d3932';
+    context.fillStyle = '#393939';
     for (const [text, size, x] of [
         ['ESP32', 0.07, 0.085],
         ['WROOM-32', 0.036, 0.018],

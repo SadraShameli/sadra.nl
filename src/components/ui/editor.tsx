@@ -517,7 +517,7 @@ function Editor<TFormat extends EditorFormat>({
                 data-slot="editor"
                 {...props}
                 className={cn(
-                    'flex flex-col overflow-hidden rounded-md border border-line-hover bg-background shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-aria-invalid:border-destructive has-aria-invalid:ring-destructive/20 data-disabled:cursor-not-allowed data-disabled:opacity-50 dark:border-line-hover dark:bg-input/30 dark:has-aria-invalid:ring-destructive/40',
+                    'flex flex-col overflow-hidden rounded-md border border-line-hover bg-background shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-aria-invalid:border-destructive has-aria-invalid:ring-destructive/20 data-disabled:cursor-not-allowed data-disabled:opacity-50 dark:border-line-hover dark:bg-ground dark:has-aria-invalid:ring-destructive/40',
                     className,
                 )}
             />

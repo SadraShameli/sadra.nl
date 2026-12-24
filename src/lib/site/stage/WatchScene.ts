@@ -238,9 +238,9 @@ export class WatchScene extends StageScene {
         this.dial.applyPalette(palette);
         this.movement.applyPalette(palette);
         const isNight = palette.mode === ColorMode.Dark;
-        this.key.color.set('#fff3e2');
+        this.key.color.set('#f4f4f4');
         this.key.intensity = isNight ? 2.6 : 1.5;
-        this.rim.color.set('#ffe2bd');
+        this.rim.color.set('#e6e6e6');
         this.rim.intensity = isNight ? 16 : 6;
         this.scene.environmentIntensity = isNight ? 0.85 : 0.8;
     }
