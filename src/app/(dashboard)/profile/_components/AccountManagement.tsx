@@ -37,6 +37,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
+import { accountLabel } from '~/lib/auth/accountName';
 import { authClient } from '~/lib/auth/client';
 import { resolveRole, ROLE, type Role } from '~/lib/auth/roles';
 import { formatDisplayDate } from '~/lib/format';
@@ -146,13 +147,14 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
     const columns = useMemo<DataTableColumn<UserRow>[]>(
         () => [
             {
-                accessorKey: 'name',
+                accessorFn: accountLabel,
                 cell: ({ row }) => (
                     <span className="font-medium text-foreground">
-                        {row.original.name}
+                        {accountLabel(row.original)}
                     </span>
                 ),
                 header: 'Name',
+                id: 'name',
                 meta: { isRowHeader: true },
             },
             {
@@ -208,14 +210,14 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
                                       description:
                                           'Removes the user and all their data permanently.',
                                       onDelete: () => void onDelete(user.id),
-                                      title: `Delete “${user.name}”?`,
+                                      title: `Delete “${accountLabel(user)}”?`,
                                   }),
                               ]
                             : []),
                     ];
                 },
                 isPendingOf: () => pending,
-                labelOf: (user) => user.name,
+                labelOf: accountLabel,
             }),
         ],
         [isRoot, pending, onSetRole, onDelete],

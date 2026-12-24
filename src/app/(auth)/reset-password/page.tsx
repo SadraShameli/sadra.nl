@@ -1,67 +1,34 @@
-import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { Suspense } from 'react';
+import { type Metadata } from 'next';
 
-import { AuthPageFrame } from '~/app/(auth)/_components/AuthPageFrame';
-import { Alert, AlertDescription } from '~/components/ui/alert';
-import { CardContent } from '~/components/ui/card';
-import { resetPasswordSearchSchema } from '~/lib/schemas/url';
-import { routes } from '~/lib/site/routes';
+import { resetPasswordSearchSchema, usableResetToken } from '~/lib/schemas/url';
 
-import { ResetPasswordForm } from './ResetPasswordForm';
+import { ResetPasswordScreen } from './ResetPasswordScreen';
 
-const errorMessages: Record<string, string> = {
-    expired:
-        'This reset link has expired or already been used. Request a new one.',
-};
+interface ResetPasswordPageProperties {
+    readonly searchParams: PageProps<'/reset-password'>['searchParams'];
+}
 
-type ResetPasswordPageProperties = Pick<
-    PageProps<'/reset-password'>,
-    'searchParams'
->;
+export async function generateMetadata({
+    searchParams,
+}: ResetPasswordPageProperties): Promise<Metadata> {
+    return {
+        title:
+            (await readToken(searchParams)) === null
+                ? 'Link expired'
+                : 'Set new password',
+    };
+}
 
 export default function ResetPasswordPage({
     searchParams,
 }: ResetPasswordPageProperties) {
-    return (
-        <AuthPageFrame title="Set new password">
-            <Suspense
-                fallback={
-                    <CardContent>
-                        <ResetPasswordForm token="" />
-                    </CardContent>
-                }
-            >
-                <ResetPasswordBody searchParams={searchParams} />
-            </Suspense>
-        </AuthPageFrame>
-    );
+    return <ResetPasswordScreen token={readToken(searchParams)} />;
 }
 
-async function ResetPasswordBody({
-    searchParams,
-}: ResetPasswordPageProperties) {
-    const { error, token } = resetPasswordSearchSchema.parse(
-        await searchParams,
-    );
-
-    if (!token && !error) redirect(routes.auth.forgotPassword);
-
-    return error === 'expired' ? (
-        <CardContent className="flex flex-col gap-4">
-            <Alert variant="destructive">
-                <AlertDescription>{errorMessages.expired}</AlertDescription>
-            </Alert>
-            <Link
-                className="text-sm underline underline-offset-4 hover:opacity-70"
-                href={routes.auth.forgotPassword}
-            >
-                Request a new link
-            </Link>
-        </CardContent>
-    ) : (
-        <CardContent>
-            <ResetPasswordForm token={token ?? ''} />
-        </CardContent>
+async function readToken(
+    searchParams: ResetPasswordPageProperties['searchParams'],
+): Promise<null | string> {
+    return usableResetToken(
+        resetPasswordSearchSchema.parse(await searchParams),
     );
 }

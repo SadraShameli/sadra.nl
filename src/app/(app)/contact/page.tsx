@@ -1,14 +1,13 @@
 import { type Metadata } from 'next';
 
+import { SocialLinkButtons } from '~/app/(app)/_components/SocialLinkButtons';
 import { CapsulePage } from '~/components/CapsulePage';
-import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
-import { Card } from '~/components/ui/card';
 import { siteContent } from '~/lib/site/content';
 import { buildPublicPageMetadata } from '~/lib/site/metadata';
 import { routes } from '~/lib/site/routes';
 
-import { ContactForm } from './ContactForm';
+import { ContactCard } from './ContactCard';
 
 export const metadata: Metadata = buildPublicPageMetadata({
     canonical: routes.contact,
@@ -22,14 +21,11 @@ export default function ContactPage() {
     return (
         <PageTransition>
             <CapsulePage>
-                <PageHeader
-                    eyebrow="Contact"
-                    lead="Drop a line for collaborations, questions or just a hello."
-                    title="Get in touch"
-                />
-                <Card className="p-6">
-                    <ContactForm />
-                </Card>
+                <ContactCard />
+                <div className="contact-social">
+                    <span>Or find me on</span>
+                    <SocialLinkButtons />
+                </div>
             </CapsulePage>
         </PageTransition>
     );

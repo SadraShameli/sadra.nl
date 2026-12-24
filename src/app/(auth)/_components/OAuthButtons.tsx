@@ -1,6 +1,6 @@
 'use client';
 
-import { useTransition } from 'react';
+import { type ReactNode, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '~/components/ui/button';
@@ -9,67 +9,74 @@ import GoogleIcon from '~/components/ui/icons/google';
 import { authClient } from '~/lib/auth/client';
 import { currentCallbackUrl } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
-import { cn } from '~/lib/utilities';
+
+import { withCurrentCallbackUrl } from './callbackLinks';
+import { OAuthProvider } from './OAuthProvider';
+
+const PROVIDER_VIEW: Readonly<
+    Record<OAuthProvider, { readonly icon: ReactNode; readonly name: string }>
+> = {
+    [OAuthProvider.Github]: { icon: <GithubIcon colored />, name: 'GitHub' },
+    [OAuthProvider.Google]: { icon: <GoogleIcon />, name: 'Google' },
+};
 
 export function OAuthButtons({
-    hasGithub,
-    hasGoogle,
+    providers,
 }: {
-    hasGithub: boolean;
-    hasGoogle: boolean;
+    readonly providers: readonly OAuthProvider[];
 }) {
-    const [pendingGoogle, startGoogle] = useTransition();
-    const [pendingGithub, startGithub] = useTransition();
-
-    if (!hasGoogle && !hasGithub) return null;
-
-    return (
-        <div className={cn('app-auth__oauth-buttons', 'flex flex-col gap-2')}>
-            {hasGoogle && (
-                <Button
-                    className={cn('app-auth__oauth-google', 'w-full')}
-                    disabled={pendingGoogle}
-                    onClick={() =>
-                        startGoogle(async () => {
-                            await signInWith('google');
-                        })
-                    }
-                    type="button"
-                    variant="outline"
-                >
-                    <GoogleIcon className="size-4" />
-                    {pendingGoogle ? 'Redirecting…' : 'Continue with Google'}
-                </Button>
-            )}
-            {hasGithub && (
-                <Button
-                    className={cn('app-auth__oauth-github', 'w-full')}
-                    disabled={pendingGithub}
-                    onClick={() =>
-                        startGithub(async () => {
-                            await signInWith('github');
-                        })
-                    }
-                    type="button"
-                    variant="outline"
-                >
-                    <GithubIcon className="size-4" colored />
-                    {pendingGithub ? 'Redirecting…' : 'Continue with GitHub'}
-                </Button>
-            )}
-            <div className="my-2 flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="h-px flex-1 bg-border" />
-                <span>or</span>
-                <span className="h-px flex-1 bg-border" />
-            </div>
+    return providers.length === 0 ? null : (
+        <div className="app-auth__providers">
+            {providers.map((provider) => (
+                <OAuthButton
+                    isAlone={providers.length === 1}
+                    key={provider}
+                    provider={provider}
+                />
+            ))}
         </div>
     );
 }
 
-async function signInWith(provider: 'github' | 'google') {
+function OAuthButton({
+    isAlone,
+    provider,
+}: {
+    readonly isAlone: boolean;
+    readonly provider: OAuthProvider;
+}) {
+    const [isPending, startTransition] = useTransition();
+    const { icon, name } = PROVIDER_VIEW[provider];
+    return (
+        <Button
+            disabled={isPending}
+            onClick={() =>
+                startTransition(async () => {
+                    await signInWith(provider);
+                })
+            }
+            type="button"
+            variant="outline"
+        >
+            {icon}
+            {isPending ? (
+                'Redirecting…'
+            ) : (
+                <span>
+                    <span className={isAlone ? undefined : 'sr-only'}>
+                        Continue with{' '}
+                    </span>
+                    {name}
+                </span>
+            )}
+        </Button>
+    );
+}
+
+async function signInWith(provider: OAuthProvider): Promise<void> {
     const result = await authClient.signIn.social({
         callbackURL: currentCallbackUrl(),
-        errorCallbackURL: routes.auth.error,
+        errorCallbackURL: withCurrentCallbackUrl(routes.auth.error),
         provider,
     });
     if (result.error) toast.error('Could not start sign-in. Please try again.');

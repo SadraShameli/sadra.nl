@@ -2,152 +2,155 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useId, useState, useTransition } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { type ReactNode } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 
-import { Alert, AlertDescription } from '~/components/ui/alert';
-import { Button } from '~/components/ui/button';
-import { Field, FieldError, FieldLabel } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
+import { AuthCard } from '~/app/(auth)/_components/AuthCard';
+import { AuthLink } from '~/app/(auth)/_components/AuthLink';
+import { withCurrentCallbackUrl } from '~/app/(auth)/_components/callbackLinks';
+import { OAuthButtons } from '~/app/(auth)/_components/OAuthButtons';
+import { type OAuthProvider } from '~/app/(auth)/_components/OAuthProvider';
+import { OrDivider } from '~/app/(auth)/_components/OrDivider';
+import { PasswordRules } from '~/app/(auth)/_components/PasswordRules';
+import { savePendingEmail } from '~/app/(auth)/_components/pendingEmail';
+import { SubmitButton } from '~/app/(auth)/_components/SubmitButton';
+import { useAuthAttempt } from '~/app/(auth)/_components/useAuthAttempt';
+import { FormPasswordField, FormTextField } from '~/components/FormFields';
+import { ObjectCardNotice } from '~/components/ObjectCardNotice';
+import { MemberCard } from '~/components/objects';
+import { useOnLeave } from '~/components/useOnLeave';
 import { authClient } from '~/lib/auth/client';
 import { EmailLink } from '~/lib/auth/EmailLink';
 import { type SignupInput, signupInputSchema } from '~/lib/schemas/auth';
 import { currentCallbackUrl } from '~/lib/site/privateRoutes';
-import { routes, withQuery } from '~/lib/site/routes';
+import { routes } from '~/lib/site/routes';
 
-export function SignupForm() {
+const EXISTING_USER_CODE = 'USER_ALREADY_EXISTS';
+
+export function SignupForm({
+    notice,
+    providers,
+}: {
+    readonly notice?: ReactNode;
+    readonly providers: readonly OAuthProvider[];
+}) {
     const router = useRouter();
-    const [pending, startTransition] = useTransition();
-    const [topError, setTopError] = useState<null | string>(null);
-
+    const attempt = useAuthAttempt();
     const form = useForm<SignupInput>({
-        defaultValues: {
-            confirm: '',
-            email: '',
-            name: '',
-            password: '',
-        },
+        defaultValues: { confirm: '', email: '', name: '', password: '' },
         mode: 'onTouched',
         resolver: zodResolver(signupInputSchema),
     });
-    const formId = useId();
+    const { control, formState } = form;
+    const [name, email, password] = useWatch({
+        control,
+        name: ['name', 'email', 'password'],
+    });
+    useOnLeave(() => {
+        form.resetField('password');
+        form.resetField('confirm');
+        attempt.reset();
+    });
 
-    const onSubmit = (data: SignupInput) => {
-        setTopError(null);
-        const callbackUrl = currentCallbackUrl();
-        startTransition(async () => {
-            const result = await authClient.signUp.email({
-                callbackURL: callbackUrl,
+    const signUp = (data: SignupInput) =>
+        attempt.run(async () => {
+            const { error } = await authClient.signUp.email({
+                callbackURL: currentCallbackUrl(),
                 email: data.email,
                 name: data.name,
                 password: data.password,
             });
-            if (result.error) {
-                setTopError(
-                    result.error.message ?? 'Could not create account.',
+            if (error?.code?.startsWith(EXISTING_USER_CODE)) {
+                form.setError(
+                    'email',
+                    { message: 'An account with that email already exists.' },
+                    { shouldFocus: true },
                 );
-                return;
+                attempt.refuse(null);
+                return null;
             }
+            if (error) return error.message ?? 'Could not create account.';
+            savePendingEmail({
+                email: data.email,
+                link: EmailLink.Verification,
+                sentAt: Date.now(),
+            });
             router.push(
-                withQuery(routes.auth.verifyRequest, {
+                withCurrentCallbackUrl(routes.auth.verifyRequest, {
                     link: EmailLink.Verification,
                 }),
             );
+            return null;
         });
-    };
 
     return (
-        <form
-            className={`app-auth__signup-form flex flex-col gap-3`}
-            method="post"
-            onSubmit={form.handleSubmit(onSubmit)}
+        <AuthCard
+            footer={
+                <>
+                    Already have an account?{' '}
+                    <AuthLink href={routes.auth.login}>Sign in</AuthLink>
+                </>
+            }
+            heading={{ before: 'Create', emphasis: 'account.' }}
+            object={
+                <MemberCard
+                    email={email}
+                    name={name}
+                    refusals={attempt.refusals}
+                />
+            }
+            refusals={attempt.refusals}
         >
-            {topError && (
-                <Alert variant="destructive">
-                    <AlertDescription>{topError}</AlertDescription>
-                </Alert>
+            {notice}
+            <ObjectCardNotice>{attempt.failure}</ObjectCardNotice>
+            {providers.length === 0 ? null : (
+                <>
+                    <OAuthButtons providers={providers} />
+                    <OrDivider />
+                </>
             )}
-            <Controller
-                control={form.control}
-                name="name"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-name`}>Name</FieldLabel>
-                        <Input
-                            aria-invalid={fieldState.invalid}
-                            autoComplete="name"
-                            id={`${formId}-name`}
-                            placeholder="Your name"
-                            type="text"
-                            {...field}
-                        />
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
-            />
-            <Controller
-                control={form.control}
-                name="email"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-email`}>
-                            Email
-                        </FieldLabel>
-                        <Input
-                            aria-invalid={fieldState.invalid}
-                            autoComplete="email"
-                            id={`${formId}-email`}
-                            placeholder="you@example.com"
-                            type="email"
-                            {...field}
-                        />
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
-            />
-            <Controller
-                control={form.control}
-                name="password"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-password`}>
-                            Password
-                        </FieldLabel>
-                        <Input
-                            aria-invalid={fieldState.invalid}
-                            autoComplete="new-password"
-                            id={`${formId}-password`}
-                            placeholder="••••••••"
-                            type="password"
-                            {...field}
-                        />
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
-            />
-            <Controller
-                control={form.control}
-                name="confirm"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-confirm`}>
-                            Confirm password
-                        </FieldLabel>
-                        <Input
-                            aria-invalid={fieldState.invalid}
-                            autoComplete="new-password"
-                            id={`${formId}-confirm`}
-                            placeholder="••••••••"
-                            type="password"
-                            {...field}
-                        />
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
-            />
-            <Button className="mt-7 w-full" disabled={pending} type="submit">
-                {pending ? 'Creating account…' : 'Create account'}
-            </Button>
-        </form>
+            <form
+                className="app-auth__form"
+                method="post"
+                noValidate
+                onSubmit={form.handleSubmit(signUp, () => attempt.refuse(null))}
+            >
+                <FormTextField
+                    autoComplete="name"
+                    control={control}
+                    label="Name"
+                    name="name"
+                    placeholder="Your name"
+                />
+                <FormTextField
+                    autoComplete="email"
+                    control={control}
+                    label="Email"
+                    name="email"
+                    placeholder="you@example.com"
+                    type="email"
+                />
+                <FormPasswordField
+                    autoComplete="new-password"
+                    control={control}
+                    label="Password"
+                    name="password"
+                />
+                {password !== '' || formState.errors.password ? (
+                    <PasswordRules password={password} />
+                ) : null}
+                <FormPasswordField
+                    autoComplete="new-password"
+                    control={control}
+                    label="Confirm password"
+                    name="confirm"
+                />
+                <SubmitButton
+                    isPending={attempt.isPending}
+                    label="Create account"
+                    pendingLabel="Creating account…"
+                />
+            </form>
+        </AuthCard>
     );
 }

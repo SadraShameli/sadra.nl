@@ -1,0 +1,760 @@
+@layer components {
+    .object {
+        --object-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+        --object-ease-soft: cubic-bezier(0.45, 0, 0.15, 1);
+        --object-ease-spring: cubic-bezier(0.34, 1.5, 0.5, 1);
+        --object-lean-x: 0;
+        --object-lean-y: 0;
+        --object-scroll: 0;
+        --object-shaving-drift: 0px;
+        --object-shaving-fall: 0px;
+        --object-shaving-spin: 0deg;
+        --object-shaving-time: 480ms;
+        --object-wheel: 0;
+        --object-wheel-start: 0px;
+
+        perspective: 900px;
+    }
+
+    .object text {
+        font-optical-sizing: none;
+    }
+
+    .object [data-part] {
+        transform-box: view-box;
+    }
+
+    .object [data-part='floor'] {
+        opacity: var(--object-floor-opacity);
+        transform-origin: 200px 376px;
+    }
+
+    .object [data-part='ring'],
+    .object [data-part='keyhole'] {
+        transform-origin: 200px 272px;
+    }
+
+    .object [data-part='shackle'] {
+        transform-origin: 268px 200px;
+    }
+
+    .object[data-open='true'] [data-part='keyhole'] {
+        rotate: 90deg;
+    }
+
+    .object[data-open='true'] [data-part='shackle'] {
+        rotate: -16deg;
+        translate: 0 -46px;
+    }
+
+    .object[data-kind='card'] [data-part='back'],
+    .object[data-kind='card'] [data-part='body'] {
+        transform-origin: 200px 220px;
+    }
+
+    .object [data-part='back'] {
+        transform: translate(28.3px, -22.73px) rotate(7deg);
+    }
+
+    .object [data-part='sheen'] {
+        transform: skewX(-18deg);
+    }
+
+    .object[data-kind='key'] [data-part='body'] {
+        transform: translate(-42.44px, 54.33px) rotate(-14deg);
+        transform-origin: 200px 200px;
+    }
+
+    .object [data-part='cut'] {
+        transform-box: fill-box;
+        transform-origin: 50% 0;
+    }
+
+    .object [data-part='shaving'] {
+        opacity: 0;
+    }
+
+    .object [data-part='flap-back'],
+    .object [data-part='flap-front'] {
+        transform-origin: 200px 161px;
+    }
+
+    .object [data-part='flap-back'] {
+        transform: scaleY(0);
+    }
+
+    .object [data-part='flap-front'] {
+        filter: drop-shadow(
+            0 5px 5px color-mix(in srgb, var(--object-shadow) 35%, transparent)
+        );
+    }
+
+    .object [data-part='page'] {
+        transform: translateY(118px);
+    }
+
+    .object[data-state='open'] [data-part='flap-back'] {
+        transform: scaleY(-1);
+    }
+
+    .object[data-state='open'] [data-part='flap-front'] {
+        transform: scaleY(0);
+    }
+
+    .object[data-state='open'] [data-part='page'] {
+        transform: none;
+    }
+
+    .object[data-state='open'] [data-part='seal'] {
+        opacity: 0;
+    }
+
+    .object [data-part='seal'],
+    .object [data-part='seal-left'],
+    .object [data-part='seal-right'] {
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+
+    .object [data-part='seal-left'] {
+        transform: translate(-15px, 10px) rotate(-16deg);
+    }
+
+    .object [data-part='seal-right'] {
+        transform: translate(16px, 16px) rotate(20deg);
+    }
+
+    .object[data-state='broken'] .object__tilt {
+        filter: saturate(0.45) brightness(0.86);
+    }
+
+    .object [data-part='handwheel'],
+    .object [data-part='dial'] {
+        transform-origin: 200px 204px;
+    }
+
+    .object [data-part='signature'] {
+        stroke-dasharray: 1;
+    }
+
+    .object [data-part='pen'] {
+        transform: translate(268px, 262px);
+        transform-origin: 0 0;
+    }
+
+    .object__curl {
+        fill: var(--object-paper);
+        filter: drop-shadow(
+            -2px 3px 3px
+                color-mix(in srgb, var(--object-shadow) 25%, transparent)
+        );
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .object__tilt {
+            transform: rotateY(calc(var(--object-lean-x) * 11deg))
+                rotateX(calc(var(--object-lean-y) * -8deg));
+            transition: transform 1s var(--object-ease-out);
+        }
+
+        .object [data-part='ring'] {
+            animation: object-ring-wind 1300ms var(--object-ease-out) 520ms
+                backwards;
+            transition: rotate 500ms var(--object-ease-spring);
+        }
+
+        .object [data-part='keyhole'] {
+            animation: object-keyhole-turn 620ms var(--object-ease-spring)
+                1000ms backwards;
+            transition: rotate 300ms var(--object-ease-out);
+        }
+
+        .object [data-part='shackle'] {
+            transition:
+                rotate 300ms var(--object-ease-out),
+                translate 300ms var(--object-ease-out) 120ms;
+        }
+
+        .object[data-open='true'] [data-part='shackle'] {
+            transition:
+                translate 63ms linear 240ms,
+                rotate 557ms cubic-bezier(0.156, 1, 0.381, 1) 303ms;
+        }
+
+        .object[data-kind='padlock'] [data-part='body'] {
+            animation: object-lock-drop 720ms backwards;
+        }
+
+        .object[data-kind='padlock'] [data-part='shackle'] {
+            animation: object-shackle-shut 1000ms backwards;
+        }
+
+        .object[data-kind='padlock'] [data-part='floor'] {
+            animation: object-floor-gather 460ms ease-in backwards;
+        }
+
+        .object[data-kind='card'] [data-part='body'] {
+            animation: object-card-slide 1000ms var(--object-ease-out) backwards;
+        }
+
+        .object [data-part='back'] {
+            animation: object-card-back-slide 1200ms 120ms backwards;
+        }
+
+        .object [data-part='sheen'] {
+            animation: object-sheen 1100ms var(--object-ease-soft) 700ms
+                backwards;
+        }
+
+        .object[data-kind='code-lock'] [data-part='body'] {
+            animation: object-code-lock-rise 760ms var(--object-ease-out)
+                backwards;
+        }
+
+        .object [data-part='wheel'] {
+            animation: object-wheel-roll 1100ms var(--object-ease-soft)
+                calc(160ms + var(--object-wheel) * 70ms) backwards;
+            transition: translate 620ms cubic-bezier(0.3, 1.25, 0.5, 1);
+        }
+
+        .object[data-kind='key'] [data-part='body'] {
+            animation: object-key-swing 1100ms var(--object-ease-out) backwards;
+        }
+
+        .object [data-part='cut'] {
+            transition: scale 280ms var(--object-ease-out);
+        }
+
+        .object [data-part='shaving'] {
+            animation: object-shaving-fall var(--object-shaving-time)
+                cubic-bezier(0.3, 0.1, 0.8, 0.6);
+        }
+
+        .object[data-state='open'] [data-part='body'],
+        .object[data-state='broken'] [data-part='body'] {
+            animation: object-letter-rise 700ms var(--object-ease-out) backwards;
+        }
+
+        .object[data-state='open'] [data-part='flap-back'] {
+            animation: object-flap-lift 460ms var(--object-ease-soft) 180ms
+                backwards;
+        }
+
+        .object[data-state='open'] [data-part='page'] {
+            animation: object-page-rise 1050ms 420ms backwards;
+        }
+
+        .object[data-state='sealed'] [data-part='page'] {
+            animation: object-page-slide-in 520ms var(--object-ease-soft)
+                backwards;
+        }
+
+        .object[data-state='sealed'] [data-part='flap-back'] {
+            animation: object-flap-drop 200ms ease-in 420ms backwards;
+        }
+
+        .object[data-state='sealed'] [data-part='flap-front'] {
+            animation: object-flap-close 300ms var(--object-ease-out) 620ms
+                backwards;
+        }
+
+        .object[data-state='sealed'] [data-part='seal'] {
+            animation: object-seal-stamp 560ms 900ms backwards;
+        }
+
+        .object[data-state='sealed'] [data-part='body'] {
+            animation: object-letter-press 420ms 1320ms;
+        }
+
+        .object [data-part='seal-left'],
+        .object [data-part='seal-right'] {
+            animation: object-seal-break 1000ms 200ms backwards;
+        }
+
+        .object[data-kind='vault'] [data-part='body'] {
+            animation: object-lock-drop 720ms backwards;
+        }
+
+        .object [data-part='dial'] {
+            animation: object-dial-spin 1700ms 520ms backwards;
+        }
+
+        .object [data-part='handwheel'] {
+            animation: object-handwheel-turn 1000ms var(--object-ease-spring)
+                1700ms backwards;
+        }
+
+        @supports (animation-timeline: scroll()) {
+            .object [data-part='dial'],
+            .object [data-part='handwheel'] {
+                animation-range:
+                    normal,
+                    0 10000px;
+                animation-timeline: auto, scroll(root);
+            }
+
+            .object [data-part='dial'] {
+                animation-delay: 520ms, 0s;
+                animation-duration: 1700ms, auto;
+                animation-fill-mode: backwards, both;
+                animation-name: object-dial-spin, object-dial-scroll;
+                animation-timing-function: ease, linear;
+            }
+
+            .object [data-part='handwheel'] {
+                animation-delay: 1700ms, 0s;
+                animation-duration: 1000ms, auto;
+                animation-fill-mode: backwards, both;
+                animation-name: object-handwheel-turn, object-handwheel-scroll;
+                animation-timing-function: var(--object-ease-spring), linear;
+            }
+        }
+
+        @supports not (animation-timeline: scroll()) {
+            .object [data-part='dial'] {
+                rotate: calc(var(--object-scroll) * -0.6deg);
+            }
+
+            .object [data-part='handwheel'] {
+                rotate: calc(var(--object-scroll) * 0.22deg);
+            }
+        }
+
+        .object[data-kind='deed'] [data-part='body'] {
+            animation: object-deed-rise 900ms var(--object-ease-out) backwards;
+        }
+
+        .object [data-part='signature'] {
+            animation: object-signature-write 1500ms linear 1000ms backwards;
+        }
+
+        .object [data-part='pen'] {
+            animation: object-pen-sign 2600ms linear 500ms backwards;
+        }
+
+        .object[data-kind='deed'] [data-part='seal'] {
+            animation: object-seal-stamp 560ms 2550ms backwards;
+        }
+    }
+}
+
+@keyframes object-lock-drop {
+    0% {
+        animation-timing-function: cubic-bezier(0.426, -0.006, 0.924, 0.877);
+        opacity: 0;
+        transform: translateY(-150px);
+    }
+
+    53.16% {
+        animation-timing-function: cubic-bezier(0.456, 0.005, 0.943, 0.895);
+        opacity: 1;
+        transform: translateY(-60px);
+    }
+
+    74.87% {
+        animation-timing-function: cubic-bezier(0.439, 0.428, 0.339, 0.32);
+        transform: translateY(0);
+    }
+
+    86.07% {
+        animation-timing-function: cubic-bezier(0.22, -0.008, 0.607, 0.3);
+        transform: translateY(-7px);
+    }
+}
+
+@keyframes object-shackle-shut {
+    0%,
+    70% {
+        animation-timing-function: ease-in;
+        transform: translateY(-38px);
+    }
+}
+
+@keyframes object-ring-wind {
+    from {
+        transform: rotate(-150deg);
+    }
+}
+
+@keyframes object-keyhole-turn {
+    from {
+        transform: rotate(90deg);
+    }
+}
+
+@keyframes object-floor-gather {
+    from {
+        opacity: 0;
+        transform: scale(0.4);
+    }
+}
+
+@keyframes object-card-slide {
+    from {
+        opacity: 0;
+        transform: translateY(90px) rotate(-16deg);
+    }
+}
+
+@keyframes object-card-back-slide {
+    0% {
+        animation-timing-function: cubic-bezier(0.337, 0.418, 0.576, 0.684);
+        opacity: 0;
+        transform: translate(24.81px, 86.51px) rotate(-16deg);
+    }
+
+    10.16% {
+        animation-timing-function: cubic-bezier(0.156, 1, 0.381, 1);
+        opacity: 1;
+        transform: translate(0, 0) rotate(-3deg);
+    }
+}
+
+@keyframes object-sheen {
+    from {
+        transform: translateX(0) skewX(-18deg);
+    }
+
+    to {
+        transform: translateX(760px) skewX(-18deg);
+    }
+}
+
+@keyframes object-code-lock-rise {
+    from {
+        opacity: 0;
+        transform: translateY(50px);
+    }
+}
+
+@keyframes object-wheel-roll {
+    from {
+        translate: var(--object-wheel-start);
+    }
+}
+
+@keyframes object-key-swing {
+    from {
+        opacity: 0;
+        transform: translate(-162.44px, 54.33px) rotate(-74deg);
+    }
+}
+
+@keyframes object-shaving-fall {
+    from {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0deg);
+    }
+
+    to {
+        opacity: 0;
+        transform: translate(
+                var(--object-shaving-drift),
+                var(--object-shaving-fall)
+            )
+            rotate(var(--object-shaving-spin));
+    }
+}
+
+@keyframes object-letter-rise {
+    from {
+        opacity: 0;
+        transform: translateY(46px);
+    }
+}
+
+@keyframes object-flap-lift {
+    from {
+        transform: scaleY(0);
+    }
+}
+
+@keyframes object-page-rise {
+    0% {
+        animation-timing-function: cubic-bezier(0.645, -0.016, 0.645, 0.633);
+        transform: translateY(150px);
+    }
+
+    43.79% {
+        animation-timing-function: cubic-bezier(0.118, 0.38, 0.36, 1);
+        transform: translateY(-12px);
+    }
+}
+
+@keyframes object-page-slide-in {
+    from {
+        transform: translateY(0);
+    }
+}
+
+@keyframes object-flap-drop {
+    from {
+        transform: scaleY(-1);
+    }
+}
+
+@keyframes object-flap-close {
+    from {
+        transform: scaleY(0);
+    }
+}
+
+@keyframes object-seal-stamp {
+    0% {
+        animation-timing-function: cubic-bezier(0.434, -0.006, 0.957, 0.936);
+        opacity: 0;
+        transform: scale(2.3) rotate(-38deg);
+    }
+
+    57.55% {
+        animation-timing-function: cubic-bezier(0.455, 0.005, 0.924, 0.855);
+        opacity: 1;
+        transform: scale(1.6) rotate(-20deg);
+    }
+
+    86.07% {
+        animation-timing-function: cubic-bezier(0.205, 0.187, 0.86, 0.84);
+        transform: scale(0.94) rotate(0deg);
+    }
+}
+
+@keyframes object-letter-press {
+    0% {
+        animation-timing-function: cubic-bezier(0.454, 0.519, 0.723, 0.765);
+        transform: translateY(0) scale(1);
+    }
+
+    6.46% {
+        animation-timing-function: cubic-bezier(0.149, 0.961, 0.325, 1);
+        transform: translateY(7px) scale(0.985);
+    }
+}
+
+@keyframes object-seal-break {
+    0%,
+    12.79% {
+        animation-timing-function: cubic-bezier(0.299, 1.751, 0.503, 1);
+        transform: translate(0, 0) rotate(0deg);
+    }
+}
+
+@keyframes object-dial-spin {
+    0% {
+        animation-timing-function: cubic-bezier(0.45, 0, 0.4, 1);
+        transform: rotate(-400deg);
+    }
+
+    60% {
+        animation-timing-function: cubic-bezier(0.45, 0, 0.15, 1);
+        transform: rotate(70deg);
+    }
+}
+
+@keyframes object-dial-scroll {
+    to {
+        rotate: -6000deg;
+    }
+}
+
+@keyframes object-handwheel-turn {
+    from {
+        transform: rotate(-144deg);
+    }
+}
+
+@keyframes object-handwheel-scroll {
+    to {
+        rotate: 2200deg;
+    }
+}
+
+@keyframes object-deed-rise {
+    from {
+        opacity: 0;
+        transform: translateY(60px) rotate(-7deg);
+    }
+}
+
+@keyframes object-signature-write {
+    from {
+        stroke-dashoffset: 1;
+    }
+
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes object-pen-sign {
+    0% {
+        animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+        opacity: 0;
+        transform: translate(152px, 196px);
+    }
+
+    19.23% {
+        opacity: 1;
+        transform: translate(92px, 286px);
+    }
+
+    20.67% {
+        transform: translate(95.4px, 276.6px);
+    }
+
+    22.12% {
+        transform: translate(99.2px, 267.3px);
+    }
+
+    23.56% {
+        transform: translate(103.6px, 258.3px);
+    }
+
+    25.00% {
+        transform: translate(108.8px, 249.7px);
+    }
+
+    26.44% {
+        transform: translate(115.4px, 242.3px);
+    }
+
+    27.88% {
+        transform: translate(124.4px, 242.4px);
+    }
+
+    29.33% {
+        transform: translate(125.4px, 252.1px);
+    }
+
+    30.77% {
+        transform: translate(122.9px, 261.8px);
+    }
+
+    32.21% {
+        transform: translate(120px, 271.4px);
+    }
+
+    33.65% {
+        transform: translate(117.5px, 281.1px);
+    }
+
+    35.10% {
+        transform: translate(121.8px, 287.9px);
+    }
+
+    36.54% {
+        transform: translate(128.7px, 280.8px);
+    }
+
+    37.98% {
+        transform: translate(133.5px, 272px);
+    }
+
+    39.42% {
+        transform: translate(138px, 263.1px);
+    }
+
+    40.87% {
+        transform: translate(142.9px, 254.3px);
+    }
+
+    42.31% {
+        transform: translate(149.6px, 246.9px);
+    }
+
+    43.75% {
+        transform: translate(156.3px, 250.7px);
+    }
+
+    45.19% {
+        transform: translate(155.6px, 260.7px);
+    }
+
+    46.63% {
+        transform: translate(154.1px, 270.6px);
+    }
+
+    48.08% {
+        transform: translate(153.9px, 280.6px);
+    }
+
+    49.52% {
+        transform: translate(160.6px, 285.9px);
+    }
+
+    50.96% {
+        transform: translate(167.7px, 279.1px);
+    }
+
+    52.40% {
+        transform: translate(172.1px, 270.1px);
+    }
+
+    53.85% {
+        transform: translate(176.9px, 261.3px);
+    }
+
+    55.29% {
+        transform: translate(184.9px, 255.9px);
+    }
+
+    56.73% {
+        transform: translate(189.3px, 263.5px);
+    }
+
+    58.17% {
+        transform: translate(188.8px, 273.5px);
+    }
+
+    59.62% {
+        transform: translate(190.9px, 283px);
+    }
+
+    61.06% {
+        transform: translate(200.3px, 281.9px);
+    }
+
+    62.50% {
+        transform: translate(207.2px, 274.7px);
+    }
+
+    63.94% {
+        transform: translate(213px, 266.5px);
+    }
+
+    65.38% {
+        transform: translate(219.8px, 259.2px);
+    }
+
+    66.83% {
+        transform: translate(228.8px, 259.4px);
+    }
+
+    68.27% {
+        transform: translate(235.7px, 266.5px);
+    }
+
+    69.71% {
+        transform: translate(245.3px, 265.4px);
+    }
+
+    71.15% {
+        transform: translate(254.2px, 260.8px);
+    }
+
+    72.60% {
+        transform: translate(263px, 256px);
+    }
+
+    74.04% {
+        transform: translate(272.2px, 252.1px);
+    }
+
+    75.48% {
+        transform: translate(282px, 250.1px);
+    }
+
+    76.92% {
+        animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+        transform: translate(292px, 250px);
+    }
+}

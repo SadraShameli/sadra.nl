@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 
 import { ProfileFormFooter } from '~/app/(dashboard)/profile/_components/ProfileFormFooter';
 import { SettingsSection } from '~/components/dashboard';
+import { FormPasswordField } from '~/components/FormFields';
 import { Button } from '~/components/ui/button';
 import {
     Field,
@@ -18,6 +19,7 @@ import {
     FieldLabel,
 } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
+import { accountNameFor } from '~/lib/auth/accountName';
 import { authClient } from '~/lib/auth/client';
 import {
     type UpdateAccountInput,
@@ -51,7 +53,7 @@ export function AccountDetailsForm({
         defaultValues: {
             ...EMPTY_PASSWORDS,
             email: email ?? '',
-            name: currentName,
+            name: accountNameFor({ email: email ?? '', name: currentName }),
         },
         mode: 'onTouched',
         resolver: zodResolver(updateAccountInputSchema),
@@ -220,23 +222,26 @@ export function AccountDetailsForm({
                 <div className="flex flex-col gap-4.5">
                     {hasPassword ? (
                         <FieldGroup className="grid gap-4.5 md:grid-cols-3">
-                            <PasswordField
+                            <FormPasswordField
+                                autoComplete="current-password"
                                 control={form.control}
-                                formId={formId}
                                 label="Current password"
                                 name="current"
+                                placeholder="••••••••"
                             />
-                            <PasswordField
+                            <FormPasswordField
+                                autoComplete="new-password"
                                 control={form.control}
-                                formId={formId}
                                 label="New password"
                                 name="password"
+                                placeholder="••••••••"
                             />
-                            <PasswordField
+                            <FormPasswordField
+                                autoComplete="new-password"
                                 control={form.control}
-                                formId={formId}
                                 label="Confirm new password"
                                 name="confirm"
+                                placeholder="••••••••"
                             />
                         </FieldGroup>
                     ) : (
@@ -267,45 +272,6 @@ export function AccountDetailsForm({
                 </div>
             </SettingsSection>
         </form>
-    );
-}
-
-function PasswordField({
-    control,
-    formId,
-    label,
-    name,
-}: {
-    readonly control: ReturnType<typeof useForm<UpdateAccountInput>>['control'];
-    readonly formId: string;
-    readonly label: string;
-    readonly name: 'confirm' | 'current' | 'password';
-}) {
-    return (
-        <Controller
-            control={control}
-            name={name}
-            render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={`${formId}-${name}`}>
-                        {label}
-                    </FieldLabel>
-                    <Input
-                        aria-invalid={fieldState.invalid}
-                        autoComplete={
-                            name === 'current'
-                                ? 'current-password'
-                                : 'new-password'
-                        }
-                        id={`${formId}-${name}`}
-                        placeholder="••••••••"
-                        type="password"
-                        {...field}
-                    />
-                    <FieldError errors={[fieldState.error]} />
-                </Field>
-            )}
-        />
     );
 }
 

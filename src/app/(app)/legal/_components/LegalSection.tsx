@@ -7,13 +7,11 @@ export function LegalSection({
     title,
 }: {
     readonly children: ReactNode;
-    readonly title: ReactNode;
+    readonly title: string;
 }) {
     return (
-        <section>
-            <ToolSectionHeading className="mt-8 mb-3">
-                {title}
-            </ToolSectionHeading>
+        <section className="legal-section object-card__rise">
+            <ToolSectionHeading>{title}</ToolSectionHeading>
             {children}
         </section>
     );
