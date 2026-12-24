@@ -472,7 +472,7 @@ export default function LadderLabPanel({
 
                 <CalculatorObjectiveChip />
 
-                <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
+                <div className="grid gap-4 md:grid-cols-3 xl:grid-cols-6">
                     <NumberField
                         label={gridLabels.lo}
                         onChange={(value) => setGrid({ lo: value })}

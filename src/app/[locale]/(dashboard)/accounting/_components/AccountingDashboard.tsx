@@ -627,8 +627,7 @@ function ResultsView({
                                 setView(
                                     RESULT_VIEWS.find(
                                         (v: string) => v === next,
-                                    ) ??
-                                        ResultView.Bookings,
+                                    ) ?? ResultView.Bookings,
                                 )
                             }
                             value={view}
@@ -653,7 +652,10 @@ function ResultsView({
                                     })}
                                 </TabsTrigger>
                             </TabsList>
-                            <TabsContent className="mt-4" value={ResultView.Bookings}>
+                            <TabsContent
+                                className="mt-4"
+                                value={ResultView.Bookings}
+                            >
                                 <BookingsTable
                                     bookings={bookings}
                                     credentialId={accountingCredentialId}
@@ -670,10 +672,16 @@ function ResultsView({
                             >
                                 <PerCounterpartTable result={result} />
                             </TabsContent>
-                            <TabsContent className="mt-4" value={ResultView.Audit}>
+                            <TabsContent
+                                className="mt-4"
+                                value={ResultView.Audit}
+                            >
                                 <MatchAuditTable result={result} />
                             </TabsContent>
-                            <TabsContent className="mt-4" value={ResultView.Unknowns}>
+                            <TabsContent
+                                className="mt-4"
+                                value={ResultView.Unknowns}
+                            >
                                 <UnknownsTable
                                     credentialId={
                                         isPostable

@@ -42,9 +42,10 @@ body:has(.app-dashboard) {
     }
 
     .app-stat-strip dd:first-of-type {
-        font-size: 22px;
-        letter-spacing: -0.04em;
-        line-height: 30px;
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 26px;
     }
 
     .app-status-row {
@@ -94,6 +95,7 @@ body:has(.app-dashboard) {
     [data-slot='toggle-group-item'][data-state='on'] {
         background-color: var(--surface-high);
         box-shadow: inset 0 0 0 1px var(--line-hover);
+        color: var(--ink);
     }
 
     [data-slot='card'] {

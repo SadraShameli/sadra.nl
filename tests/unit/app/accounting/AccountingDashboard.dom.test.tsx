@@ -174,7 +174,8 @@ describe('the new run start date', () => {
                 ?.click();
         });
         expect(
-            container.querySelector(':scope tbody th[scope="row"]')?.textContent,
+            container.querySelector(':scope tbody th[scope="row"]')
+                ?.textContent,
         ).toBe('UNKNOWN SHOP');
     });
 });

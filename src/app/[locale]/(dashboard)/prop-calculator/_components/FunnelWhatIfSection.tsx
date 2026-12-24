@@ -150,7 +150,7 @@ export default function FunnelWhatIfSection() {
             <Separator />
             <FieldSet className="gap-3">
                 <FieldLegend variant="label">{t('funnel.legend')}</FieldLegend>
-                <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-5">
+                <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
                     <WhatIfField
                         id="cash-flow-what-if-attempts"
                         invalid={isInvalid}

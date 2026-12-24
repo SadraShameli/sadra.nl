@@ -370,27 +370,21 @@ export function MatchAuditTable({ result }: { result: ConversionResult }) {
             {
                 accessorKey: 'rawName',
                 cell: ({ row }) => (
-                    <span className="tabular-nums">
-                        {row.original.rawName}
-                    </span>
+                    <span className="tabular-nums">{row.original.rawName}</span>
                 ),
                 header: t('rawName'),
                 meta: { isRowHeader: true },
             },
             {
                 accessorKey: 'matchedDisplay',
-                cell: ({ row }) => (
-                    <span>{row.original.matchedDisplay}</span>
-                ),
+                cell: ({ row }) => <span>{row.original.matchedDisplay}</span>,
                 filterFn: DataTableFilterFunction.Equals,
                 header: t('matchedAs'),
             },
             {
                 accessorKey: 'count',
                 cell: ({ row }) => (
-                    <span className="tabular-nums">
-                        {row.original.count}
-                    </span>
+                    <span className="tabular-nums">{row.original.count}</span>
                 ),
                 header: t('transactions'),
                 meta: { align: DataTableAlign.End },
@@ -504,9 +498,7 @@ export function PerCounterpartTable({ result }: { result: ConversionResult }) {
             {
                 accessorKey: 'count',
                 cell: ({ row }) => (
-                    <span className="tabular-nums">
-                        {row.original.count}
-                    </span>
+                    <span className="tabular-nums">{row.original.count}</span>
                 ),
                 header: t('transactions'),
                 meta: { align: DataTableAlign.End },
@@ -659,9 +651,7 @@ export function UnknownsTable({
             {
                 accessorKey: 'rawName',
                 cell: ({ row }) => (
-                    <span className="tabular-nums">
-                        {row.original.rawName}
-                    </span>
+                    <span className="tabular-nums">{row.original.rawName}</span>
                 ),
                 header: t('rawName'),
                 meta: { isRowHeader: true },
@@ -669,9 +659,7 @@ export function UnknownsTable({
             {
                 accessorKey: 'count',
                 cell: ({ row }) => (
-                    <span className="tabular-nums">
-                        {row.original.count}
-                    </span>
+                    <span className="tabular-nums">{row.original.count}</span>
                 ),
                 header: t('transactions'),
                 meta: { align: DataTableAlign.End },

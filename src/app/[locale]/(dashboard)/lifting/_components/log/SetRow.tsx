@@ -120,7 +120,7 @@ export function SetRow({
 
     return (
         <form
-            className="rounded-xl border border-border/30 bg-background/40 p-2 transition md:flex md:items-end md:gap-2"
+            className="rounded-xl border border-border/30 bg-background/40 p-2 transition md:flex md:flex-wrap md:items-end md:gap-2"
             onSubmit={handleComplete}
         >
             <div className="flex items-center justify-between gap-2 md:contents">
@@ -135,7 +135,7 @@ export function SetRow({
                         : t(`labels.setTypes.${set.type}`)}
                 </div>
 
-                <div className="flex items-center gap-1 md:order-last md:ml-auto">
+                <div className="flex items-center gap-1 md:order-1">
                     <Button
                         aria-label={t(
                             isCompleted ? 'log.setDone' : 'log.completeSet',
@@ -170,7 +170,10 @@ export function SetRow({
                     control={form.control}
                     name="displayWeight"
                     render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
+                        <Field
+                            className="md:w-auto md:flex-1"
+                            data-invalid={fieldState.invalid}
+                        >
                             <NumberStepper
                                 decimals={1}
                                 label={t('shared.weight')}
@@ -187,7 +190,10 @@ export function SetRow({
                     control={form.control}
                     name="reps"
                     render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
+                        <Field
+                            className="md:w-auto md:flex-1"
+                            data-invalid={fieldState.invalid}
+                        >
                             <NumberStepper
                                 decimals={0}
                                 label={t('shared.reps')}
@@ -201,7 +207,7 @@ export function SetRow({
                 />
             </div>
 
-            <div className="mt-2 grid grid-cols-3 gap-2 md:basis-full md:grid-cols-5">
+            <div className="mt-2 grid grid-cols-3 gap-2 md:order-2 md:mt-0 md:basis-full md:grid-cols-5">
                 <Controller
                     control={form.control}
                     name="rpe"

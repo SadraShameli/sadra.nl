@@ -258,9 +258,7 @@ describe('the run result rows', () => {
         );
         expect(
             [...pickers].map((picker) => picker.getAttribute('aria-label')),
-        ).toEqual([
-            'Ledger of Anthropic Ireland: Software',
-        ]);
+        ).toEqual(['Ledger of Anthropic Ireland: Software']);
         act(() => {
             pickers[0]?.click();
         });
