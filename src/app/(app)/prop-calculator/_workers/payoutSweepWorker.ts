@@ -9,9 +9,10 @@ import {
     type WorkerTaskMessage,
     type WorkerTaskRequest,
 } from '~/app/(app)/prop-calculator/_components/workerTaskState';
-import { type Dollars, dollars } from '~/lib/prop-calculator';
+import { dollars } from '~/lib/prop-calculator';
 import {
     AdviceSource,
+    dollarsOrNull,
     runPayoutSizeSweep,
 } from '~/lib/prop-calculator/advisor';
 
@@ -39,10 +40,6 @@ function isPayoutOutlookRequest(
     request: PayoutWorkerRequest,
 ): request is PayoutOutlookRequest {
     return 'isEligible' in request;
-}
-
-function dollarsOrNull(amount: null | number): Dollars | null {
-    return amount === null ? null : dollars(amount);
 }
 
 function runOutlook(request: PayoutOutlookRequest): PayoutOutlookResult {
