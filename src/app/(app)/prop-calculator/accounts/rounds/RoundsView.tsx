@@ -609,6 +609,11 @@ function NextRoundCard({
                     title="The next round could not be computed"
                 />
             )}
+            {result !== null && (
+                <p className="text-xs text-muted-foreground">
+                    {result.buyingPolicyText}
+                </p>
+            )}
             {result === null ? (
                 <Skeleton className="h-24 w-full" />
             ) : (

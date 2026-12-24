@@ -66,8 +66,10 @@ import {
     type RulebookParameters,
     type SampleThresholds,
 } from '~/lib/prop-calculator/advisor';
+import { documentedLiveTransferHazard } from '~/lib/prop-calculator/advisor/policy';
 import {
     type BankrollPolicy,
+    bankrollPolicyText,
     type BankrollTimelineResult,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
@@ -131,6 +133,7 @@ export interface NextRoundResultInputs {
 }
 
 export interface NextRoundResultSummary {
+    readonly buyingPolicyText: string;
     readonly optionA: NextRoundOptionSummary;
     readonly optionB: NextRoundOptionSummary;
     readonly recommended: NextRoundRecommendation;
@@ -329,7 +332,12 @@ export function nextRoundResultSummaryOf(
             medianMonthlyNetOf(optionAResult, dayBudget)
             ? NextRoundRecommendation.OptionB
             : NextRoundRecommendation.OptionA;
-    return { optionA, optionB, recommended };
+    return {
+        buyingPolicyText: bankrollPolicyText(optionAResult.buyingPolicy),
+        optionA,
+        optionB,
+        recommended,
+    };
 }
 
 export function roundsPageModel(
@@ -525,6 +533,10 @@ function nextRoundVariantFor(
             trials: NEXT_ROUND_TRIALS,
             winrate: rulebook.strategy.winrate,
         },
+        liveTransferHazard: documentedLiveTransferHazard(
+            rulebook,
+            eligibility.plan.id.firm,
+        ),
         plan: eligibility.planReference,
         policy,
     };

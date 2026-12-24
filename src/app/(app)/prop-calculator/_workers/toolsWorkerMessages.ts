@@ -114,6 +114,7 @@ export interface BankrollPlanReference {
 
 export interface BankrollPlanVariantInputs {
     readonly base: BankrollBaseInputs;
+    readonly liveTransferHazard?: number | undefined;
     readonly plan: BankrollPlanReference;
     readonly policy: EnginePolicy;
 }
@@ -487,6 +488,7 @@ const bankrollPlanReferenceSchema = z.object({
 
 const bankrollPlanVariantInputsSchema = z.object({
     base: bankrollBaseInputsSchema,
+    liveTransferHazard: fractionSchema.optional(),
     plan: bankrollPlanReferenceSchema,
     policy: enginePolicySchema,
 }) satisfies z.ZodType<BankrollPlanVariantInputs>;
@@ -803,6 +805,12 @@ const toolsRequestSchema = z.discriminatedUnion('kind', [
 ]) satisfies z.ZodType<ToolsWorkerRequest>;
 
 const bankrollTimelineResultSchema = z.object({
+    buyingPolicy: z.object({
+        accountLimit: positiveIntSchema,
+        isDefaultLimit: z.boolean(),
+        liveTransferHazard: fractionSchema.transform(fraction).nullable(),
+        waitingSessionLimit: positiveIntSchema.nullable(),
+    }),
     cardsBoughtP50: finiteNumberSchema,
     cashP10: z.array(finiteNumberSchema),
     cashP50: z.array(finiteNumberSchema),

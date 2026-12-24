@@ -10,6 +10,7 @@ import {
     withReplay,
 } from '~/cli/commands/prop/replayFlags';
 import {
+    liveTransferHazardArgument,
     planArguments,
     planResolver,
     printEdgePlausibilityNotes,
@@ -26,7 +27,10 @@ import {
     compareCycles,
     impliedCycleMultiple,
 } from '~/lib/prop-calculator/economics';
-import { simulateBankrollTimeline } from '~/lib/prop-calculator/portfolioTimeline';
+import {
+    bankrollPolicyText,
+    simulateBankrollTimeline,
+} from '~/lib/prop-calculator/portfolioTimeline';
 
 import {
     bankrollCompareArguments,
@@ -39,6 +43,7 @@ export const compareArguments = {
     ...tradingArguments,
     ...replayArguments,
     ...replayStreamArguments,
+    ...liveTransferHazardArgument,
     ...bankrollCompareArguments,
 };
 
@@ -118,12 +123,13 @@ const command = defineCommand({
                 { align: 'left', label: 'note', width: 40 },
             ]);
             table.printHeader();
+            const policyTexts = new Set<string>();
             for (const risk of risks) {
                 const timelineInputs = toBankrollTimelineInputs(
                     inputs,
                     plan,
                     {
-                        maxConcurrentAccounts: null,
+                        maxConcurrentAccounts: compare.capacity,
                         monthlyBudget: null,
                         payoutLagDays: 0,
                         reinvestFraction: fraction(1),
@@ -137,6 +143,7 @@ const command = defineCommand({
                     ...timelineInputs,
                     riskPerTrade: risk,
                 });
+                policyTexts.add(bankrollPolicyText(out.buyingPolicy));
                 const lastIndex = out.days.length - 1;
                 const finalP50 = out.cashP50[lastIndex] ?? 0;
                 const cycleMultiple =
@@ -170,6 +177,7 @@ const command = defineCommand({
                         .join('; '),
                 ]);
             }
+            for (const text of policyTexts) ui.muted(`  ${text}`);
         } catch (error) {
             ui.fail(error instanceof Error ? error.message : String(error));
             process.exitCode = 1;

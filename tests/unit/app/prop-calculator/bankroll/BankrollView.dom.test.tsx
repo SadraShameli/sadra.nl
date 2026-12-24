@@ -219,6 +219,12 @@ function succeedTwoStrategies(): void {
 
 function timelineResult(finalCashP50 = 7000) {
     return {
+        buyingPolicy: {
+            accountLimit: 3,
+            isDefaultLimit: true,
+            liveTransferHazard: null,
+            waitingSessionLimit: 5,
+        },
         cardsBoughtP50: 2,
         cashP10: [5000, 4000],
         cashP50: [5000, finalCashP50],
@@ -478,6 +484,9 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         expect(rows).toHaveLength(3);
         expect(container.textContent).not.toContain(
             'Do not set a budget on these figures',
+        );
+        expect(container.textContent).toContain(
+            'open evaluations and funded accounts together stay within 3',
         );
         expect(rows[0]?.textContent).toContain('1 (day 21)');
         expect(rows[0]?.textContent).toContain('$4,100');
@@ -860,6 +869,12 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                         kind: ToolsResponseKind.TwoStrategies,
                         results: [
                             {
+                                buyingPolicy: {
+                                    accountLimit: 3,
+                                    isDefaultLimit: true,
+                                    liveTransferHazard: null,
+                                    waitingSessionLimit: 5,
+                                },
                                 cardsBoughtP50: 2,
                                 cashP10: [5000, 4000],
                                 cashP50: [5000, 6000],
@@ -879,6 +894,12 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                                 withdrawnP90: [0, 0],
                             },
                             {
+                                buyingPolicy: {
+                                    accountLimit: 3,
+                                    isDefaultLimit: true,
+                                    liveTransferHazard: null,
+                                    waitingSessionLimit: 5,
+                                },
                                 cardsBoughtP50: 3,
                                 cashP10: [5000, 4500],
                                 cashP50: [5000, 9000],
@@ -902,6 +923,9 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                     },
                 });
             });
+            expect(container.textContent).toContain(
+                'open evaluations and funded accounts together stay within 3',
+            );
 
             expect(container.textContent).toContain('1.20x');
             expect(container.textContent).toContain('1.80x');

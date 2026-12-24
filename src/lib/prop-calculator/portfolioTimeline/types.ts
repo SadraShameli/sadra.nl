@@ -58,6 +58,13 @@ export interface AccountTimelineResult {
     cumulativeSpend: Float64Array;
 }
 
+export interface BankrollBuyingPolicy {
+    accountLimit: number;
+    isDefaultLimit: boolean;
+    liveTransferHazard: Fraction0to1 | null;
+    waitingSessionLimit: null | number;
+}
+
 export interface BankrollPolicy {
     maxConcurrentAccounts: null | number;
     monthlyBudget: Dollars | null;
@@ -69,7 +76,7 @@ export interface BankrollPolicy {
 
 export interface BankrollTimelineInputs extends Omit<
     PortfolioTimelineInputs,
-    'accounts' | 'liveTransferHazard'
+    'accounts'
 > {
     bankroll: BankrollPolicy;
     copyAccounts?: number;
@@ -81,6 +88,7 @@ export interface BankrollTimelineInputs extends Omit<
 }
 
 export interface BankrollTimelineResult {
+    buyingPolicy: BankrollBuyingPolicy;
     cardsBoughtP50: number;
     cashP10: number[];
     cashP50: number[];
@@ -145,6 +153,7 @@ export interface FundedCardOptions extends Omit<
 
 export interface FundedCardResult {
     days: number;
+    isAliveAtHorizon: boolean;
     payouts: readonly PayoutEvent[];
     resetCharges: readonly DatedCharge[];
 }

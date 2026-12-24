@@ -327,6 +327,12 @@ describe('bankrollProjectionRequest', () => {
 describe('bankrollProjectionSummary', () => {
     it('reads the final-day bands, path ruin, cards bought and the multiple over the median path', () => {
         const summary = bankrollProjectionSummary({
+            buyingPolicy: {
+                accountLimit: 3,
+                isDefaultLimit: true,
+                liveTransferHazard: null,
+                waitingSessionLimit: 5,
+            },
             cardsBoughtP50: 2,
             cashP10: [5000, 4000],
             cashP50: [5000, 6000],
@@ -360,6 +366,12 @@ describe('bankrollProjectionSummary', () => {
 
     it('gives a null multiple when the starting cash is not positive', () => {
         const summary = bankrollProjectionSummary({
+            buyingPolicy: {
+                accountLimit: 3,
+                isDefaultLimit: true,
+                liveTransferHazard: null,
+                waitingSessionLimit: 5,
+            },
             cardsBoughtP50: 0,
             cashP10: [0],
             cashP50: [0],
@@ -476,6 +488,27 @@ describe('bankrollVariantFor', () => {
             takesFundedReset: false,
             takesOneTimeEarlyWithdrawal: false,
         });
+    });
+
+    it('carries the entered live-transfer hazard, else the one of the rulebook for this firm', () => {
+        const inputs = bankrollCalculatorBaseInputs();
+        const rulebook = {
+            ...DEFAULT_RULEBOOK,
+            liveTransfer: {
+                hazardPerPaidPayoutByFirm: { [FirmId.TopStep]: 0.2 },
+            },
+        };
+
+        expect(
+            bankrollVariantFor(inputs, DEFAULT_RULEBOOK).liveTransferHazard,
+        ).toBeUndefined();
+        expect(bankrollVariantFor(inputs, rulebook).liveTransferHazard).toBe(
+            0.2,
+        );
+        expect(
+            bankrollVariantFor({ ...inputs, liveTransferHazard: 0.4 }, rulebook)
+                .liveTransferHazard,
+        ).toBe(0.4);
     });
 
     it('always carries a concrete payout request override, never null', () => {
@@ -601,6 +634,12 @@ describe('bankrollTwoStrategiesRequest and bankrollTwoStrategiesSummary (PT-62b)
 
     it('maps a pair of BankrollTimelineResults onto a pair of BankrollProjectionSummary', () => {
         const timelineResult = {
+            buyingPolicy: {
+                accountLimit: 3,
+                isDefaultLimit: true,
+                liveTransferHazard: null,
+                waitingSessionLimit: 5,
+            },
             cardsBoughtP50: 2,
             cashP10: [5000, 4000],
             cashP50: [5000, 6000],

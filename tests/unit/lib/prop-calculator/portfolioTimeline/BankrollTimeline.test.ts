@@ -243,6 +243,7 @@ describe('simulateBankrollTimeline (PT-55)', () => {
     it('a zero-edge toy (winrate 0, no payout ever) ends in path ruin', () => {
         const out = simulateBankrollTimeline(
             baseInputs({
+                dayBudget: 10,
                 plan: oneDayCyclePlan({ winrate: 0 }),
                 winrate: 0,
             }),
@@ -481,10 +482,32 @@ interface ToyEvalOptions {
     profitTarget?: number;
 }
 
+function monthTooSmallForActivation(plan: Plan) {
+    const bankroll = basePolicy({
+        maxConcurrentAccounts: 1,
+        monthlyBudget: dollars(120),
+        startingBankroll: dollars(10_000),
+    });
+    return simulateBankrollTimeline(
+        baseInputs({ bankroll, dayBudget: 24, plan }),
+    );
+}
+
 function spendByDay(
     overrides: Partial<BankrollTimelineInputs>,
 ): readonly number[] {
     return simulateBankrollTimeline(baseInputs(overrides)).cumulativeSpendP50;
+}
+
+function timelineAtHazard(hazard: number) {
+    return simulateBankrollTimeline({
+        ...baseInputs({
+            bankroll: basePolicy({ maxConcurrentAccounts: 1 }),
+            dayBudget: 10,
+            plan: toyEvalPlan({ maxLifetimePayouts: 5 }),
+        }),
+        liveTransferHazard: fraction(hazard),
+    });
 }
 
 function toyEvalPlan(options: ToyEvalOptions = {}): Plan {
@@ -531,11 +554,11 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
         expect(out.payoutP50.at(-1)).toBe(PAYOUT);
     });
 
-    it('buys an evaluation with the eval fee alone and pays the activation on the day it passes', () => {
+    it('buys only with the eval fee and its activation in cash, and charges the activation on the day it passes', () => {
         const spend = spendByDay({
             bankroll: basePolicy({
                 maxConcurrentAccounts: 1,
-                startingBankroll: dollars(100),
+                startingBankroll: dollars(149),
             }),
             dayBudget: 6,
             plan: toyEvalPlan({ activation: 50 }),
@@ -549,21 +572,14 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             plan: toyEvalPlan({ activation: 50 }),
         });
 
-        expect(spend.at(-1)).toBe(100);
+        expect(spend.at(-1)).toBe(0);
         expect(funded).toEqual([0, 100, 100, 150]);
     });
 
-    it('pays an activation the month cannot carry on the first day of the next month', () => {
-        const bankroll = basePolicy({
-            maxConcurrentAccounts: 1,
-            monthlyBudget: dollars(120),
-            startingBankroll: dollars(10_000),
-        });
-        const out = simulateBankrollTimeline(
-            baseInputs({
-                bankroll,
-                dayBudget: 24,
-                plan: toyEvalPlan({ activation: 50 }),
+    it('pays an activation the month cannot carry on the first day of the next month when the firm sets no idle limit', () => {
+        const out = monthTooSmallForActivation(
+            toyEvalPlan({ activation: 50 }).withOverrides({
+                maxConsecutiveIdleDays: undefined,
             }),
         );
 
@@ -571,10 +587,20 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
         expect(out.payoutP50[21]).toBe(0);
         expect(out.cumulativeSpendP50[22]).toBe(150);
         expect(out.payoutP50[22]).toBe(PAYOUT);
+        expect(out.buyingPolicy.waitingSessionLimit).toBeNull();
     });
 
-    it('counts a bankroll that cannot pay the activation of its only passed account as ruined', () => {
-        const bankroll = basePolicy({ startingBankroll: dollars(120) });
+    it('loses a passed account, fee included, once it waited the 5 sessions of a 7-day idle limit', () => {
+        const out = monthTooSmallForActivation(toyEvalPlan({ activation: 50 }));
+
+        expect(out.buyingPolicy.waitingSessionLimit).toBe(5);
+        expect(out.cardsBoughtP50).toBe(2);
+        expect(out.cumulativeSpendP50[22]).toBe(200);
+        expect(out.payoutP50.at(-1)).toBe(0);
+    });
+
+    it('counts a bankroll without the cash for one evaluation and its activation as ruined', () => {
+        const bankroll = basePolicy({ startingBankroll: dollars(149) });
         const out = simulateBankrollTimeline(
             baseInputs({
                 bankroll,
@@ -607,8 +633,9 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
         expect(spend[23]).toBe(98);
     });
 
-    it('lets evaluations past the funded cap and starts a passed one when a funded place frees up', () => {
+    it('lets an explicit capacity past the funded cap and starts a passed one when a funded place frees up', () => {
         const bankroll = basePolicy({
+            maxConcurrentAccounts: 3,
             reinvestFraction: fraction(0),
             startingBankroll: dollars(300),
         });
@@ -622,6 +649,91 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
 
         expect(out.cardsBoughtP50).toBe(3);
         expect(out.payoutP50).toEqual([0, 0, 0, 300, 600, 900, 900]);
+    });
+
+    it('holds no more evaluations and funded accounts than the plan funds when no capacity is given', () => {
+        const bankroll = basePolicy({ startingBankroll: dollars(10_000) });
+        const out = simulateBankrollTimeline(
+            baseInputs({
+                bankroll,
+                dayBudget: 1,
+                plan: toyEvalPlan({ maxFundedAccounts: 3 }),
+            }),
+        );
+
+        expect(out.cardsBoughtP50).toBe(3);
+        expect(out.buyingPolicy).toMatchObject({
+            accountLimit: 3,
+            isDefaultLimit: true,
+        });
+    });
+
+    it('keeps the activation of every open evaluation in cash before it buys another', () => {
+        const bankroll = basePolicy({
+            maxConcurrentAccounts: 10,
+            startingBankroll: dollars(449),
+        });
+        const out = simulateBankrollTimeline(
+            baseInputs({
+                bankroll,
+                dayBudget: 1,
+                plan: toyEvalPlan({ activation: 50 }),
+            }),
+        );
+
+        expect(out.cardsBoughtP50).toBe(2);
+        expect(out.cumulativeSpendP50.at(-1)).toBe(200);
+    });
+
+    it('does not call a bankroll ruined while its funded account is alive on the last day', () => {
+        const plan = toyEvalPlan().withOverrides({
+            minPayoutProfit: dollars(5000),
+        });
+        const bankroll = basePolicy({
+            maxConcurrentAccounts: 1,
+            startingBankroll: dollars(100),
+        });
+        const out = simulateBankrollTimeline(
+            baseInputs({
+                bankroll,
+                dayBudget: 4,
+                payoutRequestSize: dollars(900),
+                plan,
+            }),
+        );
+
+        expect(out.payoutP50.at(-1)).toBe(0);
+        expect(out.pathRuin).toBe(0);
+    });
+
+    it('does not call a bankroll ruined when it could pay the retry due on the last day', () => {
+        const bankroll = basePolicy({
+            maxConcurrentAccounts: 1,
+            startingBankroll: dollars(150),
+        });
+        const out = simulateBankrollTimeline(
+            baseInputs({
+                bankroll,
+                dayBudget: 5,
+                plan: toyEvalPlan({ profitTarget: 1_000_000 }),
+                winrate: 0,
+            }),
+        );
+
+        expect(out.cumulativeSpendP50.at(-1)).toBe(100);
+        expect(out.pathRuin).toBe(0);
+    });
+
+    it('ends an account on a drawn live transfer and names the hazard in the policy', () => {
+        const none = timelineAtHazard(0);
+        const always = timelineAtHazard(1);
+
+        expect(none.buyingPolicy.liveTransferHazard).toBeNull();
+        expect(always.buyingPolicy.liveTransferHazard).toBe(1);
+        expect(always.cardsBoughtP50).toBeGreaterThan(none.cardsBoughtP50);
+        expect(always.payoutP50.at(-1) ?? 0).toBeLessThan(
+            none.payoutP50.at(-1) ?? 0,
+        );
     });
 
     it('tests a retry against the cash of the day the attempt fails, not of the purchase day', () => {

@@ -14,6 +14,7 @@ import { Separator } from '~/components/ui/separator';
 import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
 import { fraction } from '~/lib/prop-calculator';
 import { type ProjectionMonthEnd } from '~/lib/prop-calculator/economics';
+import { bankrollPolicyText } from '~/lib/prop-calculator/portfolioTimeline';
 import { stableJson } from '~/lib/stableJson';
 
 import { BankrollField, BankrollFieldKind } from './BankrollField';
@@ -176,7 +177,7 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                     />
                     <BankrollField
                         id="bankroll-capacity"
-                        info="Optional. The most accounts you hold at once, evaluations included. When empty, the bankroll buys every evaluation it can pay while a funded place is free; the plan's funded account limit always holds."
+                        info="Optional. The most accounts you hold at once, evaluations included. When empty, that is the number of funded accounts the plan allows. A higher number buys evaluations that may have to wait for a funded place."
                         initial={state.capacity}
                         kind={BankrollFieldKind.Integer}
                         label="Capacity"
@@ -255,6 +256,9 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                                 bankrollProjectionSummary(projection.result),
                             )}
                         />
+                        <p className="text-xs text-muted-foreground">
+                            {bankrollPolicyText(projection.result.buyingPolicy)}
+                        </p>
                         <MonthEndBands monthEnds={projection.monthEnds} />
                         {illustration === undefined ||
                         illustration === null ? null : (

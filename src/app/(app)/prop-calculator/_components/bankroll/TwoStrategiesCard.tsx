@@ -14,6 +14,7 @@ import {
     fraction,
     type Fraction0to1,
 } from '~/lib/prop-calculator';
+import { bankrollPolicyText } from '~/lib/prop-calculator/portfolioTimeline';
 import { stableJson } from '~/lib/stableJson';
 
 import { BankrollField, BankrollFieldKind } from './BankrollField';
@@ -249,6 +250,13 @@ export function TwoStrategiesCard({
                         />
                     ) : (
                         <>
+                            {results === null ? null : (
+                                <p className="text-xs text-muted-foreground">
+                                    {bankrollPolicyText(
+                                        results[0].buyingPolicy,
+                                    )}
+                                </p>
+                            )}
                             <StrategySummary label="A" summary={summaries[0]} />
                             <StrategySummary label="B" summary={summaries[1]} />
                         </>

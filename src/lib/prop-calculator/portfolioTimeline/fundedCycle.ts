@@ -5,6 +5,7 @@ import {
 import {
     assertNonNegativeSafeInteger,
     assertPositiveSafeInteger,
+    FundedStage,
     newPhaseStats,
     type PayoutSink,
     runEvalWithRetries,
@@ -89,7 +90,12 @@ export function runEvalToFundedCycle(
                       totals,
                   },
               })
-            : { days: 0, payouts: [], resetCharges: [] };
+            : {
+                  days: 0,
+                  isAliveAtHorizon: false,
+                  payouts: [],
+                  resetCharges: [],
+              };
 
     return {
         attemptsUsed,
@@ -116,7 +122,7 @@ export function runFundedCard(options: FundedCardOptions): FundedCardResult {
     const { state, streak, totals } = passed;
     plan.beginFundedPhase(state);
     const sink = new PayoutLog();
-    const { daysElapsed, fundedResets } = runFundedDays({
+    const { daysElapsed, fundedResets, stage } = runFundedDays({
         commission: options.commission,
         dayOffsetBase: options.dayOffsetBase,
         dayPolicy: options.fundedDayPolicy,
@@ -141,6 +147,7 @@ export function runFundedCard(options: FundedCardOptions): FundedCardResult {
     });
     return {
         days: daysElapsed,
+        isAliveAtHorizon: stage === FundedStage.HorizonReached,
         payouts: sink.events,
         resetCharges: fundedResets,
     };

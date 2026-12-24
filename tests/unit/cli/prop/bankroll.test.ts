@@ -1109,6 +1109,17 @@ describe('prop bankroll project month ends and round budget (PT-80)', () => {
 describe('prop bankroll compare per-cycle multiple, bands and round budget (PT-80)', () => {
     const COMPARE = [...SMALL_SIM, '--horizon-days', '40', '--risks', '250'];
 
+    function runCompare(extra: readonly string[]) {
+        return plainRun(
+            compareCommand,
+            parseArgs<typeof compareArguments>(
+                [...COMPARE, '--start', '5000', ...extra],
+                compareArguments,
+            ),
+            [...COMPARE, ...extra],
+        );
+    }
+
     it('prints each risk with its per-cycle multiple and P10 to P90 band', async () => {
         const stdout = await plainRun(
             compareCommand,
@@ -1146,6 +1157,25 @@ describe('prop bankroll compare per-cycle multiple, bands and round budget (PT-8
         );
         expect(stdout).toContain(
             'assumed: 5.00x every 60 days, 3.00x every 30 days',
+        );
+    });
+
+    it('says how it buys, and takes --capacity and --live-transfer-hazard', async () => {
+        expect(await runCompare([])).toContain(
+            'no capacity is set, so open evaluations and funded accounts together stay within 3',
+        );
+        const chosen = await runCompare([
+            '--capacity',
+            '7',
+            '--live-transfer-hazard',
+            '0.25',
+        ]);
+        expect(chosen).toContain(
+            'open evaluations and funded accounts together stay within 7, the capacity you set',
+        );
+        expect(chosen).toContain('25.0% chance to send the account live');
+        expect(await acceptedFlags(projectCommand)).toEqual(
+            expect.arrayContaining(['capacity', 'live-transfer-hazard']),
         );
     });
 

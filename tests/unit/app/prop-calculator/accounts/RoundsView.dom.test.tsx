@@ -660,6 +660,9 @@ describe('RoundsView', () => {
 
         expect(container.textContent).toContain('thresholds not set');
         expect(container.textContent).toContain('Recommended');
+        expect(container.textContent).toContain(
+            'open evaluations and funded accounts together stay within 3',
+        );
     });
 
     it('prices the "Next round" request at the measured rebuy lag and states it on the card (PT-111, F-76)', () => {
@@ -1029,6 +1032,12 @@ describe('RoundsView', () => {
 
 function fakeTimelineResult(cashEnd: number) {
     return {
+        buyingPolicy: {
+            accountLimit: 3,
+            isDefaultLimit: true,
+            liveTransferHazard: null,
+            waitingSessionLimit: 5,
+        },
         cardsBoughtP50: 1,
         cashP10: [100, cashEnd],
         cashP50: [100, cashEnd],

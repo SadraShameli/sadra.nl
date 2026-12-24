@@ -6,7 +6,7 @@ import {
     flatDayPolicy,
     policySizingOf,
 } from '~/lib/prop-calculator/core/DayPolicy';
-import { evalCheckoutPrice } from '~/lib/prop-calculator/core/FeeSchedule';
+import { sessionDaysForCalendarDays } from '~/lib/prop-calculator/core/FundedPayoutCycle';
 import { dollars, fraction } from '~/lib/prop-calculator/core/lib/units';
 import { type Plan } from '~/lib/prop-calculator/core/Plan';
 import { resolvePositionSizing } from '~/lib/prop-calculator/core/PositionSizing';
@@ -24,7 +24,6 @@ import { percentile } from '~/lib/prop-calculator/stats';
 
 import { type BankrollTrialContext, runBankrollTrial } from './BankrollTrial';
 import {
-    type BankrollPolicy,
     type BankrollTimelineInputs,
     type BankrollTimelineResult,
     DEFAULT_DAY_BUDGET,
@@ -42,6 +41,7 @@ export function simulateBankrollTimeline(
         fundedRrRatio: fundedRrRatioInput,
         idleDayProbability,
         instrument,
+        liveTransferHazard,
         maxEvalDays,
         minRetainedCushion,
         payoutRequestPolicy,
@@ -115,14 +115,12 @@ export function simulateBankrollTimeline(
             `simulateBankrollTimeline: ${copyAccounts} copied accounts do not fit the ${accountCapacity} accounts one person may hold on ${plan.label}`,
         );
     }
+    const accountLimit =
+        bankroll.maxConcurrentAccounts ?? plan.maxFundedAccounts;
+    const waitingSessionLimit = waitingSessionLimitOf(plan);
     const context: BankrollTrialContext = {
         bankroll,
-        cardCapacity: cardCapacityOf(
-            bankroll,
-            plan,
-            evalCheckoutPrice(plan.fees, discounts),
-            copyAccounts,
-        ),
+        cardCapacity: Math.floor(accountLimit / copyAccounts),
         copyAccounts,
         dayBudget,
         evalDayPolicy,
@@ -142,10 +140,12 @@ export function simulateBankrollTimeline(
             winrate,
         },
         fundedCapacity: Math.floor(plan.maxFundedAccounts / copyAccounts),
+        liveTransferHazard,
         maxEvalDays,
         replay,
         replayTally: inputs.replayTally,
         seed,
+        waitingSessionLimit,
     };
 
     const perTrial = Array.from({ length: trials }, (_, trial) =>
@@ -199,6 +199,16 @@ export function simulateBankrollTimeline(
     }
 
     return {
+        buyingPolicy: {
+            accountLimit:
+                Math.floor(accountLimit / copyAccounts) * copyAccounts,
+            isDefaultLimit: bankroll.maxConcurrentAccounts === null,
+            liveTransferHazard:
+                liveTransferHazard === undefined || liveTransferHazard === 0
+                    ? null
+                    : liveTransferHazard,
+            waitingSessionLimit,
+        },
         cardsBoughtP50: percentile(
             perTrial.map((trial) => trial.cardsBought),
             50,
@@ -225,20 +235,6 @@ export function simulateBankrollTimeline(
         withdrawnP50,
         withdrawnP90,
     };
-}
-
-function cardCapacityOf(
-    bankroll: BankrollPolicy,
-    plan: Plan,
-    evalPrice: number,
-    copyAccounts: number,
-): number {
-    if (bankroll.maxConcurrentAccounts !== null) {
-        return Math.floor(bankroll.maxConcurrentAccounts / copyAccounts);
-    }
-    return evalPrice > 0
-        ? Infinity
-        : Math.floor(plan.maxFundedAccounts / copyAccounts);
 }
 
 function declaredPhaseDayPolicy(
@@ -278,4 +274,13 @@ function resolvePhaseDayPolicy(
     }
     assertDeclaredSizingMatchesPhase(inputs, declared, phase);
     return declared;
+}
+
+function waitingSessionLimitOf(plan: Plan): null | number {
+    const idleDays =
+        plan.maxConsecutiveIdleDaysFor(TradingPhase.Eval) ??
+        plan.maxConsecutiveIdleDays;
+    return idleDays === null
+        ? (plan.calendarWeekInactivity?.sessionsPerWeek ?? null)
+        : sessionDaysForCalendarDays(idleDays);
 }

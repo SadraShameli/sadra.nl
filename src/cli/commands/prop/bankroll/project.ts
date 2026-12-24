@@ -10,6 +10,7 @@ import {
     withReplay,
 } from '~/cli/commands/prop/replayFlags';
 import {
+    liveTransferHazardArgument,
     planArguments,
     planResolver,
     printEdgePlausibilityNotes,
@@ -25,6 +26,7 @@ import {
     projectionMonthEnds,
 } from '~/lib/prop-calculator/economics';
 import {
+    bankrollPolicyText,
     type BankrollTimelineResult,
     simulateBankrollTimeline,
 } from '~/lib/prop-calculator/portfolioTimeline';
@@ -41,6 +43,7 @@ export const projectArguments = {
     ...tradingArguments,
     ...replayArguments,
     ...replayStreamArguments,
+    ...liveTransferHazardArgument,
     ...bankrollProjectArguments,
 };
 
@@ -105,6 +108,7 @@ const command = defineCommand({
                 table.printRow(row);
             }
 
+            ui.muted(`  ${bankrollPolicyText(out.buyingPolicy)}`);
             if (timelineInputs.replayTally !== undefined) {
                 for (const line of replayTallyLines(
                     timelineInputs.replayTally,

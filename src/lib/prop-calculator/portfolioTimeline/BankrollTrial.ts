@@ -8,6 +8,7 @@ import {
     RetryKind,
     retryPath,
 } from '~/lib/prop-calculator/core/FeeSchedule';
+import { type Fraction0to1 } from '~/lib/prop-calculator/core/lib/units';
 import { hasEvaluationPlace } from '~/lib/prop-calculator/firms/PersonLimits';
 import {
     type ReplayCursor,
@@ -17,6 +18,8 @@ import {
 import { deriveSubSeed, mulberry32, type Rng } from '~/lib/prop-calculator/rng';
 import {
     type EvalAttemptResult,
+    type LiveTransferOptions,
+    liveTransferTimelineOptions,
     runEvalAttempt,
     TradeTotals,
 } from '~/lib/prop-calculator/simulator';
@@ -49,13 +52,20 @@ export interface BankrollTrialContext {
     readonly evalDayPolicy: DayPolicy;
     readonly funded: Omit<
         FundedCardOptions,
-        'dayOffsetBase' | 'maxFundedDays' | 'passed' | 'replay' | 'rng'
+        | 'dayOffsetBase'
+        | 'liveTransfer'
+        | 'maxFundedDays'
+        | 'passed'
+        | 'replay'
+        | 'rng'
     >;
     readonly fundedCapacity: number;
+    readonly liveTransferHazard: Fraction0to1 | undefined;
     readonly maxEvalDays: number;
     readonly replay: TradeReplay | undefined;
     readonly replayTally: ReplayTally | undefined;
     readonly seed: number;
+    readonly waitingSessionLimit: null | number;
 }
 
 export interface BankrollTrialResult {
@@ -108,6 +118,7 @@ interface PendingCredit {
 interface WaitingCard extends CardIdentity {
     readonly passed: PassedEvaluation;
     readonly stage: CardStage.Waiting;
+    readonly waitingSince: number;
 }
 
 class BankrollTrial {
@@ -122,6 +133,8 @@ class BankrollTrial {
     private isRuined = false;
 
     private lastPayoutDay: null | number = null;
+
+    private readonly liveTransfer: LiveTransferOptions | undefined;
 
     private monthSpent = 0;
 
@@ -144,6 +157,12 @@ class BankrollTrial {
         const { bankroll, copyAccounts, funded } = context;
         const { discounts, plan } = funded;
         this.cash = bankroll.startingBankroll;
+        this.liveTransfer = liveTransferTimelineOptions(
+            context.liveTransferHazard,
+            context.seed,
+            trial,
+            0,
+        );
         this.payoutBudget = pooledLifetimePayoutBudget(plan);
         const activation = activationFee(plan.fees, discounts) * copyAccounts;
         const checkout = evalCheckoutPrice(plan.fees, discounts) * copyAccounts;
@@ -193,7 +212,7 @@ class BankrollTrial {
             if (amount <= 0) continue;
             this.pending.push({ amount, day: day + bankroll.payoutLagDays });
         }
-        return localDay < card.life.days;
+        return localDay < card.life.days || card.life.isAliveAtHorizon;
     }
 
     private buy(day: number): void {
@@ -231,12 +250,16 @@ class BankrollTrial {
     private canBuy(): boolean {
         const { cardCapacity, copyAccounts, funded } = this.context;
         const { plan } = funded;
+        const { isInstantFunded: isInstant } = plan;
         const held = this.placesTaken();
         const evaluations = this.cards.length - held;
         return (
             this.cards.length < cardCapacity &&
             this.hasFundedPlace() &&
-            this.canPay(this.prices.purchase + this.activationsDue()) &&
+            this.canPay(
+                this.prices.purchase,
+                this.activationsDue(isInstant ? evaluations : evaluations + 1),
+            ) &&
             hasEvaluationPlace(
                 plan.id.firm,
                 [
@@ -251,10 +274,10 @@ class BankrollTrial {
         );
     }
 
-    private canPay(amount: number): boolean {
+    private canPay(amount: number, keptInCash = 0): boolean {
         const { monthlyBudget, roundBudget } = this.context.bankroll;
         return (
-            this.cash >= amount &&
+            this.cash >= amount + keptInCash &&
             (monthlyBudget === null ||
                 this.monthSpent + amount <= monthlyBudget) &&
             (roundBudget === null || this.spent + amount <= roundBudget)
@@ -272,8 +295,11 @@ class BankrollTrial {
         );
     }
 
-    private activationsDue(): number {
-        return this.countOf(CardStage.Waiting) * this.prices.activation;
+    private activationsDue(openEvaluations: number): number {
+        return (
+            (openEvaluations + this.countOf(CardStage.Waiting)) *
+            this.prices.activation
+        );
     }
 
     private creditPayouts(day: number): void {
@@ -330,16 +356,25 @@ class BankrollTrial {
         return this.placesTaken() < this.context.fundedCapacity;
     }
 
-    private isOutOfMoney(): boolean {
-        const nextPrice = this.cards.some(
-            (card) => card.stage === CardStage.Waiting,
-        )
-            ? this.prices.activation
-            : this.prices.purchase;
+    private hasWaitedTooLong(card: WaitingCard, day: number): boolean {
+        const { waitingSessionLimit } = this.context;
         return (
-            this.cash < nextPrice &&
+            waitingSessionLimit !== null &&
+            day - card.waitingSince >= waitingSessionLimit
+        );
+    }
+
+    private isOutOfMoney(): boolean {
+        const { activation, purchase } = this.prices;
+        const { isInstantFunded } = this.context.funded.plan;
+        const freshStart = isInstantFunded ? purchase : purchase + activation;
+        const isOnlyWaiting = this.cards.every(
+            (card) => card.stage === CardStage.Waiting,
+        );
+        return (
+            isOnlyWaiting &&
             this.pending.length === 0 &&
-            this.cards.every((card) => card.stage === CardStage.Waiting)
+            this.cash < (this.cards.length > 0 ? activation : freshStart)
         );
     }
 
@@ -383,10 +418,16 @@ class BankrollTrial {
             this.prices.retry + (isRenewalToday ? this.prices.monthly : 0);
         if (
             card.attempt.days === 0 ||
-            day >= this.context.dayBudget ||
             !this.hasFundedPlace() ||
-            !this.canPay(price + this.activationsDue())
+            !this.canPay(
+                price,
+                this.activationsDue(this.countOf(CardStage.Evaluation) + 1),
+            )
         ) {
+            return;
+        }
+        if (day >= this.context.dayBudget) {
+            this.cards.push(card);
             return;
         }
         this.pay(price);
@@ -416,6 +457,7 @@ class BankrollTrial {
                                 rng: card.rng,
                                 stage: CardStage.Waiting,
                                 stream: card.stream,
+                                waitingSince: day,
                             },
                         ];
                     }
@@ -426,7 +468,7 @@ class BankrollTrial {
                     return this.advanceFunded(card, day) ? [card] : [];
                 }
                 case CardStage.Waiting: {
-                    return [card];
+                    return this.hasWaitedTooLong(card, day) ? [] : [card];
                 }
             }
         });
@@ -449,6 +491,7 @@ class BankrollTrial {
         const life = runFundedCard({
             ...this.context.funded,
             dayOffsetBase: 0,
+            liveTransfer: this.liveTransfer,
             maxFundedDays: this.context.dayBudget - day,
             passed,
             replay: this.replayFrom(day, identity.stream),

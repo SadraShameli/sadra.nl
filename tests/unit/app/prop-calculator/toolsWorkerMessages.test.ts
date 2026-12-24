@@ -314,6 +314,12 @@ function monthEndRows() {
 
 function timelineResult() {
     return {
+        buyingPolicy: {
+            accountLimit: 3,
+            isDefaultLimit: true,
+            liveTransferHazard: null,
+            waitingSessionLimit: 5,
+        },
         cardsBoughtP50: 3,
         cashP10: [5000, 4800],
         cashP50: [5000, 5200],

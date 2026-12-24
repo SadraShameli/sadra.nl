@@ -34,6 +34,7 @@ import {
     enginePolicySchema,
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
+import { documentedLiveTransferHazard } from '~/lib/prop-calculator/advisor/policy';
 import {
     bankrollAttempts,
     bankrollLossRiskSummary,
@@ -76,6 +77,7 @@ export type BankrollCalculatorInputs = Pick<
     | 'fundedHorizonDays'
     | 'idleDayProbability'
     | 'instrument'
+    | 'liveTransferHazard'
     | 'maxEvalDays'
     | 'payoutRequestSize'
     | 'plan'
@@ -387,6 +389,10 @@ export function bankrollVariantFor(
             trials: inputs.trials,
             winrate: inputs.winrate,
         },
+        liveTransferHazard:
+            inputs.liveTransferHazard > 0
+                ? inputs.liveTransferHazard
+                : documentedLiveTransferHazard(rulebook, plan.id.firm),
         plan: planReferenceOf(plan),
         policy,
     };

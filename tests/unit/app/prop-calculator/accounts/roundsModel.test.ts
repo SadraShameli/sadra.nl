@@ -800,6 +800,12 @@ function bankrollTimelineResult(
     overrides: Partial<BankrollTimelineResult> = {},
 ): BankrollTimelineResult {
     return {
+        buyingPolicy: {
+            accountLimit: 3,
+            isDefaultLimit: true,
+            liveTransferHazard: null,
+            waitingSessionLimit: 5,
+        },
         cardsBoughtP50: 1,
         cashP10: [100, 100],
         cashP50: [100, 150],

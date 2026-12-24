@@ -97,6 +97,12 @@ export function projectionResult(runId: number): ToolsWorkerResult {
         kind: ToolsResponseKind.Projection,
         monthEnds: [],
         result: {
+            buyingPolicy: {
+                accountLimit: 3,
+                isDefaultLimit: true,
+                liveTransferHazard: null,
+                waitingSessionLimit: 5,
+            },
             cardsBoughtP50: 1,
             cashP10: [5000],
             cashP50: [5000],

@@ -354,6 +354,9 @@ function computeProjection(
         ...resolved.simInputs,
         bankroll: request.bankroll,
         dayBudget: request.dayBudget,
+        ...(variant.liveTransferHazard !== undefined && {
+            liveTransferHazard: fraction(variant.liveTransferHazard),
+        }),
     });
 }
 
