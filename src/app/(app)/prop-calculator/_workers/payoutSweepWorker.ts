@@ -9,7 +9,7 @@ import {
     type WorkerTaskMessage,
     type WorkerTaskRequest,
 } from '~/app/(app)/prop-calculator/_components/workerTaskState';
-import { dollars } from '~/lib/prop-calculator';
+import { type Dollars, dollars } from '~/lib/prop-calculator';
 import {
     AdviceSource,
     runPayoutSizeSweep,
@@ -41,6 +41,10 @@ function isPayoutOutlookRequest(
     return 'isEligible' in request;
 }
 
+function optionalDollars(amount: null | number): Dollars | null {
+    return amount === null ? null : dollars(amount);
+}
+
 function runOutlook(request: PayoutOutlookRequest): PayoutOutlookResult {
     const plan = payoutOutlookPlan(request);
     if (plan === null) {
@@ -51,13 +55,13 @@ function runOutlook(request: PayoutOutlookRequest): PayoutOutlookResult {
     const { account } = reconstructPayoutPlannerAccount({
         asOf: request.asOf,
         balance: dollars(request.balance),
-        floorAtLastPayout:
-            request.floorAtLastPayout === null
-                ? null
-                : dollars(request.floorAtLastPayout),
+        balanceAtLastPayout: optionalDollars(request.balanceAtLastPayout),
+        cycleBestDayProfit: optionalDollars(request.cycleBestDayProfit),
+        firstFundedTradeOn: request.firstFundedTradeOn,
+        floorAtLastPayout: optionalDollars(request.floorAtLastPayout),
         lastPayoutOn: request.lastPayoutOn,
         payoutsTaken: request.payoutsTaken,
-        peak: request.peak === null ? null : dollars(request.peak),
+        peak: optionalDollars(request.peak),
         plan,
         qualifyingDaysSinceLastPayout: request.qualifyingDaysSinceLastPayout,
         requestSize: dollars(request.requestSize),

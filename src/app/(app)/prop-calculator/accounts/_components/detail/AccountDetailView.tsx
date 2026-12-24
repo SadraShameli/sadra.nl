@@ -129,6 +129,7 @@ import { LiveTransitionPreviewCard } from './LiveTransitionPreviewCard';
 import { NextPayoutSection } from './NextPayoutSection';
 import { PayoutsSection } from './PayoutsSection';
 import { PerformanceCard } from './PerformanceCard';
+import { PlanPayoutLink } from './PlanPayoutLink';
 import { LedgerOnlyPlanSummary, PlanRulesSummary } from './PlanRulesSummary';
 import { SimulateAccountLink } from './SimulateAccountLink';
 import { snapshotSeries } from './snapshotSeries';
@@ -879,6 +880,7 @@ function AccountStateSection({
                             rulebook={rulebook}
                             rulebookError={rulebookError}
                         />
+                        <PlanPayoutLink input={view.state.input} plan={plan} />
                     </div>
                     <div className="flex flex-col gap-2">
                         <PanelSubheading>

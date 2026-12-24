@@ -87,6 +87,13 @@ export interface OneTimeEarlyWithdrawal {
 export type PayoutEvaluation =
     EligiblePayout | { gate: PayoutGate; kind: PayoutEvaluationKind.Blocked };
 
+export interface PayoutInputsRead {
+    readonly cycleBestDayProfit: boolean;
+    readonly firstFundedTradeOn: boolean;
+    readonly lastPayoutBalance: boolean;
+    readonly lastPayoutOn: boolean;
+}
+
 export interface PayoutProfitBases {
     readonly forMinimum: number;
     readonly forRequest: number;
@@ -543,6 +550,27 @@ export function newFundedCycleTrackerAfterReset(
         );
     }
     return new FundedCycleTracker(state, fundedResetsUsed);
+}
+
+export function payoutInputsRead(
+    plan: Plan,
+    payoutsIssued: number,
+): PayoutInputsRead {
+    const hasPayout = payoutsIssued > 0;
+    const hasConsistency = plan.fundedConsistencyRule(payoutsIssued) !== null;
+    const isCalendarGate =
+        plan.payoutDayGateBasis ===
+        PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout;
+    return {
+        cycleBestDayProfit: hasConsistency,
+        firstFundedTradeOn: isCalendarGate && !hasPayout,
+        lastPayoutBalance:
+            hasPayout &&
+            (hasConsistency ||
+                plan.payoutProfitShare !== null ||
+                plan.payoutProfitPool !== PayoutProfitPool.AccountProfit),
+        lastPayoutOn: isCalendarGate && hasPayout,
+    };
 }
 
 export function payoutProfitBases(

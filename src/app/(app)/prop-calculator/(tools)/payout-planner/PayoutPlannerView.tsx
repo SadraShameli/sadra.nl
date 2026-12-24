@@ -14,6 +14,7 @@ import {
 import {
     payoutBlockReasonText,
     payoutFirmMinimumMessage,
+    payoutMissingInputText,
     payoutPathStepText,
     type PayoutPlannerAccountInput,
     type PayoutPlannerBlockedResult,
@@ -85,6 +86,7 @@ import {
     CENTS_PER_DOLLAR,
     DrawdownKind,
     effectivePayoutRequest,
+    payoutInputsRead,
     type Plan,
     serializePlanId,
 } from '~/lib/prop-calculator';
@@ -310,7 +312,9 @@ export function PayoutPlannerView() {
 
     const change = (patch: Partial<PayoutPlannerUrlState>) => {
         if (patch.requestSize !== undefined) setIsRequestTyped(true);
-        setTypedState((current) => ({ ...current, ...patch }));
+        const next = { ...typedState, ...patch };
+        setTypedState(next);
+        setInvalidFields((current) => readFieldsOf(current, next));
     };
 
     return (
@@ -463,6 +467,9 @@ function accountInputFor(
     return {
         asOf,
         balance: state.balance,
+        balanceAtLastPayout: state.balanceAtLastPayout,
+        cycleBestDayProfit: state.cycleBestDayProfit,
+        firstFundedTradeOn: state.firstFundedTradeOn,
         floorAtLastPayout: state.floorAtLastPayout,
         lastPayoutOn: state.lastPayoutOn,
         payoutsTaken: state.payoutsTaken,
@@ -624,7 +631,10 @@ function outlookRequestFor(
     return {
         asOf,
         balance: state.balance,
+        balanceAtLastPayout: state.balanceAtLastPayout,
+        cycleBestDayProfit: state.cycleBestDayProfit,
         firmId: state.plan.id.firm,
+        firstFundedTradeOn: state.firstFundedTradeOn,
         floorAtLastPayout: state.floorAtLastPayout,
         isEligible,
         lastPayoutOn: state.lastPayoutOn,
@@ -758,6 +768,7 @@ function PayoutPlannerDollarField<T extends number>({
     allowEmpty = false,
     field,
     id,
+    info,
     invalidText,
     label,
     onValid,
@@ -768,6 +779,7 @@ function PayoutPlannerDollarField<T extends number>({
     allowEmpty?: boolean;
     field: PayoutPlannerUrlParameter;
     id: string;
+    info?: string;
     invalidText: string;
     label: string;
     onValid: (value: null | T) => void;
@@ -783,7 +795,7 @@ function PayoutPlannerDollarField<T extends number>({
     const hintId = `${id}-hint`;
     return (
         <Field data-invalid={isInvalid}>
-            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+            <LabelWithInfo htmlFor={id} info={info} label={label} />
             <Input
                 aria-describedby={isInvalid ? hintId : undefined}
                 aria-invalid={isInvalid}
@@ -824,6 +836,7 @@ function PayoutPlannerInputs({
     const firm = ALL_FIRMS.find((candidate) =>
         candidate.plans.includes(state.plan),
     );
+    const read = payoutInputsRead(state.plan, state.payoutsTaken);
     return (
         <div className="flex flex-col gap-4">
             {firm === undefined ? null : (
@@ -903,6 +916,55 @@ function PayoutPlannerInputs({
                     value={state.qualifyingDaysSinceLastPayout}
                 />
             </div>
+            {read.firstFundedTradeOn ? (
+                <Field>
+                    <FieldLabel htmlFor="payout-planner-first-funded-trade-on">
+                        First funded trade date
+                    </FieldLabel>
+                    <IsoDatePicker
+                        id="payout-planner-first-funded-trade-on"
+                        onChange={(isoDate) => {
+                            onChange({
+                                firstFundedTradeOn:
+                                    parsePayoutPlannerDate(isoDate),
+                            });
+                        }}
+                        value={state.firstFundedTradeOn}
+                    />
+                </Field>
+            ) : null}
+            {read.lastPayoutBalance ? (
+                <PayoutPlannerDollarField
+                    allowEmpty
+                    field={PayoutPlannerUrlParameter.BalanceAtLastPayout}
+                    id="payout-planner-balance-at-last-payout"
+                    info="The balance right after the last payout left the account. This plan counts the profit since then."
+                    invalidText="Enter a positive balance in dollars."
+                    label="Balance at the last payout ($)"
+                    onValid={(balanceAtLastPayout) => {
+                        onChange({ balanceAtLastPayout });
+                    }}
+                    onValidityChange={onValidityChange}
+                    parse={parsePayoutPlannerBalance}
+                    value={state.balanceAtLastPayout}
+                />
+            ) : null}
+            {read.cycleBestDayProfit ? (
+                <PayoutPlannerDollarField
+                    allowEmpty
+                    field={PayoutPlannerUrlParameter.CycleBestDayProfit}
+                    id="payout-planner-cycle-best-day"
+                    info="The profit of your best day since the last payout, or since the account was funded. This plan limits how much of the profit one day may be."
+                    invalidText="Enter the profit of the best day in dollars, 0 or more."
+                    label="Best day this payout cycle ($)"
+                    onValid={(cycleBestDayProfit) => {
+                        onChange({ cycleBestDayProfit });
+                    }}
+                    onValidityChange={onValidityChange}
+                    parse={parsePayoutPlannerOptionalDollars}
+                    value={state.cycleBestDayProfit}
+                />
+            ) : null}
             <PayoutPlannerDollarField
                 allowEmpty
                 field={PayoutPlannerUrlParameter.FloorAtLastPayout}
@@ -918,7 +980,9 @@ function PayoutPlannerInputs({
             />
             <Field>
                 <FieldLabel htmlFor="payout-planner-last-payout-on">
-                    Last payout date (optional)
+                    {read.lastPayoutOn
+                        ? 'Last payout date'
+                        : 'Last payout date (optional)'}
                 </FieldLabel>
                 <IsoDatePicker
                     id="payout-planner-last-payout-on"
@@ -1006,7 +1070,9 @@ function PayoutPlannerOutlookSection({
     if (!isPlanned(result)) {
         return (
             <InfoNote>
-                Fix the snapshot above to see the path to payout.
+                {result.kind === PayoutPlannerResultKind.NeedsInput
+                    ? 'Fill in the field named under Readiness to see the path to payout.'
+                    : 'Fix the snapshot above to see the path to payout.'}
             </InfoNote>
         );
     }
@@ -1077,6 +1143,19 @@ function PayoutPlannerReadinessSummary({
                         <StatusRow
                             key={issue.field}
                             title={issue.message}
+                            tone={StatusTone.Warn}
+                        />
+                    ))}
+                </div>
+            );
+        }
+        case PayoutPlannerResultKind.NeedsInput: {
+            return (
+                <div className="flex flex-col gap-2">
+                    {result.missing.map((missing) => (
+                        <StatusRow
+                            key={missing}
+                            title={payoutMissingInputText(missing)}
                             tone={StatusTone.Warn}
                         />
                     ))}
@@ -1482,6 +1561,21 @@ function policyFor(plan: Plan, rulebook: RulebookParameters): PayoutPolicy {
             },
         },
     };
+}
+
+function readFieldsOf(
+    fields: ReadonlySet<PayoutPlannerUrlParameter>,
+    { payoutsTaken, plan }: PayoutPlannerUrlState,
+): ReadonlySet<PayoutPlannerUrlParameter> {
+    const read = payoutInputsRead(plan, payoutsTaken);
+    const hidden = new Set<PayoutPlannerUrlParameter>();
+    if (!read.lastPayoutBalance) {
+        hidden.add(PayoutPlannerUrlParameter.BalanceAtLastPayout);
+    }
+    if (!read.cycleBestDayProfit) {
+        hidden.add(PayoutPlannerUrlParameter.CycleBestDayProfit);
+    }
+    return fields.isDisjointFrom(hidden) ? fields : fields.difference(hidden);
 }
 
 function RulebookStatusNotice({ isFailed }: { isFailed: boolean }) {

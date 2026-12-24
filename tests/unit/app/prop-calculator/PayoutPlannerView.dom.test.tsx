@@ -206,7 +206,9 @@ const FIRM_MINIMUM_QUERY = [
 const FUNDED_CONSISTENCY_QUERY = [
     `${PayoutPlannerUrlParameter.QualifyingDays}=5`,
     `${PayoutPlannerUrlParameter.Balance}=52000`,
+    `${PayoutPlannerUrlParameter.CycleBestDayProfit}=1500`,
 ].join('&');
+const BEST_DAY_QUERY = `${PayoutPlannerUrlParameter.CycleBestDayProfit}=20`;
 const SIGNED_IN: SessionState = {
     data: { user: { id: 'user-1' } },
     error: null,
@@ -693,6 +695,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
         });
 
         it('restores the result once the invalid field is corrected', () => {
+            searchState.query = BEST_DAY_QUERY;
             render(<PayoutPlannerView />);
 
             typeInto('payout-planner-balance', '0');
@@ -936,6 +939,61 @@ describe('PayoutPlannerView (PT-31e)', () => {
             expect(readiness).not.toContain(
                 'no further profit or time reaches this payout',
             );
+        });
+    });
+
+    describe('balance at the last payout', () => {
+        const FIELD = '#payout-planner-balance-at-last-payout';
+        const NEEDED = 'Enter the balance at the last payout';
+        const LATER_PAYOUT_QUERY = [
+            `${PayoutPlannerUrlParameter.Plan}=tradeify-50000-select-flex`,
+            `${PayoutPlannerUrlParameter.QualifyingDays}=10`,
+            `${PayoutPlannerUrlParameter.Balance}=57000`,
+            `${PayoutPlannerUrlParameter.Peak}=57000`,
+        ].join('&');
+
+        it('shows the field from the first payout taken on and asks for it without a verdict or a size', () => {
+            searchState.query = LATER_PAYOUT_QUERY;
+            render(<PayoutPlannerView />);
+            expect(container.querySelector(FIELD)).toBeNull();
+            expect(sectionText('Readiness')).toContain('Payout request');
+
+            typeInto('payout-planner-payouts-taken', '1');
+
+            expect(container.querySelector(FIELD)).not.toBeNull();
+            const readiness = sectionText('Readiness');
+            expect(readiness).toContain(NEEDED);
+            expect(readiness).not.toContain('Payout request');
+            expect(readiness).not.toContain('minimum payout profit');
+            expect(readiness).not.toContain('Maximum withdrawable');
+            expect(
+                sectionOf('Path to payout').querySelectorAll('li'),
+            ).toHaveLength(0);
+            expect(sectionText('Path to payout')).toContain(
+                'Fill in the field named under Readiness',
+            );
+        });
+
+        it('gives the verdict once the balance is entered and passes it to the simulation', () => {
+            searchState.query = `${LATER_PAYOUT_QUERY}&${PayoutPlannerUrlParameter.Payouts}=1`;
+            render(<PayoutPlannerView />);
+
+            typeInto('payout-planner-balance-at-last-payout', '56000');
+            settle();
+
+            expect(sectionText('Readiness')).toContain('Payout request');
+            expect(lastOutlookRequest().balanceAtLastPayout).toBe(56_000);
+        });
+
+        it('forgets a wrong entry once the field is gone', () => {
+            searchState.query = `${LATER_PAYOUT_QUERY}&${PayoutPlannerUrlParameter.Payouts}=1`;
+            render(<PayoutPlannerView />);
+            typeInto('payout-planner-balance-at-last-payout', '0');
+            expect(sectionText('Readiness')).toContain(FIX_FIELD_TEXT);
+
+            typeInto('payout-planner-payouts-taken', '0');
+
+            expect(sectionText('Readiness')).toContain('Payout request');
         });
     });
 
@@ -1659,6 +1717,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
     describe('request debounce', () => {
         it('starts one run per pause, not one per keystroke', () => {
+            searchState.query = BEST_DAY_QUERY;
             render(<PayoutPlannerView />);
             const sweepRuns = fakeWorker.sweepRequests.length;
             const outlookRuns = fakeWorker.outlookRequests.length;
@@ -1677,6 +1736,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
         });
 
         it('shows a skeleton, not the previous result, while the new request waits', () => {
+            searchState.query = BEST_DAY_QUERY;
             render(<PayoutPlannerView />);
             finish('outlook', outlookResult());
 
@@ -1802,7 +1862,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
         });
 
         it('keeps a private cache when no provider is mounted, so a rerender does not rerun the workers', () => {
-            searchState.query = `${PayoutPlannerUrlParameter.Balance}=51000`;
+            searchState.query = `${PayoutPlannerUrlParameter.Balance}=51000&${BEST_DAY_QUERY}`;
             render(<PayoutPlannerView />);
             finish('sweep', sweepResult());
             finish('outlook', outlookResult());

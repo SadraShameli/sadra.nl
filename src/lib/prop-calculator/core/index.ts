@@ -172,6 +172,8 @@ export {
     PayoutDayGateBasis,
     type PayoutEvaluation,
     PayoutEvaluationKind,
+    type PayoutInputsRead,
+    payoutInputsRead,
     type PayoutProfitBases,
     payoutProfitBases,
     payoutReferenceThreshold,

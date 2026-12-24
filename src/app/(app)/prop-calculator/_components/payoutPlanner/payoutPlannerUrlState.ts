@@ -20,6 +20,9 @@ import { PayoutPlannerUrlParameter } from '~/lib/schemas/payoutPlannerUrlParamet
 
 export interface PayoutPlannerUrlState {
     readonly balance: Dollars;
+    readonly balanceAtLastPayout: Dollars | null;
+    readonly cycleBestDayProfit: Dollars | null;
+    readonly firstFundedTradeOn: null | string;
     readonly floorAtLastPayout: Dollars | null;
     readonly lastPayoutOn: null | string;
     readonly payoutsTaken: number;
@@ -65,6 +68,21 @@ export function decodePayoutPlannerUrlState(
             parameters.get(PayoutPlannerUrlParameter.Balance),
             fallback.balance,
         ),
+        balanceAtLastPayout: parsed(
+            positiveDollarsSchema,
+            parameters.get(PayoutPlannerUrlParameter.BalanceAtLastPayout),
+            null,
+        ),
+        cycleBestDayProfit: parsed(
+            dollarsSchema,
+            parameters.get(PayoutPlannerUrlParameter.CycleBestDayProfit),
+            null,
+        ),
+        firstFundedTradeOn: parsed(
+            isoDateSchema,
+            parameters.get(PayoutPlannerUrlParameter.FirstFundedTradeOn),
+            null,
+        ),
         floorAtLastPayout: parsed(
             dollarsSchema,
             parameters.get(PayoutPlannerUrlParameter.FloorAtLastPayout),
@@ -106,6 +124,9 @@ export function defaultPayoutPlannerUrlState(
     const { plan } = defaultCalculatorState();
     return {
         balance: dollars(plan.accountSize),
+        balanceAtLastPayout: null,
+        cycleBestDayProfit: null,
+        firstFundedTradeOn: null,
         floorAtLastPayout: null,
         lastPayoutOn: null,
         payoutsTaken: 0,
@@ -140,20 +161,28 @@ export function encodePayoutPlannerUrlState(
         PayoutPlannerUrlParameter.QualifyingDays,
         String(state.qualifyingDaysSinceLastPayout),
     );
-    if (state.peak !== null) {
-        parameters.set(PayoutPlannerUrlParameter.Peak, String(state.peak));
-    }
-    if (state.floorAtLastPayout !== null) {
-        parameters.set(
-            PayoutPlannerUrlParameter.FloorAtLastPayout,
-            String(state.floorAtLastPayout),
-        );
-    }
-    if (state.lastPayoutOn !== null) {
-        parameters.set(
-            PayoutPlannerUrlParameter.LastPayoutOn,
-            state.lastPayoutOn,
-        );
+    const optional: readonly (readonly [
+        PayoutPlannerUrlParameter,
+        null | number | string,
+    ])[] = [
+        [PayoutPlannerUrlParameter.Peak, state.peak],
+        [PayoutPlannerUrlParameter.FloorAtLastPayout, state.floorAtLastPayout],
+        [PayoutPlannerUrlParameter.LastPayoutOn, state.lastPayoutOn],
+        [
+            PayoutPlannerUrlParameter.BalanceAtLastPayout,
+            state.balanceAtLastPayout,
+        ],
+        [
+            PayoutPlannerUrlParameter.CycleBestDayProfit,
+            state.cycleBestDayProfit,
+        ],
+        [
+            PayoutPlannerUrlParameter.FirstFundedTradeOn,
+            state.firstFundedTradeOn,
+        ],
+    ];
+    for (const [key, value] of optional) {
+        if (value !== null) parameters.set(key, String(value));
     }
     for (const key of omitted) parameters.delete(key);
     return parameters.toString();

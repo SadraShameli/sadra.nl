@@ -43,6 +43,9 @@ function queryKeys(query: string | URLSearchParams): string[] {
 function richState(): PayoutPlannerUrlState {
     return {
         balance: dollars(62_500),
+        balanceAtLastPayout: dollars(60_000),
+        cycleBestDayProfit: dollars(900),
+        firstFundedTradeOn: '2026-02-01',
         floorAtLastPayout: dollars(51_000),
         lastPayoutOn: '2026-04-01',
         payoutsTaken: 2,
@@ -78,6 +81,22 @@ describe('encodePayoutPlannerUrlState and decodePayoutPlannerUrlState', () => {
         expect(roundTrip(defaultPayoutPlannerUrlState())).toEqual(
             defaultPayoutPlannerUrlState(),
         );
+    });
+
+    it('still opens a link from before the balance at the last payout existed', () => {
+        const parameters = new URLSearchParams(
+            encodePayoutPlannerUrlState(richState()),
+        );
+        parameters.delete('ppa');
+        parameters.delete('ppd');
+        parameters.delete('ppt');
+
+        expect(decodePayoutPlannerUrlState(parameters)).toEqual({
+            ...richState(),
+            balanceAtLastPayout: null,
+            cycleBestDayProfit: null,
+            firstFundedTradeOn: null,
+        });
     });
 
     it('decodes an empty query to the default state', () => {

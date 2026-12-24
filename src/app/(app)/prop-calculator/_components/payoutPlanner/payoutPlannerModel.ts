@@ -8,6 +8,8 @@ import {
     findFirm,
     minimumPayoutRequest,
     PayoutGate,
+    type PayoutInputsRead,
+    payoutInputsRead,
     type Plan,
     TradingPhase,
 } from '~/lib/prop-calculator';
@@ -40,6 +42,7 @@ import {
     payoutPath,
     type PayoutPathStep,
     PayoutPathStepUnit,
+    type PayoutReadiness,
     payoutReadiness,
     PayoutReadinessKind,
     type PayoutWait,
@@ -73,9 +76,17 @@ const TERMINAL_GATES: ReadonlySet<PayoutGate> = new Set([
     PayoutGate.LifetimeDollarCapReached,
 ]);
 
+export enum PayoutPlannerMissingInput {
+    BalanceAtLastPayout = 'balance-at-last-payout',
+    CycleBestDayProfit = 'cycle-best-day-profit',
+    FirstFundedTradeOn = 'first-funded-trade-on',
+    LastPayoutOn = 'last-payout-on',
+}
+
 export enum PayoutPlannerResultKind {
     Blocked = 'blocked',
     Implausible = 'implausible',
+    NeedsInput = 'needs-input',
     Ready = 'ready',
     Unreadable = 'unreadable',
 }
@@ -83,6 +94,9 @@ export enum PayoutPlannerResultKind {
 export interface PayoutPlannerAccountInput {
     readonly asOf: string;
     readonly balance: Dollars;
+    readonly balanceAtLastPayout: Dollars | null;
+    readonly cycleBestDayProfit: Dollars | null;
+    readonly firstFundedTradeOn: null | string;
     readonly floorAtLastPayout: Dollars | null;
     readonly lastPayoutOn: null | string;
     readonly payoutsTaken: number;
@@ -115,6 +129,11 @@ export interface PayoutPlannerImplausibleResult {
     readonly kind: PayoutPlannerResultKind.Implausible;
 }
 
+export interface PayoutPlannerNeedsInputResult {
+    readonly kind: PayoutPlannerResultKind.NeedsInput;
+    readonly missing: readonly PayoutPlannerMissingInput[];
+}
+
 export interface PayoutPlannerOutlook {
     readonly cumulativePayoutTrigger?: CumulativePayoutTriggerAssumption;
     readonly pastPayoutsNote?: string;
@@ -144,6 +163,7 @@ export interface PayoutPlannerReadyResult {
 export type PayoutPlannerResult =
     | PayoutPlannerBlockedResult
     | PayoutPlannerImplausibleResult
+    | PayoutPlannerNeedsInputResult
     | PayoutPlannerReadyResult
     | PayoutPlannerUnreadableResult;
 
@@ -261,6 +281,25 @@ export function payoutGateText(gate: PayoutGate): string {
         }
         case PayoutGate.NothingWithdrawable: {
             return 'nothing is withdrawable above the retained cushion';
+        }
+    }
+}
+
+export function payoutMissingInputText(
+    missing: PayoutPlannerMissingInput,
+): string {
+    switch (missing) {
+        case PayoutPlannerMissingInput.BalanceAtLastPayout: {
+            return 'Enter the balance at the last payout. This plan counts the profit since that payout, so without it there is no verdict and no size.';
+        }
+        case PayoutPlannerMissingInput.CycleBestDayProfit: {
+            return 'Enter the best day of this payout cycle. This plan limits how much of the profit one day may be, so without it there is no verdict and no size.';
+        }
+        case PayoutPlannerMissingInput.FirstFundedTradeOn: {
+            return 'Enter the date of the first funded trade. This plan counts the days to a payout from it, so without it there is no verdict and no size.';
+        }
+        case PayoutPlannerMissingInput.LastPayoutOn: {
+            return 'Enter the date of the last payout. This plan counts the days to the next payout from it, so without it there is no verdict and no size.';
         }
     }
 }
@@ -399,6 +438,15 @@ export function planPayoutReadiness(
         pendingPayouts: 0,
     });
 
+    const missing = missingInputsOf(
+        input,
+        readiness,
+        state.balance - fundedTracker.lastPayoutBalance,
+    );
+    if (missing.length > 0) {
+        return { kind: PayoutPlannerResultKind.NeedsInput, missing };
+    }
+
     const notice = firmMinimumNotice(
         input.requestSize,
         minimumPayoutRequest(input.plan),
@@ -491,8 +539,53 @@ export function simStayCeilingText(ceiling: SimStayCeiling): string {
     return `This planner's simulations send an account live once the payouts it receives, counted after the profit split, reach ${money(ceiling.cumulativePayoutLimit)} (${ceiling.sourceUrl}, fetched ${formatDisplayDate(ceiling.fetchedOn)}), and the payout that reaches it is still paid, so a withdrawal size it favors can cross it. The size you type here is not checked against this trigger. Keep your total paid below it to stay simulated. The firm may count gross payouts rather than what you receive after the split and fees, which would put the ceiling lower in what you receive. This tool cannot subtract your past payouts, so compare the trigger with your own payout history.`;
 }
 
+function blockingGateOf(
+    readiness: PayoutReadiness,
+): null | PayoutGate | undefined {
+    if (readiness.kind === PayoutReadinessKind.Eligible) return null;
+    return readiness.reason.kind === PayoutBlockReasonKind.Gate
+        ? readiness.reason.gate
+        : undefined;
+}
+
 function countText(count: number, noun: string): string {
     return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+function missingInputsOf(
+    input: PayoutPlannerAccountInput,
+    readiness: PayoutReadiness,
+    cycleProfit: number,
+): readonly PayoutPlannerMissingInput[] {
+    const gate = blockingGateOf(readiness);
+    if (gate === undefined || (gate !== null && TERMINAL_GATES.has(gate))) {
+        return [];
+    }
+    const read = payoutInputsRead(input.plan, input.payoutsTaken);
+    const needsBalance =
+        read.lastPayoutBalance && input.balanceAtLastPayout === null;
+    const needsBestDay =
+        read.cycleBestDayProfit &&
+        input.cycleBestDayProfit === null &&
+        (needsBalance ||
+            (gate === PayoutGate.FundedConsistency && cycleProfit > 0));
+    const isDateOpen =
+        needsBalance || needsBestDay || gate === PayoutGate.DayGateNotMet;
+    const needed: readonly (readonly [PayoutPlannerMissingInput, boolean])[] = [
+        [PayoutPlannerMissingInput.BalanceAtLastPayout, needsBalance],
+        [PayoutPlannerMissingInput.CycleBestDayProfit, needsBestDay],
+        [
+            PayoutPlannerMissingInput.FirstFundedTradeOn,
+            isDateOpen &&
+                read.firstFundedTradeOn &&
+                input.firstFundedTradeOn === null,
+        ],
+        [
+            PayoutPlannerMissingInput.LastPayoutOn,
+            isDateOpen && read.lastPayoutOn && input.lastPayoutOn === null,
+        ],
+    ];
+    return needed.flatMap(([missing, isNeeded]) => (isNeeded ? [missing] : []));
 }
 
 function money(amount: number): string {
@@ -502,10 +595,23 @@ function money(amount: number): string {
 function payoutPlannerSnapshotOf(
     input: PayoutPlannerAccountInput,
 ): AccountSnapshotInput {
+    const read: PayoutInputsRead = payoutInputsRead(
+        input.plan,
+        input.payoutsTaken,
+    );
     return {
         asOf: input.asOf,
         balance: input.balance,
+        balanceAtLastPayout: read.lastPayoutBalance
+            ? (input.balanceAtLastPayout ?? undefined)
+            : undefined,
+        cycleBestDayProfit: read.cycleBestDayProfit
+            ? (input.cycleBestDayProfit ?? undefined)
+            : undefined,
         dashboardConvention: DashboardBalanceConvention.Nominal,
+        firstFundedTradeOn: read.firstFundedTradeOn
+            ? (input.firstFundedTradeOn ?? undefined)
+            : undefined,
         floorAtLastPayout: input.floorAtLastPayout ?? undefined,
         lastPayoutOn: input.lastPayoutOn ?? undefined,
         payoutsTaken: input.payoutsTaken,

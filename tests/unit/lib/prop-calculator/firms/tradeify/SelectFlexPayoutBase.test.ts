@@ -235,6 +235,9 @@ describe('Tradeify Select Flex sizes a payout on the total profit (article 12853
             planPayoutReadiness({
                 asOf: '2026-12-24',
                 balance: dollars(first.balance),
+                balanceAtLastPayout: null,
+                cycleBestDayProfit: null,
+                firstFundedTradeOn: null,
                 floorAtLastPayout: null,
                 lastPayoutOn: null,
                 payoutsTaken: 0,

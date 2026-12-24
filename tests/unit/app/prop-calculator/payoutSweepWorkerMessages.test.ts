@@ -47,7 +47,10 @@ function outlookRequest(
     return {
         asOf: '2026-06-01',
         balance: TOPSTEP_50K.accountSize + 15_000,
+        balanceAtLastPayout: null,
+        cycleBestDayProfit: null,
         firmId: FirmId.TopStep,
+        firstFundedTradeOn: null,
         floorAtLastPayout: null,
         isEligible: true,
         lastPayoutOn: null,
