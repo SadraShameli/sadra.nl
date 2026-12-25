@@ -24,3 +24,11 @@ it('keeps even steps on a wide chart and every name when all fit', () => {
     expect(periodTicksOf(MONTHS, 2000)).toEqual(MONTHS);
     expect(periodTicksOf(['Only'], 100)).toEqual(['Only']);
 });
+
+it('leaves room beside the first name, which is moved inside the chart', () => {
+    const year = MONTHS.slice(0, 12);
+    expect(periodTicksOf(year, 871)).toEqual(
+        year.filter((_, index) => index % 2 === 0),
+    );
+    expect(periodTicksOf(year, 1100)).toEqual(year);
+});

@@ -37,7 +37,7 @@ const FONT_SIZE = 12;
 const LINE_HEIGHT = 16;
 const TICK_GAP = 8;
 const LETTER_WIDTH = 7;
-const PERIOD_GAP = 16;
+const EDGE_NAME_ROOM = 1.5;
 const FEWEST_EVEN_PERIODS = 4;
 const EDGE_PERIODS = 3;
 
@@ -260,8 +260,11 @@ export function periodTicksOf(
     text: (name: string) => string = (name) => name,
 ): string[] {
     const widest = Math.max(1, ...names.map((name) => textWidthOf(text(name))));
-    const fitting = Math.max(1, Math.floor(width / (widest + PERIOD_GAP)));
-    const step = Math.ceil(names.length / fitting);
+    const distance = width / Math.max(1, names.length - 1);
+    const step = Math.max(
+        1,
+        Math.ceil((EDGE_NAME_ROOM * widest + TICK_GAP) / distance),
+    );
     const even = names.filter((_, index) => index % step === 0);
     if (step === 1 || even.length >= FEWEST_EVEN_PERIODS) return even;
     const hasMiddle =

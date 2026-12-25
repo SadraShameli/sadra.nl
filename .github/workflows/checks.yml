@@ -1,10 +1,6 @@
 name: Checks
 
-on:
-    push:
-        branches:
-            - checks/monochrome
-            - 'experiment/**'
+on: pull_request
 
 permissions:
     contents: read

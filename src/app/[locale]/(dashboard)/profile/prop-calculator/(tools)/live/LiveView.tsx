@@ -313,7 +313,7 @@ function LiveSizingFields({
     const { state } = useCalculatorInputs();
     const { setInstrument, setStopPoints } = useCalculatorActions();
     return (
-        <FieldRow columns={4}>
+        <FieldRow columns={3}>
             <Field>
                 <FieldLabel htmlFor="live-instrument">
                     {t('instrument')}
