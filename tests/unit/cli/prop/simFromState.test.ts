@@ -1,5 +1,5 @@
 import { runCommand } from 'citty';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +11,8 @@ import { ui } from '~/cli/ui';
 
 import { restoreExitCode } from './exitCode';
 
+const CAPPED_PLAN = ['--firm', 'apex', '--variant', 'eod'];
+const DOUBLE_TARGET_PLAN = ['--firm', 'tpt'];
 const EOD_PLAN = ['--firm', 'lucid', '--variant', 'flex'];
 const FIXED_PLAN = ['--firm', 'mffu', '--variant', 'signature-10k'];
 const INTRADAY_PLAN = ['--firm', 'apex', '--variant', 'intraday'];
@@ -36,10 +38,13 @@ const answerSchema = z.strictObject({
     signals: z.record(z.string(), z.number()).nullable(),
     start: z.strictObject({
         balance: z.number(),
+        balanceToPass: z.number(),
         bestDayProfit: z.number().nullable(),
         daysLeft: z.number(),
+        elapsedDays: z.number(),
         floor: z.number(),
         highestBalance: z.number().nullable(),
+        idleDays: z.number().nullable(),
         isFloorLocked: z.boolean(),
         target: z.number(),
         tradingDays: z.number(),
@@ -47,19 +52,31 @@ const answerSchema = z.strictObject({
     trials: z.number(),
 });
 
+function clockFlags(days: number, elapsed: number, idle: number): string[] {
+    return [
+        '--trading-days',
+        String(days),
+        '--elapsed-days',
+        String(elapsed),
+        '--idle-days',
+        String(idle),
+    ];
+}
+
 function startFlags(
     balance: number,
     highest: number,
     days: number,
     bestDay: number,
+    elapsed: number = days,
+    idle = 0,
 ): string[] {
     return [
+        ...clockFlags(days, elapsed, idle),
         '--balance',
         String(balance),
         '--highest-balance',
         String(highest),
-        '--trading-days',
-        String(days),
         '--eval-best-day',
         String(bestDay),
     ];
@@ -172,23 +189,21 @@ describe('prop sim from the state of an account', () => {
         });
     });
 
-    it('names no peak and no best day where no rule of the plan reads them', async () => {
+    it('says null for a figure that was not given, never a guess', async () => {
         const noConsistency = await answer(
             ...INTRADAY_PLAN,
             '--balance',
             '51000',
             '--highest-balance',
             '51800',
-            '--trading-days',
-            '4',
+            ...clockFlags(4, 4, 0),
         );
         expect(noConsistency.start.bestDayProfit).toBeNull();
         const fixedFloor = await answer(
             ...FIXED_PLAN,
             '--balance',
             '10200',
-            '--trading-days',
-            '4',
+            ...clockFlags(4, 4, 0),
             '--eval-best-day',
             '150',
         );
@@ -199,8 +214,7 @@ describe('prop sim from the state of an account', () => {
             '51000',
             '--highest-balance',
             '51800',
-            '--trading-days',
-            '4',
+            ...clockFlags(4, 4, 0),
         );
         expect(lines.join('\n')).not.toContain('best day');
     });
@@ -230,12 +244,12 @@ describe('prop sim from the state of an account', () => {
         [
             'a balance on the floor',
             startFlags(49_500, 51_500, 4, 900),
-            'the account is already lost',
+            'the account is already busted',
         ],
         [
             'a balance above the target',
             startFlags(53_500, 53_500, 9, 700),
-            'the evaluation is already passed',
+            'the account has already passed the eval',
         ],
         [
             'a peak below the balance',
@@ -249,17 +263,17 @@ describe('prop sim from the state of an account', () => {
         ],
         [
             'a result without a traded day',
-            startFlags(51_000, 51_000, 0, 0),
+            startFlags(51_000, 51_000, 0, 0, 0),
             '--trading-days 0 is an account that did not trade',
         ],
         [
             'no day left',
             startFlags(51_000, 51_000, 150, 700),
-            '--trading-days 150 leaves no day of the 150',
+            'leaves no session under the simulation horizon',
         ],
         [
             'no peak on a trailing plan',
-            ['--balance', '51000', '--trading-days', '4'],
+            ['--balance', '51000', ...clockFlags(4, 4, 0)],
             '--balance needs --highest-balance',
         ],
         [
@@ -276,6 +290,72 @@ describe('prop sim from the state of an account', () => {
             'a state without a balance',
             ['--trading-days', '4'],
             '--trading-days needs --balance',
+        ],
+        [
+            'no elapsed sessions',
+            [
+                '--balance',
+                '51000',
+                '--highest-balance',
+                '51000',
+                '--trading-days',
+                '4',
+            ],
+            '--balance needs --elapsed-days',
+        ],
+        [
+            'no idle days where the plan closes for inactivity',
+            startFlags(51_000, 51_000, 4, 700).filter(
+                (_, index, flags) =>
+                    index !== flags.indexOf('--idle-days') &&
+                    index !== flags.indexOf('--idle-days') + 1,
+            ),
+            '--balance needs --idle-days',
+        ],
+        [
+            'fewer elapsed sessions than traded days',
+            startFlags(51_000, 51_000, 4, 700, 3),
+            '--elapsed-days 3 is below --trading-days 4',
+        ],
+        [
+            'more idle days in a row than sessions without a trade',
+            startFlags(51_000, 51_000, 4, 700, 6, 3),
+            '--idle-days 3 cannot be',
+        ],
+        [
+            'an account that never traded and has fewer idle days than sessions',
+            startFlags(50_000, 50_000, 0, 0, 5, 3),
+            '--idle-days 3 cannot be',
+        ],
+        [
+            'an account closed for inactivity',
+            startFlags(51_000, 51_000, 4, 700, 60, 40),
+            'inactivity',
+        ],
+        [
+            'a best day too small for the highest close, which a losing day followed',
+            startFlags(51_000, 53_900, 3, 1949),
+            '--eval-best-day $1,949.00 cannot be',
+        ],
+        [
+            'a best day that is not the only day traded',
+            startFlags(51_000, 51_000, 1, 2500),
+            '--eval-best-day $2,500.00 cannot be',
+        ],
+        [
+            'a best day no balance above the floor leads to',
+            startFlags(51_000, 51_000, 5, 3100),
+            '--eval-best-day $3,100.00 cannot be',
+        ],
+        [
+            'a highest close that fell without a second day',
+            startFlags(50_100, 50_500, 1, 100),
+            '--highest-balance $50,500.00 cannot be',
+        ],
+        [
+            'a highest close that had passed',
+            startFlags(52_000, 53_500, 6, 1100),
+            'had already passed',
         ],
         [
             'more than one attempt beside a state',
@@ -316,6 +396,75 @@ describe('prop sim from the state of an account', () => {
             expect(failures.join('\n')).toContain('it is funded at once');
         },
     );
+
+    it('says what an account needs whose best day is too large a share', async () => {
+        const open = startFlags(53_100, 53_100, 5, 2500);
+        const { start } = await answer(...EOD_PLAN, ...open);
+        expect(start).toMatchObject({
+            balance: 53_100,
+            balanceToPass: 56_250,
+            target: 53_000,
+        });
+        await run(...EOD_PLAN, ...open);
+        expect(lines.join('\n')).toContain(
+            'target $53,000.00, $56,250.00 needed with this best day',
+        );
+        const doubled = await answer(
+            ...DOUBLE_TARGET_PLAN,
+            ...startFlags(53_100, 53_100, 5, 2000),
+        );
+        expect(doubled.start.balanceToPass).toBe(54_000.01);
+        const plain = await answer(
+            ...EOD_PLAN,
+            ...startFlags(51_000, 51_000, 5, 700),
+        );
+        expect(plain.start.balanceToPass).toBe(53_000);
+    });
+
+    it('takes the sessions gone by off the limit of the plan', async () => {
+        const early = await answer(
+            ...CAPPED_PLAN,
+            ...startFlags(50_500, 50_500, 4, 400, 4),
+        );
+        const late = await answer(
+            ...CAPPED_PLAN,
+            ...startFlags(50_500, 50_500, 4, 400, 12, 2),
+        );
+        expect(early.start.daysLeft).toBe(17);
+        expect(late.start).toMatchObject({
+            daysLeft: 9,
+            elapsedDays: 12,
+            idleDays: 2,
+            tradingDays: 4,
+        });
+        expect(late.pass.value).toBeLessThan(early.pass.value);
+        expect(late.outOfDays.value).toBeGreaterThan(early.outOfDays.value);
+        await run(...CAPPED_PLAN, ...startFlags(50_500, 50_500, 4, 400, 21, 2));
+        expect(failures.join('\n')).toContain(
+            'leaves no session under the eval-day cap (21)',
+        );
+    });
+
+    it('goes on counting the idle days the account already has', async () => {
+        const rare = path.join(folder, 'rare.csv');
+        const [header = '', ...rows] = readFileSync(file, 'utf8').split('\n');
+        writeFileSync(
+            rare,
+            [header, ...rows.filter((_, index) => index % 24 === 0)].join('\n'),
+        );
+        const flags = ['--trades', rare, '--firm', 'tradeify', '--variant'];
+        const closing = await answer(
+            ...flags,
+            'growth',
+            ...startFlags(50_000, 50_000, 4, 0, 10, 6),
+        );
+        const active = await answer(
+            ...flags,
+            'growth',
+            ...startFlags(50_000, 50_000, 4, 0, 10, 0),
+        );
+        expect(closing.lose.value).toBeGreaterThan(active.lose.value);
+    });
 
     it('counts only the signals of the evaluation', async () => {
         const flags = [
@@ -358,11 +507,39 @@ describe('prop sim from the state of an account', () => {
         expect(mixed.start.target).toBe(53_000);
     });
 
-    it('stays open above the target while the best day is too large a share', async () => {
+    it.each([
+        ['a best day that just carries the highest close', 53_900, 3, 1950],
+        ['a target met before the minimum of days', 53_500, 3, 1750],
+        ['a target met with too large a best day', 53_500, 6, 1500],
+    ])('takes %s', async (_, highest, days, bestDay) => {
         const { start } = await answer(
             ...EOD_PLAN,
-            ...startFlags(53_100, 53_100, 5, 2500),
+            ...startFlags(52_000, highest, days, bestDay),
         );
-        expect(start.balance).toBe(53_100);
+        expect(start.highestBalance).toBe(highest);
+    });
+
+    it('takes a target met on a day that may have come before the minimum of days', async () => {
+        const flags = ['--firm', 'lucid', '--variant', 'maxx'];
+        const { start } = await answer(
+            ...flags,
+            ...startFlags(52_000, 53_500, 6, 1200),
+        );
+        expect(start.highestBalance).toBe(53_500);
+        await run(...flags, ...startFlags(52_000, 53_500, 7, 800));
+        expect(failures.join('\n')).toContain('had already passed');
+    });
+
+    it('takes a high during a session above the target, which passes nothing', async () => {
+        const { start } = await answer(
+            ...INTRADAY_PLAN,
+            ...startFlags(52_000, 53_500, 6, 600),
+        );
+        expect(start.highestBalance).toBe(53_500);
+    });
+
+    it('refuses a highest close that had passed on a plan without other rules', async () => {
+        await run(...CAPPED_PLAN, ...startFlags(52_000, 53_500, 6, 1500));
+        expect(failures.join('\n')).toContain('had already passed');
     });
 });

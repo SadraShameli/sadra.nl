@@ -5,9 +5,9 @@ import { isFlagExplicit } from '~/cli/commands/prop/replayFlags';
 import { formatDaysToPass, hasEvalPass } from '~/cli/commands/prop/shared';
 import { simulatedShareError, unseenShareBound } from '~/lib/format';
 import {
-    type AccountState,
     DrawdownKind,
     type Plan,
+    remainingEvalSessions,
     type ReplaySimInputs,
     serializePlanId,
     type SimOutputs,
@@ -19,7 +19,7 @@ import { type SignalShares } from '~/lib/prop-calculator/replay';
 import { shareOfTrialsText } from '~/lib/prop-calculator/simulator';
 import { binomialStandardError } from '~/lib/prop-calculator/stats';
 
-import { moneyText } from './evalStart';
+import { type EvalStart, freshEvalStart, moneyText } from './evalStart';
 
 enum ShareBoundSide {
     Over = 'over',
@@ -73,10 +73,13 @@ interface EvaluationShare {
 
 interface EvaluationStart {
     readonly balance: number;
+    readonly balanceToPass: number;
     readonly bestDayProfit: null | number;
     readonly daysLeft: number;
+    readonly elapsedDays: number;
     readonly floor: number;
     readonly highestBalance: null | number;
+    readonly idleDays: null | number;
     readonly isFloorLocked: boolean;
     readonly target: number;
     readonly tradingDays: number;
@@ -98,7 +101,7 @@ export const jsonArgument = {
     json: {
         default: false,
         description:
-            'Print only JSON, unrounded: how the evaluation ends (pass, lose, outOfDays, as shares of the trials with their standard error, or with the bound the trials allow when none or all of them ended so), daysToPass (null when no trial passed), the state it started from (highestBalance and bestDayProfit are null where the plan has no rule that reads them) and the signals of the evaluation',
+            'Print only JSON, unrounded: how the evaluation ends (pass, lose, outOfDays, as shares of the trials with their standard error, or with the bound the trials allow when none or all of them ended so), daysToPass (null when no trial passed), the state it started from (null for a figure that was not given) and the signals of the evaluation',
         type: 'boolean',
     },
 } satisfies ArgsDef;
@@ -130,9 +133,9 @@ export function assertEvaluationOnly(
 export function evaluationAnswer(
     inputs: ReplaySimInputs,
     out: EvaluationOutputs,
-    state: AccountState,
+    start: EvalStart | null,
 ): EvaluationAnswer {
-    const { plan, replayTally, seed, trials } = inputs;
+    const { maxEvalDays, plan, replayTally, seed, trials } = inputs;
     return {
         daysToPass: hasEvalPass(out)
             ? {
@@ -147,7 +150,11 @@ export function evaluationAnswer(
         plan: serializePlanId(plan.id),
         seed,
         signals: replayTally?.shares() ?? null,
-        start: evaluationStartOf(plan, state, inputs.maxEvalDays),
+        start: evaluationStartOf(
+            plan,
+            start ?? freshEvalStart(plan),
+            maxEvalDays,
+        ),
         trials,
     };
 }
@@ -168,30 +175,37 @@ export function evaluationRows(out: EvaluationOutputs): EvaluationRows {
 
 export function evaluationStartLines(
     plan: Plan,
-    state: AccountState,
+    evalStart: EvalStart,
     maxEvalDays: number,
 ): readonly string[] {
-    const start = evaluationStartOf(plan, state, maxEvalDays);
+    const start = evaluationStartOf(plan, evalStart, maxEvalDays);
     const parts = [
         `balance ${moneyText(start.balance)}`,
         ...(start.highestBalance === null
             ? []
             : [`highest ${moneyText(start.highestBalance)}`]),
-        `floor ${moneyText(start.floor)} (${floorText(plan, state)})`,
-        `${start.tradingDays} days traded`,
+        `floor ${moneyText(start.floor)} (${floorText(plan, start)})`,
+        `${start.tradingDays} days traded in ${start.elapsedDays} sessions`,
+        ...(start.idleDays === null
+            ? []
+            : [`${start.idleDays} idle days in a row`]),
         ...(start.bestDayProfit === null
             ? []
             : [`best day ${moneyText(start.bestDayProfit)}`]),
     ];
+    const needed =
+        start.balanceToPass > start.target
+            ? `, ${moneyText(start.balanceToPass)} needed with this best day`
+            : '';
     return [
         `  starts from ${parts.join(', ')}`,
-        `  ${moneyText(start.balance - start.floor)} above the floor, target ${moneyText(start.target)}, ${start.daysLeft} days left; days to pass count from now`,
+        `  ${moneyText(start.balance - start.floor)} above the floor, target ${moneyText(start.target)}${needed}, ${start.daysLeft} days left; days to pass count from now`,
     ];
 }
 
 export function runEvaluation(
     inputs: ReplaySimInputs,
-    start: AccountState | null,
+    start: EvalStart | null,
 ): EvaluationOutputs {
     const evaluation =
         inputs.replay === undefined
@@ -201,7 +215,7 @@ export function runEvaluation(
         ? simulate(evaluation)
         : simulateFromState({
               ...evaluation,
-              start: { phase: TradingPhase.Eval, state: start },
+              start: { phase: TradingPhase.Eval, state: start.state },
           });
 }
 
@@ -215,28 +229,28 @@ function boundOf(value: number, trials: number): EvaluationShare['bound'] {
 
 function evaluationStartOf(
     plan: Plan,
-    state: AccountState,
+    { figures, state }: EvalStart,
     maxEvalDays: number,
 ): EvaluationStart {
     return {
-        balance: state.balance,
-        bestDayProfit:
-            plan.evalConsistencyRule() === null ? null : state.bestDayProfit,
-        daysLeft: plan.evalDayCap(maxEvalDays) - (state.elapsedDays ?? 0),
+        balance: figures.balance,
+        balanceToPass:
+            plan.accountSize + plan.evalProfitToPass(state.bestDayProfit),
+        bestDayProfit: figures.bestDay,
+        daysLeft: remainingEvalSessions(plan, state, maxEvalDays),
+        elapsedDays: figures.elapsedDays,
         floor: state.threshold,
-        highestBalance:
-            plan.drawdown.kind === DrawdownKind.Static
-                ? null
-                : state.startingBalance + state.peakIntradayProfit,
+        highestBalance: figures.highest,
+        idleDays: figures.idleDays,
         isFloorLocked: state.thresholdLocked,
-        target: state.startingBalance + plan.profitTarget,
-        tradingDays: state.tradingDays,
+        target: plan.accountSize + plan.profitTarget,
+        tradingDays: figures.tradingDays,
     };
 }
 
-function floorText(plan: Plan, state: AccountState): string {
+function floorText(plan: Plan, start: EvaluationStart): string {
     if (plan.drawdown.kind === DrawdownKind.Static) return 'fixed';
-    return state.thresholdLocked ? 'locked' : 'still trailing';
+    return start.isFloorLocked ? 'locked' : 'still trailing';
 }
 
 function shareOf(value: number, trials: number): EvaluationShare {

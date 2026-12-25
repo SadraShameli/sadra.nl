@@ -52,7 +52,6 @@ import {
     formatSimulatedShareWithError,
 } from '~/lib/format';
 import {
-    type AccountState,
     dollars,
     type Dollars,
     type Fraction0to1,
@@ -90,7 +89,7 @@ import {
     simulateReplayGroup,
 } from '~/lib/prop-calculator/simulator';
 
-import { evalStartArguments, readEvalStart } from './evalStart';
+import { type EvalStart, evalStartArguments, readEvalStart } from './evalStart';
 import {
     assertEvaluationOnly,
     evaluationAnswer,
@@ -185,7 +184,7 @@ const command = defineCommand({
                 const answer = evaluationAnswer(
                     simInputs,
                     runEvaluation(simInputs, evalStart),
-                    evalStart ?? simInputs.plan.initialState(),
+                    evalStart,
                 );
                 process.stdout.write(`${JSON.stringify(answer, null, 2)}\n`);
                 return;
@@ -788,7 +787,7 @@ function printEvaluation(
     inputs: TradingInputs,
     simInputs: ReplaySimInputs,
     out: EvaluationOutputs,
-    start: AccountState,
+    start: EvalStart,
 ): void {
     const { maxEvalDays, plan, replayTally } = simInputs;
     ui.heading(plan.label);
