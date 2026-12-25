@@ -2,15 +2,15 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import CashFlowPanel from '~/app/[locale]/(app)/prop-calculator/_components/CashFlowPanel';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import CashFlowPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CashFlowPanel';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 
+import { typeInto } from '../../components/formDialog';
 import { hasComputingIndicator } from './computingIndicator';
-import { infoText } from './infoPopover';
 
 vi.mock(
-    import('~/app/[locale]/(app)/prop-calculator/_components/useCashFlowSimulation'),
+    import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCashFlowSimulation'),
     async (importOriginal) => ({
         ...(await importOriginal()),
         useCashFlowSimulation: () => ({
@@ -54,7 +54,7 @@ describe('CashFlowPanel on a phone', () => {
 
     function horizonGroup(): HTMLElement {
         const group = container.querySelector<HTMLElement>(
-            '[role="radiogroup"][aria-label="Horizon"]',
+            '[role="radiogroup"][aria-label="Period"]',
         );
         if (group === null) throw new Error('no horizon group');
         return group;
@@ -71,39 +71,31 @@ describe('CashFlowPanel on a phone', () => {
         ).toBeGreaterThan(1);
     });
 
-    it('keeps every range pill on one line and scrolls the range sideways instead of breaking a pill', () => {
-        const group = horizonGroup();
-        const scroller = group.parentElement;
-        expect(scroller?.classList.contains('overflow-x-auto')).toBe(true);
-        expect(scroller?.classList.contains('max-w-full')).toBe(true);
-        expect(group.classList.contains('w-max')).toBe(true);
-        const pills = [...group.querySelectorAll('button')];
-        expect(pills.map((pill) => pill.textContent)).toEqual([
-            '6 months',
-            '1 year',
-            '2 years',
-            '3 years',
+    it('offers the four periods as equally wide joined buttons', () => {
+        expect(
+            [...horizonGroup().querySelectorAll('button')].map((pill) => [
+                pill.textContent,
+                pill.classList.contains('flex-1'),
+            ]),
+        ).toEqual([
+            ['6 months', true],
+            ['1 year', true],
+            ['2 years', true],
+            ['3 years', true],
         ]);
-        for (const pill of pills) {
-            expect(pill.classList.contains('whitespace-nowrap')).toBe(true);
-            expect(pill.classList.contains('shrink-0')).toBe(true);
-        }
     });
 
-    it('stacks the what-if funnel fields on phone, with a short payout rate label and its detail behind an info button', () => {
-        const grid = container
-            .querySelector('#cash-flow-what-if-attempts')
-            ?.closest('.grid');
-        expect(grid?.querySelectorAll('input')).toHaveLength(5);
-        expect(grid?.classList.contains('grid-cols-2')).toBe(false);
-        expect(grid?.classList.contains('md:grid-cols-3')).toBe(true);
-        expect(
-            container.querySelector(
-                'label[for="cash-flow-what-if-payout-rate"]',
-            )?.textContent,
-        ).toBe('Payout rate (%)');
-        expect(infoText(container, 'Payout rate (%)')).toContain(
-            'funded accounts that reach a payout',
+    it('names the range when the number of accounts is impossible', () => {
+        const accounts = container.querySelector<HTMLInputElement>(
+            '#cash-flow-accounts',
         );
+        if (accounts === null) throw new Error('no accounts field');
+        typeInto(accounts, '99');
+        expect(accounts.getAttribute('aria-invalid')).toBe('true');
+        expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+            'Enter a whole number from 1 to 10.',
+        );
+        typeInto(accounts, '3');
+        expect(container.querySelector('[role="alert"]')).toBeNull();
     });
 });

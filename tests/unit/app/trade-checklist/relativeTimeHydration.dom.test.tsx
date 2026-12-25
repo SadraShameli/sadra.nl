@@ -3,8 +3,8 @@ import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { HistoryPanel } from '~/app/[locale]/(app)/trade-checklist/_components/HistoryPanel';
-import { JournalView } from '~/app/[locale]/(app)/trade-checklist/_components/JournalView';
+import { HistoryPanel } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/HistoryPanel';
+import { JournalView } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/JournalView';
 
 import { withEnglishMessages } from '../../../stubs/withMessages';
 import { assessment } from './assessmentFixture';
@@ -64,7 +64,7 @@ describe('relative assessment times', () => {
             <JournalView history={[ROW]} plans={[]} />,
         );
         expect(errors).toEqual([]);
-        expect(container.textContent).toContain('about 9 hours ago');
+        expect(container.textContent).toContain('18 Oct 2026, ');
     });
 
     it('hydrates the recent assessments list without a mismatch when the page was rendered an hour earlier', () => {
@@ -75,9 +75,10 @@ describe('relative assessment times', () => {
                 onDelete={vi.fn()}
                 onDeleteAll={vi.fn()}
                 onSelect={vi.fn()}
+                total={1}
             />,
         );
         expect(errors).toEqual([]);
-        expect(container.textContent).toContain('about 9 hours ago');
+        expect(container.textContent).toContain('18 Oct 2026, ');
     });
 });

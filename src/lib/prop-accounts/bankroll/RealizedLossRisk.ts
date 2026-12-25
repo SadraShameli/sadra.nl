@@ -33,6 +33,11 @@ import { clamp, mean } from '~/lib/prop-calculator/stats';
 export const REALIZED_LOSS_RISK_SEED = 42;
 export const TO_FIRST_PAYOUT_FALLBACK_DAYS = 30;
 
+export enum RealizedSampleBasis {
+    Ended = 'ended',
+    EndedOrHadTime = 'ended-or-had-time',
+}
+
 export enum RealizedSampleKind {
     AllLost = 'all-lost',
     NoneLost = 'none-lost',
@@ -109,6 +114,7 @@ export function realizedLossRisk(
     const sampleNote = realizedSampleNoteOf(
         netValuesCents,
         inputs.sampleThresholds,
+        RealizedSampleBasis.EndedOrHadTime,
     );
     const base = {
         attemptPaysRate,
@@ -183,6 +189,7 @@ export function realizedLossRisk(
 export function realizedSampleNoteOf(
     netValues: readonly number[],
     thresholds: SampleThresholds,
+    basis = RealizedSampleBasis.Ended,
 ): null | RealizedSampleNote {
     const count = netValues.length;
     if (count === 0) return null;
@@ -190,10 +197,12 @@ export function realizedSampleNoteOf(
     if (count < minRateSamples(SampleKind.EvalAttempts, thresholds)) {
         return {
             kind: RealizedSampleKind.TooFew,
-            message: accountsMessage('sampleNote.tooFew', {
-                count,
-                minimum: minEvalAttempts ?? 'none',
-            }),
+            message: accountsMessage(
+                basis === RealizedSampleBasis.Ended
+                    ? 'sampleNote.tooFew'
+                    : 'sampleNote.tooFewWithTime',
+                { count, minimum: minEvalAttempts ?? 'none' },
+            ),
         };
     }
     if (netValues.every((net) => net < 0)) {

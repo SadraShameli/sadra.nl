@@ -56,7 +56,7 @@ describe('a stored assessment row', () => {
                 dutch,
                 read.result.componentScores.rr?.note ?? '',
             ),
-        ).toBe('3,0R netto');
+        ).toBe('3R netto');
     });
 
     it('keeps its sentences when the messages themselves are damaged', () => {

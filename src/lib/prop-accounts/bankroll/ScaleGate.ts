@@ -52,25 +52,42 @@ const SAMPLE_UNMET_CONDITIONS: ReadonlySet<ScaleGateUnmetCondition> = new Set([
     ScaleGateUnmetCondition.TradesBelowThreshold,
 ]);
 
+export function noiseCentsOf(
+    pooledNetPerSlot: CentsEstimate | null,
+): null | number {
+    return pooledNetPerSlot?.standardError == null
+        ? null
+        : NOISE_STANDARD_ERRORS * pooledNetPerSlot.standardError;
+}
+
 export function scaleGateFromLedger(
     ledger: PortfolioLedger,
     asOf: string,
     thresholds: SampleThresholds,
     trades: number,
 ): ScaleGate {
+    return scaleGateOf(scaleGateInputsOf(ledger, asOf, thresholds, trades));
+}
+
+export function scaleGateInputsOf(
+    ledger: PortfolioLedger,
+    asOf: string,
+    thresholds: SampleThresholds,
+    trades: number,
+): ScaleGateInputs {
     const evalAttempts = ledger.accounts.reduce(
         (sum, entry) => sum + attemptsOf(entry),
         0,
     );
     const fundedAccounts = ledger.accounts.filter(isFundedAccount).length;
-    return scaleGateOf({
+    return {
         cohortMultiple: pooledEndedCohortMultiple(ledger),
         evalAttempts,
         fundedAccounts,
         pooledNetPerSlot: realizedNetPerSlot(ledger, asOf).pooled,
         thresholds,
         trades,
-    });
+    };
 }
 
 export function scaleGateOf(inputs: ScaleGateInputs): ScaleGate {
@@ -155,9 +172,10 @@ function isCohortMultipleAboveOne(
 function isPooledNetBeyondNoise(
     pooledNetPerSlot: CentsEstimate | null,
 ): boolean {
+    const noise = noiseCentsOf(pooledNetPerSlot);
     return (
-        pooledNetPerSlot?.standardError != null &&
-        pooledNetPerSlot.value >
-            NOISE_STANDARD_ERRORS * pooledNetPerSlot.standardError
+        pooledNetPerSlot !== null &&
+        noise !== null &&
+        pooledNetPerSlot.value > noise
     );
 }

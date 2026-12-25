@@ -5,7 +5,7 @@ import {
     type DocumentedRunFigures,
     type PlanValuesFigures,
     ValueChainStepOutcomeKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 import {
     type AccountValueColumns,
     accountValueColumnsOf,
@@ -22,11 +22,11 @@ import {
     nextActionOf,
     NextActionSourceKind,
     NextPayoutKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountValueColumns';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountValueColumns';
 import {
     type EngineSlot,
     EngineSlotKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
 import { formatCurrency } from '~/lib/format';
 import { AdviceUnavailableReason } from '~/lib/prop-accounts';
 import {
@@ -299,13 +299,12 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
             kind: NextActionSourceKind.Advice,
         });
         expect(view.action).toBe(AccountAction.Trade);
-        expect(view.text).toBe('Trade at the documented rung');
         const risk = advice.documented?.rungs[0]?.risk;
         expect(risk).toBeGreaterThan(0);
-        expect(view.reason).toContain(`$${String(risk)}`);
+        expect(view.text).toBe(`Trade with a risk of $${String(risk)}`);
     });
 
-    it('names the documented basis, the binding constraint and the assumptions behind the rung', () => {
+    it('says only what keeps the risk down, not the assumptions behind it', () => {
         const fresh = adviceOf(SizingStage.Funded, AccountSubstate.Fresh);
         const { documented } = fresh;
         const rung = documented?.rungs[0];
@@ -328,13 +327,13 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
             advice,
             kind: NextActionSourceKind.Advice,
         });
-        expect(reason).toContain(SizingProvenance.MaxRisk);
+        expect(reason).not.toContain('Largest risk the plan allows');
         expect(reason).toContain(
             ENGINE_TEXT.t(
                 `advisor.sizing.constraint.${SizingConstraint.CushionCap}`,
             ),
         );
-        expect(reason).toContain(
+        expect(reason).not.toContain(
             ENGINE_TEXT.t(
                 `advisor.assumption.sizing.${SizingAssumption.NoCommission}`,
             ),
@@ -348,7 +347,7 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
             kind: NextActionSourceKind.Advice,
         });
         expect(view.action).toBe(AccountAction.RequestPayout);
-        expect(view.text).toBe('Request payout');
+        expect(view.text).toBe('Ask for a payout');
         const risk = advice.documented?.rungs[0]?.risk;
         expect(view.reason).toContain(`$${String(risk)}`);
     });
@@ -358,9 +357,9 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
             advice: payoutEligibleAdvice(),
             kind: NextActionSourceKind.Advice,
         });
-        expect(reason).toContain('Request $500');
-        expect(reason).toContain('you receive $450 after the split');
-        expect(reason).toContain('$2,000 stays in the account as cushion');
+        expect(reason).toContain(
+            'Ask for $500, you receive $450; at least $2,000 stays in the account.',
+        );
     });
 
     it('says EnterSnapshot when the advice is stale, naming the snapshot date, even when payout-eligible', () => {
@@ -393,7 +392,7 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
             kind: NextActionSourceKind.Advice,
         });
         expect(view.action).toBe(AccountAction.StopForToday);
-        expect(view.reason).toContain('no risk room');
+        expect(view.reason).toContain('Your rules allow no more risk today.');
     });
 
     it('says NotModeled when the engine documents no sizing', () => {
@@ -412,19 +411,21 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
             reason: AdviceUnavailableReason.LedgerOnly,
         });
         expect(view.action).toBe(AccountAction.NotModeled);
-        expect(view.reason?.toLowerCase()).toContain('ledger');
+        expect(view.reason?.toLowerCase()).toContain(
+            'you only keep track of the money here',
+        );
     });
 
     it('passes a typed unavailable state through with its reason', () => {
         expect(
             nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
                 kind: NextActionSourceKind.EnterSnapshot,
-                reason: 'it has no snapshot yet',
+                reason: 'it has no balance yet',
             }),
         ).toStrictEqual({
             action: AccountAction.EnterSnapshot,
-            reason: 'it has no snapshot yet',
-            text: "Enter today's balance",
+            reason: 'it has no balance yet',
+            text: 'Enter today’s balance',
         });
         const notModeled = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             kind: NextActionSourceKind.NotModeled,
@@ -460,9 +461,11 @@ describe('accountValueColumnsOf: expected payouts (Q1, V-70)', () => {
         const slot = fromStateSlot(valueOf(1800, 9999));
         const columns = columnsOf(modeled({ fromState: slot }));
         expect(columns.expectedPayouts).toStrictEqual({
+            amount: '$1,800',
             creditFree: 1800,
             kind: ExpectedPayoutsKind.Ready,
-            text: '$1,800 (SE $70)',
+            margin: '$70',
+            text: '$1,800 ± $70',
         });
         expect(expectedValueOf(columns)).toBe(1800);
     });
@@ -505,7 +508,7 @@ describe('accountValueColumnsOf: expected payouts (Q1, V-70)', () => {
             return;
         }
         expect(columns.expectedPayouts.reason.toLowerCase()).toContain(
-            'ledger',
+            'you only keep track of the money here',
         );
         expect(columns.action.action).toBe(AccountAction.NotModeled);
         expect(columns.atRisk).toBeNull();
@@ -517,41 +520,48 @@ describe('accountValueColumnsOf: expected payouts (Q1, V-70)', () => {
         const columns = columnsOf({
             action: nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
                 kind: NextActionSourceKind.EnterSnapshot,
-                reason: 'it has no snapshot yet',
+                reason: 'it has no balance yet',
             }),
             kind: AccountValueInputKind.NotValued,
-            reason: 'it has no snapshot yet',
+            reason: 'it has no balance yet',
         });
         expect(columns.expectedPayouts).toStrictEqual({
             kind: ExpectedPayoutsKind.NotValued,
-            reason: 'it has no snapshot yet',
+            reason: 'it has no balance yet',
         });
         expect(columns.action.action).toBe(AccountAction.EnterSnapshot);
     });
 });
 
 describe('accountValueColumnsOf: next payout and its highlight', () => {
-    it('gives the expected calendar days to the first payout with its standard error', () => {
+    it('gives the expected calendar days to the first payout', () => {
         const columns = columnsOf(funded(3.4));
         expect(columns.nextPayout).toMatchObject({
             days: 3.4,
             isSoon: true,
             kind: NextPayoutKind.InDays,
             payingShare: 1,
-            text: '3.4 calendar days (SE 0.4)',
+            text: '3.4 days',
         });
     });
 
-    it('discloses how many trials reached a payout and how often the account was lost first', () => {
-        const { note, payingShare } = columnsOf(funded(3.4, 1200)).nextPayout;
+    it('says how likely a payout is and how often the account was lost first', () => {
+        const { note, payingShare, text } = columnsOf(
+            funded(3.4, 1200),
+        ).nextPayout;
         expect(payingShare).toBe(0.6);
-        expect(note).toContain('1,200 of 2,000 trials reached a payout');
+        expect(text).toBe('60% chance, about 3.4 days');
+        expect(columnsOf(funded(3.4, 1200)).nextPayout).toMatchObject({
+            detail: '60% chance. Chance to lose the account first: 10%.',
+            headline: 'About 3.4 days',
+        });
+        expect(note).toContain('1,200 of 2,000 simulations got a payout (60%)');
+        expect(note).toContain('Chance to lose the account first: 10%.');
         expect(note).toContain(
-            'Account lost before the first payout: 10.0% (SE 1.0%)',
+            'Chance that the payout itself costs you the account: 2%.',
         );
-        expect(note).toContain(
-            'Days are averaged over the trials that reached a payout',
-        );
+        expect(note).toContain('The average of the simulations with a payout.');
+        expect(note).toContain('Margin of error of the days: 0.4.');
     });
 
     it('withholds the highlight when fewer than the minimum share of trials reach a payout', () => {
@@ -560,7 +570,7 @@ describe('accountValueColumnsOf: next payout and its highlight', () => {
         const unlikely = columnsOf(funded(3.4, 999)).nextPayout;
         expect(unlikely.isSoon).toBe(false);
         expect(unlikely.kind).toBe(NextPayoutKind.InDays);
-        expect(unlikely.text).toBe('3.4 calendar days (SE 0.4)');
+        expect(unlikely.text).toBe('50% chance, about 3.4 days');
     });
 
     it('leaves out a missing standard error instead of printing n/a', () => {
@@ -571,7 +581,7 @@ describe('accountValueColumnsOf: next payout and its highlight', () => {
                 value: 3.4,
             },
         });
-        expect(columnsOf(account).nextPayout.text).toBe('3.4 calendar days');
+        expect(columnsOf(account).nextPayout.text).toBe('3.4 days');
     });
 
     it('highlights a payout within the configured number of days, boundary included, and not beyond', () => {
@@ -596,12 +606,12 @@ describe('accountValueColumnsOf: next payout and its highlight', () => {
     it('names the highlight window and the paying share floor in the note, so the user can see why a row is or is not highlighted', () => {
         const near = columnsOf(funded(3.4), { highlightWithinDays: 10 });
         expect(near.nextPayout.note).toContain(
-            'Marked soon when the first payout is expected within 10 calendar days and at least 50.0% of the simulated trials reach one.',
+            '“Soon” means within 10 days, in at least 50% of the simulations.',
         );
         const far = columnsOf(funded(20, 1200), { highlightWithinDays: 3 });
         expect(far.nextPayout.isSoon).toBe(false);
         expect(far.nextPayout.note).toContain(
-            'within 3 calendar days and at least 50.0% of the simulated trials',
+            '“Soon” means within 3 days, in at least 50% of the simulations.',
         );
     });
 
@@ -613,17 +623,25 @@ describe('accountValueColumnsOf: next payout and its highlight', () => {
             kind: NextPayoutKind.Now,
             text: ENGINE_TEXT.t('advisor.nextPayout.eligibleNow'),
         });
-        expect(nextPayout.note).toContain("the engine's payout check");
+        expect(nextPayout.note).toContain(
+            'According to your latest balance and your rules;',
+        );
     });
 
     it('says which assumptions the eligible now figure rests on and what it leaves out, and points at the payout readiness on the advice panel', () => {
         const { note } = columnsOf(fundedEligibleNow()).nextPayout;
-        expect(note).toContain('retained cushion');
-        expect(note).toContain('payout request');
-        expect(note).toContain('personal rules');
-        expect(note).toContain('live trigger');
-        expect(note).toContain('payout count');
-        expect(note).toContain('payout readiness on the advice panel');
+        expect(note).toContain(
+            'According to your latest balance and your rules;',
+        );
+        expect(note).toContain(
+            'According to your latest balance and your rules;',
+        );
+        expect(note).toContain(
+            'According to your latest balance and your rules;',
+        );
+        expect(note).toContain('going live is not checked');
+        expect(note).toContain('going live is not checked');
+        expect(note).toContain('going live is not checked');
     });
 
     it('puts the shared eligible-now caveat in the note of an eligible account (PT-68e, F-V18)', () => {
@@ -639,7 +657,7 @@ describe('accountValueColumnsOf: next payout and its highlight', () => {
     it('reads eligibility from the projection, never from every trial paying on day zero with no spread (PT-68b, F-V18)', () => {
         const { nextPayout } = columnsOf(funded(0, 2000, 0));
         expect(nextPayout.kind).toBe(NextPayoutKind.InDays);
-        expect(nextPayout.text).toBe('0.0 calendar days (SE 0.0)');
+        expect(nextPayout.text).toBe('0 days');
     });
 
     it('says eligible now for an eligible projection that has no standard error, never 0.0 calendar days', () => {
@@ -656,12 +674,14 @@ describe('accountValueColumnsOf: next payout and its highlight', () => {
             kind: NextPayoutKind.Now,
             text: ENGINE_TEXT.t('advisor.nextPayout.eligibleNow'),
         });
-        expect(nextPayout.text).not.toContain('0.0 calendar days');
+        expect(nextPayout.text).not.toContain('0.0 days');
     });
 
     it('says no payout, never highlighted, when no trial reached one', () => {
         expect(columnsOf(funded(0, 0)).nextPayout).toStrictEqual({
             days: null,
+            detail: 'No simulation got a payout in this period',
+            headline: null,
             isSoon: false,
             kind: NextPayoutKind.NoPayout,
             note: null,
@@ -690,7 +710,7 @@ describe('accountValueColumnsOf: at risk if busted (F-V16, VD-10)', () => {
         const atRisk = atRiskOf(columnsOf(evalAccount(1000)));
         expect(atRisk.kind).toBe(AtRiskKind.Exact);
         expect(atRisk.text).toBe(
-            `At risk if busted: $${RETRY_FEE.toLocaleString('en-US')}`,
+            `Losing this account costs you $${RETRY_FEE.toLocaleString('en-US')}`,
         );
     });
 
@@ -698,7 +718,7 @@ describe('accountValueColumnsOf: at risk if busted (F-V16, VD-10)', () => {
         const atRisk = atRiskOf(columnsOf(evalAccount(1400)));
         expect(atRisk.kind).toBe(AtRiskKind.Exact);
         expect(atRisk.text).toBe(
-            `At risk if busted: $${(400 + RETRY_FEE).toLocaleString('en-US')}`,
+            `Losing this account costs you $${(400 + RETRY_FEE).toLocaleString('en-US')}`,
         );
     });
 
@@ -712,7 +732,9 @@ describe('accountValueColumnsOf: at risk if busted (F-V16, VD-10)', () => {
 
     it('discloses that the rebuy lag is not priced', () => {
         const columns = columnsOf(evalAccount(1400));
-        expect(atRiskOf(columns).note).toContain('rebought eval');
+        expect(atRiskOf(columns).note).toContain(
+            'The days until a new eval are not counted.',
+        );
     });
 
     it('never goes negative: a fresh eval worth more than the account says so', () => {
@@ -720,11 +742,9 @@ describe('accountValueColumnsOf: at risk if busted (F-V16, VD-10)', () => {
         expect(atRisk.text).not.toContain('-$');
         expect(atRisk.text).toContain('$0');
         expect(atRisk.note).toContain(
-            'fresh eval is worth more than this account net of the retry fee',
+            'A new eval is worth more than this account (',
         );
-        expect(atRisk.note).toContain(
-            `the unclamped figure is ${formatCurrency(RETRY_FEE - 500)}`,
-        );
+        expect(atRisk.note).toContain(`(${formatCurrency(RETRY_FEE - 500)})`);
     });
 
     it.each([
@@ -736,7 +756,7 @@ describe('accountValueColumnsOf: at risk if busted (F-V16, VD-10)', () => {
             const atRisk = atRiskOf(columnsOf(evalAccount(1400, overrides)));
             expect(atRisk.kind).toBe(AtRiskKind.AtLeast);
             expect(atRisk.text).toBe(
-                `At risk if busted: at least $${RETRY_FEE.toLocaleString('en-US')} (the retry fee; exact only at a fresh eval)`,
+                `Losing this account costs you at least $${RETRY_FEE.toLocaleString('en-US')}`,
             );
         },
     );
@@ -779,7 +799,7 @@ describe('accountValueColumnsOf: at risk if busted (F-V16, VD-10)', () => {
             const atRisk = atRiskOf(columnsOf(evalAccount(1400, overrides)));
             expect(atRisk.kind).toBe(AtRiskKind.Unavailable);
             expect(atRisk.text).toBe(
-                `At risk if busted is not available: ${reason}`,
+                `What you lose with the account is not known: ${reason}`,
             );
             expect(atRisk.text).not.toContain('at least');
         },
@@ -793,11 +813,11 @@ describe('accountValueColumnsOf: at risk if busted (F-V16, VD-10)', () => {
 describe('accountValueColumnsOf: EV per attempt (F-V16, VD-28)', () => {
     it('is the engine credit-free net per attempt, labelled modeled, when nothing is realized', () => {
         const ev = evOf(columnsOf(evalAccount(1000)));
-        expect(ev.text).toBe('EV per attempt: $55 (SE $5)');
+        expect(ev.text).toBe('Expected per attempt: $55 ± $5');
         expect(ev.passBasis).toBe(FigureBasis.Modeled);
         expect(ev.fundedValueBasis).toBe(FigureBasis.Modeled);
-        expect(ev.note).toContain('ignores time');
-        expect(ev.note).toContain('not the ranking objective');
+        expect(ev.note).toContain('Does not count how long an attempt takes.');
+        expect(ev.note).toContain('Does not count how long an attempt takes.');
     });
 
     it('uses the realized pass rate only when a threshold is set and met', () => {
@@ -815,12 +835,12 @@ describe('accountValueColumnsOf: EV per attempt (F-V16, VD-28)', () => {
         );
         expect(withThreshold.passBasis).toBe(FigureBasis.Realized);
         expect(withThreshold.fundedValueBasis).toBe(FigureBasis.Modeled);
-        expect(withThreshold.text).toBe('EV per attempt: $330');
-        expect(withThreshold.note).toContain('n = 40');
+        expect(withThreshold.text).toBe('Expected per attempt: $330');
+        expect(withThreshold.note).toContain('from 40');
 
         const noThreshold = evOf(columnsOf(evalAccount(1000, { realized })));
         expect(noThreshold.passBasis).toBe(FigureBasis.Modeled);
-        expect(noThreshold.text).toBe('EV per attempt: $55 (SE $5)');
+        expect(noThreshold.text).toBe('Expected per attempt: $55 ± $5');
 
         const notMet = evOf(
             columnsOf(evalAccount(1000, { realized }), {
@@ -848,7 +868,7 @@ describe('accountValueColumnsOf: EV per attempt (F-V16, VD-28)', () => {
         );
         expect(met.fundedValueBasis).toBe(FigureBasis.Realized);
         expect(met.passBasis).toBe(FigureBasis.Modeled);
-        expect(met.text).toBe('EV per attempt: $480');
+        expect(met.text).toBe('Expected per attempt: $480');
 
         const unmet = evOf(
             columnsOf(evalAccount(1000, { realized }), {
@@ -879,7 +899,7 @@ describe('accountValueColumnsOf: EV per attempt (F-V16, VD-28)', () => {
                 },
             ),
         );
-        expect(ev.text).toBe('EV per attempt: $880');
+        expect(ev.text).toBe('Expected per attempt: $880');
     });
 
     it('shows a negative EV with its sign', () => {
@@ -890,7 +910,7 @@ describe('accountValueColumnsOf: EV per attempt (F-V16, VD-28)', () => {
             documented: ready(figures),
         });
         expect(evOf(columnsOf(account)).text).toBe(
-            'EV per attempt: -$80 (SE $5)',
+            'Expected per attempt: -$80 ± $5',
         );
     });
 

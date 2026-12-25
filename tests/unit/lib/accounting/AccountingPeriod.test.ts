@@ -5,6 +5,7 @@ import {
     accountingDateRangeSchema,
     AccountingGrouping,
     accountingGroupingOptions,
+    accountingRangeWithin,
     defaultAccountingGrouping,
     MAX_ACCOUNTING_PERIODS,
 } from '~/lib/accounting/visualization/AccountingPeriod';
@@ -29,6 +30,30 @@ describe('accountingDateRangeSchema', () => {
         { from: '2024-02-01T00:00:00Z', to: '2024-02-02' },
     ])('rejects an invalid range from $from to $to', (range) => {
         expect(accountingDateRangeSchema.safeParse(range).success).toBe(false);
+    });
+});
+
+describe('accountingRangeWithin', () => {
+    const books = { from: '2025-11-01', to: '2026-12-19' };
+
+    it('starts and ends a year where the books start and end', () => {
+        expect(
+            accountingRangeWithin(
+                { from: '2025-01-01', to: '2025-12-31' },
+                books,
+            ),
+        ).toEqual({ from: '2025-11-01', to: '2025-12-31' });
+        expect(
+            accountingRangeWithin(
+                { from: '2026-01-01', to: '2026-12-31' },
+                books,
+            ),
+        ).toEqual({ from: '2026-01-01', to: '2026-12-19' });
+    });
+
+    it('keeps a range that lies outside the books', () => {
+        const range = { from: '2024-01-01', to: '2024-12-31' };
+        expect(accountingRangeWithin(range, books)).toEqual(range);
     });
 });
 
@@ -167,7 +192,7 @@ describe('accountingChartPeriods', () => {
             accountingChartPeriods(dutch, range, AccountingGrouping.Month).map(
                 ({ label }) => label,
             ),
-        ).toEqual(['mrt. 2024', 'apr. 2024', 'mei 2024']);
+        ).toEqual(['mrt 2024', 'apr 2024', 'mei 2024']);
         expect(
             accountingChartPeriods(dutch, range, AccountingGrouping.Quarter),
         ).toEqual([

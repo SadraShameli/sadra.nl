@@ -16,34 +16,33 @@ vi.mock('recharts', async (importOriginal) => {
 import {
     PayoutBalanceBandKey,
     type PayoutSizesCardModel,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { PayoutSizesCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/PayoutSizesCard';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { PayoutSizesCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/PayoutSizesCard';
 
 function model(
     overrides: Partial<PayoutSizesCardModel> = {},
 ): PayoutSizesCardModel {
     return {
-        bucketWidth: '$350.00',
         byAccountSize: [],
         byBalance: [
             {
                 count: '1',
                 key: PayoutBalanceBandKey.LowBalance,
-                label: 'Low balance at payout',
+                label: 'Little left',
                 mean: '$100.00, n = 1',
                 median: '$100.00',
             },
             {
                 count: '1',
                 key: PayoutBalanceBandKey.AboveCushion,
-                label: 'Above the retained cushion',
+                label: 'Enough left',
                 mean: '$800.00, n = 1',
                 median: '$800.00',
             },
             {
                 count: '0',
                 key: PayoutBalanceBandKey.NoSnapshot,
-                label: 'No snapshot on or before the payout',
+                label: 'Balance not known',
                 mean: 'n/a',
                 median: 'n/a',
             },
@@ -53,15 +52,13 @@ function model(
         count: 2,
         disclosures: [],
         grossOnlyPayouts: 0,
-        histogram: [
-            { binCenter: 27_500, binEnd: 45_000, binStart: 10_000, count: 1 },
-            { binCenter: 62_500, binEnd: 80_000, binStart: 45_000, count: 1 },
-        ],
         lowBalanceCount: 1,
         mean: '$450.00, n = 2',
+        meanCaption: '5 payouts, copies counted once',
         median: '$450.00',
         p10: '$170.00',
         p90: '$730.00',
+        sizesDollars: [100, 800],
         ...overrides,
     };
 }
@@ -91,10 +88,10 @@ describe('PayoutSizesCard', () => {
         });
     }
 
-    it('shows the balance band rows with count, mean and median', () => {
+    it('shows the balance band rows with a payout, with count, mean and median', () => {
         render(model());
         const title = [...container.querySelectorAll('h3')].find(
-            (heading) => heading.textContent === 'By balance at payout',
+            (heading) => heading.textContent === 'By what was left',
         );
         const rows = [
             ...(title?.parentElement?.querySelectorAll(':scope tbody tr') ??
@@ -105,27 +102,21 @@ describe('PayoutSizesCard', () => {
             ),
         );
         expect(rows).toEqual([
-            ['Low balance at payout', '1', '$100.00, n = 1', '$100.00'],
-            ['Above the retained cushion', '1', '$800.00, n = 1', '$800.00'],
-            [
-                'No snapshot on or before the payout',
-                '0',
-                '–Not available',
-                '–Not available',
-            ],
+            ['Little left', '1', '$100.00, n = 1', '$100.00'],
+            ['Enough left', '1', '$800.00, n = 1', '$800.00'],
         ]);
     });
 
-    it('draws the library bins as given and names the real bucket width', () => {
+    it('draws the payouts in round steps without a line about the width', () => {
         render(model());
-        expect(container.textContent).toContain('Bucket width $350.00');
+        expect(container.textContent).not.toContain('Bucket width');
         expect(
             container.querySelectorAll('.recharts-bar-rectangle'),
         ).toHaveLength(2);
     });
 
     it('says no paid payout yet when there is none', () => {
-        render(model({ count: 0, histogram: [] }));
-        expect(container.textContent).toContain('No paid payout yet');
+        render(model({ count: 0, sizesDollars: [] }));
+        expect(container.textContent).toContain('No payouts yet');
     });
 });

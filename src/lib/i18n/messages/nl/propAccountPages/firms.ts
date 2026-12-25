@@ -2,75 +2,78 @@ import { type firmsPageMessages } from '~/lib/i18n/messages/en/propAccountPages/
 import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchFirmsPageMessages: Translated<typeof firmsPageMessages> = {
+    addAccount: 'Account toevoegen',
     cells: {
-        since: 'sinds {date}',
+        firstPurchase: 'Eerst gekocht {date}',
+        since: 'Sinds {date}',
     },
     columns: {
-        active: 'Actief',
+        active: 'Open accounts',
         firm: 'Firm',
-        firstPurchase: 'Eerste aankoop',
         lastActivity: 'Laatste activiteit',
-        lifetime: 'In totaal',
-        movedLive: 'Naar live',
+        lifetime: 'Accounts',
+        movedLive: 'Live gegaan',
         status: 'Status',
-        transferRate: 'Overgangen naar live',
+        transferRate: 'Kans om live te gaan',
     },
     emptyDescription:
-        'Een firm verschijnt hier zodra je er een account toevoegt.',
+        'Firms verschijnen hier nadat je je eerste account hebt toegevoegd.',
     emptyTitle: 'Nog geen firms',
     form: {
         changeStatus: 'Status wijzigen',
+        chooseReason: 'Kies een reden',
         couldNotSave: 'Opslaan is niet gelukt',
-        description:
-            'Of je bij deze firm nog accounts koopt, en sinds wanneer.',
+        description: 'Of je bij deze firm nog accounts koopt.',
         reason: 'Reden',
         save: 'Opslaan',
-        saved: '{status} opgeslagen',
-        sentLiveOn: 'Live gezet op',
+        saved: '{status} opgeslagen.',
+        sentLiveOn: 'Live gegaan op',
         since: 'Sinds',
         status: 'Status',
+        title: 'Status van {firm}',
     },
-    lead: 'Al je firms met hun status, hoe vaak ze je gemeten live zetten en of je klaar bent om op te schalen.',
-    loadFailed: 'De pagina met firms kon niet worden geladen',
-    metaDescription:
-        'Al je firms met hun status, hoe vaak ze je gemeten live zetten en of je klaar bent om op te schalen.',
-    metaTitle: 'Firms',
+    lead: 'Je firms, en of je klaar bent voor grotere accounts.',
+    loadFailed: 'Je firms konden niet worden geladen',
     missing: {
-        firstPurchase: 'Bij deze firm is nog geen account gekocht.',
-        lastActivity:
-            'Bij deze firm is nog geen activiteit met een datum vastgelegd.',
+        lastActivity: 'Hier is nog niets gebeurd.',
     },
     rosterTitle: 'Je firms',
     scaleGate: {
-        allMet: 'Aan alle voorwaarden om op te schalen is voldaan.',
-        thresholdsNotSet:
-            'Stel in het regelboek je drempels voor de data in om te zien of je klaar bent om op te schalen.',
-        title: 'Opschalen',
-        unmet: {
+        condition: {
             'cohort-multiple-not-above-one':
-                'De multiple van je aankoopcohorten ligt niet boven 1',
-            'cohort-sample-below-threshold':
-                'Het aantal beëindigde accounts ligt onder je drempel',
-            'eval-attempts-below-threshold':
-                'Het aantal evalpogingen ligt onder je drempel',
-            'funded-accounts-below-threshold':
-                'Het aantal funded accounts ligt onder je drempel',
-            'pooled-net-not-beyond-noise':
-                'Het gezamenlijke netto per plek komt niet boven de ruis uit',
-            'trades-below-threshold':
-                'Het aantal trades in je journal ligt onder je drempel',
+                'Rendement van je beëindigde accounts',
+            'cohort-sample-below-threshold': 'Beëindigde accounts',
+            'eval-attempts-below-threshold': 'Evalpogingen',
+            'funded-accounts-below-threshold': 'Funded accounts',
+            'pooled-net-not-beyond-noise': 'Winst die meer is dan geluk',
+            'trades-below-threshold': 'Trades in je journal',
         },
+        description:
+            'Haal ze alle zes voordat je grotere accounts koopt. De aantallen stel je in je regelboek in.',
+        met: 'Gehaald',
+        noProfitYet: 'Nog geen funded maanden',
+        noReturnYet: 'Nog geen beëindigde accounts',
+        notMet: 'Nog niet gehaald',
+        notReady: 'Nog niet',
+        profit: '{profit} per maand per funded account, meer dan {needed} nodig',
+        profitWithoutMargin:
+            '{profit} per maand per funded account, een tweede maand nodig',
+        progress: '{count}, minstens {needed} nodig',
+        ready: 'Klaar',
+        return: '{multiple}, meer dan {needed} nodig',
+        thresholdsNotSet:
+            'Vul in <link>je regelboek</link> in hoeveel resultaten je wilt zien voordat je grotere accounts koopt.',
+        title: 'Klaar voor grotere accounts?',
     },
-    statusesLoading:
-        'Je firmstatussen worden nog geladen; opslaan kan pas als ze er zijn.',
     statusesOutdated:
-        'Je firmstatussen kunnen verouderd zijn, dus opslaan is uitgeschakeld tot ze weer geladen zijn.',
-    title: 'Firms',
+        'Je firms konden niet worden vernieuwd, dus je kunt nu niet opslaan.',
     transferRate: {
-        estimate: '{rate}, n = {sampleSize}',
+        estimate: '{rate}, uit {sampleSize}',
         estimateWithInterval:
-            '{rate} (95%-BI {lower} tot {upper}), n = {sampleSize}',
-        perFundedAccountMonth: '{estimate} per funded accountmaand',
-        perPaidPayout: '{estimate} per uitbetaalde payout',
+            '{rate} (tussen {lower} en {upper}), uit {sampleSize}',
+        minimum:
+            'De kans om live te gaan zie je vanaf {minimum} betaalde payouts of funded maanden bij een firm.',
+        perFundedAccountMonth: 'Per funded maand',
+        perPaidPayout: 'Per payout',
     },
 };

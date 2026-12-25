@@ -173,7 +173,7 @@ describe('CalendarInactivityRule', () => {
         );
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
-        expect(alerts[0]?.message).toContain('discretionary');
+        expect(alerts[0]?.message).toContain('. The firm asks for');
         expect(alerts[0]?.message).toContain(CONFIRMED_QUOTE_TEXT);
     });
 
@@ -185,7 +185,9 @@ describe('CalendarInactivityRule', () => {
         );
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Info);
-        expect(alerts[0]?.message).toContain('not checked');
+        expect(alerts[0]?.message).toContain(
+            'Not checked, because the date of the last trade is missing',
+        );
     });
 
     it('does not crash on a malformed stored last-traded date; it reports "not checked" instead', () => {
@@ -204,7 +206,9 @@ describe('CalendarInactivityRule', () => {
         const alerts = run();
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Info);
-        expect(alerts[0]?.message).toContain('not checked');
+        expect(alerts[0]?.message).toContain(
+            'Not checked, because the date of the last trade is wrong',
+        );
     });
 
     it('skips a live-stage account', () => {

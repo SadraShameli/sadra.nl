@@ -44,6 +44,7 @@ const WIDE_STAGE_WIDTH = 560;
 export interface StageFrame {
     readonly deltaSeconds: number;
     readonly elapsedSeconds: number;
+    readonly passedSeconds: number;
     readonly pointerX: number;
     readonly pointerY: number;
     readonly progress: number;
@@ -69,10 +70,8 @@ const SOFTBOXES: readonly Softbox[] = [
     { intensity: 8, position: [-5, -2, -7], size: [0.6, 5, 0.2] },
 ];
 
-const ROOM_LIGHT: Readonly<Record<ColorMode, number>> = {
-    [ColorMode.Dark]: 4,
-    [ColorMode.Light]: 0.75,
-};
+const LIGHT_ROOM_SHARE = 0.75;
+const DARK_ROOM_COLOR = '#4a4a4a';
 
 export abstract class StageScene implements Stage {
     private readonly budget = new FrameBudget(MINIMUM_RESOLUTION_SHARE);
@@ -106,7 +105,7 @@ export abstract class StageScene implements Stage {
                 : (timestamp - this.lastTimestamp) / MS_PER_SECOND;
         this.lastTimestamp = timestamp;
         if (this.budget.record(elapsed)) this.applyResolution();
-        this.render(Math.min(MAX_DELTA_SECONDS, elapsed));
+        this.render(Math.min(MAX_DELTA_SECONDS, elapsed), elapsed);
     };
     protected readonly camera: PerspectiveCamera;
     protected elapsedSeconds = 0;
@@ -154,10 +153,12 @@ export abstract class StageScene implements Stage {
 
     private createEnvironment(palette: StagePalette): WebGLRenderTarget {
         const room = new Scene();
-        const roomLight = ROOM_LIGHT[palette.mode];
-        const warm = new Color('#fff6ea');
+        const warm = new Color('#f7f7f7');
         const walls = new MeshBasicMaterial({
-            color: palette.ground.clone().multiplyScalar(roomLight),
+            color:
+                palette.mode === ColorMode.Dark
+                    ? new Color(DARK_ROOM_COLOR)
+                    : palette.ground.clone().multiplyScalar(LIGHT_ROOM_SHARE),
             side: BackSide,
         });
         room.add(new Mesh(new BoxGeometry(20, 20, 20), walls));
@@ -185,7 +186,7 @@ export abstract class StageScene implements Stage {
         this.applyPalette(this.palette);
     }
 
-    private render(deltaSeconds: number): void {
+    private render(deltaSeconds: number, passedSeconds = deltaSeconds): void {
         if (!this.isPrepared) return;
         this.elapsedSeconds += deltaSeconds;
         this.progress = damp(
@@ -211,6 +212,7 @@ export abstract class StageScene implements Stage {
         this.update({
             deltaSeconds,
             elapsedSeconds: this.elapsedSeconds,
+            passedSeconds,
             pointerX: this.pointer.x,
             pointerY: this.pointer.y,
             progress: this.progress,

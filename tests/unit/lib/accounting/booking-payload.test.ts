@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Booking } from '~/lib/accounting/core/types';
 
+import { isMutationOf } from '~/lib/accounting/core/BookingReference';
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
 import { LedgerId } from '~/lib/accounting/core/ids';
@@ -54,12 +55,44 @@ describe('bookingToMutationPayload', () => {
     it('puts the transaction id first in both descriptions', () => {
         const payload = bookingToMutationPayload(baseBooking);
         expect(payload.description).toBe(
-            'TX-1234567890 | Anthropic Ireland | Wise EUR | EUR',
+            'TX-1234567890 | Anthropic Ireland | Wise EUR',
         );
         expect(payload.rows[0]?.description).toBe(
             'TX-1234567890 | Anthropic Ireland | Wise EUR | EUR+fee0.50',
         );
     });
+
+    it.each([
+        ['Spaces workspace', 'TX-1234567890 | Spaces workspace'],
+        [
+            'Hotels and accommodation abroad for conferences',
+            'TX-1234567890 | Hotels and accommodation abroad',
+        ],
+    ])(
+        'never ends the description of %s in the middle of a word',
+        (counterpartName, description) => {
+            const booking = {
+                ...baseBooking,
+                bank: {
+                    id: LedgerId('1'),
+                    label: '1020 Wise Business EUR',
+                },
+                counterpartName,
+            };
+            const payload = bookingToMutationPayload(booking);
+            expect(payload.description).toBe(description);
+            expect(
+                isMutationOf(
+                    {
+                        description,
+                        paymentReference: null,
+                        rows: [],
+                    },
+                    booking,
+                ),
+            ).toBe(true);
+        },
+    );
 
     it('row description includes all notes when multiple conversions are joined', () => {
         const payload = bookingToMutationPayload({

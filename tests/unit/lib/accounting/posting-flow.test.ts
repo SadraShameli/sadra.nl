@@ -22,7 +22,10 @@ import { LostAnswer, MoneybirdPostingServer } from './moneybird-posting-server';
 const store = vi.hoisted((): { run: unknown } => ({ run: null }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('~/lib/observability/logger', () => ({ captureError: vi.fn() }));
+vi.mock('~/lib/observability/logger', () => ({
+    captureError: vi.fn(),
+    logger: { warn: vi.fn() },
+}));
 vi.mock('~/lib/accounting/runs/repo', async () => {
     const { memoryRunRepo } = await import('./memoryRunRepo');
     return { accountingRunRepo: memoryRunRepo(store) };
@@ -166,7 +169,7 @@ describe('posting to Moneybird', () => {
         expect(server.invoices).toHaveLength(2);
         expect(storedRun().status).not.toBe('posted');
         expect(outcomeOf('a')).toMatchObject({
-            error: expect.stringContaining('2 mutations') as string,
+            error: expect.stringContaining('2 entries') as string,
             mayBePosted: true,
         });
     });
@@ -271,7 +274,7 @@ describe('posting to Moneybird', () => {
         await push('moneybird');
 
         expect(server.created).toEqual([]);
-        expect(storedRun().errorMessage).toContain('too large');
+        expect(storedRun().errorMessage).toContain('too many entries');
     });
 
     it('waits again when the list does not show the invoice of a resend yet', async () => {
@@ -395,9 +398,11 @@ describe('posting to Moneybird', () => {
 
         const run = storedRun();
         expect(run.status).toBe('partial');
-        expect(run.errorMessage).toContain('not sent yet');
+        expect(run.errorMessage).toContain(
+            '. Post the import again to continue.',
+        );
         expect(logTexts(events)).toContainEqual(
-            expect.stringContaining('not sent yet'),
+            expect.stringContaining('. Post the import again to continue.'),
         );
 
         server.requestsLeft = Infinity;
@@ -506,7 +511,7 @@ describe('posting to eBoekhouden', () => {
             .map((outcome) => outcome?.error)
             .filter((error) => error !== undefined);
         expect(errors).toHaveLength(1);
-        expect(errors[0]).toContain('same first 50 characters');
+        expect(errors[0]).toContain('same 50 characters');
     });
 
     it('fetches no details when nothing has to be compared', async () => {
@@ -530,7 +535,9 @@ describe('posting to eBoekhouden', () => {
         await push('eboekhouden');
 
         expect(storedRun().status).toBe('partial');
-        expect(storedRun().errorMessage).toContain('offline');
+        expect(storedRun().errorMessage).toContain(
+            'Something unexpected went wrong',
+        );
         expect(storedRun().errorMessage).not.toContain('nothing was posted');
     });
 });

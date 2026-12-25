@@ -2,11 +2,11 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import PropCalculatorToolsLayout from '~/app/[locale]/(app)/prop-calculator/(tools)/layout';
-import { useCalculatorActions } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { LinkParameter } from '~/app/[locale]/(app)/prop-calculator/_components/types';
-import { encodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+import PropCalculatorToolsLayout from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/layout';
+import { useCalculatorActions } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { LinkParameter } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { encodeState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import { Locale } from '~/lib/i18n/Locale';
 import { DayStopRuleKind, InstrumentSymbol } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
@@ -20,7 +20,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/PropCalculatorSubnav',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PropCalculatorSubnav',
     () => ({
         PropCalculatorSubnav: ({ children }: { children: ReactNode }) =>
             children,
@@ -159,19 +159,19 @@ describe('a refused ds, dp or pf link parameter reaches every tool page (PT-53g)
             'day stop rule',
             LinkParameter.DayStop,
             'not-json!',
-            'The day stop rule in this link or saved scenario was refused (the day stop rule parameter is not readable base64 JSON), so the day stop rule shown did not come from it.',
+            'The day stop rule in this link or saved scenario was refused (the day stop in the link cannot be read), so the day stop rule shown did not come from it.',
         ],
         [
             'eval ladder',
             LinkParameter.EvalDayPolicy,
             blob({ ladder: [] }),
-            'The eval ladder in this link or saved scenario was refused (the eval ladder is not one the calculator can use), so the eval ladder shown did not come from it.',
+            'The eval ladder in this link or saved scenario was refused (the eval ladder does not fit this plan), so the eval ladder shown did not come from it.',
         ],
         [
             'portfolio',
             LinkParameter.Portfolio,
             blob([{ ...validPortfolio[0], instrument: 'XYZ' }]),
-            'The portfolio in this link or saved scenario was refused (portfolio entry 1: instrument must be empty or one of ES, MNQ, NQ), so the portfolio shown did not come from it.',
+            'The portfolio in this link or saved scenario was refused (account group 1: the instrument must be empty or one of ES, MNQ, NQ), so the portfolio shown did not come from it.',
         ],
     ])(
         'names the refused %s in plain words inside the page',
@@ -179,8 +179,7 @@ describe('a refused ds, dp or pf link parameter reaches every tool page (PT-53g)
             await visit(link({ [parameter]: raw }));
             expect(notices()).toEqual([text]);
             expect(
-                container.querySelector(':scope main [role="alert"]')
-                    ?.textContent,
+                container.querySelector(':scope [role="alert"]')?.textContent,
             ).toBe(text);
         },
     );

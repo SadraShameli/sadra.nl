@@ -24,7 +24,11 @@ import {
     editRowAction,
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableColumnKind,
+} from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { NoMatchesState } from '~/components/ui/empty-state';
 import {
@@ -32,22 +36,19 @@ import {
     locationCreateSchema,
     locationUpdateSchema,
 } from '~/lib/schemas/sensor-hub';
-import { useTRPC } from '~/trpc/react';
+import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { NewItemAction } from './NewItemAction';
+import { useLocationNames } from './useHubNames';
 
 type EditLocationValues = {
     location_name: string;
     name: string;
 };
 
-type LocationRow = {
-    created_at: Date;
-    id: number;
-    location_id: number;
-    location_name: string;
-    name: string;
-};
+type LocationRow = RouterOutputs['location']['listAdmin'][number];
+
+const SKELETON_ROWS = 7;
 
 const editLocationSchema = locationUpdateSchema.omit({ id: true });
 
@@ -96,6 +97,7 @@ export function LocationsPanel() {
 
     const rows = useMemo(() => locs.data ?? [], [locs.data]);
 
+    const locationNames = useLocationNames(locs.data);
     const deviceRows = useMemo(() => devices.data ?? [], [devices.data]);
     const deviceCounts = useMemo(() => {
         const counts = new Map<number, number>();
@@ -108,29 +110,29 @@ export function LocationsPanel() {
         return counts;
     }, [deviceRows]);
 
-    const columns = useMemo<DataTableColumn<LocationRow>[]>(
-        () => [
+    const columns = useMemo<DataTableColumn<LocationRow>[]>(() => {
+        const deletionOf = (location: LocationRow) => {
+            const count = deviceCounts.get(location.id) ?? 0;
+            if (count > 0) {
+                return {
+                    description: t('deleteBlockedByDevices', { count }),
+                    isBlocked: true,
+                };
+            }
+            return location.has_data
+                ? { description: t('deleteBlockedByData'), isBlocked: true }
+                : { description: t('deleteDescription') };
+        };
+        return [
             {
-                accessorKey: 'name',
-                cell: ({ row }) => (
-                    <PrimaryCell>{row.original.name}</PrimaryCell>
+                accessorFn: (location) =>
+                    locationNames.get(location.id) ?? location.name,
+                cell: ({ getValue }) => (
+                    <PrimaryCell>{String(getValue())}</PrimaryCell>
                 ),
                 header: t('location'),
+                id: 'name',
                 meta: { isRowHeader: true },
-            },
-            {
-                accessorKey: 'location_id',
-                cell: ({ row }) => (
-                    <MutedCell>#{row.original.location_id}</MutedCell>
-                ),
-                header: t('id'),
-            },
-            {
-                accessorKey: 'location_name',
-                cell: ({ row }) => (
-                    <MutedCell>{row.original.location_name}</MutedCell>
-                ),
-                header: t('slug'),
             },
             {
                 accessorFn: (location) => deviceCounts.get(location.id) ?? 0,
@@ -142,6 +144,7 @@ export function LocationsPanel() {
                     ),
                 header: t('devices'),
                 id: 'devices',
+                meta: { kind: DataTableColumnKind.Number },
             },
             {
                 accessorKey: 'created_at',
@@ -152,12 +155,13 @@ export function LocationsPanel() {
                     />
                 ),
                 header: t('createdAt'),
+                meta: { kind: DataTableColumnKind.Date },
             },
             rowActionsColumn<LocationRow>({
                 actionsOf: (location) => [
                     editRowAction(() => setEditing(location)),
                     deleteRowAction({
-                        description: t('deleteDescription'),
+                        ...deletionOf(location),
                         onDelete: () => del.mutate({ id: location.id }),
                         title: t('deleteTitle', { name: location.name }),
                     }),
@@ -166,16 +170,15 @@ export function LocationsPanel() {
                     del.isPending && del.variables.id === location.id,
                 labelOf: (location) => location.name,
             }),
-        ],
-        [del, deviceCounts, devices.data, t],
-    );
+        ];
+    }, [del, deviceCounts, devices.data, locationNames, t]);
 
     return (
         <>
             <Dialog onOpenChange={setNewOpen} open={newOpen}>
                 <NewItemAction label={t('new')} />
                 <LoadedContent noun={t('noun')} query={locs}>
-                    {!locs.isLoading && rows.length === 0 ? (
+                    {!locs.isPending && rows.length === 0 ? (
                         <ProfileCollectionEmpty
                             description={t('emptyDescription')}
                             icon={MapPin}
@@ -192,10 +195,10 @@ export function LocationsPanel() {
                                 />
                             }
                             filterPlaceholder={t('search')}
-                            isFlat
-                            isLoading={locs.isLoading}
+                            initialSorting={[{ desc: false, id: 'name' }]}
+                            isLoading={locs.isPending}
                             rowId={(r) => String(r.id)}
-                            showFilter
+                            skeletonRows={SKELETON_ROWS}
                         />
                     )}
                 </LoadedContent>
@@ -255,6 +258,7 @@ function EditLocationDialog({
     });
     return (
         <FormDialog
+            description={t('publicIdOf', { id: String(initial.location_id) })}
             form={form}
             onCancel={onClose}
             onSubmit={onSubmit}
@@ -287,7 +291,11 @@ function NewLocationDialog({
 }) {
     const t = useTranslations('sensorHub.locations');
     const form = useForm<LocationCreateInput>({
-        defaultValues: { location_id: 0, location_name: '', name: '' },
+        defaultValues: {
+            location_id: NaN,
+            location_name: '',
+            name: '',
+        },
         resolver: zodResolver(locationCreateSchema),
     });
     return (
@@ -316,6 +324,7 @@ function NewLocationDialog({
                 isInteger
                 label={t('publicId')}
                 name="location_id"
+                placeholder="10001"
             />
         </FormDialog>
     );

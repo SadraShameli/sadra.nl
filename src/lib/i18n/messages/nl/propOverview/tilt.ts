@@ -4,16 +4,14 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchPropOverviewTiltMessages: Translated<
     typeof propOverviewTiltMessages
 > = {
-    costWithUnpriced: '{cost}, {unpriced} zonder kosten',
+    costWithUnpriced: '{cost}, {unpriced} zonder bedrag',
     dropped:
-        '{count, plural, one {{count, number} vastgelegde overtreding hoort bij geen account in de lijst en zit} other {{count, number} vastgelegde overtredingen horen bij geen account in de lijst en zitten}} niet in deze verdeling.',
-    emptyTitle: 'Nog geen maanden met netto cash',
-    failed: 'Tilt en variantie konden niet worden gescheiden omdat het laden van je {sources} is mislukt.',
-    netCash: 'Netto cash',
+        '{count, plural, one {{count, number} overtreding heeft} other {{count, number} overtredingen hebben}} geen account en {count, plural, one {telt} other {tellen}} niet mee.',
+    failed: 'Niet berekend: je {sources} zijn niet geladen.',
+    netCash: 'Netto',
     netWithout: 'Netto zonder overtredingen',
-    pending:
-        'Tilt tegenover variantie wordt nog niet getoond omdat je regelovertredingen nog laden.',
+    pending: 'Verschijnt zodra je overtredingen geladen zijn.',
     unpriced:
-        '{count, plural, one {{count, number} overtreding heeft} other {{count, number} overtredingen hebben}} geen vastgelegde kosten, dus de kosten van overtredingen en het netto zonder overtredingen laten {count, plural, one {die} other {ze}} weg.',
+        '{count, plural, one {{count, number} overtreding heeft} other {{count, number} overtredingen hebben}} geen bedrag en {count, plural, one {telt} other {tellen}} niet mee.',
     violationCost: 'Kosten van overtredingen',
 };

@@ -7,9 +7,15 @@ import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
     DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
-import { FILTER_CONTROL_CLASS } from '~/components/ui/filter-control';
+import {
+    FILTER_CHOICE_HEIGHT_CLASS,
+    FILTER_CHOICE_TEXT_CLASS,
+    FILTER_CONTROL_CLASS,
+} from '~/components/ui/filter-control';
 import { cn } from '~/lib/utilities';
 
 export interface FilterMultiSelectOption<T extends string> {
@@ -17,8 +23,12 @@ export interface FilterMultiSelectOption<T extends string> {
     readonly value: T;
 }
 
+const LONGEST_NAMED_CHOICE = 28;
+
 export function FilterMultiSelect<T extends string>({
+    bulkLabels,
     className,
+    countText,
     disabled,
     id,
     label,
@@ -27,7 +37,9 @@ export function FilterMultiSelect<T extends string>({
     placeholder,
     selected,
 }: {
+    readonly bulkLabels?: { readonly all: string; readonly none: string };
     readonly className?: string;
+    readonly countText?: (count: number) => string;
     readonly disabled?: boolean;
     readonly id?: string;
     readonly label: string;
@@ -36,7 +48,13 @@ export function FilterMultiSelect<T extends string>({
     readonly placeholder: string;
     readonly selected: readonly string[];
 }) {
-    const summary = summaryOf(label, placeholder, options, selected);
+    const { full, shown } = summaryOf(
+        label,
+        placeholder,
+        options,
+        selected,
+        countText,
+    );
     const toggle = (value: T, isChecked: boolean) =>
         onChange(
             options
@@ -52,11 +70,12 @@ export function FilterMultiSelect<T extends string>({
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button
-                    aria-description={summary}
+                    aria-description={full}
                     aria-label={label}
                     className={cn(
                         FILTER_CONTROL_CLASS,
-                        'size-auto min-h-9 shrink-0 gap-1.5 px-4 py-1.5 font-normal whitespace-normal',
+                        FILTER_CHOICE_HEIGHT_CLASS,
+                        'max-w-full shrink-0 gap-1.5 px-4 font-normal md:max-w-80',
                         className,
                     )}
                     disabled={disabled}
@@ -64,14 +83,42 @@ export function FilterMultiSelect<T extends string>({
                     type="button"
                     variant="outline"
                 >
-                    <span className="min-w-0 wrap-anywhere">{summary}</span>
+                    <span className={FILTER_CHOICE_TEXT_CLASS} title={full}>
+                        {shown}
+                    </span>
                     <ChevronDown
                         aria-hidden
                         className="size-4 shrink-0 text-muted-foreground"
                     />
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
+            <DropdownMenuContent
+                align="start"
+                className="max-w-[calc(100vw-2rem)]"
+            >
+                {bulkLabels !== undefined && (
+                    <>
+                        <DropdownMenuItem
+                            className="pl-8"
+                            onSelect={(event) => {
+                                event.preventDefault();
+                                onChange(options.map(({ value }) => value));
+                            }}
+                        >
+                            {bulkLabels.all}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            className="pl-8"
+                            onSelect={(event) => {
+                                event.preventDefault();
+                                onChange([]);
+                            }}
+                        >
+                            {bulkLabels.none}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                    </>
+                )}
                 {options.map((option) => (
                     <DropdownMenuCheckboxItem
                         checked={selected.includes(option.value)}
@@ -94,11 +141,23 @@ function summaryOf<T extends string>(
     placeholder: string,
     options: readonly FilterMultiSelectOption<T>[],
     selected: readonly string[],
-): string {
+    countText?: (count: number) => string,
+): { readonly full: string; readonly shown: string } {
     const chosen = options.filter((option) => selected.includes(option.value));
     const [first, ...rest] = chosen;
-    if (first === undefined) return placeholder;
-    return rest.length === 0
-        ? first.label
-        : `${label} (${String(chosen.length)})`;
+    if (first === undefined) return wholly(placeholder);
+    if (countText !== undefined) return wholly(countText(chosen.length));
+    if (rest.length > 0) return wholly(`${label} (${String(chosen.length)})`);
+    const named = `${label}: ${first.label}`;
+    return {
+        full: named,
+        shown: named.length > LONGEST_NAMED_CHOICE ? first.label : named,
+    };
+}
+
+function wholly(text: string): {
+    readonly full: string;
+    readonly shown: string;
+} {
+    return { full: text, shown: text };
 }

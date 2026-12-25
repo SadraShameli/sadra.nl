@@ -28,7 +28,7 @@ function StatefulCheckboxCard() {
             checked={isChecked}
             description="SL is at a defined swing high or low."
             id="sl-swing"
-            label="Stop at clear swing point"
+            label="Behind a clear high or low"
             onCheckedChange={setIsChecked}
         />
     );

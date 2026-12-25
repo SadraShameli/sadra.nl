@@ -7,7 +7,7 @@ import {
     adviceViewModel,
     OptimumFigureKind,
     OptimumRowStatus,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     type AccountState,
     ApexVariant,
@@ -99,7 +99,7 @@ describe('the advice view model states a widened ladder step (PT-24d, F-133)', (
         const view = readyViewOf(advisor.assemble([]));
 
         const widened = view.assumptions.find((assumption) =>
-            assumption.text.includes('coarser'),
+            assumption.text.includes('Fewer ladders are compared'),
         );
         expect(widened).toBeDefined();
         expect(widened?.text).toContain('$140');
@@ -110,7 +110,7 @@ describe('the advice view model states a widened ladder step (PT-24d, F-133)', (
 
         expect(
             view.assumptions.some((assumption) =>
-                assumption.text.includes('coarser'),
+                assumption.text.includes('Fewer ladders are compared'),
             ),
         ).toBe(false);
     });
@@ -121,9 +121,9 @@ describe('the advice view model states a widened ladder step (PT-24d, F-133)', (
         const view = readyViewOf({ ...advice, requests: [] });
 
         const widened = view.assumptions.find((assumption) =>
-            assumption.text.includes('coarser'),
+            assumption.text.includes('Fewer ladders are compared'),
         );
-        expect(widened?.text).toContain('The grid step is $140.');
+        expect(widened?.text).toContain('The risks differ by $140.');
         expect(widened?.text).not.toContain('searched');
     });
 
@@ -138,9 +138,9 @@ describe('the advice view model states a widened ladder step (PT-24d, F-133)', (
         });
 
         const widened = view.assumptions.find((assumption) =>
-            assumption.text.includes('coarser'),
+            assumption.text.includes('Fewer ladders are compared'),
         );
-        expect(widened?.text).toContain('The grid step is $175.');
+        expect(widened?.text).toContain('The risks differ by $175.');
     });
 });
 
@@ -161,10 +161,10 @@ describe('the advice view model shows a refused ladder search (PT-24d, F-133)', 
             (candidate) => candidate.source === AdviceSource.LadderSearchFresh,
         );
         expect(row?.status).toBe(OptimumRowStatus.LeftOut);
-        expect(row?.text).toContain('ladder search not run: grid too large');
+        expect(row?.text).toContain('Not calculated: too many ladders (');
         expect(row?.text).toContain('1,554');
         expect(row?.text).toContain('10');
-        expect(row?.text).not.toContain('No ladder scored');
+        expect(row?.text).not.toContain('No ladder could be compared.');
     });
 });
 
@@ -226,7 +226,7 @@ describe('the ladder row names the ladder and every standard error (PT-108 step 
             scoredResult(AdviceSource.LadderSearchFresh, [WINNER]),
         );
 
-        expect(row.text).toContain('ladder $400, $600, $900, $100');
+        expect(row.text).toContain('ladder: $400, $600, $900, $100.');
         expect(row.figures.map((figure) => figure.kind)).toEqual([
             OptimumFigureKind.PassRate,
             OptimumFigureKind.DaysToFunded,
@@ -238,7 +238,7 @@ describe('the ladder row names the ladder and every standard error (PT-108 step 
         expect(row.figures.map((figure) => figure.standardErrorText)).toEqual([
             '1.1%',
             '0.3',
-            '$12.50',
+            '$13',
         ]);
     });
 
@@ -249,7 +249,7 @@ describe('the ladder row names the ladder and every standard error (PT-108 step 
             ]),
         );
 
-        expect(row.text).toContain('ladder $140.50, $280');
+        expect(row.text).toContain('ladder: $140.50, $280.');
     });
 
     it('says all ladders were unscorable instead of "No ladder scored" when none passed often enough', () => {
@@ -259,9 +259,9 @@ describe('the ladder row names the ladder and every standard error (PT-108 step 
 
         expect(row.status).toBe(OptimumRowStatus.LeftOut);
         expect(row.text).toContain(
-            'All 12 ladders passed the eval in under 2% of trials',
+            'All 12 ladders pass the eval in fewer than 2% of the simulations. Check your win rate, reward to risk, stop and risks.',
         );
-        expect(row.text).not.toContain('No ladder scored');
+        expect(row.text).not.toContain('No ladder could be compared.');
     });
 
     it('adds how many ladders were left out of the ranking when some were unscorable', () => {
@@ -271,7 +271,7 @@ describe('the ladder row names the ladder and every standard error (PT-108 step 
 
         expect(row.status).toBe(OptimumRowStatus.Ready);
         expect(row.text).toContain(
-            '3 of 12 ladders passed the eval in under 2% of trials',
+            '3 of 12 ladders pass the eval in fewer than 2% of',
         );
     });
 
@@ -280,7 +280,7 @@ describe('the ladder row names the ladder and every standard error (PT-108 step 
             scoredResult(AdviceSource.LadderSearchFresh, [WINNER]),
         );
 
-        expect(row.text).not.toContain('left out of every ranking');
+        expect(row.text).not.toContain('of the simulations and are left out.');
     });
 });
 
@@ -292,23 +292,27 @@ describe('the from-state ladder row says what its cost is (PT-108 step 2, F-120)
     it('labels the cost as the remaining cost to funded with sunk fees excluded', () => {
         const row = ladderRowOf(fromState, 5);
 
-        expect(row.text).toContain(
-            'remaining cost to funded, sunk fees excluded',
-        );
+        expect(row.text).toContain('Fastest ladder from now on:');
         expect(row.text).not.toContain('cost per funded');
     });
 
     it('shows the fresh attempt figures from the winner beside it, with the fresh pass rate standard error', () => {
         const row = ladderRowOf(fromState, 5);
 
-        expect(row.text).toContain(
-            'A fresh attempt from scratch: pass rate 31.0%',
-        );
+        expect(row.text).not.toContain('31%');
+        expect(
+            row.figures
+                .slice(-2)
+                .map(({ label, valueText }) => [label, valueText]),
+        ).toEqual([
+            ['Days when a new eval passes', '8'],
+            ['Days when a new eval fails', '4'],
+        ]);
         const fresh = row.figures.find(
             (figure) => figure.kind === OptimumFigureKind.FreshAttemptPassRate,
         );
         expect(fresh?.standardError).toBe(0.02);
-        expect(fresh?.valueText).toBe('31.0%');
+        expect(fresh?.valueText).toBe('31%');
     });
 
     it('keeps the fresh-start wording off a fresh-start row', () => {
@@ -317,7 +321,7 @@ describe('the from-state ladder row says what its cost is (PT-108 step 2, F-120)
         );
 
         expect(row.text).not.toContain('sunk fees');
-        expect(row.text).not.toContain('A fresh attempt from scratch');
+        expect(row.text).not.toContain('days when it passes,');
     });
 
     it('shows the observed-pass-chance caveat when every simulated attempt from this state passed (Q45 rule g)', () => {
@@ -334,7 +338,7 @@ describe('the from-state ladder row says what its cost is (PT-108 step 2, F-120)
         );
 
         expect(row.text).toContain(
-            'Every simulated attempt from this state passed',
+            'Every simulated attempt passed, but that does not mean that yours surely will.',
         );
     });
 
@@ -351,7 +355,8 @@ describe('the advice view model compares staleness through the enum (PT-104 adde
         'src',
         'app',
         '[locale]',
-        '(app)',
+        '(dashboard)',
+        'profile',
         'prop-calculator',
         'accounts',
         '_components',

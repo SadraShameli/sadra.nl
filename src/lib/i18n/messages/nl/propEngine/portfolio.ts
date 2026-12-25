@@ -5,49 +5,49 @@ export const dutchPropEnginePortfolioMessages: Translated<
     typeof propEnginePortfolioMessages
 > = {
     assumptions: {
-        bothPhases: '{evaluation} in de evaluatie en {funded} in funded',
+        bothPhases: '{evaluation} in de eval en {funded} als je funded bent',
         replayed:
-            'Gaat uit van de resultaten en het aantal trades van je nagespeelde trades, {risk}, over {days} handelsdagen.',
-        rewardRisk: 'een reward:risk van {ratio}',
+            'Gebruikt je eigen trades opnieuw, {risk}, {days} handelsdagen lang.',
+        rewardRisk: 'een opbrengst/risico van {ratio}',
         risk: '{risk} risico per trade',
-        roomRisk: 'een risico dat de resterende ruimte volgt',
+        roomRisk: 'een risico dat met je buffer meebeweegt',
         simulated:
-            'Gaat uit van een winstpercentage van {winrate}, {rewardRisk}, {risk}, hoogstens {trades}, over {days} handelsdagen.',
+            'Met een winstpercentage van {winrate}, {rewardRisk}, {risk} en hoogstens {trades}, {days} handelsdagen lang.',
         thenRisk: '{first}, daarna {second}',
         tradesPerDay:
             '{count, plural, one {# trade per dag} other {# trades per dag}}',
     },
     buyingPolicy: {
         liveTransfer:
-            'Elke uitbetaalde payout heeft een kans van {hazard} om het account live te zetten, waarmee het hier eindigt; geld van een live account telt niet mee.',
+            'Na elke payout is de kans om live te gaan {hazard}. Geld van live accounts telt niet mee.',
         ownLimit:
-            'Koopbeleid: open evaluaties en funded accounts blijven samen binnen {limit}, de capaciteit die je hebt ingesteld. Een aankoop vraagt de evaluatiekosten plus de activatiekosten van elke open evaluatie, uit je beschikbare geld en binnen je budgetten.',
+            'Je hebt hoogstens {limit} tegelijk, evals meegerekend, en koopt een nieuw account als je ook de activatie kunt betalen.',
         planLimit:
-            'Koopbeleid: er is geen capaciteit ingesteld, dus open evaluaties en funded accounts blijven samen binnen {limit}, het aantal funded accounts dat het plan toestaat. Een aankoop vraagt de evaluatiekosten plus de activatiekosten van elke open evaluatie, uit je beschikbare geld en binnen je budgetten.',
+            'Je hebt hoogstens {limit} tegelijk, het meeste dat dit plan toestaat, en koopt een nieuw account als je ook de activatie kunt betalen.',
     },
     purchaseOutlook: {
-        atRisk: '{budget} per maand dekt de {needed} voor de evaluatie en activatie binnen {days} dagen niet, dus een geslaagde evaluatie gaat verloren tenzij de termijn doorloopt in de volgende maand.',
+        atRisk: '{budget} per maand is minder dan de {needed} voor een eval en de activatie binnen {days} dagen, dus je kunt een gehaalde eval kwijtraken.',
         limit: {
-            bankroll: 'de bankroll van {available}',
+            bankroll: 'je bankroll van {available}',
             'monthly-budget': '{available} per maand',
-            'round-budget': 'het rondebudget van {available}',
+            'round-budget': 'het budget van {available}',
         },
         nothing: {
             activation:
-                'Er wordt niets gekocht: {limit} dekt de activatie van {needed} niet, dus een geslaagde evaluatie kan nooit worden geactiveerd.',
+                'Er wordt niets gekocht: {limit} is minder dan de activatie van {needed}.',
             evaluation:
-                'Er wordt niets gekocht: {limit} dekt de evaluatie van {needed} niet.',
+                'Er wordt niets gekocht: {limit} is minder dan de eval van {needed}.',
             'evaluation-and-activation':
-                'Er wordt niets gekocht: {limit} dekt de {needed} voor de evaluatie en activatie niet.',
+                'Er wordt niets gekocht: {limit} is minder dan de {needed} voor de eval en de activatie.',
         },
     },
     waitingLimit: {
         activation:
-            'Een geslaagd account dat niet binnen {sessions} sessies na het slagen wordt geactiveerd, de activatietermijn van de firm, gaat verloren met de kosten.',
+            'Na het halen van de eval heb je {sessions} handelsdagen om het account te activeren.',
         'at-least':
-            'Een geslaagd account kan minstens {days} dagen wachten, volgens het voorbeeld van de firm. De firm noemt geen limiet, dus het telt na die {sessions} sessies als verloren, met de kosten.',
-        idle: 'Een geslaagd account dat {sessions} sessies wacht op een plek of het geld voor de activatie, de inactiviteitslimiet van de firm, gaat verloren met de kosten.',
-        kept: 'Bij deze firm mag je een geslaagd account bewaren, dus het wacht zonder limiet op een plek of het geld voor de activatie.',
-        none: 'De firm vermeldt geen activatietermijn en geen inactiviteitslimiet, dus een geslaagd account blijft wachten op een plek of het geld voor de activatie.',
+            'Na het halen van de eval kun je minstens {days} dagen ({sessions} handelsdagen) wachten met de activatie.',
+        idle: 'Na het halen van de eval verlies je het account als het {sessions} handelsdagen niet wordt gebruikt.',
+        kept: 'Je kunt een gehaalde eval bewaren zolang je wilt.',
+        none: 'De firm zegt niet hoelang je met de activatie kunt wachten.',
     },
 };

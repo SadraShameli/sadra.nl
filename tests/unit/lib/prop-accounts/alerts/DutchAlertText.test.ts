@@ -10,7 +10,6 @@ import {
 import {
     accountsMessage,
     type AccountsPart,
-    AccountStage,
     datePart,
     dollarsPart,
     percentPart,
@@ -51,20 +50,14 @@ describe('alert text in Dutch', () => {
             requested: 'none',
         });
         expect(dutch(message)).toBe(
-            '$ 23.499,50 ontvangen van de $ 25.000 die het plan in totaal aan payouts toestaat, over je 3 accounts met dit plan, nog $ 1.500,50 over',
+            'Nog $ 1.500,50 van de $ 25.000 die dit plan in totaal uitbetaalt. Je ontving $ 23.499,50 op 3 accounts',
         );
     });
 
-    it('puts the verb of the profit concentration in the right number', () => {
+    it('counts the accounts of the profit concentration in the right number', () => {
         const values = {
             firm: 'Topstep',
-            recentAmount: dollarsPart(1000),
-            recentCount: 1,
-            recentDays: 30,
             share: percentPart(0.625),
-            since: 'never',
-            sinceAmount: dollarsPart(1000),
-            sinceCount: 1,
             withdrawable: dollarsPart(5000),
         };
         const one = dutch(
@@ -80,20 +73,16 @@ describe('alert text in Dutch', () => {
             }),
         );
         expect(one).toBe(
-            'Topstep: 1 funded account staat op winst met $ 5.000 opneembaar (62,5% van alles wat je bij je firms kunt opnemen); 1 uitbetaald in de laatste 30 dagen ($ 1.000), 1 uitbetaald in totaal (er is geen overgang naar live vastgelegd voor deze firm) ($ 1.000).',
+            'Je kunt $ 5.000 opnemen bij Topstep, 63% van wat al je funded accounts kunnen uitbetalen, uit 1 funded account met winst.',
         );
-        expect(two).toContain('2 funded accounts staan op winst');
+        expect(two).toContain('uit 2 funded accounts met winst.');
     });
 
-    it('names the stage and the date in Dutch', () => {
+    it('names the date in Dutch', () => {
         const message = accountsMessage('alerts.staleSnapshot.beforeSession', {
             asOf: datePart('2026-05-04'),
-            session: datePart('2026-05-05'),
-            stage: AccountStage.Eval,
         });
-        expect(dutch(message)).toBe(
-            'De snapshot van 4 mei 2026 is van voor de laatste handelssessie op 5 mei 2026; voer het saldo van vandaag in voordat je de sizing voor dit evaluatieaccount bepaalt',
-        );
+        expect(dutch(message)).toBe('Laatste saldo 4 mei 2026');
     });
 
     it('covers every message of the catalog with a translation of its own', () => {

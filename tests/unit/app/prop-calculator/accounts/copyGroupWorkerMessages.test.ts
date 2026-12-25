@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { type WorkerTaskRequest } from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
+import { type WorkerTaskRequest } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/workerTaskState';
 import {
     copyGroupRequestCacheKey,
     type CopyGroupWorkerMember,
     CopyGroupWorkerOutcomeKind,
     type CopyGroupWorkerRequest,
     simulateGroupOutcomeOf,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/copyGroupWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/copyGroupWorkerMessages';
 import {
     type AccountState,
     CENTS_PER_DOLLAR,
@@ -343,7 +343,7 @@ describe('copyGroupWorkerMessages (PT-42b)', () => {
             }
             expect(rejection.memberId).toBe('too-small');
             expect(englishOf(rejection.message)).toMatch(
-                /below one ES contract/,
+                /less than one ES contract/,
             );
             expect(englishOf(rejection.message)).not.toMatch(
                 /^Invalid SimInputs/,
@@ -412,7 +412,7 @@ describe('copyGroupWorkerMessages (PT-42b)', () => {
             const result = simulatedGroup([capped, memberFor('free')], 300);
             const [cappedOutcome, freeOutcome] = result.memberOutcomes;
             if (cappedOutcome === undefined || freeOutcome === undefined) {
-                throw new Error('expected two member outcomes');
+                throw new Error('expected two member results');
             }
             const cappedCount = cappedOutcome.expectedPayoutCount.value;
             expect(cappedCount).toBeLessThanOrEqual(1);

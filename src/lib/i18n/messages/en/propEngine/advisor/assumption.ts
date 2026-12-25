@@ -1,83 +1,77 @@
 export const propEngineAdvisorAssumptionMessages = {
     cumulativePayoutTrigger:
-        'The simulation sends an account live once the payouts it receives, counted after the profit split, total {amount}, the firm\'s confirmed trigger (source: {url}, fetched {fetchedOn}, quote: "{quote}"). The payout that reaches the amount is still paid. {continuation} The documented payout request is not checked against this trigger.',
+        'An account goes live once it has paid out {amount} ({url}, {fetchedOn}: “{quote}”). {continuation}',
     kind: {
         'calendar-anchor-missing':
-            'No firm trade or payout date was recorded, so the payout day gate starts from zero.',
+            'There is no date of a trade or payout yet, so the days until a payout start at zero.',
         'calendar-week-progress-defaulted':
-            'How many sessions of the current calendar week have passed, and whether any was traded, was not recorded, so the weekly trading requirement starts from a fresh week.',
+            'It is not known whether you traded this week, so the week starts at zero.',
         'contract-cap-instrument-assumed':
-            'The contract cap is estimated at the plan default instrument.',
+            'The contract limit is an estimate, because you chose no instrument.',
         'cumulative-payout-defaulted':
-            'Payouts were taken but no cumulative payout total was entered, so the total received is counted as zero, which can understate how close the account is to a lifetime cap or trigger.',
+            'You did not fill in your payouts in total, so they count as zero.',
         'cumulative-qualifying-days-assumed':
-            'Qualifying days since the last payout were entered directly, not derived from trade dates.',
+            'The payout days are as you filled them in.',
         'cycle-best-day-profit-assumed-worst-case':
-            "No cycle best day was entered, so the worst case (today's profit since the last payout) is assumed.",
+            'You did not fill in your best day, so all profit counts as one day.',
         'dashboard-floor-mismatch':
-            'The entered dashboard floor was higher than the reconstructed floor, so the higher, safer floor is used.',
+            'Your firm shows a higher drawdown limit than the rules, so the higher one is used.',
         'elapsed-days-approximated-from-trading-days':
-            'Elapsed days were approximated from trading days, not the real attempt start date.',
+            'The days since you started are an estimate based on your trading days.',
         'eval-best-day-profit-defaulted':
-            'No best day profit was entered for this evaluation, so it is counted as zero and the consistency rule looks satisfied.',
+            'You did not fill in your best day in the eval, so the consistency rule is not checked.',
         'firm-payout-count-not-checked':
-            "The firm's payout ledger could not be read, so requested payouts at your other accounts of this firm are counted as none, which can overstate how far the firm is from a live trigger.",
+            'The payouts of your other accounts at this firm are not counted.',
         'funded-resets-from-events':
-            'The funded reset count is as recorded or entered, not derived from a full history.',
-        'gross-only-payouts':
-            'At least one paid payout has no net amount, so its gross amount is counted as received.',
-        'ladder-step-widened':
-            'The ladder grid uses a coarser risk step than the default so it stays within its size cap.',
+            'The number of resets is as you recorded it.',
+        'gross-only-payouts': 'A payout without a net amount is counted gross.',
+        'ladder-step-widened': 'Fewer ladders are compared to keep it fast.',
         'last-payout-balance-assumed-current':
-            'No balance at the last payout was entered, so the current balance is assumed.',
+            'You did not fill in the balance after your last payout, so your current balance is used.',
         'live-model-approximation':
-            'Only a firm-level live model exists for this plan, so its live rules are an approximation.',
-        'live-not-modeled': 'No live stage is modeled for this plan.',
+            'The live rules are the general ones of the firm.',
+        'live-not-modeled': 'The live rules of this plan are not known.',
         'live-start-balance-defaulted':
-            "No usable live start balance was entered, so the live plan's own default start is used and tier profit may be wrong.",
+            'You did not fill in the live balance at the start, so the usual one is used.',
         'live-transfer-hazard-not-priced':
-            'You entered a live-transfer hazard for a firm in this simulation, but it runs as if no account is ever sent live, so its figures do not move with that hazard.',
+            'The chance to go live from your rulebook does not count here.',
         'live-triggers-not-checked':
-            'Live triggers on the lifetime payout cap are not checked yet, so engine numbers here are optimistic.',
-        'no-holiday-calendar':
-            'Calendar-day gates use weekdays only; holidays are not excluded.',
+            'It is not checked when the firm moves an account to live, so the figures can be too high.',
+        'no-holiday-calendar': 'Holidays count as trading days.',
         'payouts-taken-defaulted':
-            'No payout count was entered, so no payout is assumed to have been taken.',
+            'You did not fill in your number of payouts, so it counts as zero.',
         'peak-order-assumed':
-            'Without a floor at the last payout, the conservative, higher floor order is assumed.',
+            'You did not fill in the drawdown limit after your last payout, so the stricter one is used.',
         'peak-profit-approximated':
-            'The highest profit reached was not fully entered, so the profit tier for limits that scale on it is approximated from the balances entered and may be lower than the real one.',
+            'Your highest profit is an estimate based on your balances.',
         'peak-replaced-by-dashboard-floor':
-            'No highest balance was entered, so the entered dashboard floor stands in for the reconstructed floor and the lock state is assumed unlocked.',
+            'You did not fill in your highest balance, so the drawdown limit of the firm is used.',
         'pending-payout-assumed-in-balance':
-            'A payout request dated on or before the snapshot is assumed to be in the balance, so it is not deducted again, and a request the firm has not yet debited would overstate readiness. The same goes for a payout taken off on the snapshot date itself.',
-        'pending-payout-deducted':
-            'A payout that left the account after the snapshot was deducted from the balance.',
+            'A payout on or before the date of your balance is not taken off again.',
+        'pending-payout-deducted': 'A payout after your balance is taken off.',
         'percent-candidates-left-out':
-            'Percent-of-cushion candidates are left out without a stop distance.',
+            'Risks that move with your cushion need a stop, so they are left out.',
         'position-sizing-unspecified':
-            'Position sizing (instrument and stop) was not specified, so sizing is fractional and not rounded to whole contracts or limited by the contract cap.',
+            'Without an instrument and a stop, risks are not rounded to whole contracts.',
         'qualifying-days-defaulted':
-            'No qualifying days since the last payout were entered, so none are counted toward the payout day gate.',
-        'rebuy-lag-assumed':
-            'The rebuy lag is assumed to be zero days, not measured.',
+            'You did not fill in your payout days, so they count as zero.',
+        'rebuy-lag-assumed': 'A lost account is replaced the same day.',
         'topstep-lfa-progress-defaulted':
-            "TopStep's LFA progress is defaulted, not stored.",
+            'Your progress in the live account of Topstep is not known here.',
         'topstep-live-reserve-defaulted':
-            "TopStep's live reserve progress is defaulted, not stored.",
+            'Your live reserve at Topstep is not known here.',
         'trading-days-defaulted':
-            'No trading day count was entered for this evaluation, so none are counted toward the minimum trading days.',
+            'You did not fill in your trading days, so they count as zero.',
     },
     labelled: '{label}. {assumption}',
-    ladderGridStep: '{widened} The grid step is {step}.',
+    ladderGridStep: '{widened} The risks differ by {step}.',
     sizing: {
         'live-day-policy-undocumented':
-            'The live-stage day policy is not documented by the skill; it is approximated.',
-        'no-commission': 'Commission is assumed to be zero.',
-        'no-profit-ceiling': 'No profit ceiling applies to this rung.',
+            'Your rulebook does not say when to stop for the day with a live account.',
+        'no-commission': 'Commission is not counted.',
+        'no-profit-ceiling': 'There is no profit to stop at.',
         'rungs-assume-earlier-losses':
-            'Later rungs assume every earlier rung lost.',
-        'wins-add-no-loss-room':
-            'Wins are assumed to add no further loss room.',
+            'Each next trade counts the earlier ones as lost.',
+        'wins-add-no-loss-room': 'A win gives you no extra room to lose.',
     },
 } as const;

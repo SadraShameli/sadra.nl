@@ -6,11 +6,11 @@ import {
     type SetupChecklistCardModel,
     setupChecklistCardOf,
     SetupRowStatus,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     SetupChecklistCard,
     SetupChecklistCompact,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/SetupChecklistCard';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/SetupChecklistCard';
 import { BankrollTransferKind, FeeKind } from '~/lib/prop-accounts/core';
 import { setupChecklistOf, SetupStep } from '~/lib/prop-accounts/metrics';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
@@ -57,7 +57,7 @@ function modelOf(options: {
         expectedValueFailure,
         isCounting: false,
     });
-    return options.hub ? { ...card, totalSteps: card.totalSteps - 1 } : card;
+    return card;
 }
 
 describe('SetupChecklistCard', () => {
@@ -113,9 +113,7 @@ describe('SetupChecklistCard', () => {
             expect(container.textContent).toContain(
                 `${evStep?.statusLabel ?? ''}: ${evStep?.label ?? ''}`,
             );
-            expect(container.textContent).toContain(
-                'not counted in the done total',
-            );
+            expect(container.textContent).toContain('Being calculated.');
         });
 
         it('shows the done count and a progress bar at the done share', () => {
@@ -124,15 +122,13 @@ describe('SetupChecklistCard', () => {
             expect(container.textContent).toContain(
                 `${String(model.doneCount)} of ${String(model.totalSteps)} steps done`,
             );
-            const bar = container.querySelector(
-                '[aria-label="Setup progress"]',
-            );
+            const bar = container.querySelector('[aria-label="Progress"]');
             expect(bar?.getAttribute('aria-valuenow')).toBe(
                 String((model.doneCount / model.totalSteps) * 100),
             );
         });
 
-        it('lists each missing account in a table row linked to the account, as the overview card does', () => {
+        it('lists each missing account as a link to the place where its fee is entered, as the overview card does', () => {
             const model = modelOf({ hub: true, withCosts: false });
             const costs = model.steps.find(
                 (step) => step.key === SetupStep.CostsEntered,
@@ -140,7 +136,10 @@ describe('SetupChecklistCard', () => {
             expect(costs?.accounts.length).toBeGreaterThan(0);
             render(<SetupChecklistCompact model={model} />);
             const items = costs?.accounts ?? [];
-            expect(container.querySelector('table')).not.toBeNull();
+            expect(container.querySelector('table')).toBeNull();
+            expect(
+                items.every((item) => item.href.endsWith('?tab=money')),
+            ).toBe(true);
             for (const item of items) {
                 const anchor = [...container.querySelectorAll('a')].find(
                     (candidate) =>
@@ -183,12 +182,10 @@ describe('SetupChecklistCard', () => {
             expect(evStep?.status).toBe(SetupRowStatus.Failed);
             render(<SetupChecklistCard model={model} />);
             expect(container.textContent).toContain(
-                'The engine failed: Expected value computed',
+                'Failed: Calculate expected net',
             );
             expect(container.textContent).toContain(failure);
-            expect(container.textContent).not.toContain(
-                'Waiting for the engine',
-            );
+            expect(container.textContent).not.toContain('Being calculated');
             expect(hrefsOf(container)).toContain(evStep?.href);
             expect(container.textContent).toContain('4 of 5 steps done');
         });

@@ -345,7 +345,7 @@ describe('propAccounts.violation', () => {
                 await rejectionOf(call(caller, { occurredOn: '2026-09-20' })),
             );
             expect(shape.data.code).toBe('BAD_REQUEST');
-            expect(shape.message).toContain('2026-09-21');
+            expect(shape.message).toContain('21 Sep 2026');
             expect(shape.data.propRejection).toEqual(
                 mutationRejection(PropMutationRejection.OutOfOrderEvent),
             );
@@ -381,7 +381,7 @@ describe('propAccounts.violation', () => {
                 await rejectionOf(call(caller, { occurredOn: '2026-08-31' })),
             );
             expect(shape.data.code).toBe('BAD_REQUEST');
-            expect(shape.message).toContain('2026-09-01');
+            expect(shape.message).toContain('1 Sep 2026');
             expect(shape.data.propRejection).toEqual(
                 mutationRejection(PropMutationRejection.OutOfOrderEvent),
             );
@@ -402,7 +402,7 @@ describe('propAccounts.violation', () => {
                 await rejectionOf(call(caller, { occurredOn: '2026-09-27' })),
             );
             expect(shape.data.code).toBe('BAD_REQUEST');
-            expect(shape.message).toContain('2026-09-27');
+            expect(shape.message).toContain('27 Sep 2026');
             expect(shape.data.propRejection).toEqual(
                 mutationRejection(PropMutationRejection.FutureDate),
             );
@@ -683,8 +683,8 @@ describe('propAccounts.account.update and recorded violations', () => {
         );
         const shape = errorShapeOf(await rejectionOf(update));
         expect(shape.data.code).toBe('BAD_REQUEST');
-        expect(shape.message).toMatch(/2026-09-15/);
-        expect(shape.message).toMatch(/2026-09-10/);
+        expect(shape.message).toMatch(/15 Sep 2026/);
+        expect(shape.message).toMatch(/10 Sep 2026/);
         expect(shape.message).toMatch(/violation/);
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.OutOfOrderEvent),

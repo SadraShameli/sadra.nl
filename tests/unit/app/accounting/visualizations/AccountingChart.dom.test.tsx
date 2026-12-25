@@ -1,4 +1,4 @@
-import { act, useState } from 'react';
+import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 
@@ -9,21 +9,14 @@ import {
     type AccountingMetric,
     MetricKey,
     MetricStyle,
-    MetricUnit,
-} from '~/app/[locale]/(app)/accounting/visualizations/_components/AccountingChart';
-import {
-    AccountingChartTypeSelect,
-    AccountingChartView,
-    AccountingChartViewContext,
-    accountingValueDomain,
-} from '~/app/[locale]/(app)/accounting/visualizations/_components/AccountingChartTypeSelect';
-import { AccountingRanking } from '~/app/[locale]/(app)/accounting/visualizations/_components/AccountingRanking';
-
-import { pickOption } from '../../prop-calculator/accounts/pickOption';
+} from '~/app/[locale]/(dashboard)/profile/accounting/visualizations/_components/AccountingChart';
+import { MetricUnit } from '~/app/[locale]/(dashboard)/profile/accounting/visualizations/_components/MetricValue';
+import { SeriesLook } from '~/components/ui/chart/series-look';
 
 interface ReturnPoint extends AccountingChartPeriod {
     readonly net: number;
     readonly rate: null | number;
+    readonly soFar: number;
 }
 
 const POINTS: readonly ReturnPoint[] = [
@@ -32,6 +25,7 @@ const POINTS: readonly ReturnPoint[] = [
         label: 'Jan 2026',
         net: -125,
         rate: -0.25,
+        soFar: -125,
         to: '2026-01-31',
     },
     {
@@ -39,111 +33,89 @@ const POINTS: readonly ReturnPoint[] = [
         label: 'Feb 2026',
         net: 80,
         rate: null,
+        soFar: -45,
         to: '2026-02-28',
     },
 ];
 
 const METRICS: readonly AccountingMetric<ReturnPoint>[] = [
     {
-        color: 'var(--chart-1)',
         key: MetricKey.Net,
         label: 'Net',
+        look: SeriesLook.Solid,
         style: MetricStyle.Bar,
         unit: MetricUnit.Euros,
         value: (point) => point.net,
     },
     {
-        color: 'var(--chart-2)',
-        key: MetricKey.Return,
-        label: 'Return',
+        key: MetricKey.CumulativeNet,
+        label: 'So far',
+        look: SeriesLook.Dashed,
         style: MetricStyle.Line,
-        unit: MetricUnit.Percent,
-        value: (point) => point.rate,
+        unit: MetricUnit.Euros,
+        value: (point) => point.soFar,
     },
 ];
 
-function ChartDashboard() {
-    const [view, setView] = useState(AccountingChartView.Default);
-    return (
-        <AccountingChartViewContext value={view}>
-            <AccountingChartTypeSelect onChange={setView} value={view} />
-            <AccountingChart
-                description="Return over time"
-                metrics={METRICS}
-                points={POINTS}
-                title="Returns"
-            />
-            <AccountingRanking
-                description="Ledger amounts"
-                items={[{ id: 'expenses', label: 'Expenses', value: -125 }]}
-                title="Ledgers"
-                unit={MetricUnit.Euros}
-            />
-        </AccountingChartViewContext>
-    );
-}
+const RETURN = {
+    key: MetricKey.Return,
+    label: 'Return',
+    unit: MetricUnit.Percent,
+    value: (point: ReturnPoint) => point.rate,
+};
 
-it('preserves data and series filters when switching all charts with one control', async () => {
+it('keeps the data and the chosen series when bars become lines', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     const container = document.createElement('div');
     document.body.append(container);
     const root = createRoot(container);
+    const click = (text: string) => {
+        const button = [...container.querySelectorAll('button')].find(
+            ({ textContent }) => textContent.trim() === text,
+        );
+        if (button === undefined) throw new Error(`${text} is missing`);
+        act(() => {
+            button.click();
+        });
+        return button;
+    };
+    const chartType = () =>
+        container.querySelector<HTMLElement>('[data-chart-type]')?.dataset
+            .chartType;
+    const tableText = () => container.querySelector('table')?.textContent;
     try {
         act(() => {
-            root.render(<ChartDashboard />);
+            root.render(
+                <AccountingChart
+                    description="Return over time"
+                    metrics={METRICS}
+                    points={POINTS}
+                    tableMetrics={[RETURN]}
+                    title="Returns"
+                />,
+            );
         });
-        const picker =
-            container.querySelector<HTMLElement>('[role="combobox"]');
-        if (picker === null) throw new Error('Chart type select is missing');
-        act(() => {
-            container
-                .querySelector<HTMLButtonElement>(
-                    'button[aria-label="View data for Returns"]',
-                )
-                ?.click();
-        });
-        const table = container.querySelector('table');
-        const originalValues = table?.textContent;
-        expect(originalValues).toContain('-€125.00');
-        expect(originalValues).toContain('-25.0%');
-        expect(originalValues).toContain('Unavailable');
+        expect(chartType()).toBe('bar');
+        const toggle = click('View data');
+        expect(toggle.textContent).toBe('Hide data');
+        const allValues = tableText();
+        expect(allValues).toContain('-€125');
+        expect(allValues).toContain('-25%');
+        expect(allValues).toContain('Jan 2026');
 
-        await pickOption(picker, 'Stepped area');
-        expect(
-            container.querySelector('[data-chart-type="step-area"]'),
-        ).not.toBeNull();
-        expect(container.querySelector('table')?.textContent).toBe(
-            originalValues,
-        );
+        click('Lines');
+        expect(chartType()).toBe('line');
+        expect(tableText()).toBe(allValues);
 
-        const netSeries = [
-            ...container.querySelectorAll<HTMLButtonElement>(
-                'button[aria-pressed]',
-            ),
-        ].find((button) => button.textContent.trim() === 'Net');
-        if (netSeries === undefined) throw new Error('Net series is missing');
-        act(() => {
-            netSeries.click();
-        });
+        const net = click('Net');
+        expect(net.getAttribute('aria-pressed')).toBe('false');
+        expect(tableText()).not.toContain('€80');
+        expect(tableText()).toContain('-25%');
 
-        await pickOption(picker, 'Dots');
-        expect(netSeries.getAttribute('aria-pressed')).toBe('false');
-        expect(
-            container.querySelector('[data-chart-type="dots"]'),
-        ).not.toBeNull();
-        const filteredValues = container.querySelector('table')?.textContent;
-        expect(filteredValues).not.toContain('-€125.00');
-        expect(filteredValues).toContain('-25.0%');
-        expect(filteredValues).toContain('Unavailable');
-
-        await pickOption(picker, 'Column');
-        expect(container.querySelectorAll('[role="combobox"]')).toHaveLength(1);
-        expect(
-            container.querySelectorAll('[data-chart-type="column"]'),
-        ).toHaveLength(2);
-        expect(container.querySelector('table')?.textContent).toBe(
-            filteredValues,
-        );
+        const soFar = click('So far');
+        expect(net.getAttribute('aria-pressed')).toBe('true');
+        expect(soFar.getAttribute('aria-pressed')).toBe('true');
+        expect(tableText()).toBe(allValues);
     } finally {
         act(() => {
             root.unmount();
@@ -151,9 +123,4 @@ it('preserves data and series filters when switching all charts with one control
         container.remove();
         vi.unstubAllGlobals();
     }
-});
-
-it('includes zero when every plotted value is negative or positive', () => {
-    expect(accountingValueDomain([-100, -80])).toEqual([-100, 0]);
-    expect(accountingValueDomain([20, 50])).toEqual([0, 50]);
 });

@@ -2,6 +2,7 @@ import {
     type AccountsMessage,
     accountsMessage,
     dollarsPart,
+    percentPart,
 } from '~/lib/prop-accounts/core';
 import {
     AccountStateKind,
@@ -41,20 +42,45 @@ export class NearFloorRule extends AccountAlertRule {
             : this.alertFor(
                   monitored,
                   AlertSeverity.Warning,
-                  messageFor(ratio),
+                  messageFor(ratio, context),
               );
     }
 }
 
-function messageFor(ratio: CushionRatio): AccountsMessage {
-    return accountsMessage('alerts.nearFloor', {
-        amount: dollarsPart(ratio.basisAmount ?? 0),
-        basis:
-            ratio.fundedRiskBasis === FundedRiskBasis.PersonalMaxRiskPerTrade
-                ? 'personal'
-                : ratio.basis,
-        cushion: dollarsPart(ratio.cushion ?? 0),
-    });
+function messageFor(
+    ratio: CushionRatio,
+    context: AlertContext,
+): AccountsMessage {
+    const amount = dollarsPart(ratio.basisAmount ?? 0);
+    const cushion = dollarsPart(ratio.cushion ?? 0);
+    const limit = thresholdFor(ratio, context);
+    switch (ratio.basis) {
+        case CushionRatioBasis.Eval: {
+            return accountsMessage('alerts.nearFloor.eval', {
+                amount,
+                cushion,
+                share: percentPart(limit),
+            });
+        }
+        case CushionRatioBasis.Funded: {
+            return accountsMessage('alerts.nearFloor.funded', {
+                amount,
+                basis:
+                    ratio.fundedRiskBasis ===
+                    FundedRiskBasis.PersonalMaxRiskPerTrade
+                        ? 'personal'
+                        : 'rulebook',
+                cushion,
+                trades: limit,
+            });
+        }
+        case CushionRatioBasis.Live: {
+            return accountsMessage('alerts.nearFloor.live', {
+                amount,
+                cushion,
+            });
+        }
+    }
 }
 
 function thresholdFor(ratio: CushionRatio, context: AlertContext): number {

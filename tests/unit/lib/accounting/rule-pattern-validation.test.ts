@@ -144,7 +144,7 @@ describe('rule pattern validation', () => {
         ).toContain('repeats a group');
         expect(
             await refusalOf(rules.update({ id: RULE_ID, match: '(' })),
-        ).toContain('not a valid regular expression');
+        ).toContain('This pattern is not valid');
     });
 
     it('lists the reason next to a stored rule whose pattern has to change', async () => {

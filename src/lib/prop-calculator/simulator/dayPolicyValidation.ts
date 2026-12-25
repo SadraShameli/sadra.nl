@@ -17,11 +17,6 @@ import { TradingPhase } from '~/lib/prop-calculator/core/TradingPhase';
 
 import { type SimInputs } from './types';
 
-export enum PercentSizingScope {
-    Funded = 'funded',
-    Live = 'live',
-}
-
 export type DeclaredSizingInputs = Pick<SimInputs, 'instrument' | 'stopPoints'>;
 
 export type FundedDayPolicyConflictInputs = Pick<
@@ -44,6 +39,10 @@ export type SimInputsSizingInputs = Pick<
 
 export const SIM_INPUTS_REFUSAL_PREFIX = 'Invalid SimInputs: ';
 
+const POSITION_SIZING_REQUIRED = errorText(
+    'propEngine.simInputs.needsPositionSizing',
+);
+
 const simInputsSizingSchema = z
     .object({
         fundedCushionPercent: z.number().optional(),
@@ -65,9 +64,7 @@ const simInputsSizingSchema = z
             if (positionSizing === null) {
                 context.addIssue({
                     code: 'custom',
-                    message: positionSizingRequiredIssue(
-                        PercentSizingScope.Funded,
-                    ),
+                    message: POSITION_SIZING_REQUIRED,
                     path: ['stopPoints'],
                 });
             }
@@ -86,7 +83,6 @@ const simInputsSizingSchema = z
             code: 'custom',
             message: errorText('propEngine.simInputs.belowOneContract', {
                 contractRisk: oneContractRiskToTheCent(positionSizing),
-                field,
                 risk: floorToWholeCents(risk),
                 stop: String(positionSizing.stopPoints),
                 symbol: positionSizing.instrument.symbol,
@@ -173,7 +169,6 @@ export function assertSimInputsSized(inputs: SimInputsSizingInputs): void {
 }
 
 export function requirePositionSizing(
-    scope: PercentSizingScope,
     inputs: DeclaredSizingInputs,
 ): PositionSizingConfig {
     const positionSizing = resolvePositionSizing(
@@ -182,7 +177,7 @@ export function requirePositionSizing(
     );
     if (positionSizing === null) {
         throw new Error(
-            `${SIM_INPUTS_REFUSAL_PREFIX}${positionSizingRequiredIssue(scope)}`,
+            `${SIM_INPUTS_REFUSAL_PREFIX}${POSITION_SIZING_REQUIRED}`,
         );
     }
     return positionSizing;
@@ -210,17 +205,6 @@ function issueText(error: z.ZodError): string {
     return error.issues.map((issue) => issue.message).join(' ');
 }
 
-function percentSizingField(scope: PercentSizingScope): string {
-    switch (scope) {
-        case PercentSizingScope.Funded: {
-            return 'fundedCushionPercent';
-        }
-        case PercentSizingScope.Live: {
-            return 'live cushionPercent';
-        }
-    }
-}
-
 function phaseArticle(phase: TradingPhase): string {
     switch (phase) {
         case TradingPhase.Eval: {
@@ -230,13 +214,6 @@ function phaseArticle(phase: TradingPhase): string {
             return 'a';
         }
     }
-}
-
-function positionSizingRequiredIssue(scope: PercentSizingScope): string {
-    return errorText('propEngine.simInputs.needsPositionSizing', {
-        field: percentSizingField(scope),
-        scope,
-    });
 }
 
 function throwInvalidSimInputs(error: z.ZodError): never {

@@ -15,6 +15,7 @@ import {
     usePendingEmail,
 } from '~/app/[locale]/(auth)/_components/pendingEmail';
 import { ResendButton } from '~/app/[locale]/(auth)/_components/ResendButton';
+import { SentAddress } from '~/app/[locale]/(auth)/_components/SentAddress';
 import { SubmitButton } from '~/app/[locale]/(auth)/_components/SubmitButton';
 import { useAuthAttempt } from '~/app/[locale]/(auth)/_components/useAuthAttempt';
 import { ObjectCardNotice } from '~/components/ObjectCardNotice';
@@ -26,8 +27,13 @@ import {
     InputOTPSlot,
 } from '~/components/ui/input-otp';
 import { useOnLeave } from '~/components/useOnLeave';
-import { EMAIL_CODE_LENGTH, EmailLink } from '~/lib/auth/EmailLink';
+import {
+    EMAIL_CODE_LENGTH,
+    emailCodeLifetimeText,
+    EmailLink,
+} from '~/lib/auth/EmailLink';
 import { useRouter } from '~/lib/i18n/navigation';
+import { useLocaleFormat } from '~/lib/i18n/useText';
 import { type EmailCodeInput, emailCodeInputSchema } from '~/lib/schemas/auth';
 import { routes } from '~/lib/site/routes';
 
@@ -40,6 +46,7 @@ const CODE_LINKS: readonly PendingLink[] = [
 
 export function CodeForm() {
     const t = useTranslations('auth');
+    const format = useLocaleFormat();
     const router = useRouter();
     const submitEmailCode = useSubmitEmailCode();
     const pendingEmail = usePendingEmail(CODE_LINKS);
@@ -68,8 +75,10 @@ export function CodeForm() {
         isSubmitting.current = false;
     });
 
+    if (!pendingEmail) return null;
+
     const check = ({ code: otp }: EmailCodeInput) => {
-        if (!pendingEmail || isSubmitting.current) return;
+        if (isSubmitting.current) return;
         isSubmitting.current = true;
         attempt.run(async () => {
             const failure = await submitEmailCode(pendingEmail, otp);
@@ -86,23 +95,12 @@ export function CodeForm() {
     };
     const submit = form.handleSubmit(check, () => attempt.refuse(null));
     const isBusy = attempt.isPending || isOpen;
-
     return (
         <AuthCard
             footer={
-                <>
-                    {pendingEmail ? (
-                        <ResendButton
-                            onFailure={attempt.refuse}
-                            onSend={attempt.reset}
-                            pendingEmail={pendingEmail}
-                            variant="link"
-                        />
-                    ) : null}
-                    <AuthLink href={otherEmailRoute(pendingEmail?.link)}>
-                        {t('code.otherEmail')}
-                    </AuthLink>
-                </>
+                <AuthLink href={otherEmailRoute(pendingEmail.link)}>
+                    {t('code.otherEmail')}
+                </AuthLink>
             }
             heading="code"
             object={
@@ -114,9 +112,12 @@ export function CodeForm() {
             }
             refusals={attempt.refusals}
         >
-            <ObjectCardNotice>{attempt.failure}</ObjectCardNotice>
             <p className="object-card__lead">
-                {t('code.lead', { digits: EMAIL_CODE_LENGTH })}
+                {t.rich('code.lead', {
+                    digits: EMAIL_CODE_LENGTH,
+                    email: () => <SentAddress email={pendingEmail.email} />,
+                    lifetime: emailCodeLifetimeText(format),
+                })}
             </p>
             <form
                 className="app-auth__form"
@@ -180,10 +181,16 @@ export function CodeForm() {
                         );
                     }}
                 />
+                <ObjectCardNotice>{attempt.failure}</ObjectCardNotice>
                 <SubmitButton
                     isPending={isBusy}
                     label={t('code.submit')}
                     pendingLabel={t('code.submitting')}
+                />
+                <ResendButton
+                    onFailure={attempt.refuse}
+                    onSend={attempt.reset}
+                    pendingEmail={pendingEmail}
                 />
             </form>
         </AuthCard>
@@ -194,7 +201,7 @@ function digitsOf(pasted: string): string {
     return pasted.replaceAll(/\D/gu, '');
 }
 
-function otherEmailRoute(link: PendingLink | undefined) {
+function otherEmailRoute(link: PendingLink) {
     return link === EmailLink.Verification
         ? routes.auth.signup
         : routes.auth.emailLink;

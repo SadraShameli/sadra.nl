@@ -1,12 +1,10 @@
 import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
-    dollars,
     type Dollars,
     DrawdownKind,
     type DrawdownStrategy,
     fundedResetsBeforeFirstPayout,
     isAtOrBelowWithinCentTolerance,
-    type LivePlan,
     ONE_CENT,
     PayoutFloorEffect,
     type Plan,
@@ -14,8 +12,8 @@ import {
 } from '~/lib/prop-calculator/core';
 import {
     LiveApplicabilityKind,
-    type LivePlanApplicability,
     livePlanApplicability,
+    modeledLivePlan,
 } from '~/lib/prop-calculator/firms';
 
 import { type AccountSnapshotInput } from './AccountSnapshotInput';
@@ -94,7 +92,7 @@ const BALANCE_FIELDS: readonly BalanceField[] = [
 
 export class ImplausibleSnapshotError extends Error {
     constructor(readonly issues: readonly SnapshotPlausibilityIssue[]) {
-        const texts = issues.map(fieldIssueText);
+        const texts = issues.map(({ message }) => message);
         super(
             errorText('propEngine.snapshot.implausible', {
                 issues: errorTextList(texts, ' '),
@@ -172,30 +170,20 @@ function balanceCeilingProfit(
 }
 
 function balanceFarAboveText(
-    context: DraftContext,
-    phase: TradingPhase,
+    { accountSize, convention }: DraftContext,
     field: BalanceField,
     amount: Dollars,
 ): string {
-    const { accountSize, convention } = context;
-    const nominal = nominalBalanceOf(amount, convention, accountSize);
-    const values = {
-        above: nominal - accountSize,
-        accountSize,
-        amount,
-        ceiling: balanceCeilingProfit(context, phase),
-        field,
-        phase,
-    };
+    const values = { accountSize, amount, field };
     switch (convention) {
         case DashboardBalanceConvention.Nominal: {
             return errorText('propEngine.snapshot.balanceFarAbove', values);
         }
         case DashboardBalanceConvention.ZeroBased: {
-            return errorText('propEngine.snapshot.balanceFarAboveZeroBased', {
-                ...values,
-                nominal,
-            });
+            return errorText(
+                'propEngine.snapshot.balanceFarAboveZeroBased',
+                values,
+            );
         }
     }
 }
@@ -254,7 +242,7 @@ function ceilingIssue(
     return {
         field,
         kind: SnapshotPlausibilityIssueKind.BalanceFarAboveAccountSize,
-        message: balanceFarAboveText(context, phase, field, amount),
+        message: balanceFarAboveText(context, field, amount),
         severity: SnapshotIssueSeverity.Unlikely,
     };
 }
@@ -279,7 +267,7 @@ function conventionIssue(
                       kind: SnapshotPlausibilityIssueKind.BalanceLooksZeroBased,
                       message: errorText(
                           'propEngine.snapshot.balanceLooksZeroBased',
-                          { accountSize, amount, field, startingFloor },
+                          { amount, field, startingFloor },
                       ),
                       severity: SnapshotIssueSeverity.Unlikely,
                   }
@@ -293,16 +281,7 @@ function conventionIssue(
                       kind: SnapshotPlausibilityIssueKind.BalanceLooksNominal,
                       message: errorText(
                           'propEngine.snapshot.balanceLooksNominal',
-                          {
-                              accountSize,
-                              amount,
-                              field,
-                              nominal: nominalBalanceOf(
-                                  amount,
-                                  convention,
-                                  accountSize,
-                              ),
-                          },
+                          { amount, field },
                       ),
                       severity: SnapshotIssueSeverity.Unlikely,
                   };
@@ -340,13 +319,6 @@ function cushionIssues(
             severity: SnapshotIssueSeverity.Impossible,
         },
     ];
-}
-
-function fieldIssueText({ field, message }: SnapshotPlausibilityIssue): string {
-    return errorText('propEngine.snapshot.issue', {
-        field,
-        issue: errorTextList([message]),
-    });
 }
 
 function floorAboveBalanceIssue(
@@ -393,20 +365,23 @@ function floorBelowStartIssue(
 }
 
 function floorBelowStartText(
-    { accountSize, convention }: DraftContext,
+    { convention }: DraftContext,
     field: FloorField,
     amount: Dollars,
     startingFloor: number,
 ): string {
-    const values = { accountSize, amount, field, startingFloor };
     switch (convention) {
         case DashboardBalanceConvention.Nominal: {
-            return errorText('propEngine.snapshot.floorBelowStart', values);
+            return errorText('propEngine.snapshot.floorBelowStart', {
+                amount,
+                field,
+                startingFloor,
+            });
         }
         case DashboardBalanceConvention.ZeroBased: {
             return errorText('propEngine.snapshot.floorBelowStartZeroBased', {
-                ...values,
-                nominal: nominalBalanceOf(amount, convention, accountSize),
+                amount,
+                field,
             });
         }
     }
@@ -573,25 +548,6 @@ function liveStartIssues(
     ];
 }
 
-function modeledLivePlan(
-    applicability: LivePlanApplicability,
-): LivePlan | null {
-    switch (applicability.kind) {
-        case LiveApplicabilityKind.Builder: {
-            return applicability.builder(applicability.defaultCushionPercent);
-        }
-        case LiveApplicabilityKind.NotModeled: {
-            return null;
-        }
-        case LiveApplicabilityKind.TransitionBuilder: {
-            return applicability.transitionBuilder(
-                applicability.defaultCushionPercent,
-                dollars(0),
-            );
-        }
-    }
-}
-
 function peakIssues(
     fields: SnapshotDraftFields,
 ): readonly SnapshotPlausibilityIssue[] {
@@ -607,7 +563,6 @@ function peakIssues(
             kind: SnapshotPlausibilityIssueKind.HighestEodBelowBalance,
             message: errorText('propEngine.snapshot.highestEodBelowBalance', {
                 balance,
-                highest: highestEodBalance,
             }),
             severity: SnapshotIssueSeverity.Impossible,
         });
@@ -629,7 +584,7 @@ function peakIssues(
             kind: SnapshotPlausibilityIssueKind.HighestIntradayBelowClose,
             message: errorText(
                 'propEngine.snapshot.highestIntradayBelowClose',
-                { close: highestClose, highest: highestIntradayBalance },
+                { close: highestClose },
             ),
             severity: SnapshotIssueSeverity.Impossible,
         });
@@ -665,7 +620,7 @@ function trailingCheck(context: DraftContext): null | TrailingCheck {
                 nominalBalanceOf(peak, convention, accountSize) - accountSize,
         };
     }
-    const livePlan = modeledLivePlan(livePlanApplicability(plan.id));
+    const livePlan = modeledLivePlan(plan.id);
     const drawdown = livePlan?.liveDrawdown ?? null;
     if (livePlan === null || drawdown === null) return null;
     const liveStart = fields.liveStartBalance;

@@ -208,15 +208,15 @@ export function fundedValueFrom(inputs: FundedValueInputs): Quantity<Dollars> {
 
 export function fundedValueToAttemptCostLabel(
     text: EngineText,
-    netToOne: number,
+    ratio: number,
 ): string {
     return text.t('economics.attemptEv.fundedValueToCost', {
-        ratio: ratioToOneText(text, netToOne),
+        ratio: perDollarText(text, ratio),
     });
 }
 
-export function ratioToOneText({ format }: EngineText, ratio: number): string {
-    return `${format.number(ratio)}:1`;
+export function perDollarText({ format }: EngineText, ratio: number): string {
+    return format.currency(ratio, 2);
 }
 
 function breakevenPassRateOf(

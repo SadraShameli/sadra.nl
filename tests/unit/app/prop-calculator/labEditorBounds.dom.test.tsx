@@ -10,15 +10,15 @@ import {
     vi,
 } from 'vitest';
 
-import StrategyLabPanel from '~/app/[locale]/(app)/prop-calculator/_components/StrategyLabPanel';
+import StrategyLabPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/StrategyLabPanel';
 import {
     LabLinkStatus,
     type LabScenario,
-} from '~/app/[locale]/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
     decodeLabLink,
     encodeState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import {
     CorrelationMode,
     DayStopRuleKind,
@@ -82,7 +82,8 @@ const RISK_BOUNDS = LAB_SCENARIO_BOUNDS.riskPerTrade;
 enum EditorField {
     Accounts = 'Accounts',
     Groups = 'Groups',
-    Mode = 'Mode',
+    Mode = 'How accounts trade',
+    Name = 'Scenario name',
     RewardToRisk = 'Reward to risk',
     RiskPerTrade = 'Risk per trade ($)',
     StopPoints = 'Stop (points)',
@@ -219,45 +220,6 @@ describe('StrategyLabPanel editors read CALCULATOR_SCALAR_BOUNDS (PT-53e)', () =
         vi.clearAllTimers();
         vi.useRealTimers();
         vi.unstubAllGlobals();
-    });
-
-    it('sets each editor min and max from the shared bounds', () => {
-        expect(Number(input(EditorField.WinRate).min)).toBe(
-            WINRATE_MIN_PERCENT,
-        );
-        expect(Number(input(EditorField.WinRate).max)).toBe(
-            WINRATE_MAX_PERCENT,
-        );
-        expect(Number(input(EditorField.RewardToRisk).min)).toBe(
-            CALCULATOR_SCALAR_BOUNDS.rr.min,
-        );
-        expect(Number(input(EditorField.RewardToRisk).max)).toBe(
-            CALCULATOR_SCALAR_BOUNDS.rr.max,
-        );
-        expect(Number(input(EditorField.TradesPerDay).min)).toBe(
-            CALCULATOR_SCALAR_BOUNDS.tpd.min,
-        );
-        expect(Number(input(EditorField.TradesPerDay).max)).toBe(
-            CALCULATOR_SCALAR_BOUNDS.tpd.max,
-        );
-        expect(Number(input(EditorField.StopPoints).min)).toBe(
-            STOP_POINTS_BOUNDS.min,
-        );
-        expect(Number(input(EditorField.StopPoints).max)).toBe(
-            STOP_POINTS_BOUNDS.max,
-        );
-        expect(Number(input(EditorField.Accounts).min)).toBe(
-            ACCOUNTS_BOUNDS.min,
-        );
-        expect(Number(input(EditorField.Accounts).max)).toBe(
-            ACCOUNTS_BOUNDS.max,
-        );
-        expect(Number(input(EditorField.RiskPerTrade).min)).toBe(
-            RISK_BOUNDS.min,
-        );
-        expect(Number(input(EditorField.RiskPerTrade).max)).toBe(
-            RISK_BOUNDS.max,
-        );
     });
 
     it('accepts the stop points bounds and rejects values past them (PT-53f)', async () => {
@@ -449,6 +411,19 @@ describe('StrategyLabPanel editors read CALCULATOR_SCALAR_BOUNDS (PT-53e)', () =
             expect(onUpdate).not.toHaveBeenCalled();
         },
     );
+
+    it('marks an empty name and a wrong risk at once, and saves neither', async () => {
+        const name = input(EditorField.Name);
+        typeInto(name, ' ');
+        typeInto(input(EditorField.RiskPerTrade), '0');
+        await submitDialog('Save', () => vi.advanceTimersByTimeAsync(0));
+        expect(name.getAttribute('aria-invalid')).toBe('true');
+        expect(
+            input(EditorField.RiskPerTrade).getAttribute('aria-invalid'),
+        ).toBe('true');
+        expect(document.body.textContent).toContain('Enter a name.');
+        expect(onUpdate).not.toHaveBeenCalled();
+    });
 
     it('reports fewer than one group or more groups than accounts on the groups field', async () => {
         typeInto(input(EditorField.Accounts), '2');

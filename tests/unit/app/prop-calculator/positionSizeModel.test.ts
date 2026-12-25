@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     type ExactRiskStop,
     formatPoints,
@@ -16,7 +16,7 @@ import {
     positionSizeStatusText,
     siblingInstrumentSeverityText,
     siblingInstrumentText,
-} from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/positionSize/positionSizeModel';
 import { formatWholeOrCentsCurrency } from '~/lib/format';
 import { positionSizeMessages } from '~/lib/i18n/messages/en/propToolPages/positionSize';
 import {
@@ -268,7 +268,7 @@ describe('positionSizeFor: contracts, leftover and the exact-risk stop (F-26)', 
             ENGINE_TEXT,
             input({ risk: 475 }),
         ).notes.join(' ');
-        expect(notes).toContain('7.9167');
+        expect(notes).toContain('7.92');
         expect(notes).toContain('7.75');
         expect(notes).toContain('$465');
         expect(
@@ -391,6 +391,46 @@ describe('positionSizeFor: contracts, leftover and the exact-risk stop (F-26)', 
     });
 });
 
+function resultWithRoom(room: number): PositionSizeResult {
+    return positionSizeFor(
+        TOOL_PAGES_TEXT,
+        TOOLS_TEXT,
+        ENGINE_TEXT,
+        input({ roomDollars: dollars(room) }),
+    );
+}
+
+describe('positionSizeFor: the room left today', () => {
+    it('makes the position for the room when that is less than the risk, and says so', () => {
+        const result = resultWithRoom(300);
+
+        expect(result.contracts).toBe(2);
+        expect(result.placedRisk).toBe(300);
+        expect(result.roomWarning).toBe(
+            'You may still lose $300 today, so the position is made for $300 and not for your $450.',
+        );
+    });
+
+    it.each([0, 100])(
+        'places nothing when $%s is less than one contract risks',
+        (room) => {
+            const result = resultWithRoom(room);
+
+            expect(result.outcome).toBe(PositionSizeOutcome.NoRoomToday);
+            expect(result.contracts).toBe(0);
+            expect(result.refusal).toBeNull();
+            expect(result.roomWarning).toContain('Do not take this trade.');
+        },
+    );
+
+    it('changes nothing while the room is large enough', () => {
+        expect(resultWithRoom(450)).toMatchObject({
+            contracts: 3,
+            roomWarning: null,
+        });
+    });
+});
+
 describe('positionSizeFor: below one contract', () => {
     it('gives 0 contracts and the one-contract risk, and says the funded engine refuses the risk', () => {
         const values = input({
@@ -437,8 +477,8 @@ describe('positionSizeFor: below one contract', () => {
         const notes = result.notes.join(' ');
         expect(notes).toContain('$150');
         expect(notes).toContain('$100');
-        expect(notes).toMatch(/eval/i);
-        expect(notes).toMatch(/not rounded to whole contracts/);
+        expect(notes).toMatch(/more than your \$/);
+        expect(notes).toMatch(/Take a closer stop/);
     });
 
     it('treats one cent below one contract as below one contract and exactly one contract as placeable', () => {
@@ -616,7 +656,7 @@ describe('positionSizeFor: the phase and tier contract cap', () => {
         );
         expect(notes).toContain('7.75 points');
         expect(notes).toContain(formatWholeOrCentsCurrency(tickRisk));
-        expect(notes).toMatch(/wider stop/);
+        expect(notes).toMatch(/the stop would be/);
         expect(
             result.notes.filter((note) => note.includes('7.75 points')),
         ).toHaveLength(1);
@@ -849,7 +889,7 @@ describe('positionSizeStatusText: one live summary sentence', () => {
                     evalValues,
                 ),
             ),
-        ).toBe('No whole NQ contract fits: one contract risks $150.');
+        ).toBe('No whole NQ contract fits. One contract risks $150.');
         const fundedValues = input({ phase: TradingPhase.Funded, risk: 100 });
         expect(
             positionSizeStatusText(
@@ -862,9 +902,7 @@ describe('positionSizeStatusText: one live summary sentence', () => {
                     fundedValues,
                 ),
             ),
-        ).toBe(
-            'No whole NQ contract fits: one contract risks $150, and the funded simulation refuses this risk.',
-        );
+        ).toBe('No whole NQ contract fits. One contract risks $150.');
     });
 });
 
@@ -905,9 +943,11 @@ describe('positionSizeFor: fee-equivalent risk and the eval bust line (F-V16)', 
             values,
         ).atRiskIfBustedText;
         expect(text).not.toBeNull();
-        expect(text).toContain('At risk if busted');
+        expect(text).toContain(
+            'If you lose the account, a new attempt costs $590.',
+        );
         expect(text).toContain(formatWholeOrCentsCurrency(dollars(fee)));
-        expect(text).toContain('fresh eval');
+        expect(text).toContain('If you lose the account, a new attempt costs');
         expect(text).not.toContain(EM_DASH);
     });
 
@@ -925,9 +965,13 @@ describe('positionSizeFor: fee-equivalent risk and the eval bust line (F-V16)', 
                 ENGINE_TEXT,
                 values,
             ).atRiskIfBustedText;
-            expect(text).toContain('At risk if busted: $250 (retry fee)');
+            expect(text).toContain(
+                'If you lose the account, a new attempt costs $250.',
+            );
             expect(text).not.toContain('account dollars');
-            expect(text).not.toContain('fee equivalent');
+            expect(text).not.toContain(
+                'Needs a fee for a new attempt and a drawdown.',
+            );
             expect(text).not.toContain('EV at stake');
         },
     );
@@ -1003,7 +1047,7 @@ describe('positionSizeFor: fee-equivalent risk and the eval bust line (F-V16)', 
                 dollarsValues,
             ).riskDisplay.text,
         );
-        expect(result.riskDisplay.label).toBe('Fee equivalent');
+        expect(result.riskDisplay.label).toBe('In cost of a new attempt');
     });
 });
 
@@ -1043,7 +1087,7 @@ describe('positionSizeFor: sibling instrument mismatch (F-V31)', () => {
         );
         expect(
             siblingInstrumentSeverityText(TOOL_PAGES_TEXT, result),
-        ).toContain('more than you intended');
+        ).toContain('That is more than you want to risk.');
         expect(siblingInstrumentText(TOOL_PAGES_TEXT, result)).toContain('NQ');
     });
 
@@ -1069,9 +1113,15 @@ describe('positionSizeFor: sibling instrument mismatch (F-V31)', () => {
             TOOL_PAGES_TEXT,
             result,
         );
-        expect(severityText).toContain('risk of ruin');
-        expect(severityText).toContain("plan's full drawdown budget");
-        expect(severityText).toContain("not today's remaining cushion");
+        expect(severityText).toContain(
+            'That is more than the whole drawdown of your plan.',
+        );
+        expect(severityText).toContain(
+            'That is more than the whole drawdown of your plan.',
+        );
+        expect(severityText).toContain(
+            'That is more than the whole drawdown of your plan.',
+        );
     });
 
     it('judges the mismatch against the room left when it is given', () => {
@@ -1096,8 +1146,12 @@ describe('positionSizeFor: sibling instrument mismatch (F-V31)', () => {
             TOOL_PAGES_TEXT,
             result,
         );
-        expect(severityText).toContain('room left today');
-        expect(severityText).not.toContain("plan's full drawdown budget");
+        expect(severityText).toContain(
+            'That is more than you may still lose today.',
+        );
+        expect(severityText).not.toContain(
+            'That is more than the whole drawdown of your plan.',
+        );
     });
 
     it('does not flag the room when the sibling risk fits inside the room left', () => {
@@ -1118,7 +1172,7 @@ describe('positionSizeFor: sibling instrument mismatch (F-V31)', () => {
         );
         expect(
             siblingInstrumentSeverityText(TOOL_PAGES_TEXT, result),
-        ).toContain('more than you intended');
+        ).toContain('That is more than you want to risk.');
     });
 
     it('keeps the full-drawdown judgement and wording when no room is given', () => {
@@ -1154,7 +1208,7 @@ describe('positionSizeFor: sibling instrument mismatch (F-V31)', () => {
                     tight,
                 ),
             ),
-        ).toContain("plan's full drawdown budget");
+        ).toContain('That is more than the whole drawdown of your plan.');
     });
 
     it('shows no sibling line for an instrument with no modeled sibling', () => {
@@ -1211,5 +1265,26 @@ describe('positionSizeFirm and the phase labels', () => {
             [TradingPhase.Eval]: 'Eval',
             [TradingPhase.Funded]: 'Funded',
         });
+    });
+});
+
+describe('texts of the stop and the other instrument', () => {
+    it('writes a stop with two decimals at most', () => {
+        expect(formatPoints(TOOL_PAGES_TEXT.format, 8.3333)).toBe('8.33');
+        expect(formatPoints(TOOL_PAGES_TEXT.format, 7.25)).toBe('7.25');
+    });
+
+    it('says nothing about the other instrument when no contract fits', () => {
+        const result = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            input({ risk: dollars(1) }),
+        );
+        expect(result.contracts).toBe(0);
+        expect(siblingInstrumentText(TOOL_PAGES_TEXT, result)).toBeNull();
+        expect(
+            siblingInstrumentSeverityText(TOOL_PAGES_TEXT, result),
+        ).toBeNull();
     });
 });

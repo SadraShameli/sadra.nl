@@ -105,7 +105,7 @@ describe('evaluateDpGateRun', () => {
         expect(writtenVerdict(verdict)).toEqual({
             citation: run().citation,
             failure: DpGateFailureCode.BelowBestFlat,
-            result: '0.99x best flat (credit-inclusive)',
+            result: '0.99× the best fixed risk (with the last open payout)',
             validated: false,
         });
     });
@@ -121,7 +121,7 @@ describe('evaluateDpGateRun', () => {
 
         expect(writtenVerdict(verdict)).toMatchObject({
             failure: DpGateFailureCode.BelowBestFlat,
-            result: '0.94x best flat (credit-free)',
+            result: '0.94× the best fixed risk (paid out)',
             validated: false,
         });
     });
@@ -137,7 +137,7 @@ describe('evaluateDpGateRun', () => {
 
         expect(writtenVerdict(verdict)).toMatchObject({
             failure: DpGateFailureCode.BelowBestFlat,
-            result: '-$100 against a best flat of -$40 (credit-inclusive)',
+            result: '-$100 instead of -$40 with the best fixed risk (with the last open payout)',
             validated: false,
         });
     });
@@ -146,18 +146,18 @@ describe('evaluateDpGateRun', () => {
         [
             'the status is solve-cap-reached',
             { status: RateSearchStatus.SolveCapReached },
-            'solve-cap-reached',
+            'stopped too early',
         ],
         [
             'a funded level did not converge',
             { unconvergedLevels: 3 },
-            '3 unconverged funded levels',
+            '3 levels not finished',
         ],
-        ['the exit code is 1', { exitCode: 1 }, 'exit 1'],
+        ['the exit code is 1', { exitCode: 1 }, 'error 1'],
         [
             'it ran 8 iterations',
             { iterations: 8 },
-            `8 of ${DP_GATE_MIN_ITERATIONS} iterations`,
+            `8 of ${DP_GATE_MIN_ITERATIONS} rounds`,
         ],
     ] as const)(
         'is not validated when %s',
@@ -192,7 +192,7 @@ describe('evaluateDpGateRun', () => {
         expect(writtenVerdict(verdict)).toEqual({
             citation: run().citation,
             failure: DpGateFailureCode.RetainedCushionMismatch,
-            result: 'DP retained cushion $0 against the flat baseline $2,000',
+            result: 'cushion $0 instead of $2,000',
             validated: false,
         });
     });

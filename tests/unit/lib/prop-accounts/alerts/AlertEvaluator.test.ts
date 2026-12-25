@@ -76,6 +76,7 @@ const DEFAULT_KINDS = [
     AlertKind.CapacityExceeded,
     AlertKind.ConcentratedFirmProfit,
     AlertKind.ConductPattern,
+    AlertKind.ConsistencyBroken,
     AlertKind.ConsistencyNearBreach,
     AlertKind.CooldownActive,
     AlertKind.DashboardFloorMismatch,
@@ -108,7 +109,7 @@ const DEFAULT_KINDS = [
 describe('alertKindLabel', () => {
     it('labels a tier change as a DLL or contract tier change, not just a payout tier', () => {
         expect(alertKindLabel(ACCOUNTS_TEXT, AlertKind.TierChange)).toBe(
-            'DLL or contract tier change',
+            'Limits of the account changed',
         );
     });
 });
@@ -262,18 +263,21 @@ describe('AlertEvaluator', () => {
                 )
                 .map((alert) => [alert.kind, alert.message]);
         expect(warningsFor(corruptOptIns.id)).toEqual([
-            [AlertKind.UnresolvablePlan, expect.stringContaining('opt-ins')],
+            [
+                AlertKind.UnresolvablePlan,
+                expect.stringContaining('extra options'),
+            ],
         ]);
         expect(warningsFor(badPurchase.id)).toEqual([
             [
                 AlertKind.InvalidStoredDate,
-                expect.stringContaining('purchase date "2026-13-01"'),
+                expect.stringContaining('purchase date “2026-13-01”'),
             ],
         ]);
         expect(warningsFor(badSnapshot.id)).toEqual([
             [
                 AlertKind.InvalidStoredDate,
-                expect.stringContaining('snapshot date "yesterday"'),
+                expect.stringContaining('date of the balance “yesterday”'),
             ],
         ]);
     });

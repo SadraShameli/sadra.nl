@@ -29,7 +29,13 @@ describe('recording.getRecordings', () => {
         const { database } = createFakeDatabase(() => [ROW]);
         const caller = createCallerFactory(
             createTRPCRouter({ recording: recordingsRouter }),
-        )({ db: database, headers: new Headers(), session: null });
+        )({
+            db: database,
+            headers: new Headers(),
+            session: {
+                user: { email: 'someone@example.com', id: 'u1', role: 'user' },
+            } as never,
+        });
 
         const result = await caller.recording.getRecordings();
 

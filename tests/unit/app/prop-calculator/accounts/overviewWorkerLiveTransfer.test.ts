@@ -11,7 +11,7 @@ import {
     overviewRequestsFor,
     type PayoutSizeOptimumFigures,
     type PlanValuesFigures,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 import {
     findFirm,
     FirmId,
@@ -125,7 +125,7 @@ describe('the overview figures priced with the rulebook live-transfer hazard say
         expect(liveTransfer).toMatchObject({ hazard: 0.3 });
         expect(liveTransfer.sentLiveShare).toBeGreaterThan(0);
         expect(assumptionText(ENGINE_TEXT, liveTransfer)).toContain(
-            '30.0% per paid payout',
+            'after a payout: 30%',
         );
     });
 

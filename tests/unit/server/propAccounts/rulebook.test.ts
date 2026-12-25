@@ -96,10 +96,10 @@ describe('propAccounts.rulebook', () => {
         expect(shape.data.code).toBe('PRECONDITION_FAILED');
         expect(shape.data.zodError).toBeNull();
         expect(shape.message).toMatch(
-            /daily cap multiple \(\d+\) must be at least the reward to risk/,
+            /most profit per day \(\d+× the risk\) must be at least the reward to risk/,
         );
         expect(shape.message).toMatch(
-            /save a valid rulebook or reset it to the defaults/i,
+            /save the rulebook again or go back to the standard rules/i,
         );
         expect(shape.data.propRejection).toEqual({
             lifecycleRejection: null,

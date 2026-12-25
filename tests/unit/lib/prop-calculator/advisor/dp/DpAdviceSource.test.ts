@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { fundedIneligibilityMessage } from '~/cli/commands/prop/optimize/dp/command';
 import {
     DEFAULT_RULEBOOK,
     DifferenceReason,
@@ -255,9 +254,7 @@ describe('dpEligibility', () => {
     it('refuses an instant-funded plan with the optimize dp wording: it has no eval rows', () => {
         const instant = plan.withOverrides({ isInstantFunded: true });
 
-        expect(refusalOf(instant)).toBe(
-            `${instant.label} is instant-funded, so there is no eval phase for the DP to solve. Use a fixed funded-phase policy sweep instead (cli prop optimize funded).`,
-        );
+        expect(refusalOf(instant)).toBe(`${instant.label} has no eval`);
     });
 
     it('refuses an intraday-trailing eval with the optimize dp eval wording', () => {
@@ -266,11 +263,11 @@ describe('dpEligibility', () => {
         });
 
         expect(refusalOf(intradayEval)).toBe(
-            `${intradayEval.label}: eval phase is not DP-eligible (intraday-trailing drawdown, an eval daily loss limit that scales continuously with peak-day-close profit (PeakProfitShare), or an eval tier keyed on the intraday peak (TierBasis.PeakIntradayProfit), which the eval DP does not track).`,
+            `the eval rules of ${intradayEval.label} are too complex for this calculation`,
         );
     });
 
-    it('refuses an intraday-trailing funded phase with the same text optimize dp prints', () => {
+    it('refuses an intraday-trailing funded phase in plain words', () => {
         const intradayFunded = plan.withOverrides({
             fundedDrawdown: new IntradayTrailingDrawdown({
                 amount: dollars(100),
@@ -278,7 +275,7 @@ describe('dpEligibility', () => {
         });
 
         expect(refusalOf(intradayFunded)).toBe(
-            fundedIneligibilityMessage(intradayFunded),
+            `the funded rules of ${intradayFunded.label} are too complex for this calculation`,
         );
     });
 
@@ -288,7 +285,7 @@ describe('dpEligibility', () => {
             isInstantFunded: true,
         });
 
-        expect(refusalOf(everything)).toContain('is instant-funded');
+        expect(refusalOf(everything)).toContain('has no eval');
     });
 });
 

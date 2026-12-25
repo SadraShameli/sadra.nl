@@ -9,7 +9,11 @@ import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { sortByText } from '~/app/[locale]/(dashboard)/profile/_components/ProfileTable';
-import { DashboardActions } from '~/components/dashboard';
+import {
+    DashboardActions,
+    StatusBadge,
+    StatusBadgeTone,
+} from '~/components/dashboard';
 import { DisplayDate } from '~/components/DisplayDate';
 import { FormDialog } from '~/components/FormDialog';
 import { FormTextField } from '~/components/FormFields';
@@ -20,11 +24,13 @@ import {
     RowActionKind,
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
-import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
+import { Card, CardContent } from '~/components/ui/card';
+import { ConfirmTone } from '~/components/ui/confirm-dialog';
 import {
     DataTable,
     type DataTableColumn,
+    DataTableColumnKind,
     DataTableFilterFunction,
     hasActiveTableFilter,
 } from '~/components/ui/data-table';
@@ -40,6 +46,11 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '~/components/ui/tooltip';
 import { accountLabel } from '~/lib/auth/accountName';
 import { authClient } from '~/lib/auth/client';
 import { resolveRole, ROLE, type Role } from '~/lib/auth/roles';
@@ -56,6 +67,12 @@ const USERS_QUERY = {
     queryKey: ['admin', 'users'],
     refetchOnMount: 'always',
 } as const;
+
+const ROLE_TONE: Readonly<Record<Role, StatusBadgeTone>> = {
+    admin: StatusBadgeTone.Quiet,
+    root: StatusBadgeTone.Attention,
+    user: StatusBadgeTone.Neutral,
+};
 
 interface UserRow {
     createdAt: Date | string;
@@ -156,11 +173,17 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
             {
                 accessorKey: 'email',
                 cell: ({ row }) => (
-                    <span className="type-dashboard-detail text-ink-muted">
-                        {row.original.email}
-                    </span>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <span className="block max-w-72 truncate text-ink-muted table-cards:max-w-none">
+                                {row.original.email}
+                            </span>
+                        </TooltipTrigger>
+                        <TooltipContent>{row.original.email}</TooltipContent>
+                    </Tooltip>
                 ),
                 header: t('email'),
+                meta: { isLongText: false },
             },
             {
                 accessorFn: (user) =>
@@ -176,11 +199,12 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
             {
                 accessorKey: 'createdAt',
                 cell: ({ row }) => (
-                    <span className="type-dashboard-detail text-ink-muted">
+                    <span className="text-ink-muted">
                         <DisplayDate value={row.original.createdAt} />
                     </span>
                 ),
                 header: t('joined'),
+                meta: { kind: DataTableColumnKind.Date },
             },
             rowActionsColumn<UserRow>({
                 actionsOf: (user) => {
@@ -194,6 +218,19 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
                         ...(canChangeRole
                             ? [
                                   {
+                                      confirm: {
+                                          confirmLabel: t('changeRole', {
+                                              role: t(`roles.${nextRole}`),
+                                          }),
+                                          description: t(
+                                              `roleEffects.${nextRole}`,
+                                          ),
+                                          title: t('changeRoleTitle', {
+                                              name: accountLabel(user),
+                                              role: t(`roles.${nextRole}`),
+                                          }),
+                                          tone: ConfirmTone.Default,
+                                      },
                                       icon: UserCog,
                                       kind: RowActionKind.Select,
                                       label: t('changeRole', {
@@ -225,7 +262,7 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
     );
 
     return (
-        <div className="app-profile__account-management">
+        <>
             {isRoot && (
                 <DashboardActions>
                     <Button onClick={() => setIsCreateOpen(true)}>
@@ -233,30 +270,39 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
                     </Button>
                 </DashboardActions>
             )}
-            <LoadedContent noun={t('noun')} query={users}>
-                <DataTable
-                    columns={columns}
-                    data={rows}
-                    emptyState={(table) =>
-                        hasActiveTableFilter(table) ? (
-                            <NoMatchesState icon={Users} noun={t('noun')} />
-                        ) : (
-                            <EmptyState icon={Users} title={t('emptyTitle')} />
-                        )
-                    }
-                    filterPlaceholder={t('search')}
-                    headerActions={(table) => (
-                        <DataTableFacetSelect
-                            column={table.getColumn('role')}
-                            placeholder={t('allRoles')}
+            <Card>
+                <CardContent>
+                    <LoadedContent noun={t('noun')} query={users}>
+                        <DataTable
+                            columns={columns}
+                            data={rows}
+                            emptyState={(table) =>
+                                hasActiveTableFilter(table) ? (
+                                    <NoMatchesState
+                                        icon={Users}
+                                        noun={t('noun')}
+                                    />
+                                ) : (
+                                    <EmptyState
+                                        icon={Users}
+                                        title={t('emptyTitle')}
+                                    />
+                                )
+                            }
+                            filterPlaceholder={t('search')}
+                            headerActions={(table) => (
+                                <DataTableFacetSelect
+                                    column={table.getColumn('role')}
+                                    placeholder={t('allRoles')}
+                                />
+                            )}
+                            initialSorting={[{ desc: false, id: 'name' }]}
+                            isLoading={users.isPending}
+                            rowId={(r) => r.id}
                         />
-                    )}
-                    isFlat
-                    isLoading={users.isPending}
-                    rowId={(r) => r.id}
-                    showFilter
-                />
-            </LoadedContent>
+                    </LoadedContent>
+                </CardContent>
+            </Card>
 
             {isRoot && (
                 <CreateUserDialog
@@ -266,7 +312,7 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
                     pending={pending}
                 />
             )}
-        </div>
+        </>
     );
 }
 
@@ -411,5 +457,6 @@ async function loadUsers(): Promise<UserRow[]> {
 
 function RoleBadge({ role }: { role: string }) {
     const t = useTranslations('profile.users.roles');
-    return <Badge>{t(resolveRole(null, role))}</Badge>;
+    const resolved = resolveRole(null, role);
+    return <StatusBadge tone={ROLE_TONE[resolved]}>{t(resolved)}</StatusBadge>;
 }

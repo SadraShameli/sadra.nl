@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
     liveExclusivityPreviewOf,
     type LivePreviewAccount,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/liveExclusivityPreview';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/liveExclusivityPreview';
 import {
     AccountEventKind,
     AccountStage,
@@ -276,11 +276,15 @@ function siblingAccount(id: string, overrides: FakeRow = {}): FakeRow {
         account_size: KEY.accountSize,
         firm_id: KEY.firmId,
         id,
-        label: `Sibling ${id.slice(0, 4)}`,
+        label: siblingName(id),
         plan_serial: KEY.planSerial,
         stage: AccountStage.Eval,
         ...overrides,
     });
+}
+
+function siblingName(id: string): string {
+    return `Sibling ${id.slice(0, 4)}`;
 }
 
 async function withPolicy<T>(
@@ -507,7 +511,7 @@ describe('propAccounts.event.record with confirmed exclusivity effects', () => {
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.ExclusivityNotConfirmed),
         );
-        expect(shape.message).toContain(SECOND_SIBLING);
+        expect(shape.message).toContain(siblingName(SECOND_SIBLING));
         expect(propWrites(queries)).toHaveLength(0);
         expect(transactionSteps(queries).at(-1)).toBe(TransactionStep.Rollback);
     });
@@ -542,7 +546,7 @@ describe('propAccounts.event.record with confirmed exclusivity effects', () => {
                     PropMutationRejection.ExclusivityNotConfirmed,
                 ),
             );
-            expect(shape.message).toContain(SECOND_SIBLING);
+            expect(shape.message).toContain(siblingName(SECOND_SIBLING));
             expect(propWrites(queries)).toHaveLength(0);
         },
     );
@@ -561,7 +565,7 @@ describe('propAccounts.event.record with confirmed exclusivity effects', () => {
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.ExclusivityNotConfirmed),
         );
-        expect(shape.message).toContain(FIRST_SIBLING);
+        expect(shape.message).toContain(siblingName(FIRST_SIBLING));
         expect(propWrites(queries)).toHaveLength(0);
         expect(transactionSteps(queries).at(-1)).toBe(TransactionStep.Rollback);
     });
@@ -585,8 +589,8 @@ describe('propAccounts.event.record with confirmed exclusivity effects', () => {
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.ExclusivityNotConfirmed),
         );
-        expect(shape.message).toContain(SECOND_SIBLING);
-        expect(shape.message).not.toContain(FIRST_SIBLING);
+        expect(shape.message).toContain(siblingName(SECOND_SIBLING));
+        expect(shape.message).not.toContain(siblingName(FIRST_SIBLING));
         expect(propWrites(queries)).toHaveLength(0);
     });
 
@@ -895,27 +899,27 @@ describe('the preview and the router agree on which siblings a MovedLive suspend
         { listed: {}, name: 'an active eval', row: {} },
         {
             listed: { stage: AccountStage.Funded },
-            name: 'an active funded account',
+            name: 'an active funded-account',
             row: { stage: AccountStage.Funded },
         },
         {
             listed: { stage: AccountStage.Live },
-            name: 'a live account',
+            name: 'a live-account',
             row: { stage: AccountStage.Live },
         },
         {
             listed: { status: AccountStatus.Busted },
-            name: 'a busted account',
+            name: 'a busted-account',
             row: { status: AccountStatus.Busted },
         },
         {
             listed: { status: AccountStatus.Suspended },
-            name: 'a suspended account',
+            name: 'a suspended-account',
             row: { status: AccountStatus.Suspended },
         },
         {
             listed: { archivedAt: archivedOn },
-            name: 'an archived account',
+            name: 'an archived-account',
             row: { archived_at: archivedOn },
         },
         {

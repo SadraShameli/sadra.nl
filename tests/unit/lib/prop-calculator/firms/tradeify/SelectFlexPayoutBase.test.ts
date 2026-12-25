@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
     PayoutPlannerResultKind,
     planPayoutReadiness,
-} from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
     adviceReportLines,
     adviseArguments,
@@ -128,7 +128,7 @@ function adviseCase(
         options.rulebook.live.cushionPercent,
     );
     if (account.kind !== TradingPhase.Funded || account.fundedTracker === null)
-        throw new Error('expected a funded account');
+        throw new Error('expected a funded-account');
     const advice = createSizingAdvisor(account, options).assemble([]);
     return {
         advice,

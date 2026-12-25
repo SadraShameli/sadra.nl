@@ -9,7 +9,8 @@ import {
     OverviewSectionId,
     OverviewTab,
     overviewTabSections,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewSections';
+    pendingTabSections,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewSections';
 import { routes } from '~/lib/site/routes';
 
 import { OVERVIEW_TEXT } from '../../../../../stubs/overviewText';
@@ -63,40 +64,38 @@ describe('the overview sections', () => {
 
     it('splits the sections into the tabs in the order the page shows them', () => {
         expect(overviewTabSections(OverviewTab.Today)).toEqual([
-            OverviewSectionId.Setup,
-            OverviewSectionId.Kpis,
             OverviewSectionId.Alerts,
             OverviewSectionId.Accounts,
+            OverviewSectionId.Kpis,
             OverviewSectionId.CushionBoard,
             OverviewSectionId.ReadinessBoard,
             OverviewSectionId.Violations,
+            OverviewSectionId.DataNotes,
+            OverviewSectionId.Setup,
         ]);
         expect(overviewTabSections(OverviewTab.Money)).toEqual([
             OverviewSectionId.Bankroll,
+            OverviewSectionId.FirmReturns,
+            OverviewSectionId.ProfitConcentration,
+            OverviewSectionId.Diversification,
             OverviewSectionId.Exposure,
             OverviewSectionId.ExpectedNet,
             OverviewSectionId.EvSources,
             OverviewSectionId.FreshStartProjection,
-            OverviewSectionId.Firms,
-            OverviewSectionId.FirmReturns,
-            OverviewSectionId.ProfitConcentration,
-            OverviewSectionId.Diversification,
             OverviewSectionId.TiltVariance,
             OverviewSectionId.LiveProximity,
         ]);
         expect(overviewTabSections(OverviewTab.Payouts)).toEqual([
             OverviewSectionId.NextPayout,
-            OverviewSectionId.CapUsage,
-            OverviewSectionId.PooledCaps,
-            OverviewSectionId.PayoutSizes,
             OverviewSectionId.FundedPayouts,
+            OverviewSectionId.PayoutSizes,
             OverviewSectionId.PayoutTiming,
+            OverviewSectionId.PooledCaps,
         ]);
         expect(overviewTabSections(OverviewTab.Costs)).toEqual([
+            OverviewSectionId.Statement,
             OverviewSectionId.Costs,
             OverviewSectionId.AttemptEconomics,
-            OverviewSectionId.Replacement,
-            OverviewSectionId.Statement,
             OverviewSectionId.Funnel,
             OverviewSectionId.AttemptThroughput,
             OverviewSectionId.Repeatability,
@@ -104,16 +103,29 @@ describe('the overview sections', () => {
         expect(overviewTabSections(OverviewTab.Timeline)).toEqual([
             OverviewSectionId.Outcomes,
             OverviewSectionId.Timeline,
-            OverviewSectionId.DataNotes,
         ]);
+    });
+
+    it('ends today with the first steps, so that nothing moves when they are done and leave', () => {
+        expect(overviewTabSections(OverviewTab.Today).at(-1)).toBe(
+            OverviewSectionId.Setup,
+        );
+    });
+
+    it('holds no place while loading for a section that is only there when it has something to say', () => {
+        const pending = OVERVIEW_TABS.flatMap((tab) => pendingTabSections(tab));
+        expect(pending).not.toContain(OverviewSectionId.DataNotes);
+        expect(pending).not.toContain(OverviewSectionId.LiveProximity);
+        expect(pending).not.toContain(OverviewSectionId.TiltVariance);
+        expect(pending).toContain(OverviewSectionId.Setup);
     });
 
     it('links a section on another tab through the tab parameter and its anchor', () => {
         expect(overviewSectionHref(OverviewSectionId.ExpectedNet)).toBe(
             `${routes.propCalculator.accounts.index}?tab=money#prop-overview-expected-net`,
         );
-        expect(overviewSectionHref(OverviewSectionId.DataNotes)).toBe(
-            `${routes.propCalculator.accounts.index}?tab=timeline#prop-overview-notes`,
+        expect(overviewSectionHref(OverviewSectionId.Outcomes)).toBe(
+            `${routes.propCalculator.accounts.index}?tab=timeline#prop-overview-outcomes`,
         );
     });
 

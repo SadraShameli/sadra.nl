@@ -2,8 +2,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MutationsBrowser } from '~/app/[locale]/(app)/accounting/_components/MutationsBrowser';
-import { DATA_TABLE_PAGE_SIZE } from '~/components/ui/data-table';
+import { MutationsBrowser } from '~/app/[locale]/(dashboard)/profile/accounting/_components/MutationsBrowser';
 import { MutationType } from '~/lib/accounting/providers/eboekhouden/enums';
 import { Locale } from '~/lib/i18n/Locale';
 import { localeFormat } from '~/lib/i18n/LocaleFormat';
@@ -11,14 +10,7 @@ import { routes } from '~/lib/site/routes';
 
 import { pickOption } from '../prop-calculator/accounts/pickOption';
 
-interface CountInput {
-    credentialId: string;
-    dateFrom?: string;
-    dateTo?: string;
-}
-
 interface Harness {
-    countInputs: CountInput[];
     credentials: {
         id: string;
         isActive: boolean;
@@ -26,15 +18,14 @@ interface Harness {
         label: string;
     }[];
     ledgersError: null | { message: string };
-    listOffsets: number[];
+    loaded: number;
     totalCount: null | number;
 }
 
 const harness = vi.hoisted((): Harness => ({
-    countInputs: [],
     credentials: [],
     ledgersError: null,
-    listOffsets: [],
+    loaded: 137,
     totalCount: 137,
 }));
 
@@ -92,28 +83,18 @@ vi.mock('~/trpc/react', async () => {
                 },
                 mutations: {
                     count: {
-                        query: (input: CountInput) => {
-                            harness.countInputs.push(input);
-                            return { data: harness.totalCount };
-                        },
+                        query: () => ({ data: harness.totalCount }),
                     },
                     list: {
-                        query: ({
-                            limit,
-                            offset,
-                        }: {
-                            limit: number;
-                            offset: number;
-                        }) => {
-                            harness.listOffsets.push(offset);
+                        query: () => {
                             return {
                                 data: Array.from(
-                                    { length: limit },
+                                    { length: harness.loaded },
                                     (_, index) => ({
                                         amount: index === 0 ? 1906.86 : 12,
                                         date: '2026-10-07',
                                         description: null,
-                                        externalId: String(offset + index + 1),
+                                        externalId: String(index + 1),
                                         ledgerId: BANK_LEDGER_ID,
                                         paymentReference: null,
                                         rows: [],
@@ -153,10 +134,9 @@ describe('the mutations table', () => {
 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-        harness.countInputs = [];
         harness.credentials = [BOOKS];
         harness.ledgersError = null;
-        harness.listOffsets = [];
+        harness.loaded = 137;
         harness.totalCount = 137;
         container = document.createElement('div');
         document.body.append(container);
@@ -187,19 +167,12 @@ describe('the mutations table', () => {
     it('blames the failed ledger list instead of calling the ledger unknown', () => {
         harness.ledgersError = { message: 'Rate limit reached' };
         render();
-        const about = container.querySelector<HTMLButtonElement>(
-            ':scope tbody button[aria-label="About Not available"]',
+        const missing = container.querySelector(
+            ':scope tbody [data-slot="missing-value"]',
         );
-        if (about === null) throw new Error('no ledger reason');
-        act(() => {
-            about.click();
-        });
-        const popover = document.body.querySelector(
-            ':scope [data-slot="popover-content"]',
-        );
-        expect(popover?.textContent).toContain(BANK_LEDGER_ID);
-        expect(popover?.textContent).toContain('Rate limit reached');
-        expect(popover?.textContent).not.toContain('is not in the ledger list');
+        expect(missing?.textContent).toContain(BANK_LEDGER_ID);
+        expect(missing?.textContent).toContain('Rate limit reached');
+        expect(missing?.textContent).not.toContain('is not in the ledger list');
     });
 
     it('shows each amount in euros and hides the columns no row fills', () => {
@@ -212,78 +185,32 @@ describe('the mutations table', () => {
         );
     });
 
-    it('keeps the next page reachable when a type filter hides rows of a full page', async () => {
+    it('writes money that was spent with a minus, like the transactions', () => {
         render();
+        const body = container.querySelector('tbody')?.textContent ?? '';
+        expect(body).toContain('+€1,906.86');
+        expect(body).toContain('-€12');
+    });
+
+    it('filters by type over every loaded mutation, not over one page', async () => {
+        render();
+        expect(container.textContent).toContain('1-25 of 137');
         const typeFilter = [
             ...container.querySelectorAll<HTMLElement>('[role="combobox"]'),
-        ].find((trigger) => trigger.textContent === 'All types');
+        ].find((trigger) => trigger.textContent === 'All kinds');
         if (typeFilter === undefined) throw new Error('no type filter');
         await pickOption(typeFilter, 'Money received');
-        const next = [...container.querySelectorAll('button')].find(
-            (button) => button.textContent === 'Next',
+        expect(container.textContent).toContain('1 result');
+        expect(container.textContent).not.toContain('The newest');
+    });
+
+    it('says so when the backend holds more mutations than are listed', () => {
+        harness.loaded = 2000;
+        harness.totalCount = 2310;
+        render();
+        expect(container.textContent).toContain(
+            'The newest 2,000 entries are listed of 2,310. Pick dates to see older ones.',
         );
-        expect(
-            container.querySelectorAll(':scope tbody tr:not([aria-hidden])'),
-        ).toHaveLength(1);
-        expect(next?.disabled).toBe(false);
-    });
-
-    it('drops the backend total from the footer while a type filter hides rows', async () => {
-        render();
-        const typeFilter = [
-            ...container.querySelectorAll<HTMLElement>('[role="combobox"]'),
-        ].find((trigger) => trigger.textContent === 'All types');
-        if (typeFilter === undefined) throw new Error('no type filter');
-        await pickOption(typeFilter, 'Money received');
-        expect(container.textContent).toContain('1 to 1');
-        expect(container.textContent).not.toContain('of 137');
-    });
-
-    it('reads the total the backend counts in the page footer', () => {
-        render();
-        expect(container.textContent).toContain('1 to 25 of 137');
-    });
-
-    it('keeps one count for every page of the same date range', () => {
-        render();
-        const next = [...container.querySelectorAll('button')].find(
-            (button) => button.textContent === 'Next',
-        );
-        if (next === undefined) throw new Error('no next button');
-        act(() => {
-            next.click();
-        });
-        expect(harness.listOffsets).toContain(DATA_TABLE_PAGE_SIZE);
-        expect(container.textContent).toContain('26 to 50 of 137');
-        expect(harness.countInputs.length).toBeGreaterThan(0);
-        for (const input of harness.countInputs) {
-            expect(input).toEqual({
-                credentialId: BOOKS.id,
-                dateFrom: undefined,
-                dateTo: undefined,
-            });
-        }
-    });
-
-    it('pages on a full page when the backend cannot count its mutations', () => {
-        harness.totalCount = null;
-        render();
-        const next = [...container.querySelectorAll('button')].find(
-            (button) => button.textContent === 'Next',
-        );
-        expect(container.textContent).toContain('1 to 25');
-        expect(container.textContent).not.toContain('1 to 25 of');
-        expect(next?.disabled).toBe(false);
-    });
-
-    it('stops at the last page the backend counts', () => {
-        harness.totalCount = 25;
-        render();
-        const next = [...container.querySelectorAll('button')].find(
-            (button) => button.textContent === 'Next',
-        );
-        expect(container.textContent).toContain('1 to 25 of 25');
-        expect(next?.disabled).toBe(true);
     });
 
     it('sends you to Connections when no accounting connection exists', () => {

@@ -84,6 +84,10 @@ function attemptDatesOf(entry: LedgerAccount): readonly string[] {
                 event.kind === AccountEventKind.Reopened,
         )
         .map((event) => event.occurredOn);
+    const hasPurchase = entry.events.some(
+        (event) => event.kind === AccountEventKind.Purchased,
+    );
+    if (!hasPurchase) lifecycleDates.unshift(entry.row.purchasedOn);
     const isRetriesByFee = entry.plan?.plan.fees.retry === RetryKind.Rebuy;
     const lifecycleDateSet = new Set(lifecycleDates);
     const extraFeeDates = isRetriesByFee

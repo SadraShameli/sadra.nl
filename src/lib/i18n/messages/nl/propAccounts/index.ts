@@ -68,6 +68,7 @@ export const dutchPropAccountsMessages: Translated<
     nextSlot: dutchNextSlotMessages,
     payoutStatus: dutchPayoutStatusMessages,
     planOptIn: dutchPlanOptInMessages,
+
     reportedPayoutBasis: dutchReportedPayoutBasisMessages,
     roundStatus: dutchRoundStatusMessages,
     ruleViolationKind: dutchRuleViolationKindMessages,

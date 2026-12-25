@@ -118,7 +118,9 @@ describe('CooldownActiveRule', () => {
         );
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Info);
-        expect(alerts[0]?.message).toContain('cooldown over');
+        expect(alerts[0]?.message).toContain(
+            'The waiting time after the live account you lost on',
+        );
     });
 
     it('is silent long after the cooldown window has passed', () => {

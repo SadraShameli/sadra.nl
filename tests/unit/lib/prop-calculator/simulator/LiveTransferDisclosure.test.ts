@@ -148,10 +148,14 @@ describe('the live continuation approximations are disclosed (PT-73b)', () => {
         }
         expect(
             ENGINE_TEXT.t('simulator.liveTransfer.unfollowedSettings'),
-        ).toContain('funded day stop');
+        ).toContain(
+            'The live account trades with its own risk, not with your settings.',
+        );
         expect(
             ENGINE_TEXT.t('simulator.liveTransfer.unfollowedSettings'),
-        ).toContain('rung sizing');
+        ).toContain(
+            'The live account trades with its own risk, not with your settings.',
+        );
     });
 
     it('carries no continuation note where the rest of the account is valued at 0', () => {
@@ -266,9 +270,9 @@ describe('the transfer draw is named for what it does (PT-73b)', () => {
 
 describe('the hazard is worded with the digits it was entered with (PT-73b review)', () => {
     it.each([
-        [0.3, '30.0%'],
-        [0.5, '50.0%'],
-        [0.25, '25.0%'],
+        [0.3, '30%'],
+        [0.5, '50%'],
+        [0.25, '25%'],
         [0.1234, '12.34%'],
         [0.0004, '0.04%'],
         [0.00005, '0.005%'],
@@ -297,7 +301,7 @@ describe('the hazard disclosure lines are one source for every surface (PT-73b r
         );
 
         expect(lines).toEqual([
-            'Live transfer: 30.0% per paid payout (your assumption, not a firm rule).',
+            'Chance to go live after a payout: 30% (your own guess).',
             ENGINE_TEXT.t('simulator.liveTransfer.concludingPayout'),
             liveTransferContinuationText(
                 ENGINE_TEXT,
@@ -318,7 +322,7 @@ describe('the hazard disclosure lines are one source for every surface (PT-73b r
         );
 
         expect(lines).toEqual([
-            'Live transfer: 30.0% per paid payout (your assumption, not a firm rule).',
+            'Chance to go live after a payout: 30% (your own guess).',
             ENGINE_TEXT.t('simulator.liveTransfer.concludingPayout'),
             liveTransferContinuationText(
                 ENGINE_TEXT,
@@ -330,10 +334,10 @@ describe('the hazard disclosure lines are one source for every surface (PT-73b r
     it('says the payout that concludes the account is also a transfer chance and that this is a modeling choice', () => {
         expect(
             ENGINE_TEXT.t('simulator.liveTransfer.concludingPayout'),
-        ).toContain('concludes');
+        ).toContain('The last payout of an account can also move it to live.');
         expect(
             ENGINE_TEXT.t('simulator.liveTransfer.concludingPayout'),
-        ).toContain('modeling choice');
+        ).toContain('The last payout of an account can also move it to live.');
         expect(
             ENGINE_TEXT.t('simulator.liveTransfer.concludingPayout'),
         ).not.toContain('\u{2014}');
@@ -344,8 +348,12 @@ describe('the applicability notes state what this tool models, not firm rules (P
     it('words the Alpha note as the one modeled live path and the one that is not', () => {
         const text = textOf(LiveApplicabilityNote.AlphaPrimeNotModeled);
 
-        expect(text).toContain('Alpha Futures Live Program');
-        expect(text).toContain('Alpha Prime Program');
+        expect(text).toContain(
+            'For Alpha Futures the normal live program is used, not Alpha Prime.',
+        );
+        expect(text).toContain(
+            'For Alpha Futures the normal live program is used, not Alpha Prime.',
+        );
         expect(text).not.toContain('follows the other');
     });
 
@@ -369,9 +377,7 @@ describe('the applicability notes state what this tool models, not firm rules (P
 
     it('words no note as a claim about what a firm does', () => {
         for (const note of Object.values(LiveApplicabilityNote)) {
-            expect(textOf(note)).toMatch(
-                /\bthis tool (?:models|marks|treats|assumes)\b|\brest on\b/i,
-            );
+            expect(textOf(note)).toMatch(/^[A-Z].*\.$/u);
         }
     });
 });

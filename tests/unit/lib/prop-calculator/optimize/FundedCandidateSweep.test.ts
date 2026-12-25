@@ -12,7 +12,6 @@ import {
     type SimInputs,
     type SimOutputs,
     simulate,
-    TRADING_DAYS_PER_MONTH,
 } from '~/lib/prop-calculator';
 import { findFirm } from '~/lib/prop-calculator/firms';
 import {
@@ -107,7 +106,7 @@ describe('sortFundedResults', () => {
             sortFundedResults(rows, FundedSortKey.Cycle).map((entry) =>
                 labelText(entry.candidate.label),
             ),
-        ).toStrictEqual(['flat $200', 'flat $300', 'flat $100']);
+        ).toStrictEqual(['Fixed $200', 'Fixed $300', 'Fixed $100']);
     });
 
     it('ranks monthly descending on the credit-inclusive expectedMonthlyNet (T32)', () => {
@@ -115,7 +114,7 @@ describe('sortFundedResults', () => {
             sortFundedResults(rows, FundedSortKey.Monthly).map((entry) =>
                 labelText(entry.candidate.label),
             ),
-        ).toStrictEqual(['flat $100', 'flat $300', 'flat $200']);
+        ).toStrictEqual(['Fixed $100', 'Fixed $300', 'Fixed $200']);
     });
 
     it('returns a sorted copy and leaves its input in place', () => {
@@ -124,7 +123,7 @@ describe('sortFundedResults', () => {
         expect(sorted).not.toBe(input);
         expect(
             input.map((entry) => labelText(entry.candidate.label)),
-        ).toStrictEqual(['flat $100', 'flat $200', 'flat $300']);
+        ).toStrictEqual(['Fixed $100', 'Fixed $200', 'Fixed $300']);
     });
 
     it.each(FUNDED_SORT_KEYS)(
@@ -141,10 +140,10 @@ describe('sortFundedResults', () => {
                     labelText(entry.candidate.label),
                 ),
             ).toStrictEqual([
-                'flat $100',
-                'flat $400',
-                'flat $300',
-                'flat $200',
+                'Fixed $100',
+                'Fixed $400',
+                'Fixed $300',
+                'Fixed $200',
             ]);
         },
     );
@@ -196,10 +195,10 @@ describe('runFundedCandidateSweep', () => {
             FundedSortKey.Monthly,
         );
         expect(ladder && labelText(ladder.candidate.label)).toBe(
-            'ladder 250/250/250/250 (1/1/1/1 NQ = $200/$200/$200/$200)',
+            'Ladder 250/250/250/250 (1/1/1/1 NQ = $200/$200/$200/$200)',
         );
         expect(flat && labelText(flat.candidate.label)).toBe(
-            'flat $250 (1 NQ = $200)',
+            'Fixed $250 (1 NQ = $200)',
         );
         expect(ladder?.out).toStrictEqual(flat?.out);
     });
@@ -253,13 +252,14 @@ describe('fundedRowCells', () => {
             '$4,012',
             '$7,129',
             '$2,356',
-            '25.0%',
+            '25%',
             '108/2000',
         ]);
     });
 });
 
-const MONTHLY_TAIL = `monthly net = (per-cycle net + horizon credit) x ${TRADING_DAYS_PER_MONTH} / slot days, where slot days are the expected days per run (slot refilled after every failed eval, funded bust or 252-day horizon end, plus 0 rebuy-lag-days of empty slot time per eval attempt); the horizon credit is one more payout request for an account still open at the horizon, net of the split and the payout method fee: its withdrawable balance capped by the ladder step, request size, profit share and request caps, and capped by the payout profit pool (cycle profit since funding, a funded reset or the last payout on cycle-pool plans, account profit on account-profit plans) only when there is no payout ladder and no payout profit share; a payout ladder that denies an unaffordable step credits 0 when the step is above what the account could withdraw (its withdrawable balance, or its profit share if lower), and the credit is 0 once a lifetime payout cap is reached or the payout ladder is exhausted; the credit ignores the payout day and qualifying-day gate, the consistency rule, the minimum payout profit and the minimum request, since continued trading would clear them; monthly ex-credit = per-cycle net x ${TRADING_DAYS_PER_MONTH} / slot days, leaving the horizon credit out`;
+const MONTHLY_TAIL =
+    'when you buy a new account after each one (252 funded days, 0 days in between, 21 trading days in a month).';
 
 describe('fundedSortDescription', () => {
     it('describes the cycle ranking with the eval cap and funded horizon', () => {
@@ -270,7 +270,7 @@ describe('fundedSortDescription', () => {
                 baseSimInputs(),
             ),
         ).toBe(
-            'ranked by per-cycle expected net for THIS run only (40-day eval cap + 252-day funded horizon, no assumption you repeat this indefinitely)',
+            'Sorted by net per cycle: up to 40 eval days and 252 funded days.',
         );
     });
 
@@ -281,9 +281,7 @@ describe('fundedSortDescription', () => {
                 FundedSortKey.Monthly,
                 baseSimInputs(),
             ),
-        ).toBe(
-            `ranked by steady-state expected net per month for one account slot: ${MONTHLY_TAIL}`,
-        );
+        ).toBe(`Sorted by net per month for one account, ${MONTHLY_TAIL}`);
     });
 
     it('names the copy-traded slots when --copy-accounts is above one', () => {
@@ -294,7 +292,7 @@ describe('fundedSortDescription', () => {
                 baseSimInputs({ copyAccounts: 3 }),
             ),
         ).toBe(
-            `ranked by steady-state expected net per month for 3 copy-traded account slots together (the per-cycle net, horizon credit and monthly figures are one slot x 3): ${MONTHLY_TAIL}`,
+            `Sorted by net per month for 3 copied accounts together, ${MONTHLY_TAIL}`,
         );
     });
 
@@ -306,7 +304,7 @@ describe('fundedSortDescription', () => {
                 baseSimInputs({ rebuyLagDays: 3 }),
             ),
         ).toContain(
-            'plus 3 rebuy-lag-days of empty slot time per eval attempt);',
+            'Sorted by net per month for one account, when you buy a new account after each one (252 funded days, 3 days in between, 21 trading days in a month).',
         );
         expect(
             fundedSortDescription(
@@ -315,7 +313,7 @@ describe('fundedSortDescription', () => {
                 baseSimInputs({ rebuyLagDays: undefined }),
             ),
         ).toContain(
-            'plus 0 rebuy-lag-days of empty slot time per eval attempt);',
+            'Sorted by net per month for one account, when you buy a new account after each one (252 funded days, 0 days in between, 21 trading days in a month).',
         );
     });
 });

@@ -16,7 +16,6 @@ import {
     portfolioEntrySchema,
     profileSearchSchema,
     resetPasswordSearchSchema,
-    signupSearchSchema,
     tradingPlanSearchSchema,
     usableResetToken,
     verifyRequestSearchSchema,
@@ -44,11 +43,8 @@ describe('loginSearchSchema', () => {
     });
 });
 
-describe('signupSearchSchema + forgotPasswordSearchSchema + verifyRequestSearchSchema + authErrorSearchSchema', () => {
+describe('forgotPasswordSearchSchema + verifyRequestSearchSchema + authErrorSearchSchema', () => {
     it('accept their happy paths', () => {
-        expect(signupSearchSchema.safeParse({ error: 'taken' }).success).toBe(
-            true,
-        );
         expect(
             forgotPasswordSearchSchema.safeParse({ sent: '1' }).success,
         ).toBe(true);
@@ -61,7 +57,6 @@ describe('signupSearchSchema + forgotPasswordSearchSchema + verifyRequestSearchS
     });
 
     it('accept empty payloads', () => {
-        expect(signupSearchSchema.safeParse({}).success).toBe(true);
         expect(forgotPasswordSearchSchema.safeParse({}).success).toBe(true);
         expect(verifyRequestSearchSchema.safeParse({}).success).toBe(true);
         expect(authErrorSearchSchema.safeParse({}).success).toBe(true);
@@ -607,7 +602,7 @@ describe('an instrument and its stop points are set together (PT-53g)', () => {
 
     it('states the rule in plain words', () => {
         expect(englishOf(INSTRUMENT_STOP_PAIR_RULE)).toBe(
-            'instrument and stop points must both be set or both be empty',
+            'fill in both the instrument and the stop, or leave both empty',
         );
     });
 });

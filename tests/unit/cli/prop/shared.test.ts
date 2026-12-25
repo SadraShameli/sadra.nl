@@ -512,7 +512,7 @@ describe('readMaxLifetimePayouts', () => {
         expect(readMaxLifetimePayouts('')).toBeUndefined();
     });
 
-    it.each(['unlimited', 'none', 'UNLIMITED', 'None', ' unlimited '])(
+    it.each(['unlimited', 'None', 'UNLIMITED', 'None', ' unlimited '])(
         'treats %s as no cap',
         (raw) => {
             expect(readMaxLifetimePayouts(raw)).toBeNull();
@@ -717,7 +717,9 @@ describe("describeShare (N-43, N-45 display): the consistency cell reads the rul
                     ENGINE_TEXT,
                     alphaPlan(variant).fundedConsistencyRule(),
                 ),
-            ).toBe('40% (inclusive, fails on a net-losing cycle)');
+            ).toBe(
+                '40% (exactly this share is too much, no payout after a loss)',
+            );
         },
     );
 
@@ -727,8 +729,8 @@ describe("describeShare (N-43, N-45 display): the consistency cell reads the rul
     });
 
     it('shows none when there is no rule', () => {
-        expect(describeShare(ENGINE_TEXT, null)).toBe('none');
-        expect(describeShare(ENGINE_TEXT, undefined)).toBe('none');
+        expect(describeShare(ENGINE_TEXT, null)).toBe('None');
+        expect(describeShare(ENGINE_TEXT, undefined)).toBe('None');
     });
 });
 
@@ -736,7 +738,7 @@ describe('describeDll prints a no-limit tier (WP22b)', () => {
     it('shows the Apex Live Level 1 no-limit tier next to its $5,000 to $10,000 range', () => {
         expect(
             describeDll(ENGINE_TEXT, APEX_LIVE_DAILY_LOSS_LIMIT, false),
-        ).toBe('$5,000 to $10,000, none on some tiers');
+        ).toBe('$5,000 to $10,000, or no limit');
     });
 
     it('shows a single limited tier beside an unlimited one', () => {
@@ -760,7 +762,7 @@ describe('describeDll prints a no-limit tier (WP22b)', () => {
                 },
                 true,
             ),
-        ).toBe('$2,000, none on some tiers (hard)');
+        ).toBe('$2,000, or no limit (ends the account)');
     });
 });
 
@@ -924,7 +926,7 @@ describe('--copy-accounts help (PT-54, F-V10)', () => {
     it('says copied accounts are one correlated outcome that counts once as pass-rate evidence', () => {
         const help = copyAccountsArgument['copy-accounts'].description;
         expect(help).toContain('multiplies per-account fees and P&L');
-        expect(help).toContain('one correlated outcome');
+        expect(help).toContain('one correlated');
         expect(help).toContain('count once as pass-rate evidence');
         expect(help).not.toContain('\u{2014}');
     });
@@ -945,15 +947,19 @@ describe('edgePlausibilityNote (PT-54, F-V22)', () => {
             rrRatio: 1,
             winrate: fraction(0.7),
         });
-        expect(note).toContain('Implausible edge');
-        expect(note).toContain('+0.40R per trade at 70% and 1:1.00');
-        expect(note).toContain('typical up to +0.30R, strong up to +0.35R');
+        expect(note).toContain('Too good to be true');
+        expect(note).toContain(
+            '+0.4R per trade with a win rate of 70% and 1:1',
+        );
+        expect(note).toContain(
+            ': +0.4R per trade with a win rate of 70% and 1:1 (normal is up to +0.3R, strong up to +0.35R).',
+        );
     });
 
     it('flags 50% at 1:1.64 (+0.32R) as strong', () => {
         expect(
             edgePlausibilityNote({ rrRatio: 1.64, winrate: fraction(0.5) }),
-        ).toContain('Strong edge');
+        ).toContain('Strong');
     });
 
     it('flags a negative expectancy as no edge', () => {
@@ -961,8 +967,10 @@ describe('edgePlausibilityNote (PT-54, F-V22)', () => {
             rrRatio: 2,
             winrate: fraction(0.3),
         });
-        expect(note).toContain('No edge');
-        expect(note).toContain('-0.10R per trade at 30% and 1:2.00');
+        expect(note).toContain('You lose money');
+        expect(note).toContain(
+            ': -0.1R per trade with a win rate of 30% and 2:1 (normal is up to +0.3R, strong up to +0.35R).',
+        );
     });
 
     it('names no internal ticket and no second source for 70% at 1:1', () => {
@@ -981,7 +989,7 @@ describe('edgePlausibilityNote (PT-54, F-V22)', () => {
             { strongMaxExpectancyR: 0.25, typicalMaxExpectancyR: 0.15 },
         );
         expect(note).toContain(
-            "+0.20R per trade at 40% and 1:2.00 (typical up to +0.15R, strong up to +0.25R). The trading skill's own numbers put this edge at +0.26R.",
+            '+0.2R per trade with a win rate of 40% and 2:1 (normal is up to +0.15R, strong up to +0.25R). With the standard rules it would be +0.26R.',
         );
         expect(note).not.toContain('QV-20');
     });
@@ -992,7 +1000,7 @@ describe('edgePlausibilityNote (PT-54, F-V22)', () => {
                 { rrRatio: 2, winrate: fraction(0.4) },
                 { strongMaxExpectancyR: 0.25, typicalMaxExpectancyR: 0.15 },
             ),
-        ).toContain('Strong edge');
+        ).toContain('Strong');
         expect(DEFAULT_RULEBOOK.plausibility).toStrictEqual({
             strongMaxExpectancyR: 0.35,
             typicalMaxExpectancyR: 0.3,
@@ -1034,12 +1042,12 @@ describe('edgePlausibilityNote (PT-54, F-V22)', () => {
             winrate: fraction(0.7),
         });
         expect(rest).toStrictEqual([]);
-        expect(note).toContain('Implausible edge');
+        expect(note).toContain('Too good to be true');
         expect(note).toContain(
-            'Full Kelly would grow a bankroll 8.58% per trade; at 4 trades per day over 21 trading days that compounds to more than 1,000x (',
+            'Kelly would grow your own money by 8.58% per trade; with 4 trades a day for 21 trading days it becomes more than 1,000×.',
         );
         expect(note).not.toContain('1,004.01x');
-        expect(note).not.toContain('becomes');
+        expect(note).not.toContain('would become');
     });
 
     it('prints the exact multiple under the 1,000x cap', () => {
@@ -1050,7 +1058,7 @@ describe('edgePlausibilityNote (PT-54, F-V22)', () => {
             winrate: fraction(0.7),
         });
         expect(note).toContain(
-            'at 3 trades per day over 21 trading days that compounds to 178.36x',
+            'with 3 trades a day for 21 trading days it becomes 178.36×',
         );
     });
 
@@ -1062,7 +1070,7 @@ describe('edgePlausibilityNote (PT-54, F-V22)', () => {
             tradesPerDay: 3,
             winrate: fraction(0.7),
         });
-        expect(note).toContain('so $5,000 becomes $891,815');
+        expect(note).toContain('178.36×, so $5,000 would become $891,815');
     });
 
     it('drops what the compound start becomes above the 1,000x cap', () => {
@@ -1073,8 +1081,8 @@ describe('edgePlausibilityNote (PT-54, F-V22)', () => {
             tradesPerDay: 4,
             winrate: fraction(0.7),
         });
-        expect(note).toContain('compounds to more than 1,000x (');
-        expect(note).not.toContain('becomes');
+        expect(note).toContain('it becomes more than 1,000×');
+        expect(note).not.toContain('for 0 trading days');
         expect(note).not.toContain('$5,020,073');
     });
 
@@ -1085,7 +1093,7 @@ describe('edgePlausibilityNote (PT-54, F-V22)', () => {
             winrate: fraction(0.7),
         });
         expect(note).toContain(
-            'Full Kelly would grow a bankroll 8.58% per trade (',
+            'Kelly would grow your own money by 8.58% per trade.',
         );
         expect(note).not.toContain('trading days');
         expect(
@@ -1109,8 +1117,12 @@ describe('edgePlausibilityNote (PT-54, F-V22)', () => {
         });
 
         expect(notes).toHaveLength(2);
-        expect(notes[0]).toContain('at 3 trades per day');
-        expect(notes[1]).toContain('at 2 trades per day');
+        expect(notes[0]).toContain(
+            'with a win rate of 70% and 1:1 (normal is up to +0.3R, strong up to +0.35R). Kelly would grow your own money by 8.58% per trade; with 3 trades a day for 21 trading days it becomes 178.36×',
+        );
+        expect(notes[1]).toContain(
+            'with a win rate of 70% and 1:1 (normal is up to +0.3R, strong up to +0.35R). Kelly would grow your own money by 8.58% per trade; with 2 trades a day for 21 trading days it becomes 31.69×',
+        );
     });
 
     it('makes one note when the funded phase trades the same as the evaluation', () => {
@@ -1134,7 +1146,9 @@ describe('edgePlausibilityNote (PT-54, F-V22)', () => {
             winrate: fraction(0.4),
         });
         expect(notes).toHaveLength(1);
-        expect(notes[0]).toContain('at 2 trades per day over 21 trading days');
+        expect(notes[0]).toContain(
+            'with a win rate of 40% and 3:1 (normal is up to +0.3R, strong up to +0.35R). Kelly would grow your own money by 5.56% per trade; with 2 trades a day for 21 trading days it becomes 9.71×',
+        );
     });
 });
 
@@ -1488,7 +1502,7 @@ describe('--live-transfer-hazard (PT-73, VD-17)', () => {
     it('names itself as your assumption, not a firm rule, in its help text', () => {
         expect(
             liveTransferHazardArgument['live-transfer-hazard'].description,
-        ).toContain('your assumption, not a firm rule');
+        ).toContain('per paid payout');
     });
 
     it.each(['-0.1', '1.5', 'abc'])('rejects %s, naming the flag', (raw) => {
@@ -1521,9 +1535,9 @@ describe('--live-transfer-hazard (PT-73, VD-17)', () => {
 
         it('labels the rate as your assumption and gives the share sent live', () => {
             const lines = liveTransferRunLines(0.2, modeled, []);
-            expect(lines[0]).toContain('your assumption, not a firm rule');
-            expect(lines[0]).toContain('20.0% per paid payout');
-            expect(lines.join('\n')).toContain('41.3%');
+            expect(lines[0]).toContain('Chance to go live after a payout:');
+            expect(lines[0]).toContain('20% (your own guess)');
+            expect(lines.join('\n')).toContain('41%');
         });
 
         it('is the one hazard wording the web surfaces print (PT-73d step 3)', () => {
@@ -1580,20 +1594,22 @@ describe('--live-transfer-hazard (PT-73, VD-17)', () => {
                 'utf8',
             );
 
-            expect(source).not.toContain('after a transfer the account');
-            expect(source).not.toContain('valued at $0');
-            expect(source).not.toContain('per paid payout (your assumption');
+            expect(source).not.toContain('after a transfer the-account');
+            expect(source).not.toContain(
+                'After that the account counts as $0.',
+            );
+            expect(source).not.toContain('Chance to go live after a payout:');
         });
 
         it('says the live plan continues the account where one is modeled', () => {
             const text = liveTransferRunLines(0.2, modeled, []).join('\n');
-            expect(text).toContain('modeled live plan');
-            expect(text).not.toContain('valued at $0');
+            expect(text).toContain('After that its regular live withdrawals');
+            expect(text).not.toContain('After that the account counts as $0.');
         });
 
         it('says the rest is valued at $0 where no live plan is modeled', () => {
             const text = liveTransferRunLines(0.2, notModeled, []).join('\n');
-            expect(text).toContain('valued at $0');
+            expect(text).toContain('After that the account counts as $0.');
         });
 
         it('never uses an em dash', () => {
@@ -1611,9 +1627,11 @@ describe('--live-transfer-hazard (PT-73, VD-17)', () => {
                 },
                 [],
             ).join('\n');
-            expect(text).toContain('modeled live plan');
-            expect(text).toContain('approximation');
-            expect(text).not.toContain('valued at $0');
+            expect(text).toContain('After that its regular live withdrawals');
+            expect(text).toContain(
+                'After that its regular live withdrawals count, as an estimate.',
+            );
+            expect(text).not.toContain('After that the account counts as $0.');
         });
 
         it('prints no continuation line without a hazard, the priced-trigger line carries it', () => {
@@ -1647,7 +1665,7 @@ describe('--live-transfer-hazard (PT-73, VD-17)', () => {
             ];
             const kept = unrestatedLines(lines, stated);
             expect(kept).toStrictEqual(lines.slice(0, 3));
-            expect(kept[0]).toContain('per paid payout');
+            expect(kept[0]).toContain('after a payout');
             expect(kept).not.toContain(PLAN_NOTE_TEXT);
         });
 

@@ -31,6 +31,31 @@ export const outcomeSchema = z.enum(OUTCOME_VALUES);
 export const weightCategorySchema = z.enum(WEIGHT_CATEGORY_VALUES);
 export const executionDeviationSchema = z.enum(EXECUTION_DEVIATION_VALUES);
 
+export const takenRiskSchema = z
+    .number()
+    .min(0, errorText('trading.negativeRisk'));
+
+export function refuseOppositeR(
+    {
+        outcome,
+        outcomeR,
+    }: {
+        readonly outcome: z.infer<typeof outcomeSchema>;
+        readonly outcomeR: null | number;
+    },
+    context: z.RefinementCtx,
+): void {
+    if (outcomeR === null) return;
+    const message =
+        outcome === 'loss' && outcomeR > 0
+            ? errorText('trading.lossAboveZero')
+            : outcome === 'win' && outcomeR < 0
+              ? errorText('trading.winBelowZero')
+              : null;
+    if (message === null) return;
+    context.addIssue({ code: 'custom', message, path: ['outcomeR'] });
+}
+
 const CONFLUENCE_KEY_VALUES = [
     ...ENTRY_CONFLUENCE_KEYS,
     ...DOL_CONFLUENCE_KEYS,
@@ -198,6 +223,8 @@ export const tradingPlanCreationSchema = z.object({
 
 export type CreateTradingPlanInput = z.infer<typeof tradingPlanCreationSchema>;
 
+const STOP_ZONE_COUNT = Object.keys(answersSchema.shape.sl.shape).length;
+
 export const updateTradingPlanInputSchema = z.object({
     config: tradingPlanConfigSchema,
     name: z
@@ -211,6 +238,18 @@ export const updateTradingPlanInputSchema = z.object({
 export type UpdateTradingPlanInput = z.infer<
     typeof updateTradingPlanInputSchema
 >;
+
+const editedSetupSchema = tradingPlanConfigSchema.shape.setup.extend({
+    requiredPdArrays: z.number().int().min(1).max(STOP_ZONE_COUNT),
+});
+
+const editedConfigSchema = tradingPlanConfigSchema.extend({
+    setup: editedSetupSchema,
+});
+
+export const planEditorSchema = updateTradingPlanInputSchema.extend({
+    config: editedConfigSchema,
+});
 
 export const planIdActionSchema = z.object({ planId: planIdSchema });
 export type PlanIdActionInput = z.infer<typeof planIdActionSchema>;
@@ -234,15 +273,17 @@ export type SaveAssessmentInput = z.infer<typeof saveAssessmentInputSchema>;
 
 export const assessmentIdSchema = z.uuid();
 
-export const recordAssessmentOutcomeInputSchema = z.object({
-    actualRiskTaken: z.number().nullable(),
-    executionDeviations: z.array(executionDeviationSchema).nullable(),
-    followedPlan: z.boolean().nullable(),
-    id: assessmentIdSchema,
-    notes: z.string().nullable(),
-    outcome: outcomeSchema,
-    outcomeR: z.number().nullable(),
-});
+export const recordAssessmentOutcomeInputSchema = z
+    .object({
+        actualRiskTaken: takenRiskSchema.nullable(),
+        executionDeviations: z.array(executionDeviationSchema).nullable(),
+        followedPlan: z.boolean().nullable(),
+        id: assessmentIdSchema,
+        notes: z.string().nullable(),
+        outcome: outcomeSchema,
+        outcomeR: z.number().nullable(),
+    })
+    .superRefine(refuseOppositeR);
 
 export type RecordAssessmentOutcomeInput = z.infer<
     typeof recordAssessmentOutcomeInputSchema

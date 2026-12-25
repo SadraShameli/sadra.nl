@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     type FundedOptimizerCalculatorInputs,
     fundedOptimizerRequest,
-} from '~/app/[locale]/(app)/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
 import {
     WorkerTaskEventKind,
     type WorkerTaskMessage,
-} from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
-import { runFundedSweepTask } from '~/app/[locale]/(app)/prop-calculator/_workers/fundedSweepWorker';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/workerTaskState';
+import { runFundedSweepTask } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/fundedSweepWorker';
 import {
     clampFundedSweepTrials,
     fundedSweepCacheKey,
@@ -17,7 +17,7 @@ import {
     type FundedSweepRequest,
     type FundedSweepResult,
     MAX_FUNDED_SWEEP_TRIALS,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/fundedSweepWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/fundedSweepWorkerMessages';
 import {
     DayStopRuleKind,
     findFirm,

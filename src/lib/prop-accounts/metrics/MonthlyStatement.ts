@@ -149,7 +149,9 @@ export function monthlyStatement(
                 trailingPayouts.shift();
             }
             const growth =
-                previousPayouts === null || previousPayouts === 0
+                month === asOfMonth ||
+                previousPayouts === null ||
+                previousPayouts === 0
                     ? null
                     : (cash.payouts - previousPayouts) / previousPayouts;
             previousPayouts = cash.payouts;

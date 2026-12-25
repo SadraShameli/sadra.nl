@@ -2,7 +2,6 @@
 
 import { type ReactNode } from 'react';
 
-import { Badge } from '~/components/ui/badge';
 import { Checkbox } from '~/components/ui/checkbox';
 import {
     Field,
@@ -22,7 +21,6 @@ interface ToggleCardProperties {
     readonly description?: ReactNode;
     readonly descriptionId?: string;
     readonly disabled?: boolean;
-    readonly flag?: string;
     readonly id: string;
     readonly label: ReactNode;
     readonly onCheckedChange: (isChecked: boolean) => void;
@@ -44,7 +42,6 @@ export function CheckboxCard(properties: ToggleCardProperties) {
                     }
                 />
             }
-            isChecked={properties.checked}
         />
     );
 }
@@ -63,7 +60,7 @@ export function SwitchCard(properties: ToggleCardProperties) {
                     onCheckedChange={properties.onCheckedChange}
                 />
             }
-            isChecked={properties.checked}
+            titleClassName="min-h-6"
         />
     );
 }
@@ -74,27 +71,20 @@ function ToggleCard({
     description,
     descriptionId,
     disabled = false,
-    flag,
     id,
-    isChecked,
     label,
+    titleClassName,
 }: Pick<
     ToggleCardProperties,
-    | 'className'
-    | 'description'
-    | 'descriptionId'
-    | 'disabled'
-    | 'flag'
-    | 'id'
-    | 'label'
+    'className' | 'description' | 'descriptionId' | 'disabled' | 'id' | 'label'
 > & {
     readonly control: ReactNode;
-    readonly isChecked: boolean;
+    readonly titleClassName?: string;
 }) {
     return (
         <FieldLabel
             className={cn(
-                'border-line transition-colors select-none *:data-[slot=field]:px-4 *:data-[slot=field]:py-3',
+                'border-line has-data-[state=checked]:border-line has-data-[state=checked]:bg-transparent transition-colors dark:has-data-[state=checked]:bg-transparent select-none *:data-[slot=field]:px-4 *:data-[slot=field]:py-3',
                 disabled
                     ? 'cursor-not-allowed'
                     : 'cursor-pointer hover:border-ink-muted/40',
@@ -102,17 +92,23 @@ function ToggleCard({
             )}
             htmlFor={id}
         >
-            <Field data-disabled={disabled} orientation="horizontal">
+            <Field
+                className={cn(
+                    description === undefined &&
+                        'has-[>[data-slot=field-content]]:items-center',
+                )}
+                data-disabled={disabled}
+                orientation="horizontal"
+            >
                 {control}
                 <FieldContent>
-                    <FieldTitle>{label}</FieldTitle>
+                    <FieldTitle className={titleClassName}>{label}</FieldTitle>
                     {description !== undefined && (
                         <FieldDescription id={descriptionId}>
                             {description}
                         </FieldDescription>
                     )}
                 </FieldContent>
-                {isChecked && flag !== undefined && <Badge>{flag}</Badge>}
             </Field>
         </FieldLabel>
     );

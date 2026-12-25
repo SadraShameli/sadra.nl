@@ -1,5 +1,6 @@
 import { liftingAnalyticsMessages } from './analytics';
 import { liftingBodyMessages } from './body';
+import { liftingExerciseListMessages } from './exerciseList';
 import { liftingExercisesMessages } from './exercises';
 import { liftingGoalsMessages } from './goals';
 import { liftingHistoryMessages } from './history';
@@ -16,6 +17,7 @@ import { liftingWorkoutMessages } from './workout';
 export const liftingMessages = {
     analytics: liftingAnalyticsMessages,
     body: liftingBodyMessages,
+    exerciseList: liftingExerciseListMessages,
     exercises: liftingExercisesMessages,
     goals: liftingGoalsMessages,
     history: liftingHistoryMessages,

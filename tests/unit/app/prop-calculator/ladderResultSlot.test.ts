@@ -10,14 +10,14 @@ import {
     LadderSlotEvent,
     ladderSlotFor,
     restoreForm,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ladderResultSlot';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderResultSlot';
 import {
     type LadderProgress,
     LadderRunPhase,
     type LadderSearchInputs,
     type LadderSearchRun,
     type LadderSearchState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ladderSearchTypes';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderSearchTypes';
 import {
     ALL_FIRMS,
     ApexVariant,
@@ -318,7 +318,7 @@ describe('ladder result slot', () => {
         });
         if (!slot) throw new Error('expected a slot');
         expect(describeLadderSlot(TOOLS_TEXT, slot)).toBe(
-            'Search cancelled by navigation',
+            'Stopped because you left the page',
         );
     });
 
@@ -335,7 +335,7 @@ describe('ladder result slot', () => {
         });
         expect(slot?.cancelledByNavigation).toBe(false);
         if (!slot) throw new Error('expected a slot');
-        expect(describeLadderSlot(TOOLS_TEXT, slot)).toBe('Search cancelled');
+        expect(describeLadderSlot(TOOLS_TEXT, slot)).toBe('Stopped');
     });
 
     it('keeps a finished result on unmount', () => {

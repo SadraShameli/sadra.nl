@@ -75,4 +75,27 @@ describe('the detail list', () => {
         });
         expect(list().className).not.toContain('md:grid-cols-');
     });
+
+    it('puts a long value under its label on the phone, from the left', () => {
+        act(() => {
+            root.render(
+                <DetailList
+                    items={[
+                        { id: 'short', label: 'Balance', value: '$49,640' },
+                        {
+                            id: 'long',
+                            isLongText: true,
+                            label: 'Drawdown',
+                            value: '$2,000 at the end of the day, until $50,100',
+                        },
+                    ]}
+                />,
+            );
+        });
+        const [short, long] = [...list().querySelectorAll(':scope dd')];
+        expect(short?.parentElement?.className).not.toContain('flex-col');
+        expect(short?.className).toContain('text-right');
+        expect(long?.parentElement?.className).toContain('flex-col');
+        expect(long?.className).not.toContain('text-right');
+    });
 });

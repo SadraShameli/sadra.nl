@@ -14,6 +14,8 @@ import {
 
 const inEnglish = errorTextIn(Locale.English);
 
+export const PRIVATE_HEADERS = { 'Cache-Control': 'private, no-store' };
+
 export function parseJsonBody(body: Buffer): unknown {
     try {
         return JSON.parse(body.toString('utf8'));
@@ -24,6 +26,10 @@ export function parseJsonBody(body: Buffer): unknown {
             message: 'The request body is not valid JSON',
         });
     }
+}
+
+export function privateJson(body: unknown, status?: number): NextResponse {
+    return NextResponse.json(body, { headers: PRIVATE_HEADERS, status });
 }
 
 export async function readBodyWithin(
@@ -50,7 +56,10 @@ export function restErrorResponse(error: unknown, tag: string): NextResponse {
     if (error instanceof TRPCError) {
         return NextResponse.json(
             { error: callerMessageOf(error, inEnglish) },
-            { status: getHTTPStatusCodeFromError(error) },
+            {
+                headers: PRIVATE_HEADERS,
+                status: getHTTPStatusCodeFromError(error),
+            },
         );
     }
     captureError(error, { tag });

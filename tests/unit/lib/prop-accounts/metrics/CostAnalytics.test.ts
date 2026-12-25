@@ -637,7 +637,7 @@ describe('costAnalytics', () => {
         );
         expect(firm).toMatchObject({
             accountsWithoutPlan: 1,
-            impliedAttempts: 0,
+            impliedAttempts: null,
             plansWithoutListPrice: 1,
         });
     });

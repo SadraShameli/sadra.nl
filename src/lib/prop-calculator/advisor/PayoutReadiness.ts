@@ -322,7 +322,7 @@ export function payoutPath(
     });
     steps.push({
         gate: PayoutGate.NothingWithdrawable,
-        remaining: withdrawable > 0 ? null : 0,
+        remaining: withdrawable > 0 ? null : 0 - withdrawable,
         satisfied: withdrawable > 0,
         unit: PayoutPathStepUnit.Dollars,
     });
@@ -356,7 +356,7 @@ export function payoutPath(
     const minRequest = minimumPayoutRequest(plan);
     steps.push({
         gate: PayoutGate.BelowMinRequest,
-        remaining: Math.max(0, minRequest - Math.max(0, withdrawable)),
+        remaining: Math.max(0, minRequest - withdrawable),
         satisfied: withdrawable >= minRequest,
         unit: PayoutPathStepUnit.Dollars,
     });

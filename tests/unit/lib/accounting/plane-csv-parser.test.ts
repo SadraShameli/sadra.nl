@@ -114,10 +114,10 @@ describe('PlaneCsvParser', () => {
         const parser = new PlaneCsvParser();
 
         expect(() => parser.parse(REAL_EXPORT_SAMPLE, undefined)).toThrow(
-            /no payer/,
+            /who paid/,
         );
         expect(() => parser.parse(REAL_EXPORT_SAMPLE, '  ')).toThrow(
-            /no payer/,
+            /who paid/,
         );
     });
 
@@ -130,6 +130,6 @@ describe('PlaneCsvParser', () => {
         const parser = new PlaneCsvParser();
         expect(() =>
             parser.parse('Payment date,Status\n2026-01-01,Paid', 'X'),
-        ).toThrow(/missing expected column/);
+        ).toThrow(/column “Total payment” is missing/);
     });
 });

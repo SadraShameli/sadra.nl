@@ -7,7 +7,7 @@ import {
     payoutSweepCacheKey,
     payoutSweepPlan,
     type PayoutSweepRequest,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/payoutSweepWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/payoutSweepWorkerMessages';
 import { findFirm, FirmId, serializePlanId } from '~/lib/prop-calculator';
 import {
     AdviceSource,
@@ -107,7 +107,7 @@ const RULEBOOK_VARIANTS: readonly (readonly [string, RulebookParameters])[] = [
         },
     ],
     [
-        'strategy reward to risk',
+        'a reward to risk of strategy',
         {
             ...DEFAULT_RULEBOOK,
             strategy: {

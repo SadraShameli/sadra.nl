@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { EdgeView } from '~/app/[locale]/(app)/prop-calculator/accounts/edge/EdgeView';
+import { EdgeView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/edge/EdgeView';
 import { EdgeDrift, type EdgeSummary } from '~/lib/prop-accounts/edge';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import { routes } from '~/lib/site/routes';
@@ -33,7 +33,7 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts/edge',
+    usePathname: () => '/profile/prop-calculator/accounts/edge',
     useRouter: () => ({ replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -117,9 +117,29 @@ describe('EdgeView', () => {
             }),
         );
         render();
-        expect(container.textContent).toContain(
-            '95% CI 31.3% to 83.2%, n = 10',
+        expect(container.textContent).toContain('Most likely 31% to 83%');
+    });
+
+    it('gives the average per trade the same kind of range, with two decimals', () => {
+        harness.queries.set(
+            'edge.summary',
+            answer({
+                summary: {
+                    ...edgeSummary(65),
+                    expectancyR: {
+                        assumed: 0.2,
+                        drift: EdgeDrift.WithinNoise,
+                        observed: 0.32,
+                        standardError: 0.18,
+                    },
+                },
+                truncated: false,
+            }),
         );
+        render();
+        expect(container.textContent).toContain('+0.32R');
+        expect(container.textContent).toContain('+0.20R');
+        expect(container.textContent).toContain('Most likely -0.03R to +0.67R');
     });
 
     it('keeps the loaded edge and says it is not refreshed after a failed refresh', () => {
@@ -131,14 +151,14 @@ describe('EdgeView', () => {
             isSuccess: false,
         });
         render();
-        expect(container.textContent).toContain('n = 10');
+        expect(container.textContent).toContain('Based on 10 trades');
         expect(container.textContent).toContain(
-            'The journal edge could not be refreshed',
+            'The results from your journal could not be refreshed',
         );
         expect(container.textContent).not.toContain('could not be loaded');
     });
 
-    it('nests the metric panels as h3 headings under the one Journal edge h2', () => {
+    it('heads both figures with the same level', () => {
         harness.queries.set(
             'edge.summary',
             answer({ summary: edgeSummary(10), truncated: false }),
@@ -148,15 +168,10 @@ describe('EdgeView', () => {
             [...container.querySelectorAll('h2')].map(
                 (heading) => heading.textContent,
             ),
-        ).toEqual(['Journal edge']);
-        expect(
-            [...container.querySelectorAll('h3')].map(
-                (heading) => heading.textContent,
-            ),
-        ).toEqual(['Win rate', 'Expectancy']);
+        ).toEqual(['Win rate', 'Average per trade']);
     });
 
-    it('prints no interval when the journal has no counted trade', () => {
+    it('sends a journal without trades to the checklist and hides the filter', () => {
         harness.queries.set(
             'edge.summary',
             answer({
@@ -165,7 +180,11 @@ describe('EdgeView', () => {
             }),
         );
         render();
-        expect(container.textContent).not.toContain('95% CI');
+        expect(container.textContent).toContain('No trades yet');
+        expect(container.querySelector('a')?.textContent).toBe(
+            'Start checklist',
+        );
+        expect(container.textContent).not.toContain('Any date');
     });
 
     it('shows no sample badge when the rulebook sets no trades threshold', () => {
@@ -174,8 +193,20 @@ describe('EdgeView', () => {
             answer({ summary: edgeSummary(10), truncated: false }),
         );
         render();
-        expect(container.textContent).toContain('n = 10');
+        expect(container.textContent).toContain('Based on 10 trades');
         expect(container.textContent).not.toContain('sample');
+    });
+
+    it('gives no verdict about the number of trades while the rulebook is loading', () => {
+        harness.queries.set(
+            'edge.summary',
+            answer({ summary: edgeSummary(10), truncated: false }),
+        );
+        harness.queries.delete('rulebook.get');
+        render();
+        expect(
+            container.querySelector('[data-slot="skeleton"]'),
+        ).not.toBeNull();
     });
 
     it('shows a low-sample badge once the rulebook sets a trades threshold above the journal size', () => {
@@ -191,10 +222,22 @@ describe('EdgeView', () => {
         });
         harness.queries.set(
             'edge.summary',
-            answer({ summary: edgeSummary(10), truncated: false }),
+            answer({
+                summary: {
+                    ...edgeSummary(10),
+                    winRate: {
+                        ...edgeSummary(10).winRate,
+                        drift: EdgeDrift.TooFewTrades,
+                    },
+                },
+                truncated: false,
+            }),
         );
         render();
-        expect(container.textContent).toContain('Low sample');
+        expect(container.textContent).toContain('Few results');
+        expect(container.querySelector('.invisible')?.textContent).toContain(
+            'Too few trades',
+        );
     });
 
     it('shows an adequate-sample badge once the journal meets the rulebook threshold', () => {
@@ -213,7 +256,7 @@ describe('EdgeView', () => {
             answer({ summary: edgeSummary(10), truncated: false }),
         );
         render();
-        expect(container.textContent).toContain('Adequate sample');
+        expect(container.textContent).toContain('Enough results');
     });
 
     it('links the measured win rate and the rulebook reward:risk into the calculator, disclosing which is which (F-V22)', () => {
@@ -223,9 +266,7 @@ describe('EdgeView', () => {
         );
         render();
         const link = [...container.querySelectorAll('a')].find(
-            (candidate) =>
-                candidate.textContent ===
-                'Try my measured win rate in the calculator',
+            (candidate) => candidate.textContent === 'Open in the calculator',
         );
         expect(link).toBeDefined();
         const href = link?.getAttribute('href') ?? '';
@@ -234,7 +275,7 @@ describe('EdgeView', () => {
         expect(query.get('wr')).toBe('0.400');
         expect(query.get('rr')).toBe('2.00');
         expect(container.textContent).toContain(
-            'not measured from your trades',
+            'Uses your own win rate. The reward to risk of',
         );
     });
 
@@ -245,9 +286,7 @@ describe('EdgeView', () => {
         );
         render();
         const link = [...container.querySelectorAll('a')].find(
-            (candidate) =>
-                candidate.textContent ===
-                'Try my measured win rate in the calculator',
+            (candidate) => candidate.textContent === 'Open in the calculator',
         );
         const query = new URLSearchParams(
             (link?.getAttribute('href') ?? '').split('?', 2)[1],
@@ -262,9 +301,7 @@ describe('EdgeView', () => {
         );
         render();
         const link = [...container.querySelectorAll('a')].find(
-            (candidate) =>
-                candidate.textContent ===
-                'Try my measured win rate in the calculator',
+            (candidate) => candidate.textContent === 'Open in the calculator',
         );
         const query = new URLSearchParams(
             (link?.getAttribute('href') ?? '').split('?', 2)[1],
@@ -292,9 +329,7 @@ describe('EdgeView', () => {
         );
         render();
         const link = [...container.querySelectorAll('a')].find(
-            (candidate) =>
-                candidate.textContent ===
-                'Try my measured win rate in the calculator',
+            (candidate) => candidate.textContent === 'Open in the calculator',
         );
         expect(link).toBeUndefined();
     });
@@ -306,9 +341,7 @@ describe('EdgeView', () => {
         );
         render();
         const link = [...container.querySelectorAll('a')].find(
-            (candidate) =>
-                candidate.textContent ===
-                'Try my measured win rate in the calculator',
+            (candidate) => candidate.textContent === 'Open in the calculator',
         );
         expect(link?.tagName).toBe('A');
     });
@@ -326,16 +359,16 @@ describe('EdgeView', () => {
         );
         render();
         const link = [...container.querySelectorAll('a')].find(
-            (candidate) =>
-                candidate.textContent ===
-                'Try my measured win rate in the calculator',
+            (candidate) => candidate.textContent === 'Open in the calculator',
         );
         expect(link).toBeDefined();
         const href = link?.getAttribute('href') ?? '';
         const query = new URLSearchParams(href.split('?', 2)[1]);
         expect(query.get('rr')).toBe('1.85');
-        expect(container.textContent).toContain('measured 1:1.85');
-        expect(container.textContent).toContain('n = 14');
+        expect(container.textContent).toContain(
+            'Uses your own win rate and reward to risk of 1.85:1, from 14 wins and losses. Break-even trades do not count for that.',
+        );
+        expect(container.textContent).toContain('from 14');
     });
 
     it('falls back to the rulebook reward:risk when the measured ratio would be silently clamped by the calculator (PT-61e, F-V22)', () => {
@@ -351,9 +384,7 @@ describe('EdgeView', () => {
         );
         render();
         const link = [...container.querySelectorAll('a')].find(
-            (candidate) =>
-                candidate.textContent ===
-                'Try my measured win rate in the calculator',
+            (candidate) => candidate.textContent === 'Open in the calculator',
         );
         expect(link).toBeDefined();
         const href = link?.getAttribute('href') ?? '';
@@ -361,7 +392,7 @@ describe('EdgeView', () => {
         expect(query.get('rr')).toBe('2.00');
         expect(container.textContent).not.toContain('measured 1:15');
         expect(container.textContent).toContain(
-            'not measured from your trades',
+            'Uses your own win rate. The reward to risk of',
         );
     });
 
@@ -378,17 +409,17 @@ describe('EdgeView', () => {
         );
         render();
         const link = [...container.querySelectorAll('a')].find(
-            (candidate) =>
-                candidate.textContent ===
-                'Try my measured win rate in the calculator',
+            (candidate) => candidate.textContent === 'Open in the calculator',
         );
         expect(link).toBeDefined();
         const href = link?.getAttribute('href') ?? '';
         const query = new URLSearchParams(href.split('?', 2)[1]);
         expect(query.get('rr')).toBe('2.00');
-        expect(container.textContent).not.toContain('measured 1:');
+        expect(container.textContent).not.toContain(
+            'Uses your own win rate and reward to risk of',
+        );
         expect(container.textContent).toContain(
-            'not measured from your trades',
+            'Uses your own win rate. The reward to risk of',
         );
     });
 });

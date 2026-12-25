@@ -39,8 +39,8 @@ const TRACK = new MotionTrack<SensorChannel>(Object.values(SensorChannel), [
 export class SensorScene extends StageScene {
     private readonly display: SensorDisplay;
     private readonly floor = new StageFloor();
-    private readonly key = new DirectionalLight(0xff_f3_e2, 3);
-    private readonly rim = new PointLight(0xff_e2_bd, 30, 0, 2);
+    private readonly key = new DirectionalLight(0xf4_f4_f4, 3);
+    private readonly rim = new PointLight(0xe6_e6_e6, 30, 0, 2);
     private readonly unit: SensorUnit;
     private unitScale = 1;
     private readonly unitTurn = new MovingPart();
@@ -87,6 +87,7 @@ export class SensorScene extends StageScene {
     protected applyPalette(palette: StagePalette): void {
         const isNight = palette.mode === ColorMode.Dark;
         this.floor.applyPalette(palette);
+        this.unit.applyMode(palette.mode);
         this.scene.environmentIntensity = isNight ? 1 : 0.9;
         this.key.intensity = isNight ? 3.4 : 2.4;
         this.rim.intensity = isNight ? 24 : 10;

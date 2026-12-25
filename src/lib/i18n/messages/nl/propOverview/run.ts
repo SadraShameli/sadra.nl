@@ -4,25 +4,22 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchPropOverviewRunMessages: Translated<
     typeof propOverviewRunMessages
 > = {
-    computing: 'De engine berekent deze cijfers op de achtergrond.',
+    computing: 'Wordt berekend.',
     lifetimeCap: {
-        'live-triggers-not-checked':
-            'Limiet op payouts in totaal: live-triggers niet gecontroleerd (optimistisch)',
+        'live-triggers-not-checked': 'Regels voor live gaan niet gecontroleerd',
         'verified-count-trigger':
-            'Limiet van {payouts} payouts in totaal (geverifieerde trigger op aantal)',
-        'verified-no-count-trigger':
-            'Limiet op payouts in totaal: geen trigger op aantal (geverifieerd)',
+            'Hoogstens {payouts, select, 1 {1 payout} other {{payouts} payouts}}',
+        'verified-no-count-trigger': 'Geen limiet op het aantal payouts',
     },
     noInstrument:
-        'Er is geen instrument of stop ingesteld, dus het risico loopt in dollars en niet in hele contracten.',
-    noOptIns: 'geen opties',
+        'Zonder instrument en stop worden risico’s niet op hele contracten afgerond.',
+    noOptIns: 'geen extra opties',
     payoutPolicy: {
-        request: 'Alleen de volledige aanvraag, aanvraag van {amount}',
-        unresolved:
-            'Alleen de volledige aanvraag, grootte van de aanvraag onbekend omdat het plan niet is gemodelleerd',
+        request: 'Payouts van {amount}',
+        unresolved: 'Payoutbedrag niet bekend',
     },
     retainedCushion: {
-        requested: 'Behouden cushion {amount} (aangevraagd)',
-        resolved: 'Behouden cushion {amount} (bepaald door de engine)',
+        requested: 'Houdt {amount} in het account',
+        resolved: 'Houdt {amount} in het account',
     },
 };

@@ -6,17 +6,17 @@ import {
     overviewRequestKey,
     OverviewRequestKind,
     ValueChainStepOutcomeKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 import {
     fromStateDetailRequestsOf,
     RetireViewKind,
     retireViewOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/fromStateDetail';
 import {
     AccountFromStateViewKind,
     accountFromStateViewOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/accountFromStateModel';
-import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/accountFromStateModel';
+import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
 import {
     dollars,
     findFirm,
@@ -102,7 +102,7 @@ function triggerOf(amount: number): CumulativePayoutTriggerAssumption {
 }
 
 const SLOT_RATE_TRIGGER_TEXT =
-    'The fresh-account rate is the average-reward DP slot rate, which prices no cumulative payout trigger, while the keep rate prices the firm confirmed one.';
+    'The figure for a new account does not count going live after a total of payouts.';
 
 function accountModelOf(
     valueNow: ReturnType<typeof valueOf>,
@@ -212,8 +212,8 @@ describe('the from-state account figures name the cumulative trigger they priced
         );
 
         expect(model.liveTransferNotes).toEqual([
-            `Value from this state. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
-            `Value at the milestone. ${assumptionText(ENGINE_TEXT, triggerOf(90_000))}`,
+            `Value now. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
+            `Value then. ${assumptionText(ENGINE_TEXT, triggerOf(90_000))}`,
         ]);
     });
 
@@ -233,8 +233,8 @@ describe('the retire comparison names the cumulative trigger it priced (PT-36r, 
         });
 
         expect(model.liveTransferNotes).toStrictEqual([
-            `Keeping this account. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
-            `A fresh account. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
+            `This account. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
+            `A new account. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
         ]);
     });
 
@@ -247,7 +247,7 @@ describe('the retire comparison names the cumulative trigger it priced (PT-36r, 
         });
 
         expect(model.liveTransferNotes).toStrictEqual([
-            `Keeping this account. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
+            `This account. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
             SLOT_RATE_TRIGGER_TEXT,
         ]);
     });
@@ -262,9 +262,9 @@ describe('the retire comparison names the cumulative trigger it priced (PT-36r, 
             verdict: RetireComparisonVerdict.SwitchBeatsKeep,
         });
 
-        expect(model.verdict).not.toContain('would beat keeping');
+        expect(model.verdict).not.toContain('A new account would earn more');
         expect(model.verdict).toBe(
-            'Not comparable at this trigger: the fresh-account rate prices no cumulative payout trigger',
+            'Cannot be compared: a new account does not count going live after a total of payouts',
         );
     });
 
@@ -281,7 +281,7 @@ describe('the retire comparison names the cumulative trigger it priced (PT-36r, 
         });
 
         expect(model.verdict).toBe(
-            'Not comparable at this hazard and trigger: the fresh-account rate prices no live-transfer hazard and no cumulative payout trigger',
+            'Cannot be compared: a new account does not count going live',
         );
     });
 

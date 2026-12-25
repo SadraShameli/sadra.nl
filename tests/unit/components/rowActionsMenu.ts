@@ -1,5 +1,7 @@
 import { act } from 'react';
 
+const lastOpened: { element: HTMLElement | null } = { element: null };
+
 export function chooseRowAction(
     rowLabel: string,
     actionLabel: string,
@@ -44,13 +46,19 @@ export function confirmRowAction(confirmLabel: string): void {
 }
 
 export function isRowActionDisabled(label: string): boolean {
-    return rowActionItem(label).getAttribute('aria-disabled') === 'true';
+    const item = rowActionItem(label);
+    return (
+        item.getAttribute('aria-disabled') === 'true' ||
+        (item instanceof HTMLButtonElement && item.disabled)
+    );
 }
 
 export function openRowActions(rowLabel: string, index = 0): HTMLButtonElement {
     const trigger = rowActionsTrigger(rowLabel, index);
+    lastOpened.element = trigger;
     act(() => {
         trigger.focus();
+        if (isSingleAction(trigger)) return;
         trigger.dispatchEvent(
             new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
         );
@@ -64,11 +72,17 @@ export function rowActionItem(label: string): HTMLElement {
             ':scope [role="menuitem"]',
         ),
     ].find((candidate) => candidate.textContent === label);
-    if (found === undefined) throw new Error(`no ${label} item`);
-    return found;
+    const item = found ?? singleAction(label);
+    if (item === undefined) throw new Error(`no ${label} item`);
+    return item;
 }
 
 export function rowActionLabels(): string[] {
+    if (
+        lastOpened.element?.isConnected === true &&
+        isSingleAction(lastOpened.element)
+    )
+        return [singleActionName(lastOpened.element)];
     return [
         ...document.body.querySelectorAll<HTMLElement>(
             ':scope [role="menuitem"]',
@@ -88,7 +102,37 @@ export function rowActionsTrigger(
 export function rowActionsTriggers(rowLabel: string): HTMLButtonElement[] {
     return [
         ...document.body.querySelectorAll<HTMLButtonElement>(
-            `:scope button[aria-label="Actions for ${CSS.escape(rowLabel)}"]`,
+            ':scope .app-row-actions',
         ),
-    ];
+    ].filter((trigger) => {
+        const name = trigger.getAttribute('aria-label') ?? '';
+        return (
+            name === `Actions for ${rowLabel}` || name.endsWith(`: ${rowLabel}`)
+        );
+    });
+}
+
+function isSingleAction(element: HTMLElement): boolean {
+    return (
+        element.matches('.app-row-actions') &&
+        element.getAttribute('aria-haspopup') === null
+    );
+}
+
+function singleAction(label: string): HTMLElement | undefined {
+    const singles = [
+        ...document.body.querySelectorAll<HTMLElement>(
+            ':scope .app-row-actions',
+        ),
+    ].filter(
+        (element) =>
+            isSingleAction(element) && singleActionName(element) === label,
+    );
+    return (
+        singles.find((element) => element === lastOpened.element) ?? singles[0]
+    );
+}
+
+function singleActionName(element: HTMLElement): string {
+    return (element.getAttribute('aria-label') ?? '').split(': ', 1)[0] ?? '';
 }

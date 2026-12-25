@@ -5,7 +5,7 @@ import {
     adviceViewModel,
     OptimumFigureKind,
     type OptimumRowView,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
 import { formatCurrency } from '~/lib/format';
 import {
     type AccountState,
@@ -172,10 +172,8 @@ describe('the payout-size row shows the figures behind its winner (PT-108 step 4
                     .standardError,
             ).toBe(creditFree.standardError);
             expect(figureOf(row, OptimumFigureKind.BustRate).value).toBe(
-                winner.out.bustProbability,
+                winner.out.fundedBustProbability,
             );
-            expect(row.text).toContain('credit-free');
-            expect(row.text).toContain('bust rate');
         },
         HEAVY_TEST_TIMEOUT_MS,
     );
@@ -189,8 +187,8 @@ describe('the payout-size row shows the figures behind its winner (PT-108 step 4
             }
             const [row] = rows;
 
-            expect(row?.text).toContain('Best payout size');
-            expect(row?.label).toContain(
+            expect(row?.text).toContain('Best payout amount');
+            expect(row?.text).toContain(
                 formatCurrency(result.sweep.optimum.winner.requestSize, 0),
             );
         },
@@ -211,7 +209,7 @@ describe('the payout-size row shows the figures behind its winner (PT-108 step 4
             expect(rows).toHaveLength(2);
             const row = rows[1];
             expect(row?.source).toBe(AdviceSource.PayoutSizeSweep);
-            expect(row?.label).toContain('your payout request');
+            expect(row?.label).toContain(': your payout amount');
             expect(row?.label).toContain(
                 formatCurrency(override.row.requestSize, 0),
             );

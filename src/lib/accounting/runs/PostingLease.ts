@@ -42,14 +42,15 @@ export class PostingLease {
     }
 }
 
+export function interruptedBefore(): Date {
+    return new Date(Date.now() - INTERRUPTED_AFTER_MS);
+}
+
 export function isInterruptedRun(run: {
     status: RunStatus;
     updatedAt: Date;
 }): boolean {
-    return (
-        run.status === 'posting' &&
-        Date.now() - run.updatedAt.getTime() >= INTERRUPTED_AFTER_MS
-    );
+    return run.status === 'posting' && run.updatedAt <= interruptedBefore();
 }
 
 export function minutesUntilSettled(uncertainAt: string): number {

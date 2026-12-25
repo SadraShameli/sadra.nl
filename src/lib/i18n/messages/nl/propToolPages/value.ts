@@ -7,43 +7,43 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchFundedValueMessages: Translated<typeof fundedValueMessages> =
     {
-        assumptionsLabel:
-            'Aannames over de live-overgang en de payouttrigger achter de funded waarde',
-        dollarRange: 'Bereik dat n accounts kunnen laten zien ($)',
-        expectedPayout: 'Verwachte payout per funded account',
-        meanPayouts: 'Gemiddeld aantal payouts per funded account',
-        noPayouts: 'P(0 payouts)',
-        payoutRange: 'Bereik dat n accounts kunnen laten zien (payouts)',
+        assumptionsLabel: 'Hoe dit is berekend',
+        dollarRange:
+            'Uitbetaald per account met {count} {accounts, plural, one {account} other {accounts}}, meestal',
+        expectedPayout: 'Uitbetaald per funded account',
+        meanPayouts: 'Aantal payouts per funded account',
+        noPayouts: 'Kans op geen payout',
+        payoutRange:
+            'Payouts per account met {count} {accounts, plural, one {account} other {accounts}}, meestal',
         range: '{lower} tot {upper}',
-        rangeCaption: '{caption}, n = {count}',
-        refused:
-            'Niet berekend zolang de invoer voor de waarde wordt geweigerd; de reden staat in de kaart Waardeketen.',
-        sampleSize: 'Steekproefgrootte (n)',
-        sampleSizeInvalid: 'Vul een heel aantal accounts in, 1 of meer.',
-        sampleSizePlaceholder: 'bijv. 10',
-        title: 'Funded waarde',
-        tooFewTrials: 'te weinig funded simulaties voor een standaardfout',
+        refused: 'Niet berekend. De reden staat onder “Waarde per stap”.',
+        sampleSize: 'Aantal accounts',
+        sampleSizeHint:
+            'Met weinig accounts telt toeval zwaarder. Dit bepaalt de twee bereiken hieronder.',
+        sampleSizeInvalid: 'Vul een heel getal van minstens 1 in.',
+        sampleSizePlaceholder: 'Bijvoorbeeld 10',
+        title: 'Waarde van een funded account',
         trials: '{count} simulaties',
-        triggerLabel: 'Cumulatieve payouttrigger achter de funded waarde',
+        triggerLabel: 'Wanneer de firm het account live zet',
+        window: 'Telt één funded account over {days} handelsdagen, zonder een nieuw account erna.',
     };
 
 export const dutchValueMessages: Translated<typeof valueMessages> = {
-    basis: 'Deze waarden gebruiken de strategie uit {owner} ({rulebookStrategy}) en de gedocumenteerde sizing daarvan. De EV per poging in het resultatenpaneel gebruikt in plaats daarvan de invoer op deze pagina ({pageStrategy}, met het risico per trade dat je hebt ingevuld), dus de twee cijfers verschillen zodra deze verschillen.',
-    cancelled: 'Berekening geannuleerd.',
+    basis: 'Deze cijfers volgen {owner}, niet je invoer hierboven: {strategy}, met {risk} risico per funded trade en {payout} per payout. Daarom verschillen ze van de resultaten.',
+    cancelled: 'Gestopt.',
+    notCounted:
+        'Kortingen, commissie, gekopieerde accounts, extra pogingen, dagstops en dagen tot nieuwe koop uit je invoer tellen hier niet mee.',
     strategy:
-        'winstpercentage {winrate}, {ratio}:1 reward-to-risk, {isMaximum, select, yes {tot } other {}}{tradesText} {trades, plural, one {trade} other {trades}} per dag',
-    unlabelledField: 'Enginebeleid',
+        '{winrate} winstpercentage, {ratio}:1 opbrengst/risico, tot {tradesText} {trades, plural, one {trade} other {trades}} per dag',
+    unlabelledField: 'Gebruikte regels',
 };
 
 export const dutchValueChainMessages: Translated<typeof valueChainMessages> = {
-    assumptions: 'Aannames: {step}',
-    assumptionsLabel:
-        'Aannames over de live-overgang en de payouttrigger achter de waarde bij: {step}',
-    credit: 'zonder credit; met credit aan het eind van de horizon {value}',
-    gap: '{gap} ten opzichte van de vorige stap',
-    hazard: 'Kans op live-overgang: {step}',
-    lead: 'Verwachte cash zonder credit vanuit elke status onder het gedocumenteerde beleid, met daarnaast de waarde inclusief het credit aan het eind van de horizon. Een verschil is de waarde zonder credit min die van de vorige berekende stap, met de twee standaardfouten kwadratisch opgeteld.',
-    title: 'Waardeketen',
-    trigger: 'Cumulatieve payouttrigger: {step}',
-    triggerLabel: 'Cumulatieve payouttrigger achter de waarde bij: {step}',
+    assumptions: 'Hoe dit is berekend: {step}',
+    credit: 'Met laatste payout {value}',
+    gap: '{gap} vergeleken met de vorige stap',
+    lead: 'Wat een account in elke fase waard is.',
+    shared: 'Voor elke stap',
+    title: 'Waarde per stap',
+    window: 'Telt {days} funded handelsdagen en vervangt, anders dan “Verwacht per poging”, een account dat eindigt. “Met laatste payout” telt mee wat je op de laatste dag nog kunt aanvragen.',
 };

@@ -63,6 +63,7 @@ export const propAccountsMessages = {
     nextSlot: nextSlotMessages,
     payoutStatus: payoutStatusMessages,
     planOptIn: planOptInMessages,
+
     reportedPayoutBasis: reportedPayoutBasisMessages,
     roundStatus: roundStatusMessages,
     ruleViolationKind: ruleViolationKindMessages,

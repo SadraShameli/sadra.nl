@@ -1,21 +1,20 @@
 export const propOverviewOutcomesMessages = {
-    fundedSurvival: 'Funded survival',
-    instantFunded: 'Instant funded',
+    expected: 'Expected',
+    fundedSurvival: 'Stays funded',
+    info: 'How often you pass an eval and keep the funded account, next to what the simulation expects. Higher is better.',
+    instantFunded: 'No eval',
     ledgerOnly:
-        '{count, plural, one {{count, number} ledger-only account is not counted here, since the engine does not model its plan} other {{count, number} ledger-only accounts are not counted here, since the engine does not model their plans}}.',
+        '{count, plural, one {{count, number} account without a plan is} other {{count, number} accounts without a plan are}} not counted.',
     modeled: {
-        failed: 'The modeled pass rate and survival are not available: {error}',
-        pending:
-            'The modeled pass rate and survival are pending the engine cards.',
-        ready: "The modeled pass rate and funded survival are the engine's under your documented policy: fresh start, {trials}, funded horizon {days} trading days.",
+        failed: 'The expected figures are not available: {error}',
+        pending: 'The expected figures are being calculated.',
+        ready: 'The expected figures come from {trials} of {days} funded days, with your rulebook.',
     },
-    modeledSessions: 'Modeled sessions to funded',
-    modeledSurvival: 'Modeled funded survival',
     open: 'Still open',
     openSurvivors:
-        'Funded survival counts every account that reached funded; {count, plural, one {{count, number} still open is counted as a survivor, so the rate is an upper bound until it closes} other {{count, number} still open are counted as survivors, so the rate is an upper bound until they close}}.',
-    sessions: 'Sessions to funded',
+        '{count, plural, one {{count, number} funded account is} other {{count, number} funded accounts are}} still open and {count, plural, one {counts} other {count}} as kept, so the real figure can become lower.',
+    sessions: 'Trading days until funded',
     survivalBasis:
-        'The modeled survival is over {days} trading days, but the realized survival is not horizon-matched: it counts every account that reached funded at any age, with open ones as survivors, so a young funded account lifts it.',
+        'The expected figure looks {days} trading days ahead, your own counts every funded account, also new ones.',
     survivalOver: '{rate} over {days} trading days',
 } as const;

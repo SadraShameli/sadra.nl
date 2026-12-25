@@ -10,7 +10,7 @@ import {
     ToolsResponseKind,
     type ToolsWorkerRequest,
     type ToolsWorkerResult,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import {
     DayStopRuleKind,
     dollars,
@@ -444,6 +444,7 @@ describe('toolsResultSchema (VD-24)', () => {
             },
             { kind: ToolsResponseKind.Failed, reason: 'boom', runId: 7 },
             {
+                attemptCost: 165,
                 kind: ToolsResponseKind.SpendPayoutCurve,
                 rows: [
                     {
@@ -588,7 +589,7 @@ describe('toolsResultSchema (VD-24)', () => {
                 failedSteps: [
                     {
                         kind: ValueChainStepKind.FirstPayoutEligible,
-                        reason: 'no first-payout-eligible account',
+                        reason: 'no first-payout-eligible-account',
                     },
                 ],
                 steps: [],
@@ -784,6 +785,7 @@ describe('toolsResultSchema (VD-24)', () => {
     it('rejects a spend-vs-payout row whose loss probability is outside [0, 1]', () => {
         expect(() =>
             parseToolsResult({
+                attemptCost: 165,
                 kind: ToolsResponseKind.SpendPayoutCurve,
                 rows: [
                     {

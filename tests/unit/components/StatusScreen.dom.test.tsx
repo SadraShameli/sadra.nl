@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatusCode, StatusScreen } from '~/components/StatusScreen';
 import { routes } from '~/lib/site/routes';
 
-const HOME_LINK = 'Back to home';
+const HOME_LINK = 'Go to the homepage';
 
 describe('StatusScreen', () => {
     let container: HTMLDivElement;

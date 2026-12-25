@@ -126,10 +126,11 @@ export function advanceFundedDay(
         resetsUsed,
         ...stepOptions
     } = options;
-    const { plan, state, tracker } = stepOptions;
+    const { plan, state, stats, tracker } = stepOptions;
     const { busted, closedForInactivity } = stepFundedDay(stepOptions);
     if (equityCurve) {
         equityCurve.push(state.balance);
+        stats.recordDayClose(state.balance);
     }
 
     if (busted) {
@@ -143,6 +144,7 @@ export function advanceFundedDay(
             })
         ) {
             plan.beginFundedPhase(state);
+            stats.restartDrawdown(state.balance);
             return {
                 fee: fundedResetFee(policy, discounts),
                 kind: FundedDayOutcomeKind.Reset,
@@ -177,6 +179,7 @@ export function advanceFundedDay(
     if (payout === null) {
         return { kind: FundedDayOutcomeKind.Continued, payout };
     }
+    stats.recordWithdrawal(payout.debited);
     replay?.diary?.addPayout({
         balance: state.balance,
         debited: payout.debited,
@@ -446,6 +449,7 @@ export function runFundedHorizon(
         state.balance,
         attempt.stats.totals,
         attempt.streak,
+        attempt.stats.attempt,
     );
     return runFundedFromState({
         ...rest,

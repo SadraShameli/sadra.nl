@@ -2,12 +2,12 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { BankrollCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/BankrollCard';
+import { BankrollCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/BankrollCard';
 import {
     type BankrollCardModel,
     BankrollLossRiskKind,
     scaleModelAtBudget,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import { Locale } from '~/lib/i18n/Locale';
 import { ScaleAtMultipleKind } from '~/lib/prop-accounts/bankroll';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
@@ -28,7 +28,6 @@ function model(overrides: Partial<BankrollCardModel> = {}): BankrollCardModel {
     return {
         available: '$130.00',
         deposits: '$100.00',
-        grownFromText: 'Grown from $100.00 injected.',
         lossRisk: {
             attemptPays: '16.7% (n = 6)',
             attemptsAtBankroll: '6 attempts',
@@ -77,7 +76,7 @@ describe('BankrollCard', () => {
 
     function typeBudget(text: string) {
         const input = container.querySelector<HTMLInputElement>(
-            'input[aria-label="Candidate monthly budget (dollars)"]',
+            'input[aria-label="Budget per month to test"]',
         );
         if (input === null) throw new Error('no candidate budget field');
         act(() => {
@@ -90,11 +89,15 @@ describe('BankrollCard', () => {
         });
     }
 
+    function isOutcomeHidden(): boolean {
+        return container.querySelector(':scope .invisible') !== null;
+    }
+
     it('shows the realized loss risk with its sample note', () => {
         render(model());
         const text = container.textContent;
-        expect(text).toContain('Realized P(an attempt pays)');
-        expect(text).toContain('Realized P(net below zero) at 6 attempts');
+        expect(text).toContain('Attempts that paid out');
+        expect(text).toContain('Chance of a loss with 6 attempts');
         expect(text).toContain('16.7% (n = 6)');
         expect(text).toContain('35.2% (SE 1.1%)');
         expect(text).toContain('33.5%');
@@ -114,14 +117,14 @@ describe('BankrollCard', () => {
                     kind: BankrollLossRiskKind.Ready,
                     minimumBudget: 'n/a',
                     minimumBudgetNote:
-                        'The minimum budget is not shown: the expected net result is not positive.',
+                        'No budget can be given: the expected net result is not positive.',
                     noPayout: 'n/a',
                     sampleNote: 'Measured from 4 attempts.',
                 },
             }),
         );
         expect(container.textContent).toContain(
-            'The minimum budget is not shown: the expected net result is not positive.',
+            'No budget can be given: the expected net result is not positive.',
         );
     });
 
@@ -130,12 +133,12 @@ describe('BankrollCard', () => {
             model({
                 lossRisk: {
                     kind: BankrollLossRiskKind.Unavailable,
-                    reason: 'No attempt cost is recorded yet, so the realized loss risk cannot be computed.',
+                    reason: 'Add your fees to see the chance of a loss.',
                 },
             }),
         );
         expect(container.textContent).toContain(
-            'No attempt cost is recorded yet, so the realized loss risk cannot be computed.',
+            'Add your fees to see the chance of a loss.',
         );
     });
 
@@ -144,21 +147,17 @@ describe('BankrollCard', () => {
         const labels = [...container.querySelectorAll('dt')].map(
             (label) => label.textContent,
         );
-        expect(
-            labels.filter((label) => label === 'Injected capital'),
-        ).toHaveLength(1);
-        expect(labels).toContain('Reinvested payouts');
-        expect(container.textContent).toContain('Grown from $100.00 injected.');
+        expect(labels.filter((label) => label === 'Put in')).toHaveLength(1);
+        expect(labels).toContain('Payouts used again');
+        expect(container.textContent).not.toContain('You put in');
     });
 
     it('recomputes the scale line from a candidate monthly budget typed on the card', () => {
         render(model());
-        expect(container.textContent).toContain(
-            'projected for one fill, not a monthly budget',
-        );
+        expect(container.textContent).toContain('Expected back, bought once');
         typeBudget('200');
-        expect(container.textContent).toContain('projected monthly');
-        expect(container.textContent).toContain('your entered monthly budget');
+        expect(container.textContent).toContain('Expected back per month');
+        expect(container.textContent).toContain('the budget you entered');
         expect(container.textContent).toContain('$400');
     });
 
@@ -166,17 +165,56 @@ describe('BankrollCard', () => {
         render(model());
         typeBudget('500');
         expect(container.textContent).toContain(
-            'Your entered monthly budget is above your daily account capacity fill, so it is capped at $300.',
+            'You cannot trade more accounts than $300 buys, so that amount is used.',
         );
     });
+
+    it('hides the outcome while the typed budget is not an amount, and shows it again after', () => {
+        render(model());
+        expect(isOutcomeHidden()).toBe(false);
+        typeBudget('-5');
+        expect(isOutcomeHidden()).toBe(true);
+        typeBudget('200');
+        expect(isOutcomeHidden()).toBe(false);
+    });
+
+    it.each([
+        { isShown: false, n: 4 },
+        { isShown: true, n: 5 },
+    ])(
+        'says the return counts ended accounts, with a range only from five of them ($n)',
+        ({ isShown, n }) => {
+            const inputs = {
+                ...SCALE_INPUTS,
+                cohortMultiple: {
+                    interval: { lower: 1.5, upper: 2.5 },
+                    n,
+                    value: 2,
+                },
+            };
+            render(
+                model({
+                    scale: scaleModelAtBudget(OVERVIEW_TEXT, inputs, null),
+                    scaleInputs: inputs,
+                }),
+            );
+            expect(container.textContent).toContain(
+                'Your ended accounts gave back 2×',
+            );
+            expect(container.textContent).toContain(
+                `from ${String(n)} accounts`,
+            );
+            expect(
+                container.textContent.includes('between 1.5× and 2.5×'),
+            ).toBe(isShown);
+        },
+    );
 
     it('returns to the fill basis when the candidate budget is cleared', () => {
         render(model());
         typeBudget('200');
         typeBudget('');
-        expect(container.textContent).toContain(
-            'projected for one fill, not a monthly budget',
-        );
+        expect(container.textContent).toContain('Expected back, bought once');
     });
 
     it('lets a candidate budget stand in when no capacity is set but an account has ended', () => {
@@ -188,10 +226,10 @@ describe('BankrollCard', () => {
             }),
         );
         expect(container.textContent).toContain(
-            'Set your daily account capacity in the rulebook',
+            'Fill in your rulebook how many accounts you can trade a day.',
         );
         typeBudget('200');
-        expect(container.textContent).toContain('projected monthly');
+        expect(container.textContent).toContain('Expected back per month');
         expect(container.textContent).toContain('$400');
     });
 
@@ -200,14 +238,14 @@ describe('BankrollCard', () => {
             model({
                 scale: {
                     kind: ScaleAtMultipleKind.Unavailable,
-                    reason: 'No account has ended yet, so there is no measured multiple to scale.',
+                    reason: 'No account has ended yet.',
                 },
                 scaleInputs: { ...SCALE_INPUTS, cohortMultiple: null },
             }),
         );
         expect(
             container.querySelector(
-                'input[aria-label="Candidate monthly budget (dollars)"]',
+                'input[aria-label="Budget per month to test"]',
             ),
         ).toBeNull();
         expect(container.textContent).toContain('No account has ended yet');
@@ -239,16 +277,8 @@ describe('BankrollCard', () => {
     });
 
     it.each([
-        [
-            Locale.Dutch,
-            '1,2,3',
-            'Vul een bedrag boven $\u{A0}0 met maximaal 2 decimalen in',
-        ],
-        [
-            Locale.English,
-            '1.555',
-            'Enter an amount above $0 with at most 2 decimals',
-        ],
+        [Locale.Dutch, '1,2,3', 'Vul een bedrag boven $\u{A0}0 in.'],
+        [Locale.English, '1.555', 'Enter an amount above $0.'],
     ])('marks an unreadable budget in %s', (locale, typed, message) => {
         act(() => {
             root.render(withMessages(locale, <BankrollCard model={model()} />));

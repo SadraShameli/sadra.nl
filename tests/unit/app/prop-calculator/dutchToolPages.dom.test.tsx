@@ -3,11 +3,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PayoutPlannerView } from '~/app/[locale]/(app)/prop-calculator/(tools)/payout-planner/PayoutPlannerView';
-import { PositionSizeView } from '~/app/[locale]/(app)/prop-calculator/(tools)/position-size/PositionSizeView';
-import { storedAccountText } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerStoredAccount';
-import { PositionSizeUrlParameter } from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeUrlState';
-import { QueryErrorNotice } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
+import { PayoutPlannerView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/payout-planner/PayoutPlannerView';
+import { PositionSizeView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/position-size/PositionSizeView';
+import { storedAccountText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerStoredAccount';
+import { PositionSizeUrlParameter } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/positionSize/positionSizeUrlState';
+import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
 import { Locale } from '~/lib/i18n/Locale';
 import { messagesIn } from '~/lib/i18n/messages';
 import { type ScopedNamespace } from '~/lib/i18n/sectionCatalog';
@@ -41,15 +41,15 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({ ToolPageHeading: () => null }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useCachedWorkerTask',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCachedWorkerTask',
     async () => {
         const { WorkerTaskPhase } =
-            await import('~/app/[locale]/(app)/prop-calculator/_components/workerTaskState');
+            await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/workerTaskState');
         return {
             useCachedWorkerTask: () => ({
                 state: { phase: WorkerTaskPhase.Idle },
@@ -112,7 +112,7 @@ describe('the tool pages in Dutch, with only the texts their pages send', () => 
         );
         const text = container.textContent.replaceAll('\u{A0}', ' ');
         expect(text).toContain('Risico per trade ($)');
-        expect(text).toContain('bij een stop van 7,5 punten');
+        expect(text).toContain('een stop van 7,5 punten;');
         expect(text).toContain('$ 475,50');
         expect(text).not.toMatch(MESSAGE_KEY);
     });
@@ -161,11 +161,13 @@ describe('the tool pages in Dutch, with only the texts their pages send', () => 
             ),
         );
         const text = container.textContent.replaceAll('\u{A0}', ' ');
-        expect(text).toContain('Vul het saldo bij de laatste payout in.');
-        expect(text).toContain('Saldo bij de laatste payout ($)');
+        expect(text).toContain(
+            'Vul het saldo na de laatste payout in. Dit plan telt de winst sindsdien.',
+        );
+        expect(text).toContain('Saldo na de laatste payout ($)');
         expect(text).toContain('Uit je account');
-        expect(text).toContain('Drawdown-ondergrens$ 50.100');
-        expect(text).toContain('Alleen de velden gebruiken');
+        expect(text).toContain('Drawdownlimiet$ 50.100');
+        expect(text).toContain('Mijn account niet gebruiken');
         expect(text).not.toMatch(MESSAGE_KEY);
     });
 
@@ -209,9 +211,9 @@ describe('the tool pages in Dutch, with only the texts their pages send', () => 
             ),
         );
         const text = container.textContent.replaceAll('\u{A0}', ' ');
-        expect(text).toContain('Gereedheid');
-        expect(text).toContain('Route naar de payout');
-        expect(text).toContain('funded risico $ ');
+        expect(text).toContain('Kun je een payout aanvragen?');
+        expect(text).toContain('Je volgende payout');
+        expect(text).toContain('hele contracten');
         expect(text).not.toMatch(MESSAGE_KEY);
     });
 });

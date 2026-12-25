@@ -1,110 +1,97 @@
 export const propEngineAdvisorDifferenceReasonMessages = {
     cause: {
-        'no-gate-run': 'no gate run has been recorded',
-        'retained-cushion-mismatch':
-            'the retained cushion did not match the flat baseline',
-        'solve-cap-reached': 'the solver hit its cap before converging',
-        'stale-tree': 'the gate ran on a stale tree',
+        'no-gate-run': 'it has not been checked yet',
+        'retained-cushion-mismatch': 'another cushion was used',
+        'solve-cap-reached': 'the calculation was not finished',
+        'stale-tree': 'the check is out of date',
     },
     override: {
-        beyondNoise:
-            "your payout request earns more than the engine's best payout size beyond the sweep's noise band, so the sweep's best row is not the best size",
+        beyondNoise: 'your payout amount earns more than the best one found',
         figures:
-            '{overrideNet} at a {overrideRequest} request against {optimumNet} at {optimumRequest}, bust probability {overrideBust} against {optimumBust}, retaining {cushion} ({basis}).',
+            '{overrideNet} with payouts of {overrideRequest}, {optimumNet} with {optimumRequest}; chance to lose the account {overrideBust} and {optimumBust}; {cushion} stays in the account ({basis}).',
         fromStart:
-            'In the payout-size sweep over {days} funded days, {comparison}: credit-inclusive monthly net {figures}',
+            'Over {days} funded days {comparison}. Net per month: {figures}',
         fromState:
-            'In the payout-size sweep over {days} funded days, {comparison}: credit-inclusive expected cash over the funded window {figures}',
+            'Over {days} funded days {comparison}. Expected in total: {figures}',
         moreBust:
-            "your payout request earns more than the engine's best payout size but with a higher bust probability",
-        underperforms:
-            "your payout request underperforms the engine's best payout size",
+            'your payout amount earns more than the best one found, but loses the account more often',
+        underperforms: 'your payout amount earns less than the best one',
     },
     refusal: {
         'flat-below-one-contract':
-            'the documented flat risk places below one contract at the entered stop',
-        'no-candidates':
-            'no funded candidate could be built for this plan and stop',
+            'the risk from your rules is too small for one contract at this stop',
+        'no-candidates': 'there is nothing to compare for this plan and stop',
         'payout-override-rejected':
-            'the personal payout request is not a positive whole-cent amount, so it was ignored and the rulebook request was used',
+            'your own payout amount is not valid, so the one from your rulebook is used',
     },
     text: {
         aggressiveOptimumChurn:
-            'A verified conduct pattern flags this as aggressive sizing: "{quote}"',
-        assumedInputs:
-            'One or more inputs are defaulted, not measured; see the assumption list.',
+            'The firm may see this as trading too aggressively: “{quote}”',
+        assumedInputs: 'You left something empty, so a standard value is used.',
         candidatesLeftOut:
-            '{count, plural, one {# candidate} other {# candidates}} left out of the sweep.',
-        ceilingCap: 'Capped at the {ceiling} profit ceiling for today.',
+            '{count, plural, one {# risk} other {# risks}} left out.',
+        ceilingCap: 'You stop at {ceiling} profit today.',
         consistencyCap:
-            "Capped at {maximum}, the most today's profit can be before the payout is pushed out.",
-        consistencyNotEvaluated:
-            'This plan has no consistency rule to evaluate.',
-        cushionCap: 'Capped so at least {cushion} of retained cushion remains.',
-        dailyLossCap: 'Capped by the {limit} daily loss limit.',
+            'More than {maximum} profit today would delay your payout.',
+        consistencyNotEvaluated: 'This plan has no consistency rule.',
+        cushionCap: 'Capped at the {cushion} left above the drawdown limit.',
+        dailyLossCap: 'You can lose at most {limit} on a day.',
         documentedLadderNeverFunded:
-            'Your documented ladder never funded the account in {sims} simulated attempts, so it has no cost or speed to compare with the optimum.',
+            'Your ladder never passed in {sims} simulations.',
         documentedLadderNotScored:
-            'Your documented ladder was requested but not scored ({sims} simulations planned), so it is not compared with the optimum.',
+            'Your ladder was not compared ({sims} simulations).',
         dpGridMisaligned:
-            'The {drawdown} drawdown is not an even multiple of the {step} cushion step; informational only.',
-        dpGridSaturation:
-            'The DP grid is saturated at this state; the solve may be less reliable here.',
-        dpIneligible: 'Not DP-eligible: {reason}',
-        dpModelGap: 'The DP model has a known gap here: {gap}',
-        dpNotValidated: 'The DP result is not validated ({cause}).',
-        dpObjectiveMismatch:
-            'This DP row was solved for a different objective than the one shown here.',
+            'The drawdown of {drawdown} does not divide evenly by {step}, so this is an estimate.',
+        dpGridSaturation: 'Your balance is so high that this is less precise.',
+        dpIneligible: 'This cannot be calculated: {reason}',
+        dpModelGap: 'This calculation leaves something out: {gap}',
+        dpNotValidated: 'Not checked ({cause}).',
+        dpObjectiveMismatch: 'This was calculated for another goal.',
         dpPayoutPolicyMismatch:
-            'This DP row used a different payout policy than the headline.',
-        dpStateUnreached:
-            "Day {day} is past this DP solve's horizon; the state was never reached.",
-        engineInputsRefused: 'The engine refused these inputs: {refusal}.',
+            'This was calculated with another payout amount.',
+        dpStateUnreached: 'Day {day} is further than was calculated.',
+        engineInputsRefused: 'This cannot be calculated: {refusal}.',
         engineLadderNeverFunded:
-            "The engine's best ladder never funded the account in {sims} simulated attempts, so no cost or speed to funded can be compared here.",
+            'Even the best ladder never passed in {sims} simulations.',
         firmMinimumAboveRequest:
-            "Requested {requested}, raised to the firm's {minimum} minimum.",
+            'The minimum of the firm is {minimum}, more than your {requested}.',
         flatRiskIgnoresState:
-            'The documented flat {documented} risk ignores your current state; a one-step comparison favours {optimum} over the documented {documented}, {gap}; documented sizing afterwards.',
+            'Your rule always risks {documented}. For one trade {optimum} would be better now ({gap}).',
         freshStartApproximation:
-            'This optimum was computed from a fresh start, not the current account state.',
-        gapExact: 'an exact difference with no measured uncertainty',
-        gapInStandardErrors: '{count} combined SEs apart',
+            'Calculated for a new account, not for your balance.',
+        gapExact: 'an exact difference',
+        gapInStandardErrors: '{count} times the margin',
         horizonCreditOneRequest:
-            'Over the {days}-day horizon, the credit reflects only one payout request.',
+            'Only one payout that is still open after {days} days is counted.',
         liveFloorMinimumTrade:
-            "This account sits on its live floor, which is still alive. The smallest placeable trade is {isPlaced, select, yes {one contract at your entered stop} other {one cent, since no instrument and stop are entered}}, {risk} of risk. Any loss breaches the live floor, and a live account cannot be repurchased. Offering that one trade is this tool's minimum-trade convention, not a firm rule; not trading is the alternative.",
+            'Your live account is at its drawdown limit. The smallest trade is {isPlaced, select, yes {one contract at your stop} other {one cent}}, {risk} of risk, and any loss costs you the account. You can also stop trading.',
         liveFloorMinimumTradeLimited:
-            '{trade} The caps beside it (the daily loss room and any personal max risk per trade) leave only {affordable} of risk.',
+            '{trade} Your limits leave only {affordable} of risk.',
         liveFloorMinimumTradeRefused:
-            '{trade} The caps beside it (the daily loss room and any personal max risk per trade) leave no room for it, so no trade is offered.',
-        liveModelApproximation:
-            'No account-level live model exists for this firm; the firm-level rule is used instead.',
-        liveNotModeled: 'Live-stage rules are not modeled for this firm.',
+            '{trade} Your limits leave no room for it.',
+        liveModelApproximation: 'The general live rules of the firm are used.',
+        liveNotModeled: 'The live rules of this firm are not known.',
         liveTriggersNotChecked:
-            'Live-transition triggers are not verified yet; engine numbers here are optimistic.',
+            'It is not checked when the firm moves an account to live, so the figures can be too high.',
         noCushion:
-            'No retained cushion is configured, so no cushion cap applies.',
+            'Nothing is left above the drawdown limit, so there is no room for a trade.',
         objectiveSpeedVsMonthlyNet:
-            'This optimum ranks by speed to funded, not by expected monthly net.',
+            'This is the fastest choice, not the one with the highest net per month.',
         payoutPolicyDiffers:
-            "The headline's documented payout request is {headline}, but this number used the payout-size optimum of {engine}.",
-        personalCap: 'Capped by your personal max risk per trade of {cap}.',
+            'Your payout amount is {headline}, but this uses {engine}.',
+        personalCap: 'Your own limit is {cap} per trade.',
         planRulesChanged:
-            "This plan's rules changed since the advice was computed; refresh it.",
-        remainingTargetCap:
-            'Capped at the {remaining} remaining to the profit target.',
+            'The rules of the plan changed. Calculate the advice again.',
+        remainingTargetCap: 'Only {remaining} is left to the profit target.',
         retainedCushionBasis:
-            "Retained cushion is the larger of the rulebook's {rulebook} and D4's {d4}.",
+            'The cushion that stays is the larger of {rulebook} (your rulebook) and {d4} (the plan).',
         staleAdvice:
-            'This advice is from the {date} snapshot and is stale; rung amounts are withheld.',
-        suspended:
-            'This account is suspended, so no sizing, daily plan or payout advice is given.',
+            'Your balance is from {date} and too old, so no amounts are shown.',
+        suspended: 'This account is suspended, so there is no advice.',
         wholeContractPlacement:
-            'Placed as {contracts, plural, one {# whole contract} other {# whole contracts}}, rounded down from the documented risk.',
+            'Rounded down to {contracts, plural, one {# whole contract} other {# whole contracts}}.',
         withinNoise:
-            'The {gap} gap is within {threshold} of noise; treat these as the same.',
-        wouldTriggerLive:
-            'This would trigger a live-account transition: {trigger}.',
+            'The difference of {gap} is less than {threshold}, so they are equally good.',
+        wouldTriggerLive: 'This would move the account to live: {trigger}.',
     },
 } as const;

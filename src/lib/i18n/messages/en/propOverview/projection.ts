@@ -1,44 +1,34 @@
 export const propOverviewProjectionMessages = {
-    accounts:
-        '{count, plural, one {{count, number} account} other {{count, number} accounts}} simulated',
-    accountsCapped:
-        '{simulated} of {requested} active accounts simulated (the plan allows at most {simulated} funded accounts)',
-    breakEven: '{months} months (median of the trials that get there)',
-    breakEvenHeader: 'Break-even month',
-    chartTitle: '{plan}: net cash by month, P10 to P90 band and median',
-    creditBasis:
-        'Cash only: no end-of-horizon credit is booked, unlike the expected monthly net.',
+    accounts: '{count, number}',
+    accountsCapped: '{simulated} of {requested} (limit of the plan)',
+    breakEven: '{months, select, 1 {1 month} other {{months} months}}',
+    breakEvenHeader: 'Break-even after',
+    chartTitle: 'Net per month',
+    creditBasis: 'Counts only payouts you receive.',
     disclosure: {
-        freshStart:
-            'Each plan is simulated as a fresh start from a new purchase of every active account on it, under your documented policy, not from your current balances.',
         fromState:
-            'The from-state figures for the accounts you hold are on the Next payout card and are never merged into this fresh-start band.',
-        independent:
-            'Accounts on a plan are simulated independently, up to the number of funded accounts the plan allows.',
-        noCredit:
-            'The timeline books no end-of-horizon credit, while the expected monthly net on the Expected net card includes one capped payout request for each surviving account, so the two are different figures and are not comparable.',
+            'Figures for the accounts you have now are under “Next payout”.',
+        independent: 'Every account takes its own trades.',
         noInstrument:
-            'No instrument or stop is set, so risk runs as dollars, not whole contracts; with a stop the documented funded risk would be placed in whole contracts, possibly below the documented risk or refused.',
+            'Without an instrument and a stop, risks are not rounded to whole contracts.',
     },
-    emptyTitle: 'No modeled plan to project yet',
-    everPositive: 'Chance of ever being cash-positive',
-    failed: 'The projection could not be computed: {error}',
-    finalNegative: 'Chance the final net is negative',
-    finalNetMedian: 'Final net, median',
-    finalNetP10: 'Final net, P10',
-    finalNetP90: 'Final net, P90',
+    emptyTitle: 'No accounts with a plan yet',
+    everPositive: 'Chance to break even',
+    failed: 'This could not be calculated: {error}',
+    finalNegative: 'Chance of a loss',
+    finalNetMedian: 'Net at the end',
+    finalNetP10: 'Bad case',
+    finalNetP90: 'Good case',
     horizon: '{days} trading days',
-    medianPayouts: 'Median payouts',
-    medianSpend: 'Median spend',
-    noPlans:
-        'No plan you hold has an active account the engine models, so there is no projection to compute.',
-    notHonoured: 'Policy fields the timeline does not honour for {plan}',
-    notReached: 'Not reached within the horizon',
-    rulebookFailed:
-        'The projection could not be computed because your {sources} could not be loaded.',
-    rulebookPending: 'The projection waits for your {sources} to load.',
-    startBasis:
-        'Fresh start from a new purchase of every account, not your current balances',
+    info: 'What new accounts could bring in, traded by your rulebook. A good plan ends well above $0, with a small chance of a loss.',
+    lessExact: 'With an intraday trailing drawdown this chart is less exact.',
+    medianPayouts: 'Payouts',
+    medianSpend: 'Spend',
+    noPlans: 'None of your plans can be calculated.',
+    notReached: 'Not in this period',
+    rulebookFailed: 'Not calculated: your {sources} could not be loaded.',
+    rulebookPending: 'Calculated once your {sources} is loaded.',
+    startBasis: 'Starts with new accounts',
     tradesPerDay:
-        'Trades per day: {evalTrades} in the eval phase, {fundedTrades} in the funded phase',
+        'Trades per day: {evalTrades} in the eval, {fundedTrades} when funded',
 } as const;

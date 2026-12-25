@@ -3,7 +3,6 @@ import { act, Activity, type ReactNode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type ContactInput } from '~/lib/schemas/contact';
-import { siteContent } from '~/lib/site/content';
 
 import {
     clickButton,
@@ -76,7 +75,11 @@ function notice(): null | string | undefined {
 }
 
 async function openPage(): Promise<void> {
-    await render(<Site>{await ContactPage()}</Site>);
+    await render(
+        <Site>
+            <ContactPage />
+        </Site>,
+    );
 }
 
 function refusedWith(code: string, message: string) {
@@ -131,16 +134,9 @@ afterEach(async () => {
 });
 
 describe('contact page', () => {
-    it('links to the public profiles only, never to a phone number', async () => {
+    it('leaves the public profiles to the footer and never shows a phone number', async () => {
         await openPage();
-        const links = [...document.querySelectorAll('a')].map(
-            (link) => link.href,
-        );
-        expect(links).toEqual(siteContent.socialLinks.map(({ url }) => url));
-        expect(siteContent.socialLinks.map(({ title }) => title)).toEqual([
-            'Instagram',
-            'YouTube',
-        ]);
+        expect(document.querySelectorAll('a')).toHaveLength(0);
         expect(document.body.getHTML()).not.toContain('wa.me');
     });
 
@@ -188,7 +184,7 @@ describe('contact page', () => {
             answer.resolve({ ok: true });
             await settle();
         });
-        expect(document.querySelector('h1')?.textContent).toBe('Message sent.');
+        expect(document.querySelector('h1')?.textContent).toBe('Message sent');
     });
 
     it.each([
@@ -203,18 +199,21 @@ describe('contact page', () => {
         [
             'a server fault',
             refusedWith('BAD_REQUEST', '[{"code":"custom"}]'),
-            'Could not send your message right now.',
+            'Your message could not be sent right now. Try again later.',
         ],
         [
             'a lost connection',
             new TypeError('Failed to fetch'),
-            'Could not send your message right now.',
+            'Your message could not be sent right now. Try again later.',
         ],
     ])('explains %s on the card and keeps the text', async (_, error, text) => {
         sendMessage.mockRejectedValue(error);
         await openPage();
         await sendValidMessage();
         expect(notice()).toBe(text);
+        expect(
+            document.querySelector('[data-slot="alert"]')?.nextElementSibling,
+        ).toBe(document.querySelector('button[type="submit"]'));
         expect(inputNamed('name').value).toBe(MESSAGE.name);
         expect(inputNamed('email').value).toBe(MESSAGE.email);
         expect(messageField().value).toBe(MESSAGE.message);
@@ -229,9 +228,9 @@ describe('contact page', () => {
         expect(written?.dataset.state).toBe('sealed');
         expect(letterText()).not.toBe('');
         const title = document.querySelector('h1');
-        expect(title?.textContent).toBe('Message sent.');
+        expect(title?.textContent).toBe('Message sent');
         expect(document.activeElement).toBe(title);
-        expect(document.body.textContent).toContain("Thanks, I'll reply soon.");
+        expect(document.body.textContent).toContain('Thanks, I’ll reply soon.');
         expect(document.querySelector('form')).toBeNull();
     });
 
@@ -258,10 +257,10 @@ describe('contact page', () => {
         await clickButton(/Travel/);
         expect(messageField().value).toBe(MESSAGE.message);
         await sendValidMessage();
-        expect(document.querySelector('h1')?.textContent).toBe('Message sent.');
+        expect(document.querySelector('h1')?.textContent).toBe('Message sent');
         await clickButton(/Travel/);
         await clickButton(/Travel/);
-        expect(document.querySelector('h1')?.textContent).toBe('Get in touch.');
+        expect(document.querySelector('h1')?.textContent).toBe('Contact');
         expect(messageField().value).toBe('');
         expect(inputNamed('name').value).toBe(MESSAGE.name);
     });

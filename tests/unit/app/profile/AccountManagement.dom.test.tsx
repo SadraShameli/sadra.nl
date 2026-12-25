@@ -160,7 +160,7 @@ describe('AccountManagement row menu', () => {
         vi.unstubAllGlobals();
     });
 
-    it('keeps role pickers out of the table and offers the role change in the menu', async () => {
+    it('asks before it changes a role from the menu', async () => {
         await renderAs(ROLE.ROOT);
         expect(
             container.querySelector(':scope tbody [role="combobox"]'),
@@ -171,11 +171,18 @@ describe('AccountManagement row menu', () => {
         expect(rowActionLabels()).toEqual(['Change role to User', 'Delete']);
         clickRowAction('Change role to User');
         await act(settle);
+        expect(harness.roles).toEqual([]);
+        expect(
+            document.querySelector('[role="alertdialog"]')?.textContent,
+        ).toContain('Change the role of “Ada Admin” to User?');
+        confirmRowAction('Change role to User');
+        await act(settle);
         expect(harness.roles).toEqual([
             { role: ROLE.USER, userId: 'user-admin' },
         ]);
 
         chooseRowAction('Ulla User', 'Change role to Admin');
+        confirmRowAction('Change role to Admin');
         await act(settle);
         expect(harness.roles).toEqual([
             { role: ROLE.USER, userId: 'user-admin' },
@@ -199,7 +206,7 @@ describe('AccountManagement row menu', () => {
     it('labels the create button as creating while the new user is saved', async () => {
         await renderAs(ROLE.ROOT);
         const newUser = [...container.querySelectorAll('button')].find(
-            (button) => button.textContent.trim() === 'New user',
+            (button) => button.textContent.trim() === 'Add user',
         );
         if (newUser === undefined) throw new Error('no New user button');
         act(() => {
@@ -208,22 +215,22 @@ describe('AccountManagement row menu', () => {
         typeInto(dialogField('Name'), NEW_USER.name);
         typeInto(dialogField('Email'), NEW_USER.email);
         typeInto(dialogField('Password'), NEW_USER.password);
-        await submitDialog('Create', () =>
+        await submitDialog('Add user', () =>
             vi.waitFor(() => {
                 expect(harness.created).toHaveLength(1);
             }),
         );
         expect(harness.created).toEqual([NEW_USER]);
-        expect(dialogButton('Creating…').disabled).toBe(true);
+        expect(dialogButton('Adding…').disabled).toBe(true);
     });
 
     it('puts New user in the page header for root only', async () => {
         await renderAs(ROLE.ROOT);
         expect(container.querySelector('header')?.textContent).toContain(
-            'New user',
+            'Add user',
         );
         await renderAs(ROLE.ADMIN);
-        expect(container.textContent).not.toContain('New user');
+        expect(container.textContent).not.toContain('Add user');
         expect(container.querySelectorAll('h1, h2')).toHaveLength(1);
     });
 
@@ -251,6 +258,7 @@ describe('AccountManagement row menu', () => {
         await renderAs(ROLE.ROOT);
         harness.isListFailing = true;
         chooseRowAction('Ulla User', 'Change role to Admin');
+        confirmRowAction('Change role to Admin');
         await act(settle);
         await act(settle);
         expect(

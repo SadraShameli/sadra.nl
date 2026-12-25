@@ -11,7 +11,8 @@ export function propCalculatorAppDir(...segments: string[]): string {
         'src',
         'app',
         '[locale]',
-        '(app)',
+        '(dashboard)',
+        'profile',
         'prop-calculator',
         ...segments,
     );

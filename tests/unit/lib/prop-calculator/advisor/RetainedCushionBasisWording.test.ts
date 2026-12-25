@@ -42,12 +42,11 @@ function warningOf(
 describe('one retained-cushion basis wording for the planner, the value chain and the warning (PT-19i LOW a)', () => {
     it('words every basis so it reads after "from" and inside parentheses', () => {
         expect(RETAINED_CUSHION_BASIS_TEXT).toEqual({
-            [RetainedCushionBasis.HardRule2Default]:
-                'the standard minimum cushion',
-            [RetainedCushionBasis.LiveOneDrawdown]: 'one live drawdown',
-            [RetainedCushionBasis.PersonalOverride]: 'your personal override',
-            [RetainedCushionBasis.RulebookSize]:
-                "your rulebook's retained cushion",
+            [RetainedCushionBasis.HardRule2Default]: 'the standard cushion',
+            [RetainedCushionBasis.LiveOneDrawdown]:
+                'the drawdown of the live account',
+            [RetainedCushionBasis.PersonalOverride]: 'your own choice',
+            [RetainedCushionBasis.RulebookSize]: 'from the rules',
         });
         for (const text of Object.values(RETAINED_CUSHION_BASIS_TEXT)) {
             expect(text).not.toContain('\u{2014}');
@@ -72,7 +71,8 @@ describe('one retained-cushion basis wording for the planner, the value chain an
         const source = sourceOf(
             'app',
             '[locale]',
-            '(app)',
+            '(dashboard)',
+            'profile',
             'prop-calculator',
             '(tools)',
             'payout-planner',
@@ -99,12 +99,16 @@ describe('the payout override warning names its monthly net as the credit-inclus
             trials: 2000,
         });
 
-        expect(text).toContain('credit-inclusive monthly net');
-        expect(text).toContain('$1,234 at a $750 request');
+        expect(text).toContain('. Net per month:');
+        expect(text).toContain(
+            '$1,234 with payouts of $750, $4,321 with $2,000; chance to lose the account 34% and 12%; $2,750 stays in the account (from the rules).',
+        );
     });
 
     it('says the request underperforms only when its monthly net is lower', () => {
-        expect(warningOf({})).toContain('underperforms');
+        expect(warningOf({})).toContain(
+            'your payout amount earns less than the best one',
+        );
     });
 
     it('says the bust probability is higher, not that it underperforms, when the override earns more', () => {
@@ -116,7 +120,9 @@ describe('the payout override warning names its monthly net as the credit-inclus
 
         expect(text).not.toContain('underperforms');
         expect(text).toContain('earns more');
-        expect(text).toContain('higher bust probability');
+        expect(text).toContain(
+            'your payout amount earns more than the best one found, but loses the account more often',
+        );
     });
 
     it('says the sweep best row is not the best size when the override earns more beyond the band at no worse bust', () => {
@@ -127,7 +133,11 @@ describe('the payout override warning names its monthly net as the credit-inclus
         });
 
         expect(text).not.toContain('underperforms');
-        expect(text).not.toContain('higher bust probability');
-        expect(text).toContain('not the best size');
+        expect(text).not.toContain(
+            'your payout amount earns more than the best one found, but loses the account more often',
+        );
+        expect(text).toContain(
+            'your payout amount earns more than the best one found',
+        );
     });
 });

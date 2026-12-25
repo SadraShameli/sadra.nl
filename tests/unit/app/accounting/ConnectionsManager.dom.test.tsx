@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ConnectionsManager } from '~/app/[locale]/(app)/accounting/_components/ConnectionsManager';
+import { ConnectionsManager } from '~/app/[locale]/(dashboard)/profile/accounting/_components/ConnectionsManager';
 import { formatDisplayDate } from '~/lib/format';
 
 import { dialogTitled, submitDialog } from '../../components/formDialog';
@@ -31,7 +31,7 @@ const backend = vi.hoisted(() => ({
     ],
     remove: vi.fn(),
     test: vi.fn(() =>
-        Promise.resolve({ detail: 'reachable', latencyMs: 5, ok: true }),
+        Promise.resolve({ detail: '40 ledgers found', latencyMs: 5, ok: true }),
     ),
     update: vi.fn(() => Promise.resolve({ ok: true })),
 }));
@@ -130,9 +130,9 @@ describe('the connections manager rows', () => {
         vi.unstubAllGlobals();
     });
 
-    it('uses the UTC date during hydration and the local date afterwards', () => {
+    it('uses the Dutch date during hydration and the local date afterwards', () => {
         const html = renderToString(<ConnectionsManager />);
-        expect(html).toContain('2026-10-01 UTC');
+        expect(html).toContain('2 Oct 2026');
         expect(container.textContent).toContain(
             `Added ${formatDisplayDate('2026-10-01T23:30:00Z')}`,
         );
@@ -158,21 +158,32 @@ describe('the connections manager rows', () => {
         );
     });
 
-    it('tests a credential from its row menu and reports the result', async () => {
+    it('keeps the result of a test in the row of its connection', async () => {
         chooseRowAction('Books B', 'Test');
         await flush();
         expect(backend.test).toHaveBeenCalledWith({
             id: backend.credentials[1]?.id,
         });
-        expect(toasts.success).toHaveBeenCalledWith(
-            'Books B: OK · reachable · 5ms',
+        const row = [...container.querySelectorAll('li')].find((item) =>
+            item.textContent.includes('Books B'),
         );
+        expect(row?.textContent).toContain('Works, 40 ledgers found.');
+        expect(toasts.success).not.toHaveBeenCalled();
+    });
+
+    it('says which connection is not active and never used', () => {
+        const rows = [...container.querySelectorAll('li')].map(
+            ({ textContent }) => textContent,
+        );
+        expect(rows[0]).not.toContain('Inactive');
+        expect(rows[1]).toContain('Inactive');
+        expect(rows[1]).toContain('Never used');
     });
 
     it('asks before deleting a credential', () => {
         chooseRowAction('Books B', 'Delete');
         expect(backend.remove).not.toHaveBeenCalled();
-        expect(document.body.textContent).toContain('Delete "Books B"?');
+        expect(document.body.textContent).toContain('Delete “Books B”?');
         confirmRowAction('Delete');
         expect(backend.remove).toHaveBeenCalledWith(
             { id: backend.credentials[1]?.id },
@@ -182,9 +193,9 @@ describe('the connections manager rows', () => {
 
     it('edits a credential in its dialog', async () => {
         chooseRowAction('Books B', 'Edit');
-        dialogTitled('Edit credential');
+        dialogTitled('Edit connection');
         await submitDialog(
-            'Save changes',
+            'Save',
             () => new Promise((resolve) => setTimeout(resolve, 0)),
         );
         expect(backend.update).toHaveBeenCalledWith({
@@ -193,6 +204,6 @@ describe('the connections manager rows', () => {
             meta: {},
             secret: undefined,
         });
-        expect(toasts.success).toHaveBeenCalledWith('Credential updated');
+        expect(toasts.success).toHaveBeenCalledWith('Connection updated.');
     });
 });

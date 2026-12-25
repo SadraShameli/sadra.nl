@@ -124,10 +124,10 @@ describe('the roster carries the count of accounts recorded straight at Live (QF
 
     it('words the disclosure once for the Firms page and the rulebook', () => {
         expect(recordedAtLiveText(ACCOUNTS_TEXT, 1)).toBe(
-            'includes 1 account recorded straight at Live',
+            '1 account added as live',
         );
         expect(recordedAtLiveText(ACCOUNTS_TEXT, 2)).toBe(
-            'includes 2 accounts recorded straight at Live',
+            '2 accounts added as live',
         );
     });
 });

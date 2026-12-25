@@ -6,38 +6,36 @@ export const dutchPropEngineSimulatorMessages: Translated<
 > = {
     liveTransfer: {
         concludingPayout:
-            'De payout die een account beëindigt is bij deze overgangskans ook een mogelijk overgangsmoment; dat is een modelkeuze, geen regel van de firm.',
+            'Ook de laatste payout van een account kan het live zetten.',
         continuation: {
-            modeled:
-                'Na een overgang loopt het account door via het gemodelleerde liveplan; alleen de terugkerende opnames daarvan tellen mee in netto en netto per maand, terwijl een overgangstegoed, teruggegeven kapitaal en een liquidatiepayout apart staan en niet meetellen.',
+            modeled: 'Daarna tellen de gewone live-opnames mee.',
             'modeled-approximate':
-                'Na een overgang loopt het account door via het gemodelleerde liveplan, een benadering van de livevoorwaarden van de firm (een deel van de livestand is aangenomen); alleen de terugkerende opnames daarvan tellen mee in netto en netto per maand, terwijl een overgangstegoed, teruggegeven kapitaal en een liquidatiepayout apart staan en niet meetellen.',
-            'not-modeled':
-                'Hier is geen geverifieerd liveplan gemodelleerd (of er zijn geen instrument en stoppunten ingesteld), dus na een overgang is de rest van het account gewaardeerd op $\u{A0}0.',
+                'Daarna tellen de gewone live-opnames mee, als schatting.',
+            'not-modeled': 'Daarna telt het account als $ 0.',
         },
-        hazard: 'Live-overgang: {hazard}% per betaalde payout (jouw aanname, geen regel van de firm).',
+        hazard: 'Kans om live te gaan na een payout: {hazard}% (je eigen schatting).',
         note: {
             'alpha-prime-not-modeled':
-                'Deze tool modelleert voor het liveplan het pad van het Alpha Futures Live Program en niet het pad van het Alpha Prime Program. Hij modelleert ook niet de Scaling Daily Loss Limit (30% van het account) die de firm voor beide liveprogramma’s vermeldt.',
+                'Voor Alpha Futures wordt het gewone liveprogramma gebruikt, niet Alpha Prime.',
             'apex-user-paste-only':
-                'De livevoorwaarden van Apex die deze tool modelleert berusten op een geplakte kopie van de pagina van de firm en zijn niet opnieuw live opgehaald.',
+                'De liveregels van Apex komen uit een oudere versie van de site.',
             'fundednext-flex-trigger-conflict':
-                'Deze tool markeert de live-triggers van FundedNext Flex als tegenstrijdig, dus het liveplan is niet geverifieerd.',
+                'FundedNext is niet duidelijk over wanneer een Flex-account live gaat.',
             'fundednext-two-quote-inference':
-                'Deze tool markeert het liveplan van FundedNext als afgeleid uit twee losse citaten van de firm, niet uit één vermelde regel.',
+                'De liveregels van FundedNext zijn uit twee pagina’s samengesteld.',
             'lucid-daily-transition-payout-is-past-cash':
-                'Deze tool behandelt het overgangstegoed van Lucid Daily als winst die het gesimuleerde account al heeft verdiend, niet als inkomen dat het live account nog gaat maken. Hij betaalt het tegoed uit na de verdeling 90/10, wat de eigen lezing van deze tool is: de livepagina van de firm vermeldt er geen verdeling voor, en de artikelen Lucid Daily Payouts en Funded Account vermelden 90/10, voor payouts van funded accounts. De firm zegt dat het tegoed pas kan worden uitbetaald na KYC bij de brokerpartner en goedkeuring van het subaccount.',
+                'Wat Lucid Daily betaalt als je live gaat, is winst die je al maakte; hier telt 90% ervan mee.',
             'mffu-rapid-eod-live-contract-limit-disputed':
-                'Deze tool markeert de live-contractlimiet van MFFU Rapid EOD als betwist tussen bronnen van de firm, dus de live-contractlimiet die hij modelleert kan onjuist zijn.',
+                'De pagina’s van de firm verschillen over de contractlimiet van een live Rapid EOD-account.',
             'topstep-lfa-eligible-jurisdiction-assumed':
-                'Deze tool neemt aan dat je in jouw rechtsgebied in aanmerking komt voor het TopStep Live Funded Account.',
+                'Alleen als Topstep live accounts aanbiedt in jouw land.',
             'tpt-development-only-on-placement':
-                'Deze tool modelleert een standaard TPT PRO+ live account en niet het PRO+ Development-account waarin de firm een trader kan plaatsen.',
+                'Het gewone PRO+ live account wordt gebruikt, niet PRO+ Development.',
         },
         requestNowTrials:
-            'De overgangskans van de aangevraagde payout zelf is berekend uit {liveTrials} runs, minder dan de {trials} achter de rest van dit cijfer, dus dat deel heeft een grotere foutmarge.',
-        sentLive: '{share} van de runs gaat live binnen de funded horizon.',
+            'Dit deel gebruikt {liveTrials} in plaats van {trials} simulaties, dus het is minder precies.',
+        sentLive: '{share} van de accounts gaat live.',
         unfollowedSettings:
-            'Het livevervolg negeert je funded dagstop en rung-sizing: het handelt het liveplan op zijn eigen sizing.',
+            'Het live account handelt met een eigen risico, niet met jouw instellingen.',
     },
 };

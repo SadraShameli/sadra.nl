@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { RulebookSource } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
-import { ToolsWorkerPhase } from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
+import { RulebookSource } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/rulebookSource';
+import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 import {
     calculatorFieldLabelOf,
     dollarRangeText,
@@ -11,9 +11,9 @@ import {
     fundedValueSampleSize,
     isInvalidSampleSizeField,
     parseFundedValueSampleSizeField,
-    sampleRangeCaption,
     sampleRangeText,
     signedCurrencyText,
+    splitSharedLines,
     toolsWorkerCancelledText,
     toolsWorkerFailureReason,
     uncertainCountText,
@@ -25,8 +25,8 @@ import {
     valueChainCardFailures,
     valueChainCardSteps,
     valueChainToolsRequest,
-} from '~/app/[locale]/(app)/prop-calculator/_components/value/valueCardsModel';
-import { ToolsRequestKind } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/valueCardsModel';
+import { ToolsRequestKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { CENTS_PER_DOLLAR, findFirm, FirmId } from '~/lib/prop-calculator';
 import {
     AssumptionBias,
@@ -180,8 +180,8 @@ describe('valueCardsInputFor (PT-66)', () => {
             input.kind === ValueCardsInputKind.Refused
                 ? englishOf(input.reason)
                 : '';
-        expect(reason).toContain('Payout request size ($)');
-        expect(reason).toContain('must be more than zero');
+        expect(reason).toContain('Amount per payout ($)');
+        expect(reason).toContain('must be above 0');
         expect(reason).not.toContain('payoutRequestOverride');
     });
 
@@ -194,7 +194,7 @@ describe('valueCardsInputFor (PT-66)', () => {
         );
         const reason =
             input.kind === ValueCardsInputKind.Refused ? input.reason : '';
-        expect(reason).toContain('Retained cushion on payout ($)');
+        expect(reason).toContain('Cushion you keep at a payout ($)');
         expect(reason).not.toContain('retainedCushionRequest');
     });
 
@@ -210,8 +210,10 @@ describe('valueCardsInputFor (PT-66)', () => {
         );
         const reason =
             input.kind === ValueCardsInputKind.Refused ? input.reason : '';
-        expect(reason.split('Payout request size ($)')).toHaveLength(2);
-        expect(reason.split('Retained cushion on payout ($)')).toHaveLength(2);
+        expect(reason.split('Amount per payout ($)')).toHaveLength(2);
+        expect(reason.split('Cushion you keep at a payout ($)')).toHaveLength(
+            2,
+        );
     });
 });
 
@@ -221,12 +223,12 @@ describe('calculatorFieldLabelOf (PT-67 review)', () => {
             calculatorFieldLabelOf(TOOL_PAGES_TEXT, TOOLS_TEXT, [
                 'payoutRequestOverride',
             ]),
-        ).toBe('Payout request size ($)');
+        ).toBe('Amount per payout ($)');
         expect(
             calculatorFieldLabelOf(TOOL_PAGES_TEXT, TOOLS_TEXT, [
                 'retainedCushionRequest',
             ]),
-        ).toBe('Retained cushion on payout ($)');
+        ).toBe('Cushion you keep at a payout ($)');
     });
 
     it('names an unlabelled engine field by its own name, with its nested path, instead of a generic text', () => {
@@ -245,7 +247,7 @@ describe('calculatorFieldLabelOf (PT-67 review)', () => {
 
     it('falls back to a generic name only when the issue carries no path', () => {
         expect(calculatorFieldLabelOf(TOOL_PAGES_TEXT, TOOLS_TEXT, [])).toBe(
-            'Engine policy',
+            'Rules used',
         );
     });
 });
@@ -377,7 +379,7 @@ describe('valueChainCardSteps with failed steps (PT-67d)', () => {
             failedSteps: [
                 {
                     kind: ValueChainStepKind.FirstPayoutEligible,
-                    reason: 'no account',
+                    reason: 'no-account',
                 },
             ],
             steps: [
@@ -402,7 +404,7 @@ describe('valueChainCardSteps with failed steps (PT-67d)', () => {
         const result: ValueChainResult = {
             accountValue: null,
             failedSteps: [
-                { kind: ValueChainStepKind.EvalStart, reason: 'no account' },
+                { kind: ValueChainStepKind.EvalStart, reason: 'no-account' },
             ],
             steps: [
                 chainStep(ValueChainStepKind.FreshFunded, 800, 900),
@@ -485,11 +487,11 @@ describe('valueChainCardFailures (PT-67d)', () => {
         expect(valueChainCardFailures(ENGINE_TEXT, result)).toEqual([
             {
                 kind: ValueChainStepKind.FirstPayoutEligible,
-                text: 'First payout eligible: no account passes',
+                text: 'First payout ready: no account passes',
             },
             {
                 kind: ValueChainStepKind.PostFirstPayout,
-                text: 'Post first payout: depends on the eligible step',
+                text: 'After the first payout: depends on the eligible step',
             },
         ]);
     });
@@ -502,7 +504,7 @@ describe('value figure text (PT-66)', () => {
                 standardError: 5,
                 value: 100,
             }),
-        ).toBe('$100 ± $5');
+        ).toBe('$100\u{A0}±\u{A0}$5');
     });
 
     it('omits the standard error when it is null', () => {
@@ -517,7 +519,7 @@ describe('value figure text (PT-66)', () => {
     it('signs a currency gap', () => {
         expect(signedCurrencyText(TOOL_PAGES_TEXT.format, 710)).toBe('+$710');
         expect(signedCurrencyText(TOOL_PAGES_TEXT.format, -300)).toBe('-$300');
-        expect(signedCurrencyText(TOOL_PAGES_TEXT.format, 0)).toBe('+$0');
+        expect(signedCurrencyText(TOOL_PAGES_TEXT.format, 0)).toBe('$0');
     });
 
     it('shows a payout count with two decimals and its standard error', () => {
@@ -526,7 +528,7 @@ describe('value figure text (PT-66)', () => {
                 standardError: 0.041,
                 value: 1.234,
             }),
-        ).toBe('1.23 ± 0.04');
+        ).toBe('1.23\u{A0}±\u{A0}0.04');
         expect(
             uncertainCountText(TOOL_PAGES_TEXT.format, {
                 standardError: null,
@@ -542,14 +544,14 @@ describe('value figure text (PT-66)', () => {
                 sampleSize: 10,
                 upper: 1.75,
             }),
-        ).toBe('0.50 to 1.75');
+        ).toBe('0.5 to 1.75');
         expect(sampleRangeText(TOOL_PAGES_TEXT, null)).toBeNull();
     });
 });
 
 describe('dollar sample range text (F-V17, PT-82)', () => {
     const range = {
-        label: 'what your own n accounts could show by chance',
+        label: 'What you can see with this many accounts',
         lower: 2100,
         sampleSize: 10,
         upper: 6900,
@@ -570,21 +572,6 @@ describe('dollar sample range text (F-V17, PT-82)', () => {
     it('shows nothing without a range', () => {
         expect(dollarRangeText(TOOL_PAGES_TEXT, null)).toBeNull();
         expect(dollarRangeText(TOOL_PAGES_TEXT, undefined)).toBeNull();
-    });
-
-    it('names the label and n under a range', () => {
-        expect(sampleRangeCaption(TOOL_PAGES_TEXT, ENGINE_TEXT, range)).toBe(
-            'what your own n accounts could show by chance, n = 10',
-        );
-    });
-
-    it('says why there is no range when n is set but the run had too few funded trials for a standard error', () => {
-        expect(sampleRangeCaption(TOOL_PAGES_TEXT, ENGINE_TEXT, null)).toBe(
-            'too few funded trials for a standard error',
-        );
-        expect(
-            sampleRangeCaption(TOOL_PAGES_TEXT, ENGINE_TEXT, undefined),
-        ).toBe('too few funded trials for a standard error');
     });
 });
 
@@ -646,7 +633,7 @@ describe('toolsWorkerCancelledText (PT-66)', () => {
             toolsWorkerCancelledText(TOOL_PAGES_TEXT, {
                 phase: ToolsWorkerPhase.Cancelled,
             }),
-        ).toBe('Computation cancelled.');
+        ).toBe('Stopped.');
     });
 
     it('reports nothing while running, since the panel header shows the computing indicator', () => {
@@ -731,12 +718,12 @@ describe('valueChainCardSteps keeps each step live-transfer assumption (PT-63d, 
         const source = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/[locale]/(app)/prop-calculator/_components/value/ValueChainCard.tsx',
+                'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/ValueChainCard.tsx',
             ),
             'utf8',
         );
         expect(source).not.toContain('result.steps');
-        expect(source).toContain('step.liveTransfer');
+        expect(source).toContain('stepAssumptionLines(engineText, step)');
     });
 });
 
@@ -784,36 +771,82 @@ describe('valueChainCardSteps keeps each step priced cumulative trigger (PT-36r,
 });
 
 describe('valueBasisText (PT-119)', () => {
-    it('names the rulebook strategy the value cards use and the page inputs EV per attempt uses', () => {
+    it('names the rulebook figures the value cards use, not the page inputs', () => {
         const text = valueBasisText(
             TOOL_PAGES_TEXT,
-            { rrRatio: 1.5, tradesPerDay: 1, winrate: 0.55 },
+            { payoutRequestSize: null },
             {
-                strategy: {
-                    ...DEFAULT_RULEBOOK.strategy,
-                    rr: 2,
-                    tradesPerDayMax: 4,
-                    winrate: 0.4,
-                },
+                ...DEFAULT_RULEBOOK,
+                payout: { ...DEFAULT_RULEBOOK.payout, requestCents: 100_000 },
             },
             RulebookSource.User,
         );
         expect(text).toContain(
-            'the strategy in your rulebook (40.0% winrate, 2.00:1 reward to risk, up to 4 trades a day)',
+            TOOL_PAGES_TEXT.t('bankroll.rulebook.owner.user'),
         );
-        expect(text).toContain(
-            'EV per attempt in the results panel uses the page inputs instead (55.0% winrate, 1.50:1 reward to risk, 1 trade a day',
-        );
+        expect(text).toContain('40% win rate');
+        expect(text).toContain('up to 4 trades a day');
+        expect(text).toContain('$250');
+        expect(text).toContain('$1,000');
+    });
+
+    it('names the payout size of the page when one is set, because the cards use it', () => {
+        expect(
+            valueBasisText(
+                TOOL_PAGES_TEXT,
+                { payoutRequestSize: 750 },
+                DEFAULT_RULEBOOK,
+                RulebookSource.DefaultSignedOut,
+            ),
+        ).toContain('$750');
     });
 
     it('says the default rulebook is the basis when the user has none', () => {
         expect(
             valueBasisText(
                 TOOL_PAGES_TEXT,
-                { rrRatio: 2, tradesPerDay: 2, winrate: 0.4 },
+                { payoutRequestSize: null },
                 DEFAULT_RULEBOOK,
                 RulebookSource.DefaultSignedOut,
             ),
-        ).toContain('the strategy in the default rulebook');
+        ).toContain(TOOL_PAGES_TEXT.t('bankroll.rulebook.owner.default'));
+    });
+});
+
+describe('splitSharedLines', () => {
+    it('lists a line of every step once and keeps the rest at its step', () => {
+        expect(
+            splitSharedLines([
+                { kind: 'eval', lines: ['same', 'only here'] },
+                { kind: 'funded', lines: ['same'] },
+            ]),
+        ).toEqual({
+            shared: ['same'],
+            steps: [
+                { kind: 'eval', lines: ['only here'] },
+                { kind: 'funded', lines: [] },
+            ],
+        });
+    });
+
+    it('keeps every line at its step when there is only one step', () => {
+        expect(splitSharedLines([{ kind: 'funded', lines: ['a'] }])).toEqual({
+            shared: [],
+            steps: [{ kind: 'funded', lines: ['a'] }],
+        });
+    });
+});
+
+describe('the label of the range that n accounts could show', () => {
+    it.each([
+        [1, 'Paid out per account with 1 account, usually'],
+        [5, 'Paid out per account with 5 accounts, usually'],
+    ])('writes %s in the right number', (accounts, label) => {
+        expect(
+            TOOL_PAGES_TEXT.t('fundedValue.dollarRange', {
+                accounts,
+                count: String(accounts),
+            }),
+        ).toBe(label);
     });
 });

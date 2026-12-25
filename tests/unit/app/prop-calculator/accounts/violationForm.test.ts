@@ -5,21 +5,32 @@ import {
     NO_LINKED_DECISION,
     violationEditFormValues,
     violationFormSchema,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/violationForm';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/violationForm';
 import { RuleViolationKind, usdCents } from '~/lib/prop-accounts';
 
 const ACCOUNT_ID = 'a1111111-1111-4111-8111-111111111111';
 const DECISION_ID = 'd2222222-2222-4222-8222-222222222222';
 
 describe('emptyViolationFormValues', () => {
-    it('defaults to no cost, no linked decision and the other kind', () => {
+    it('starts without a kind, so no kind is saved that nobody chose', () => {
         expect(emptyViolationFormValues('2026-09-20')).toEqual({
             costCents: '',
             decisionId: NO_LINKED_DECISION,
-            kind: RuleViolationKind.Other,
+            kind: '',
             note: '',
             occurredOn: '2026-09-20',
         });
+    });
+
+    it('does not accept a violation without a kind', () => {
+        const result = violationFormSchema(ACCOUNT_ID).safeParse(
+            emptyViolationFormValues('2026-09-20'),
+        );
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues.map(({ path }) => path)).toContainEqual([
+            'kind',
+        ]);
     });
 });
 

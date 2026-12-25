@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { calculatorFieldLabelOf } from '~/app/[locale]/(app)/prop-calculator/_components/value/valueCardsModel';
+import { calculatorFieldLabelOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/valueCardsModel';
 import { propToolsMessages } from '~/lib/i18n/messages/en/propTools';
 
 import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
@@ -25,32 +25,26 @@ function sourceFiles(directory: string): string[] {
 describe('calculator field labels (PT-67b step 5)', () => {
     it('keeps the labels the calculator inputs show', () => {
         expect(CALCULATOR_FIELD_LABELS.payoutRequestOverride).toBe(
-            'Payout request size ($)',
+            'Amount per payout ($)',
         );
         expect(CALCULATOR_FIELD_LABELS.retainedCushionRequest).toBe(
-            'Retained cushion on payout ($)',
+            'Cushion you keep at a payout ($)',
         );
-        expect(CALCULATOR_FIELD_LABELS.instrument).toBe(
-            'Instrument (contract-limit enforcement)',
-        );
-        expect(CALCULATOR_FIELD_LABELS.stopPoints).toBe(
-            'Stop distance (points)',
-        );
-        expect(CALCULATOR_FIELD_LABELS.rebuyLagDays).toBe(
-            'Rebuy lag (trading days)',
-        );
+        expect(CALCULATOR_FIELD_LABELS.instrument).toBe('Instrument');
+        expect(CALCULATOR_FIELD_LABELS.stopPoints).toBe('Stop (points)');
+        expect(CALCULATOR_FIELD_LABELS.rebuyLagDays).toBe('Rebuy after (days)');
     });
 
     it('renders the rebuy lag label of the visible input from the shared labels', () => {
         const form = readFileSync(
             path.join(
                 SOURCE_ROOT,
-                'app/[locale]/(app)/prop-calculator/_components/CalculatorInputsForm.tsx',
+                'app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorInputsForm.tsx',
             ),
             'utf8',
         );
         expect(
-            /<LabelWithInfo\s+htmlFor="rebuy-lag-days"[^>]*\slabel=\{\s*t\('fieldLabel\.rebuyLagDays'\)\s*\}/.test(
+            /<RuleNumberField\s+id="rebuy-lag-days"\s+info=\{[^}]+\}\s+label=\{\s*t\('fieldLabel\.rebuyLagDays'\)\s*\}/.test(
                 form,
             ),
         ).toBe(true);
@@ -61,13 +55,13 @@ describe('calculator field labels (PT-67b step 5)', () => {
         const form = readFileSync(
             path.join(
                 SOURCE_ROOT,
-                'app/[locale]/(app)/prop-calculator/_components/CalculatorInputsForm.tsx',
+                'app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorInputsForm.tsx',
             ),
             'utf8',
         );
 
         expect(
-            /<LabelWithInfo\s+htmlFor="funded-horizon-days"[^>]*\slabel=\{\s*t\('fieldLabel\.fundedHorizonDays'\)\s*\}/.test(
+            /<RuleNumberField\s+id="funded-horizon-days"\s+info=\{[^}]+\}\s+label=\{\s*t\('fieldLabel\.fundedHorizonDays'\)\s*\}/.test(
                 form,
             ),
         ).toBe(true);
@@ -87,7 +81,7 @@ describe('calculator field labels (PT-67b step 5)', () => {
         ).toBe(CALCULATOR_FIELD_LABELS.retainedCushionRequest);
     });
 
-    it('spells the payout request, retained cushion, instrument, funded horizon and rebuy lag labels in one source file only', () => {
+    it('spells the payout request, retained cushion, funded horizon and rebuy lag labels in one source file only', () => {
         const files = sourceFiles(SOURCE_ROOT).map((file) => ({
             file: path.relative(SOURCE_ROOT, file).split(path.sep).join('/'),
             text: readFileSync(file, 'utf8'),
@@ -95,7 +89,6 @@ describe('calculator field labels (PT-67b step 5)', () => {
         for (const label of [
             CALCULATOR_FIELD_LABELS.payoutRequestOverride,
             CALCULATOR_FIELD_LABELS.retainedCushionRequest,
-            CALCULATOR_FIELD_LABELS.instrument,
             CALCULATOR_FIELD_LABELS.fundedHorizonDays,
             CALCULATOR_FIELD_LABELS.rebuyLagDays,
         ]) {

@@ -150,7 +150,7 @@ describe('bustDiagnosisOf', () => {
             violations: NO_VIOLATIONS,
         });
         expect(writtenDetail(diagnosis.evidence[0])).toBe(
-            '1 recorded decision, none above the accepted risk; the bust cause is max drawdown',
+            'You followed your plan in 1 decision and lost the account to the drawdown',
         );
     });
 
@@ -169,7 +169,7 @@ describe('bustDiagnosisOf', () => {
             (item) => item.kind === BustEvidenceKind.RiskAboveAccepted,
         );
         expect(writtenDetail(risk)).toBe(
-            'Actual risk $125.00 exceeded the accepted risk $100.00',
+            'You risked $125, more than the $100 you had accepted',
         );
     });
 

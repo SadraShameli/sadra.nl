@@ -57,22 +57,22 @@ describe('account screens in Dutch', () => {
     it.each([
         {
             screen: <LoginForm providers={[OAuthProvider.Google]} />,
-            texts: ['Log in.', 'Doorgaan met Google', 'Maak er een aan'],
+            texts: ['Inloggen', 'Doorgaan met Google', 'Geen account?'],
         },
         {
             screen: <SignupForm providers={[]} />,
-            texts: ['Account aanmaken.', 'Heb je al een account? Inloggen'],
+            texts: ['Registreren', 'Heb je al een account? Inloggen'],
         },
         {
             screen: <ForgotPasswordScreen isSent={Promise.resolve(false)} />,
-            texts: ['Wachtwoord vergeten?', 'sturen we je een resetlink'],
+            texts: ['Wachtwoord vergeten?', 'om een resetlink te krijgen'],
         },
         {
             screen: <ResetPasswordScreen token={Promise.resolve('token')} />,
             texts: [
-                'Nieuw wachtwoord instellen.',
-                '12 tekens (niet voldaan)',
-                'Een cijfer',
+                'Nieuw wachtwoord',
+                'Minstens 12 tekens (niet voldaan)',
+                'Lastig te raden (niet voldaan)',
             ],
         },
     ])('writes $texts.0', async ({ screen, texts }) => {
@@ -104,7 +104,7 @@ describe('account screens in Dutch', () => {
             sentAt: Date.now(),
         });
         await inDutch(<CodeForm />);
-        expect(pageText()).toContain('een code van 6 cijfers gemaild');
+        expect(pageText()).toContain('Vul de code van 6 cijfers in');
         await typeInto('code', '204815');
         await vi.waitFor(() => {
             expect(pageText()).toContain(

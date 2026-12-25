@@ -2,25 +2,23 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import LadderLabPanel from '~/app/[locale]/(app)/prop-calculator/_components/LadderLabPanel';
-import { ladderSearchInputsFor } from '~/app/[locale]/(app)/prop-calculator/_components/ladderLabRestore';
+import LadderLabPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/LadderLabPanel';
+import { ladderSearchInputsFor } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderLabRestore';
 import {
     type LadderLabForm,
     type LadderResultSlot,
     LadderSlotEvent,
     ladderSlotFor,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ladderResultSlot';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderResultSlot';
 import {
     type LadderProgress,
     LadderRunPhase,
     type LadderSearchState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ladderSearchTypes';
-import { formatWholeOrCentsCurrency } from '~/lib/format';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderSearchTypes';
 import {
     ApexVariant,
     DayStopRuleKind,
     FirmId,
-    INSTRUMENTS,
     InstrumentSymbol,
     type LadderScore,
     type Plan,
@@ -30,11 +28,6 @@ import {
 import { findFirm } from '~/lib/prop-calculator/firms';
 
 import { TOOLS_TEXT } from '../../../stubs/toolsText';
-import {
-    isRowActionDisabled,
-    openRowActions,
-    rowActionLabels,
-} from '../../components/rowActionsMenu';
 import {
     labelledControl,
     labelledSelect,
@@ -48,24 +41,18 @@ interface RestoreHarness {
 const harness = vi.hoisted((): RestoreHarness => ({ ladderSlot: null }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorActions: () => ({
-            dispatch: vi.fn(),
             setRungSizing: vi.fn(),
             writeLadderSlot: vi.fn(),
         }),
-        useCalculatorInputs: () => ({ state: { objective: 'monthly-net' } }),
         useLabSlots: () => ({ ladderSlot: harness.ladderSlot }),
-        useObjectiveChoice: () => ({
-            automaticBasis: null,
-            queryFailure: null,
-        }),
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/charts/LadderFrontierChartView',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/charts/LadderFrontierChartView',
     () => ({ default: () => null }),
 );
 
@@ -124,11 +111,6 @@ const PROGRESS: LadderProgress = {
     total: 40,
 };
 
-function rowActions(): string[] {
-    openRowActions('200 / 300 / 400');
-    return rowActionLabels();
-}
-
 function searchInputs() {
     return ladderSearchInputsFor(BASE_INPUTS, STORED_FORM);
 }
@@ -177,6 +159,14 @@ describe('LadderLabPanel restored from the result slot', () => {
         });
     }
 
+    function useButton(): HTMLButtonElement | undefined {
+        return [...container.querySelectorAll('button')].find(
+            (button) =>
+                button.getAttribute('aria-label') ===
+                'Use this ladder: 200 / 300 / 400',
+        );
+    }
+
     function fieldValue(label: string): string {
         return labelledControl(container, label, HTMLInputElement).value;
     }
@@ -206,10 +196,10 @@ describe('LadderLabPanel restored from the result slot', () => {
         };
         render(BASE_INPUTS);
         expect(container.textContent).toContain(
-            'Search cancelled by navigation after 17 of 40 ladders.',
+            'Stopped because you left the page after 17 of 40 ladders.',
         );
         expect(container.querySelector('tbody')).toBeNull();
-        expect(fieldValue('Sims per ladder')).toBe('1234');
+        expect(fieldValue('Simulations per ladder')).toBe('1,234');
     });
 
     it('shows the plain cancelled notice when the user cancelled', () => {
@@ -220,24 +210,26 @@ describe('LadderLabPanel restored from the result slot', () => {
             result: { phase: LadderRunPhase.Cancelled, progress: PROGRESS },
         };
         render(BASE_INPUTS);
-        expect(container.textContent).toContain('Search cancelled after 17');
-        expect(container.textContent).not.toContain('by navigation');
+        expect(container.textContent).toContain('Stopped after 17');
+        expect(container.textContent).not.toContain(
+            'Stopped because you left the page',
+        );
     });
 
     it('restores the form, the display instrument and the ranked rows with Apply on', () => {
         harness.ladderSlot = succeededSlot();
         render(BASE_INPUTS);
-        expect(fieldValue('Min rung')).toBe('150');
-        expect(fieldValue('Max rung')).toBe('450');
-        expect(fieldValue('Step')).toBe('50');
-        expect(fieldValue('Rungs')).toBe('3');
-        expect(fieldValue('Sims per ladder')).toBe('1234');
+        expect(fieldValue('Lowest risk ($)')).toBe('150');
+        expect(fieldValue('Highest risk ($)')).toBe('450');
+        expect(fieldValue('Step between risks ($)')).toBe('50');
+        expect(fieldValue('Trades in the ladder')).toBe('3');
+        expect(fieldValue('Simulations per ladder')).toBe('1,234');
         expect(selectedText(labelledSelect(container, 'Instrument'))).toBe(
-            `${InstrumentSymbol.ES} (${formatWholeOrCentsCurrency(INSTRUMENTS[InstrumentSymbol.ES].pointValue)}/pt)`,
+            InstrumentSymbol.ES,
         );
         const rungSelect = labelledSelect(
             container,
-            TOOLS_TEXT.t('rungSizing.title'),
+            TOOLS_TEXT.t('ladderLab.field.rungSizing'),
         );
         expect(selectedText(rungSelect)).toBe(
             TOOLS_TEXT.t(`rungSizing.label.${RungSizing.SkipIfUnaffordable}`),
@@ -245,25 +237,27 @@ describe('LadderLabPanel restored from the result slot', () => {
         const dayStopLabel = container.querySelector(
             'label[for="ladder-day-stop-rule"]',
         );
-        expect(dayStopLabel?.textContent).toBe('Day stop rule');
+        expect(dayStopLabel?.textContent).toBe('Stop for the day');
         expect(
             container.querySelector('#ladder-day-stop-rule')?.textContent,
-        ).toContain('K losses');
-        expect(container.textContent).toContain('Ranked ladders (1)');
-        expect(container.textContent).toContain('Scored 40 distinct ladders');
-        expect(container.textContent).not.toContain('Inputs changed');
-        expect(rowActions()).toEqual(['Apply']);
-        expect(isRowActionDisabled('Apply')).toBe(false);
+        ).toContain('number of losses');
+        expect(container.textContent).toContain('Best ladders');
+        expect(container.textContent).toContain(
+            '40 ladders calculated in 0.4 s.',
+        );
+        expect(container.textContent).not.toContain(
+            'Your inputs changed. Calculate again before you use a ladder.',
+        );
+        expect(useButton()?.disabled).toBe(false);
     });
 
     it('says the inputs changed and turns Apply off when the calculator inputs moved on', () => {
         harness.ladderSlot = succeededSlot();
         render({ ...BASE_INPUTS, winrate: 0.55 });
         expect(container.textContent).toContain(
-            'Inputs changed since this run, so Apply is off.',
+            'Your inputs changed. Calculate again before you use a ladder.',
         );
-        expect(container.textContent).toContain('Ranked ladders (1)');
-        expect(rowActions()).toEqual(['Apply']);
-        expect(isRowActionDisabled('Apply')).toBe(true);
+        expect(container.textContent).toContain('Best ladders');
+        expect(useButton()?.disabled).toBe(true);
     });
 });

@@ -9,7 +9,6 @@ import {
     modeledFirmName,
     percentPart,
     UNKNOWN_PERSONAL_CUSHION_NOTE,
-    usdCents,
 } from '~/lib/prop-accounts/core';
 import {
     AccountStateKind,
@@ -156,6 +155,14 @@ function caveatsOf(firm: FirmConcentration): readonly AccountsPart[] {
                       { count: firm.staleAccounts },
                   ),
               ]),
+        ...(firm.accountsWithoutBalance === 0
+            ? []
+            : [
+                  accountsMessage(
+                      'alerts.concentratedFirmProfit.accountsWithoutBalance',
+                      { count: firm.accountsWithoutBalance },
+                  ),
+              ]),
         ...(firm.unreadableAccounts === 0
             ? []
             : [
@@ -207,21 +214,14 @@ function sentencesOf(
     firm: FirmConcentration,
     entries: readonly ResolvedFirmAccount[],
 ): readonly AccountsPart[] {
-    const { payoutsSinceLastMovedLive: since, recentPayouts } = firm;
     return [
         accountsMessage('alerts.concentratedFirmProfit.firm', {
             accounts: firm.inProfitAccounts,
             firm: modeledFirmName(firm.firmId),
-            recentAmount: centsPart(usdCents(recentPayouts.cents)),
-            recentCount: recentPayouts.count,
-            recentDays: FIRM_CONCENTRATION_RECENT_PAYOUT_DAYS,
             share:
                 firm.withdrawableShare === null
                     ? 'none'
                     : percentPart(firm.withdrawableShare),
-            since: since.since ?? 'never',
-            sinceAmount: centsPart(usdCents(since.cents)),
-            sinceCount: since.count,
             withdrawable: centsPart(firm.withdrawableCents),
         }),
         ...caveatsOf(firm),

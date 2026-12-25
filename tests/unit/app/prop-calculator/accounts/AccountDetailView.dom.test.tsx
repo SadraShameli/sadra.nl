@@ -2,8 +2,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { decodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+import { usePublishedCrumb } from '~/app/[locale]/(dashboard)/_components/pageCrumbStore';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { decodeState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import {
     type AccountFromStateFigures,
     type OverviewOutcome,
@@ -12,13 +13,13 @@ import {
     overviewRequestKey,
     OverviewRequestKind,
     ValueChainStepOutcomeKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { AccountDetailView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/AccountDetailView';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
+import { AccountDetailView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/AccountDetailView';
 import {
     type EventPreviewer,
     NO_EVENT_PREVIEW,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/eventOptions';
-import { EventsSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/EventsSection';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/eventOptions';
+import { EventsSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/EventsSection';
 import {
     AccountEventKind,
     AccountStage,
@@ -79,7 +80,7 @@ import {
 import { transfer } from '../../../lib/prop-accounts/metrics/ledgerFixtures';
 import { withInfoTexts } from '../infoPopover';
 import { statStripValue } from '../statStripValue';
-import { openDisclosure } from './openDisclosure';
+import { clickColumnHeader, columnTexts } from '../tableSorting';
 import { pickOption } from './pickOption';
 
 interface FakeQuery {
@@ -155,8 +156,18 @@ const harness = vi.hoisted(() => {
     };
 });
 
+vi.mock(
+    '~/components/PageTabs',
+    () => import('../../../../stubs/openPageTabs'),
+);
+
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
+
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -215,6 +226,7 @@ vi.mock('~/trpc/react', async () => {
                     latestTwoForAll: harness.query('snapshot.latestTwoForAll'),
                     listForAccount: harness.query('snapshot.listForAccount'),
                     remove: harness.mutation('snapshot.remove'),
+                    update: harness.mutation('snapshot.update'),
                 },
                 violation: {
                     create: harness.mutation('violation.create'),
@@ -250,16 +262,17 @@ const PLAIN_PREVIEW: EventPreviewer = () => ({
     title: 'What this records',
 });
 
+const ENDED_NOTICE =
+    'A lost, closed or archived account has no value or next payout.';
+
 const SECTION_HEADINGS = [
     'Plan rules',
-    'Account state',
-    'Alerts',
-    'Snapshot history',
+    'Balances',
     'Payouts',
     'Fees',
     'Events',
     'Violations',
-    'Replacement chain',
+    'Replaced accounts',
 ];
 
 const ALPHA = account(ALPHA_ID, 'Alpha', { status: AccountStatus.Busted });
@@ -383,6 +396,10 @@ function buttonLabelled(scope: ParentNode, label: string): HTMLButtonElement {
     return button;
 }
 
+function CrumbProbe() {
+    return usePublishedCrumb()?.name;
+}
+
 function event(
     id: string,
     accountId: string,
@@ -450,7 +467,8 @@ function fromStateFigures(valueNow: number): AccountFromStateFigures {
 
 function inputLabelled(scope: ParentNode, label: string): HTMLElement {
     const labelElement = [...scope.querySelectorAll('label')].find(
-        (candidate) => candidate.textContent.trim() === label,
+        (candidate) =>
+            candidate.textContent.replace('(optional)', '').trim() === label,
     );
     const control =
         labelElement === undefined
@@ -499,6 +517,12 @@ function payout(overrides: Record<string, unknown> = {}) {
         userId: USER_ID,
         ...overrides,
     };
+}
+
+function readAmount(dialog: ParentNode): string {
+    return (
+        inputLabelled(dialog, 'Amount') as HTMLInputElement
+    ).value.replaceAll(',', '');
 }
 
 function rebuyLagOfLink(anchor: HTMLAnchorElement | undefined): number {
@@ -647,16 +671,13 @@ describe('AccountDetailView', () => {
             return heading?.textContent;
         });
         expect(titles).toEqual(SECTION_HEADINGS);
-        expect(container.querySelectorAll('h2')).toHaveLength(
-            SECTION_HEADINGS.length,
-        );
     });
 
     it('mounts the value and next action figures above the plan rules of an active account (PT-68)', () => {
         answerEverything();
         render();
         const figures = container.querySelector(
-            '[aria-label="Computing the value and next action"], [role="group"][aria-label="Value and next action"], [role="alert"]',
+            '[aria-label="Computing the value and next action"], [role="group"][aria-label="Your account now"], [role="alert"]',
         );
         expect(figures).not.toBeNull();
         expect(
@@ -675,19 +696,31 @@ describe('AccountDetailView', () => {
         render();
         expect(
             container.querySelector(
-                '[aria-label="Computing the value and next action"], [role="group"][aria-label="Value and next action"]',
+                '[aria-label="Computing the value and next action"], [role="group"][aria-label="Your account now"]',
             ),
         ).toBeNull();
     });
 
-    it('shows a loading placeholder and no sections while the account is pending', () => {
+    it('shows its own sections with no value and no empty state while the account is pending', () => {
         render();
         expect(
-            container
-                .querySelector('[aria-busy="true"]')
-                ?.getAttribute('aria-label'),
-        ).toBe('Loading the account');
-        expect(container.querySelectorAll('section')).toHaveLength(0);
+            [...container.querySelectorAll('h2')].map(
+                ({ textContent }) => textContent,
+            ),
+        ).toEqual([
+            'Value and next payout',
+            'Keep it or start again',
+            'Plan rules',
+            'Balances',
+            'Payouts',
+            'Fees',
+            'Events',
+            'Violations',
+        ]);
+        expect(
+            container.querySelector(':scope h1 [data-slot="skeleton"]'),
+        ).not.toBeNull();
+        expect(container.querySelector('[data-slot="empty"]')).toBeNull();
     });
 
     it('warns instead of silently naming the firm of your own unlisted when the firm list fails to load', () => {
@@ -713,7 +746,7 @@ describe('AccountDetailView', () => {
             'Your firms could not be loaded',
         );
         expect(container.textContent).toContain(
-            'Failed to fetch. This account shows it as an unlisted firm until your firms load.',
+            'Failed to fetch. Until your own firms are loaded, this one shows as “Other firm”.',
         );
     });
 
@@ -752,7 +785,9 @@ describe('AccountDetailView', () => {
             rowActionItem('Delete').click();
         });
         const dialog = document.querySelector('[role="alertdialog"]');
-        expect(dialog?.textContent).toContain('Delete this payout?');
+        expect(dialog?.textContent).toContain(
+            'Delete the payout of $500 on 10 Sep 2026?',
+        );
         act(() => {
             buttonLabelled(document, 'Cancel').click();
         });
@@ -771,10 +806,10 @@ describe('AccountDetailView', () => {
     it('asks through an AlertDialog before deleting a snapshot from its row menu', () => {
         answerEverything();
         render();
-        chooseRowAction('the snapshot of 20 Sep 2026', 'Delete');
+        chooseRowAction('the balance of 20 Sep 2026', 'Delete');
         expect(
             document.querySelector('[role="alertdialog"]')?.textContent,
-        ).toContain('Delete this snapshot?');
+        ).toContain('Delete the balance of $51,000 on 20 Sep 2026?');
         confirmRowAction('Delete');
         expect(harness.mutateOf('snapshot.remove')).toHaveBeenCalledWith({
             id: 's2',
@@ -787,7 +822,7 @@ describe('AccountDetailView', () => {
         const fees = openRecordDialog(
             sectionTitled('Fees'),
             'Add fee',
-            'Add a fee',
+            'Add fee',
         );
         const amount = inputLabelled(fees, 'Amount');
         const evalPrice = feePrefillCents(PLAN, FeeKind.EvalPurchase);
@@ -797,19 +832,33 @@ describe('AccountDetailView', () => {
         }
         expect(evalPrice).not.toBe(activation);
         expect(amount).toBeInstanceOf(HTMLInputElement);
-        expect((amount as HTMLInputElement).value).toBe(
-            usdCentsToText(evalPrice),
-        );
+        expect((amount as HTMLInputElement).value).toBe('');
 
-        await pickOption(inputLabelled(fees, 'Fee kind'), 'Activation fee');
-        expect((inputLabelled(fees, 'Amount') as HTMLInputElement).value).toBe(
-            usdCentsToText(activation),
-        );
+        await pickOption(inputLabelled(fees, 'Kind'), 'Eval bought');
+        expect(readAmount(fees)).toBe(usdCentsToText(evalPrice));
 
-        await pickOption(inputLabelled(fees, 'Fee kind'), 'Other fee');
-        expect((inputLabelled(fees, 'Amount') as HTMLInputElement).value).toBe(
-            '',
+        await pickOption(inputLabelled(fees, 'Kind'), 'Activation');
+        expect(readAmount(fees)).toBe(usdCentsToText(activation));
+
+        await pickOption(inputLabelled(fees, 'Kind'), 'Other');
+        expect(readAmount(fees)).toBe('');
+    });
+
+    it('takes the message away once a kind is chosen after a refused save', async () => {
+        answerEverything();
+        render();
+        const fees = openRecordDialog(
+            sectionTitled('Fees'),
+            'Add fee',
+            'Add fee',
         );
+        await submit(fees, 'Add fee');
+        expect(fees.textContent).toContain('Choose what you paid for.');
+        await pickOption(inputLabelled(fees, 'Kind'), 'Eval bought');
+        await vi.waitFor(() => {
+            expect(fees.textContent).not.toContain('Choose what you paid for.');
+            expect(fees.textContent).not.toContain('Enter the amount you paid');
+        });
     });
 
     it('keeps an amount the user typed when the fee kind changes', async () => {
@@ -818,13 +867,11 @@ describe('AccountDetailView', () => {
         const fees = openRecordDialog(
             sectionTitled('Fees'),
             'Add fee',
-            'Add a fee',
+            'Add fee',
         );
         typeInto(inputLabelled(fees, 'Amount'), '123.45');
-        await pickOption(inputLabelled(fees, 'Fee kind'), 'Activation fee');
-        expect((inputLabelled(fees, 'Amount') as HTMLInputElement).value).toBe(
-            '123.45',
-        );
+        await pickOption(inputLabelled(fees, 'Kind'), 'Activation');
+        expect(readAmount(fees)).toBe('123.45');
     });
 
     it('shows the list price and the difference on each fee row', () => {
@@ -844,14 +891,14 @@ describe('AccountDetailView', () => {
     it('links the account it replaces with the measured rebuy lag of the plan', () => {
         answerEverything();
         render();
-        const chain = sectionTitled('Replacement chain');
+        const chain = sectionTitled('Replaced accounts');
         const link = chain.querySelector<HTMLAnchorElement>(
             `a[href="${CSS.escape(routes.propCalculator.accounts.detail(ALPHA_ID))}"]`,
         );
         expect(link?.textContent).toContain('Alpha');
         expect(chain.textContent).toContain('Replaces');
         expect(chain.textContent).toContain(
-            'Measured rebuy lag on this plan: 2.0 sessions (n = 1)',
+            'until a new account on this plan: 2 (from 1)',
         );
     });
 
@@ -863,7 +910,7 @@ describe('AccountDetailView', () => {
             ),
         });
         render(ALPHA_ID);
-        const chain = sectionTitled('Replacement chain');
+        const chain = sectionTitled('Replaced accounts');
         const link = chain.querySelector<HTMLAnchorElement>(
             `a[href="${CSS.escape(routes.propCalculator.accounts.detail(BRAVO_ID))}"]`,
         );
@@ -871,7 +918,7 @@ describe('AccountDetailView', () => {
         expect(chain.textContent).toContain('Replaced by');
     });
 
-    it('shows no measured lag when no replacement on the plan could be measured', () => {
+    it('leaves the replaced accounts out when this account replaces no other', () => {
         answerEverything({
             'account.get': answer({ ...BRAVO, replacesAccountId: null }),
             'account.list': answer([
@@ -880,16 +927,17 @@ describe('AccountDetailView', () => {
             ]),
         });
         render();
-        const chain = sectionTitled('Replacement chain');
-        expect(chain.textContent).not.toContain('Measured rebuy lag');
-        expect(chain.textContent).toContain('Not part of a replacement chain');
+        expect(container.textContent).not.toContain('Replaced accounts');
+        expect(container.textContent).not.toContain(
+            'Days until a new account on this plan:',
+        );
     });
 
     it('notes paid payouts that have no net amount', () => {
         answerEverything();
         render();
         expect(sectionTitled('Payouts').textContent).toContain(
-            '1 paid payout has no net amount, so the gross amount is counted as received.',
+            '1 payout is counted gross.',
         );
     });
 
@@ -919,7 +967,7 @@ describe('AccountDetailView', () => {
         const payouts = openRecordDialog(
             sectionTitled('Payouts'),
             'Add payout',
-            'Add a payout',
+            'Add payout',
         );
         typeInto(inputLabelled(payouts, 'Gross amount'), '500');
         await act(async () => {
@@ -932,8 +980,8 @@ describe('AccountDetailView', () => {
         );
         expect(notice).toBeDefined();
         if (notice === undefined) return;
-        expect(buttonLabelled(notice, 'Delete Bravo')).toBeDefined();
-        expect(buttonLabelled(notice, 'Archive Bravo')).toBeDefined();
+        const menu = notice.querySelector('button[aria-haspopup="menu"]');
+        expect(menu?.getAttribute('aria-label')).toContain('Bravo');
     });
 
     it('offers to remove the stored payout a save found invalid', async () => {
@@ -952,7 +1000,7 @@ describe('AccountDetailView', () => {
         const payouts = openRecordDialog(
             sectionTitled('Payouts'),
             'Add payout',
-            'Add a payout',
+            'Add payout',
         );
         typeInto(inputLabelled(payouts, 'Gross amount'), '500');
         await act(async () => {
@@ -964,10 +1012,10 @@ describe('AccountDetailView', () => {
         );
         if (notice === undefined) throw new Error('no stored record notice');
         act(() => {
-            buttonLabelled(notice, 'Remove the payout').click();
+            buttonLabelled(notice, 'Delete payout').click();
         });
         act(() => {
-            buttonLabelled(document, 'Remove').click();
+            buttonLabelled(document, 'Delete').click();
         });
         expect(harness.mutateOf('payout.remove')).toHaveBeenCalledWith({
             id: PAYOUT_ID,
@@ -980,7 +1028,7 @@ describe('AccountDetailView', () => {
         const payouts = openRecordDialog(
             sectionTitled('Payouts'),
             'Add payout',
-            'Add a payout',
+            'Add payout',
         );
         typeInto(inputLabelled(payouts, 'Gross amount'), '1,234.56');
         await act(async () => {
@@ -1007,22 +1055,29 @@ describe('AccountDetailView', () => {
         render();
         const payouts = sectionTitled('Payouts');
         expect(payouts.textContent).toContain('11 Sep 2026');
-        const dialog = openRecordDialog(payouts, 'Add payout', 'Add a payout');
+        const dialog = openRecordDialog(payouts, 'Add payout', 'Add payout');
         typeInto(inputLabelled(dialog, 'Gross amount'), '500');
-        typeInto(inputLabelled(dialog, 'Approved on'), '2026-09-30');
+        await pickOption(inputLabelled(dialog, 'Status'), 'Payout paid');
+        typeInto(inputLabelled(dialog, 'Requested on'), '2026-09-20');
+        typeInto(inputLabelled(dialog, 'Approved on'), '2026-09-22');
+        typeInto(inputLabelled(dialog, 'Paid on'), '2026-09-24');
         await act(async () => {
             buttonLabelled(dialog, 'Add payout').click();
         });
         await flush();
         expect(harness.mutateAsyncOf('payout.create')).toHaveBeenCalledWith(
-            expect.objectContaining({ approvedOn: '2026-09-30' }),
+            expect.objectContaining({ approvedOn: '2026-09-22' }),
         );
     });
 
     it('offers only the lifecycle events the stored account accepts', async () => {
         answerEverything();
         render();
-        const events = sectionTitled('Events');
+        const events = openRecordDialog(
+            sectionTitled('Events'),
+            'Add event',
+            'Add event',
+        );
         await act(async () => {
             const trigger = inputLabelled(events, 'Event');
             trigger.focus();
@@ -1034,32 +1089,36 @@ describe('AccountDetailView', () => {
             ...document.querySelectorAll<HTMLElement>('[role="option"]'),
         ].map((option) => option.textContent.trim());
         expect(offered).toContain('Eval passed');
-        expect(offered).toContain('Busted');
+        expect(offered).toContain('Lost');
         expect(offered).not.toContain('Purchased');
         expect(offered).not.toContain('Edited');
-        expect(offered).not.toContain('Bust reversed');
+        expect(offered).not.toContain('Restored by the firm');
     });
 
     it('shows a bust cause select only once Busted is the chosen event, and sends it on submit', async () => {
         answerEverything();
         render();
-        const events = sectionTitled('Events');
-        expect(events.textContent).not.toContain('Bust cause');
+        const events = openRecordDialog(
+            sectionTitled('Events'),
+            'Add event',
+            'Add event',
+        );
+        expect(events.textContent).not.toContain('Why the account was lost');
         expect(inputLabelled(events, 'Event').textContent).toContain(
             'Choose an event',
         );
 
         await pickOption(inputLabelled(events, 'Event'), 'Eval passed');
-        expect(events.textContent).not.toContain('Bust cause');
+        expect(events.textContent).not.toContain('Why the account was lost');
 
-        await pickOption(inputLabelled(events, 'Event'), 'Busted');
-        expect(events.textContent).toContain('Bust cause');
+        await pickOption(inputLabelled(events, 'Event'), 'Lost');
+        expect(events.textContent).toContain('Why the account was lost');
 
         await pickOption(
-            inputLabelled(events, 'Bust cause'),
+            inputLabelled(events, 'Why the account was lost'),
             'Daily loss limit',
         );
-        await submit(events, 'Record event');
+        await submit(events, 'Add event');
         expect(harness.mutateAsyncOf('event.record')).toHaveBeenCalledWith({
             accountId: BRAVO_ID,
             bustCause: BustCause.DailyLossLimit,
@@ -1068,23 +1127,24 @@ describe('AccountDetailView', () => {
             occurredOn: TODAY,
         });
 
-        await pickOption(inputLabelled(events, 'Event'), 'Eval passed');
-        expect(events.textContent).not.toContain('Bust cause');
+        expect(findDialogTitled('Add event')).toBeNull();
     });
 
     it('shows a Violations section where a violation can be added', async () => {
         answerEverything();
         render();
         const violations = sectionTitled('Violations');
-        expect(violations.textContent).toContain(
-            'No rule violations recorded yet',
-        );
+        expect(violations.textContent).toContain('No violations yet');
         const dialog = openRecordDialog(
             violations,
             'Add violation',
-            'Add a violation',
+            'Add violation',
         );
         typeInto(inputLabelled(dialog, 'Date'), '2026-09-15');
+        await pickOption(
+            inputLabelled(dialog, 'Kind'),
+            'Kept trading after the stop for the day',
+        );
         await submit(dialog, 'Add violation');
         expect(harness.mutateAsyncOf('violation.create')).toHaveBeenCalledWith(
             expect.objectContaining({ accountId: BRAVO_ID }),
@@ -1093,6 +1153,7 @@ describe('AccountDetailView', () => {
 
     it('shows a bust diagnosis card for a busted account, from its recorded bust cause', () => {
         harness.queries.set('account.get', answer(ALPHA));
+        harness.queries.set('violation.list', answer([]));
         harness.queries.set(
             'event.listForAccount',
             answer([
@@ -1118,31 +1179,181 @@ describe('AccountDetailView', () => {
             ]),
         );
         render(ALPHA_ID);
-        const violations = sectionTitled('Violations');
-        expect(violations.textContent).toContain('Structural');
-        expect(violations.textContent).toContain('Daily loss limit');
+        expect(container.textContent).toContain('A rule was broken');
+        expect(container.textContent).toContain('Daily loss limit');
+    });
+
+    it('says at the top that the reason of a loss is not known when nothing is recorded', () => {
+        harness.queries.set('account.get', answer(ALPHA));
+        harness.queries.set('violation.list', answer([]));
+        harness.queries.set(
+            'event.listForAccount',
+            answer([
+                event('e-a2', ALPHA_ID, AccountEventKind.Busted, '2026-08-10'),
+            ]),
+        );
+        render(ALPHA_ID);
+        expect(container.textContent).toContain('Not known');
+        expect(container.textContent).toContain('Nothing recorded about this.');
+    });
+
+    it('says at the top that you followed the plan and still lost, with the evidence', () => {
+        harness.queries.set('account.get', answer(ALPHA));
+        harness.queries.set('violation.list', answer([]));
+        harness.queries.set(
+            'decision.listForAccount',
+            answer([
+                {
+                    acceptedRiskCents: 25_000,
+                    acceptedRungsCents: [25_000],
+                    accountId: ALPHA_ID,
+                    actualRiskCents: 25_000,
+                    createdAt: new Date('2026-08-05T12:00:00Z'),
+                    decidedOn: '2026-08-05',
+                    headlineRiskCents: 25_000,
+                    id: 'decision-1',
+                    note: null,
+                    snapshotId: null,
+                    source: 'documented',
+                    stage: AccountStage.Eval,
+                    updatedAt: new Date('2026-08-05T12:00:00Z'),
+                    userId: USER_ID,
+                },
+            ]),
+        );
+        harness.queries.set(
+            'event.listForAccount',
+            answer([
+                {
+                    ...event(
+                        'e-a2',
+                        ALPHA_ID,
+                        AccountEventKind.Busted,
+                        '2026-08-10',
+                    ),
+                    detail: {
+                        bustCause: BustCause.MaxDrawdown,
+                        changes: [],
+                        note: null,
+                    },
+                },
+            ]),
+        );
+        render(ALPHA_ID);
+        expect(container.textContent).toContain(
+            'You followed the plan and still lost',
+        );
+    });
+
+    it('shows the alerts of an account without a Today tab above its tabs', () => {
+        const broken = { ...BRAVO, planSerial: 'no-such-plan' };
+        answerEverything({
+            'account.get': answer(broken),
+            'account.list': answer([ALPHA, broken]),
+        });
+        render();
+        expect(container.querySelector('[data-tab="today"]')).toBeNull();
+        const alerts = sectionTitled('Alerts');
+        expect(alerts.closest('[role="tabpanel"]')).toBeNull();
+        expect(alerts.textContent).not.toBe('Alerts');
+    });
+
+    it('says why two balances cannot be compared', () => {
+        answerEverything({
+            'account.get': answer({
+                ...BRAVO,
+                fundedOn: '2026-09-10',
+                stage: AccountStage.Funded,
+            }),
+            'snapshot.listForAccount': answer([
+                snapshot('s2', '2026-09-20', 5_100_000, {
+                    highestEodBalanceCents: 5_200_000,
+                    payoutsTaken: 0,
+                }),
+                snapshot('s1', '2026-09-01', 5_000_000, {
+                    highestEodBalanceCents: 5_050_000,
+                }),
+            ]),
+        });
+        render();
+        expect(sectionTitled('Balances').textContent).toContain(
+            'The stage changed after the previous balance, so they cannot be compared.',
+        );
+    });
+
+    it('explains behind the info icon what the cushion rests on', () => {
+        const stored = snapshot('s2', '2026-09-20', 5_100_000, {
+            highestEodBalanceCents: 5_200_000,
+        });
+        answerEverything({
+            'snapshot.latestTwoForAll': answer([stored]),
+            'snapshot.listForAccount': answer([stored]),
+        });
+        render();
+        const strip = container.querySelector(
+            '[role="group"][aria-label="Your account now"]',
+        );
+        if (strip === null) throw new Error('no figures at the top');
+        expect(strip.textContent).toContain('Cushion');
+        expect(withInfoTexts(strip).length).toBeGreaterThan(
+            strip.textContent.length,
+        );
+    });
+
+    it('gives the path at the top of the page the name of the account', () => {
+        const probe = document.createElement('div');
+        const probeRoot = createRoot(probe);
+        act(() => {
+            probeRoot.render(<CrumbProbe />);
+        });
+        expect(probe.textContent).toBe('');
+        answerEverything();
+        render();
+        expect(probe.textContent).toBe('Bravo');
+        act(() => {
+            probeRoot.unmount();
+        });
     });
 
     it('lists the plan rules of a resolved plan', () => {
         answerEverything();
         render();
         const rules = sectionTitled('Plan rules');
-        const allRules = [...rules.querySelectorAll('button')].find((button) =>
-            /^All \d+ plan rules$/u.test(button.textContent),
-        );
-        if (allRules === undefined) throw new Error('no plan rules toggle');
-        expect(
-            openDisclosure(rules, allRules.textContent).textContent,
-        ).toContain(PLAN.label);
-        expect(rules.textContent).toContain('Drawdown');
+        expect(rules.textContent).toContain('Eval, counts now');
+        expect(rules.textContent).toContain('Funded');
+        expect(rules.textContent).toContain('Profit target');
+        expect(rules.textContent).toContain('drawdown');
+    });
+
+    it('sorts the balance history and the payouts by their amounts as numbers', () => {
+        answerEverything({
+            'payout.list': answer([
+                payout({ grossCents: 100_000, id: 'p1' }),
+                payout({ grossCents: 20_000, id: 'p2' }),
+            ]),
+            'snapshot.listForAccount': answer([
+                snapshot('s2', '2026-09-20', 10_000_000),
+                snapshot('s1', '2026-09-01', 5_000_000),
+            ]),
+        });
+        render();
+        const history = sectionTitled('Balances');
+        clickColumnHeader(history, 'Balance');
+        expect(columnTexts(history, 'Balance')).toEqual([
+            '$50,000',
+            '$100,000',
+        ]);
+        const payouts = sectionTitled('Payouts');
+        clickColumnHeader(payouts, 'Gross');
+        expect(columnTexts(payouts, 'Gross')).toEqual(['$200', '$1,000']);
     });
 
     it('shows the peak-required message in the account state when no EOD peak was entered on an EOD-trailing plan', () => {
         answerEverything();
         render();
-        const state = sectionTitled('Account state');
+        const state = container;
         expect(state.textContent).toContain(
-            'An EOD-trailing drawdown needs the highest EOD balance to reconstruct the threshold',
+            'The highest balance at the end of a day is missing.',
         );
     });
 
@@ -1158,22 +1369,20 @@ describe('AccountDetailView', () => {
             ]),
         });
         render();
-        const state = sectionTitled('Account state');
-        expect(state.textContent).toContain('Floor');
+        const state = container;
+        expect(state.textContent).toContain('Drawdown limit');
         expect(state.textContent).toContain('Cushion');
         expect(state.textContent).not.toContain('unavailable');
-        expect(statStripValue(state, 'Floor')?.textContent).toMatch(
+        expect(statStripValue(state, 'Drawdown limit')?.textContent).toMatch(
             /^\$\d{1,3}(?:,\d{3})*$/u,
         );
-        expect(['locked', 'not locked']).toContain(
-            statStripValue(state, 'Lock')?.textContent,
-        );
+        expect(state.textContent).toContain('Still moves up with your balance');
         expect(statStripValue(state, 'Cushion')?.textContent).toMatch(
             /^-?\$\d{1,3}(?:,\d{3})*$/u,
         );
     });
 
-    it('mounts the value and next payout section, the live transition preview and the simulate link once the state reconstructs (PT-37)', () => {
+    it('offers to simulate the plan once the state reconstructs, without a live card when nothing is known of the live start (PT-37)', () => {
         answerEverything({
             'snapshot.listForAccount': answer([
                 snapshot('s2', '2026-09-20', 5_100_000, {
@@ -1182,26 +1391,23 @@ describe('AccountDetailView', () => {
             ]),
         });
         render();
-        const state = sectionTitled('Account state');
-        const headings = [...state.querySelectorAll('h3')].map(
+        const state = container;
+        const headings = [...state.querySelectorAll('h2')].map(
             (heading) => heading.textContent,
         );
         expect(headings).toEqual(
-            expect.arrayContaining([
-                'Value and next payout from this state',
-                'Live transition preview',
-                'Simulate this account',
-            ]),
+            expect.arrayContaining(['Start this plan from day one']),
         );
+        expect(headings).not.toContain('When you go live');
         const link = [...state.querySelectorAll('a')].find(
-            (anchor) => anchor.textContent === 'Simulate this account',
+            (anchor) => anchor.textContent === 'Open in simulator',
         );
         expect(
             link
                 ?.getAttribute('href')
                 ?.startsWith(`${routes.propCalculator.simulator}?`),
         ).toBe(true);
-        expect(state.textContent.toLowerCase()).toContain('fresh start');
+        expect(state.textContent.toLowerCase()).toContain('with a new account');
     });
 
     it("offers to open the simulator with this plan's measured rebuy lag, next to the fresh-start link (PT-111, F-76)", () => {
@@ -1213,15 +1419,14 @@ describe('AccountDetailView', () => {
             ]),
         });
         render();
-        const state = sectionTitled('Account state');
+        const state = container;
         const anchors = [...state.querySelectorAll('a')];
         const measured = anchors.find(
             (anchor) =>
-                anchor.textContent ===
-                "Open in the simulator with this plan's measured lag",
+                anchor.textContent === 'Open with your own waiting days',
         );
         const fresh = anchors.find(
-            (anchor) => anchor.textContent === 'Simulate this account',
+            (anchor) => anchor.textContent === 'Open in simulator',
         );
         expect(rebuyLagOfLink(measured)).toBe(2);
         expect(rebuyLagOfLink(fresh)).toBe(0);
@@ -1239,20 +1444,20 @@ describe('AccountDetailView', () => {
             ]),
         });
         render();
-        const state = sectionTitled('Account state');
+        const state = container;
         expect(
             [...state.querySelectorAll('a')].some((anchor) =>
-                anchor.textContent.includes('measured lag'),
+                anchor.textContent.includes('your own waiting days'),
             ),
         ).toBe(false);
         expect(
             [...state.querySelectorAll('a')].some(
-                (anchor) => anchor.textContent === 'Simulate this account',
+                (anchor) => anchor.textContent === 'Open in simulator',
             ),
         ).toBe(true);
     });
 
-    it('shows no simulator link for a live-stage account and says the simulator cannot start from it (PT-37)', () => {
+    it('shows no simulator link for a live-stage account (PT-37)', () => {
         const live = account(CHARLIE_ID, 'Charlie', {
             stage: AccountStage.Live,
         });
@@ -1269,15 +1474,12 @@ describe('AccountDetailView', () => {
             ]),
         });
         render(CHARLIE_ID);
-        const state = sectionTitled('Account state');
+        const state = container;
         expect(
             [...state.querySelectorAll('a')].some(
-                (anchor) => anchor.textContent === 'Simulate this account',
+                (anchor) => anchor.textContent === 'Open in simulator',
             ),
         ).toBe(false);
-        expect(state.textContent).toContain(
-            'The simulator cannot start from a live account.',
-        );
     });
 
     it('shows no live stage modeled for a live-stage account on a plan with no live program', () => {
@@ -1301,8 +1503,10 @@ describe('AccountDetailView', () => {
             'snapshot.listForAccount': answer([]),
         });
         render(CHARLIE_ID);
-        const state = sectionTitled('Account state');
-        expect(state.textContent).toContain('No live stage is modeled');
+        const state = container;
+        expect(state.textContent).toContain(
+            'The live rules of this plan are not known',
+        );
     });
 
     it('shows the live contract limit on a modeled live-stage account', () => {
@@ -1322,7 +1526,7 @@ describe('AccountDetailView', () => {
             ]),
         });
         render(CHARLIE_ID);
-        const state = sectionTitled('Account state');
+        const state = container;
         expect(state.textContent).toContain('Contract limit');
         expect(state.textContent).toContain('10 minis / 100 micros');
     });
@@ -1337,7 +1541,7 @@ describe('AccountDetailView', () => {
             },
         });
         render();
-        const state = sectionTitled('Account state');
+        const state = container;
         expect(state.textContent).toContain('The balances could not be loaded');
         expect(state.textContent).toContain('Failed to fetch');
         expect(
@@ -1355,10 +1559,11 @@ describe('AccountDetailView', () => {
             },
         });
         render();
-        const skeleton = sectionTitled('Account state').querySelector(
-            '[aria-label="Loading the account state"]',
-        );
-        expect(skeleton?.getAttribute('role')).toBe('status');
+        expect(
+            [...container.querySelectorAll('[role="status"]')].map(
+                ({ textContent }) => textContent,
+            ),
+        ).toContain('Loading');
     });
 
     it('says the rulebook could not be loaded, with the error, in the value section and the simulator link (PT-37)', () => {
@@ -1376,10 +1581,10 @@ describe('AccountDetailView', () => {
             ]),
         });
         render();
-        const state = sectionTitled('Account state');
+        const state = container;
         expect(state.textContent).toContain('rulebook could not be loaded');
         expect(state.textContent).toContain(
-            "rulebook fetch failed. The account state is not shown, because a live account is sized from your rulebook's live cushion percent.",
+            'rulebook fetch failed. Your cushion is not shown until your rulebook is loaded.',
         );
         expect(state.textContent).not.toContain('rulebook has not loaded');
     });
@@ -1391,7 +1596,9 @@ describe('AccountDetailView', () => {
             'account.list': answer([ALPHA, broken]),
         });
         render();
-        expect(container.textContent).toContain('This account is read-only');
+        expect(container.textContent).toContain(
+            'You can only look at this account',
+        );
         expect(sectionTitled('Events').querySelector('form')).toBeNull();
     });
 
@@ -1415,11 +1622,11 @@ describe('AccountDetailView', () => {
             ]),
         });
         render();
-        const alerts = sectionTitled('Alerts');
+        const alerts = container;
         expect(alerts.textContent).toContain(
-            'Copy group "Mirror" mixes stages (1 Evaluation, 1 Funded)',
+            '“Mirror” has accounts in different stages (1 eval, 1 funded).',
         );
-        expect(alerts.textContent).not.toContain('No alerts right now.');
+        expect(alerts.textContent).not.toContain('No alerts.');
     });
 
     it('checks alerts against the whole portfolio and keeps only those that name this account', () => {
@@ -1428,23 +1635,23 @@ describe('AccountDetailView', () => {
             'account.list': answer([ALPHA, BRAVO, charlie]),
         });
         render();
-        const alerts = sectionTitled('Alerts');
-        expect(alerts.textContent).toContain(
-            'Snapshot from 20 Sep 2026 predates the last trading session',
-        );
-        expect(alerts.textContent).toContain('2 of 2 active accounts');
+        const alerts = container;
+        expect(alerts.textContent).toContain('Few eval days left');
+        expect(alerts.textContent).not.toContain('active accounts');
         expect(alerts.textContent).not.toContain('Charlie');
     });
 
     it('checks the snapshot against the new day after the page stays open past midnight, without a remount', () => {
-        const fridaySnapshot = snapshot('s3', '2026-09-25', 5_100_000);
+        const fridaySnapshot = snapshot('s3', '2026-09-25', 5_100_000, {
+            highestEodBalanceCents: 5_100_000,
+        });
         answerEverything({
             'snapshot.latestTwoForAll': answer([fridaySnapshot]),
             'snapshot.listForAccount': answer([fridaySnapshot]),
         });
         render();
-        expect(sectionTitled('Alerts').textContent).not.toContain(
-            'predates the last trading session',
+        expect(container.textContent).not.toContain(
+            'Your last balance is from',
         );
 
         vi.setSystemTime(new Date('2026-09-29T12:00:00Z'));
@@ -1452,8 +1659,8 @@ describe('AccountDetailView', () => {
             window.dispatchEvent(new Event('focus'));
         });
 
-        expect(sectionTitled('Alerts').textContent).toContain(
-            'Snapshot from 25 Sep 2026 predates the last trading session',
+        expect(container.textContent).toContain(
+            'Your last balance is from 25 Sep 2026. For an eval you need the balance of the last trading day.',
         );
     });
 
@@ -1515,12 +1722,10 @@ describe('AccountDetailView', () => {
             ]),
         });
         render(BRAVO_ID);
-        const alerts = sectionTitled('Alerts');
+        const alerts = container;
+        expect(alerts.textContent).toContain('no other payout fits');
         expect(alerts.textContent).toContain(
-            'no further payout fits under the cap',
-        );
-        expect(alerts.textContent).toContain(
-            'not counting $30,000 paid on 1 account after moving live',
+            'not counted: $30,000 from 1 live account',
         );
     });
 
@@ -1533,15 +1738,17 @@ describe('AccountDetailView', () => {
             'account.list': answer([ALPHA, BRAVO, delta]),
         });
         render();
-        const chain = sectionTitled('Replacement chain');
+        const chain = sectionTitled('Replaced accounts');
         expect(chain.textContent).toContain(
-            'The rebuy lag could not be measured: Not a calendar date: "2026-02-30".',
+            'Not a calendar date: "2026-02-30". Correct the date',
         );
-        expect(chain.textContent).not.toContain('Measured rebuy lag');
+        expect(chain.textContent).not.toContain(
+            'Days until a new account on this plan:',
+        );
         expect(chain.textContent).toContain('Replaces');
     });
 
-    it('opens the fee form of a subscription plan on its monthly fee', () => {
+    it('fills in the monthly fee of a subscription plan once that kind is chosen', async () => {
         const echo = account(ECHO_ID, 'Echo', {
             firmId: FirmId.AlphaFutures,
             planSerial: serializePlanId(alphaStandard50k().id),
@@ -1557,16 +1764,13 @@ describe('AccountDetailView', () => {
         const fees = openRecordDialog(
             sectionTitled('Fees'),
             'Add fee',
-            'Add a fee',
+            'Add fee',
         );
-        expect(inputLabelled(fees, 'Fee kind').textContent).toBe(
-            'Subscription',
-        );
-        expect((inputLabelled(fees, 'Amount') as HTMLInputElement).value).toBe(
-            usdCentsToText(usdCents(14_900)),
-        );
+        expect(readAmount(fees)).toBe('');
+        await pickOption(inputLabelled(fees, 'Kind'), 'Subscription');
+        expect(readAmount(fees)).toBe(usdCentsToText(usdCents(14_900)));
         expect(withInfoTexts(fees)).toContain(
-            'Record each subscription month, the first one too, as its own subscription fee.',
+            'Filled in with the list price. Change it to what you really paid.',
         );
     });
 
@@ -1576,16 +1780,12 @@ describe('AccountDetailView', () => {
         const fees = openRecordDialog(
             sectionTitled('Fees'),
             'Add fee',
-            'Add a fee',
+            'Add fee',
         );
-        await pickOption(inputLabelled(fees, 'Fee kind'), 'Subscription');
-        expect((inputLabelled(fees, 'Amount') as HTMLInputElement).value).toBe(
-            '',
-        );
-        await pickOption(inputLabelled(fees, 'Fee kind'), 'Reset');
-        expect((inputLabelled(fees, 'Amount') as HTMLInputElement).value).toBe(
-            '',
-        );
+        await pickOption(inputLabelled(fees, 'Kind'), 'Subscription');
+        expect(readAmount(fees)).toBe('');
+        await pickOption(inputLabelled(fees, 'Kind'), 'Reset');
+        expect(readAmount(fees)).toBe('');
         await submit(fees, 'Add fee');
         expect(harness.mutateAsyncOf('fee.create')).not.toHaveBeenCalled();
         expect(fees.textContent).toContain('Enter the amount you paid');
@@ -1597,8 +1797,9 @@ describe('AccountDetailView', () => {
         const fees = openRecordDialog(
             sectionTitled('Fees'),
             'Add fee',
-            'Add a fee',
+            'Add fee',
         );
+        await pickOption(inputLabelled(fees, 'Kind'), 'Eval bought');
         typeInto(inputLabelled(fees, 'Amount'), '1,234.56');
         typeInto(inputLabelled(fees, 'Note'), 'coupon SAVE80');
         await submit(fees, 'Add fee');
@@ -1610,23 +1811,21 @@ describe('AccountDetailView', () => {
             paidOn: TODAY,
         });
         expect(harness.invalidate).toHaveBeenCalled();
-        expect(findDialogTitled('Add a fee')).toBeNull();
+        expect(findDialogTitled('Add fee')).toBeNull();
     });
 
     it('edits a fee from its row menu through the update mutation with its id and every field, moving focus into the dialog and back', async () => {
         answerEverything({ 'fee.list': answer([fee()]) });
         render();
-        const trigger = openRowActions(
-            'the Evaluation purchase paid on 13 Aug 2026',
-        );
+        const trigger = openRowActions('the Eval bought paid on 13 Aug 2026');
         act(() => {
             rowActionItem('Edit').click();
         });
         await flush();
         const dialog = dialogTitled('Edit fee');
-        expect(document.activeElement).toBe(inputLabelled(dialog, 'Fee kind'));
+        expect(document.activeElement).toBe(inputLabelled(dialog, 'Kind'));
         typeInto(inputLabelled(dialog, 'Amount'), '470.40');
-        await submit(dialog, 'Save fee');
+        await submit(dialog, 'Save');
         expect(harness.mutateAsyncOf('fee.update')).toHaveBeenCalledWith({
             amountCents: 47_040,
             id: FEE_ID,
@@ -1641,9 +1840,7 @@ describe('AccountDetailView', () => {
     it('returns focus to the row menu when a fee edit is cancelled', async () => {
         answerEverything({ 'fee.list': answer([fee()]) });
         render();
-        const trigger = openRowActions(
-            'the Evaluation purchase paid on 13 Aug 2026',
-        );
+        const trigger = openRowActions('the Eval bought paid on 13 Aug 2026');
         act(() => {
             rowActionItem('Edit').click();
         });
@@ -1672,7 +1869,7 @@ describe('AccountDetailView', () => {
             inputLabelled(dialog, 'Requested on'),
         );
         typeInto(inputLabelled(dialog, 'Net received'), '450');
-        await submit(dialog, 'Save payout');
+        await submit(dialog, 'Save');
         expect(harness.mutateAsyncOf('payout.update')).toHaveBeenCalledWith({
             approvedOn: null,
             grossCents: 50_000,
@@ -1685,6 +1882,58 @@ describe('AccountDetailView', () => {
         });
         expect(findDialogTitled('Edit payout')).toBeNull();
         expect(document.activeElement).toBe(trigger);
+    });
+
+    it('corrects a stored balance from its row menu through the update mutation', async () => {
+        answerEverything({
+            'snapshot.listForAccount': answer([
+                snapshot('s2', '2026-09-20', 5_100_000, {
+                    highestEodBalanceCents: 5_200_000,
+                    tradingDays: 5,
+                }),
+            ]),
+        });
+        render();
+        openRowActions('the balance of 20 Sep 2026');
+        act(() => {
+            rowActionItem('Edit').click();
+        });
+        await flush();
+        const dialog = dialogTitled('Edit balance');
+        const balance = dialog.querySelector<HTMLInputElement>(
+            '#snapshot-balanceCents',
+        );
+        if (balance === null) throw new Error('no balance field');
+        expect(balance.value).toBe('51,000');
+        typeInto(balance, '50,900');
+        await submit(dialog, 'Save');
+        expect(harness.mutateAsyncOf('snapshot.update')).toHaveBeenCalledWith(
+            expect.objectContaining({
+                asOf: '2026-09-20',
+                balanceCents: 5_090_000,
+                highestEodBalanceCents: 5_200_000,
+                id: 's2',
+                tradingDays: 5,
+            }),
+        );
+        expect(harness.mutateAsyncOf('snapshot.create')).not.toHaveBeenCalled();
+    });
+
+    it('says why nothing is advised for a suspended account and keeps its cushion in view', () => {
+        const suspended = { ...BRAVO, status: AccountStatus.Suspended };
+        const stored = snapshot('s2', '2026-09-20', 5_100_000, {
+            highestEodBalanceCents: 5_200_000,
+        });
+        answerEverything({
+            'account.get': answer(suspended),
+            'account.list': answer([ALPHA, suspended]),
+            'snapshot.latestTwoForAll': answer([stored]),
+            'snapshot.listForAccount': answer([stored]),
+        });
+        render();
+        expect(container.textContent).toContain('No advice while suspended');
+        expect(container.textContent).toContain('Cushion$1,000');
+        expect(container.querySelector('[data-tab="outlook"]')).toBeNull();
     });
 
     it('returns focus to the row menu when a payout edit is cancelled', async () => {
@@ -1716,7 +1965,9 @@ describe('AccountDetailView', () => {
             'fee.list': answer([fee()]),
         });
         render();
-        expect(container.textContent).toContain('This account is read-only');
+        expect(container.textContent).toContain(
+            'You can only look at this account',
+        );
         openRowActions('the payout requested on 10 Sep 2026');
         expect(rowActionLabels()).toEqual(['Delete']);
         expect(container.textContent).not.toContain('Add payout');
@@ -1726,9 +1977,13 @@ describe('AccountDetailView', () => {
     it('records a lifecycle event through the record mutation', async () => {
         answerEverything();
         render();
-        const events = sectionTitled('Events');
+        const events = openRecordDialog(
+            sectionTitled('Events'),
+            'Add event',
+            'Add event',
+        );
         await pickOption(inputLabelled(events, 'Event'), 'Eval passed');
-        await submit(events, 'Record event');
+        await submit(events, 'Add event');
         expect(harness.mutateAsyncOf('event.record')).toHaveBeenCalledWith({
             accountId: BRAVO_ID,
             kind: AccountEventKind.EvalPassed,
@@ -1746,16 +2001,23 @@ describe('AccountDetailView', () => {
             ),
         });
         render(ALPHA_ID);
-        const events = sectionTitled('Events');
-        await pickOption(inputLabelled(events, 'Event'), 'Bust reversed');
-        await submit(events, 'Record event');
+        const events = openRecordDialog(
+            sectionTitled('Events'),
+            'Add event',
+            'Add event',
+        );
+        await pickOption(
+            inputLabelled(events, 'Event'),
+            'Restored by the firm',
+        );
+        await submit(events, 'Add event');
         expect(harness.mutateAsyncOf('event.record')).not.toHaveBeenCalled();
         expect(events.querySelector('[aria-invalid="true"]')?.tagName).toBe(
             'TEXTAREA',
         );
 
         typeInto(inputLabelled(events, 'Note'), 'Firm reversed after review');
-        await submit(events, 'Record event');
+        await submit(events, 'Add event');
         expect(harness.mutateAsyncOf('event.record')).toHaveBeenCalledWith({
             accountId: ALPHA_ID,
             kind: AccountEventKind.BustReversed,
@@ -1777,24 +2039,23 @@ describe('AccountDetailView', () => {
                         stage: AccountStage.Eval,
                         status: AccountStatus.Active,
                     }}
-                    tracking={AccountTracking.Modeled}
                 />,
             );
         });
-        await pickOption(inputLabelled(container, 'Event'), 'Eval passed');
-        expect(container.textContent).toContain(
+        const dialog = openRecordDialog(container, 'Add event', 'Add event');
+        await pickOption(inputLabelled(dialog, 'Event'), 'Eval passed');
+        expect(dialog.textContent).toContain(
             'Recording eval-passed changes the sibling accounts.',
         );
-        await submit(container, 'Record event');
+        await submit(dialog, 'Add event');
         expect(harness.mutateAsyncOf('event.record')).not.toHaveBeenCalled();
 
-        const confirm =
-            container.querySelector<HTMLElement>('[role="checkbox"]');
+        const confirm = dialog.querySelector<HTMLElement>('[role="checkbox"]');
         if (confirm === null) throw new Error('no confirmation checkbox');
         act(() => {
             confirm.click();
         });
-        await submit(container, 'Record event');
+        await submit(dialog, 'Add event');
         expect(harness.mutateAsyncOf('event.record')).toHaveBeenCalledWith({
             accountId: BRAVO_ID,
             kind: AccountEventKind.EvalPassed,
@@ -1816,13 +2077,13 @@ describe('AccountDetailView', () => {
                         stage: AccountStage.Eval,
                         status: AccountStatus.Active,
                     }}
-                    tracking={AccountTracking.Modeled}
                 />,
             );
         });
-        await pickOption(inputLabelled(container, 'Event'), 'Eval passed');
-        expect(container.querySelector('[role="checkbox"]')).toBeNull();
-        await submit(container, 'Record event');
+        const dialog = openRecordDialog(container, 'Add event', 'Add event');
+        await pickOption(inputLabelled(dialog, 'Event'), 'Eval passed');
+        expect(dialog.querySelector('[role="checkbox"]')).toBeNull();
+        await submit(dialog, 'Add event');
         expect(harness.mutateAsyncOf('event.record')).toHaveBeenCalledTimes(1);
     });
 
@@ -1841,12 +2102,12 @@ describe('AccountDetailView', () => {
                         stage: AccountStage.Funded,
                         status: AccountStatus.Active,
                     }}
-                    tracking={AccountTracking.Modeled}
                 />,
             );
         });
-        await pickOption(inputLabelled(container, 'Event'), 'Moved live');
-        await submit(container, 'Record event');
+        const dialog = openRecordDialog(container, 'Add event', 'Add event');
+        await pickOption(inputLabelled(dialog, 'Event'), 'Moved to live');
+        await submit(dialog, 'Add event');
         expect(harness.mutateAsyncOf('event.record')).toHaveBeenCalledWith({
             accountId: BRAVO_ID,
             kind: AccountEventKind.MovedLive,
@@ -1854,10 +2115,10 @@ describe('AccountDetailView', () => {
             occurredOn: TODAY,
         });
         expect(container.textContent).toContain(
-            'Mark Apex Trader Funding as sent live?',
+            'Mark Apex Trader Funding as stopped?',
         );
 
-        await submit(container, 'Mark Apex Trader Funding sent live');
+        await submit(container, 'Mark Apex Trader Funding as stopped');
         expect(harness.mutateOf('firmEngagement.set')).toHaveBeenCalledWith({
             externalFirmId: null,
             firmId: FirmId.Apex,
@@ -1884,16 +2145,16 @@ describe('AccountDetailView', () => {
                         stage: AccountStage.Funded,
                         status: AccountStatus.Active,
                     }}
-                    tracking={AccountTracking.Modeled}
                 />,
             );
         });
-        await pickOption(inputLabelled(container, 'Event'), 'Moved live');
-        await submit(container, 'Record event');
+        const dialog = openRecordDialog(container, 'Add event', 'Add event');
+        await pickOption(inputLabelled(dialog, 'Event'), 'Moved to live');
+        await submit(dialog, 'Add event');
         await submit(container, 'Not now');
         expect(harness.mutateOf('firmEngagement.set')).not.toHaveBeenCalled();
         expect(container.textContent).not.toContain(
-            'Mark Apex Trader Funding as sent live?',
+            'Mark Apex Trader Funding as stopped?',
         );
     });
 
@@ -1912,14 +2173,14 @@ describe('AccountDetailView', () => {
                         stage: AccountStage.Funded,
                         status: AccountStatus.Active,
                     }}
-                    tracking={AccountTracking.Modeled}
                 />,
             );
         });
-        await pickOption(inputLabelled(container, 'Event'), 'Moved live');
-        await submit(container, 'Record event');
+        const dialog = openRecordDialog(container, 'Add event', 'Add event');
+        await pickOption(inputLabelled(dialog, 'Event'), 'Moved to live');
+        await submit(dialog, 'Add event');
         expect(container.textContent).toContain(
-            'Mark Apex Trader Funding as sent live?',
+            'Mark Apex Trader Funding as stopped?',
         );
 
         act(() => {
@@ -1934,12 +2195,11 @@ describe('AccountDetailView', () => {
                         stage: AccountStage.Live,
                         status: AccountStatus.Active,
                     }}
-                    tracking={AccountTracking.Modeled}
                 />,
             );
         });
         expect(container.textContent).toContain(
-            'Mark Apex Trader Funding as sent live?',
+            'Mark Apex Trader Funding as stopped?',
         );
     });
     describe('one account-from-state run per page and the personal rules (PT-68c, F-V16)', () => {
@@ -2036,12 +2296,10 @@ describe('AccountDetailView', () => {
             render();
             await settle();
             const header = container.querySelector(
-                '[role="group"][aria-label="Value and next action"]',
+                '[role="group"][aria-label="Your account now"]',
             );
             expect(header?.textContent).toContain('$1,777');
-            expect(sectionTitled('Account state').textContent).toContain(
-                '$1,777',
-            );
+            expect(container.textContent).toContain('$1,777');
         });
 
         it('carries the personal payout override and retained cushion into the one request, so the header and the section value the account with its personal payout request and cushion', async () => {
@@ -2060,21 +2318,19 @@ describe('AccountDetailView', () => {
                 requests[0]?.spec.enginePolicy.retainedCushionRequest,
             ).toBeGreaterThanOrEqual(9000);
             const header = container.querySelector(
-                '[role="group"][aria-label="Value and next action"]',
+                '[role="group"][aria-label="Your account now"]',
             );
             expect(header?.textContent).toContain('$1,777');
-            expect(sectionTitled('Account state').textContent).toContain(
-                '$1,777',
-            );
+            expect(container.textContent).toContain('$1,777');
         });
 
         it('opens the simulator at the personal max risk per trade, not the rulebook funded risk (PT-42c follow-up)', async () => {
             answerReadyState({ maxRiskPerTradeCents: usdCents(5000) });
             render();
             await settle();
-            const link = [
-                ...sectionTitled('Account state').querySelectorAll('a'),
-            ].find((anchor) => anchor.textContent === 'Simulate this account');
+            const link = [...container.querySelectorAll('a')].find(
+                (anchor) => anchor.textContent === 'Open in simulator',
+            );
             const query = link?.getAttribute('href')?.split('?', 2)[1];
             if (query === undefined) throw new Error('no simulator link');
             const state = decodeState(
@@ -2090,41 +2346,44 @@ describe('AccountDetailView', () => {
             render();
             await settle();
             const header = container.querySelector(
-                '[role="group"][aria-label="Value and next action"]',
+                '[role="group"][aria-label="Your account now"]',
             );
-            const note =
-                'These figures simulate your personal payout request, retained cushion, max risk per trade, max trades per day, daily loss limit and daily profit cap.';
-            expect(header?.parentElement?.textContent).toContain(note);
-            expect(withInfoTexts(sectionTitled('Account state'))).toContain(
-                note,
-            );
+            const note = 'Your own limits for this account are counted.';
+            expect(header).not.toBeNull();
+            expect(withInfoTexts(container)).toContain(note);
         });
 
-        it('still values the from-state section of an account that is no longer active, without the header figures or the plan value runs', async () => {
-            const closed = { ...BRAVO, status: AccountStatus.Closed };
-            answerEverything({
-                'account.get': answer(closed),
-                'account.list': answer([ALPHA, closed]),
-                'snapshot.latestTwoForAll': answer(READY_SNAPSHOTS),
-                'snapshot.listForAccount': answer(READY_SNAPSHOTS),
-            });
-            render();
-            await settle();
-            expect(
-                container.querySelector(
-                    '[role="group"][aria-label="Value and next action"]',
-                ),
-            ).toBeNull();
-            expect(sectionTitled('Account state').textContent).toContain(
-                '$1,777',
-            );
-            const kinds = posted.flatMap((message) =>
-                message.requests.map((request) => request.kind),
-            );
-            expect(kinds).toContain(OverviewRequestKind.AccountFromState);
-            expect(kinds).not.toContain(OverviewRequestKind.DocumentedRun);
-            expect(kinds).not.toContain(OverviewRequestKind.PlanValues);
-        });
+        it.each([
+            ['lost', { status: AccountStatus.Busted }, ENDED_NOTICE],
+            ['closed', { status: AccountStatus.Closed }, ENDED_NOTICE],
+            [
+                'archived',
+                { archivedAt: new Date('2026-09-22T10:00:00Z') },
+                ENDED_NOTICE,
+            ],
+        ])(
+            'gives a %s account no value, advice to keep it or payout plan, and asks the engine for none',
+            async (_name, change, notice) => {
+                const ended = { ...BRAVO, ...change };
+                answerEverything({
+                    'account.get': answer(ended),
+                    'account.list': answer([ALPHA, ended]),
+                    'snapshot.latestTwoForAll': answer(READY_SNAPSHOTS),
+                    'snapshot.listForAccount': answer(READY_SNAPSHOTS),
+                });
+                render();
+                await settle();
+                expect(container.textContent).toContain('Cushion');
+                expect(container.textContent).not.toContain('Next payout');
+                expect(container.textContent).not.toContain('Expected payouts');
+                expect(container.textContent).toContain('Open in simulator');
+                const state = container.textContent;
+                expect(state).toContain(notice);
+                expect(state).not.toContain('$1,777');
+                expect(state).not.toContain('Plan a payout');
+                expect(posted).toEqual([]);
+            },
+        );
 
         it('posts no value request for a suspended account and says it is neither sized nor valued (PT-19i, F-118)', async () => {
             const suspended = { ...BRAVO, status: AccountStatus.Suspended };
@@ -2141,7 +2400,7 @@ describe('AccountDetailView', () => {
             );
             expect(kinds).toEqual([]);
             expect(container.textContent).toContain(
-                'A suspended account is neither sized nor valued.',
+                'Not calculated for suspended accounts.',
             );
         });
 
@@ -2172,7 +2431,7 @@ describe('AccountDetailView', () => {
             },
         };
         const NOT_LOADED =
-            'is not checked here because your fees and bankroll deposits and withdrawals are not loaded on this page';
+            'is not checked here because your fees and deposits and withdrawals are not loaded on this page';
         const LOSING_DAYS = [
             snapshot('s-prev', '2026-09-25', 5_060_000, {
                 highestEodBalanceCents: 5_060_000,
@@ -2228,27 +2487,19 @@ describe('AccountDetailView', () => {
                 }),
             });
             render();
-            expect(sectionTitled('Alerts').textContent).toContain(
-                'sizing decisions could not be loaded',
+            expect(container.textContent).toContain(
+                'decisions could not be loaded',
             );
         });
 
         it('shows the large day loss alert when its threshold is set and the ledger is loaded, instead of the not-loaded disclosure', () => {
             answerDayLoss();
             render();
-            const alerts = sectionTitled('Alerts').textContent;
-            expect(alerts).toContain('of your available bankroll');
+            const alerts = container.textContent;
+            expect(alerts).toContain(
+                'of your bankroll, more than your limit of',
+            );
             expect(alerts).not.toContain(NOT_LOADED);
-        });
-
-        it('says why the day loss alert is not checked while the bankroll transfers are still loading', () => {
-            answerDayLoss();
-            harness.queries.delete('bankroll.list');
-            render();
-            const alerts = sectionTitled('Alerts').textContent;
-            expect(alerts).not.toContain('of your available bankroll');
-            expect(alerts).not.toContain(NOT_LOADED);
-            expect(alerts).toContain('still loading');
         });
 
         it('says so when the bankroll transfers failed to load, instead of staying silent about the day loss alert', () => {
@@ -2260,8 +2511,10 @@ describe('AccountDetailView', () => {
                 isPending: false,
             });
             render();
-            const alerts = sectionTitled('Alerts').textContent;
-            expect(alerts).not.toContain('of your available bankroll');
+            const alerts = container.textContent;
+            expect(alerts).not.toContain(
+                'of your bankroll, more than your limit of',
+            );
             expect(alerts).toContain('could not be loaded');
         });
     });

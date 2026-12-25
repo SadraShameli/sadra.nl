@@ -2,16 +2,16 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { describeUnscorableLadderRun } from '~/app/[locale]/(app)/prop-calculator/_components/ladderUnscorable';
-import ResultsPanel from '~/app/[locale]/(app)/prop-calculator/_components/ResultsPanel';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { describeUnscorableLadderRun } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderUnscorable';
+import ResultsPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ResultsPanel';
 import {
     type CalculatorState,
     LabLinkStatus,
     LinkParameter,
-} from '~/app/[locale]/(app)/prop-calculator/_components/types';
-import { decodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { decodeState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { errorTextIn } from '~/lib/i18n/errorTextIn';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
@@ -67,17 +67,17 @@ describe('the prop calculator tools in Dutch', () => {
         const text = container.textContent;
         for (const label of [
             'Resultaten',
-            'Scenario vastzetten',
-            'Eval geslaagd',
-            'Netto per maand (schatting)',
-            'Langste verliesreeks',
+            'Resultaat vastzetten',
+            'Kans eval halen',
+            'Netto per maand',
+            'Meeste verliezen op rij',
             'Cijfers per cyclus',
         ]) {
             expect(text).toContain(label);
         }
         expect(text).toContain('2,25');
-        expect(text).not.toContain('Eval pass');
-        expect(text).not.toContain('Monthly net');
+        expect(text).not.toContain('Eval passed');
+        expect(text).not.toContain('Net per month');
     });
 
     it('writes a chance no trial reached as a Dutch bound, never as 0%', () => {
@@ -103,18 +103,18 @@ describe('the prop calculator tools in Dutch', () => {
                 ),
             );
         });
-        expect(container.textContent).toContain('Eval geslaagdonder 1,5%');
-        expect(container.textContent).toContain('boven 98,5% verloren');
+        expect(container.textContent).toContain('Kans eval halen<2%');
+        expect(container.textContent).toContain('>98% verloren');
         expect(container.textContent).not.toMatch(/(?<![-−\d])(?:0|100),0%/u);
     });
 
-    it('writes the ladder note in both languages without grouping its counts', () => {
+    it('writes the ladder note in both languages with a thousands mark', () => {
         const run = { laddersScored: 1234, unscorableCount: 12 };
         expect(describeUnscorableLadderRun(DUTCH_TOOLS_TEXT, run)).toBe(
-            '12 van 1234 ladders slaagden in minder dan 2% van de simulaties voor de eval en tellen in geen enkele sortering mee.',
+            '12 van 1.234 ladders halen de eval in minder dan 2% van de simulaties en zijn weggelaten.',
         );
         expect(describeUnscorableLadderRun(TOOLS_TEXT, run)).toBe(
-            '12 of 1234 ladders passed the eval in under 2% of trials and are left out of every ranking.',
+            '12 of 1,234 ladders pass the eval in fewer than 2% of the simulations and are left out.',
         );
     });
 
@@ -129,8 +129,6 @@ describe('the prop calculator tools in Dutch', () => {
             outcome.status === LabLinkStatus.Rejected
                 ? errorTextIn(Locale.Dutch)(outcome.issue)
                 : null,
-        ).toBe(
-            'de parameter voor de dagstopregel is geen leesbare base64-JSON',
-        );
+        ).toBe('de dagstop in de link is niet te lezen');
     });
 });

@@ -48,20 +48,29 @@ vi.mock('~/trpc/react', async () => {
                     summaryHero: failed,
                     volumePerMuscle: failed,
                 },
-                exercise: { list: failed },
+                exercise: {
+                    createCustom: idle,
+                    deleteCustom: idle,
+                    list: failed,
+                    updateCustom: idle,
+                },
                 goal: {
                     create: idle,
                     delete: idle,
                     list: failed,
                     markAchieved: idle,
+                    progress: failed,
                     update: idle,
                 },
                 measurement: { create: idle, delete: idle, list: failed },
                 program: {
+                    advance: idle,
                     cloneToCustom: idle,
+                    deleteCustom: idle,
                     enroll: idle,
                     listMine: failed,
-                    listOfficial: { query: () => ({ data: [] }) },
+                    unenroll: idle,
+                    updateEnrollment: idle,
                 },
                 routine: { delete: idle, list: failed },
                 settings: { get: failed },
@@ -72,6 +81,7 @@ vi.mock('~/trpc/react', async () => {
                     getActive: failed,
                     list: failed,
                     start: idle,
+                    update: idle,
                 },
             },
             queryClient: () => ({}),
@@ -87,29 +97,29 @@ const SETTINGS_NOUN = 'your unit settings';
 const SAME_IN_DUTCH = 'routines';
 
 const { AddExerciseSheet } =
-    await import('~/app/[locale]/(app)/lifting/_components/log/AddExerciseSheet');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/log/AddExerciseSheet');
 const { AnalyticsDashboard } =
-    await import('~/app/[locale]/(app)/lifting/_components/AnalyticsDashboard');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/AnalyticsDashboard');
 const { BodyView } =
-    await import('~/app/[locale]/(app)/lifting/_components/BodyView');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/BodyView');
 const { ExerciseProgress } =
-    await import('~/app/[locale]/(app)/lifting/_components/ExerciseProgress');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/ExerciseProgress');
 const { ExercisesBrowser } =
-    await import('~/app/[locale]/(app)/lifting/_components/ExercisesBrowser');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/ExercisesBrowser');
 const { GoalsView } =
-    await import('~/app/[locale]/(app)/lifting/_components/GoalsView');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/GoalsView');
 const { HistoryView } =
-    await import('~/app/[locale]/(app)/lifting/_components/HistoryView');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/HistoryView');
 const { LogShell } =
-    await import('~/app/[locale]/(app)/lifting/_components/log/LogShell');
-const { ProgramEnrollCard } =
-    await import('~/app/[locale]/(app)/lifting/_components/ProgramEnrollCard');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/log/LogShell');
+const { ProgramDetail } =
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/programs/ProgramDetail');
 const { ProgramsLibrary } =
-    await import('~/app/[locale]/(app)/lifting/_components/ProgramsLibrary');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/ProgramsLibrary');
 const { RoutinesView } =
-    await import('~/app/[locale]/(app)/lifting/_components/RoutinesView');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/RoutinesView');
 const { TodayHero } =
-    await import('~/app/[locale]/(app)/lifting/_components/TodayHero');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/TodayHero');
 
 const PROGRAM = {
     category: 'strength',
@@ -122,10 +132,28 @@ const PROGRAM = {
     lengthWeeks: 1,
     name: 'Winter block',
     ownerId: null,
-    schedule: { weeks: [] },
+    schedule: {
+        weeks: [
+            {
+                days: [
+                    {
+                        blocks: [
+                            {
+                                exerciseSlug: 'pull-up',
+                                kind: 'straight',
+                                reps: 5,
+                                sets: 3,
+                            },
+                        ],
+                        name: '',
+                    },
+                ],
+            },
+        ],
+    },
     slug: 'winter-block',
     updatedAt: RANGE.from,
-} as unknown as Parameters<typeof ProgramEnrollCard>[0]['program'];
+} as unknown as Parameters<typeof ProgramDetail>[0]['program'];
 
 const LOG_SETTINGS = {
     availablePlatesKg: [20],
@@ -144,15 +172,15 @@ const VIEWS: readonly {
         name: 'analytics',
         nouns: [
             SETTINGS_NOUN,
-            'your streaks',
+            'your weeks in a row',
             'your training volume',
-            'the frequency heatmap',
+            'your training days',
         ],
-        view: <AnalyticsDashboard range={RANGE} />,
+        view: <AnalyticsDashboard now={RANGE.to} />,
     },
     {
         name: 'body',
-        nouns: [SETTINGS_NOUN, 'the trend', 'measurements'],
+        nouns: [SETTINGS_NOUN, 'measurements'],
         view: <BodyView />,
     },
     {
@@ -173,16 +201,20 @@ const VIEWS: readonly {
         view: <LogShell initialSettings={LOG_SETTINGS} />,
     },
     {
-        name: 'enroll card',
+        name: 'program',
         nouns: [SETTINGS_NOUN, 'your programs'],
-        view: <ProgramEnrollCard program={PROGRAM} />,
+        view: <ProgramDetail exerciseNames={{}} program={PROGRAM} />,
     },
     {
         name: 'programs',
-        nouns: ['your programs'],
-        view: <ProgramsLibrary officialPrograms={[]} />,
+        nouns: [SETTINGS_NOUN, 'your programs'],
+        view: <ProgramsLibrary exerciseNames={{}} officialPrograms={[]} />,
     },
-    { name: 'routines', nouns: ['routines'], view: <RoutinesView /> },
+    {
+        name: 'routines',
+        nouns: ['routines'],
+        view: <RoutinesView exerciseNames={{}} />,
+    },
     {
         name: 'today',
         nouns: [SETTINGS_NOUN, 'your training summary', 'your active workout'],
@@ -261,10 +293,10 @@ describe('a lifting view whose requests failed', () => {
         expect(button('Start workout')).toBeUndefined();
     });
 
-    it('does not offer to enroll or clone twice', () => {
-        render(<ProgramEnrollCard program={PROGRAM} />);
+    it('does not offer to enroll twice', () => {
+        render(<ProgramDetail exerciseNames={{}} program={PROGRAM} />);
         expect(button('Enroll')?.disabled).toBe(true);
-        expect(button('Clone to custom')?.disabled).toBe(true);
+        expect(button('Duplicate')?.disabled).toBe(false);
     });
 
     it('says so in the exercise search', () => {

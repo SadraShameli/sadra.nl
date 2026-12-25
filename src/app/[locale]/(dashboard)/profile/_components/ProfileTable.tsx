@@ -8,10 +8,9 @@ import { type ReactNode } from 'react';
 import { MissingValue } from '~/components/MissingValue';
 import { type DataTableRow } from '~/components/ui/data-table';
 import { EmptyState } from '~/components/ui/empty-state';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useIsClient } from '~/components/useIsClient';
-import { type AppRoute } from '~/lib/i18n/AppRoute';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
-import { Link } from '~/lib/i18n/navigation';
 import { useLocaleFormat } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
@@ -22,9 +21,6 @@ export const ProfileDatePrecision = {
 
 export type ProfileDatePrecision =
     (typeof ProfileDatePrecision)[keyof typeof ProfileDatePrecision];
-
-export const LINKED_ROW_CLASS =
-    'relative [&_.app-row-actions]:relative [&_.app-row-actions]:z-1 [&>*>div]:animate-none';
 
 export function formatProfileDate(
     format: LocaleFormat,
@@ -49,12 +45,7 @@ export function MutedCell({
     className?: string;
 }) {
     return (
-        <span
-            className={cn(
-                'text-xs text-muted-foreground tabular-nums',
-                className,
-            )}
-        >
+        <span className={cn('text-muted-foreground tabular-nums', className)}>
             {children}
         </span>
     );
@@ -65,20 +56,6 @@ export function PrimaryCell({ children }: { children: ReactNode }) {
         <span className="font-medium text-foreground tabular-nums">
             {children}
         </span>
-    );
-}
-
-export function PrimaryLinkCell({
-    children,
-    href,
-}: {
-    children: ReactNode;
-    href: AppRoute;
-}) {
-    return (
-        <Link className="focus-camel after:absolute after:inset-0" href={href}>
-            <PrimaryCell>{children}</PrimaryCell>
-        </Link>
     );
 }
 
@@ -114,7 +91,11 @@ export function ProfileDateCell({
         <MissingValue />
     ) : (
         <MutedCell>
-            {isClient ? formatProfileDate(format, value, precision) : null}
+            {isClient ? (
+                formatProfileDate(format, value, precision)
+            ) : (
+                <SkeletonText className="w-20" />
+            )}
         </MutedCell>
     );
 }

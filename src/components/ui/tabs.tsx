@@ -26,6 +26,8 @@ function Tabs({
     );
 }
 
+const PRIMARY_BUTTON = 0;
+
 const TABS_LIST_CLASS =
     'inline-table h-10 items-center justify-center rounded-full bg-muted p-1 text-muted-foreground';
 
@@ -81,17 +83,23 @@ function TabsList({
 
 function TabsTrigger({
     className,
+    onMouseDown,
     ...properties
 }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
     return (
         <TabsPrimitive.Trigger
             className={cn(
                 TABS_TRIGGER_CLASS,
-                'relative gap-1.5 group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent',
+                'relative gap-1.5 before:absolute before:-inset-y-1 before:inset-x-0 md:before:hidden group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent',
                 'after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:bottom-[-5px] group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-right-1 group-data-[orientation=vertical]/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-[state=active]:after:opacity-100',
                 className,
             )}
             data-slot="tabs-trigger"
+            onMouseDown={(event) => {
+                onMouseDown?.(event);
+                if (event.button !== PRIMARY_BUTTON || event.ctrlKey) return;
+                event.currentTarget.focus({ focusVisible: false });
+            }}
             {...properties}
         />
     );

@@ -161,7 +161,7 @@ describe('prop advise on a fresh 50K eval (PT-24c step 1)', () => {
 
             expect(run.stderr).toBe('');
             expect(run.exitCode).toBeUndefined();
-            expect(run.stdout).toContain('your documented rule');
+            expect(run.stdout).toContain('Your rule');
             expect(run.stdout).toMatch(
                 /ladder-search-fresh: \d+ ladders scored/,
             );
@@ -188,7 +188,7 @@ describe('the ladder search refusal is stated, never silent (PT-24c step 1)', ()
         const lines = adviceReportLines(advice);
 
         const refusal = lines.find((line) =>
-            line.includes('ladder search not run: grid too large'),
+            line.includes('Not calculated: too many ladders ('),
         );
         expect(refusal).toBeDefined();
         expect(refusal).toContain('10');
@@ -385,7 +385,7 @@ describe('--wins-today and --losses-today need --proposed-risk (PT-24c step 3)',
         expect(run.exitCode).toBe(1);
         expect(run.stderr).toContain('--losses-today');
         expect(run.stderr).toContain('--proposed-risk');
-        expect(run.stdout).not.toContain('your documented rule');
+        expect(run.stdout).not.toContain('Your rule');
     });
 });
 

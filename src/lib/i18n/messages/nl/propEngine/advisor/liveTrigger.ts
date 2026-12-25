@@ -4,7 +4,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchPropEngineAdvisorLiveTriggerMessages: Translated<
     typeof propEngineAdvisorLiveTriggerMessages
 > = {
-    account: '{taken} van {limit} payouts opgenomen op dit account',
-    firm: '{taken} van {limit} payouts opgenomen over de accounts bij de firm sinds het laatste live account',
-    withSource: '{count} (bron: {url}, opgehaald {fetchedOn}: "{quote}")',
+    account: '{taken} van {limit} payouts op dit account',
+    firm: '{taken} van {limit} payouts bij deze firm sinds je laatst live ging',
+    withSource: '{count} ({url}, {fetchedOn}: “{quote}”)',
 };

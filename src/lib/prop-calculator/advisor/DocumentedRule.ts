@@ -248,17 +248,22 @@ export function documentedRung(
     };
 }
 
+export function maxTradesPerDay(
+    { personalCaps }: Pick<RuleContext, 'personalCaps'>,
+    { maxTrades }: Pick<SizingTerms, 'maxTrades'>,
+): number {
+    return personalCaps.maxTradesPerDay === null
+        ? maxTrades
+        : Math.min(maxTrades, personalCaps.maxTradesPerDay);
+}
+
 export function resolveNextTrade(
     context: RuleContext,
     terms: SizingTerms,
     day: DayProgress,
     planned: null | PlannedRisk,
 ): NextTrade {
-    const maxTrades =
-        context.personalCaps.maxTradesPerDay === null
-            ? terms.maxTrades
-            : Math.min(terms.maxTrades, context.personalCaps.maxTradesPerDay);
-    if (day.wins + day.losses >= maxTrades) {
+    if (day.wins + day.losses >= maxTradesPerDay(context, terms)) {
         return stopFor(DayStopReason.MaxTrades, []);
     }
     if (shouldStopDay(terms.stopRule, day.wins > 0, day.losses, day.dayPnL)) {

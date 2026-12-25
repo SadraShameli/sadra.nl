@@ -53,13 +53,13 @@ export default function TextAnimation({
                 ref={reference}
                 transition={defaultTransition}
             >
-                {text.split(' ').map((word) =>
+                {text.split(' ').map((word, wordIndex) =>
                     splitChar ? (
-                        <span className="inline-block" key={word}>
-                            {Array.from(word, (char) => (
+                        <span className="inline-block" key={String(wordIndex)}>
+                            {Array.from(word, (char, charIndex) => (
                                 <motion.span
                                     className="inline-block"
-                                    key={char}
+                                    key={String(charIndex)}
                                     variants={defaultVariants}
                                 >
                                     {char}
@@ -70,7 +70,7 @@ export default function TextAnimation({
                     ) : (
                         <motion.span
                             className="inline-block"
-                            key={word}
+                            key={String(wordIndex)}
                             variants={defaultVariants}
                         >
                             {word}

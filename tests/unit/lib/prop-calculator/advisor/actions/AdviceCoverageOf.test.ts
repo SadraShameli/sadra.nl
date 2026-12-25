@@ -51,7 +51,7 @@ describe('adviceCoverageOf (PT-24b: promoted from AdviceCoverage.test.ts)', () =
         expect(outcome.kind).toBe(AdviceCoverageOutcomeKind.Advice);
         if (outcome.kind !== AdviceCoverageOutcomeKind.Advice) return;
         expect(documentedRuleLabel(ENGINE_TEXT, outcome.advice.headline)).toBe(
-            'your documented rule',
+            'Your rule',
         );
         expect(outcome.advice.stage).toBe(SizingStage.Funded);
     });

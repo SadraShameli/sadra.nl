@@ -18,11 +18,7 @@ const AUTH_ERROR_TEXTS: readonly AuthErrorText[] = [
         message: 'invalidCredentials',
     },
     {
-        codes: ['email_send'],
-        message: 'emailNotSentRetry',
-    },
-    {
-        codes: ['EmailSignInError'],
+        codes: ['EmailSignInError', 'email_send'],
         message: 'emailNotSent',
     },
     {

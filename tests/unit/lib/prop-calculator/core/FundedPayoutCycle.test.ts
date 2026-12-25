@@ -1733,7 +1733,7 @@ describe('PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout (N-7)', () => {
                     minDaysAfterPassForPayout: 5,
                 }),
             ),
-        ).toBe('5 qualifying days');
+        ).toBe('5 payout days');
         expect(
             describePayoutDayGate(
                 ENGINE_TEXT,
@@ -1742,7 +1742,7 @@ describe('PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout (N-7)', () => {
                     minDaysAfterPassForPayoutPerCycle: 3,
                 }),
             ),
-        ).toBe('5 qualifying days, then 3 per payout cycle');
+        ).toBe('5 payout days, then 3 per payout');
     });
 });
 

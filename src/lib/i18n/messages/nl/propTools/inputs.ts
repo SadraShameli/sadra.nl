@@ -5,125 +5,140 @@ export const dutchPropToolsInputsMessages: Translated<
     typeof propToolsInputsMessages
 > = {
     appliedLadder: {
-        clear: 'Wissen',
-        clearLabel: 'De toegepaste eval-ladder wissen',
+        clear: 'Verwijderen',
+        clearLabel: 'De evalladder verwijderen',
         lead: {
-            applied: 'Eval-ladder toegepast vanuit het ladderlab:',
-            notUsedHere:
-                'Eval-ladder toegepast vanuit het ladderlab, maar deze resultaten gebruiken hem niet:',
+            applied: 'Evalladder in gebruik:',
+            notUsedHere: 'Je evalladder wordt op deze pagina niet gebruikt:',
         },
         summary: '{rungs} per trade, {stop}',
         summaryWithLossCap:
             '{rungs} per trade, {stop}, hoogstens {losses} verliezen per dag',
     },
     inputs: {
-        advanced: 'Geavanceerde instellingen',
+        advanced: 'Meer instellingen',
         commission: 'Commissie ($)',
         commissionInfo:
-            'Commissie per round trip in dollars, gerekend over elke trade.',
-        compoundingStart: 'Startbedrag voor doorgroei ($)',
-        compoundingStartInvalid: 'Vul een bedrag boven 0 in, zoals 2500,50',
-        compoundingStartPlaceholder: 'optioneel, Enter om toe te passen',
+            'Wat één trade aan commissie kost, in- en uitstappen samen.',
+        compoundingStart: 'Startkapitaal ($)',
+        compoundingStartInvalid: 'Vul een bedrag boven 0 in.',
+        compoundingStartPlaceholder: 'Bijvoorbeeld 2.500',
         contractCapped:
-            'Beperkt tot {amount}/trade in de eval - contractlimiet van {limit} {size, select, micro {micro} other {mini}} bij een stop van {stop}pt',
+            'Hoogstens {amount} per trade in de eval: {limit} {size, select, micro {micro} other {mini}} contracten met een stop van {stop} punten',
         contractFits:
-            'Past binnen de contractlimiet van de eval bij een stop van {stop}pt',
-        copyAccounts: 'Accounts met copy-trading',
-        copyAccountsMax: 'max. {max} bij {firm}',
-        coupon: 'Kortingscode',
-        dayStopHint:
-            'Begrens het traden binnen de dag: stop na de eerste winst, na K verliezen of bij een doel in $.',
-        dayStopRule: 'Dagstopregel',
+            'Past binnen de contractlimiet van de eval met een stop van {stop} punten',
+        copyAccounts: 'Gekopieerde accounts',
+        copyAccountsMax: 'Hoogstens {max} bij {firm}',
+        dayStopHint: 'Wanneer je stopt voor die dag.',
+        dayStopRule: 'Stoppen voor de dag',
         earlyWithdrawal: 'Eenmalige vroege opname',
         earlyWithdrawalInfo:
-            'Neem één keer, na de vereiste payoutdagen en voordat de buffer is gehaald, tot {share} van de winst op (minstens {minimum}) terwijl de rest blijft staan. Telt als de eerste payout, dus de MLL gaat naar start + $\u{A0}100 en staat dan vast, waardoor er weinig cushion overblijft. Staat standaard uit.',
+            'Neem één keer tot {share} van de winst op (minstens {minimum}), voordat je de vereiste buffer hebt. Het telt als je eerste payout en er blijft weinig buffer over.',
         fundedHorizonInfo:
-            'Het aantal funded handelsdagen dat na slagen wordt gesimuleerd. Overleven in funded, payouts en het horizoncredit in netto per maand worden over deze periode gemeten.',
-        fundedResetNote: '{terms} De resetkorting geldt. Staat standaard uit.',
-        idleDay: 'Kans op een dag zonder trade',
+            'Hoeveel handelsdagen na het halen van de eval worden gesimuleerd.',
+        fundedResetNote: '{terms} De resetkorting geldt.',
+        idleDay: 'Kans op een dag zonder trade (%)',
         idleDayInfo:
-            'De kans dat een dag geen enkele trade heeft. Telt alleen bij plannen waarvan de regel voor sluiting door inactiviteit is gemodelleerd (bijv. MFFU Rapid EOD).',
-        liveTransferHazard: 'Kans op live-overgang per betaalde payout',
+            'Telt alleen bij plannen die een account sluiten als je niet handelt.',
+        instrumentInfo:
+            'Met een instrument en een stop blijft je risico binnen de contractlimiet van de firm.',
+        liveTransferHazard: 'Kans om live te gaan na een payout (%)',
         liveTransferHazardInfo:
-            'De kans dat de firm het account na een betaalde payout live zet, waarmee de gesimuleerde payouts stoppen. Dit is jouw aanname, geen regel van de firm. Bij 0 worden overgangen niet meegerekend, zoals voorheen. Alleen het strategielab gebruikt dit; de resultaten, sizing, vergelijken en de andere tools rekenen het niet mee. In het lab loopt een account met een instrument en stop in punten, op een plan met een geverifieerd liveplan, daarin door; anders telt de rest van een overgezet account als $\u{A0}0.',
-        maxAttempts: 'Max. aantal pogingen',
-        maxEvalDays: 'Max. evaldagen',
+            'Hoe vaak je verwacht dat de firm een account na een payout live zet. Dit is je eigen schatting, geen regel van de firm, en alleen het strategielab gebruikt die.',
+        maxAttempts: 'Hoogstens aantal pogingen',
+        maxEvalDays: 'Hoogstens aantal evaldagen',
         notTaken: 'Niet gebruikt',
         payoutRequestHint:
-            'Hoeveel je per payout opneemt. Leeg betekent alles opnemen boven de cushion die blijft staan.',
+            'Laat leeg om alles op te nemen boven de buffer die je houdt.',
         payoutRequestPlaceholder: 'Alles opnemen',
+        planTitle: 'Firm en plan',
         rebuyLagInfo:
-            'Het aantal handelsdagen dat een accountplek leeg staat voor elke evalpoging, ook de eerste: opnieuw kopen, inloggegevens ontvangen, controle van de activatie. Nul is de standaard van de engine; de accountpagina biedt de wachttijd die uit je eigen vervangingen is gemeten.',
-        reset: 'Resetten',
+            'Handelsdagen tussen het verlies van een account en het begin van het volgende.',
         retainedCushionInfo:
-            'Hoe ver boven de drawdown-ondergrens een gesimuleerde payout stopt. Minstens de volledige funded drawdown van het plan ({floor}). Geen enkele echte trader haalt de cushion bij elke opname helemaal leeg, dus een lagere waarde wordt opgetrokken naar dit minimum.',
-        rewardToRisk: 'Reward : Risk (RR)',
-        rewardToRiskValue: '{ratio} : 1',
-        riskOfAccount: '≈ {percent} van het account',
-        riskOnSize: '≈ {amount} op $ {size}K',
+            'Wat je bij een payout in het account laat, boven de drawdownlimiet. Minstens {floor}, de volledige funded drawdown van het plan.',
+        rewardToRisk: 'Opbrengst/risico',
+        riskOfAccount: 'Ongeveer {percent} van het account',
+        riskOnSize: 'Ongeveer {amount} op $ {size}K',
         riskPerTrade: 'Risico per trade (1R)',
-        riskPresets: 'Vaste risicopercentages',
-        riskUnit: 'Eenheid voor risico',
-        seed: 'Random seed',
+        riskPresets: 'Veelgebruikte risico’s',
+        riskUnit: 'Risico in',
+        seed: 'Willekeurig getal voor de simulatie',
+        stopMissing: 'Vul een stop in om dit instrument te gebruiken.',
         taken: 'Gebruikt',
-        title: 'Jouw tradingsysteem',
+        title: 'Hoe je handelt',
         tradesPerDay: 'Trades per dag',
-        trials: 'Monte Carlo-simulaties',
+        trials: 'Simulaties',
         winrate: 'Winstpercentage',
     },
     inputsSummary: {
+        done: 'Klaar',
         edit: 'Invoer aanpassen',
         editDescription:
-            'Firm, plan en tradinginvoer die alle tools delen. Wijzigingen gelden op deze pagina terwijl je typt.',
+            'Alle tools behalve de payoutplanner gebruiken deze invoer. Wijzigingen gelden direct.',
         field: {
             firm: 'Firm',
-            'funded-horizon': 'Funded horizon',
+            'funded-horizon': 'Funded dagen',
             'opt-ins': 'Extra opties',
             plan: 'Plan',
-            'rebuy-lag': 'Wachttijd bij opnieuw kopen',
-            'reward-to-risk': 'Reward:risk',
+            'rebuy-lag': 'Dagen tot nieuwe koop',
+            'reward-to-risk': 'Opbrengst/risico',
             risk: 'Risico',
-            'rung-sizing': 'Rung groter dan de ruimte',
+            'rung-sizing': 'Als een risico te groot is',
             'trades-per-day': 'Trades per dag',
-            winrate: 'Winstpercentage',
+            winrate: 'Winst%',
         },
-        noOptIns: 'Geen',
+        invalid:
+            'Een gemarkeerd veld telt nog niet mee: de resultaten houden de laatste geldige waarde.',
         riskDollars: '{amount} per trade',
         riskPercent: '{percent} van het account ({amount}) per trade',
         title: 'Invoer',
     },
     objective: {
+        aims: 'De ster gaat uit van “{effective}”.',
         automatic:
-            'Automatisch gekozen: je beschikbare bankroll van {available} ligt onder je {threshold}, {scope}. Kies hier een ander doel om dit te wijzigen.',
+            'Automatisch gekozen: je bankroll van {available} ligt onder je {threshold}.',
         bankrollFailed:
-            'Je bankroll kon niet worden geladen, dus het doel is niet gekozen op basis van je bankrolldrempel.',
-        engineOptimum:
-            'De rij met een ster is het optimum van de engine voor deze sweep, niet de gedocumenteerde sizing: dat optimum gaat uit van geen daily profit cap in de eval en van één risico per trade voor zowel de eval- als de funded fase. Ruin first en cash per cyclus veranderen de gedocumenteerde sizing niet.',
-        evalLadder:
-            'Gedocumenteerde sizing: het evalrisico volgt de ladderrungs van {owner}; {funded}.',
+            'Je bankroll kon niet worden geladen, dus dit doel is niet voor je gekozen.',
+        evalLadder: 'In de eval volg je de ladder van {owner}; {funded}.',
         evalMaxRisk:
-            'Gedocumenteerde sizing: het evalrisico is het maximum dat de beperkingen in {owner} toelaten, met een daily profit cap van {multiple}x dat risico; {funded}.',
-        fundedRisk: 'het funded risico is vast {amount} per trade',
-        ruinFirstNote:
-            'Ruin first rangschikt de plannen om te kopen; de risicosizing blijft op netto per maand, omdat evals het meeste riskeren dat de limieten van het plan toelaten',
+            'In de eval riskeer je het meeste dat mag volgens {owner} en stop je voor de dag bij een winst van {multiple}× dat risico; {funded}.',
+        fundedRisk: 'funded riskeer je {amount} per trade',
+        hint: {
+            compare: {
+                'cycle-cash':
+                    'Plannen die van eval tot funded het meest opleveren staan bovenaan.',
+                'monthly-net':
+                    'Plannen die per maand het meest opleveren staan bovenaan.',
+                'ruin-first':
+                    'Plannen met de kleinste kans op verlies staan bovenaan.',
+            },
+            'documented-rules': {
+                'cycle-cash':
+                    'De ster staat bij het risico dat van eval tot funded het meest oplevert.',
+                'monthly-net':
+                    'De ster staat bij het risico dat per maand het meest oplevert.',
+                'ruin-first':
+                    'De ster staat bij het risico dat per maand het meest oplevert.',
+            },
+        },
         rulebookFailed:
-            'Je regelboek kon niet worden geladen, dus het doel is niet gekozen op basis van je bankrolldrempel.',
-        scopePlan:
-            'dus je bankroll koos {objective}, dat de plannen om te kopen rangschikt; de sizing op deze pagina blijft op {effective}',
-        scopeRank: 'dus deze pagina sorteert op {objective}',
-        select: 'Doel voor de sortering',
-        threshold: 'drempel voor het doel',
-        thresholdAmount: 'drempel van {amount} voor het doel',
+            'Je regelboek kon niet worden geladen, dus dit doel is niet voor je gekozen.',
+        select: 'Doel',
+        stillAims:
+            'Dit doel sorteert alleen plannen; de ster gaat uit van “{effective}”.',
+        threshold: 'grens voor dit doel',
+        thresholdAmount: 'grens van {amount}',
     },
     screenHour: {
-        accountsHint: 'Heel getal, minstens 1',
-        accountsPerSession: 'Accounts per sessie',
+        accountsHint: 'Vul een heel getal van minstens 1 in.',
+        accountsPerSession: 'Accounts tegelijk',
         all: 'Alles',
-        hoursHint: 'Een aantal uren boven 0',
-        hoursPerDay: 'Uren per dag',
-        off: 'uit',
-        showTop: 'Toon top',
-        top: 'Top {count}',
-        topDisabled: 'Vul eerst uren per dag en accounts per sessie in',
+        example: 'Bijvoorbeeld {value}',
+        hint: 'Vul beide in om te zien wat elk plan per uur achter het scherm oplevert. Daarna kun je alleen de beste tonen.',
+        hoursHint: 'Vul een getal boven 0 in.',
+        hoursPerDay: 'Schermuren per dag',
+        more: 'Meer keuzes',
+        showTop: 'Rijen tonen',
+        top: 'Eerste {count}',
     },
 };

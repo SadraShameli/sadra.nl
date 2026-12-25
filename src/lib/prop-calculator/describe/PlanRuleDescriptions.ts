@@ -1,5 +1,6 @@
 import {
     type AccountConclusionSource,
+    CALENDAR_DAYS_PER_WEEK,
     type ConsistencyRule,
     type ContractLimitConfig,
     ContractLimitKind,
@@ -8,6 +9,7 @@ import {
     describeFundedResetTerms,
     describePayoutDayGate,
     type Dollars,
+    DrawdownKind,
     type DrawdownStrategy,
     LifetimeCapScope,
     lifetimePayoutCountLimit,
@@ -21,6 +23,7 @@ import {
     PayoutGate,
     type Plan,
     retryPath,
+    SESSION_DAYS_PER_CALENDAR_WEEK,
     TradingPhase,
 } from '~/lib/prop-calculator/core';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
@@ -42,6 +45,7 @@ export enum PlanRuleSegmentKind {
     EvalDailyLossLimit = 'eval-daily-loss-limit',
     EvalDrawdown = 'eval-drawdown',
     EvalFee = 'eval-fee',
+    EvalTime = 'eval-time',
     FirstPayoutGate = 'first-payout-gate',
     FundedBreach = 'funded-breach',
     FundedConsistency = 'funded-consistency',
@@ -210,6 +214,7 @@ export function describePlanRules(
                       })
                     : String(plan.minTradingDays),
             ),
+            ...evalTimeSegments(text, plan),
         ],
         ...(hasSeparateFundedDrawdown
             ? [
@@ -384,9 +389,7 @@ export function describePlanRules(
                 PlanRuleSegmentKind.FundedBreach,
                 t('describe.segmentTerm.funded'),
                 plan.fundedReset === null
-                    ? t('describe.segmentValue.noFundedReset', {
-                          closed: t('describe.segmentValue.closedAccount'),
-                      })
+                    ? t('describe.segmentValue.noFundedReset')
                     : t('describe.segmentValue.fundedReset', {
                           closed: t('describe.segmentValue.closedAccount'),
                           terms: describeFundedResetTerms(
@@ -412,6 +415,23 @@ export function describeShare(
         consistencyShareLabel(text, rule) ??
         text.t('describe.segmentValue.none')
     );
+}
+
+export function evalTimeText(
+    { format, t }: EngineText,
+    { maxEvalTradingDays }: Pick<Plan, 'maxEvalTradingDays'>,
+): null | string {
+    return maxEvalTradingDays === null
+        ? null
+        : t('describe.segmentValue.evalTime', {
+              calendarDays: format.count(
+                  Math.ceil(
+                      (maxEvalTradingDays * CALENDAR_DAYS_PER_WEEK) /
+                          SESSION_DAYS_PER_CALENDAR_WEEK,
+                  ),
+              ),
+              tradingDays: format.count(maxEvalTradingDays),
+          });
 }
 
 export function formatPlanRuleLine(line: PlanRuleLine): string {
@@ -478,9 +498,12 @@ function describeDrawdown(
     const lock = drawdown.lock;
     if (lock === undefined) {
         return t(`describe.payoutFloorEffect.${payoutFloorEffect}`, {
-            drawdown: t('describe.segmentValue.drawdownNotLocked', {
-                drawdown: base,
-            }),
+            drawdown:
+                drawdown.kind === DrawdownKind.Static
+                    ? base
+                    : t('describe.segmentValue.drawdownNotLocked', {
+                          drawdown: base,
+                      }),
         });
     }
     const floor = describeLockFloor(
@@ -519,17 +542,42 @@ function describeFundedLimits(
     text: EngineText,
     limits: ContractLimits | null,
 ): string {
-    return limits === null ||
+    if (
+        limits === null ||
         (limits.fundedMinis === null && limits.fundedMicros === null)
-        ? text.t('describe.segmentValue.unpublished')
-        : `${describeFundedContracts(text, limits.fundedMinis, ContractUnit.Mini)} / ${describeFundedContracts(text, limits.fundedMicros, ContractUnit.Micro)}`;
+    ) {
+        return text.t('describe.segmentValue.unpublished');
+    }
+    const { fundedMicros: micros, fundedMinis: minis } = limits;
+    if (
+        minis?.kind === ContractLimitKind.Flat &&
+        micros?.kind === ContractLimitKind.Flat
+    ) {
+        return text.t('describe.segmentValue.contractLimits', {
+            micros: String(micros.maxContracts),
+            minis: String(minis.maxContracts),
+        });
+    }
+    if (
+        minis?.kind === ContractLimitKind.Tiered &&
+        micros?.kind === ContractLimitKind.Tiered
+    ) {
+        return text.t('describe.segmentValue.tieredContractLimits', {
+            micros: String(micros.tiers.at(-1)?.maxContracts ?? UNKNOWN_COUNT),
+            minis: String(minis.tiers.at(-1)?.maxContracts ?? UNKNOWN_COUNT),
+        });
+    }
+    return `${describeFundedContracts(text, limits.fundedMinis, ContractUnit.Mini)} / ${describeFundedContracts(text, limits.fundedMicros, ContractUnit.Micro)}`;
 }
 
 function describeLockFloor({ format, t }: EngineText, offset: number): string {
     if (offset === 0) return t('describe.segmentValue.breakeven');
-    return offset > 0
-        ? `+${format.currency(offset)}`
-        : `-${format.currency(-offset)}`;
+    return t(
+        offset > 0
+            ? 'describe.segmentValue.aboveStart'
+            : 'describe.segmentValue.belowStart',
+        { amount: format.currency(Math.abs(offset)) },
+    );
 }
 
 function describePayoutCapRegime(
@@ -610,6 +658,22 @@ function dollarCapScopeNote(
             return t('describe.lifetimeCapScope.unconfirmed');
         }
     }
+}
+
+function evalTimeSegments(
+    text: EngineText,
+    plan: Plan,
+): readonly PlanRuleSegment[] {
+    const value = evalTimeText(text, plan);
+    return value === null
+        ? []
+        : [
+              segment(
+                  PlanRuleSegmentKind.EvalTime,
+                  text.t('describe.segmentTerm.evalTime'),
+                  value,
+              ),
+          ];
 }
 
 function payoutCapSegment(

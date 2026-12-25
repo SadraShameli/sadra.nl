@@ -150,12 +150,10 @@ describe('PayoutReadyOpenRiskRule', () => {
         expect(alert?.message).toContain('payout');
         expect(alert?.message).toContain('$100');
         expect(alert?.message).toContain(
-            `above the documented rung of ${formatUsdCents(usdCents(rung))}`,
+            `your rules allow (${formatUsdCents(usdCents(rung))})`,
         );
         expect(alert?.message).not.toContain('personal');
-        expect(alert?.message).toContain(
-            'priced as the first trade of the day',
-        );
+        expect(alert?.message).toContain('A payout is ready, but you');
     });
 
     it('is silent for an account whose saved limits cannot be read, because eligibility depends on them', () => {
@@ -449,10 +447,10 @@ describe('PayoutReadyOpenRiskRule', () => {
             });
             expect(alerts).toHaveLength(1);
             expect(alerts[0]?.message).toContain(
-                `your personal rung of ${formatUsdCents(usdCents(1000))} (documented rung ${formatUsdCents(usdCents(rung))})`,
+                `your own limit of ${formatUsdCents(usdCents(1000))} (${formatUsdCents(usdCents(rung))}`,
             );
             expect(alerts[0]?.message).not.toContain(
-                `above the documented rung of ${formatUsdCents(usdCents(1000))}`,
+                `above your rules allow (${formatUsdCents(usdCents(1000))})`,
             );
         });
 

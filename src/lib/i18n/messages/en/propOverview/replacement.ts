@@ -1,8 +1,8 @@
 export const propOverviewReplacementMessages = {
-    attemptsPerFunded: 'Attempts per funded',
-    lagAssumed: '0 sessions (assumed: no replacement measured yet)',
-    lagDefault: 'Rebuy lag used by default',
-    lagHeader: 'Rebuy lag',
-    lagMeasured: '{days} sessions (measured, n = {n})',
-    unmeasured: 'Replacements not measured',
+    attemptsPerFunded: 'Attempts per funded account',
+    basis: 'Until you have replaced an account, calculations assume that you buy again the same day.',
+    lagAssumed: 'The same day (you have not replaced one yet)',
+    lagHeader: 'Days until rebuy',
+    lagMeasured: '{days} trading days (from {n})',
+    unmeasured: 'Replacements without a date',
 } as const;

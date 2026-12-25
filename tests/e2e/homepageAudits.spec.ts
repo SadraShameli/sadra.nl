@@ -30,7 +30,7 @@ test('the Sensor Hub menu drives to its project across pages and after scrolling
         await menu
             .getByRole('button', { exact: true, name: 'Sensor Hub' })
             .click();
-        await menu.getByRole('link', { name: /^sensor hub$/i }).click();
+        await menu.getByRole('link', { name: 'About the project' }).click();
         await expect(page).toHaveURL(/\/#project-sensor-hub$/);
         await expect(
             sensorHub.getByRole('heading', { name: 'Sensor Hub' }),
@@ -53,7 +53,7 @@ test('the test drive passes all four projects with one text in sight at a time',
     await expect(
         portfolio.getByRole('heading', {
             level: 2,
-            name: 'Selected projects.',
+            name: 'Selected projects',
         }),
     ).toHaveCount(1);
     await expect(portfolio.getByRole('heading', { level: 3 })).toHaveText([
@@ -117,10 +117,10 @@ test('the projects read as a plain list with reduced motion', async ({
     const shown = await texts.all();
     for (const text of shown) await expect(text).toHaveCSS('opacity', '1');
     await expect(page.locator('.drive__intro')).toHaveCSS('opacity', '1');
-    await expect(page.locator('.drive__view')).toHaveCSS(
-        'position',
-        'relative',
-    );
+    await expect(page.locator('.drive__world')).toBeHidden();
+    const photos = await page.locator('.drive__photo').all();
+    expect(photos).toHaveLength(4);
+    for (const photo of photos) await expect(photo).toBeVisible();
 });
 
 test('the photos close the page after the record player and every section shares one background', async ({
@@ -197,30 +197,30 @@ test('on a phone the browser itself ties the photos to the scroll', async ({
     }
 });
 
-test('the photos already move sideways while the page still scrolls down to them', async ({
+test('the first photo waits under the title until the page holds still', async ({
     page,
 }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/');
     const strip = page.locator('.photo-strip');
     const row = strip.locator('.photo-strip__row');
-    const placeBelowTopBy = (share: number) =>
-        strip.evaluate((element, below) => {
-            window.scrollTo({
-                behavior: 'instant',
-                top:
-                    window.scrollY +
-                    element.getBoundingClientRect().top -
-                    below * window.innerHeight,
-            });
-        }, share);
     await expect(row).toHaveAttribute('style', /translate3d/, {
         timeout: 10_000,
     });
-    await placeBelowTopBy(0.6);
-    const early = await restingLeft(row);
-    await placeBelowTopBy(0.2);
-    await expect.poll(() => leftOf(row)).toBeLessThan(early - 60);
+    await strip.evaluate((element) => {
+        window.scrollTo({
+            behavior: 'instant',
+            top:
+                window.scrollY +
+                element.getBoundingClientRect().top -
+                0.2 * window.innerHeight,
+        });
+    });
+    await restingLeft(row);
+    expect(await leftOf(strip.getByRole('listitem').first())).toBeCloseTo(
+        await leftOf(strip.getByRole('heading')),
+        0,
+    );
 });
 
 test('a mouse wheel tick eases the page along instead of jumping it', async ({
@@ -781,11 +781,12 @@ test('sensor data waits for the visitor to approach the panels', async ({
     await expect(page.locator('.app-recording')).toBeVisible({
         timeout: 10_000,
     });
-    await expect
-        .poll(() =>
-            requests.some((path) => path.includes('getRecordingsNoFile')),
-        )
-        .toBe(true);
+    await expect(
+        page.getByText('Log in to listen to the recordings.'),
+    ).toBeVisible();
+    expect(requests.some((path) => path.includes('getRecordingsNoFile'))).toBe(
+        false,
+    );
 });
 
 test('nothing on the page is wider than a phone screen, so the hero stays pinned', async ({

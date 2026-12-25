@@ -119,7 +119,7 @@ describe('LargeDayLossRule', () => {
             rulebook: rulebookWithFraction(0.05),
         });
         expect(alerts).toHaveLength(1);
-        expect(alerts[0]?.message).toContain('2 recent days');
+        expect(alerts[0]?.message).toContain('(2 days');
         expect(alerts[0]?.subject).toEqual({
             accountIds: [first.account.id],
             kind: AlertSubjectKind.Portfolio,
@@ -194,7 +194,9 @@ describe('LargeDayLossRule', () => {
                 accountIds: [account.id],
                 kind: AlertSubjectKind.Portfolio,
             });
-            expect(alert?.message).toContain('no available bankroll');
+            expect(alert?.message).toContain(
+                '. Add a deposit to compare it with your limit of',
+            );
             expect(alert?.message).toContain('23 Sep 2026');
         }
     });
@@ -239,8 +241,12 @@ describe('LargeDayLossRule', () => {
             availableBankrollCents: usdCents(100_000),
             rulebook: rulebookWithFraction(0.05),
         });
-        expect(alert?.message).toContain('of withdrawable on funded accounts');
-        expect(alert?.message).toContain('retained cushion');
+        expect(alert?.message).toContain(
+            'you could have taken out of funded accounts',
+        );
+        expect(alert?.message).toContain(
+            'on funded accounts only money above the cushion you keep counts as lost',
+        );
         expect(alert?.message).not.toContain('expected value');
     });
 
@@ -279,9 +285,13 @@ describe('LargeDayLossRule', () => {
             rulebook: rulebookWithFraction(0.01),
         });
         expect(alerts).toHaveLength(1);
-        expect(alerts[0]?.message).toContain('approximation');
-        expect(alerts[0]?.message).toContain('retry fee');
-        expect(alerts[0]?.message).toContain('of estimated eval value');
+        expect(alerts[0]?.message).toContain(
+            'the loss on an eval is an estimate based on what a new attempt costs',
+        );
+        expect(alerts[0]?.message).toContain(
+            'the loss on an eval is an estimate based on what a new attempt costs',
+        );
+        expect(alerts[0]?.message).toContain('on evals');
     });
 
     it('does not count an ended account', () => {
@@ -363,11 +373,12 @@ describe('LargeDayLossRule from-state eval losses (PT-90, F-V29)', () => {
         });
         expect(alerts).toHaveLength(1);
         const message = alerts[0]?.message ?? '';
+        expect(message).toContain('$42.50 on evals');
         expect(message).toContain(
-            'of eval value lost between the two snapshots',
+            'the loss on an eval is how much less it is worth than at the previous balance',
         );
-        expect(message).toContain('from-state');
-        expect(message).not.toContain('retry fee');
-        expect(message).not.toContain('of estimated eval value');
+        expect(message).not.toContain(
+            'an estimate based on what a new attempt costs',
+        );
     });
 });

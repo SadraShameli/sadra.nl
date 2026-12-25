@@ -13,8 +13,12 @@ import {
     PrimaryCell,
     ProfileDateCell,
     ProfileDatePrecision,
+    sortByText,
 } from '~/app/[locale]/(dashboard)/profile/_components/ProfileTable';
-import { EditDialogContent } from '~/components/EditDialogContent';
+import {
+    EditDialogCancel,
+    EditDialogContent,
+} from '~/components/EditDialogContent';
 import { FormDialog } from '~/components/FormDialog';
 import { FormTextField } from '~/components/FormFields';
 import {
@@ -30,7 +34,11 @@ import {
     RowActionsMenu,
 } from '~/components/RowActionsMenu';
 import { Button } from '~/components/ui/button';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableColumnKind,
+} from '~/components/ui/data-table';
 import {
     Dialog,
     DialogFooter,
@@ -51,7 +59,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
-import { Separator } from '~/components/ui/separator';
+import { useLocaleFormat } from '~/lib/i18n/useText';
 import {
     type SensorCreateInput,
     sensorCreateSchema,
@@ -60,23 +68,23 @@ import {
     type SensorUnitUpdateInput,
     sensorUnitUpdateSchema,
 } from '~/lib/schemas/sensor-hub';
-import { useTRPC } from '~/trpc/react';
+import { useSensorText } from '~/lib/sensors/useSensorText';
+import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { NewItemAction } from './NewItemAction';
 import { SensorHubScopeFilters, useSensorHubScope } from './SensorHubScope';
 
-type SensorRow = {
-    created_at: Date;
-    id: number;
-    name: string;
-    unit: string;
-};
+type SensorRow = RouterOutputs['sensor']['listAdmin'][number];
+
+const SKELETON_ROWS = 7;
 
 type UnitRow = { id: number; value: string };
 
 export function SensorsPanel() {
     const t = useTranslations('sensorHub.sensors');
     const hub = useTranslations('sensorHub');
+    const format = useLocaleFormat();
+    const sensorText = useSensorText();
     const api = useTRPC();
     const queryClient = useQueryClient();
     const sensors = useQuery(api.sensor.listAdmin.queryOptions());
@@ -125,6 +133,13 @@ export function SensorsPanel() {
     const { deviceId, locationId } = scope.scope;
 
     const unitOptions = units.data ?? [];
+    const sensorRows = sensors.data;
+    const unitsInUse = useMemo(() => {
+        const uses = new Map<string, number>();
+        const used = sensorRows ?? [];
+        for (const { unit } of used) uses.set(unit, (uses.get(unit) ?? 0) + 1);
+        return uses;
+    }, [sensorRows]);
     const deviceRows = useMemo(() => devices.data ?? [], [devices.data]);
 
     const sensorLinks = useMemo(() => {
@@ -137,22 +152,6 @@ export function SensorsPanel() {
             sensorId: mapping.sensor_id,
         }));
     }, [deviceRows, mappings.data]);
-
-    const counts = useMemo(() => {
-        const sensorsByLocation = new Map<number, Set<number>>();
-        const device = new Map<number, number>();
-        for (const link of sensorLinks) {
-            device.set(link.deviceId, (device.get(link.deviceId) ?? 0) + 1);
-            if (link.locationId === undefined) continue;
-            const set = sensorsByLocation.get(link.locationId) ?? new Set();
-            set.add(link.sensorId);
-            sensorsByLocation.set(link.locationId, set);
-        }
-        const location = new Map(
-            [...sensorsByLocation].map(([id, set]) => [id, set.size]),
-        );
-        return { device, location };
-    }, [sensorLinks]);
 
     const rows = useMemo(() => {
         const all = sensors.data ?? [];
@@ -174,16 +173,22 @@ export function SensorsPanel() {
     const columns = useMemo<DataTableColumn<SensorRow>[]>(
         () => [
             {
-                accessorKey: 'name',
-                cell: ({ row }) => (
-                    <PrimaryCell>{row.original.name}</PrimaryCell>
+                accessorFn: (sensor) => sensorText.nameOf(sensor.name),
+                cell: ({ getValue }) => (
+                    <PrimaryCell>{String(getValue())}</PrimaryCell>
                 ),
                 header: t('sensor'),
+                id: 'name',
                 meta: { isRowHeader: true },
+                sortFn: sortByText(format),
             },
             {
                 accessorKey: 'unit',
-                cell: ({ row }) => <MutedCell>{row.original.unit}</MutedCell>,
+                cell: ({ row }) => (
+                    <MutedCell>
+                        {sensorText.unitOf(row.original.unit)}
+                    </MutedCell>
+                ),
                 header: t('unit'),
             },
             {
@@ -195,27 +200,35 @@ export function SensorsPanel() {
                     />
                 ),
                 header: t('createdAt'),
+                meta: { kind: DataTableColumnKind.Date },
             },
             rowActionsColumn<SensorRow>({
                 actionsOf: (sensor) => [
                     editRowAction(() => setEditing(sensor)),
                     deleteRowAction({
-                        description: t('deleteDescription'),
+                        description: t(
+                            sensor.has_data
+                                ? 'deleteBlocked'
+                                : 'deleteDescription',
+                        ),
+                        isBlocked: sensor.has_data,
                         onDelete: () => del.mutate({ id: sensor.id }),
-                        title: t('deleteTitle', { name: sensor.name }),
+                        title: t('deleteTitle', {
+                            name: sensorText.nameOf(sensor.name),
+                        }),
                     }),
                 ],
                 isPendingOf: (sensor) =>
                     del.isPending && del.variables.id === sensor.id,
-                labelOf: (sensor) => sensor.name,
+                labelOf: (sensor) => sensorText.nameOf(sensor.name),
             }),
         ],
-        [del, t],
+        [del, format, sensorText, t],
     );
 
     const manageUnits = (
-        <Button onClick={() => setUnitsOpen(true)} size="sm" variant="outline">
-            <Ruler className="size-4" />
+        <Button onClick={() => setUnitsOpen(true)} variant="outline">
+            <Ruler />
             {t('manageUnits')}
         </Button>
     );
@@ -223,7 +236,7 @@ export function SensorsPanel() {
     return (
         <>
             <Dialog onOpenChange={setNewOpen} open={newOpen}>
-                <NewItemAction label={t('new')} />
+                <NewItemAction label={t('new')}>{manageUnits}</NewItemAction>
                 <LoadedContent noun={t('noun')} query={sensors}>
                     <LoadNotice
                         className="mb-3"
@@ -240,11 +253,10 @@ export function SensorsPanel() {
                         noun={t('mappingsNoun')}
                         query={mappings}
                     />
-                    {!sensors.isLoading &&
+                    {!sensors.isPending &&
                     !scope.isActive &&
                     rows.length === 0 ? (
                         <EmptyState
-                            action={manageUnits}
                             description={t('emptyDescription')}
                             icon={Radio}
                             title={t('emptyTitle')}
@@ -261,17 +273,15 @@ export function SensorsPanel() {
                             headerActions={
                                 <SensorHubScopeFilters
                                     controller={scope}
-                                    counts={counts}
                                     devices={deviceRows}
                                     locations={locations.data ?? []}
                                 />
                             }
-                            isFlat
-                            isLoading={sensors.isLoading}
+                            initialSorting={[{ desc: false, id: 'name' }]}
+                            isLoading={sensors.isPending}
                             onResetFilters={scope.reset}
                             rowId={(r) => String(r.id)}
-                            showFilter
-                            toolbarEnd={manageUnits}
+                            skeletonRows={SKELETON_ROWS}
                         />
                     )}
                 </LoadedContent>
@@ -296,6 +306,7 @@ export function SensorsPanel() {
                     <UnitsManagerDialog
                         onClose={() => setUnitsOpen(false)}
                         units={unitOptions}
+                        unitsInUse={unitsInUse}
                         unitsQuery={units}
                     />
                 )}
@@ -337,8 +348,9 @@ function RenameUnitDialog({
     unit: UnitRow;
 }) {
     const t = useTranslations('sensorHub.units');
+    const sensorText = useSensorText();
     const form = useForm<SensorUnitUpdateInput>({
-        defaultValues: { id: unit.id, value: unit.value },
+        defaultValues: { id: unit.id, value: sensorText.unitOf(unit.value) },
         resolver: zodResolver(sensorUnitUpdateSchema),
     });
     return (
@@ -376,10 +388,11 @@ function SensorDialog({
 }) {
     const t = useTranslations('sensorHub.sensors');
     const hub = useTranslations('sensorHub');
+    const sensorText = useSensorText();
     const form = useForm<SensorCreateInput>({
         defaultValues: {
             name: initial?.name ?? '',
-            unit: initial?.unit ?? units[0]?.value ?? '',
+            unit: initial?.unit ?? '',
         },
         resolver: zodResolver(sensorCreateSchema),
     });
@@ -418,17 +431,15 @@ function SensorDialog({
                                 id={`${formId}-unit`}
                             >
                                 <SelectValue placeholder={t('pickUnit')}>
-                                    {
-                                        units.find(
-                                            (u) => u.value === field.value,
-                                        )?.value
-                                    }
+                                    {units.some((u) => u.value === field.value)
+                                        ? sensorText.unitOf(field.value)
+                                        : undefined}
                                 </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 {units.map((u) => (
                                     <SelectItem key={u.id} value={u.value}>
-                                        {u.value}
+                                        {sensorText.unitOf(u.value)}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -444,13 +455,16 @@ function SensorDialog({
 function UnitsManagerDialog({
     onClose,
     units,
+    unitsInUse,
     unitsQuery,
 }: {
     onClose: () => void;
     units: UnitRow[];
+    unitsInUse: ReadonlyMap<string, number>;
     unitsQuery: LoadedQuery;
 }) {
     const t = useTranslations('sensorHub.units');
+    const sensorText = useSensorText();
     const api = useTRPC();
     const formId = useId();
     const queryClient = useQueryClient();
@@ -487,6 +501,12 @@ function UnitsManagerDialog({
             },
         }),
     );
+    const deletionOf = ({ value }: UnitRow) => {
+        const count = unitsInUse.get(value) ?? 0;
+        return count === 0
+            ? { description: t('deleteDescription') }
+            : { description: t('deleteBlocked', { count }), isBlocked: true };
+    };
     const [renaming, setRenaming] = useState<null | UnitRow>(null);
     const unitCreateForm = useForm<SensorUnitCreateInput>({
         defaultValues: { value: '' },
@@ -510,7 +530,7 @@ function UnitsManagerDialog({
             <DialogHeader>
                 <DialogTitle>{t('title')}</DialogTitle>
             </DialogHeader>
-            <form className="mt-2 flex flex-col gap-3" onSubmit={onAdd}>
+            <form className="flex flex-col gap-3" noValidate onSubmit={onAdd}>
                 <Controller
                     control={unitCreateForm.control}
                     name="value"
@@ -540,9 +560,7 @@ function UnitsManagerDialog({
                 />
             </form>
 
-            <Separator className="my-2" />
-
-            <div className="flex max-h-80 flex-col gap-2 overflow-y-auto">
+            <div className="divide-y divide-line border-t border-line">
                 <LoadNotice noun={t('noun')} query={unitsQuery} />
                 {unitsQuery.data !== undefined && units.length === 0 && (
                     <EmptyState
@@ -554,11 +572,11 @@ function UnitsManagerDialog({
                 )}
                 {units.map((u) => (
                     <div
-                        className="flex items-center justify-between gap-2 rounded-md border border-border/60 bg-background px-3 py-2"
+                        className="flex min-h-11 items-center justify-between gap-2"
                         key={u.id}
                     >
-                        <span className="font-mono text-sm text-foreground">
-                            {u.value}
+                        <span className="text-sm text-ink">
+                            {sensorText.unitOf(u.value)}
                         </span>
                         <RowActionsMenu
                             actions={[
@@ -569,15 +587,17 @@ function UnitsManagerDialog({
                                     onSelect: () => setRenaming(u),
                                 },
                                 deleteRowAction({
-                                    description: t('deleteDescription'),
+                                    ...deletionOf(u),
                                     onDelete: () => del.mutate({ id: u.id }),
-                                    title: t('deleteTitle', { name: u.value }),
+                                    title: t('deleteTitle', {
+                                        name: sensorText.unitOf(u.value),
+                                    }),
                                 }),
                             ]}
                             isPending={
                                 del.isPending && del.variables.id === u.id
                             }
-                            label={u.value}
+                            label={sensorText.unitOf(u.value)}
                         />
                     </div>
                 ))}
@@ -601,10 +621,8 @@ function UnitsManagerDialog({
                 )}
             </Dialog>
 
-            <DialogFooter className="mt-2">
-                <Button onClick={onClose} type="button" variant="ghost">
-                    {t('close')}
-                </Button>
+            <DialogFooter>
+                <EditDialogCancel>{t('close')}</EditDialogCancel>
             </DialogFooter>
         </EditDialogContent>
     );

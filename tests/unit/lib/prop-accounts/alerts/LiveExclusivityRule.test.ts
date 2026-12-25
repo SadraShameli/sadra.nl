@@ -85,7 +85,9 @@ describe('LiveExclusivityRule', () => {
         const [alert] = alerts;
         expect(alert?.kind).toBe(AlertKind.LiveExclusivity);
         expect(alert?.severity).toBe(AlertSeverity.Warning);
-        expect(alert?.message).toContain('dormant while live');
+        expect(alert?.message).toContain(
+            'is live. Your other accounts at this firm are paused',
+        );
         expect(alert?.subject).toMatchObject({
             accountIds: [live.id, sibling.id],
             kind: AlertSubjectKind.Portfolio,
@@ -105,7 +107,9 @@ describe('LiveExclusivityRule', () => {
             alertsOf(rule, { accounts: [live, sibling] }),
         );
         expect(alerts).toHaveLength(1);
-        expect(alerts[0]?.message).toContain('flagged and put on hold');
+        expect(alerts[0]?.message).toContain(
+            'is live. Your other accounts at this firm are on hold',
+        );
     });
 
     it('is silent when the verified effect is unknown', () => {

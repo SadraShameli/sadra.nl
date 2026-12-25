@@ -11,7 +11,7 @@
         --primary-foreground: var(--on-camel);
         --secondary: var(--surface-high);
         --secondary-foreground: var(--ink);
-        --muted: var(--surface-sunken);
+        --muted: var(--surface-muted);
         --muted-foreground: var(--ink-muted);
         --accent: var(--surface-high);
         --accent-foreground: var(--ink);
@@ -29,11 +29,9 @@
         --sidebar-accent-foreground: var(--ink);
         --sidebar-border: var(--line);
         --sidebar-ring: var(--camel);
-        --font-sans:
-            var(--font-hanken-grotesk), ui-sans-serif, system-ui, sans-serif;
-        --font-serif:
-            var(--font-bodoni-moda), Didot, 'Bodoni 72', Georgia, serif;
-        --font-mono: var(--font-jetbrains-mono), ui-monospace, Menlo, monospace;
+        --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+        --font-serif: var(--font-newsreader), 'Iowan Old Style', Georgia, serif;
+        --font-mono: var(--font-geist-mono), ui-monospace, Menlo, monospace;
         --letter-spacing: 0em;
         --spacing: 0.25rem;
         --shadow-2xs: 0 0 #0000;
@@ -51,5 +49,9 @@
 @layer base {
     body {
         letter-spacing: var(--tracking-normal);
+    }
+
+    .dark body {
+        --shadow-md: 0 0 #0000;
     }
 }

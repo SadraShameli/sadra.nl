@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { emptySnapshotFormValues } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/snapshotFieldRules';
-import { SnapshotFields } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/SnapshotFields';
+import { emptySnapshotFormValues } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/snapshotFieldRules';
+import { SnapshotFields } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/SnapshotFields';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { Locale } from '~/lib/i18n/Locale';
 import {
@@ -39,7 +39,7 @@ describe('SnapshotFields in Dutch', () => {
         vi.unstubAllGlobals();
     });
 
-    it('writes the field labels, the hints and every kind of message in Dutch', () => {
+    it('writes the field labels and every kind of message in Dutch, an error in the place of its hint', () => {
         if (EVAL_PLAN === undefined) throw new Error('no eval plan is modeled');
         act(() => {
             root.render(
@@ -73,14 +73,15 @@ describe('SnapshotFields in Dutch', () => {
             );
         });
         const { textContent } = container;
-        expect(textContent).toContain('Datum van de snapshot');
-        expect(textContent).toContain('Zoals het dashboard van de firm het');
+        expect(textContent).toContain('Datum');
+        expect(textContent).toContain('(optioneel)');
+        expect(textContent).not.toContain('Zoals je firm het toont.');
         expect(textContent).toContain(
-            'Vul een dollarbedrag met maximaal 2 decimalen in',
+            'Vul een bedrag met hoogstens 2 decimalen in',
         );
         expect(textContent).toContain('mag niet leeg zijn');
         expect(textContent).toContain(
-            'er is al een snapshot opgeslagen voor dit account op deze datum',
+            'Dit account heeft al een saldo op deze datum',
         );
         expect(textContent).not.toContain('error-text:');
     });

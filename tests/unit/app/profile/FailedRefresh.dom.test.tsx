@@ -45,76 +45,17 @@ vi.mock('~/trpc/react', async () => {
                         device_id: 7,
                         has_token: false,
                         id: 1,
+                        last_sent_at: null,
                         location_id: 1,
-                        loudness_threshold: null,
+                        loudness_threshold: 70,
                         name: 'Kitchen device',
                         register_interval: 60,
+                        signal: 'never',
                         token_revoked_at: null,
                     },
                 ]),
                 revokeToken: idle,
                 update: idle,
-            },
-            lifting: {
-                exercise: {
-                    createCustom: idle,
-                    deleteCustom: idle,
-                    list: list([
-                        {
-                            equipment: 'barbell',
-                            force: 'push',
-                            id: 'exercise-1',
-                            isCustom: true,
-                            mechanic: 'compound',
-                            name: 'Garage press',
-                            primaryMuscle: 'chest',
-                            secondaryMuscles: [],
-                            tags: [],
-                        },
-                    ]),
-                    updateCustom: idle,
-                },
-                program: {
-                    deleteCustom: idle,
-                    listMine: list({
-                        enrollments: [
-                            {
-                                currentDay: 1,
-                                currentWeek: 2,
-                                id: 'enrollment-1',
-                                programId: 'program-1',
-                                startDate: '2026-10-01',
-                                status: 'active',
-                            },
-                        ],
-                        owned: [
-                            {
-                                category: 'strength',
-                                daysPerWeek: 3,
-                                id: 'program-1',
-                                lengthWeeks: 4,
-                                name: 'Winter block',
-                                slug: 'winter-block',
-                            },
-                        ],
-                    }),
-                    listOfficial: list([]),
-                    unenroll: idle,
-                },
-                workout: {
-                    delete: idle,
-                    list: list([
-                        {
-                            bodyweightKg: null,
-                            endedAt: AT,
-                            id: 'workout-1',
-                            name: 'Leg day',
-                            notes: null,
-                            startedAt: AT,
-                        },
-                    ]),
-                    update: idle,
-                },
             },
             location: {
                 create: idle,
@@ -199,12 +140,6 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { DashboardPage } = await import('~/components/dashboard');
-const { ExercisesManager } =
-    await import('~/app/[locale]/(dashboard)/profile/_components/lifting/ExercisesManager');
-const { ProgramsManager } =
-    await import('~/app/[locale]/(dashboard)/profile/_components/lifting/ProgramsManager');
-const { WorkoutsManager } =
-    await import('~/app/[locale]/(dashboard)/profile/_components/lifting/WorkoutsManager');
 const { DevicesPanel } =
     await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/DevicesPanel');
 const { LocationsPanel } =
@@ -234,25 +169,18 @@ const LISTS: readonly {
         related: ['locations'],
         rows: ['Kitchen device'],
     },
-    { List: ExercisesManager, nouns: ['exercises'], rows: ['Garage press'] },
     { List: LocationsPanel, nouns: ['locations'], rows: ['Attic room'] },
-    {
-        List: ProgramsManager,
-        nouns: ['enrollments', 'custom programs'],
-        related: ['the official programs'],
-        rows: ['Week 2, day 1', '4 weeks, 3 days'],
-    },
     {
         List: ReadingsPanel,
         nouns: ['readings'],
         related: ['locations', 'devices', 'sensors'],
-        rows: ['4321'],
+        rows: ['4,321 dB'],
     },
     {
         List: RecordingsPanel,
         nouns: ['recordings'],
         related: ['locations', 'devices'],
-        rows: ['attic.wav'],
+        rows: ['attic'],
     },
     {
         List: SensorsPanel,
@@ -264,9 +192,8 @@ const LISTS: readonly {
     {
         List: SubscriptionsPanel,
         nouns: ['email subscriptions'],
-        rows: ['When any sensor reading is recorded.'],
+        rows: ['New reading'],
     },
-    { List: WorkoutsManager, nouns: ['workouts'], rows: ['Leg day'] },
 ];
 
 describe('a profile list whose request failed', () => {

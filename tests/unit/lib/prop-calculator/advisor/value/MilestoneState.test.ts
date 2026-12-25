@@ -326,7 +326,7 @@ describe('milestoneState (F-V17, PT-65a step 2)', () => {
         const account = fundedAccount(plan, { balance: 51_500 });
 
         expect(inEnglish(() => milestoneState(account, spec))).toThrow(
-            /below the standard minimum cushion of \$2,000 kept after a payout/,
+            /Keep at least \$2,000 after a payout/,
         );
     });
 
@@ -350,7 +350,7 @@ describe('milestoneState (F-V17, PT-65a step 2)', () => {
             account.state === null ||
             account.livePlan === null
         ) {
-            throw new Error('expected a modeled live account');
+            throw new Error('expected a modeled live-account');
         }
 
         const outcome = milestoneState(account, spec);

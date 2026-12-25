@@ -245,7 +245,9 @@ describe('fundedDpModelGaps', () => {
         }
         const clause = fundedDpModelGapClause(ENGINE_TEXT, calendarWeekGap);
         expect(clause.startsWith(plan.label)).toBe(false);
-        expect(clause).toContain('closes its funded phase for an empty');
+        expect(clause).toContain(
+            'the account can close after a week without a trade (5 trading days), which does not count here',
+        );
     });
 });
 

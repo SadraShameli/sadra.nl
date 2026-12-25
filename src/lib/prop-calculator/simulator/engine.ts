@@ -54,12 +54,15 @@ import {
     CorrelationMode,
     type CostBreakdown,
     type CostBreakdownArguments,
+    type FreshRun,
+    type FromStateSharedError,
     type FromStateSimInputs,
     type FromStateSimOutputs,
     type LiveTransferContinuationKind,
     type MultiAccountResult,
     type PortfolioSimInputs,
     type ReplaySimInputs,
+    type SharedErrorParts,
     type SimEstimates,
     type SimInputs,
     type SimOutputs,
@@ -79,6 +82,13 @@ interface Moments {
     count: number;
     squaredSum: number;
     sum: number;
+}
+
+export function freshRunOf(inputs: FromStateSimInputs): FreshRun {
+    return simulate({
+        ...withoutKeys(inputs, ['freshRun', 'replayTally', 'start']),
+        seed: deriveSubSeed(inputs.seed, inputs.trials, 0),
+    });
 }
 
 export function fromStateCashSamples(
@@ -342,10 +352,7 @@ export function simulateFromState(
         true,
     );
 
-    const freshOutputs = simulate({
-        ...withoutKeys(inputs, ['replayTally', 'start']),
-        seed: deriveSubSeed(seed, trials, 0),
-    });
+    const freshOutputs = inputs.freshRun ?? freshRunOf(inputs);
 
     const windowDays = fundedHorizonDays;
     const { cash, realizedCash } = fromStateCashSamples(
@@ -354,8 +361,37 @@ export function simulateFromState(
         freshOutputs.expectedMonthlyNet,
         freshOutputs.expectedMonthlyRealizedNet,
     );
-    const cashEstimate = uncertainMean(cash);
-    const realizedCashEstimate = uncertainMean(realizedCash);
+    const meanRemainingDays = mean(
+        trialResults.map((result) => remainingWindowDays(result, windowDays)),
+    );
+    const ownCash = uncertainMean(cash);
+    const ownRealizedCash = uncertainMean(realizedCash);
+    const freshEstimates = freshOutputs.estimates;
+    const sharedError: FromStateSharedError = {
+        creditFree: {
+            freshPerDay:
+                freshEstimates.expectedMonthlyRealizedNet.standardError /
+                TRADING_DAYS_PER_MONTH,
+            own: ownRealizedCash.standardError,
+        },
+        creditInclusive: {
+            freshPerDay:
+                freshEstimates.expectedMonthlyNet.standardError /
+                TRADING_DAYS_PER_MONTH,
+            own: ownCash.standardError,
+        },
+        meanRemainingDays,
+    };
+    const cashEstimate = withFreshRunError(
+        ownCash,
+        sharedError.creditInclusive,
+        meanRemainingDays,
+    );
+    const realizedCashEstimate = withFreshRunError(
+        ownRealizedCash,
+        sharedError.creditFree,
+        meanRemainingDays,
+    );
 
     const shared = withoutKeys(base, [
         'costBreakdown',
@@ -381,11 +417,8 @@ export function simulateFromState(
         fromStateCashValues: cash,
         fromStateExpectedCash: cashEstimate.value,
         fromStateExpectedRealizedCash: realizedCashEstimate.value,
-        fromStateMeanRemainingDays: mean(
-            trialResults.map((result) =>
-                remainingWindowDays(result, windowDays),
-            ),
-        ),
+        fromStateMeanRemainingDays: meanRemainingDays,
+        fromStateSharedError: sharedError,
         fromStateWindowDays: windowDays,
     };
 }
@@ -709,7 +742,9 @@ function buildSimOutputs(
     let firstPayoutCount = 0;
     let grossWinsSum = 0;
     let grossLossesSum = 0;
-    let passingTradesSum = 0;
+    let passingLossesSum = 0;
+    let passingNetRSum = 0;
+    let passingWinsSum = 0;
     let passingTrialsCount = 0;
     let tradesTakenSum = 0;
     let riskTakenSum = 0;
@@ -735,6 +770,7 @@ function buildSimOutputs(
     const creditInclusiveNets: number[] = [];
     const slotDays: number[] = [];
     const trialNets: number[] = [];
+    const sampleDrawdownCurves: number[][] = [];
     const sampleEquityCurves: number[][] = [];
     const finalBalances: number[] = [];
     const maxDrawdowns: number[] = [];
@@ -767,6 +803,7 @@ function buildSimOutputs(
                 r.firstPayoutDay + rebuyLagDays * (r.attemptsUsed - 1);
             firstPayoutCount += 1;
         }
+        if (r.drawdownCurve) sampleDrawdownCurves.push(r.drawdownCurve);
         if (r.equityCurve) sampleEquityCurves.push(r.equityCurve);
         finalBalances.push(r.finalBalance);
         maxDrawdowns.push(r.maxDrawdown);
@@ -776,7 +813,9 @@ function buildSimOutputs(
         tradesTakenSum += r.tradesTaken;
         riskTakenSum += r.riskTaken;
         if (hasPassedEval(r.outcome)) {
-            passingTradesSum += r.evalTradesAtPass;
+            passingLossesSum += r.evalLossesAtPass;
+            passingNetRSum += r.evalNetRAtPass;
+            passingWinsSum += r.evalWinsAtPass;
             passingTrialsCount += 1;
         }
         if (r.had5LossStreak) had5LossCount += 1;
@@ -851,8 +890,8 @@ function buildSimOutputs(
             : grossWinsSum > 0
               ? Infinity
               : 0;
-    const tradesPerSuccessfulAttempt =
-        passingTrialsCount > 0 ? passingTradesSum / passingTrialsCount : 0;
+    const perPassingTrial = (sum: number) =>
+        passingTrialsCount > 0 ? sum / passingTrialsCount : 0;
     const roiOnCost = totalRoiOnCost(expectedNet, expectedTotalCost);
 
     const failedAttempts = attemptsSum - reachedFundedCount;
@@ -1083,10 +1122,12 @@ function buildSimOutputs(
         initialThreshold: plan.drawdown.initialThreshold(plan.accountSize),
         liveTransferContinuation,
         liveTransferProbability: liveTransferCount / trials,
+        lossesPerSuccessfulAttempt: perPassingTrial(passingLossesSum),
         maxDrawdownP50: percentile(maxDrawdowns, 50),
         maxDrawdownP95: percentile(maxDrawdowns, 95),
         maxLosingStreakP50: percentile(maxLosingStreaks, 50),
         maxLosingStreakP95: percentile(maxLosingStreaks, 95),
+        netRPerSuccessfulAttempt: perPassingTrial(passingNetRSum),
         netValues: trialNets.map((net) => net * m),
         payoutsPerFundedAccount,
         profitFactor,
@@ -1094,10 +1135,15 @@ function buildSimOutputs(
         risk5LossesPercent: had5LossCount / trials,
         risk10LossesPercent: had10LossCount / trials,
         roiOnCost,
+        sampleDrawdownCurves,
         sampleEquityCurves,
         slotDayValues: monthlySlotDays,
         timeoutProbability: counts['timeout-eval'] / trials,
-        tradesPerSuccessfulAttempt,
+        tradesPerCycle: tradesTakenSum / trials,
+        tradesPerSuccessfulAttempt: perPassingTrial(
+            passingWinsSum + passingLossesSum,
+        ),
+        winsPerSuccessfulAttempt: perPassingTrial(passingWinsSum),
     };
 }
 
@@ -1315,6 +1361,23 @@ function uncertainMean(samples: readonly number[]): UncertainValue {
                 ? null
                 : meanStandardError(sum, squaredSum, count),
         value: sum / count,
+    };
+}
+
+function withFreshRunError(
+    estimate: UncertainValue,
+    { freshPerDay }: SharedErrorParts,
+    meanRemainingDays: number,
+): UncertainValue {
+    return {
+        ...estimate,
+        standardError:
+            estimate.standardError === null
+                ? null
+                : Math.hypot(
+                      estimate.standardError,
+                      meanRemainingDays * freshPerDay,
+                  ),
     };
 }
 

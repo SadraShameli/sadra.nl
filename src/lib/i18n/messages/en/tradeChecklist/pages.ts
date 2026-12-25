@@ -1,37 +1,21 @@
 export const tradeChecklistPagesMessages = {
     analytics: {
-        lead: 'Quantified hindsight on every graded setup. Filter by plan, cross-check whether your grades actually predict outcomes, and find which components and windows have edge.',
-        metaDescription:
-            'Charts derived from your trade journal: win rate by grade, grade calibration, cumulative R, per-window performance, and component-score correlation.',
-        metaTitle: 'Trade Analytics',
-        title: 'Analytics',
+        lead: 'What works in your trades and what does not.',
     },
     calendar: {
-        lead: "Trading days at a glance. Click any day to drill into that day's assessments in the journal.",
-        metaDescription:
-            'Calendar heatmap of trading days plus current and best win/loss streak tracking.',
-        metaTitle: 'Trade Calendar',
-        title: 'Calendar',
+        lead: 'Your result per day. Choose a day with trades to see them.',
     },
     checklist: {
-        lead: "Walk through your plan's entry criteria one section at a time. The grader returns an A+→F rating, take/skip recommendation, and journals the outcome for hindsight analysis.",
+        lead: 'Go through your plan before you take the trade.',
         metaDescription:
-            'A pre-trade qualification checklist that scores your setup against your personal trading plan and returns a grade with a take/skip recommendation.',
-        title: 'Trade Checklist',
+            'Check your setup against your trading plan and get a grade from A+ to F.',
     },
     journal: {
-        lead: 'Filter, search, and drill into every assessment you have ever graded.',
-        metaDescription:
-            'Searchable, filterable history of every graded trade setup with mental-flag, window, and outcome filters.',
-        metaTitle: 'Trade Journal',
-        title: 'Journal',
+        lead: 'Every trade you graded, newest first.',
     },
     prep: {
-        lead: 'The discipline gate before you ever pick up the mouse. Tick off the prep you finished today and let the streak speak.',
-        metaDescription:
-            'A daily pre-market preparation checklist with a discipline score and last-30-days history.',
-        metaTitle: 'Pre-market Prep',
-        title: 'Pre-market prep',
+        lead: 'Tick off your preparation before the market opens.',
+        metaDescription: 'Tick off your preparation before the market opens.',
     },
-    section: 'The trade checklist',
+    section: 'Trade checklist',
 } as const;

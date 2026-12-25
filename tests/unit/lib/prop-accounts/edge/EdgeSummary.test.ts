@@ -33,15 +33,13 @@ import { posixPath } from '../../../posixPath';
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..');
 const EDGE_MODULE = /['"]~\/lib\/prop-accounts\/edge(?:\/[\w.]+)?['"]/;
 const EDGE_IMPORTERS = [
-    'src/app/[locale]/(app)/prop-calculator/accounts/_components/overview/FirmsTile.tsx',
-    'src/app/[locale]/(app)/prop-calculator/accounts/edge/EdgeView.tsx',
-    'src/app/[locale]/(app)/prop-calculator/accounts/edge/page.tsx',
-    'src/app/[locale]/(app)/prop-calculator/accounts/firms/FirmsView.tsx',
-    'src/app/[locale]/(app)/prop-calculator/accounts/firms/page.tsx',
-    'src/app/[locale]/(app)/prop-calculator/accounts/next-slot/NextSlotView.tsx',
-    'src/app/[locale]/(app)/prop-calculator/accounts/next-slot/page.tsx',
-    'src/app/[locale]/(app)/prop-calculator/accounts/page.tsx',
-    'src/app/[locale]/(app)/prop-calculator/accounts/rounds/RoundsView.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/edge/EdgeView.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/edge/page.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/firms/FirmsView.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/firms/page.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/next-slot/NextSlotView.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/next-slot/page.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rounds/RoundsView.tsx',
     'src/server/api/routers/propAccounts/edge.ts',
 ];
 
@@ -360,7 +358,7 @@ describe('checkEdgeRange', () => {
         const check = checkEdgeRange({ from: '2026-09-30', to: '2026-09-01' });
         expect(check.isValid).toBe(false);
         expect(writtenIssues(check)).toEqual([
-            ['to', 'the range ends before it starts'],
+            ['to', 'the period ends before it starts'],
         ]);
     });
 });
@@ -381,7 +379,7 @@ describe('the edge summary is display only', () => {
     });
 
     it.each(SCAN_SLICES)(
-        'is imported by no file outside the edge router, the edge page, the rounds view, the overview page that prefetches it and the trade count behind the scale gate on the firms tile and the firms and next slot pages, in slice %d of src',
+        'is imported by no file outside the edge router, the edge page, the rounds view and the trade count behind the scale gate on the firms and next slot pages, in slice %d of src',
         (slice) => {
             const unexpected = EDGE_SCAN_FILES.filter(
                 (_, position) => position % SCAN_SLICES.length === slice,

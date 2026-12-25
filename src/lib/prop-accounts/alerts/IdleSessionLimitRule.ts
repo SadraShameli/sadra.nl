@@ -1,6 +1,7 @@
 import {
     accountsMessage,
     AccountStage,
+    datePart,
     findStoredFirm,
     PlanKeyResolutionKind,
     type StoredFirmId,
@@ -63,7 +64,7 @@ export class IdleSessionLimitRule extends AccountAlertRule {
             severity,
             accountsMessage('alerts.idleSessionLimit', {
                 idleDays,
-                lastTradedOn,
+                lastTradedOn: datePart(lastTradedOn),
                 limit,
             }),
             [AlertDisclosure.SessionLimitApproximatedAsCalendarDays],

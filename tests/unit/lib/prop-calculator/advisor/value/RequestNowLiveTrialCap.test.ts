@@ -153,7 +153,7 @@ describe('the request-now live continuations are capped so the priced figure sta
             const { liveTransfer } = live.requestNow.requestNow;
 
             expect(notesText(liveTransfer?.notes)).toContain(
-                `The requested payout's own transfer chance is priced from ${REQUEST_NOW_LIVE_TRIAL_CAP} runs, fewer than the ${CAPPED_TRIALS} behind the rest of this figure, so that part carries a wider error.`,
+                `This part uses ${REQUEST_NOW_LIVE_TRIAL_CAP} instead of ${CAPPED_TRIALS} simulations, so it is less precise.`,
             );
         });
 
@@ -161,7 +161,7 @@ describe('the request-now live continuations are capped so the priced figure sta
             const { continuation } = live.requestNow;
 
             expect(notesText(continuation.liveTransfer?.notes)).not.toContain(
-                'own transfer chance',
+                'Asking now also counts the chance that this payout moves you to live.',
             );
         });
     });
@@ -180,7 +180,9 @@ describe('the request-now live continuations are capped so the priced figure sta
         it('adds no cap line to the hazard note', () => {
             expect(
                 notesText(live.requestNow.requestNow.liveTransfer?.notes),
-            ).not.toContain('own transfer chance');
+            ).not.toContain(
+                'Asking now also counts the chance that this payout moves you to live.',
+            );
         });
     });
 });

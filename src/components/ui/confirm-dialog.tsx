@@ -20,29 +20,38 @@ import {
     TooltipTrigger,
 } from '~/components/ui/tooltip';
 
+export enum ConfirmTone {
+    Default = 'default',
+    Destructive = 'destructive',
+}
+
 export function ConfirmDialog({
     cancelLabel,
     children,
     confirmLabel,
     description,
+    isBlocked = false,
     isPending = false,
     onCloseAutoFocus,
     onConfirm,
     onOpenChange,
     open,
     title,
+    tone = ConfirmTone.Destructive,
     tooltip,
 }: {
     readonly cancelLabel?: string;
     readonly children?: ReactNode;
     readonly confirmLabel: ReactNode;
     readonly description: ReactNode;
+    readonly isBlocked?: boolean;
     readonly isPending?: boolean;
     readonly onCloseAutoFocus?: (event: Event) => void;
     readonly onConfirm: (event: MouseEvent<HTMLButtonElement>) => void;
     readonly onOpenChange?: (isOpen: boolean) => void;
     readonly open?: boolean;
     readonly title: ReactNode;
+    readonly tone?: ConfirmTone;
     readonly tooltip?: string;
 }) {
     const t = useTranslations('common.actions');
@@ -71,7 +80,20 @@ export function ConfirmDialog({
                     <AlertDialogCancel disabled={isPending}>
                         {cancelLabel ?? t('cancel')}
                     </AlertDialogCancel>
-                    <AlertDialogAction disabled={isPending} onClick={onConfirm}>
+                    <AlertDialogAction
+                        className={
+                            tone === ConfirmTone.Destructive
+                                ? 'border-0 bg-destructive text-destructive-foreground hover:bg-destructive/85'
+                                : undefined
+                        }
+                        disabled={isPending || isBlocked}
+                        onClick={onConfirm}
+                        variant={
+                            tone === ConfirmTone.Destructive
+                                ? 'destructive'
+                                : 'default'
+                        }
+                    >
                         {confirmLabel}
                     </AlertDialogAction>
                 </AlertDialogFooter>

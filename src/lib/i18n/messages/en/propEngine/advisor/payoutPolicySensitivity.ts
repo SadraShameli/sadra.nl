@@ -1,6 +1,5 @@
 export const propEngineAdvisorPayoutPolicySensitivityMessages = {
     optimumMissing:
-        'The payout-size optimum is missing for some plans, so the comparison of the two orders is withheld.',
-    sensitive:
-        'Payout-policy sensitive: the plan order changes under the payout-size optimum.',
+        'Not all plans are calculated, so it is not known whether another payout amount changes the order.',
+    sensitive: 'With the best payout amount the order is different.',
 } as const;

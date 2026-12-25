@@ -102,7 +102,7 @@ const CASES: readonly [
         rejected(LifecycleRejection.AccountNotOpen),
     ],
     [
-        'EvalPassed from an active eval funds the account',
+        'EvalPassed from an active eval funds the-account',
         EVAL_PLAN,
         state(Eval, Active),
         AccountEventKind.EvalPassed,
@@ -144,14 +144,14 @@ const CASES: readonly [
         accepted(Eval, Busted),
     ],
     [
-        'Busted from an active funded account',
+        'Busted from an active funded-account',
         EVAL_PLAN,
         state(Funded, Active),
         AccountEventKind.Busted,
         accepted(Funded, Busted),
     ],
     [
-        'Busted from an active live account',
+        'Busted from an active live-account',
         EVAL_PLAN,
         state(Live, Active),
         AccountEventKind.Busted,
@@ -256,14 +256,14 @@ const CASES: readonly [
         rejected(LifecycleRejection.NotSuspended),
     ],
     [
-        'Concluded ends a funded account',
+        'Concluded ends a funded-account',
         EVAL_PLAN,
         state(Funded, Active),
         AccountEventKind.Concluded,
         accepted(Funded, Concluded),
     ],
     [
-        'Concluded ends a live account',
+        'Concluded ends a live-account',
         EVAL_PLAN,
         state(Live, Active),
         AccountEventKind.Concluded,
@@ -298,7 +298,7 @@ const CASES: readonly [
         rejected(LifecycleRejection.EvalCannotConclude),
     ],
     [
-        'Closed ends an active account',
+        'Closed ends an active-account',
         EVAL_PLAN,
         state(Eval, Active),
         AccountEventKind.Closed,
@@ -382,21 +382,21 @@ const CASES: readonly [
         rejected(LifecycleRejection.NotBusted),
     ],
     [
-        'Closed ends a suspended account',
+        'Closed ends a suspended-account',
         EVAL_PLAN,
         state(Funded, Suspended),
         AccountEventKind.Closed,
         accepted(Funded, Closed),
     ],
     [
-        'ClosedInactivity ends an account',
+        'ClosedInactivity ends an-account',
         EVAL_PLAN,
         state(Funded, Active),
         AccountEventKind.ClosedInactivity,
         accepted(Funded, Closed),
     ],
     [
-        'Refunded ends an account',
+        'Refunded ends an-account',
         EVAL_PLAN,
         state(Eval, Busted),
         AccountEventKind.Refunded,
@@ -466,7 +466,7 @@ const CASES: readonly [
         rejected(LifecycleRejection.LiveBustIsFinal),
     ],
     [
-        'Reopened from a closed live account',
+        'Reopened from a closed live-account',
         EVAL_PLAN,
         state(Live, Closed),
         AccountEventKind.Reopened,
@@ -716,14 +716,18 @@ describe('describeLifecycleRejection', () => {
         const text = stayBustedText(RESET_PLAN, Funded);
         expect(text).toContain('funded');
         expect(text).toContain('funded reset');
-        expect(text).toContain('bust reversal');
+        expect(text).toContain(
+            'A lost funded account stays lost. Record a funded reset, or that the firm restored it',
+        );
     });
 
     it('never suggests a funded reset on a plan without one', () => {
         const text = stayBustedText(EVAL_PLAN, Funded);
         expect(text).toContain('funded');
         expect(text).not.toContain('funded reset');
-        expect(text).toContain('bust reversal');
+        expect(text).toContain(
+            'A lost funded account only comes back when the firm restores it',
+        );
     });
 
     it('never suggests a funded reset on a live account, even on a plan with one', () => {
@@ -731,7 +735,9 @@ describe('describeLifecycleRejection', () => {
             const text = stayBustedText(facts, Live);
             expect(text).toContain('live');
             expect(text).not.toContain('funded reset');
-            expect(text).toContain('bust reversal');
+            expect(text).toContain(
+                'A lost live account only comes back when the firm restores it',
+            );
         }
     });
 });

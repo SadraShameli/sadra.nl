@@ -1,165 +1,153 @@
 export const nextSlotPageMessages = {
     assumptions: {
-        commission: 'Commission is {amount} per round trip.',
-        commissionZero: 'Commission is zero, which is optimistic.',
+        belowTable: 'Below the table you find everything that is used.',
+        commission: 'Commission: {amount} per trade.',
+        commissionZero:
+            'Commission is not counted, so the figures are a bit too high.',
         evalMode: {
-            ladder: 'ladder',
-            'max-risk': 'max-risk',
+            ladder: 'a ladder',
+            'max-risk': 'the most the plan allows',
         },
-        evalSizing: 'Evaluation sizing from your rulebook: {mode}.',
-        funded: 'Funded phase from your rulebook: {risk} risked and {takeProfit} take profit per trade, up to {trades} trades per day, stop rule {stopRule}.',
-        label: 'Assumptions',
+        evalSizing: 'Risk in the eval: {mode}.',
+        funded: 'Funded: {risk} risk and {takeProfit} take profit per trade, up to {trades, select, 1 {1 trade} other {{trades} trades}} a day, {stopRule}.',
+        label: 'Everything that is used',
         payoutRule:
-            "Payout rule (from {sources}): your rulebook requests {request} as a full request only, with a retained cushion of at least {cushion} and never below the plan''s own floor; a plan whose firm minimum is above the request runs at that minimum, and {minimumRule} is {minimumCushion}.",
+            'Payouts ({sources}): {request} each, or the minimum of the firm if that is higher. At least {cushion} stays in the account ({minimumRule}: {minimumCushion}).',
         rebuyLag:
-            'Every plan, held or not, runs with the same rebuy lag of {days} days, the sample-weighted average measured across your plans.',
+            'Days until you buy a new account: {days}, the average of your own accounts.',
         rebuyLagAssumed:
-            'Every plan runs with an assumed rebuy lag of 0 days, which is optimistic: you have no measured replacement yet.',
-        run: 'Every run simulates {trials} trials with seed {seed}, up to {evalDays} evaluation days and a {fundedDays} day funded horizon.',
+            'A lost account is replaced the same day, because you have not replaced one yet.',
+        run: '{trials} simulations, up to {evalDays} eval days and {fundedDays} funded days.',
         stopRule: {
-            'after-k-losses': 'after-k-losses',
-            'after-target': 'after-target',
-            'day-green': 'day-green',
-            'first-win': 'first-win',
-            none: 'none',
+            'after-k-losses': 'stopping after a number of losses',
+            'after-target': 'stopping at a profit target',
+            'day-green': 'stopping once the day is in profit',
+            'first-win': 'stopping after the first win',
+            none: 'without a stop for the day',
         },
         strategy:
-            'Strategy from your rulebook: {winRate} win rate, {rr} to 1 reward to risk, up to {trades} trades per day in evaluations.',
+            'Your trades: {winRate} win rate, {rr}:1 reward to risk, up to {trades, select, 1 {1 trade} other {{trades} trades}} a day in the eval.',
     },
-    capacity:
-        'Capacity: {used} of {limit} daily accounts in use (a copy group counts once), {remaining} left.',
+    before: {
+        full: {
+            detail: 'You already trade {used} of {limit} accounts a day. A copy group counts once. Stop with one first, or change the number in your rulebook.',
+            title: 'No room for another account',
+        },
+        noCapacity: {
+            detail: 'Fill in your rulebook how many accounts you can trade a day to see here whether there is room.',
+            title: 'Your daily limit is not set',
+        },
+        room: {
+            detail: 'You trade {used} of {limit} accounts a day. A copy group counts once.',
+            title: 'Room for {count, plural, one {{count, number} more account} other {{count, number} more accounts}}',
+        },
+        title: 'Before you buy',
+        unranked: {
+            detail: 'For these firms it is not known when they move an account to live, or how many accounts they allow. Both can end your payouts earlier than calculated. Compare the figures below, and ask the firm about these two rules before you buy.',
+            title: 'The plans are not ranked yet',
+        },
+    },
     columns: {
-        allocatable: 'Slots to fill',
-        'batch-loss': 'Batch loss risk at your bankroll',
-        'credit-free': 'Documented, credit-free',
-        'cycle-net': 'Cycle net',
-        'documented-net': 'Documented monthly net, credit-inclusive',
-        'documented-rank': 'Rank, documented',
-        'free-slots': 'Free slots',
-        'no-payout': 'P(no payout) per attempt',
-        'optimum-bust':
-            'Funded bust at the optimum, share of all simulated attempts',
-        'optimum-net': 'Payout-size optimum, credit-inclusive',
-        'optimum-rank': 'Rank, optimum',
-        'optimum-request': 'Optimum request',
+        allocatable: 'Accounts to buy',
+        'batch-loss': 'Chance to lose your bankroll',
+        'credit-free': 'Net without open payouts',
+        'cycle-net': 'Net per cycle',
+        'documented-net': 'Net per month',
+        'documented-rank': 'Place with your payout amount',
+        'free-slots': 'Accounts still allowed',
+        margin: 'Margin',
+        'no-payout': 'Chance of no payout',
+        'optimum-bust': 'Lost with the best payout amount',
+        'optimum-net': 'Net with the best payout amount',
+        'optimum-rank': 'Place with the best payout amount',
+        'optimum-request': 'Best payout amount',
         'per-screen-hour': 'Net per screen hour',
         plan: 'Plan',
-        'plan-reason': 'Plan reason',
-        rank: 'Rank',
-        request: 'Documented request',
+        rank: 'Place',
+        request: 'Your payout amount',
+        size: 'Size',
     },
-    controls: {
-        label: 'Ranking controls',
-        objective: 'Objective',
-        screenHour: 'Net per screen hour',
-        sortBy: 'Sort by',
-    },
-    emptyDescription: 'Every plan is listed below with its reason.',
-    emptyTitle: 'No plan to rank',
-    engineFailed: 'The engine runs could not be completed',
+    engineFailed: 'Not all plans could be calculated',
     label: {
-        documentedPolicy: 'Documented policy',
-        freshStart: 'Fresh start',
-        fullRequestOnly: 'Full request only at {amount}',
-        lifetimeCap: 'Lifetime payout cap {payouts} (verified count trigger)',
-        liveTriggersNotChecked: 'Live triggers not checked (optimistic)',
-        noCountTrigger: 'No live count trigger (verified)',
-        payoutSizeOptimum: 'Payout-size optimum',
-        rebuyLagAssumed: 'Rebuy lag 0 days (assumed, optimistic)',
-        rebuyLagMeasured: 'Rebuy lag {days} days (measured across your plans)',
-        retainedCushion: 'Retained cushion {amount} (engine-resolved)',
+        documentedPolicy: 'Your rules',
+        freshStart: 'New account',
+        fullRequestOnly: 'Payouts of {amount}',
+        lifetimeCap:
+            'At most {payouts, select, 1 {1 payout} other {{payouts} payouts}}',
+        liveTriggersNotChecked: 'Rules for going live not checked',
+        noCountTrigger: 'No limit on the number of payouts',
+        payoutSizeOptimum: 'Best payout amount',
+        rebuyLagAssumed: 'New account on the same day',
+        rebuyLagMeasured:
+            'New account after {days, select, 1 {1 day} other {{days} days}}',
+        retainedCushion: 'Keeps {amount} in the account',
         retainedCushionRaised:
-            'Retained cushion {amount} (engine-resolved from {requested} requested)',
-        trials: '{trials} trials',
+            'Keeps {amount} in the account instead of {requested}',
+        trials: '{trials} simulations',
     },
-    lead: 'Which plan to buy next, ranked by modeled monthly net per slot under your documented payout rule, with the payout-size optimum beside it. Firms with unverified caps or live triggers are listed, never ranked.',
+    lead: 'Which account to buy next.',
     listed: {
-        badge: 'Unverified',
-        excluded: {
-            description: 'Plans left out of the ranking, each with its reason.',
-            title: 'Excluded',
-        },
-        pending: {
-            description: 'Plans whose engine run has not finished.',
-            title: 'Still computing',
-        },
-        refused: {
-            description: 'Plans the engine refused, or whose run failed.',
-            title: 'Not rankable',
-        },
-        unverified: {
-            description:
-                'A firm with an unverified cap scope or live trigger is listed here with its optimistic figures and never ranked.',
-            title: 'Listed, not ranked: unverified',
-        },
-        why: 'Why {firm} is unverified',
+        all: 'All plans',
+        description: 'What each plan earns on average with your rulebook.',
+        others: 'Other plans',
     },
-    loadFailed: 'Next slot could not be loaded',
-    metaDescription:
-        'Which prop plan to buy next, ranked by modeled monthly net per slot within your verified account caps.',
-    metaTitle: 'Next slot',
-    missingRequest: 'no engine request was built for this plan',
+    loadFailed: 'This page could not be loaded',
+    missingRequest: 'this plan was not calculated',
+    needsHours:
+        'Fill in your rulebook how many hours and accounts you trade to sort by net per screen hour.',
     note: {
-        belowMinimumCushion: 'Retained cushion is below {rule} of {amount}.',
-        capacityLimited: 'Limited by your daily account capacity.',
+        belowMinimumCushion:
+            'You keep less than the {amount} your standard rules ask for ({rule}).',
+        capacityLimited: 'You trade as many accounts a day as you can.',
         creditSensitive:
-            'The payout-size optimum is credit sensitive: the credit-free figures would choose another request size.',
+            'Counting only what is paid out, another payout amount is best.',
         evaluationsInFlight:
-            '{count, plural, one {{evaluations} evaluation} other {{evaluations} evaluations}} in progress on this plan may convert to funded slots.',
+            '{count, plural, one {{evaluations} eval} other {{evaluations} evals}} on this plan may still become funded.',
         firmMinimum:
-            'Firm minimum {minimum} is above your {requested} request, so this plan runs at its minimum.',
-        nonPositiveCycle: 'Expected value per attempt is not positive.',
-        nonPositiveMonthly:
-            'The credit-inclusive monthly net is not positive even though the cycle net is above zero, so no slots are filled.',
+            'The minimum payout of the firm is {minimum}, more than your {requested}.',
+        nonPositiveCycle: 'An attempt loses money on average.',
+        nonPositiveMonthly: 'You earn nothing per month with this plan.',
         optimumDiffers:
-            'The optimum asks {optimum} instead of the documented {documented}: it ends in a funded bust in {optimumBust} of all simulated attempts over {sizes} sizes tried, against {documentedBust} of all simulated attempts at the documented request.',
-        optimumSame:
-            'The optimum asks the same {amount} request as the documented rule.',
+            'The best payout amount is {optimum} instead of your {documented}. You then lose the account in {optimumBust} of the attempts, instead of {documentedBust} ({sizes} amounts compared).',
+        optimumSame: 'Your payout amount of {amount} is the best one.',
         scaleGateNotMet:
-            'A larger size than you hold at this firm: scale gate not met ({conditions} unmet).',
+            'Larger than you have at this firm, and you are not ready for that yet ({conditions} points left).',
         scaleThresholdsNotSet:
-            'A larger size than you hold at this firm: sample thresholds not set.',
+            'Larger than you have at this firm. Fill in your rulebook when you are ready for that.',
     },
     objective: {
         automatic:
-            'Chosen automatically: your available bankroll is below your objective threshold. Pick another objective here to override it.',
+            'Chosen automatically, because your bankroll is below the limit in your rulebook.',
         chosen: 'Chosen by you.',
         chosenOverAutomatic:
-            'Chosen by you. Your bankroll would choose {objective} automatically.',
+            'Chosen by you. Your rulebook would choose {objective}.',
         needsBankroll:
-            'Ruin first needs a recorded bankroll to measure the batch loss risk, and no bankroll deposits are recorded, so this ranking stays on monthly net.',
+            'Fill in your bankroll first. Until then the list is sorted by net per month.',
         notApplied:
-            'The {objective} objective above is not applied to the order while the table is sorted by net per screen hour, which follows the monthly net; it only breaks ties.',
+            'The list is now sorted by net per screen hour, so {objective} only decides when plans are equal.',
     },
-    progress: {
-        detail: 'Plans join the ranking as their runs finish, so ranks, the payout-policy sensitive marks and the slots to fill can still change.',
-        title: 'Provisional ranking: {computed} of {requested} engine runs done.',
-    },
-    rankedTitle: 'Ranked',
+    progress:
+        '{computed} of {requested} plans calculated. The order can still change.',
+    rankBy: 'Sort by',
+    rankedTitle: 'Plans to buy',
     rankingBasis: {
-        'cycle-cash':
-            'Ranked by the cycle net (expected net per attempt), then by the credit-inclusive monthly net; the credit-free monthly figure is shown beside it.',
-        'monthly-net':
-            'Ranked by the credit-inclusive monthly net, the figure the command line ranks by; the credit-free figure is shown beside it.',
+        'cycle-cash': 'Sorted by net per cycle, then by net per month.',
+        'monthly-net': 'Sorted by net per month.',
         'ruin-first':
-            'Ranked by the batch loss risk, lowest first, with plans whose cycle net is not positive last, then by the credit-inclusive monthly net; the credit-free figure is shown beside it.',
-        screenHour:
-            'Ranked by net per screen hour, built from the credit-inclusive monthly net; the credit-free figure is shown beside it.',
+            'Sorted by the chance to lose your bankroll, lowest first, then by net per month.',
+        screenHour: 'Sorted by net per screen hour.',
     },
     rankOf: '{rank} of {total}',
+    reason: {
+        'cap-scope-unverified': 'Account limit unknown.',
+        'live-trigger-discretionary': 'Can go live at any time.',
+        'live-trigger-unverified': 'Move to live unknown.',
+    },
     rowAssumptions: '{plan}: {sizing}; {labels}.',
     sizing: {
-        'instrument-stop': 'Sized at the policy instrument and stop',
-        unsized: 'Unsized, optimistic',
+        'instrument-stop': 'With your instrument and stop',
+        unsized: 'Without whole contracts',
     },
-    sort: {
-        hour: 'Ranked by net per screen hour (monthly net times accounts per session, over trading days times session hours per day). Every plan uses the same hours, so this order equals the monthly net order. The documented and optimum ranks stay on monthly net, and the objective only breaks ties.',
-        needsHours:
-            'Set accounts per session and session hours per day in your rulebook to sort by dollars per screen hour.',
-        objective: 'Ranked by the objective above.',
-    },
-    title: 'Next slot',
-    transferNotes:
-        'Live-transfer and payout-trigger assumptions behind this plan',
-    wrongResult: 'the engine answered with a result of the wrong kind',
+    transferNotes: 'When the firm moves this plan to live',
+    wrongResult: 'the calculation gave no result',
 } as const;

@@ -2,14 +2,14 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseToolsWorkerModule from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
+import type * as UseToolsWorkerModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 
 import {
     type ValueCardsInput,
     ValueCardsInputKind,
     type ValueCardsSpec,
-} from '~/app/[locale]/(app)/prop-calculator/_components/value/valueCardsModel';
-import { ToolsResponseKind } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/valueCardsModel';
+import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { findFirm, FirmId, serializePlanId } from '~/lib/prop-calculator';
 import {
     AssumptionBias,
@@ -39,7 +39,7 @@ const toolsWorkerBox = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker',
     async (importOriginal) => {
         const React = await import('react');
         const actual = await importOriginal<typeof UseToolsWorkerModule>();
@@ -73,9 +73,9 @@ vi.mock(
 );
 
 const { FundedValueCard } =
-    await import('~/app/[locale]/(app)/prop-calculator/_components/value/FundedValueCard');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/FundedValueCard');
 const { ToolsWorkerPhase: RealToolsWorkerPhase } =
-    await import('~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker');
 
 function fakeCards(): ValueCardsSpec {
     const firm = findFirm(FirmId.Mffu);
@@ -119,8 +119,7 @@ const LIVE_TRANSFER: LiveTransferHazardAssumption = {
     sentLiveShare: 0.41,
 };
 
-const NOTE_LIST =
-    'ul[aria-label="Live-transfer and payout-trigger assumptions behind the funded value"]';
+const NOTE_LIST = 'ul[aria-label="How this is calculated"]';
 
 const PRICED_TRIGGER: CumulativePayoutTriggerAssumption = {
     amount: 100_000,
@@ -135,8 +134,7 @@ const PRICED_TRIGGER: CumulativePayoutTriggerAssumption = {
     },
 };
 
-const TRIGGER_LIST =
-    'ul[aria-label="Cumulative payout trigger behind the funded value"]';
+const TRIGGER_LIST = 'ul[aria-label="When the firm moves the account to live"]';
 
 function fundedValueResult(
     liveTransfer?: LiveTransferHazardAssumption,
@@ -178,7 +176,7 @@ describe('FundedValueCard live-transfer hazard lines (PT-73f)', () => {
     });
 
     function fundedValueInfo(): HTMLElement | null {
-        return infoContentOrNull(container, 'Funded value');
+        return infoContentOrNull(container, 'Value of a funded account');
     }
 
     function succeedWith(
@@ -189,6 +187,7 @@ describe('FundedValueCard live-transfer hazard lines (PT-73f)', () => {
             root.render(
                 <FundedValueCard
                     cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
                     rulebookSampleThreshold={null}
                 />,
             );
@@ -217,9 +216,9 @@ describe('FundedValueCard live-transfer hazard lines (PT-73f)', () => {
         expect(list).not.toBeNull();
         const text = list?.textContent ?? '';
         expect(text).toContain(
-            'Live transfer: 30.0% per paid payout (your assumption, not a firm rule).',
+            'Chance to go live after a payout: 30% (your own guess).',
         );
-        expect(text).toContain('41.0% of runs are sent live');
+        expect(text).toContain('41% of the accounts go live');
         expect(text).toContain(
             ENGINE_TEXT.t('simulator.liveTransfer.unfollowedSettings'),
         );
@@ -229,7 +228,7 @@ describe('FundedValueCard live-transfer hazard lines (PT-73f)', () => {
         succeedWith();
 
         expect(container.textContent).toContain(
-            'Mean payouts per funded account',
+            'Number of payouts per funded account',
         );
         expect(fundedValueInfo()?.querySelector(NOTE_LIST) ?? null).toBeNull();
         expect(container.textContent).not.toContain('Live transfer');
@@ -283,6 +282,7 @@ describe('FundedValueCard speaks dollars (F-V17, PT-82)', () => {
             root.render(
                 <FundedValueCard
                     cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
                     rulebookSampleThreshold={rulebookSampleThreshold}
                 />,
             );
@@ -306,7 +306,7 @@ describe('FundedValueCard speaks dollars (F-V17, PT-82)', () => {
             {
                 ...fundedValueResult(),
                 dollarSampleRange: {
-                    label: 'what your own n accounts could show by chance',
+                    label: 'What you can see with this many accounts',
                     lower: 2100,
                     sampleSize: 10,
                     upper: 6900,
@@ -317,15 +317,15 @@ describe('FundedValueCard speaks dollars (F-V17, PT-82)', () => {
         );
 
         const text = container.textContent;
-        expect(text).toContain('$4,500 ± $300');
+        expect(text).toContain('$4,500\u{A0}±\u{A0}$300');
         expect(text).toContain('$2,100 to $6,900');
         expect(text).toContain(
-            'what your own n accounts could show by chance, n = 10',
+            'Paid out per account with 10 accounts, usually',
         );
-        expect(text.indexOf('$4,500 ± $300')).toBeLessThan(
-            text.indexOf('Mean payouts per funded account'),
+        expect(text.indexOf('$4,500\u{A0}±\u{A0}$300')).toBeLessThan(
+            text.indexOf('Number of payouts per funded account'),
         );
-        expect(text).toContain('Mean payouts per funded account');
+        expect(text).toContain('Number of payouts per funded account');
     });
 
     it('hides the dollar range tile, rather than a headline n/a, until a sample size exists', () => {
@@ -339,8 +339,8 @@ describe('FundedValueCard speaks dollars (F-V17, PT-82)', () => {
         );
 
         const text = container.textContent;
-        expect(text).toContain('$4,500 ± $300');
-        expect(text).not.toContain('Range n accounts could show ($)');
+        expect(text).toContain('$4,500\u{A0}±\u{A0}$300');
+        expect(text).not.toContain('Average payout to expect');
         expect(text).not.toContain('n/a');
     });
 
@@ -356,7 +356,9 @@ describe('FundedValueCard speaks dollars (F-V17, PT-82)', () => {
 
         const text = container.textContent;
         expect(text).toContain('$4,500');
-        expect(text).toContain('too few funded trials for a standard error');
+        expect(text).toContain(
+            'Paid out per account with 10 accounts, usually',
+        );
         expect(text).toContain(missingValueText());
         expect(text).not.toContain('n/a');
     });

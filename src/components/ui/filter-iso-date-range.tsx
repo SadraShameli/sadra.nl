@@ -2,6 +2,8 @@
 
 import { format, parseISO } from 'date-fns';
 
+import { type CalendarWeekStart } from '~/components/ui/calendar';
+import { type DateSpan } from '~/components/ui/date-picker';
 import { FilterDateRange } from '~/components/ui/filter-date-range';
 
 const ISO_DATE_FORMAT = 'yyyy-MM-dd';
@@ -14,7 +16,9 @@ export type FilterIsoDateRangeProperties = {
     min?: string;
     onChange: (range: IsoDateRange) => void;
     placeholder: string;
+    span?: DateSpan;
     value: IsoDateRange;
+    weekStartsOn?: CalendarWeekStart;
 };
 
 export type IsoDateRange = {
@@ -30,7 +34,9 @@ export function FilterIsoDateRange({
     min,
     onChange,
     placeholder,
+    span,
     value,
+    weekStartsOn,
 }: FilterIsoDateRangeProperties) {
     return (
         <FilterDateRange
@@ -52,6 +58,7 @@ export function FilterIsoDateRange({
                 })
             }
             placeholder={placeholder}
+            span={span}
             value={
                 value.from === null && value.to === null
                     ? undefined
@@ -66,6 +73,7 @@ export function FilterIsoDateRange({
                                   : parseISO(value.to),
                       }
             }
+            weekStartsOn={weekStartsOn}
         />
     );
 }

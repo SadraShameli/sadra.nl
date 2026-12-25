@@ -20,20 +20,19 @@ import {
     CalculatorProvider,
     useCalculatorActions,
     useCalculatorInputs,
-} from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
 import {
     type CalculatorAction,
     CalculatorActionType,
     defaultCalculatorState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import FirmComparisonTable from '~/app/[locale]/(app)/prop-calculator/_components/FirmComparisonTable';
-import PlanComparisonTable from '~/app/[locale]/(app)/prop-calculator/_components/PlanComparisonTable';
-import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
-import { encodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { readablePlanName } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/readablePlanName';
+import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { encodeState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import {
     type OpenInSimulator,
     useOpenInSimulator,
-} from '~/app/[locale]/(app)/prop-calculator/_components/useOpenInSimulator';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useOpenInSimulator';
 import {
     findFirm,
     FirmId,
@@ -44,14 +43,15 @@ import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { OBJECTIVE_URL_PARAMETER } from '~/lib/schemas/url';
 import { routes } from '~/lib/site/routes';
 
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
+import { ComparedFirms, ComparedPlans } from './comparisonHarness';
+
 enum ComparisonTable {
     Firm = 'firm',
     Plan = 'plan',
 }
 
 const ORIGIN = 'http://localhost';
-const ACTIONS_LABEL = /^Actions for (.+)$/;
-const OPEN_ITEM = 'Open in the simulator';
 
 const navigation = await vi.hoisted(async () => {
     const { createContext } = await import('react');
@@ -118,26 +118,20 @@ const observed: {
     state: null,
 };
 
-function actionTriggers(): HTMLButtonElement[] {
-    return [...document.querySelectorAll('button')].filter((button) =>
-        ACTIONS_LABEL.test(button.getAttribute('aria-label') ?? ''),
-    );
-}
-
 function CompareProbe({ table }: { table: ComparisonTable }) {
     const { firms, planOptIns, simInputs, state } = useCalculatorInputs();
     useEffect(() => {
         observed.state = state;
     }, [state]);
     return table === ComparisonTable.Plan ? (
-        <PlanComparisonTable
+        <ComparedPlans
             activePlan={state.plan}
             baseInputs={simInputs}
             firm={state.firm}
             planOptIns={planOptIns}
         />
     ) : (
-        <FirmComparisonTable
+        <ComparedFirms
             activeFirmId={state.firm.id}
             baseInputs={simInputs}
             firms={firms}
@@ -173,22 +167,6 @@ function Location({ children, start }: { children: ReactNode; start: string }) {
     );
 }
 
-function openItemOf(trigger: HTMLButtonElement): HTMLElement {
-    act(() => {
-        trigger.focus();
-        trigger.dispatchEvent(
-            new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
-        );
-    });
-    const item = [
-        ...document.body.querySelectorAll<HTMLElement>(
-            ':scope [role="menuitem"]',
-        ),
-    ].find((candidate) => candidate.textContent === OPEN_ITEM);
-    if (item === undefined) throw new Error(`no ${OPEN_ITEM} item`);
-    return item;
-}
-
 function pathnameOf(url: string | URL = ''): string {
     return new URL(String(url), ORIGIN).pathname;
 }
@@ -196,7 +174,7 @@ function pathnameOf(url: string | URL = ''): string {
 function pushedObjective(): null | string {
     const firm = findFirm(FirmId.TopStep);
     const plan = firm?.plans[0];
-    if (firm === undefined || plan === undefined) {
+    if (!firm || !plan) {
         throw new Error('no plan to open');
     }
     act(() => {
@@ -207,6 +185,10 @@ function pushedObjective(): null | string {
         ORIGIN,
     );
     return pushed.searchParams.get(OBJECTIVE_URL_PARAMETER);
+}
+
+function rowTriggers(): HTMLButtonElement[] {
+    return [...document.querySelectorAll<HTMLButtonElement>('[data-row-open]')];
 }
 
 describe('Open in the simulator from a comparison table', () => {
@@ -268,15 +250,12 @@ describe('Open in the simulator from a comparison table', () => {
         table: ComparisonTable,
         current: CalculatorState,
     ): HTMLButtonElement {
-        const currentLabels = new Set(
-            (table === ComparisonTable.Plan
-                ? [current.plan]
-                : current.firm.plans
-            ).map((plan) => `Actions for ${plan.label}`),
-        );
-        const candidate = actionTriggers().find(
-            (button) =>
-                !currentLabels.has(button.getAttribute('aria-label') ?? ''),
+        const currentName =
+            table === ComparisonTable.Plan
+                ? current.plan.label
+                : current.firm.displayName;
+        const candidate = rowTriggers().find(
+            (button) => button.textContent !== currentName,
         );
         if (candidate === undefined) throw new Error('no row to open');
         return candidate;
@@ -289,13 +268,10 @@ describe('Open in the simulator from a comparison table', () => {
             const before = observed.state;
             if (before === null) throw new Error('provider state not observed');
             const trigger = pickRow(table, before);
-            const label = ACTIONS_LABEL.exec(
-                trigger.getAttribute('aria-label') ?? '',
-            )?.[1];
-            const item = openItemOf(trigger);
+            const rowName = trigger.closest('th')?.textContent ?? '';
 
             await act(async () => {
-                item.click();
+                trigger.click();
                 await vi.advanceTimersByTimeAsync(0);
             });
 
@@ -311,13 +287,25 @@ describe('Open in the simulator from a comparison table', () => {
             expect(pushed.pathname).toBe(routes.propCalculator.simulator);
             const firmId = parseFirmId(pushed.searchParams.get('firm') ?? '');
             const firm = firmId === undefined ? undefined : findFirm(firmId);
-            const plan = firm?.findPlanBySerial(
-                pushed.searchParams.get('plan') ?? '',
+            const plan =
+                firm?.findPlanBySerial(pushed.searchParams.get('plan') ?? '') ??
+                null;
+            if (firm === undefined || plan === null)
+                throw new Error('the link names no known plan');
+            const planName = readablePlanName(TOOL_PAGES_TEXT, plan);
+            expect(rowName).toContain(planName);
+            expect(
+                firm.plans.filter(
+                    (other) =>
+                        readablePlanName(TOOL_PAGES_TEXT, other) === planName,
+                ),
+            ).toEqual([plan]);
+            expect(trigger.textContent).toBe(
+                table === ComparisonTable.Plan ? planName : firm.displayName,
             );
-            expect(plan?.label).toBe(label);
 
             const after = observed.state;
-            expect(after?.firm.id).toBe(firm?.id);
+            expect(after?.firm.id).toBe(firm.id);
             expect(
                 table === ComparisonTable.Firm
                     ? after?.firm.id !== before.firm.id

@@ -2,113 +2,140 @@ import { type roundsPageMessages } from '~/lib/i18n/messages/en/propAccountPages
 import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchRoundsPageMessages: Translated<typeof roundsPageMessages> = {
+    addAccount: 'Account toevoegen',
     bankrollConsequence:
-        'Optie B op de kaart "Volgende ronde" is begrensd op het budget van optie A tot je bankroll is geladen.',
-    bankrollLoadFailed: 'Je beschikbare bankroll kon niet worden geladen',
+        'Optie B gebruikt het budget van optie A tot je bankroll is geladen.',
+    bankrollLoadFailed: 'Je bankroll kon niet worden geladen',
     byFirm: {
         columns: {
             closed: 'Gesloten',
             firm: 'Firm',
-            maxMultiple: 'Hoogste multiple',
-            meanMultiple: 'Gemiddelde multiple',
-            minMultiple: 'Laagste multiple',
+            meanMultiple: 'Gemiddeld rendement tot nu toe',
             rounds: 'Rondes',
-            sample: 'Data',
-            sharePositive: 'Aandeel positief',
+            sharePositive: 'Rondes met winst',
         },
-        info: 'Multiples en het aandeel positief gebruiken alleen gesloten rondes; open rondes tellen mee bij Rondes, maar niet in de spreiding of de n daarvan.',
-        sharePositive: '{share} (n = {sampleSize})',
+        info: 'Alleen gesloten rondes tellen mee, elk met het rendement tot nu toe. Accounts in een gesloten ronde kunnen nog actief zijn en later uitbetalen.',
+        sharePositive: '{share} van {sampleSize}',
         sharePositiveWithInterval:
-            '{share} (95%-BI {lower} tot {upper}, n = {sampleSize})',
+            '{share} van {sampleSize} (tussen {lower} en {upper})',
+        spread: '{worst} tot {best}',
         title: 'Rondes per firm',
-        withoutFirm: 'Rondes zonder firm: {rounds} (niet in deze tabel)',
+        withoutFirm:
+            '{rounds, select, 1 {1 ronde} other {{rounds} rondes}} zonder firm, niet in deze tabel',
+    },
+    close: {
+        action: 'Ronde sluiten',
+        closed: '{name} gesloten.',
+        date: 'Einddatum',
+        description:
+            'De accounts blijven erin. Je kunt geen accounts meer toevoegen en de ronde niet meer openen.',
+        title: '“{name}” sluiten?',
+        tooEarly: 'Kies {date} of later, op die dag begint de ronde.',
+    },
+    delete: {
+        deleted: '{name} verwijderd.',
+        description:
+            '{count, plural, =0 {De ronde heeft geen accounts.} one {Het account blijft, maar zit niet meer in een ronde.} other {De {accounts} accounts blijven, maar zitten niet meer in een ronde.}} Je kunt dit niet ongedaan maken.',
+        title: '“{name}” verwijderen?',
     },
     form: {
-        assignFailed:
-            'De ronde is aangemaakt, maar één account kon er niet aan worden toegewezen: {reason}',
-        budget: 'Budget (optioneel)',
-        budgetHint: 'Laat leeg voor geen budget.',
+        accounts: 'Accounts',
+        accountsClosed:
+            'Deze ronde is gesloten. Je kunt accounts eruit halen, maar niet toevoegen.',
+        accountsHint:
+            'Accounts die al in een andere ronde zitten, staan er niet bij.',
+        add: 'Ronde toevoegen',
+        budget: 'Budget',
         chooseFirm: 'Kies een firm',
         couldNotSave: 'Opslaan is niet gelukt',
-        created: '{label} aangemaakt',
+        created: '{name} toegevoegd.',
+        edit: 'Ronde bewerken',
         firm: 'Firm',
-        label: 'Label',
-        name: 'Een ronde toevoegen',
-        openedOn: 'Geopend op',
-        submit: 'Ronde toevoegen',
-        title: 'Nieuwe ronde',
+        name: 'Naam',
+        noAccounts: 'Geen accounts om uit te kiezen.',
+        openedOn: 'Startdatum',
+        overrideBudget: 'Meer dan het budget toestaan',
+        overrideBudgetHint:
+            'Het budget is op. Zet dit aan om toch accounts toe te voegen.',
+        purchasedOn: 'Gekocht op {date}',
+        save: 'Opslaan',
+        saved: '{name} opgeslagen.',
     },
-    lead: 'Verdeel je aankopen in rondes met een optioneel budget en zie per ronde de uitgaven, payouts en gerealiseerde multiple.',
-    loadFailed: 'De pagina met rondes kon niet worden geladen',
-    metaDescription:
-        'Verdeel aankopen in rondes met een optioneel budget en zie per ronde de uitgaven, payouts en gerealiseerde multiple.',
-    metaTitle: 'Rondes',
+    lead: 'Een ronde is een groep accounts die je samen koopt met één budget.',
+    loadFailed: 'Je rondes konden niet worden geladen',
     missing: {
         closedRound:
-            'Nog geen gesloten ronde bij deze firm heeft een multiple.',
-        cycle: 'De ronde heeft nog geen payout om de cyclus af te sluiten.',
-        endedAccount:
-            'Nog geen account met uitgaven van deze ronde is geëindigd.',
-        spend: 'In deze ronde is niets uitgegeven, dus er is geen multiple.',
+            'Nog geen gesloten ronde bij deze firm heeft een resultaat.',
+        spend: 'In deze ronde is niets uitgegeven.',
     },
     nextRound: {
-        basis: 'Na het sluiten van {round} ({plan}), gemodelleerd met een winstpercentage van {winRate} en {rr}:1.',
+        basis: 'Na {round} ({plan}), met een winstpercentage van {winRate} en {rr}:1.',
         basisWithPassRate:
-            'Na het sluiten van {round} ({plan}), gemodelleerd met een winstpercentage van {winRate} en {rr}:1 (je gerealiseerde slagingspercentage is {passRate} over {attempts}).',
+            'Na {round} ({plan}), met een winstpercentage van {winRate} en {rr}:1. Je slaagde in {passRate} van {attempts}.',
         budget: 'Budget',
         computeFailed: 'De volgende ronde kon niet worden berekend',
-        endedAttempts: 'Je beëindigde pogingen op dit plan: {sample}.',
+        endedAttempts: 'Je eigen pogingen op dit plan: {sample}.',
         leftOut:
-            'Deze ronde heeft ook {count, plural, one {een lid waarvan niet is gecontroleerd of het plan overeenkomt} other {leden waarvan niet is gecontroleerd of het plan overeenkomt}}. De uitgaven en payouts daarvan zijn weggelaten: {accounts}.',
-        medianMonthlyNet: 'Mediaan netto per maand (P50)',
-        optionA: 'Optie A: herhalen met hetzelfde budget',
-        optionB: 'Optie B: budget plus toegewezen payouts',
-        pathRuin: 'Kans dat de bankroll opraakt',
+            '{count, plural, one {Eén account heeft} other {Sommige accounts hebben}} een ander plan en {count, plural, one {telt} other {tellen}} niet mee: {accounts}.',
+        medianMonthlyNet: 'Netto per maand',
+        optionA: 'Optie A: nog een keer hetzelfde budget',
+        optionB: 'Optie B: het budget en je payouts',
+        pathRuin: 'Kans dat het geld opraakt',
         rebuyLagAssumed:
-            'Wachttijd bij opnieuw kopen: aangenomen op nul, omdat er op dit plan nog geen vervanging is gemeten.',
+            'Een verloren account wordt dezelfde dag vervangen, omdat je er op dit plan nog geen hebt vervangen.',
         rebuyLagMeasured:
-            'Wachttijd bij opnieuw kopen: {days} sessies op dit plan, gemeten uit {samples} van je vervangingen.',
+            'Dagen tot een nieuw account: {days}, uit {samples} van jezelf.',
         recommended: 'Aanbevolen',
-        roundNetNegative: 'P(ronde netto negatief)',
-        scaleGateNotMet: 'nog niet klaar om op te schalen',
-        thresholdsNotSet: 'drempels niet ingesteld',
+        roundNetNegative: 'Kans op verlies',
+        scaleGateNotMet: 'Niet klaar voor grotere accounts',
+        thresholdsNotSet: 'Niet ingevuld',
         title: 'Volgende ronde',
     },
     rounds: {
         budgetOf: '{spent} van {budget}',
-        budgetSpent: '{spent} uitgegeven (geen budget ingesteld)',
-        closedForm: 'Controle met formule: {chance}',
+        budgetSpent: '{spent}, geen budget',
+        chanceBasis:
+            '{count, plural, one {{attempts} poging} other {{attempts} pogingen}}',
+        chanceBasisWithEstimate:
+            '{count, plural, one {{attempts} poging} other {{attempts} pogingen}}, snelle schatting {estimate}',
+        chanceKnown:
+            'De kans op verlies komt uit {draws} trekkingen uit je eigen beëindigde pogingen.',
+        chanceMissing: 'Kans op verlies nog niet bekend: {reason}.',
+        closedOn: 'Gesloten {date}',
         columns: {
-            budget: 'Budget',
-            cycle: 'Cyclus',
-            firm: 'Firm',
-            inProgress: 'Lopend',
-            label: 'Label',
-            likeThisNetNegative: 'P(zo’n ronde netto negatief)',
+            budget: 'Uitgegeven',
+            chance: 'Kans op verlies',
+            inProgress: 'Actief',
+            label: 'Naam',
             net: 'Netto',
             payouts: 'Payouts',
-            realizedMultiple: 'Gerealiseerde multiple',
+            started: 'Gestart',
             status: 'Status',
-            toDateMultiple: 'Multiple tot nu toe',
+            toDateMultiple: 'Rendement tot nu toe',
         },
         cycleDays: '{count, plural, one {{days} dag} other {{days} dagen}}',
         emptyDescription:
-            'Maak er hieronder een aan of neem een suggestie over.',
+            'Zet accounts die je samen koopt in een ronde en zie wat ze kosten en opleveren.',
         emptyTitle: 'Nog geen rondes',
-        inProgress: '{accounts} lopend',
-        likeThis:
-            '{chance} (bootstrapschatting over {count, plural, one {{attempts} poging} other {{attempts} pogingen}}, {resamples} resamples)',
-        noneInProgress: 'geen',
+        emptyWithoutAccounts:
+            'Voeg je eerste account toe. Daarna kun je accounts groeperen die je samen hebt gekocht.',
+        endedMultiple: 'Beëindigd {multiple}',
+        inDays: 'in {days}',
+        infoCycle:
+            'De dagen onder een rendement lopen van de eerste kosten tot de laatste payout van een gesloten ronde.',
+        infoReturn:
+            'Rendement tot nu toe: payouts voor elke uitgegeven dollar, dus 1× betekent dat je je geld terug hebt. “Beëindigd” telt alleen de accounts die verloren of gesloten zijn.',
         table: 'Rondes',
         title: 'Je rondes',
     },
     suggestions: {
+        accept: 'Deze ronde toevoegen',
         description:
-            'Samen gekochte accounts die nog niet in een ronde zitten.',
-        prefill: 'Ronde vooraf invullen',
-        purchasedBetween: '{accounts} accounts gekocht {range}',
-        purchasedOn: '{accounts} accounts gekocht op {date}',
-        title: 'Suggesties voor rondes',
+            'Deze accounts heb je samen gekocht, maar ze zitten niet in een ronde.',
+        purchasedBetween:
+            '{accounts, select, 1 {1 account} other {{accounts} accounts}} gekocht {range}',
+        purchasedOn:
+            '{accounts, select, 1 {1 account} other {{accounts} accounts}} gekocht op {date}',
+        title: 'Suggesties',
     },
-    title: 'Rondes',
 };

@@ -444,7 +444,7 @@ describe('SnapshotPlausibility: dashboard convention mix-ups (F-140, PD-15)', ()
             {
                 field: SnapshotInputField.Balance,
                 kind: SnapshotPlausibilityIssueKind.BalanceLooksZeroBased,
-                message: expect.stringContaining('$0-based') as string,
+                message: expect.stringContaining('“Starts at $0”') as string,
                 severity: SnapshotIssueSeverity.Unlikely,
             },
             {
@@ -523,17 +523,19 @@ describe('SnapshotPlausibility: dashboard convention mix-ups (F-140, PD-15)', ()
             {
                 field: SnapshotInputField.Balance,
                 kind: SnapshotPlausibilityIssueKind.BalanceLooksNominal,
-                message: expect.stringContaining('nominal') as string,
+                message: expect.stringContaining(
+                    '“Starts at the account size”',
+                ) as string,
                 severity: SnapshotIssueSeverity.Unlikely,
             },
             {
                 field: SnapshotInputField.HighestEodBalance,
                 kind: SnapshotPlausibilityIssueKind.BalanceLooksNominal,
-                message: expect.stringContaining('$103,000') as string,
+                message: expect.stringContaining('$53,000') as string,
                 severity: SnapshotIssueSeverity.Unlikely,
             },
         ]);
-        expect(issues[0]?.message).toContain('$102,400');
+        expect(issues[0]?.message).toContain('$52,400');
     });
 
     it('uses the stage drawdown for the starting floor: the eval floor on an eval snapshot', () => {
@@ -679,7 +681,7 @@ describe('SnapshotPlausibility: peaks', () => {
             {
                 field: SnapshotInputField.HighestEodBalance,
                 kind: SnapshotPlausibilityIssueKind.HighestEodBelowBalance,
-                message: expect.stringContaining('$52,399.98') as string,
+                message: expect.stringContaining('$52,400') as string,
                 severity: SnapshotIssueSeverity.Impossible,
             },
         ]);
@@ -691,16 +693,14 @@ describe('SnapshotPlausibility: peaks', () => {
         expect(issue?.kind).toBe(
             SnapshotPlausibilityIssueKind.HighestEodBelowBalance,
         );
-        expect(issue?.message).toContain(
-            'end-of-day close of the snapshot date',
-        );
+        expect(issue?.message).toContain('highest balance at the end of a day');
     });
 
     it('tells the user the balance is a close when an EOD cushion check fails', () => {
         const [issue] = issuesFor(apexEod, PRE_LOCK_WIDE_FLOOR);
 
         expect(issue?.message).toContain(
-            'end-of-day close of the snapshot date',
+            'Enter the balance at the end of the day.',
         );
     });
 
@@ -753,7 +753,9 @@ describe('SnapshotPlausibility: pre-lock trailing cushion', () => {
             {
                 field: SnapshotInputField.DashboardFloor,
                 kind: SnapshotPlausibilityIssueKind.CushionAboveDrawdown,
-                message: expect.stringContaining('$2,500') as string,
+                message: expect.stringContaining(
+                    'at most $2,000 between them',
+                ) as string,
                 severity: SnapshotIssueSeverity.Impossible,
             },
         ]);
@@ -839,7 +841,7 @@ describe('SnapshotPlausibility: floors (F-140)', () => {
         [SnapshotInputField.FloorAtLastPayout, { floorAtLastPayout: 100 }],
         [SnapshotInputField.DashboardFloor, { dashboardFloor: 100 }],
     ])(
-        'flags a %s typed zero-based under the nominal convention on a locked account',
+        'flags a %s typed zero-based under the nominal convention on a locked-account',
         (field, overrides: InputOverrides) => {
             const issues = issuesFor(apexEod, {
                 ...lockedAfterPayout,
@@ -966,7 +968,9 @@ describe('SnapshotPlausibility: live trailing cushion', () => {
             {
                 field: SnapshotInputField.DashboardFloor,
                 kind: SnapshotPlausibilityIssueKind.CushionAboveDrawdown,
-                message: expect.stringContaining('$2,500') as string,
+                message: expect.stringContaining(
+                    'at most $2,000 between them',
+                ) as string,
                 severity: SnapshotIssueSeverity.Impossible,
             },
         ]);
@@ -1146,7 +1150,7 @@ describe('SnapshotPlausibility: keys, draft entry and fail-loud entry', () => {
             everythingWrongIssues,
         );
         expect(englishOf((caught as ImplausibleSnapshotError).message)).toMatch(
-            /^Implausible account snapshot: .*balance/,
+            /^This balance does not fit the account\. .*balance/,
         );
     });
 

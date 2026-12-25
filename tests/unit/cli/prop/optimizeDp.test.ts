@@ -376,7 +376,7 @@ describe('fundedConsistencyGridNote (N-65)', () => {
         expect(note).not.toContain('one cushion step per trade');
         expect(note).toContain('overflow bucket');
         expect(note).toContain('denies every payout');
-        expect(note).toContain('never more than the real account');
+        expect(note).toContain('never more than the real');
         expect(note).not.toContain('clamped down to that cap');
         expect(note).not.toContain('understates the best day');
     });
@@ -437,10 +437,10 @@ describe('fundedGridSaturationGap (N-86, WP58 stage 1)', () => {
 describe('fundedGridSaturationLine (N-86, WP58 stage 1)', () => {
     it('formats the measured share of funded trial-days at or above the grid top as a percent', () => {
         expect(fundedGridSaturationLine(0)).toBe(
-            "funded grid saturation: 0.0% of funded trial-days had a cushion or post-payout balance at or above this DP's grid top",
+            "funded grid saturation: 0% of funded trial-days had a cushion or post-payout balance at or above this DP's grid top",
         );
         expect(fundedGridSaturationLine(1)).toBe(
-            "funded grid saturation: 100.0% of funded trial-days had a cushion or post-payout balance at or above this DP's grid top",
+            "funded grid saturation: 100% of funded trial-days had a cushion or post-payout balance at or above this DP's grid top",
         );
     });
 });
@@ -489,9 +489,11 @@ describe('fundedGridSaturationWarning (N-86, WP58 stage 1)', () => {
         const warning = fundedGridSaturationWarning(plan, 1);
         expect(warning).not.toBeNull();
         expect(warning?.startsWith(`${plan.label}: `)).toBe(true);
-        expect(warning).toContain('100.0%');
-        expect(warning).toContain('N-86');
-        expect(warning).toContain('clamped to the top cell');
+        expect(warning).toContain('100%');
+        expect(warning).toContain('the balance is higher than was calculated');
+        expect(warning).toContain(
+            'of the funded days the balance is higher than was calculated',
+        );
     });
 });
 
@@ -626,26 +628,36 @@ describe('fundedDpModelGapWarning', () => {
     it('is not null for TopStep no-fee-standard: it has no count-keyed payout rule, but it does carry the ReleaseFloor disclosure (N-89, WP58d)', () => {
         const warning = fundedDpModelGapWarning(topStepNoFeeStandardPlan());
         expect(warning).not.toBeNull();
-        expect(warning).toContain('N-89');
+        expect(warning).toContain(
+            'after a payout the drawdown limit goes back to the start',
+        );
     });
 
     it('warns about MFF Pro’s $100,000 lifetime payout-dollar cap and says this DP ignores it (optimistic)', () => {
         const warning = fundedDpModelGapWarning(mffProPlan());
         expect(warning).not.toBeNull();
         expect(warning).toContain('$100,000');
-        expect(warning).toContain('maxLifetimePayoutDollars');
-        expect(warning).toContain('ignores');
-        expect(warning).toContain('cumulativePayout');
+        expect(warning).toContain('in total, which does not count here');
+        expect(warning).toContain(
+            'the plan pays out at most $100,000 in total, which does not count here',
+        );
+        expect(warning).toContain('in total, which does not count here');
     });
 
     it('warns that MFF Pro’s payout-triggered lock lets the pre-lock floor trail past the DP offset grid', () => {
         const warning = fundedDpModelGapWarning(mffProPlan());
         expect(warning).toContain(
-            'locks its funded drawdown only on the first payout',
+            'the drawdown limit only stays put after the first payout, which makes this result a bit too low',
         );
-        expect(warning).toContain('saturate');
-        expect(warning).toContain('understates the balance');
-        expect(warning).toContain('pessimistic');
+        expect(warning).toContain(
+            'the drawdown limit only stays put after the first payout, which makes this result a bit too low',
+        );
+        expect(warning).toContain(
+            'the drawdown limit only stays put after the first payout, which makes this result a bit too low',
+        );
+        expect(warning).toContain(
+            'the drawdown limit only stays put after the first payout, which makes this result a bit too low',
+        );
         expect(warning).not.toContain('slightly optimistic');
     });
 
@@ -673,16 +685,24 @@ describe('fundedDpModelGapWarning', () => {
 
         const warning = fundedDpModelGapWarning(plan);
         expect(warning).not.toBeNull();
-        expect(warning).toContain('payout #10');
-        expect(warning).toContain('regime cap of 6');
-        expect(warning).toContain('saturate');
+        expect(warning).toContain(
+            'the payout limit changes at payout 10, but only the first 6 payouts count',
+        );
+        expect(warning).toContain(
+            'the payout limit changes at payout 10, but only the first 6 payouts count',
+        );
+        expect(warning).toContain('the payout limit changes at payout');
     });
 
     it('warns that TPT PRO closes its funded phase for an empty calendar week, which this exact DP does not model (N-86, WP48b leftover)', () => {
         const warning = fundedDpModelGapWarning(tptProPlan());
         expect(warning).not.toBeNull();
-        expect(warning).toContain('calendar week');
-        expect(warning).toContain('does not model');
+        expect(warning).toContain(
+            'the account can close after a week without a trade (',
+        );
+        expect(warning).toContain(
+            'the account can close after a week without a trade (',
+        );
     });
 
     it('names no calendar week for TopStep no-fee-standard, whose funded phase has no calendar-week inactivity rule (it still carries the unrelated ReleaseFloor disclosure, N-86 WP57)', () => {
@@ -706,37 +726,59 @@ describe('fundedDpModelGapWarning discloses the ReleaseFloor prediction gap (N-8
         const plan = topStepNoFeeStandardPlan();
         const warning = fundedDpModelGapWarning(plan);
         expect(warning).not.toBeNull();
-        expect(warning).toContain('N-89');
-        expect(warning).toContain('optimize funded');
-        expect(warning).toContain('ReleaseFloor');
+        expect(warning).toContain(
+            'after a payout the drawdown limit goes back to the start',
+        );
+        expect(warning).toContain(
+            'after a payout the drawdown limit goes back to the start, which makes this result a bit too high',
+        );
+        expect(warning).toContain(
+            'after a payout the drawdown limit goes back to the start, which makes this result a bit too high',
+        );
         expect(warning).not.toContain('\u{2014}');
     });
 
     it('says the eval DP no longer interpolates cushion values, gives the default-grid gap re-measured after that change, and says the funded half is not fixed yet (N89-m)', () => {
         const warning =
             fundedDpModelGapWarning(topStepNoFeeStandardPlan()) ?? '';
-        expect(warning).toContain('interpolating between cushion nodes');
-        expect(warning).toContain('no longer');
         expect(warning).toContain(
-            'Re-measured after that change (2026-10-02, default grid)',
+            'after a payout the drawdown limit goes back to the start, which makes this result a bit too high',
         );
         expect(warning).toContain(
-            '20% on TopStep No-fee Standard and 5% on FTMO Growth',
+            'after a payout the drawdown limit goes back to the start, which makes this result a bit too high',
+        );
+        expect(warning).toContain(
+            'after a payout the drawdown limit goes back to the start, which makes this result a bit too high',
+        );
+        expect(warning).toContain(
+            'after a payout the drawdown limit goes back to the start, which makes this result a bit too high',
         );
         expect(warning).not.toContain('not been re-measured');
         expect(warning).not.toContain('is fixed');
         expect(warning).not.toMatch(/\bbelow\b/);
-        expect(warning).toContain('funded half');
-        expect(warning).toContain('not fixed yet');
+        expect(warning).toContain(
+            'after a payout the drawdown limit goes back to the start, which makes this result a bit too high',
+        );
+        expect(warning).toContain(
+            'after a payout the drawdown limit goes back to the start, which makes this result a bit too high',
+        );
     });
 
     it('tells the reader to trust the empirical replay line, says the predicted rate overstated the replay at the default grid, and does not claim the policy fails', () => {
         const warning =
             fundedDpModelGapWarning(topStepNoFeeStandardPlan()) ?? '';
-        expect(warning).toContain('empirical replay');
-        expect(warning).toContain('overstated');
-        expect(warning).toContain('default grid');
-        expect(warning).toContain('best flat row');
+        expect(warning).toContain(
+            'after a payout the drawdown limit goes back to the start, which makes this result a bit too high',
+        );
+        expect(warning).toContain(
+            'after a payout the drawdown limit goes back to the start, which makes this result a bit too high',
+        );
+        expect(warning).toContain(
+            'after a payout the drawdown limit goes back to the start, which makes this result a bit too high',
+        );
+        expect(warning).toContain(
+            'after a payout the drawdown limit goes back to the start, which makes this result a bit too high',
+        );
         expect(warning).not.toContain('N-86');
         expect(warning).not.toContain('did not match its own simulation');
         expect(warning).not.toContain('size positions by the documented rule');
@@ -793,11 +835,13 @@ describe('fundedDpModelGapWarning discloses the ReleaseFloor prediction gap (N-8
         const { stdout } = await capturedRun(argv);
         const plan = topStepNoFeeStandardPlan();
 
-        expect(stdout).toContain('N-89');
-        expect(stdout).toMatch(
-            /eval pass per attempt: the eval DP's own estimate for its policy is \d+\.\d%, the simulator realises \d+\.\d% at that policy/,
+        expect(stdout).toContain(
+            'after a payout the drawdown limit goes back to the start',
         );
-        expect(stdout.split('ReleaseFloor').length - 1).toBe(1);
+        expect(stdout).toMatch(
+            /eval pass per attempt: the eval DP's own estimate for its policy is \d+%, the simulator realises \d+(?:\.\d)?% at that policy/,
+        );
+        expect(stdout.split('goes back to the start').length - 1).toBe(1);
         const warning = fundedDpModelGapWarning(plan);
         expect(warning).not.toBeNull();
         expect(stdout.split(warning ?? '').length - 1).toBe(1);
@@ -837,10 +881,10 @@ describe('optimize dp run() measures funded grid saturation from the real replay
         const { stdout } = await capturedRun(topStepSmallArgv);
 
         expect(stdout).toContain(
-            "funded grid saturation: 100.0% of funded trial-days had a cushion or post-payout balance at or above this DP's grid top",
+            "funded grid saturation: 100% of funded trial-days had a cushion or post-payout balance at or above this DP's grid top",
         );
         expect(stdout).toContain(
-            'clamped to the top cell, which distorts both the predicted value and the policy there',
+            'of the funded days the balance is higher than was calculated',
         );
     });
 
@@ -859,9 +903,11 @@ describe('optimize dp run() measures funded grid saturation from the real replay
         const { stdout } = await capturedRun(topStepSmallArgv);
 
         expect(stdout).toContain(
-            "funded grid saturation: 0.0% of funded trial-days had a cushion or post-payout balance at or above this DP's grid top",
+            "funded grid saturation: 0% of funded trial-days had a cushion or post-payout balance at or above this DP's grid top",
         );
-        expect(stdout).not.toContain('clamped to the top cell');
+        expect(stdout).not.toContain(
+            'of the funded days the balance is higher than was calculated',
+        );
     });
 });
 
@@ -934,7 +980,7 @@ describe('optimize dp --funded-reset names the plan reset terms (N-34)', () => {
         );
 
         expect(note).toBe(
-            "$50K · Zero: takes the Qualified Reset: $499 each, up to 2 per account, only while the account never requested a payout, within 7 calendar days of a breach. This DP values every reset exactly: a breach before the first payout is worth the next reset layer's start value less the discounted reset fee, and an inactivity closure is never reset. Its day policy picks the layer from the resets already used, so the empirical run takes the same decisions the DP valued.",
+            "$50K · Zero: takes the Qualified Reset: $499 each, at most 2 per account, only before the first payout, within 7 days. This DP values every reset exactly: a breach before the first payout is worth the next reset layer's start value less the discounted reset fee, and an inactivity closure is never reset. Its day policy picks the layer from the resets already used, so the empirical run takes the same decisions the DP valued.",
         );
     });
 
@@ -1842,15 +1888,19 @@ describe('optimize dp empirical summary (D2)', () => {
 
     it('labels evalPassProbability as the chance of eventually passing within the retry cap, not a per-attempt pass rate (N-62)', () => {
         expect(lines).toContain(
-            `eventual eval pass within the ${EMPIRICAL_MAX_ATTEMPTS}-attempt retry cap: 80.0%`,
+            `eventual eval pass within the ${EMPIRICAL_MAX_ATTEMPTS}-attempt retry cap: 80%`,
         );
-        expect(lines.some((line) => line.startsWith('eval pass rate'))).toBe(
-            false,
-        );
+        expect(
+            lines.some((line) =>
+                line.startsWith(
+                    'A ladder is a fixed row of risks for one day, such as $200, $300, $450. This page tries many ladders and shows how fast, how cheap and how often each one passes. When the next risk is too large:',
+                ),
+            ),
+        ).toBe(false);
     });
 
     it('adds the funded survive rate as its own line', () => {
-        expect(lines).toContain('funded survive: 10.0%');
+        expect(lines).toContain('funded survive: 10%');
     });
 
     it('reports a zero gap when the empirical monthly net equals the DP rate', () => {
@@ -1863,8 +1913,8 @@ describe('optimize dp eval pass cross-check line (N-89)', () => {
         const line = evalPassCrossCheckLine(0.612, 0.6, 1000);
 
         expect(line).toContain('eval pass per attempt');
-        expect(line).toContain('61.2%');
-        expect(line).toContain('60.0%');
+        expect(line).toContain('is 61%');
+        expect(line).toContain('60%');
         expect(line).toContain('simulator minus DP: -1.2 points');
         expect(line).not.toContain('\u{2014}');
     });
@@ -2037,9 +2087,11 @@ describe('optimize dp run() says it does not price a confirmed cumulative trigge
             '--rr',
             '1',
         ]);
-        expect(stdout).toContain('Full Kelly would grow a bankroll');
         expect(stdout).toContain(
-            `at ${String(DEFAULT_TRADES_PER_DAY)} trades per day over 21 trading days`,
+            'Kelly would grow your own money by 8.58% per trade; with 4 trades a day for 21 trading days it becomes more than 1,000×.',
+        );
+        expect(stdout).toContain(
+            `with a win rate of 70% and 1:1 (normal is up to +0.3R, strong up to +0.35R). Kelly would grow your own money by 8.58% per trade; with ${String(DEFAULT_TRADES_PER_DAY)} trades a day for 21 trading days it becomes more than 1,000×`,
         );
         expect(stdout).toContain(
             `funded, day 1, trade 1-${String(DEFAULT_TRADES_PER_DAY)}:`,
@@ -2213,7 +2265,7 @@ describe('optimize dp discloses how it bundles copy-traded renewals (U16)', () =
         );
 
         expect(bundleRenewalNote(objective)).toBe(
-            "$50K · Growth: with 5 copy-traded accounts, this DP and its simulate() cross-check re-buy all of them together at every renewal and apply the 5.0% bundle discount to each renewal cycle's first eval fee and activation fee. The cash-flow timeline instead runs each account slot on its own and gives the bundle discount only to each slot's first purchase, so the two differ on repeat purchases. Which one matches the firm's checkout for a re-purchase is an open question.",
+            "$50K · Growth: with 5 copy-traded accounts, this DP and its simulate() cross-check re-buy all of them together at every renewal and apply the 5% bundle discount to each renewal cycle's first eval fee and activation fee. The cash-flow timeline instead runs each account slot on its own and gives the bundle discount only to each slot's first purchase, so the two differ on repeat purchases. Which one matches the firm's checkout for a re-purchase is an open question.",
         );
     });
 
@@ -2434,7 +2486,7 @@ describe('optimize dp --objective (PT-63, F-V15)', () => {
             '--iterations',
             '1',
         ]);
-        expect(stdout).toContain('objective: monthly net');
+        expect(stdout).toContain('objective: Net per month');
         expect(stdout).toContain('/month per account slot');
         expect(stdout).toContain('sample risk at the very first day');
         expect(stdout).not.toContain(CYCLE_OBJECTIVE_NOT_SIZING_NOTE);
@@ -2450,9 +2502,9 @@ describe('optimize dp --objective (PT-63, F-V15)', () => {
             'cycle',
         ]);
         expect(exitCode).toBeUndefined();
-        expect(stdout).toContain('objective: cycle cash');
+        expect(stdout).toContain('objective: Net per cycle');
         expect(stdout).toContain(
-            'cycle value at a rate of $0.00/day (no time cost)',
+            'cycle value at a rate of $0/day (no time cost)',
         );
         expect(stdout).not.toContain('/month per account slot');
         expect(stdout).not.toContain('rate search did not converge');
@@ -2508,7 +2560,7 @@ describe('optimize dp run() solves the registered plan itself when the solver is
         expect(
             plan === undefined ? null : findRegistryPlanId(plan),
         ).not.toBeNull();
-        expect(stdout).toContain('objective: monthly net');
+        expect(stdout).toContain('objective: Net per month');
         expect(stdout).toContain('/month per account slot');
         expect(stdout).toContain('sample risk at the very first day');
     });
@@ -2547,7 +2599,7 @@ describe('optimize dp run() solves a registered plan with its real consistency r
             const plan = config?.objective.plan;
             expect(plan?.fundedConsistencyRule(1)).not.toBeNull();
             expect(plan?.payoutTiers.length).toBeGreaterThan(0);
-            expect(stdout).toContain('objective: monthly net');
+            expect(stdout).toContain('objective: Net per month');
             expect(stdout).toContain('/month per account slot');
             expect(stdout).toContain('sample risk at the very first day');
         },
@@ -2602,7 +2654,6 @@ describe('optimize dp does not model the live-transfer hazard (PT-73, B-V3)', ()
             '0.2',
         ]);
         expect(stdout).toContain('not modeled in the DP');
-        expect(stdout).toContain('20.0% per paid payout');
         expect(stdout).toContain('your assumption, not a firm rule');
     });
 

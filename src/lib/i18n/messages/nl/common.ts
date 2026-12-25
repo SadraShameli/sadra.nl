@@ -3,7 +3,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchCommonMessages: Translated<typeof commonMessages> = {
     actions: {
-        backToHome: 'Terug naar home',
+        backToHome: 'Naar de homepage',
         cancel: 'Annuleren',
         close: 'Sluiten',
         delete: 'Verwijderen',
@@ -14,8 +14,16 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         tryAgain: 'Opnieuw proberen',
     },
     breadcrumb: {
-        label: 'broodkruimels',
+        label: 'Kruimelpad',
         more: 'Meer',
+    },
+    builtInProgram: {
+        fiveThreeOne: '5/3/1 BBB',
+        gzclp: 'GZCLP',
+        pushPullLegs: 'Push Pull Legs (6 dagen)',
+        startingStrength: 'Starting Strength',
+        strongLifts: 'StrongLifts 5×5',
+        upperLower: 'Boven- en onderlichaam (4 dagen)',
     },
     carousel: {
         next: 'Volgende dia',
@@ -24,35 +32,41 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         slide: 'dia',
     },
     colorMode: {
-        toggle: 'Wisselen tussen lichte en donkere modus',
+        toggle: 'Wisselen tussen licht en donker',
     },
     command: {
         description: 'Doorzoek de opdrachten en kies er een.',
         title: 'Opdrachtenmenu',
     },
     datePicker: {
-        isoPlaceholder: 'JJJJ-MM-DD',
+        isoPlaceholder: '24 dec 2026',
+        last7Days: 'Laatste 7 dagen',
+        last30Days: 'Laatste 30 dagen',
+        lastMonth: 'Vorige maand',
         openCalendar: 'Kalender openen',
         pickDate: 'Kies een datum',
         pickRange: 'Kies een periode',
+        quickChoices: 'Snelle keuzes',
+        thisMonth: 'Deze maand',
+        thisYear: 'Dit jaar',
     },
     defaultedPlan: {
-        detail: 'In plaats daarvan worden de standaardwaarden voor {sections} gebruikt. Controleer het plan en sla het op om het te herstellen.',
+        detail: 'In plaats daarvan worden de standaard {sections} gebruikt. Controleer het plan en sla het op om het te herstellen.',
         sections: {
             knockouts: 'knockoutregels',
             risk: 'risico-instellingen',
             setup: 'setupregels',
             weights: 'gewichten voor de score',
-            windows: 'tijdvensters',
+            windows: 'tijdvakken',
         },
-        title: 'Een deel van het plan "{name}" kon niet worden gelezen',
+        title: 'Een deel van het plan “{name}” kon niet worden gelezen',
     },
     discardChanges: {
         confirm: 'Weggooien',
         description:
             'Wat je in dit venster hebt gewijzigd, is niet opgeslagen.',
         keepEditing: 'Verder bewerken',
-        title: 'Je wijzigingen weggooien?',
+        title: 'Wijzigingen weggooien?',
     },
     editor: {
         applyLink: 'Link toepassen',
@@ -86,7 +100,7 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
     emailLink: {
         sent: {
             'account-deletion':
-                'We hebben je een link gestuurd om je account te verwijderen. Klik erop om door te gaan. De link verloopt over {lifetime}.',
+                'Je krijgt een link per mail om je account te verwijderen. Klik erop om door te gaan. De link verloopt over {lifetime}.',
         },
     },
     emptyState: {
@@ -99,24 +113,28 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         globalLead:
             'De site liep tegen een onverwachte fout aan. Je gegevens zijn veilig. Probeer het opnieuw en kom over een paar minuten terug als het blijft gebeuren.',
         globalTitle: 'Er ging iets mis',
-        panelTitle: '{section}: laden mislukt.',
-        propAccounts: 'Het overzicht van je prop-accounts',
-        propCalculator: 'De prop-calculator',
+        panelTitle: '{section}: laden mislukt',
+        propAccounts: 'Prop-accounts',
+        propCalculator: 'Prop-calculator',
         sectionHeading: { before: '{section} kon', emphasis: 'niet laden.' },
         sectionLead:
             'Er ging iets mis bij het laden van {scope, select, panel {dit onderdeel} other {deze pagina}}. Je gegevens zijn veilig. Probeer het opnieuw en herlaad de pagina of kom over een paar minuten terug als het blijft gebeuren.',
     },
+    field: {
+        optional: '(optioneel)',
+    },
     filePicker: {
         choose: 'Bestand kiezen',
         drop: 'of sleep het hierheen',
-        rejected: 'Dat bestandstype wordt hier niet geaccepteerd',
-        replace:
-            'Kies een ander bestand of sleep het hierheen om dit te vervangen',
+        rejected: 'Dat bestandstype wordt hier niet geaccepteerd.',
+        replace: 'Kies een ander bestand om dit te vervangen',
     },
     info: {
         about: 'Over {title}',
         aboutPanel: 'Over dit paneel',
         aboutPart: 'Over dit onderdeel',
+        notPrintedYet:
+            'Deze cijfers werden nog berekend toen dit werd afgedrukt.',
     },
     languagePicker: {
         current: 'Taal: {language}',
@@ -124,8 +142,6 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
     listLimit: {
         assessments:
             'Alleen de nieuwste {limit} beoordelingen staan in de lijst.',
-        customExercises:
-            'Alleen de eerste {limit} eigen oefeningen staan in de lijst.',
         exercises: 'Alleen de eerste {limit} oefeningen staan in de lijst.',
         readings: 'Alleen de nieuwste {limit} metingen worden getoond.',
         recordings: 'Alleen de nieuwste {limit} opnames worden getoond.',
@@ -136,10 +152,10 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         refreshFailed: 'Kan {noun} niet vernieuwen.',
     },
     navigationBlocker: {
-        confirm: 'Verlaten',
+        confirm: 'Weggooien',
         description:
-            'Je hebt niet-opgeslagen wijzigingen. Als je nu weggaat, gaan ze verloren.',
-        title: 'Verlaten zonder op te slaan?',
+            'Wat je op deze pagina hebt gewijzigd, is niet opgeslagen.',
+        title: 'Wijzigingen weggooien?',
     },
     notifications: {
         label: 'Meldingen',
@@ -153,6 +169,7 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         label: 'paginering',
         morePages: 'Meer pagina’s',
         next: 'Naar de volgende pagina',
+        page: 'Pagina {page}',
         previous: 'Naar de vorige pagina',
     },
     passwordField: {
@@ -177,30 +194,31 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         'firm list': 'De lijst met firms kon niet worden vernieuwd',
         'firms data': 'De gegevens van je firms konden niet worden vernieuwd',
         'firm statements':
-            'De overzichten van de firms konden niet worden vernieuwd',
-        'journal edge': 'De edge uit je journal kon niet worden vernieuwd',
+            'De totalen van de firms konden niet worden vernieuwd',
+        'journal edge':
+            'De resultaten uit je journal konden niet worden vernieuwd',
         ledger: 'Het kasboek kon niet worden vernieuwd',
         'ledger accounts':
             'De grootboekrekeningen konden niet worden vernieuwd',
         mutations: 'De mutaties konden niet worden vernieuwd',
-        'next slot data':
-            'De gegevens voor je volgende plek konden niet worden vernieuwd',
+        'next slot data': 'De plannen konden niet worden vernieuwd',
         payouts: 'De payouts konden niet worden vernieuwd',
         'realized figures':
             'De gerealiseerde cijfers konden niet worden vernieuwd',
         'rounds data': 'De gegevens van je rondes konden niet worden vernieuwd',
         rulebook: 'Het regelboek kon niet worden vernieuwd',
         'rule violations': 'De regelovertredingen konden niet worden vernieuwd',
-        runs: 'De runs konden niet worden vernieuwd',
+        runs: 'De imports konden niet worden vernieuwd',
         'stored DP solves':
-            'De opgeslagen DP-berekeningen konden niet worden vernieuwd',
+            'De opgeslagen berekeningen konden niet worden vernieuwd',
         'stored snapshots':
-            'De opgeslagen snapshots konden niet worden vernieuwd',
+            'De opgeslagen saldo’s konden niet worden vernieuwd',
         transactions: 'De transacties konden niet worden vernieuwd',
     },
     rowActions: {
         column: 'Acties',
         menu: 'Acties voor {label}',
+        single: '{action}: {label}',
     },
     sidebar: {
         description: 'Toont de zijbalk op mobiel.',
@@ -227,21 +245,42 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
     status: {
         computing: 'Berekenen',
         loading: 'Laden',
-        loadingPanel: 'Paneel laden',
         notAvailable: 'Niet beschikbaar',
     },
     table: {
+        ascending: 'Oplopend sorteren',
         clearFilters: 'Filters wissen',
         columns: 'Kolommen',
-        empty: 'Geen rijen.',
+        descending: 'Aflopend sorteren',
+        empty: 'Niets te tonen',
         expand: 'Uitklappen',
+        filters: 'Filters',
+        filtersActive: 'Filters staan aan',
         hideDetails: 'Details verbergen',
         noResults: 'Geen resultaten',
-        range: '{first} tot en met {last}',
-        rangeOfTotal: '{first} tot en met {last} van {total}',
-        search: 'Zoeken…',
+        pageSize: 'Rijen per pagina',
+        range: '{first}-{last}',
+        rangeOfTotal: '{first}-{last} van {total}',
+        search: 'Zoeken',
+        searches: {
+            balances: 'Saldo’s zoeken',
+            decisions: 'Beslissingen zoeken',
+            entries: 'Payouts en kosten zoeken',
+            fees: 'Kosten zoeken',
+            firms: 'Firms zoeken',
+            payouts: 'Payouts zoeken',
+            plans: 'Plannen zoeken',
+            risks: 'Risico’s zoeken',
+            rounds: 'Rondes zoeken',
+            rows: 'Rijen zoeken',
+            ruleBreaks: 'Overtredingen zoeken',
+            subscriptions: 'Abonnementen zoeken',
+            totals: 'Totalen zoeken',
+            transfers: 'Stortingen zoeken',
+        },
         showDetails: 'Details tonen',
-        toggleColumns: 'Kolommen tonen of verbergen',
+        sortBy: 'Sorteren op',
+        wholeCount: '{count, plural, one {# resultaat} other {# resultaten}}',
     },
     time: {
         hour: 'Uur',

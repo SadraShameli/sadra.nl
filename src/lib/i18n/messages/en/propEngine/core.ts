@@ -1,30 +1,28 @@
 export const propEngineCoreMessages = {
     consistency: {
-        doublesTarget: 'raises the goal above 2x the best day on violation',
-        failsOnNetLoss: 'fails on a net-losing cycle',
-        inclusive: 'inclusive',
+        doublesTarget:
+            'if broken, the target becomes more than twice your best day',
+        failsOnNetLoss: 'no payout after a loss',
+        inclusive: 'exactly this share is too much',
         qualified: '{share} ({qualifiers})',
     },
     fundedReset: {
         eligibility: {
-            'no-payout-ever-requested':
-                'only while the account never requested a payout',
+            'no-payout-ever-requested': 'only before the first payout',
         },
         mechanics:
-            'When taken, every breach that allows it (not an inactivity closure) is reset the same day to the starting balance, drawdown and trading days, and the fee counts toward net, total cost and cost per funded account. A reset account that then survives counts as surviving; funded bust counts only a breach that could not be reset.',
-        terms: '{label}: {fee} each, up to {max} per account, {eligibility}, within {days} calendar days of a breach',
+            'The account goes back to its starting balance the same day. The fee counts in the costs.',
+        terms: '{label}: {fee} each, at most {max} per account, {eligibility}, within {days} days',
         termsWithMechanics: '{terms}. {mechanics}',
     },
-    fundedStartTierContractLimit: 'the funded contract limit at the start tier',
+    fundedStartTierContractLimit: 'the contract limit at the start',
     ladderIgnoredInput: {
-        fundedPhase: 'scores the evaluation only, not the funded phase',
-        idleDays: 'trades every day and does not model idle days',
-        maxAttempts:
-            'prices unlimited retries into the cost per funded account',
-        ownLadder: 'builds its own eval ladders from the rung grid',
-        pathGranularity: 'resolves each trade with a single win/loss draw',
-        rebuyLag:
-            'does not model the days an account slot sits empty between attempts',
+        fundedPhase: 'this only looks at the eval',
+        idleDays: 'this trades every day',
+        maxAttempts: 'this counts attempts without a limit',
+        ownLadder: 'this makes its own ladders',
+        pathGranularity: 'this only counts won or lost',
+        rebuyLag: 'this does not count the days between attempts',
     },
     payoutDayGate: {
         calendar:
@@ -35,18 +33,19 @@ export const propEngineCoreMessages = {
             '{days} calendar days from first trade, then {perCycle} from the first trade after each payout',
         calendarPerCycle:
             '{days} calendar days from first trade, then {perCycle} from each payout',
-        qualifying: '{days} qualifying days',
+        qualifying:
+            '{days, select, 0 {None} 1 {1 payout day} other {{days} payout days}}',
         qualifyingPerCycle:
-            '{days} qualifying days, then {perCycle} per payout cycle',
+            '{days, select, 0 {None for the first payout} 1 {1 payout day} other {{days} payout days}}, then {perCycle, select, 0 {none} other {{perCycle} per payout}}',
     },
     planAvailability: {
-        'call-up-only': 'call-up only',
-        discontinued: 'no longer sold',
-        purchasable: 'purchasable',
-        'sale-unconfirmed': 'sale not confirmed',
+        'call-up-only': 'By invitation',
+        discontinued: 'No longer sold',
+        purchasable: 'For sale',
+        'sale-unconfirmed': 'Not known whether it is sold',
     },
     roiBasis: {
-        'annualised-on-cost': 'Annual ROI on fees',
-        'total-on-cost': 'ROI on cost',
+        'annualised-on-cost': 'Return per year on eval cost',
+        'total-on-cost': 'Return on cost',
     },
 } as const;

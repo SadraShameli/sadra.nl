@@ -47,15 +47,15 @@ afterEach(() => {
 it.each([
     {
         account: 'Account and settings',
-        home: 'Back to home',
+        home: 'Go to the homepage',
         locale: Locale.English,
-        title: 'Page not found.',
+        title: 'Page not found',
     },
     {
         account: 'Account en instellingen',
-        home: 'Terug naar home',
+        home: 'Naar de homepage',
         locale: Locale.Dutch,
-        title: 'Pagina niet gevonden.',
+        title: 'Pagina niet gevonden',
     },
 ])(
     'renders the whole 404 page with its site chrome in $locale',

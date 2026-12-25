@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { describeConsistencyBadge } from '~/app/[locale]/(app)/prop-calculator/_components/consistencyBadge';
+import { describeConsistencyBadge } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/consistencyBadge';
 import {
     ALL_FIRMS,
     AlphaFuturesVariant,
@@ -45,7 +45,7 @@ describe("describeConsistencyBadge shows the eval and funded consistency rules f
                 alphaPlan(AlphaFuturesVariant.Standard),
             ),
         ).toBe(
-            'Eval 50% · Funded 40% (inclusive, fails on a net-losing cycle)',
+            'Eval 50% · Funded 40% (exactly this share is too much, no payout after a loss)',
         );
     });
 
@@ -56,7 +56,9 @@ describe("describeConsistencyBadge shows the eval and funded consistency rules f
                 ENGINE_TEXT,
                 alphaPlan(AlphaFuturesVariant.Zero),
             ),
-        ).toBe('Funded 40% (inclusive, fails on a net-losing cycle)');
+        ).toBe(
+            'Funded 40% (exactly this share is too much, no payout after a loss)',
+        );
     });
 
     it('shows Alpha Advanced as an eval-only rule', () => {
@@ -130,8 +132,8 @@ describe('describeConsistencyBadge for every registry plan (PT-31a pin)', () => 
         expect(badges).toMatchInlineSnapshot(`
           {
             "alphafutures $50K · Advanced": "Eval 40%",
-            "alphafutures $50K · Standard": "Eval 50% · Funded 40% (inclusive, fails on a net-losing cycle)",
-            "alphafutures $50K · Zero": "Funded 40% (inclusive, fails on a net-losing cycle)",
+            "alphafutures $50K · Standard": "Eval 50% · Funded 40% (exactly this share is too much, no payout after a loss)",
+            "alphafutures $50K · Zero": "Funded 40% (exactly this share is too much, no payout after a loss)",
             "apex $50K · EOD trailing": "Funded 50%",
             "apex $50K · Intraday trailing": "Funded 50%",
             "e8futures $50K · Signature": "Funded 35%",
@@ -183,7 +185,7 @@ describe('describeConsistencyBadge for every registry plan (PT-31a pin)', () => 
             "topstep $50K · Standard path · Consistency XFA · DLL": "Eval 55% · Funded 40%",
             "topstep $50K · Standard path · Standard XFA": "Eval 55%",
             "topstep $50K · Standard path · Standard XFA · DLL": "Eval 55%",
-            "tpt $50K · Test → PRO": "Eval 50% (inclusive, raises the goal above 2x the best day on violation)",
+            "tpt $50K · Test → PRO": "Eval 50% (exactly this share is too much, if broken, the target becomes more than twice your best day)",
             "tradeify $50K · Growth": "Funded 35%",
             "tradeify $50K · Growth Gauntlet": "Funded 40%",
             "tradeify $50K · Lightning Funded": "Funded 20%",

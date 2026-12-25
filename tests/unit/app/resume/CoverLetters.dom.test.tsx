@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CoverLetters } from '~/app/[locale]/(app)/resume/_components/CoverLetters';
+import { CoverLetters } from '~/app/[locale]/(dashboard)/profile/resume/_components/CoverLetters';
 import { Locale } from '~/lib/i18n/Locale';
 
 import { withMessages } from '../../../stubs/withMessages';
@@ -72,7 +72,7 @@ describe('CoverLetters', () => {
 
         expect(container.querySelector('[role="combobox"]')).toBeNull();
         expect(container.textContent).toContain('Nog geen motivatiebrieven');
-        await act(async () => button('Nieuwe brief').click());
+        await act(async () => button('Brief toevoegen').click());
 
         expect(
             selectedText(

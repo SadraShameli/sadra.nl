@@ -2,14 +2,14 @@ import { act, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { HubAccountsTeaser } from '~/app/[locale]/(app)/prop-calculator/_components/hub/HubAccountsTeaser';
-import { type AccountListAccount } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
+import { HubBody } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/hub/HubBody';
+import { type AccountListAccount } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import {
     accountStatesForRows,
     hubPortfolioOf,
     type OverviewSnapshotRow,
     portfolioAlerts,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     AccountEventKind,
     AccountStage,
@@ -23,9 +23,11 @@ import {
     type LedgerAccountRow,
     type LedgerEventRow,
     type LedgerFeeRow,
+    type LedgerFirmStatementRow,
     type LedgerPayoutRow,
     NO_ACCOUNT_STATES,
     PayoutStatus,
+    ReportedPayoutBasis,
     usdCents,
 } from '~/lib/prop-accounts';
 import {
@@ -109,7 +111,7 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel',
     { spy: true },
 );
 
@@ -129,7 +131,11 @@ vi.mock('~/trpc/react', async () => {
                 decision: { list: harness.query('decision.list') },
                 event: { list: harness.query('event.list') },
                 fee: { list: harness.query('fee.list') },
+                firmStatement: {
+                    list: harness.query('firmStatement.list'),
+                },
                 payout: { list: harness.query('payout.list') },
+                round: { list: harness.query('round.list') },
                 rulebook: { get: harness.query('rulebook.get') },
                 snapshot: {
                     latestForAll: harness.query('snapshot.latestForAll'),
@@ -157,7 +163,7 @@ function firstModeledPlan() {
     const [first] = ALL_FIRMS;
     const [firstPlan] = first?.plans ?? [];
     if (first === undefined || firstPlan === undefined) {
-        throw new Error('no modeled plan');
+        throw new Error('not counted.');
     }
     return { firm: first, plan: firstPlan };
 }
@@ -254,7 +260,7 @@ describe('HubAccountsTeaser', () => {
 
     async function render() {
         await act(async () => {
-            root.render(<HubAccountsTeaser />);
+            root.render(<HubBody />);
         });
         await act(async () => {
             await vi.dynamicImportSettled();
@@ -287,7 +293,7 @@ describe('HubAccountsTeaser', () => {
     it('signed out shows the sign-in call to action and runs no account query', async () => {
         await render();
         const link = container.querySelector('a');
-        expect(link?.textContent).toBe('Sign in');
+        expect(link?.textContent).toBe('Log in');
         expect(link?.getAttribute('href')).toBe(
             loginRedirectFor(routes.propCalculator.accounts.index),
         );
@@ -312,6 +318,8 @@ describe('HubAccountsTeaser', () => {
             harness.queries.set('bankroll.list', answer([]));
             harness.queries.set('copyGroup.list', answer([]));
             harness.queries.set('decision.list', answer([]));
+            harness.queries.set('firmStatement.list', answer([]));
+            harness.queries.set('round.list', answer([]));
             harness.queries.set('rulebook.get', answer(DEFAULT_RULEBOOK));
             harness.queries.set('snapshot.latestTwoForAll', answer([]));
         });
@@ -321,6 +329,28 @@ describe('HubAccountsTeaser', () => {
             await render();
             expect(harness.queryCalls).toContain('snapshot.latestTwoForAll');
             expect(harness.queryCalls).not.toContain('snapshot.latestForAll');
+        });
+
+        it('counts the alert about a payout total that differs from the firm, like the overview', async () => {
+            harness.queries.set('event.list', answer([]));
+            await render();
+            const without = Number(statValue('Alerts'));
+            harness.queries.set(
+                'firmStatement.list',
+                answer([
+                    {
+                        asOf: '2026-09-25',
+                        basis: ReportedPayoutBasis.Net,
+                        externalFirmId: null,
+                        firmId: firm.id,
+                        id: 'statement-a',
+                        reportedPayoutCents: usdCents(99_999_900),
+                        userId: USER_ID,
+                    } satisfies LedgerFirmStatementRow,
+                ]),
+            );
+            await render();
+            expect(Number(statValue('Alerts'))).toBe(without + 1);
         });
 
         it('counts the large day loss alert that needs the previous snapshot (PT-69c)', async () => {
@@ -416,7 +446,7 @@ describe('HubAccountsTeaser', () => {
 
         it.each([
             ['account.list', 'Your account totals could not be loaded'],
-            ['event.list', 'The alert count could not be checked'],
+            ['event.list', 'The alerts could not be checked:'],
         ])('offers another try when %s fails', async (list, text) => {
             harness.queries.set(list, {
                 data: undefined,
@@ -457,13 +487,13 @@ describe('HubAccountsTeaser', () => {
                 container.querySelector(
                     `a[href="${CSS.escape(routes.propCalculator.accounts.index)}"]`,
                 )?.textContent,
-            ).toBe('Open your accounts');
+            ).toBe('Open accounts');
         });
 
         it('discloses paid payouts counted at gross because they have no net amount', async () => {
             await render();
             expect(container.textContent).toContain(
-                '1 paid payout has no net amount, so the gross amount is counted as received.',
+                '1 payout is counted gross.',
             );
         });
 
@@ -629,18 +659,13 @@ describe('HubAccountsTeaser', () => {
             const checklist = container.querySelector(
                 '[aria-labelledby="setup-checklist-compact"]',
             );
-            expect(checklist?.textContent).toContain('Finish the setup');
+            expect(checklist?.textContent).toContain('Finish the first steps');
             expect(checklist?.textContent).toContain('1 of 4 steps done');
             expect(
-                checklist?.querySelector('[aria-label="Setup progress"]'),
+                checklist?.querySelector('[aria-label="Progress"]'),
             ).not.toBeNull();
-            expect(checklist?.textContent).toContain('Missing: Budget set');
-            expect(checklist?.textContent).toContain(
-                'Waiting for the engine: Expected value computed',
-            );
-            expect(checklist?.textContent).toContain(
-                'not counted in the done total',
-            );
+            expect(checklist?.textContent).toContain('Missing: Set a budget');
+            expect(checklist?.textContent).not.toContain('expected net');
         });
 
         it('gives each open setup step one action to its fix and links each missing item (PT-89, F-V28)', async () => {
@@ -653,21 +678,17 @@ describe('HubAccountsTeaser', () => {
             expect(budget?.getAttribute('href')).toBe(
                 routes.propCalculator.accounts.ledger,
             );
-            const evLink = anchors.find(
-                (anchor) => anchor.textContent === 'See expected net',
-            );
-            expect(evLink?.getAttribute('href')).toContain(
-                routes.propCalculator.accounts.index,
-            );
             const open = anchors.find(
-                (anchor) => anchor.textContent === 'Open your accounts',
+                (anchor) => anchor.textContent === 'Open accounts',
             );
             expect(open?.closest('[data-slot="card-header"]')).not.toBeNull();
         });
 
         it('shows no setup checklist until the events are loaded, and still shows the totals', async () => {
             await render();
-            expect(container.textContent).not.toContain('Finish the setup');
+            expect(container.textContent).not.toContain(
+                'Finish the first steps',
+            );
             expect(statValue('Spend')).toBe(formatUsdCents(usdCents(20_000)));
         });
 
@@ -708,15 +729,16 @@ describe('HubAccountsTeaser', () => {
             expect(statValue('Spend')).toBe(formatUsdCents(usdCents(20_000)));
             expect(statValue('Alerts')).toBe(missingValueText());
             expect(container.textContent).toContain(
-                'The alert count could not be checked: transfers down',
+                'The alerts could not be checked: transfers down',
             );
         });
 
         it('waits for the alert inputs before showing totals', async () => {
             harness.queries.delete('rulebook.get');
             await render();
-            expect(statValue('Alerts')).toBeNull();
-            expect(statValue('Spend')).toBeNull();
+            expect(statValue('Alerts')).toBe('');
+            expect(statValue('Spend')).toBe('');
+            expect(container.textContent).toContain('Open accounts');
         });
 
         it('keeps the cash totals and marks only the alert count unavailable when an alert input fails', async () => {
@@ -730,7 +752,7 @@ describe('HubAccountsTeaser', () => {
             expect(statValue('Net')).toBe(formatUsdCents(usdCents(120_000)));
             expect(statValue('Alerts')).toBe(missingValueText());
             expect(container.textContent).toContain(
-                'The alert count could not be checked: Your stored rulebook is not valid: x',
+                'The alerts could not be checked: Your stored rulebook is not valid: x',
             );
             expect(container.textContent).not.toContain(
                 'Your account totals could not be loaded',
@@ -747,7 +769,7 @@ describe('HubAccountsTeaser', () => {
             expect(statValue('Spend')).toBe(formatUsdCents(usdCents(20_000)));
             expect(statValue('Alerts')).toBe(missingValueText());
             expect(container.textContent).toContain(
-                'The alert count could not be checked: Your events could not be loaded: x',
+                'The alerts could not be checked: Your events could not be loaded: x',
             );
         });
 

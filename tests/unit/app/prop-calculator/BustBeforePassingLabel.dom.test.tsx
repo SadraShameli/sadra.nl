@@ -13,23 +13,24 @@ vi.mock('recharts', async (importOriginal) => {
     };
 });
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { kpiDescription } from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
-import ResultsPanel from '~/app/[locale]/(app)/prop-calculator/_components/ResultsPanel';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { kpiDescription } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/kpiDescriptions';
+import ResultsPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ResultsPanel';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { formatPercent } from '~/lib/format';
 import { type SimOutputs, simulate } from '~/lib/prop-calculator';
 
 import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
-import { statStripValue } from './statStripValue';
+import { statStripCaption } from './statStripValue';
 
-vi.mock('~/components/ui/info-popover', () => ({
+vi.mock('~/components/ui/info-popover', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
     default: ({ children, title }: { children: ReactNode; title: string }) => (
         <div data-info-title={title}>{children}</div>
     ),
 }));
 
-describe('the simulator results (PT-93, F-V9, F-V13): "Bust before passing" naming and the attempt economics card', () => {
+describe('the simulator results (PT-93, F-V9, F-V13): the lost evals and the attempt economics card', () => {
     let container: HTMLDivElement;
     let root: Root;
     let result: SimOutputs;
@@ -65,19 +66,12 @@ describe('the simulator results (PT-93, F-V9, F-V13): "Bust before passing" nami
         vi.unstubAllGlobals();
     });
 
-    it('renders the KPI label "Bust before passing" with the bust probability as its value', () => {
+    it('says the share of lost evals once, under the chance to pass', () => {
+        const lost = formatPercent(result.bustProbability);
         expect(
-            statStripValue(container, 'Bust before passing')?.textContent,
-        ).toBe(formatPercent(result.bustProbability));
-    });
-
-    it('titles the KPI info with the same name and the shared description', () => {
-        const info = container.querySelector(
-            '[data-info-title="Bust before passing"]',
-        );
-        expect(info?.textContent).toBe(
-            kpiDescription(TOOL_PAGES_TEXT, 'bustBeforePassing'),
-        );
+            statStripCaption(container, 'Chance to pass the eval')?.textContent,
+        ).toContain(`${lost} lost`);
+        expect(container.textContent).not.toContain('Lost before passing');
     });
 
     it('never says "Risk of ruin" anywhere on the page', () => {
@@ -100,14 +94,14 @@ describe('the simulator results (PT-93, F-V9, F-V13): "Bust before passing" nami
         );
         if (!card) throw new Error('attempt economics card missing');
         for (const label of [
-            'Attempt price',
-            'Breakeven pass rate',
-            'Funded value / attempt cost',
+            'Average cost per attempt',
+            'Pass rate to break even',
+            'Payouts once funded, for each $1 of cost',
         ]) {
             expect(card.textContent).toContain(label);
         }
         expect(
-            card.querySelector('[data-info-title="Breakeven pass rate"]')
+            card.querySelector('[data-info-title="Pass rate to break even"]')
                 ?.textContent,
         ).toBe(kpiDescription(TOOL_PAGES_TEXT, 'breakevenPassRate'));
     });

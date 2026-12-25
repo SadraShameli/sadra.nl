@@ -1,40 +1,44 @@
 export const liveMessages = {
-    bustProbability: 'Bust probability',
-    daysToBust: 'Median days to bust',
-    daysToFirstWithdrawal: 'Median days to first withdrawal',
-    expectedAnnualWithdrawals: 'Expected withdrawals per year',
-    inactivityClosure: 'Closed for inactivity',
-    noBust: 'No simulated live account busted.',
-    noStage: 'No live stage modeled',
+    basis: 'From {trials} simulations of one year ({days} trading days). ± is the margin of the simulation.',
+    bustProbability: 'Chance to lose the account',
+    chooseInstrument: 'Choose an instrument',
+    daysToBust: 'If it is lost, after',
+    daysToFirstWithdrawal: 'Days until the first withdrawal',
+    expectedAnnualWithdrawals: 'Withdrawals per year, average',
+    inactivityClosure: 'Closed because you did not trade',
+    info: 'Uses your win rate, reward to risk and trades per day. The risk per trade follows the cushion of the live account, rounded to whole contracts, and not the risk in your inputs. The real value lies within ± about two times out of three, and nearly always within twice that.',
+    instrument: 'Instrument',
+    noBust: 'No simulated live account was lost.',
+    noStage: 'No live account for this plan',
     note: {
         approximation:
-            "This is a firm-level approximation of the live stage, not verified against this exact plan's own terms.",
+            'Based on the general live rules of this firm, not on the rules of exactly this plan.',
         'transition-credit':
-            'No one-off live transition credit is assumed here, since that depends on trading history a standalone simulation does not have.',
+            'Money that the firm adds when you go live is not counted.',
     },
     notModeled: {
-        'already-live':
-            'This plan is itself a live account, so there is no separate live stage to simulate.',
+        'already-live': 'This plan is a live account already.',
         'firm-runs-no-live-program':
-            'This firm runs no live program for this plan.',
+            'This firm has no live accounts for this plan.',
         'live-terms-unpublished':
-            'This firm has not published live-account terms for this plan.',
+            'This firm does not publish its rules for live accounts on this plan.',
         'no-stated-live-path':
-            'This plan has no stated path to a live account.',
+            'This firm does not say how this plan goes live.',
         'separate-live-program':
-            "This plan's live account runs on a separate program that this tool does not model.",
-        'size-not-modeled': 'Live terms are modeled for the $50K size only.',
-        'terminal-stage':
-            'This plan is a terminal stage, so there is no further live account.',
+            'The live account of this plan has its own program, which is not calculated here.',
+        'size-not-modeled': 'Live accounts are only calculated for $50K.',
+        'terminal-stage': 'There is no live account after this plan.',
     },
     noWithdrawal: 'No simulated live account withdrew.',
     refusal: {
         cushion:
-            "This plan's live drawdown has no lock threshold to derive a retained cushion from, so live sizing cannot be modeled for it here.",
+            'The live drawdown of this plan never locks, so a live account cannot be calculated.',
+        instrument: 'Choose an instrument.',
         'payout-request':
-            'Payout request size must be a positive dollar amount to size a live withdrawal. Set it above $0 in the inputs, or leave it blank to use the account rulebook default.',
-        sizing: 'Live sizing needs an instrument and a stop distance in points, so percent-of-cushion risk is placed in whole contracts. Set both in the inputs.',
+            'Enter a payout amount above $0 in your inputs, or leave it empty.',
+        sizing: 'Choose an instrument and a stop first.',
+        stop: 'Enter a stop.',
     },
-    title: 'Live stage results',
-    withdrawalsByHorizon: 'Withdrawals by the horizon (median)',
+    title: 'What to expect',
+    withdrawalsByHorizon: 'Withdrawals in this year, middle',
 } as const;

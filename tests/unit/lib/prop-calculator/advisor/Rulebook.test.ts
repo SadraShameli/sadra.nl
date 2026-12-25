@@ -643,7 +643,7 @@ describe('rulebookSchema', () => {
         expect(englishIssues(overshoot.error?.issues ?? [])).toEqual([
             expect.objectContaining({
                 message:
-                    'The daily cap multiple (2) must be at least the reward to risk (3), or one win overshoots the daily cap',
+                    'The most profit per day (2× the risk) must be at least the reward to risk (3:1), or one win is already too much',
                 path: ['eval', 'maxRiskDailyCapMultiple'],
             }),
         ]);
@@ -960,7 +960,7 @@ describe('the documented rule label and the v2 sections', () => {
     ];
 
     it.each(edits)(
-        'stays your documented rule when %s.%s is edited',
+        'stays Your rule when %s.%s is edited',
         (section, key, value) => {
             const edited = rulebookSchema.parse(
                 withSection(section, { [key]: value }),

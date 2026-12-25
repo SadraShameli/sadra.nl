@@ -44,21 +44,18 @@ vi.mock('~/trpc/server', () => {
     };
 });
 
-vi.mock('~/app/[locale]/(app)/_components/RouteSubnav', () => ({
-    RouteSubnavLayout: ({ children }: { children: ReactNode }) => children,
-}));
-
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/OverviewView',
-    () => ({ OverviewView: () => null }),
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/OverviewView',
+    () => ({ OverviewView: () => null, PendingOverview: () => null }),
 );
 
-const { default: PropAccountsLayout, generateMetadata } =
-    await import('~/app/[locale]/(app)/prop-calculator/accounts/layout');
+const { default: PropAccountsLayout, metadata } =
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/layout');
 const { default: PropAccountsPage } =
-    await import('~/app/[locale]/(app)/prop-calculator/accounts/page');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/page');
 
-const LOGIN_REDIRECT = '/login?callbackUrl=%2Fprop-calculator%2Faccounts';
+const LOGIN_REDIRECT =
+    '/login?callbackUrl=%2Fprofile%2Fprop-calculator%2Faccounts';
 const TEMPORARY_REDIRECT = 307;
 const ACCOUNTS_APP_DIR = propCalculatorAppDir('accounts');
 const PAGE_SESSION_GUARD = /loginRedirectFor\(|openAccountPage\(/;
@@ -132,8 +129,8 @@ describe('the accounts area guard (F-56)', () => {
         expect(harness.session).not.toHaveBeenCalled();
     });
 
-    it('keeps every accounts page out of search engines', async () => {
-        const metadata = await generateMetadata();
+    it('keeps every accounts page out of search engines and leaves the end of the tab title to the site', () => {
+        expect(metadata).not.toHaveProperty('title');
         expect(metadata.robots).toEqual({ follow: false, index: false });
     });
 });

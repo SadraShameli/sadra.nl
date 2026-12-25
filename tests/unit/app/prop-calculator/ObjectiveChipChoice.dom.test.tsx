@@ -4,16 +4,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
     CalculatorProvider,
+    ObjectiveQueryFailure,
     useCalculatorActions,
-} from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { CalculatorObjectiveChip } from '~/app/[locale]/(app)/prop-calculator/_components/ObjectiveChip';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import {
+    CalculatorObjectiveChip,
+    objectiveNote,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ObjectiveChip';
 import {
     DEFAULT_RULEBOOK,
     type RulebookParameters,
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
+import { RankingSurface } from '~/lib/prop-calculator/advisor/actions';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import {
     chosenObjective,
     objectiveSelect,
@@ -130,7 +137,9 @@ describe('the objective chip says how the objective was chosen (PT-63c, F-V15)',
         act(() => {
             root.render(
                 <CalculatorProvider>
-                    <CalculatorObjectiveChip />
+                    <CalculatorObjectiveChip
+                        surface={RankingSurface.DocumentedRules}
+                    />
                     <StateControls />
                 </CalculatorProvider>,
             );
@@ -172,7 +181,7 @@ describe('the objective chip says how the objective was chosen (PT-63c, F-V15)',
         open();
         const select = objectiveSelect(container);
         const label = container.querySelector('label');
-        expect(label?.textContent).toBe('Ranking objective');
+        expect(label?.textContent).toBe('Goal');
         expect(label?.getAttribute('for')).toBe(select.id);
         expect(container.textContent).not.toContain('Objective: ');
     });
@@ -186,7 +195,7 @@ describe('the objective chip says how the objective was chosen (PT-63c, F-V15)',
         expect(text).toContain('Chosen automatically');
         expect(text).toContain('$1,000');
         expect(text).toContain('$5,000');
-        expect(text).toContain('ruin first');
+        expect(text).toContain('Survive first');
     });
 
     it('says ruin first ranks which plan to buy and that this page keeps sizing on monthly net', () => {
@@ -195,9 +204,7 @@ describe('the objective chip says how the objective was chosen (PT-63c, F-V15)',
         harness.availableCents = 100_000;
         open();
         const text = container.textContent;
-        expect(text).toContain('your bankroll selected ruin first');
-        expect(text).toContain('which plan to buy');
-        expect(text).toContain("this page's sizing stays on monthly net");
+        expect(text).toContain('The star aims for “Net per month”.');
         expect(text).not.toMatch(/this page ranks by ruin first/i);
         expect(text).not.toMatch(/page ranks by ruin first/i);
     });
@@ -295,5 +302,69 @@ describe('the objective chip says how the objective was chosen (PT-63c, F-V15)',
         harness.isSummaryFailed = true;
         open('?obj=cycle-cash');
         expect(container.textContent).not.toContain('could not be loaded');
+    });
+});
+
+describe('objectiveNote', () => {
+    const nothingChosen = { automaticBasis: null, queryFailure: null };
+
+    it.each([RankingSurface.Compare, RankingSurface.DocumentedRules] as const)(
+        'says what each goal does on the %s surface, without a warning',
+        (surface) => {
+            for (const objective of [
+                SizingObjective.CycleCash,
+                SizingObjective.MonthlyNet,
+            ]) {
+                expect(
+                    objectiveNote(
+                        TOOLS_TEXT,
+                        ENGINE_TEXT,
+                        nothingChosen,
+                        objective,
+                        surface,
+                    ),
+                ).toStrictEqual({
+                    isWarning: false,
+                    text: TOOLS_TEXT.t(
+                        `objective.hint.${surface}.${objective}`,
+                    ),
+                });
+            }
+        },
+    );
+
+    it('says under RuinFirst that the best risk still aims for net per month, and why the goal was chosen', () => {
+        expect(
+            objectiveNote(
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                {
+                    automaticBasis: {
+                        availableCents: 100_000,
+                        switchCents: 500_000,
+                    },
+                    queryFailure: null,
+                },
+                SizingObjective.RuinFirst,
+                RankingSurface.DocumentedRules,
+            ).text,
+        ).toBe(
+            'Chosen automatically: your bankroll of $1,000 is below your limit of $5,000. The star aims for “Net per month”.',
+        );
+    });
+
+    it('warns when the goal could not be chosen because loading failed', () => {
+        const note = objectiveNote(
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                automaticBasis: null,
+                queryFailure: ObjectiveQueryFailure.Rulebook,
+            },
+            SizingObjective.MonthlyNet,
+            RankingSurface.Compare,
+        );
+        expect(note.isWarning).toBe(true);
+        expect(note.text).toContain('rulebook could not be loaded');
     });
 });

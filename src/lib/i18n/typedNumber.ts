@@ -5,6 +5,12 @@ export enum TypedNumberShape {
     Single = 'single',
 }
 
+export enum TypedNumberUnit {
+    Dollar = '$',
+    Percent = '%',
+    ToOne = ':1',
+}
+
 interface NumberNotation {
     readonly read: (text: string) => string;
     readonly write: (canonical: string) => string;
@@ -12,15 +18,26 @@ interface NumberNotation {
 
 const UNREADABLE_MARK = '?';
 const CANONICAL_LIST_SEPARATOR = ',';
+const PLAIN_NUMBER = /^-?\d+(?:\.(?=\d))?(?<decimals>\d*)$/u;
 const DUTCH_LIST_SEPARATOR = /;|,(?=\s)/u;
 const DUTCH_NUMBER = /^([+-]?)(?:(\$)\s*)?([+-]?)([\d.,]+(?:e[+-]?\d+)?)$/iu;
 const DUTCH_GROUPED = /^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d*)?$/u;
+const ENGLISH_GROUPED = /^-?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d*)?$/u;
+const DECIMAL_COMMA = /^(-?\d*),(\d{1,2})$/u;
 const DUTCH_UNGROUPED = /^(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/iu;
 
 const DUTCH_NOTATIONS: Readonly<Record<TypedNumberShape, NumberNotation>> = {
     [TypedNumberShape.List]: { read: readDutchList, write: writeDutchList },
     [TypedNumberShape.Single]: { read: readDutch, write: writeDutch },
 };
+
+export function groupTypedNumber(locale: Locale, canonical: string): string {
+    const decimals = PLAIN_NUMBER.exec(canonical)?.groups?.decimals;
+    if (decimals === undefined) return writeTypedNumber(locale, canonical);
+    return new Intl.NumberFormat(locale, {
+        minimumFractionDigits: decimals.length,
+    }).format(Number(canonical));
+}
 
 export function readTypedNumber(
     locale: Locale,
@@ -39,6 +56,13 @@ export function readTypedNumber(
     }
 }
 
+export function typedNumberValue(locale: Locale, text: string): number {
+    const typed = text.trim();
+    if (typed === '') return NaN;
+    const value = Number(canonicalDigits(locale, typed));
+    return Number.isNaN(value) ? Infinity : value;
+}
+
 export function writeTypedNumber(
     locale: Locale,
     canonical: string,
@@ -52,6 +76,19 @@ export function writeTypedNumber(
         }
         case Locale.English: {
             return canonical;
+        }
+    }
+}
+
+function canonicalDigits(locale: Locale, typed: string): string {
+    switch (locale) {
+        case Locale.Dutch: {
+            return readDutch(typed);
+        }
+        case Locale.English: {
+            return ENGLISH_GROUPED.test(typed)
+                ? typed.replaceAll(',', '')
+                : typed.replace(DECIMAL_COMMA, '$1.$2');
         }
     }
 }

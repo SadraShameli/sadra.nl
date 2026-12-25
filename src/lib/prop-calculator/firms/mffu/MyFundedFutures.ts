@@ -103,7 +103,7 @@ type MffuRapidSize = (typeof RAPID_SIZES)[number];
 type MffuSignatureSize = (typeof SIGNATURE_SIZES)[number];
 
 export class MyFundedFutures extends TradingFirm {
-    readonly displayName = 'My Funded Futures';
+    readonly displayName = 'MyFundedFutures';
     readonly id = FirmId.Mffu;
     readonly notes = [
         "Read again 2026-12-23 (help.myfundedfutures.com and the front page). Rapid without a daily loss limit allows 3 funded accounts from 2026-12-08, 5 only on the version with one (not modeled). The front page shows Rapid EOD 50K at $165 after its 40% code, so the list price is set to $275 (165 / 0.6); the September figure of $209 no longer fits. Rapid ($125 after 40%) and Pro ($159) still fit their list prices of $209 and $265, and Builder is $153. Signature is modeled at 10K and 20K: static drawdown, no consistency rule, payouts at any time from $250, 80% to the trader, one account per person. It goes live after 5 payouts or $5,000 requested, so it stops there. Its ceiling on profit per day ($5,000 and $10,000, lifted until 2026-12-31) is not modeled, nor is its $5K size. OPEN: the Payout Policy says the Builder floor moves to start + $100 on the first payout, the plan page says it locks once it reaches that level; the plan page's reading is kept.",

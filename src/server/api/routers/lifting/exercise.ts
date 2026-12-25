@@ -1,6 +1,6 @@
 import 'server-only';
 import { TRPCError } from '@trpc/server';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, like } from 'drizzle-orm';
 
 import { errorText } from '~/lib/i18n/ErrorText';
 import { localeFromHeaders } from '~/lib/i18n/requestLocale';
@@ -17,9 +17,33 @@ import {
     updateCustomExerciseInputSchema,
 } from '~/lib/lifting/schemas';
 import { createTRPCRouter, protectedProcedure } from '~/server/api/trpc';
-import { liftingExercise, liftingWorkoutExercise } from '~/server/db';
+import { type db, liftingExercise, liftingWorkoutExercise } from '~/server/db';
 
 import { exerciseVisibleTo } from './visibility';
+
+const SLUG_NAME_LENGTH = 90;
+
+async function freeSlug(
+    database: typeof db,
+    userId: string,
+    name: string,
+): Promise<string> {
+    const wanted = slugify(name) || crypto.randomUUID();
+    const similar = await database
+        .select({ slug: liftingExercise.slug })
+        .from(liftingExercise)
+        .where(
+            and(
+                exerciseVisibleTo(userId),
+                like(liftingExercise.slug, `${wanted}%`),
+            ),
+        );
+    const taken = new Set(similar.map(({ slug }) => slug));
+    if (!taken.has(wanted)) return wanted;
+    let copy = 2;
+    while (taken.has(`${wanted}-${String(copy)}`)) copy += 1;
+    return `${wanted}-${String(copy)}`;
+}
 
 function slugify(value: string): string {
     return value
@@ -27,14 +51,14 @@ function slugify(value: string): string {
         .trim()
         .replaceAll(/[^a-z0-9]+/g, '-')
         .replaceAll(/^-+|-+$/g, '')
-        .slice(0, 96);
+        .slice(0, SLUG_NAME_LENGTH);
 }
 
 export const liftingExerciseRouter = createTRPCRouter({
     createCustom: protectedProcedure
         .input(customExerciseInputSchema)
         .mutation(async ({ ctx, input }) => {
-            const slug = slugify(input.name) || crypto.randomUUID();
+            const slug = await freeSlug(ctx.db, ctx.userId, input.name);
             const [inserted] = await ctx.db
                 .insert(liftingExercise)
                 .values({
@@ -144,7 +168,7 @@ export const liftingExerciseRouter = createTRPCRouter({
                     const isLabelHit = [
                         t(`labels.muscles.${row.primaryMuscle}`),
                         t(`labels.equipment.${row.equipment}`),
-                    ].some((label) => label.includes(term));
+                    ].some((label) => label.toLowerCase().includes(term));
                     if (!isNameHit && !isAliasHit && !isLabelHit) return false;
                 }
                 return true;
@@ -165,18 +189,18 @@ export const liftingExerciseRouter = createTRPCRouter({
             await ctx.db
                 .update(liftingExercise)
                 .set({
-                    defaultRestSeconds: rest.defaultRestSeconds ?? null,
+                    defaultRestSeconds: rest.defaultRestSeconds,
                     equipment: rest.equipment,
                     force: rest.force,
-                    imageUrl: rest.imageUrl ?? null,
-                    instructions: rest.instructions ?? null,
+                    imageUrl: rest.imageUrl,
+                    instructions: rest.instructions,
                     mechanic: rest.mechanic,
                     name: rest.name,
                     primaryMuscle: rest.primaryMuscle,
                     secondaryMuscles: rest.secondaryMuscles,
                     tags: rest.tags,
                     updatedAt: new Date(),
-                    videoUrl: rest.videoUrl ?? null,
+                    videoUrl: rest.videoUrl,
                 })
                 .where(
                     and(

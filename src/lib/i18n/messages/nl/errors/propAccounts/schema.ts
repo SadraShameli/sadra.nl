@@ -9,8 +9,8 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchAccountSchemaErrorMessages: Translated<
     typeof accountSchemaErrorMessages
 > = {
-    control: 'mag geen besturingstekens bevatten',
-    dateFormat: 'moet een datum zijn in de vorm YYYY-MM-DD',
+    control: 'mag geen verborgen tekens bevatten',
+    dateFormat: 'Vul een datum in, bijvoorbeeld 24 dec 2026',
     dateYear: 'moet een datum zijn van {firstYear} tot en met {lastYear}',
     empty: 'mag niet leeg zijn',
     firmName: 'De naam van de firm {problem}.',
@@ -21,12 +21,10 @@ export const dutchAccountSchemaErrorMessages: Translated<
     fundedBeforePurchase:
         'een account kan niet funded zijn voordat het is gekocht',
     groupName: 'De naam van de groep {problem}.',
-    noteCharacters:
-        'mag geen besturingstekens, tekens voor schrijfrichting of tekens zonder breedte bevatten, behalve word joiners',
+    noteCharacters: 'mag geen verborgen tekens bevatten',
     replacesItself: 'een account kan zichzelf niet vervangen',
-    singleLine:
-        'moet één regel zijn zonder besturingstekens, tekens voor schrijfrichting of onzichtbare tekens',
-    tagProblem: 'Tag "{tag}": {problem}',
+    singleLine: 'moet één regel zijn, zonder verborgen tekens',
+    tagProblem: 'Tag “{tag}” {problem}',
     tagsInvalid: 'Deze tags kunnen niet worden opgeslagen',
     tooLong: 'mag maximaal {max} tekens lang zijn',
     tooManyTags: 'mag maximaal {max} tags hebben',
@@ -34,15 +32,14 @@ export const dutchAccountSchemaErrorMessages: Translated<
 
 export const dutchEntryErrorMessages: Translated<typeof entryErrorMessages> = {
     count: 'Vul een heel getal van 0 of meer in',
-    money: 'Vul een dollarbedrag met maximaal 2 decimalen in',
-    moneyOutOfRange: 'Dollarbedrag buiten het bereik: "{amount}"',
+    money: 'Vul een bedrag met hoogstens 2 decimalen in, zoals 51200,50',
+    moneyOutOfRange: 'Dit bedrag is te groot',
 };
 
 export const dutchRecordSchemaErrorMessages: Translated<
     typeof recordSchemaErrorMessages
 > = {
-    affectedAccountTwice:
-        'elk betrokken account kan maar één keer worden bevestigd',
+    affectedAccountTwice: 'bevestig elk account maar één keer',
     affectsItself:
         'het account dat live gaat kan niet een van de betrokken accounts zijn',
     approvedBeforeRequested:
@@ -52,9 +49,9 @@ export const dutchRecordSchemaErrorMessages: Translated<
     bustCauseWithoutBust:
         'alleen een verloren account heeft een oorzaak van het verlies',
     bustReversalNote:
-        'een herstel door de firm heeft een notitie nodig met de reden waarom de firm het account heeft hersteld',
+        'schrijf in de notitie waarom de firm het account heeft hersteld',
     decisionWithoutSnapshot:
-        'een beslissing heeft een snapshot van hetzelfde account in deze inzending nodig',
+        'vul ook een saldo voor dit account in, want de keuze van het risico heeft dat nodig',
     effectsWithoutMoveLive:
         'alleen als een account live gaat kun je gevolgen voor andere accounts bevestigen',
     netAboveGross: 'het nettobedrag kan niet hoger zijn dan het brutobedrag',
@@ -65,23 +62,20 @@ export const dutchRecordSchemaErrorMessages: Translated<
         'een payout kan niet zijn uitbetaald voordat die is goedgekeurd',
     paidBeforeRequested:
         'een payout kan niet zijn uitbetaald voordat die is aangevraagd',
-    paidDateMissing: 'een uitbetaalde payout heeft een betaaldatum nodig',
+    paidDateMissing: 'kies de datum waarop de payout is uitbetaald',
     paidDateWithoutPaid: 'alleen een uitbetaalde payout heeft een betaaldatum',
     rangeReversed: 'de periode eindigt voordat die begint',
     rangeTooLong: 'de periode is langer dan {years} jaar',
-    reasonMissing: 'een gepauzeerde of gestopte firm heeft een reden nodig',
+    reasonMissing: 'kies waarom je met deze firm bent gepauzeerd of gestopt',
     reasonWhileActive:
         'een actieve firm heeft geen reden voor een pauze of stop',
-    reviewEntryBeforeReview:
-        'een invoer van de review kan geen datum van voor de review hebben',
+    reviewEntryBeforeReview: 'kies een datum op of na de datum van de review',
     scenarioInvalid: 'Dit scenario kan niet worden opgeslagen: {problems}.',
-    scenarioNameTwice:
-        'elke scenarionaam mag maar één keer in een import staan',
+    scenarioNameTwice: 'elk scenario heeft een eigen naam nodig',
     sentLiveAfterStatus:
-        'de datum waarop je live bent gezet kan niet na de begindatum van deze status liggen',
-    sentLiveDateMissing:
-        'een firm die is gestopt omdat die je live heeft gezet, heeft de datum daarvan nodig',
-    snapshotTwice: 'een batch bevat maar één snapshot per account en datum',
-    snapshotTwiceInReview:
-        'een weekreview bevat maximaal één snapshot per account',
+        'de datum waarop de firm je live zette kan niet na de begindatum van deze status liggen',
+    sentLiveDateMissing: 'kies de datum waarop de firm je live zette',
+    snapshotTwice:
+        'er is meer dan één saldo voor hetzelfde account en dezelfde datum',
+    snapshotTwiceInReview: 'een weekreview heeft één saldo per account',
 };

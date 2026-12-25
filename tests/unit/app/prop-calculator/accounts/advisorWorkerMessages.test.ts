@@ -8,7 +8,7 @@ import {
     advisorWorkerCacheKey,
     type AdvisorWorkerRequest,
     reconstructedAccountOf,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/advisorWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/advisorWorkerMessages';
 import {
     type AccountState,
     findFirm,

@@ -234,7 +234,7 @@ describe('MoneybirdSession.postBooking idempotency', () => {
 
         await expect(
             session.postBooking(booking, firstAttempt()),
-        ).rejects.toThrow('2 mutations');
+        ).rejects.toThrow('2 entries');
         expect(created).toEqual([]);
     });
 
@@ -253,7 +253,7 @@ describe('MoneybirdSession.postBooking idempotency', () => {
 
         await expect(
             session.postBooking(booking, firstAttempt()),
-        ).rejects.toThrow('could not be looked up');
+        ).rejects.toThrow('could not be checked whether');
         expect(requests).not.toContain('POST');
     });
 

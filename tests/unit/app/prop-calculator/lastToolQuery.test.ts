@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     readLastToolQuery,
     writeLastToolQuery,
-} from '~/app/[locale]/(app)/prop-calculator/_components/lastToolQuery';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/lastToolQuery';
 import { type KeyValueStorage } from '~/lib/browserStorage';
 
 class MemoryStorage implements KeyValueStorage {

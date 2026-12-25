@@ -42,6 +42,25 @@ function sixMonthBook() {
 }
 
 describe('attemptThroughput', () => {
+    it('counts an account without a purchase event on its own purchase date', () => {
+        const bought = account(EVAL_PLAN, { purchasedOn: '2026-05-02' });
+        const reopened = account(EVAL_PLAN, { purchasedOn: '2026-05-03' });
+        const result = attemptThroughput(
+            ledger({
+                accounts: [bought, reopened],
+                events: [
+                    event(reopened, AccountEventKind.Reopened, '2026-06-01'),
+                ],
+            }),
+            '2026-06-20',
+        );
+
+        expect(result.months).toEqual([
+            { attempts: 2, month: '2026-05' },
+            { attempts: 1, month: '2026-06' },
+        ]);
+    });
+
     it('counts purchases and reopens per month, filled, with the overall mean per month', () => {
         const a = account(EVAL_PLAN, { purchasedOn: '2026-06-01' });
         const result = attemptThroughput(

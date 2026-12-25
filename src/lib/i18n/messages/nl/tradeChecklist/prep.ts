@@ -4,47 +4,55 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchTradeChecklistPrepMessages: Translated<
     typeof tradeChecklistPrepMessages
 > = {
+    backToToday: 'Terug naar vandaag',
     checks: {
-        accountRiskReset: 'Accountrisico opnieuw ingesteld',
+        accountRiskReset: 'Risico voor vandaag bepaald',
         economicEventsChecked: 'Economische agenda bekeken',
-        htfBiasConfirmed: 'HTF-bias bevestigd',
+        htfBiasConfirmed: 'Richting op de hogere grafieken bekeken',
         journalReviewed: 'Journal doorgenomen',
-        keyLevelsMarked: 'Belangrijke niveaus gemarkeerd',
-        mentalCheckIn: 'Mentale check-in',
+        keyLevelsMarked: 'Belangrijke prijsniveaus gemarkeerd',
+        mentalCheckIn: 'Gemoedstoestand bekeken',
         setupPlanWritten: 'Plan voor de setup uitgeschreven',
     },
-    clearDay: 'Dag wissen',
     dayScore: '{date} · {score}',
     dayScoreLabel: '{date}: {score}',
+    delete: 'Verwijderen',
+    deleteDescription:
+        'De vinkjes en de notities van deze dag worden definitief verwijderd.',
     deleteFailed: 'De voorbereiding kon niet worden verwijderd.',
-    disciplineScore: 'Disciplinescore',
+    deleteTitle: 'De voorbereiding van {date} verwijderen?',
+    done: '{done, number} van {total, number} gedaan',
     hints: {
         accountRiskReset:
-            'Risico per trade opnieuw ingesteld, maximum aantal trades voor vandaag bepaald.',
-        economicEventsChecked:
-            'De nieuwskalender van vandaag bekeken en de tijden gemarkeerd die je wilt vermijden.',
+            'Je weet je risico per trade en hoeveel trades je mag nemen.',
+        economicEventsChecked: 'Je weet op welke tijden je beter niet handelt.',
         htfBiasConfirmed:
-            'De weekly en daily bias kloppen nog met wat er gisteren op de chart stond.',
+            'De richting per week en per dag is nog dezelfde als gisteren.',
         journalReviewed:
-            'De beoordelingen van gisteren gelezen en genoteerd wat je wilt herhalen of vermijden.',
-        keyLevelsMarked:
-            'PD arrays, swing points en liquidity pools getekend op elk timeframe.',
+            'Je hebt de trades van gisteren gelezen en genoteerd wat je wilt herhalen of vermijden.',
+        keyLevelsMarked: 'Toppen, bodems en prijszones staan op elke grafiek.',
         mentalCheckIn:
-            'Uitgerust, gefocust en geen afleiding buiten het scherm.',
+            'Uitgerust, met aandacht en niets anders dat je afleidt.',
         setupPlanWritten:
-            'Concreet plan opgeschreven: DOL, trigger voor de entry, invalidatie.',
+            'Koersdoel, wat je laat instappen en wanneer het idee niet meer klopt.',
     },
+    historyHint: 'Kies een dag om te zien wat je deed.',
+    isDone: 'Gedaan',
+    isNotDone: 'Niet gedaan',
     last30Days: 'Laatste 30 dagen',
-    noPrep: 'geen voorbereiding',
-    notesPlaceholder: 'Eén concreet punt waar je vandaag op let.',
+    less: 'Minder gedaan',
+    more: 'Alles gedaan',
+    noPrep: 'Geen voorbereiding',
+    noPrepOn: 'Geen voorbereiding op {date}',
+    notesPlaceholder: 'Eén ding waar je vandaag op let.',
     prepFor: 'Voorbereiding voor {date}',
     readOnly: 'Een eerdere dag kun je alleen bekijken.',
-    save: 'Voorbereiding opslaan',
+    save: 'Opslaan',
     saveFailed:
         'De voorbereiding kon niet worden opgeslagen. Je wijzigingen staan er nog.',
     today: 'Voorbereiding van vandaag',
     unreadableDetail:
-        'Een controle die niet te lezen is, staat als niet gedaan. De opgeslagen score blijft gelijk tot je opnieuw opslaat.',
+        'Ze staan als niet gedaan. De opgeslagen score blijft staan tot je opnieuw opslaat.',
     unreadableTitle: 'Sommige controles van deze dag zijn niet te lezen',
-    update: 'Voorbereiding bijwerken',
+    unsaved: 'Niet opgeslagen',
 };

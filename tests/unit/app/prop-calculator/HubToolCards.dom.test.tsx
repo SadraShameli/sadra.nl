@@ -4,13 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as BrowserStorageModule from '~/lib/browserStorage';
 
-import { HubToolCards } from '~/app/[locale]/(app)/prop-calculator/_components/HubToolCards';
-import { writeLastToolQuery } from '~/app/[locale]/(app)/prop-calculator/_components/lastToolQuery';
+import { HubToolCards } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/HubToolCards';
+import { writeLastToolQuery } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/lastToolQuery';
 import {
     LINKED_TOOL_CATALOG,
     type ToolCatalogEntry,
     toolsByGroup,
-} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 
 import { navigationLabel } from '../navigationLabel';
 import { basePath } from './toolPageFiles';
@@ -57,7 +57,7 @@ describe('HubToolCards', () => {
     function hrefOf(entry: ToolCatalogEntry): string {
         const link = [
             ...container.querySelectorAll<HTMLAnchorElement>(
-                '.app-prop-calculator__hub-card',
+                '.app-prop-calculator__hub-tool',
             ),
         ].find(
             (card) => basePath(card.getAttribute('href') ?? '') === entry.route,
@@ -89,17 +89,17 @@ describe('HubToolCards', () => {
         vi.unstubAllGlobals();
     });
 
-    it('renders one card per linked tool', () => {
+    it('renders one line per linked tool, with what it does', () => {
         render();
         expect(
-            container.querySelectorAll('.app-prop-calculator__hub-card'),
+            container.querySelectorAll('.app-prop-calculator__hub-tool'),
         ).toHaveLength(LINKED_TOOL_CATALOG.length);
     });
 
     it('heads each tool group with the catalog group label, in the catalog group order', () => {
         render();
         expect(
-            [...container.querySelectorAll(':scope section > h2')].map(
+            [...container.querySelectorAll('h2')].map(
                 (heading) => heading.textContent,
             ),
         ).toEqual(

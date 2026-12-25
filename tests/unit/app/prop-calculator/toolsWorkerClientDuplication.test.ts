@@ -2,18 +2,19 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { planReferenceOf } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollModel';
+import { planReferenceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/bankrollModel';
 import { findFirm, FirmId, serializePlanId } from '~/lib/prop-calculator';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..');
-const COMPONENTS = 'src/app/[locale]/(app)/prop-calculator/_components';
+const COMPONENTS =
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/_components';
 const USE_TOOLS_WORKER = `${COMPONENTS}/useToolsWorker.ts`;
 const USE_LAB_SIMULATION = `${COMPONENTS}/useLabSimulation.ts`;
 const PLAN_REFERENCE_HOME = `${COMPONENTS}/bankroll/bankrollModel.ts`;
 const PLAN_REFERENCE_USERS = [
     `${COMPONENTS}/useLabSimulation.ts`,
     `${COMPONENTS}/value/valueCardsModel.ts`,
-    'src/app/[locale]/(app)/prop-calculator/accounts/rounds/roundsModel.ts',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rounds/roundsModel.ts',
 ];
 
 function textOf(relativePath: string): string {

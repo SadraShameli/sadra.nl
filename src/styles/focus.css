@@ -1,0 +1,31 @@
+body:has(.app-dashboard)
+    :is(
+        a,
+        button,
+        input,
+        select,
+        summary,
+        textarea,
+        [role='button'],
+        [role='checkbox'],
+        [role='combobox'],
+        [role='radio'],
+        [role='slider'],
+        [role='switch'],
+        [role='tab'],
+        [tabindex='0']
+    ):focus-visible:not(
+        [cmdk-input],
+        [contenteditable='true'],
+        [data-slot='input-group-control'],
+        [data-slot='tags-input-input'],
+        [role^='menuitem'],
+        [role='option'],
+        [role='tabpanel']
+    ) {
+    --tw-ring-offset-shadow: 0 0 #0000;
+    --tw-ring-shadow: 0 0 #0000;
+
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+}

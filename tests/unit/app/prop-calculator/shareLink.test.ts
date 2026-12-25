@@ -1,22 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    buildDefaultLabScenarios,
     CalculatorActionType,
     calculatorReducer,
     defaultCalculatorState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     buildShareLink,
     shareLinkForQuery,
-} from '~/app/[locale]/(app)/prop-calculator/_components/shareLink';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/shareLink';
 import {
     encodeState,
     type EncodeStateOptions,
     ObjectiveUrlMode,
-} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { OBJECTIVE_URL_PARAMETER } from '~/lib/schemas/url';
+
+import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
 
 describe('buildShareLink', () => {
     it('adds the page inputs the page passes to the shared calculator state', () => {
@@ -24,7 +25,7 @@ describe('buildShareLink', () => {
         const link = new URL(
             buildShareLink(
                 'https://sadra.nl',
-                '/prop-calculator/bankroll',
+                '/profile/prop-calculator/bankroll',
                 state,
                 {},
                 'bkb=5000&bks=2000',
@@ -45,20 +46,20 @@ describe('buildShareLink', () => {
         expect(
             buildShareLink(
                 'https://sadra.nl',
-                '/prop-calculator/analysis',
+                '/profile/prop-calculator/analysis',
                 state,
                 {},
             ),
         ).toBe(
-            `https://sadra.nl/prop-calculator/analysis?${encodeState(state, { pageBlobs: [] }).toString()}`,
+            `https://sadra.nl/profile/prop-calculator/analysis?${encodeState(state, { pageBlobs: [] }).toString()}`,
         );
     });
 
     it.each([
-        ['/prop-calculator/strategy-lab', 'lab'],
-        ['/prop-calculator/planner', 'pf'],
+        ['/profile/prop-calculator/strategy-lab', 'lab'],
+        ['/profile/prop-calculator/planner', 'pf'],
     ])('carries the data of %s in a Dutch link too', (pathname, name) => {
-        const state = defaultCalculatorState(buildDefaultLabScenarios());
+        const state = namedCalculatorState();
         const link = new URL(
             buildShareLink('https://sadra.nl', `/nl${pathname}`, state, {}),
         );
@@ -68,32 +69,34 @@ describe('buildShareLink', () => {
     });
 
     it('carries the lab scenarios and the portfolio only on the page that uses them (PT-119)', () => {
-        const state = defaultCalculatorState();
+        const state = namedCalculatorState();
         const parametersOn = (pathname: string) =>
             new URL(buildShareLink('https://sadra.nl', pathname, state, {}))
                 .searchParams;
         const full = encodeState(state);
-        expect(parametersOn('/prop-calculator/analysis').has('lab')).toBe(
-            false,
-        );
-        expect(parametersOn('/prop-calculator/analysis').has('pf')).toBe(false);
-        expect(parametersOn('/prop-calculator/strategy-lab').get('lab')).toBe(
-            full.get('lab'),
-        );
-        expect(parametersOn('/prop-calculator/planner').get('pf')).toBe(
+        expect(
+            parametersOn('/profile/prop-calculator/analysis').has('lab'),
+        ).toBe(false);
+        expect(
+            parametersOn('/profile/prop-calculator/analysis').has('pf'),
+        ).toBe(false);
+        expect(
+            parametersOn('/profile/prop-calculator/strategy-lab').get('lab'),
+        ).toBe(full.get('lab'));
+        expect(parametersOn('/profile/prop-calculator/planner').get('pf')).toBe(
             full.get('pf'),
         );
         expect(
             buildShareLink(
                 'https://sadra.nl',
-                '/prop-calculator/simulator',
+                '/profile/prop-calculator/simulator',
                 state,
                 {},
             ).length,
         ).toBeLessThan(
             buildShareLink(
                 'https://sadra.nl',
-                '/prop-calculator/strategy-lab',
+                '/profile/prop-calculator/strategy-lab',
                 state,
                 {},
             ).length,
@@ -104,7 +107,7 @@ describe('buildShareLink', () => {
         const state = defaultCalculatorState();
         const link = buildShareLink(
             'https://sadra.nl',
-            '/prop-calculator',
+            '/profile/prop-calculator',
             state,
             {},
         );
@@ -122,7 +125,7 @@ function objectiveOf(
     return new URL(
         buildShareLink(
             'https://sadra.nl',
-            '/prop-calculator/sizing',
+            '/profile/prop-calculator/sizing',
             state,
             options,
         ),
@@ -159,11 +162,11 @@ describe('shareLinkForQuery', () => {
         expect(
             shareLinkForQuery(
                 'https://sadra.nl',
-                '/prop-calculator/position-size',
+                '/profile/prop-calculator/position-size',
                 'risk=450&instr=NQ',
             ),
         ).toBe(
-            'https://sadra.nl/prop-calculator/position-size?risk=450&instr=NQ',
+            'https://sadra.nl/profile/prop-calculator/position-size?risk=450&instr=NQ',
         );
     });
 

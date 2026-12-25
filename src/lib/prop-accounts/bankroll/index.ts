@@ -41,9 +41,11 @@ export {
     roundSuggestions,
 } from './RoundSuggestions';
 export {
+    noiseCentsOf,
     type ScaleGate,
     scaleGateFromLedger,
     type ScaleGateInputs,
+    scaleGateInputsOf,
     scaleGateOf,
     ScaleGateStatus,
     ScaleGateUnmetCondition,

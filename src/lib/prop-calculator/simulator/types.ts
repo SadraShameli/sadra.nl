@@ -149,10 +149,13 @@ export interface FinishTrialArguments {
     closedForInactivity: boolean;
     cumulativeDays: number;
     daysToPass: null | number;
+    drawdownCurve: null | number[];
     equityCurve: null | number[];
     evalCost: number;
     evalDays: number;
-    evalTradesAtPass: number;
+    evalLossesAtPass: number;
+    evalNetRAtPass: number;
+    evalWinsAtPass: number;
     failedAttemptDays: number[];
     finalBalance: number;
     firstPayoutDay: null | number;
@@ -171,6 +174,25 @@ export interface FinishTrialArguments {
     totals: TradeTotals;
 }
 
+export interface FreshRun extends Pick<
+    SimOutputs,
+    | 'creditInclusiveNetValues'
+    | 'expectedMonthlyNet'
+    | 'expectedMonthlyRealizedNet'
+    | 'slotDayValues'
+> {
+    estimates: Pick<
+        SimEstimates,
+        'expectedMonthlyNet' | 'expectedMonthlyRealizedNet'
+    >;
+}
+
+export interface FromStateSharedError {
+    creditFree: SharedErrorParts;
+    creditInclusive: SharedErrorParts;
+    meanRemainingDays: number;
+}
+
 export interface FromStateSimEstimates extends Omit<
     SimEstimates,
     'expectedMonthlyNet' | 'expectedMonthlyRealizedNet'
@@ -183,6 +205,7 @@ export interface FromStateSimInputs extends Omit<
     ReplaySimInputs,
     'recordLostDays'
 > {
+    freshRun?: FreshRun;
     start: SimStart;
 }
 
@@ -202,6 +225,7 @@ export interface FromStateSimOutputs extends Omit<
     fromStateExpectedCash: number;
     fromStateExpectedRealizedCash: number;
     fromStateMeanRemainingDays: number;
+    fromStateSharedError: FromStateSharedError;
     fromStateWindowDays: number;
 }
 
@@ -295,11 +319,21 @@ export interface LiveDayRunOptions {
     winrate: Fraction0to1;
 }
 
+export interface LiveEstimates {
+    readonly cumulativeWithdrawalsP50: UncertainValue;
+    readonly expectedAnnualWithdrawalRate: UncertainValue;
+    readonly liveBustProbability: UncertainValue;
+    readonly liveInactivityClosureProbability: UncertainValue;
+    readonly medianDaysToBust: UncertainValue;
+    readonly medianDaysToFirstWithdrawal: UncertainValue;
+}
+
 export interface LiveOutputs {
     cumulativeWithdrawalsAtHorizon: number[];
     cumulativeWithdrawalsP5: number;
     cumulativeWithdrawalsP50: number;
     cumulativeWithdrawalsP95: number;
+    estimates: LiveEstimates;
     expectedAnnualWithdrawalRate: number;
     expectedCapitalReturned: number;
     expectedLiquidationPayout: number;
@@ -382,6 +416,11 @@ export interface ReplaySimInputs extends SimInputs {
     replay?: TradeReplay;
     replayStream?: number;
     replayTally?: ReplayTally;
+}
+
+export interface SharedErrorParts {
+    freshPerDay: number;
+    own: null | number;
 }
 
 export interface SimEstimates {
@@ -498,10 +537,12 @@ export interface SimOutputs {
     initialThreshold: number;
     liveTransferContinuation: LiveTransferContinuationKind;
     liveTransferProbability: number;
+    lossesPerSuccessfulAttempt: number;
     maxDrawdownP50: number;
     maxDrawdownP95: number;
     maxLosingStreakP50: number;
     maxLosingStreakP95: number;
+    netRPerSuccessfulAttempt: number;
     netValues: number[];
     payoutsPerFundedAccount: number;
     profitFactor: number;
@@ -509,10 +550,13 @@ export interface SimOutputs {
     risk5LossesPercent: number;
     risk10LossesPercent: number;
     roiOnCost: Roi;
+    sampleDrawdownCurves: number[][];
     sampleEquityCurves: number[][];
     slotDayValues: number[];
     timeoutProbability: number;
+    tradesPerCycle: number;
     tradesPerSuccessfulAttempt: number;
+    winsPerSuccessfulAttempt: number;
 }
 
 export type SimStart = EvalSimStart | FundedSimStart;
@@ -551,9 +595,12 @@ export interface TrialResult {
     closedForInactivity: boolean;
     daysElapsed: number;
     daysToPass: null | number;
+    drawdownCurve: null | number[];
     equityCurve: null | number[];
     evalDays: number;
-    evalTradesAtPass: number;
+    evalLossesAtPass: number;
+    evalNetRAtPass: number;
+    evalWinsAtPass: number;
     failedAttemptDays: number[];
     finalBalance: number;
     firstPayoutDay: null | number;

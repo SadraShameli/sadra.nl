@@ -2,11 +2,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CostCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/CostCard';
-import { type CostCardModel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { SampleLevel } from '~/lib/prop-accounts';
+import { CostCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/CostCard';
+import { type CostCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { FeeKind, SampleLevel } from '~/lib/prop-accounts';
 
-import { infoText } from '../infoPopover';
+import { calculationNotesText } from './calculationNotes';
 
 function model(overrides: Partial<CostCardModel> = {}): CostCardModel {
     return {
@@ -20,25 +20,6 @@ function model(overrides: Partial<CostCardModel> = {}): CostCardModel {
         perPlan: [],
         ...overrides,
     };
-}
-
-function rowsOf(table: HTMLTableElement): string[][] {
-    return [...table.querySelectorAll('tr')].map((tableRow) =>
-        [...tableRow.querySelectorAll('th, td')].map(
-            (cell) => cell.textContent,
-        ),
-    );
-}
-
-function tableOf(container: HTMLElement, heading: string): HTMLTableElement {
-    const title = [...container.querySelectorAll('h3')].find(
-        (candidate) => candidate.textContent === heading,
-    );
-    const table = title?.parentElement?.querySelector('table');
-    if (table === null || table === undefined) {
-        throw new Error(`no table under ${heading}`);
-    }
-    return table;
 }
 
 describe('CostCard', () => {
@@ -60,54 +41,33 @@ describe('CostCard', () => {
         vi.unstubAllGlobals();
     });
 
-    function render(value: CostCardModel) {
-        act(() => {
-            root.render(<CostCard model={value} />);
-        });
+    function rowsOf(): string[][] {
+        return [...container.querySelectorAll('tr')].map((tableRow) =>
+            [...tableRow.querySelectorAll('th, td')].map(
+                (cell) => cell.textContent,
+            ),
+        );
     }
 
-    it('renders the discounts table pinned: one row per firm with its discount and fees checked', () => {
-        render(
-            model({
-                discountsByFirm: [
-                    {
-                        discount: '$70.00',
-                        feesChecked: '4',
-                        firm: 'Alpha Prop',
-                        key: 'alpha',
-                    },
-                    {
-                        discount: '$0.00',
-                        feesChecked: '1',
-                        firm: 'Beta Prop',
-                        key: 'beta',
-                    },
-                ],
-            }),
-        );
-        expect(
-            rowsOf(tableOf(container, 'Discounts captured by firm')),
-        ).toEqual([
-            ['Firm', 'Discount vs list price', 'Fees checked'],
-            ['Alpha Prop', '$70.00', '4'],
-            ['Beta Prop', '$0.00', '1'],
-        ]);
-    });
+    function render(value: CostCardModel) {
+        act(() => {
+            root.render(<CostCard model={value} replacement={{ rows: [] }} />);
+        });
+    }
 
     it('says how many fee rows the discount table left out, even with no discount to show', () => {
         render(
             model({
                 discountsNote:
-                    '2 fee rows of ledger-only and unmodeled accounts have no plan to price against and are not in this table.',
+                    '2 fees of accounts without a plan are not in this table.',
             }),
         );
-        expect(container.textContent).toContain(
-            '2 fee rows of ledger-only and unmodeled accounts have no plan to price against and are not in this table.',
+        expect(calculationNotesText(container)).toContain(
+            '2 fees of accounts without a plan are not in this table.',
         );
-        expect(container.textContent).not.toContain('Fee kind');
     });
 
-    it('shows each plan cost per attempt, attempts and implied attempts', () => {
+    it('shows each plan cost per attempt and attempts, with the rest behind the columns button', () => {
         render(
             model({
                 perPlan: [
@@ -122,54 +82,86 @@ describe('CostCard', () => {
                         impliedAttempts: '3.53',
                         key: 'plan-a',
                         modeled: 'Pending',
+                        modeledUnavailableReason: null,
                         pendingEvalAccounts: '0',
                         pendingSpend: '$0.00',
                         plan: 'Alpha Prop $50K',
                         realizedMinusModeled: 'n/a',
+                        sortValues: {
+                            acquisitionSpend: 53_000,
+                            attempts: 4,
+                            costPerAttempt: 13_250,
+                            costPerFunded: null,
+                            fundedAccounts: 0,
+                            impliedAttempts: 3.53,
+                            modeled: null,
+                            pendingEvalAccounts: 0,
+                            pendingSpend: 0,
+                            realizedMinusModeled: null,
+                        },
                     },
                 ],
             }),
         );
-        const [head, row] = rowsOf(
-            tableOf(container, 'Cost per funded account'),
-        );
-        expect(head).toContain('Attempts');
-        expect(head).toContain('Cost per attempt');
-        expect(head).toContain('Implied attempts');
-        const attemptsCell = row?.[head?.indexOf('Attempts') ?? -1];
-        expect(attemptsCell).toContain('4');
-        expect(attemptsCell).toContain('Low sample');
-        expect(row).toContain('$132.50');
-        expect(row).toContain('3.53');
+        const [head, row] = rowsOf();
+        expect(head).toEqual([
+            'Plan',
+            'Expected',
+            'Attempts passed or lost',
+            'Cost per attempt',
+        ]);
+        expect(row?.slice(2)).toEqual(['4', '$132.50']);
+        expect(container.textContent).not.toContain('Few results');
     });
 
-    it('shows attempts, cost per attempt and implied attempts by firm', () => {
+    it('shows the spend per type as figures, the largest first, and leaves out the sizes while there is only one', () => {
         render(
             model({
-                byFirmAttemptCost: [
+                byAccountSize: [
                     {
+                        accountSize: '$50K',
                         attempts: '4',
                         attemptsSampleLevel: null,
-                        costPerAttempt: '$132.50',
-                        firm: 'Alpha Prop',
-                        impliedAttempts: '3.53',
-                        key: 'alpha',
-                        retryFeeAttempts: '0',
+                        costPerAttempt: '$133',
+                        key: '50000',
+                        sortValues: {
+                            accountSize: 50_000,
+                            attempts: 4,
+                            costPerAttempt: 13_250,
+                            spend: 53_000,
+                        },
+                        spend: '$530',
+                    },
+                ],
+                byKind: [
+                    {
+                        amount: '$30',
+                        key: FeeKind.Reset,
+                        kind: 'Reset',
+                        sortValues: { amount: 3000 },
+                    },
+                    {
+                        amount: '$500',
+                        key: FeeKind.EvalPurchase,
+                        kind: 'Eval bought',
+                        sortValues: { amount: 50_000 },
                     },
                 ],
             }),
         );
-        const [head, row] = rowsOf(
-            tableOf(container, 'Attempts and cost per attempt by firm'),
+        expect(
+            [...container.querySelectorAll('dt')].map(
+                (label) => label.textContent,
+            ),
+        ).toEqual(['Eval bought', 'Reset']);
+        expect(container.textContent).not.toContain('Account size');
+    });
+
+    it('says once what the calculations assume until an account has been replaced', () => {
+        render(model());
+        expect(calculationNotesText(container)).toContain(
+            'calculations assume that you buy again the same day',
         );
-        expect(head).toEqual([
-            'Firm',
-            'Attempts',
-            'Cost per attempt',
-            'Implied attempts',
-            'Resets and rebuys',
-        ]);
-        expect(row).toEqual(['Alpha Prop', '4', '$132.50', '3.53', '0']);
     });
 
     it('prints every disclosure, including the throughput versus decided attempts line', () => {
@@ -180,7 +172,7 @@ describe('CostCard', () => {
                 ],
             }),
         );
-        expect(infoText(container, 'Costs')).toContain(
+        expect(calculationNotesText(container)).toContain(
             'Attempt throughput counts started attempts; cost per attempt counts decided attempts only.',
         );
     });

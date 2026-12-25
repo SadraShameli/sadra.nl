@@ -111,6 +111,8 @@ const DEFAULT_SPAN_MS: Record<Granularity, number> = {
 
 const LONGEST_SPAN_IN_HOURS = 47;
 const LONGEST_SPAN_IN_DAYS = 90;
+const DAYS_PER_WEEK = 7;
+const SHORTEST_SPAN_IN_WEEKS = 4;
 const LONGEST_SPAN_IN_MONTHS = 23;
 
 enum DeviceFilterKind {
@@ -122,8 +124,6 @@ enum DeviceFilterKind {
 export interface BucketedReading {
     readonly avg: number;
     readonly bucket: Date | string;
-    readonly max: number;
-    readonly min: number;
     readonly sensor_id: number;
 }
 
@@ -135,8 +135,34 @@ type DeviceFilter =
 export function readingPointOf(row: BucketedReading): ReadingRecord {
     return {
         at: new Date(row.bucket).getTime(),
-        value: Math.round(row.avg * 100) / 100,
+        value: roundedValue(row.avg),
     };
+}
+
+function newestReadings(
+    context: ContextType,
+    where: SQL | undefined,
+    sensorIds: number[],
+) {
+    const newest = context.db
+        .select({
+            created_at: reading.created_at,
+            value: reading.value,
+        })
+        .from(reading)
+        .where(and(where, eq(reading.sensor_id, sensor.id)))
+        .orderBy(desc(reading.created_at), desc(reading.id))
+        .limit(1)
+        .as('newest');
+    return context.db
+        .select({
+            created_at: newest.created_at,
+            sensor_id: sensor.id,
+            value: newest.value,
+        })
+        .from(sensor)
+        .crossJoinLateral(newest)
+        .where(inArray(sensor.id, sensorIds));
 }
 
 function readingsPeriodOf(spanMs: number): ReadingsPeriod {
@@ -145,6 +171,14 @@ function readingsPeriodOf(spanMs: number): ReadingsPeriod {
         return { count: Math.max(1, hours), unit: 'hour' };
     }
     const days = Math.round(spanMs / milliseconds({ days: 1 }));
+    const weeks = days / DAYS_PER_WEEK;
+    if (
+        days <= LONGEST_SPAN_IN_DAYS &&
+        weeks >= SHORTEST_SPAN_IN_WEEKS &&
+        Number.isSafeInteger(weeks)
+    ) {
+        return { count: weeks, unit: 'week' };
+    }
     if (days <= LONGEST_SPAN_IN_DAYS) return { count: days, unit: 'day' };
     const months = Math.round(spanMs / milliseconds({ months: 1 }));
     if (months <= LONGEST_SPAN_IN_MONTHS) {
@@ -223,8 +257,6 @@ function rankedBuckets(
             bucket: sql<string>`date_trunc(${granularity}, ${reading.created_at})`.as(
                 'bucket',
             ),
-            max: sql<number>`max(${reading.value})`.as('max'),
-            min: sql<number>`min(${reading.value})`.as('min'),
             newest_rank:
                 sql<number>`row_number() over (partition by ${reading.sensor_id} order by max(${reading.created_at}) desc)`.as(
                     'newest_rank',
@@ -242,8 +274,6 @@ function rankedReadings(context: ContextType, where: SQL | undefined) {
         .select({
             avg: sql<number>`${reading.value}`.as('avg'),
             bucket: sql<string>`${reading.created_at}`.as('bucket'),
-            max: sql<number>`${reading.value}`.as('max'),
-            min: sql<number>`${reading.value}`.as('min'),
             newest_rank:
                 sql<number>`row_number() over (partition by ${reading.sensor_id} order by ${reading.created_at} desc)`.as(
                     'newest_rank',
@@ -274,6 +304,10 @@ async function resolveDeviceFilter(
     return found === undefined
         ? { kind: DeviceFilterKind.UnknownDevice }
         : { id: found.id, kind: DeviceFilterKind.Device };
+}
+
+function roundedValue(value: number): number {
+    return Math.round(value * 100) / 100;
 }
 
 function seriesPointsPerSensor(sensorCount: number): number {
@@ -494,11 +528,14 @@ export const readingRouter = createTRPCRouter({
             }
             const { from, to } = await resolveDateRange(input, ctx);
 
-            const baseWhere = and(
+            const sourceWhere = and(
                 eq(reading.location_id, input.location_id),
                 deviceFilter.kind === DeviceFilterKind.Device
                     ? eq(reading.device_id, deviceFilter.id)
                     : undefined,
+            );
+            const baseWhere = and(
+                sourceWhere,
                 gte(reading.created_at, from),
                 lte(reading.created_at, to),
             );
@@ -520,21 +557,23 @@ export const readingRouter = createTRPCRouter({
                 .select({
                     avg: ranked.avg,
                     bucket: ranked.bucket,
-                    max: ranked.max,
-                    min: ranked.min,
                     sensor_id: ranked.sensor_id,
                 })
                 .from(ranked)
                 .where(lte(ranked.newest_rank, pointsPerSensor + 1))
                 .orderBy(ranked.bucket);
 
-            const sensors = await ctx.db.query.sensor.findMany({
-                columns: publicSensorColumns,
-                where: inArray(
-                    sensor.id,
-                    reporting.map((row) => row.sensor_id),
-                ),
-            });
+            const reportingIds = reporting.map((row) => row.sensor_id);
+            const [sensors, newest] = await Promise.all([
+                ctx.db.query.sensor.findMany({
+                    columns: publicSensorColumns,
+                    where: inArray(sensor.id, reportingIds),
+                }),
+                newestReadings(ctx, sourceWhere, reportingIds),
+            ]);
+            const newestBySensor = new Map(
+                newest.map((row) => [row.sensor_id, row]),
+            );
 
             const out: GetReadingsRecord[] = [];
 
@@ -542,20 +581,22 @@ export const readingRouter = createTRPCRouter({
                 const found = rows.filter((r) => r.sensor_id === s.id);
                 const sensorRows = found.slice(-pointsPerSensor);
                 const points = sensorRows.map(readingPointOf);
-                const lastPoint = points.at(-1);
-                if (!lastPoint) continue;
+                const latest = newestBySensor.get(s.id);
+                if (latest === undefined || points.length === 0) continue;
 
                 const isTruncated = found.length > sensorRows.length;
                 const shownFrom = isTruncated
                     ? (points[0]?.at ?? from.getTime())
                     : from.getTime();
-                const highestValue = Math.max(...sensorRows.map((r) => r.max));
-                const lowestValue = Math.min(...sensorRows.map((r) => r.min));
+                const values = points.map(({ value }) => value);
                 out.push({
-                    highest: Math.round(highestValue * 100) / 100,
+                    highest: Math.max(...values),
                     is_truncated: isTruncated,
-                    latestReading: lastPoint,
-                    lowest: Math.round(lowestValue * 100) / 100,
+                    latestReading: {
+                        at: latest.created_at.getTime(),
+                        value: roundedValue(latest.value),
+                    },
+                    lowest: Math.min(...values),
                     period: readingsPeriodOf(to.getTime() - shownFrom),
                     readings: points,
                     sensor: s,

@@ -2,10 +2,13 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FunnelCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/FunnelCard';
-import { type FunnelCardModel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { FunnelCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/FunnelCard';
+import {
+    type FunnelCardModel,
+    FunnelCohortStage,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 
-import { infoText } from '../infoPopover';
+import { calculationNotesText } from './calculationNotes';
 
 type FunnelRow = FunnelCardModel['rows'][number];
 
@@ -36,11 +39,33 @@ function row(
         passed: '0',
         payoutRate: 'n/a',
         purchased: '0',
+        sortValues: {
+            fees: 0,
+            firstPayout: 0,
+            funded: 0,
+            movedLive: 0,
+            net: 0,
+            netPayouts: 0,
+            passed: 0,
+            payoutRate: null,
+            purchased: 0,
+            structuralBusts: 0,
+            unknownBusts: 0,
+            withinPlanBusts: 0,
+        },
         structuralBusts: '0',
         unknownBusts: '0',
         withinPlanBusts: '0',
         ...overrides,
     };
+}
+
+function stageCells(container: ParentNode): readonly (null | string)[] {
+    return [
+        ...(container
+            .querySelectorAll(':scope table')[1]
+            ?.querySelectorAll(':scope tbody td') ?? []),
+    ].map((cell) => cell.textContent);
 }
 
 describe('FunnelCard', () => {
@@ -60,29 +85,6 @@ describe('FunnelCard', () => {
         });
         document.body.replaceChildren();
         vi.unstubAllGlobals();
-    });
-
-    it('shows fees, net payouts and net dollars per firm', () => {
-        act(() => {
-            root.render(
-                <FunnelCard
-                    model={model({
-                        rows: [
-                            row({
-                                fees: '$350.00',
-                                firm: 'Alpha Prop',
-                                key: 'alpha',
-                                net: '$550.00',
-                                netPayouts: '$900.00',
-                            }),
-                        ],
-                    })}
-                />,
-            );
-        });
-        expect(container.textContent).toContain('$350.00');
-        expect(container.textContent).toContain('$900.00');
-        expect(container.textContent).toContain('$550.00');
     });
 
     it('shows the structural and within-plan bust counts per firm, with the disclosure (F-V20)', () => {
@@ -107,7 +109,7 @@ describe('FunnelCard', () => {
         });
         expect(container.textContent).toContain('3');
         expect(container.textContent).toContain('2');
-        expect(infoText(container, 'Stage funnel')).toContain(
+        expect(calculationNotesText(container)).toContain(
             'A bust counts as structural only when a rule violation is recorded against that account.',
         );
     });
@@ -139,14 +141,14 @@ describe('FunnelCard', () => {
                 <FunnelCard
                     model={model({
                         biggestWeakness:
-                            'The biggest-weakness ranking is pending the engine cards: no modeled run is compared against these realized numbers yet.',
+                            'Your weakest stage appears once the simulation is done.',
                         rows: [row({ firm: 'Alpha Prop', key: 'alpha' })],
                     })}
                 />,
             );
         });
         expect(container.textContent).toContain(
-            'The biggest-weakness ranking is pending the engine cards',
+            'Your weakest stage appears once the simulation is done.',
         );
     });
     it('lists a biggest-weakness row per plan, naming the plan, the stage and its dollars per attempt and per month', () => {
@@ -159,12 +161,12 @@ describe('FunnelCard', () => {
                             {
                                 key: 'plan-a',
                                 plan: 'Alpha Prop $50K',
-                                text: 'Pass rate: -$12.00 per attempt, -$120.00 per month versus the engine.',
+                                text: 'Pass rate: -$12.00 per attempt, -$120.00 per month compared with the simulation.',
                             },
                             {
                                 key: 'plan-b',
                                 plan: 'Beta Prop $100K',
-                                text: 'Payout rate: -$3.00 per attempt, -$30.00 per month versus the engine.',
+                                text: 'Payout rate: -$3.00 per attempt, -$30.00 per month compared with the simulation.',
                             },
                         ],
                     })}
@@ -173,12 +175,12 @@ describe('FunnelCard', () => {
         });
         const items = [
             ...container.querySelectorAll(
-                ':scope ul[aria-label="Biggest weakness by plan"] li',
+                ':scope ul[aria-label="Weakest stage per plan"] li',
             ),
         ].map((item) => item.textContent);
         expect(items).toEqual([
-            'Biggest weakness, Alpha Prop $50K: Pass rate: -$12.00 per attempt, -$120.00 per month versus the engine.',
-            'Biggest weakness, Beta Prop $100K: Payout rate: -$3.00 per attempt, -$30.00 per month versus the engine.',
+            'Weakest stage, Alpha Prop $50K: Pass rate: -$12.00 per attempt, -$120.00 per month compared with the simulation.',
+            'Weakest stage, Beta Prop $100K: Payout rate: -$3.00 per attempt, -$30.00 per month compared with the simulation.',
         ]);
     });
 
@@ -194,7 +196,7 @@ describe('FunnelCard', () => {
         });
         expect(
             container.querySelectorAll(
-                ':scope ul[aria-label="Biggest weakness by plan"]',
+                ':scope ul[aria-label="Weakest stage per plan"]',
             ),
         ).toHaveLength(0);
     });
@@ -207,20 +209,26 @@ describe('FunnelCard', () => {
                         rows: [
                             row({
                                 firm: 'Alpha Prop',
-                                funded: '3 accounts, 1 independent',
+                                funded: '3 accounts, 1 separate',
                                 key: 'alpha',
-                                passed: '3 accounts, 1 independent',
-                                purchased: '3 accounts, 1 independent',
+                                passed: '3 accounts, 1 separate',
+                                purchased: '3 accounts, 1 separate',
                             }),
                         ],
                     })}
                 />,
             );
         });
-        expect(container.textContent).toContain('3 accounts, 1 independent');
+        expect(container.textContent).toContain('3 accounts, 1 separate');
     });
 
-    it('shows fees, net payouts and net per stage under the label of the cohort they cover', () => {
+    it('shows one line per firm with the money of each stage, and a dash for a stage no account reached', () => {
+        const dollars = {
+            fees: '$450.00',
+            net: '-$150.00',
+            netPayouts: '$300.00',
+            sortValues: { fees: 45_000, net: -15_000, netPayouts: 30_000 },
+        };
         act(() => {
             root.render(
                 <FunnelCard
@@ -228,43 +236,39 @@ describe('FunnelCard', () => {
                         rows: [row({ firm: 'Alpha Prop', key: 'alpha' })],
                         stageDollars: [
                             {
-                                fees: '$450.00',
                                 firm: 'Alpha Prop',
-                                key: 'alpha-purchased',
-                                net: '-$150.00',
-                                netPayouts: '$300.00',
-                                stage: 'Purchased',
-                            },
-                            {
-                                fees: '$450.00',
-                                firm: 'Alpha Prop',
-                                key: 'alpha-funded',
-                                net: '-$150.00',
-                                netPayouts: '$300.00',
-                                stage: 'Funded',
+                                key: 'alpha',
+                                stages: {
+                                    [FunnelCohortStage.FirstPayout]: null,
+                                    [FunnelCohortStage.Funded]: dollars,
+                                    [FunnelCohortStage.MovedLive]: null,
+                                    [FunnelCohortStage.Passed]: dollars,
+                                    [FunnelCohortStage.Purchased]: dollars,
+                                },
                             },
                         ],
                     })}
                 />,
             );
         });
-        const title = [...container.querySelectorAll('h3')].find(
-            (heading) =>
-                heading.textContent ===
-                'Dollars per stage (fees of the accounts that reached this stage)',
-        );
-        const rows = [
-            ...(title?.parentElement?.querySelectorAll(':scope tbody tr') ??
-                []),
-        ].map((tableRow) =>
-            [...tableRow.querySelectorAll('th, td')].map(
-                (cell) => cell.textContent,
-            ),
-        );
-        expect(rows).toEqual([
-            ['Alpha Prop', 'Purchased', '$450.00', '$300.00', '-$150.00'],
-            ['Alpha Prop', 'Funded', '$450.00', '$300.00', '-$150.00'],
+        expect(stageCells(container).slice(0, 3)).toEqual([
+            '-$150.00',
+            '-$150.00',
+            '-$150.00',
         ]);
+        expect(stageCells(container)[3]).toContain('No account got this far.');
+        for (const [choice, amount] of [
+            ['Spend', '$450.00'],
+            ['Payouts', '$300.00'],
+        ]) {
+            const button = [
+                ...container.querySelectorAll<HTMLElement>('[role="radio"]'),
+            ].find((candidate) => candidate.textContent === choice);
+            act(() => {
+                button?.click();
+            });
+            expect(stageCells(container)[0]).toBe(amount);
+        }
     });
 
     it('lists the untested stage gaps of every plan', () => {
@@ -277,7 +281,7 @@ describe('FunnelCard', () => {
                             {
                                 key: 'plan-a-payouts',
                                 plan: 'Alpha Prop $50K',
-                                text: 'Payouts per paid funded account: -$20.00 per attempt, -$40.00 per month versus the engine; not tested for noise.',
+                                text: 'Payouts per paid funded account: -$20.00 per attempt, -$40.00 per month compared with the simulation. This can be luck.',
                             },
                         ],
                     })}
@@ -286,11 +290,11 @@ describe('FunnelCard', () => {
         });
         const items = [
             ...container.querySelectorAll(
-                ':scope ul[aria-label="Untested stages by plan"] li',
+                ':scope ul[aria-label="Can be luck"] li',
             ),
         ].map((item) => item.textContent);
         expect(items).toEqual([
-            'Alpha Prop $50K: Payouts per paid funded account: -$20.00 per attempt, -$40.00 per month versus the engine; not tested for noise.',
+            'Alpha Prop $50K: Payouts per paid funded account: -$20.00 per attempt, -$40.00 per month compared with the simulation. This can be luck.',
         ]);
     });
 

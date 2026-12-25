@@ -4,7 +4,6 @@ import {
     accountFirmOptions,
     accountOptInOptions,
     AccountPlanIntent,
-    AccountPlanMode,
     accountPlanOptions,
     AccountPlanTag,
     accountSizeOptions,
@@ -18,10 +17,9 @@ import {
     personalPayoutOverrideNotice,
     personalRulesToText,
     planTagLabel,
-    upgradePlanSelection,
     usdCentsToText,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountPlanOptions';
-import * as accountPlanOptionsModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountPlanOptions';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPlanOptions';
+import * as accountPlanOptionsModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPlanOptions';
 import {
     AccountStage,
     compareText,
@@ -72,14 +70,15 @@ function variantOf(plan: Plan): string {
 }
 
 describe('accountFirmOptions', () => {
-    it('offers every modeled firm once with its display name', () => {
+    it('offers every modeled firm once, by name', () => {
         const options = accountFirmOptions();
-        expect(options.map((option) => option.firmId)).toEqual(
-            ALL_FIRMS.map((firm) => firm.id),
+        expect(new Set(options.map((option) => option.firmId))).toEqual(
+            new Set(ALL_FIRMS.map((firm) => firm.id)),
         );
-        for (const [index, option] of options.entries()) {
-            expect(option.label).toBe(ALL_FIRMS[index]?.displayName);
-        }
+        const names = options.map((option) => option.label);
+        expect(names).toEqual(
+            ALL_FIRMS.map((firm) => firm.displayName).toSorted(compareText),
+        );
     });
 });
 
@@ -145,13 +144,13 @@ describe('accountPlanOptions', () => {
     it('labels every tag', () => {
         expect(
             planTagLabel(ACCOUNT_DETAIL_TEXT, AccountPlanTag.CallUpOnly),
-        ).toBe('call-up only');
+        ).toBe('By invitation');
         expect(
             planTagLabel(ACCOUNT_DETAIL_TEXT, AccountPlanTag.InstantFunded),
-        ).toBe('instant funded');
+        ).toBe('No eval');
         expect(
             planTagLabel(ACCOUNT_DETAIL_TEXT, AccountPlanTag.Discontinued),
-        ).toBe('no longer sold');
+        ).toBe('No longer sold');
     });
 
     it('leaves a discontinued plan (PT-71b, FundedNext FNL:003) out of a new purchase (PT-71e)', () => {
@@ -250,7 +249,7 @@ describe('accountSizeOptions', () => {
         }
     });
 
-    it('only links a size to a plan of the same firm and variant', () => {
+    it('links a size to the plan of the same variant, or to another plan of the firm when that variant does not have the size', () => {
         for (const { firm, plan } of ALL_FIRM_PLANS) {
             for (const option of accountSizeOptions(
                 ACCOUNT_DETAIL_TEXT,
@@ -261,7 +260,14 @@ describe('accountSizeOptions', () => {
                 const sibling = firm.findPlanBySerial(option.planSerial);
                 expect(sibling).not.toBeNull();
                 if (sibling === null) continue;
-                expect(variantOf(sibling)).toBe(variantOf(plan));
+                const isVariantOfSize = firm.plans.some(
+                    (candidate) =>
+                        candidate.id.accountSize === option.accountSize &&
+                        variantOf(candidate) === variantOf(plan),
+                );
+                if (isVariantOfSize) {
+                    expect(variantOf(sibling)).toBe(variantOf(plan));
+                }
                 expect(sibling.id.accountSize).toBe(option.accountSize);
             }
         }
@@ -274,7 +280,7 @@ describe('accountSizeOptions', () => {
         expect(unmodeled.length).toBeGreaterThan(0);
         for (const option of unmodeled) {
             expect(option.planSerial).toBeNull();
-            expect(option.label).toContain('not modeled');
+            expect(option.label).toContain('(not known here)');
             expect(
                 firm.plans.some(
                     (p) =>
@@ -285,39 +291,16 @@ describe('accountSizeOptions', () => {
         }
     });
 
-    it('keeps every size the engine does not model disabled in the modeled mode', () => {
+    it('keeps every size the engine does not model disabled ', () => {
         for (const { firm, plan } of ALL_FIRM_PLANS) {
             for (const option of accountSizeOptions(
                 ACCOUNT_DETAIL_TEXT,
                 firm,
                 plan,
-                AccountPlanMode.Modeled,
             )) {
                 expect(option.isSelectable).toBe(option.isModeled);
             }
         }
-    });
-
-    it('enables every size, the ones the engine does not model included, only in the ledger-only mode', () => {
-        const { firm, plan } = ALL_FIRM_PLANS[0] ?? findFirmPlan(() => true);
-        const options = accountSizeOptions(
-            ACCOUNT_DETAIL_TEXT,
-            firm,
-            plan,
-            AccountPlanMode.LedgerOnly,
-        );
-        expect(options.every((option) => option.isSelectable)).toBe(true);
-        const unmodeled = options.filter((option) => !option.isModeled);
-        expect(unmodeled.length).toBeGreaterThan(0);
-        for (const option of unmodeled) {
-            expect(option.label).toContain('ledger only');
-            expect(option.label).not.toContain('not modeled');
-        }
-        expect(
-            accountSizeOptions(ACCOUNT_DETAIL_TEXT, firm, plan).map(
-                (option) => option.accountSize,
-            ),
-        ).toEqual(options.map((option) => option.accountSize));
     });
 
     it('lists each size once, ascending, including every displayed size', () => {
@@ -377,7 +360,7 @@ describe('accountStageOptions', () => {
             accountStageOptions(ACCOUNTS_TEXT, plan).map(
                 (option) => option.label,
             ),
-        ).toEqual(['Evaluation', 'Funded', 'Live']);
+        ).toEqual(['Eval', 'Funded', 'Live']);
     });
 });
 
@@ -392,82 +375,30 @@ describe('stage labels', () => {
     });
 });
 
-describe('upgradePlanSelection', () => {
-    it('starts every listed firm on its first plan of the stored size', () => {
-        for (const firm of ALL_FIRMS) {
-            const firstOfSize = new Map<number, Plan>();
-            for (const plan of firm.plans) {
-                if (!firstOfSize.has(plan.id.accountSize)) {
-                    firstOfSize.set(plan.id.accountSize, plan);
-                }
-            }
-            for (const [size, plan] of firstOfSize) {
-                expect(upgradePlanSelection(firm.id, size)).toEqual({
-                    accountSize: size,
-                    firmId: firm.id,
-                    optIns: NO_PLAN_OPT_INS,
-                    planSerial: serializePlanId(plan.id),
-                });
-            }
-        }
-    });
-
-    it('falls back to the first plan of the firm when no plan has the stored size', () => {
-        expect(upgradePlanSelection(FirmId.TopStep, 123_457)).toEqual(
-            initialPlanSelection(FirmId.TopStep, null, NO_PLAN_OPT_INS),
-        );
-    });
-
-    it('starts an account at an external firm on the first listed firm, at the stored size when that firm offers it', () => {
-        const [firstFirm] = ALL_FIRMS;
-        const [plan] = firstFirm?.plans ?? [];
-        if (firstFirm === undefined || plan === undefined) {
-            throw new Error('no listed firm');
-        }
-        expect(upgradePlanSelection(null, plan.id.accountSize)).toMatchObject({
-            accountSize: plan.id.accountSize,
-            firmId: firstFirm.id,
-        });
-    });
-});
-
 describe('initialPlanSelection', () => {
-    const [firstFirm] = ALL_FIRMS;
-    const [firstPlan] = firstFirm?.plans ?? [];
+    const nothingChosen = {
+        accountSize: null,
+        firmId: null,
+        optIns: NO_PLAN_OPT_INS,
+        planSerial: null,
+    };
 
-    it('defaults to the first plan of the first firm', () => {
-        expect(firstFirm).toBeDefined();
-        expect(firstPlan).toBeDefined();
-        if (firstFirm === undefined || firstPlan === undefined) return;
-        const expected = {
-            accountSize: firstPlan.id.accountSize,
-            firmId: firstFirm.id,
-            optIns: NO_PLAN_OPT_INS,
-            planSerial: serializePlanId(firstPlan.id),
-        };
+    it('starts with nothing chosen', () => {
         expect(
             initialPlanSelection(undefined, undefined, NO_PLAN_OPT_INS),
-        ).toEqual(expected);
+        ).toEqual(nothingChosen);
         expect(initialPlanSelection(null, null, NO_PLAN_OPT_INS)).toEqual(
-            expected,
+            nothingChosen,
         );
         expect(
             initialPlanSelection('not-a-firm', 'x', NO_PLAN_OPT_INS),
-        ).toEqual(expected);
+        ).toEqual(nothingChosen);
     });
 
-    it('takes the first plan of a known firm without a plan', () => {
-        const topStep = ALL_FIRMS.find((firm) => firm.id === FirmId.TopStep);
-        const [plan] = topStep?.plans ?? [];
-        if (plan === undefined) throw new Error('TopStep has no plan');
+    it('chooses no size and no plan for a known firm without a plan', () => {
         expect(
             initialPlanSelection(FirmId.TopStep, undefined, NO_PLAN_OPT_INS),
-        ).toEqual({
-            accountSize: plan.id.accountSize,
-            firmId: FirmId.TopStep,
-            optIns: NO_PLAN_OPT_INS,
-            planSerial: serializePlanId(plan.id),
-        });
+        ).toEqual({ ...nothingChosen, firmId: FirmId.TopStep });
     });
 
     it('takes a plan that belongs to the firm', () => {
@@ -490,9 +421,8 @@ describe('initialPlanSelection', () => {
     it('ignores a plan of another firm or an unknown plan', () => {
         const apex = ALL_FIRMS.find((firm) => firm.id === FirmId.Apex);
         const topStep = ALL_FIRMS.find((firm) => firm.id === FirmId.TopStep);
-        const [apexPlan] = apex?.plans ?? [];
         const [topStepPlan] = topStep?.plans ?? [];
-        if (apexPlan === undefined || topStepPlan === undefined) {
+        if (apex === undefined || topStepPlan === undefined) {
             throw new Error('missing plans');
         }
         expect(
@@ -501,14 +431,14 @@ describe('initialPlanSelection', () => {
                 serializePlanId(topStepPlan.id),
                 NO_PLAN_OPT_INS,
             ).planSerial,
-        ).toBe(serializePlanId(apexPlan.id));
+        ).toBeNull();
         expect(
             initialPlanSelection(
                 FirmId.Apex,
                 'apex-50000-retired',
                 NO_PLAN_OPT_INS,
             ).planSerial,
-        ).toBe(serializePlanId(apexPlan.id));
+        ).toBeNull();
     });
 
     it('seeds the selection with the prefilled opt-ins the plan offers', () => {
@@ -589,7 +519,7 @@ describe('personalPayoutOverrideNotice', () => {
             usdCents(12_345),
         );
         expect(notice).toContain(
-            `firm minimum $${minimum.toLocaleString('en-US')} is above your $123.45`,
+            `The minimum of the firm is $${minimum.toLocaleString('en-US')}, more than your $123.`,
         );
     });
 
@@ -602,7 +532,9 @@ describe('personalPayoutOverrideNotice', () => {
         );
         expect(notice).not.toBeNull();
         expect(notice).not.toContain('firm minimum');
-        expect(notice).toContain('not a tighter cap');
+        expect(notice).toContain(
+            'is used for this account instead of the amount in your rulebook.',
+        );
     });
 });
 

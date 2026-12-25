@@ -1,216 +1,213 @@
 export const alertKindMessages = {
-    'bankroll-loss-risk-above-threshold': 'Bankroll loss risk above threshold',
+    'bankroll-loss-risk-above-threshold': 'Large chance to lose your bankroll',
     'bankroll-loss-risk-not-checked':
-        'Bankroll loss risk cannot be checked yet',
-    'calendar-inactivity': 'Calendar inactivity',
-    'capacity-exceeded': 'Daily account capacity exceeded',
-    'concentrated-firm-profit': 'Profit concentrated at one firm',
-    'conduct-pattern': 'Conduct pattern',
-    'consistency-near-breach': 'Consistency near breach',
-    'cooldown-active': 'Cooldown active',
-    'dashboard-floor-mismatch': 'Dashboard floor mismatch',
-    'eval-day-cap-near': 'Eval day cap',
-    'firm-payout-total-mismatch': 'Firm payout total mismatch',
-    'idle-session-limit': 'Idle session limit',
-    'invalid-stored-date': 'Invalid stored date',
-    'large-day-loss': 'Large day loss',
-    'lifetime-dollar-cap-near': 'Lifetime payout dollar cap',
-    'lifetime-payout-count-near': 'Lifetime payout count',
-    'live-exclusivity': 'Live exclusivity',
-    'live-trigger-near': 'Live trigger near',
-    'mixed-stage-copy-group': 'Mixed-stage copy group',
-    'near-floor': 'Near the floor',
-    'payout-count-mismatch': 'Payout count mismatch',
-    'payout-dollar-mismatch': 'Payout dollar mismatch',
-    'payout-eligible': 'Payout eligible',
-    'payout-ready-open-risk':
-        'Payout-ready account risked above the documented rung',
-    'payout-ready-withdrawable-drop': 'Payout-ready withdrawable drop',
-    'plan-rules-changed': 'Plan rules changed',
-    'pooled-cap-reached': 'Pooled account cap reached',
-    'round-budget-reached': 'Round budget reached',
-    'stale-snapshot': 'Stale snapshot',
-    'subscription-renewal-due': 'Subscription renewal due',
-    'tier-change': 'DLL or contract tier change',
-    'unresolvable-plan': 'Unresolvable plan',
-    'weekly-review-due': 'Weekly review due',
+        'Chance to lose your bankroll not known yet',
+    'calendar-inactivity': 'Too long without a trade',
+    'capacity-exceeded': 'More accounts than you can trade',
+    'concentrated-firm-profit': 'Much profit at one firm',
+    'conduct-pattern': 'Behavior a firm may punish',
+    'consistency-broken': 'Consistency rule broken',
+    'consistency-near-breach': 'Consistency rule almost broken',
+    'cooldown-active': 'Waiting time at the firm',
+    'dashboard-floor-mismatch': 'Drawdown limit differs from the firm',
+    'eval-day-cap-near': 'Few eval days left',
+    'firm-payout-total-mismatch': 'Total payouts differ from the firm',
+    'idle-session-limit': 'Too many trading days without a trade',
+    'invalid-stored-date': 'A date is wrong',
+    'large-day-loss': 'Large loss in a day',
+    'lifetime-dollar-cap-near': 'Most payouts in dollars almost reached',
+    'lifetime-payout-count-near': 'Few payouts left',
+    'live-exclusivity': 'Other accounts stop when you are live',
+    'live-trigger-near': 'Almost live',
+    'mixed-stage-copy-group': 'Copy group with different stages',
+    'near-floor': 'Almost at the drawdown limit',
+    'payout-count-mismatch': 'Number of payouts differs',
+    'payout-dollar-mismatch': 'Payout amount differs',
+    'payout-eligible': 'Payout ready',
+    'payout-ready-open-risk': 'Too much risk before a payout',
+    'payout-ready-withdrawable-drop': 'You are losing your payout',
+    'plan-rules-changed': 'Rules of the plan changed',
+    'pooled-cap-reached': 'No more accounts allowed',
+    'round-budget-reached': 'Budget of the round used',
+    'stale-snapshot': 'Balance too old',
+    'subscription-renewal-due': 'Monthly fee coming up',
+    'tier-change': 'Limits of the account changed',
+    'unresolvable-plan': 'Plan not found',
+    'weekly-review-due': 'Time for the weekly review',
 } as const;
 
 export const alertMessages = {
     bankrollLossRisk: {
         aboveThreshold:
-            'Your realized P(batch net < 0) is {risk} at the {attempts} attempts your available bankroll buys (n={sample}, copied accounts count once), above your {threshold} threshold',
+            'With the {attempts, select, 1 {1 attempt} other {{attempts} attempts}} you can buy, the chance to lose money is {risk}, more than the {threshold} you accept (from {sample, select, 1 {1 attempt} other {{sample} attempts}})',
         allLost:
-            '{note}, so no bankroll can be shown to meet your {threshold} loss-risk threshold',
+            '{note}, so no bankroll keeps you below the {threshold} you accept',
         noPositiveEdge:
-            'Your realized net is {net} per attempt (n={sample}, copied accounts count once), so there is no positive edge: more attempts are not expected to make money, and no minimum bankroll can be given for your {threshold} loss-risk threshold',
+            'You earn {net} per attempt on average (from {sample, select, 1 {1 attempt} other {{sample} attempts}}), so more attempts cost money and no bankroll keeps you below {threshold}',
         notChecked:
-            '{note}; your {threshold} loss-risk threshold cannot be checked yet',
+            '{note}, so it is not known whether you stay below {threshold}',
     },
     calendarInactivity: {
         idleDays:
-            '{idleDays} idle calendar days since the last trade on {lastTradedOn}, of the verified {limit}-day inactivity limit (quote: "{quote}")',
-        invalidDate:
-            "not checked: this account's stored last-traded date is invalid; fix the account's stored data",
-        noDate: 'not checked: no last-traded date is on file to compare against the verified calendar inactivity policy',
-        weekly: '{idleDays} idle calendar days since the last trade on {lastTradedOn}, short of the verified {sessions, plural, one {# trade} other {# trades}} per calendar week; enforcement is discretionary (quote: "{quote}")',
+            'No trade for {idleDays} days, since {lastTradedOn}. After {limit} days the firm closes the account (“{quote}”)',
+        invalidDate: 'Not checked, because the date of the last trade is wrong',
+        noDate: 'Not checked, because the date of the last trade is missing',
+        weekly: 'No trade for {idleDays} days, since {lastTradedOn}. The firm asks for {sessions, plural, one {# trade} other {# trades}} a week (“{quote}”)',
     },
     capacityExceeded:
-        'You hold {units} accounts to manage a day ({active} active accounts, each copy group counted once), above your daily capacity of {capacity}',
+        'You have {units} accounts to trade a day, more than the {capacity} you can. That is {active} active accounts, with each copy group counted once',
     concentratedFirmProfit: {
-        caveat: 'Withdrawable may be out of date: {caveats}.',
-        firm: '{firm}: {accounts, plural, one {{accounts, number} funded account is} other {{accounts, number} funded accounts are}} in profit with {withdrawable} withdrawable{share, select, none {} other { ({share} of everything withdrawable across your firms)}}; {recentCount} paid in the last {recentDays} days ({recentAmount}), {sinceCount} paid {since, select, never {in total (no move live is recorded for this firm)} other {since the last move live on {since}}} ({sinceAmount}).',
+        accountsWithoutBalance:
+            '{count, plural, one {{count, number} account has} other {{count, number} accounts have}} no balance yet',
+        caveat: 'These amounts may be out of date: {caveats}.',
+        firm: 'You can take out {withdrawable} at {firm}{share, select, none {} other {, {share} of what all your funded accounts can pay out}}, from {accounts, plural, one {{accounts, number} funded account} other {{accounts, number} funded accounts}} in profit.',
         note: 'Note: {note}.',
         publishesNoThreshold:
-            'The firm publishes no threshold for moving accounts live, so this limit is your own.',
+            'The firm does not say when it moves accounts to live.',
         publishesTrigger:
-            "The firm's own published live trigger is tracked by the live trigger alert; this limit is your own.",
+            'You get a separate alert when the firm moves an account to live.',
         staleAccounts:
-            '{count, plural, one {{count, number} funded account has} other {{count, number} funded accounts have}} a stale snapshot',
+            '{count, plural, one {{count, number} funded account has} other {{count, number} funded accounts have}} an old balance',
         unreadableAccounts:
-            '{count, plural, one {{count, number} active account} other {{count, number} active accounts}} could not be read from a snapshot',
+            '{count, plural, one {{count, number} account} other {{count, number} accounts}} could not be read',
         unverifiedThreshold:
-            'No verified firm threshold is known for this firm, so this limit is your own.',
+            'It is not known when this firm moves accounts to live.',
     },
     conductPattern: {
-        rebuy: 'a new account was purchased at this firm within {days} days of a bust, matching "{consequence}"; the firm publishes no numeric threshold for this pattern (quote: "{quote}")',
+        rebuy: 'You bought a new account within {days} days after losing one. The firm may do this: “{consequence}” (“{quote}”)',
         sameDayBusts:
-            '{count} accounts at this firm were busted on {date}, matching "{consequence}"; the firm publishes no numeric threshold for this pattern (quote: "{quote}")',
+            'You lost {count, select, 1 {1 account} other {{count} accounts}} at this firm on {date}. The firm may do this: “{consequence}” (“{quote}”)',
     },
     consistency: {
         evalWarning:
-            'One documented winning eval day of {win} would break the {share} consistency rule once the account holds {profitAtPass} of profit (the profit target or more), with a best day of {bestDay}',
+            'One more day with {win} profit breaks the consistency rule of {share}. Your best day is {bestDay} of {profitAtPass}',
         fundedWarning:
-            'One documented winning day of {win} would break the {share} consistency rule ({room} of room left before violation)',
+            'One day with {win} profit breaks the consistency rule of {share}; you have {room} left',
         violatedEval:
-            'Consistency already violated (max {share} best day share): {needed} more profit needed to bring the best day back within the rule',
+            'Your best day is more than {share} of the profit; {needed} more profit fixes that',
         violatedEvalAboveDoubleBestDay:
-            'Consistency already violated (max {share} best day share): target doubles, so the account needs more than {required} of profit (twice the {bestDay} best day), {more} more, to pass',
+            'Your best day of {bestDay} is more than {share} of the profit. To pass the eval you now need more than {required}, that is more than {more} extra',
         violatedEvalAtTarget:
-            'Consistency already violated (max {share} best day share): target doubles, so the account needs its {required} of profit (the profit target), {more} more, to pass',
+            'Your best day is more than {share} of the profit. To pass the eval you need {required}, that is {more} more',
         violatedFunded:
-            'Consistency already violated (max {share} best day share): {needed} more cycle profit needed to bring the best day back within the rule',
+            'Your best day is more than {share} of the profit; you need {needed} more before the next payout',
     },
     cooldown: {
-        active: 'in the verified cooldown after the live bust on {bustedOn} ({daysSinceBust} days elapsed)',
-        over: 'cooldown over: the verified cooldown after the live bust on {bustedOn} has ended',
+        active: 'You lost a live account on {bustedOn}, {daysSinceBust} days ago, so you have to wait before you can buy here again',
+        over: 'The waiting time after the live account you lost on {bustedOn} is over',
     },
     dashboardFloorMismatch:
-        "The entered dashboard floor of {enteredFloor} is above the engine's own calculated floor of {engineFloor}; the entered floor is used as the more conservative one",
+        'You entered a drawdown limit of {enteredFloor}, higher than the {engineFloor} from the rules. The higher one is used',
     evalDayCap: {
         accessDaysLeft:
-            '{remaining} eval access days left of {windowDays} calendar days since the purchase on {purchasedOn}',
+            '{remaining} of {windowDays} days left for this eval, bought on {purchasedOn}',
         accessWindowReached:
-            'Eval access window reached: {elapsed} of {windowDays} calendar days used since the purchase on {purchasedOn}',
-        basis: '{sessions} sessions since the purchase on {purchasedOn}, traded days {traded, select, none {none recorded} other {{traded}}}',
-        reached:
-            'Eval day cap reached: {used} of {maxDays} trading days used ({basis})',
+            'The time for this eval is over: {elapsed} of {windowDays} days since {purchasedOn}',
+        basis: '{sessions} trading days since {purchasedOn}, traded on {traded, select, none {no day} other {{traded}}}',
+        reached: 'All eval days used: {used} of {maxDays} ({basis})',
         tradingDaysLeft:
-            '{remaining} eval trading days left of {maxDays} ({used} used: {basis})',
+            '{remaining} of {maxDays} eval days left ({used} used: {basis})',
     },
     firmPayoutTotal: {
-        decreased: 'the reported figure went down from the previous statement',
+        decreased: 'The total of the firm is lower than before',
         mismatch:
-            "The statement from {asOf} reports {reported}, the ledger's paid payouts through that date sum to {ledger}{grossOnly, select, none {} other { ({grossOnly} counted at gross)}}",
-        reported: 'The statement from {asOf} reports {reported}',
+            '{firm, select, none {The firm} other {{firm}}} says {reported} on {asOf}, your ledger has {ledger}{grossOnly, select, none {} other { ({grossOnly} counted gross)}}',
+        reported:
+            '{firm, select, none {The firm} other {{firm}}} says {reported} on {asOf}',
     },
     idleSessionLimit:
-        '{idleDays} idle calendar days since the last trade on {lastTradedOn}, of a {limit}-day inactivity limit',
+        'No trade for {idleDays} days, since {lastTradedOn}. The limit is {limit} days',
     invalidStoredDate: {
         field: {
-            'moved-live-on': 'move-live date "{value}"',
-            'payout-paid-on': 'payout paid date "{value}"',
-            'payout-requested-on': 'payout request date "{value}"',
-            'purchased-on': 'purchase date "{value}"',
-            'snapshot-as-of': 'snapshot date "{value}"',
+            'moved-live-on': 'date of going live “{value}”',
+            'payout-paid-on': 'payout paid date “{value}”',
+            'payout-requested-on': 'payout request date “{value}”',
+            'purchased-on': 'purchase date “{value}”',
+            'snapshot-as-of': 'date of the balance “{value}”',
         },
         message:
-            'Stored dates of this account are not real calendar dates from {firstYear} through {lastYear}: {dates}; its other alerts are not checked until the stored data is fixed',
+            'These dates are wrong: {dates}. They must lie between {firstYear} and {lastYear}. Correct them to see the other alerts of this account',
     },
     largeDayLoss: {
         aboveLimit:
-            'On {date} your accounts lost {loss}, {breakdown}, {share} of your available bankroll, above your {limit} limit{repeated, select, none {} other { ({repeated} recent days exceeded it; this is the worst)}}',
+            'On {date} you lost {loss}, {breakdown}. That is {share} of your bankroll, more than your limit of {limit}{repeated, select, none {} other { ({repeated} days went over it; this was the worst)}}',
         noBankroll:
-            'On {date} your accounts lost {loss}, {breakdown}, but there is no available bankroll to compare it with your {limit} limit; record a deposit so the limit can be checked',
+            'On {date} you lost {loss}, {breakdown}. Add a deposit to compare it with your limit of {limit}',
     },
     lifetimePayoutCount: {
-        last: "{taken} of {limit} payouts taken under {gate, select, ladder {the plan's payout ladder, which ends at its last step} other {the plan's lifetime payout limit}}; the next payout is the last one this limit allows",
+        last: '{taken} of {limit} payouts taken. The next one is the last',
         reached:
-            "{taken} of {limit} payouts taken under {gate, select, ladder {the plan's payout ladder, which ends at its last step} other {the plan's lifetime payout limit}}; the plan allows no further payout",
+            '{taken} of {limit} payouts taken. This plan pays out nothing more',
     },
     liveExclusivity: {
-        closed: "{account} is live; the firm's verified policy makes its other accounts closed while live",
+        closed: '{account} is live. Your other accounts at this firm are closed',
         dormant:
-            "{account} is live; the firm's verified policy makes its other accounts dormant while live",
-        onHold: "{account} is live; the firm's verified policy makes its other accounts flagged and put on hold while live",
+            '{account} is live. Your other accounts at this firm are paused',
+        onHold: '{account} is live. Your other accounts at this firm are on hold',
     },
     liveTrigger: {
         progress:
-            '{taken} of {cap} payouts taken{requested, select, none {} other { ({paid} paid, {requested} requested)}} toward the verified live-transition trigger for {scope, select, account {this account} other {this firm\'s accounts}}; {outcome, select, next {the next payout would trigger the move to live} other {a further payout has already triggered the move to live}} (quote: "{quote}")',
+            '{taken} of {cap, select, 1 {1 payout} other {{cap} payouts}}{requested, select, none {} other { ({paid} paid, {requested} requested)}} for {scope, select, account {this account} other {this firm}}; {outcome, select, next {after the next one you go live} other {you are already due to go live}} (“{quote}”)',
         uncheckedAccount:
-            'The verified live-transition trigger for this account (cap {cap}) is not checked: a payout or an account at this firm cannot be read, so the requested payouts it counts are unknown (quote: "{quote}")',
+            'It is not known how close this account is to going live (after {cap, select, 1 {1 payout} other {{cap} payouts}}), because some payouts cannot be read (“{quote}”)',
         uncheckedFirm:
-            'The verified live-transition trigger for this firm\'s accounts (cap {cap}) is not checked: a payout or an account at this firm cannot be read, so its payout count is unknown (quote: "{quote}")',
+            'It is not known how close you are to going live at this firm (after {cap, select, 1 {1 payout} other {{cap} payouts}}), because some payouts cannot be read (“{quote}”)',
     },
     mixedStages:
-        'Copy group "{group}" mixes stages ({stages}); group sizing needs every member in one stage',
-    nearFloor:
-        'Cushion of {cushion} is close to the floor: below {basis, select, eval {the eval drawdown} funded {the documented funded risk} live {the live retained cushion} other {the personal max risk per trade}} of {amount}',
+        '“{group}” has accounts in different stages ({stages}). Keep one stage per group',
+    nearFloor: {
+        eval: 'You have {cushion} left, less than {share} of the {amount} evaluation drawdown.',
+        funded: 'You have {cushion} left, less than {trades, plural, one {{trades, number} trade} other {{trades, number} trades}} of {amount}, {basis, select, personal {your own limit per trade} other {the risk per trade in your rulebook}}.',
+        live: 'You have {cushion} left, less than the {amount} you want to keep in a live account.',
+    },
     payoutCountMismatch:
-        'Snapshot from {asOf} says {taken} payouts taken, the ledger has {paid} paid payouts on or before that date',
+        'Your balance of {asOf} says {taken, select, 1 {1 payout} other {{taken} payouts}}, your ledger has {paid}',
     payoutDollarMismatch:
-        "Snapshot from {asOf} records {received} received in payouts, the ledger's paid payouts on or before that date sum to {ledger} ({grossCounted} counted at gross)",
+        'Your balance of {asOf} says {received} of payouts, your ledger has {ledger} ({grossCounted} counted gross)',
     payoutEligible: {
-        firmMinimum:
-            "the firm's minimum payout request; your target of {target} is below it",
-        personalRequest: 'your personal payout request',
-        plain: 'Eligible to request {amount}',
-        qualified: 'Eligible to request {amount} ({qualifiers})',
+        firmMinimum: 'the minimum of the firm, more than your own {target}',
+        personalRequest: 'your own amount',
+        plain: 'You can ask for {amount}',
+        qualified: 'You can ask for {amount} ({qualifiers})',
     },
     payoutReadyOpenRisk: {
-        documentedPlanStopped: 'the documented plan has stopped for the day',
-        documentedRung: 'documented rung {rung}',
+        documentedPlanStopped: 'your rules say stop for today',
+        documentedRung: '{rung} according to your rules',
         message:
-            'A payout is available on this account and the {basis, select, accepted {accepted} other {recorded}} risk of {risk} is {excess} above {rung}; requesting the payout leaves the documented rung unchanged (priced as the first trade of the day, because a decision records no earlier wins or losses)',
-        overDocumented: 'the documented rung of {rung}',
-        overDocumentedStopped:
-            'the documented rung (the documented plan has stopped for the day)',
-        overPersonal: 'your personal rung of {rung} ({documented})',
+            'A payout is ready, but you {basis, select, accepted {accepted} other {took}} a risk of {risk}. That is {excess} more than {rung}',
+        overDocumented: 'your rules allow ({rung})',
+        overDocumentedStopped: 'your rules allow (they say stop for today)',
+        overPersonal: 'your own limit of {rung} ({documented})',
         overPersonalStopped:
-            'your personal limits (they stopped the plan for the day; {documented})',
+            'your own limits allow (they say stop for today; {documented})',
     },
     payoutReadyWithdrawableDrop: {
-        fell: 'The withdrawable amount fell from {previous} to {latest} since the account was last payout-ready{paid, select, none {} other {, {lost} of it lost trading after the {paid} taken out in between}}{cushion, select, none {} other { ({cushion})}}',
-        reset: 'The account was reset after it was payout-ready, so {lost} of the {previous} withdrawable was lost{paid, select, none {} other { after the {paid} taken out in between}}{cushion, select, none {} other { ({cushion})}}',
+        fell: 'You could take out {previous}, now only {latest}{paid, select, none {} other {. You lost {lost} by trading, after a payout of {paid}}}{cushion, select, none {} other { ({cushion})}}',
+        reset: 'The account was reset, so you lost {lost} of the {previous} you could take out{paid, select, none {} other { after a payout of {paid}}}{cushion, select, none {} other { ({cushion})}}',
     },
-    planRulesChanged:
-        'The plan rules for "{account}" changed since this account was purchased; check the plan page and re-check its sizing advice',
+    planRulesChanged: 'The rules changed since you bought this account',
     pooledCapReached:
-        '{count, plural, one {{count, number} funded {plan} slot} other {{count, number} funded {plan} slots}} used; no free slots remain',
-    roundBudgetReached:
-        'Round "{round}" has spent {spent} of its {budget} budget',
+        'You have {count, plural, one {{count, number} funded {plan} account} other {{count, number} funded {plan} accounts}}, the most this firm allows',
+    roundBudgetReached: '“{round}” has used {spent} of its budget of {budget}',
     staleSnapshot: {
-        beforeSession:
-            "Snapshot from {asOf} predates the last trading session {session}; enter today's balance before sizing this {stage, select, eval {Evaluation} funded {Funded} other {Live}} account",
-        funded: "Funded snapshot from {asOf} is {age} days old (stale after {staleDays} days); enter this week's balance",
-        missing:
-            'No balance snapshot recorded yet for this {stage, select, eval {Evaluation} funded {Funded} other {Live}} account; enter its current balance',
+        beforeSession: 'Last balance {asOf}',
+        funded: 'Last balance {asOf}, {age} days ago (the limit is {staleDays})',
+        missing: 'No balance yet',
     },
     subscriptionRenewal:
-        'Monthly subscription of {fee} (plan list price) renews {daysUntil, plural, =0 {today} one {in {daysUntil, number} days} other {in {daysUntil, number} days}} ({renewsOn}), assuming a {cycleDays}-day cycle from the purchase on {purchasedOn}',
+        'The monthly fee of {fee} is due {daysUntil, plural, =0 {today} one {in {daysUntil, number} day} other {in {daysUntil, number} days}} ({renewsOn}), every {cycleDays} days since {purchasedOn}',
     tierChange: {
         dailyLossLimit: 'the daily loss limit ({from} to {to})',
-        message: 'Since the previous snapshot, {changes} changed',
-        microContracts: 'the micro contract limit ({from} to {to})',
-        miniContracts: 'the mini contract limit ({from} to {to})',
+        message: 'Changed since the last balance: {changes}',
+        microContracts: 'the limit for micro contracts ({from} to {to})',
+        miniContracts: 'the limit for mini contracts ({from} to {to})',
         noLimit: 'none',
     },
     uncheckedBug:
-        "The {alert} alert failed in the code for this account ({error}); this is a bug to report, not a problem with the account's data",
+        '“{alert}” could not be checked because of a mistake in the site ({error})',
     uncheckedData:
-        "The {alert} alert could not be checked because this account's stored data is invalid ({error}); fix the account's stored data",
-    unresolvablePlan:
-        '{problem}; the account is read-only and gets no sizing advice until its plan is fixed',
+        '“{alert}” could not be checked, because something in this account is wrong ({error})',
+    unresolvablePlan: '{problem}. Choose another plan to get advice again',
     weeklyReviewDue:
-        'Weekly review due since {since}: {pending} of {active} active accounts have no snapshot since then',
+        'No new balance since {since}: {pending} of {active} active accounts',
 } as const;

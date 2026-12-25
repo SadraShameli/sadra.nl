@@ -5,19 +5,19 @@ export const dutchEmailMessages: Translated<typeof emailMessages> = {
     accountDeletion: {
         body: 'Klik op de knop hieronder om je account en alle bijbehorende gegevens definitief te verwijderen. Open de link in de browser waarin je bent ingelogd. Deze link verloopt over {lifetime}.',
         button: 'Mijn account verwijderen',
-        ignore: 'Heb je hier niet om gevraagd? Negeer deze e-mail dan en wijzig je wachtwoord; je account blijft zoals het is.',
+        ignore: 'Heb je hier niet om gevraagd? Negeer deze e-mail dan en wijzig je wachtwoord. Je account blijft zoals het is.',
         subject: 'Bevestig het verwijderen van je {site}-account',
         title: 'Je account verwijderen',
     },
     device: {
-        id: 'Apparaat-ID',
+        id: 'Apparaatnummer',
         name: 'Naam',
         preview: 'Nieuw apparaat geregistreerd: {device}',
         subject: 'Nieuw apparaat',
         title: 'Nieuw apparaat geregistreerd',
     },
     emailChange: {
-        body: 'Iemand die op je account is ingelogd, heeft gevraagd het e-mailadres te wijzigen in {newEmail}. Klik op de knop hieronder om dit goed te keuren; daarna sturen we een bevestigingslink naar het nieuwe adres. Deze link verloopt over {lifetime}.',
+        body: 'Iemand die op je account is ingelogd, heeft gevraagd het e-mailadres te wijzigen in {newEmail}. Klik op de knop hieronder om dit goed te keuren; daarna gaat er een bevestigingslink naar het nieuwe adres. Deze link verloopt over {lifetime}.',
         button: 'Wijziging goedkeuren',
         ignore: 'Was jij dit niet? Klik dan niet op de link en wijzig meteen je wachtwoord.',
         preview:
@@ -36,11 +36,11 @@ export const dutchEmailMessages: Translated<typeof emailMessages> = {
         manageNotifications: 'Meldingen beheren',
     },
     location: {
-        id: 'ID',
+        id: 'Locatienummer',
         name: 'Naam',
-        preview: 'Nieuwe locatie aangemaakt: {location}',
+        preview: 'Nieuwe locatie toegevoegd: {location}',
         subject: 'Nieuwe locatie',
-        title: 'Nieuwe locatie aangemaakt',
+        title: 'Nieuwe locatie toegevoegd',
     },
     loudness: {
         alert: '⚠ Waarschuwing',

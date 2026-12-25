@@ -7,12 +7,13 @@ import {
     copySplitRowViews,
     defaultCopySplitInputs,
     parseCopySplitInputs,
-} from '~/app/[locale]/(app)/prop-calculator/_components/copySplitModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/copySplitModel';
 import {
     type BankrollPlanVariantInputs,
     type CopySplitToolsResult,
     ToolsRequestKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
+import { sentenceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
 import { DayStopRuleKind, FirmId } from '~/lib/prop-calculator';
 import {
     LifetimePayoutCapBasis,
@@ -155,12 +156,12 @@ describe('parseCopySplitInputs', () => {
     });
 
     it.each([
-        ['', '2000', /split/],
-        ['1,x', '2000', /split/],
+        ['', '2000', /at least one number/],
+        ['1,x', '2000', /whole numbers from 1 to 20/],
         ['1,1.5', '2000', /whole/],
-        ['2,2', '2000', /more than once/],
-        ['1,2', '0', /total risk/],
-        ['1,2', 'abc', /total risk/],
+        ['2,2', '2000', /only once/],
+        ['1,2', '0', /above 0/],
+        ['1,2', 'abc', /above 0/],
         ['1,21', '2000', /1 to 20/],
     ])('rejects splits %j with total risk %j', (splits, totalRisk, issue) => {
         const parsed = parseCopySplitInputs({ splits, totalRisk });
@@ -190,14 +191,8 @@ describe('copySplitRequest', () => {
 });
 
 describe('copySplitHeader', () => {
-    it('names the active objective and the trials per split', () => {
+    it('names the trials per split', () => {
         const header = copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT);
-        expect(header.title).toContain(
-            ENGINE_TEXT.t(
-                `advisor.objective.label.${SizingObjective.MonthlyNet}`,
-            ),
-        );
-        expect(header.title).toContain('objective');
         expect(header.trialsText).toContain('150');
         expect(header.note).toBeNull();
     });
@@ -208,27 +203,34 @@ describe('copySplitHeader', () => {
             isObjectiveNotApplicable: true,
             requestedObjective: SizingObjective.RuinFirst,
         });
-        expect(header.title).toContain('monthly net');
         expect(header.note).toContain(
             ENGINE_TEXT.t('advisor.objective.ruinFirstNotApplicable'),
         );
-        expect(header.note).toContain('ranked by monthly net instead');
+        expect(header.note).toContain(
+            'This table is sorted by net per month, because your goal has no effect here.',
+        );
     });
 
     it('carries the basis lines of the run, including the funded risk and the correlation of the copies', () => {
         const header = copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT);
         expect(header.basisLines).toStrictEqual(
-            copySplitBasisLines(ENGINE_TEXT, RESULT.basis),
+            copySplitBasisLines(ENGINE_TEXT, RESULT.basis).map((line) =>
+                sentenceOf(line),
+            ),
         );
     });
 
     it('explains the noise marks only when a row is within noise', () => {
         expect(
             copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT).noiseNote,
-        ).toContain('combined standard errors');
+        ).toContain(
+            'For rows marked “can be chance”, the difference with the best row is too small to be sure of.',
+        );
         expect(
             copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT).noiseNote,
-        ).toContain('do not read their order as a ranking');
+        ).toContain(
+            'For rows marked “can be chance”, the difference with the best row is too small to be sure of.',
+        );
         expect(
             copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, {
                 ...RESULT,
@@ -240,7 +242,6 @@ describe('copySplitHeader', () => {
     it('has no em dash', () => {
         const header = copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT);
         expect(header.noiseNote ?? '').not.toContain('\u{2014}');
-        expect(header.title).not.toContain('\u{2014}');
         expect(header.trialsText).not.toContain('\u{2014}');
     });
 });
@@ -258,14 +259,14 @@ describe('copySplitRowViews', () => {
     it('shows the whole group: total monthly net with its SE, total fees, net per fee dollar, cycle net beside', () => {
         const [two] = views;
         expect(two?.label).toBe('2 accounts at $1,000');
-        expect(two?.monthlyNet).toBe('$300 (SE $15)');
-        expect(two?.cycleNet).toBe('$150 (SE $20)');
+        expect(two?.monthlyNet).toBe('$300\u{A0}±\u{A0}$15');
+        expect(two?.cycleNet).toBe('$150\u{A0}±\u{A0}$20');
         expect(two?.totalFees).toBe('$100');
-        expect(two?.netPerFeeDollar).toBe('1.50');
-        expect(two?.passRate).toBe('40.0%');
-        expect(two?.daysToPass).toBe('8');
+        expect(two?.netPerFeeDollar).toBe('1.5');
+        expect(two?.passRate).toBe('40%');
+        expect(two?.daysToPass).toBe('8 days');
         expect(two?.contracts).toBe(
-            '2 contracts at the eval limit, $800 placed per account, $1,600 for the group',
+            '2 contracts per account at the eval limit: $800 each, $1,600 together',
         );
     });
 

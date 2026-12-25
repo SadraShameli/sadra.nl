@@ -2,12 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type ViolationsCardModel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { ViolationsCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/ViolationsCard';
-import { RuleViolationKind } from '~/lib/prop-accounts';
+import { type ViolationsCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { ViolationsCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/ViolationsCard';
 
 import { infoText } from '../infoPopover';
-import { statStripValue } from '../statStripValue';
 
 describe('ViolationsCard', () => {
     let container: HTMLDivElement;
@@ -35,91 +33,59 @@ describe('ViolationsCard', () => {
 
     it('says no violations are recorded yet when the model is empty', () => {
         render({
-            byKind: [],
-            detectedCount: 0,
             disclosures: [],
-            manualCount: 0,
             netCost: '$0',
             netCostShareOfNetCash: null,
+            rows: [],
         });
-        expect(container.textContent).toContain(
-            'No rule violations recorded yet',
-        );
+        expect(container.textContent).toContain('No violations yet');
+        expect(container.textContent).not.toMatch(/%/);
     });
 
-    it('shows the net cost, its share of net cash, the manual/detected split and each kind', () => {
+    it('lists each violation once with its date and a link to the log of the account, under the total', () => {
         render({
-            byKind: [
+            disclosures: ['A disclosure line'],
+            netCost: '$150',
+            netCostShareOfNetCash: '10%',
+            rows: [
                 {
-                    cost: '$100',
-                    count: 2,
-                    key: RuleViolationKind.Oversize,
-                    kind: RuleViolationKind.Oversize,
+                    account: 'Alpha',
+                    cost: '$150',
+                    costCents: 15_000,
+                    href: '/profile/prop-calculator/accounts/a?tab=log',
+                    key: 'a',
+                    kind: 'Position too large',
+                    occurredOn: '2026-12-16',
+                    source: 'Added by you',
+                },
+                {
+                    account: 'Beta',
+                    cost: 'n/a',
+                    costCents: null,
+                    href: '/profile/prop-calculator/accounts/b?tab=log',
+                    key: 'b',
+                    kind: 'Position too large',
+                    occurredOn: '2026-11-20',
+                    source: 'Found in your journal',
                 },
             ],
-            detectedCount: 1,
-            disclosures: ['A disclosure line'],
-            manualCount: 2,
-            netCost: '$150',
-            netCostShareOfNetCash: '10.0%',
         });
-        expect(statStripValue(container, 'Total cost')?.textContent).toBe(
-            '$150',
-        );
-        expect(
-            statStripValue(container, 'Share of net cash')?.textContent,
-        ).toBe('10.0%');
-        expect(statStripValue(container, 'Logged by you')?.textContent).toBe(
-            '2',
-        );
-        expect(
-            statStripValue(container, 'Detected from your journal')
-                ?.textContent,
-        ).toBe('1');
         expect(container.textContent).toContain(
-            'Position above the documented size',
+            'Together $150, 10% of your net.',
         );
-        expect(container.textContent).toContain('$100');
-        expect(infoText(container, 'Rule violations')).toContain(
+        const rows = [...container.querySelectorAll(':scope tbody tr')];
+        expect(rows.map((row) => row.querySelector('a')?.textContent)).toEqual([
+            'Alpha',
+            'Beta',
+        ]);
+        expect(rows[0]?.querySelector('a')?.getAttribute('href')).toContain(
+            '/accounts/a?tab=log',
+        );
+        expect(rows[0]?.textContent).toContain('16 Dec 2026');
+        expect(rows[0]?.textContent).toContain('Added by you');
+        expect(rows[1]?.textContent).toContain('No amount filled in.');
+        expect(infoText(container, 'Violations')).toContain(
             'A disclosure line',
         );
-    });
-
-    it('groups the logged and detected counts in thousands', () => {
-        render({
-            byKind: [
-                {
-                    cost: '$100',
-                    count: 2,
-                    key: RuleViolationKind.Oversize,
-                    kind: RuleViolationKind.Oversize,
-                },
-            ],
-            detectedCount: 1250,
-            disclosures: [],
-            manualCount: 3400,
-            netCost: '$150',
-            netCostShareOfNetCash: null,
-        });
-        expect(statStripValue(container, 'Logged by you')?.textContent).toBe(
-            '3,400',
-        );
-        expect(
-            statStripValue(container, 'Detected from your journal')
-                ?.textContent,
-        ).toBe('1,250');
-        expect(statStripValue(container, 'Share of net cash')).toBeUndefined();
-    });
-
-    it('shows no share of net cash when it is null', () => {
-        render({
-            byKind: [],
-            detectedCount: 0,
-            disclosures: [],
-            manualCount: 0,
-            netCost: '$0',
-            netCostShareOfNetCash: null,
-        });
-        expect(container.textContent).not.toMatch(/%/);
     });
 });

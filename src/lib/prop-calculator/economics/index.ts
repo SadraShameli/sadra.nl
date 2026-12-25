@@ -10,7 +10,7 @@ export {
     type FundedValueToAttemptCost,
     fundedValueToAttemptCostLabel,
     NetBasis,
-    ratioToOneText,
+    perDollarText,
     type RunAttemptEconomics,
     type RunAttemptOutputs,
 } from './AttemptEconomics';

@@ -5,16 +5,12 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
 import {
-    ACTION_CLEARANCE_PX,
-    INTERACTIVE_SELECTOR,
+    CLEARANCE_PX,
     isScrollToTopVisible,
+    KEPT_CLEAR_SELECTOR,
 } from '~/app/[locale]/(app)/_components/scrollToTopVisibility';
 import { Button } from '~/components/ui/button';
 import { cn } from '~/lib/utilities';
-
-export const STICKY_ACTION_BAR_PROPS = {
-    'data-sticky-action-bar': true,
-} as const;
 
 const FOOTER_SELECTOR = 'footer';
 
@@ -25,18 +21,24 @@ export default function ScrollToTop() {
 
     useEffect(() => {
         let frame = 0;
+        let lastScrollY = window.scrollY;
+        let isScrollingUp = false;
         const update = () => {
             frame = 0;
             const button = buttonReference.current;
             if (button === null) return;
+            const { scrollY } = window;
+            if (scrollY !== lastScrollY) isScrollingUp = scrollY < lastScrollY;
+            lastScrollY = scrollY;
             setIsVisible(
                 isScrollToTopVisible({
                     footerTop:
                         document
                             .querySelector(FOOTER_SELECTOR)
                             ?.getBoundingClientRect().top ?? null,
-                    hasActionUnderButton: hasActionUnder(button),
-                    scrollY: window.scrollY,
+                    isOverKeptClear: isOverKeptClear(button),
+                    isScrollingUp,
+                    scrollY,
                     viewportHeight: window.innerHeight,
                 }),
             );
@@ -60,7 +62,6 @@ export default function ScrollToTop() {
             className={cn(
                 'app-scroll',
                 'fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 size-12 md:right-10 md:bottom-10 md:size-14',
-                '[body:has([data-sticky-action-bar])_&]:bottom-[calc(5rem+env(safe-area-inset-bottom))] md:[body:has([data-sticky-action-bar])_&]:bottom-24',
                 'btn-transition ease-in-out hover:scale-110',
                 isVisible
                     ? 'translate-y-0 opacity-100'
@@ -78,26 +79,26 @@ export default function ScrollToTop() {
     );
 }
 
-function hasActionUnder(button: HTMLElement): boolean {
+function isOverKeptClear(button: HTMLElement): boolean {
     const rect = button.getBoundingClientRect();
-    const left = rect.left - ACTION_CLEARANCE_PX;
-    const right = rect.right + ACTION_CLEARANCE_PX;
-    const top = rect.top - ACTION_CLEARANCE_PX;
-    const bottom = rect.bottom + ACTION_CLEARANCE_PX;
-    const probes: readonly (readonly [number, number])[] = [
-        [left, top],
-        [right, top],
-        [left, bottom],
-        [right, bottom],
-        [(left + right) / 2, (top + bottom) / 2],
+    const columns = [
+        rect.left - CLEARANCE_PX,
+        (rect.left + rect.right) / 2,
+        rect.right + CLEARANCE_PX,
     ];
+    const rows = [
+        rect.top - CLEARANCE_PX,
+        (rect.top + rect.bottom) / 2,
+        rect.bottom + CLEARANCE_PX,
+    ];
+    const probes = columns.flatMap((x) => rows.map((y) => [x, y] as const));
     return probes.some(([x, y]) =>
         document
             .elementsFromPoint(x, y)
             .some(
                 (element) =>
                     !button.contains(element) &&
-                    element.closest(INTERACTIVE_SELECTOR) !== null,
+                    element.closest(KEPT_CLEAR_SELECTOR) !== null,
             ),
     );
 }

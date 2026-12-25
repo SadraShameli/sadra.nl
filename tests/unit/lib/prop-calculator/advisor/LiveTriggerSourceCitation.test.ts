@@ -295,7 +295,7 @@ describe('WouldTriggerLive cites the verified trigger source (PT-36f, step 5)', 
             triggerAtPayoutCount: 3,
         });
 
-        expect(bare).toBe('2 of 3 payouts taken on this account');
+        expect(bare).toBe('2 of 3 payouts on this account');
         expect(cited.startsWith(bare)).toBe(true);
         expect(cited).toContain(FIRST_QUOTE.url);
         expect(cited).toContain(FIRST_QUOTE.quote);

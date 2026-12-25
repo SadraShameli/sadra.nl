@@ -7,7 +7,8 @@ const ACCOUNTS = path.join(
     'src',
     'app',
     '[locale]',
-    '(app)',
+    '(dashboard)',
+    'profile',
     'prop-calculator',
     'accounts',
 );

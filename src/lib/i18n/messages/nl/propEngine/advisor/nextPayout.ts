@@ -4,17 +4,15 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchPropEngineAdvisorNextPayoutMessages: Translated<
     typeof propEngineAdvisorNextPayoutMessages
 > = {
-    amongPaying: 'onder de simulaties die uitbetaalden',
+    amongPaying: 'in de simulaties met een payout',
     eligibilityCheck:
-        'uit de payoutcontrole van de engine, er zijn geen simulaties gedraaid; de live-trigger en de limieten op het aantal payouts van de firm zijn niet toegepast, zie de payoutgereedheid in het adviespaneel',
-    eligibleNow: 'Nu toegestaan',
-    eligibleNowCaveat:
-        'de live-trigger en de limieten op het aantal payouts van de firm zijn niet toegepast, zie de payoutgereedheid in het adviespaneel',
-    noTrialPaid: 'Geen simulatie bereikte een payout binnen de horizon',
-    notSimulated:
-        'niet gesimuleerd, omdat de kwalificerende dagen en het aantal payouts van voor de payout zijn',
+        'gecontroleerd met de regels van het plan; live gaan is niet gecontroleerd',
+    eligibleNow: 'Nu klaar',
+    eligibleNowCaveat: 'live gaan is niet gecontroleerd',
+    noTrialPaid: 'Geen enkele simulatie kreeg in deze periode een payout',
+    notSimulated: 'niet berekend, omdat je saldo van voor de payout is',
     payingTrials:
-        '{paying} van {trials} simulaties bereikten een payout ({share})',
+        '{paying} van {trials} simulaties kregen een payout ({share})',
     payoutAfterSnapshot:
-        'Een payout is nieuwer dan de laatste snapshot. Voer een nieuwe snapshot in om te zien of je weer kunt aanvragen',
+        'Vul een nieuw saldo in om te zien of je weer kunt aanvragen',
 };

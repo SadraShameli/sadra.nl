@@ -134,7 +134,9 @@ async function capturedSimRun(argv: string[]): Promise<string> {
 describe('prop sim names the live-continuation notes beside the hazard (PT-73f)', () => {
     it('prints the FundedNext Flex trigger-conflict note beside the $0 continuation', async () => {
         const stdout = await capturedSimRun(FLEX_SIM);
-        expect(stdout).toContain('Live transfer: 30.0% per paid payout');
+        expect(stdout).toContain(
+            'Chance to go live after a payout: 30% (your own guess).',
+        );
         expect(stdout).toContain(
             liveTransferContinuationText(
                 ENGINE_TEXT,
@@ -167,7 +169,9 @@ describe('prop sim names the live-continuation notes beside the hazard (PT-73f)'
 describe('prop optimize funded names the live-continuation notes beside the hazard (PT-73f)', () => {
     it('prints the FundedNext Flex trigger-conflict note beside the $0 continuation', async () => {
         const stdout = await capturedOptimizeFundedRun(FLEX_FUNDED_SWEEP);
-        expect(stdout).toContain('Live transfer: 30.0% per paid payout');
+        expect(stdout).toContain(
+            'Chance to go live after a payout: 30% (your own guess).',
+        );
         expect(stdout).toContain(
             liveTransferContinuationText(
                 ENGINE_TEXT,

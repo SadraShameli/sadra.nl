@@ -114,7 +114,7 @@ const LIST_CASES: readonly ListCase[] = [
     },
     {
         call: (repo) => repo.listViolations(VIDEO_IDS.account),
-        name: 'listViolations for one account',
+        name: 'listViolations for one-account',
         quota: PropQuota.Violations,
         record: PropRecord.Violation,
         row: violationRow,
@@ -401,24 +401,6 @@ describe('PropAccountRepo earliest violation', () => {
 });
 
 describe('PropAccountRepo reference checks', () => {
-    it('finds a round in use only through an account of the caller', async () => {
-        const inUse = await runScoped(
-            (repo) => repo.isRoundInUse(VIDEO_IDS.round),
-            rowsFor({ [TABLES.account]: [{ id: VIDEO_IDS.account }] }),
-        );
-        const unused = await runScoped(
-            (repo) => repo.isRoundInUse(VIDEO_IDS.round),
-            () => [],
-        );
-        expect(inUse.plain).toBe(true);
-        expect(unused.plain).toBe(false);
-        for (const statement of inUse.statements) {
-            expect(readTable(statement)).toBe(TABLES.account);
-            expect(statement.text).toContain('"round_id" = $');
-            expect(statement.params).toContain(VIDEO_IDS.round);
-        }
-    });
-
     it.each([
         VIDEO_TABLES.round,
         VIDEO_TABLES.firmEngagement,

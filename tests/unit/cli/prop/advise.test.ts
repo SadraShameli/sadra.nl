@@ -324,7 +324,7 @@ describe('readAdviseInputs: required-flag failures name the flag (F-133 step 1b)
             '1',
         ];
         expect(() => readAdviseInputs(parseAdvise(argv))).toThrow(
-            /instant-funded/,
+            /This plan has no eval/,
         );
     });
 
@@ -452,7 +452,7 @@ describe('readAdviseInputs: rulebook overrides (F-133 step 1a/1b)', () => {
                     '1500',
                 ]),
             ),
-        ).toThrow(/standard minimum cushion of \$2,000 kept after a payout/);
+        ).toThrow(/Keep at least \$2,000 after a payout/);
     });
 
     it('--allow-below-hard-rule-2 permits a --retain-cushion below $2,000', () => {
@@ -480,7 +480,7 @@ describe('readAdviseInputs: rulebook overrides (F-133 step 1a/1b)', () => {
                 ]),
             ),
         ).toThrow(
-            /daily cap multiple \(\d+\) must be at least the reward to risk/,
+            /most profit per day \(\d+× the risk\) must be at least the reward to risk/,
         );
     });
 });
@@ -1047,33 +1047,33 @@ describe('adviceReportLines: engine optima disclose their basis and standard err
         expect(overrideLine).toBeDefined();
 
         const warningLine = lines.find((line) =>
-            line.includes('underperforms'),
+            line.includes('earns less than the best one'),
         );
         expect(warningLine).toBeDefined();
-        expect(warningLine).toContain('bust probability');
+        expect(warningLine).toContain('chance to lose the account');
     }, 10_000);
 
     it('prints the request sizes, the funded horizon and the retained cushion with its basis in the override warning, as the panel does (PT-19i review)', () => {
         const advice = overrideAdvice();
         const warning = advice.payoutAdvice?.personalOverrideWarning;
         if (warning === undefined) {
-            throw new Error('expected a personal override warning');
+            throw new Error('expected a personal override warnings');
         }
         const warningLine = adviceReportLines(advice).find((line) =>
-            line.includes('underperforms'),
+            line.includes('earns less than the best one'),
         );
         expect(warningLine).toBeDefined();
         expect(warningLine).toContain(
-            `payout-size sweep over ${String(warning.horizonDays)} funded days`,
+            `Over ${String(warning.horizonDays)} funded days`,
         );
         expect(warningLine).toContain(
-            `${formatCurrency(warning.overrideMonthlyNet, 0)} at a ${formatCurrency(warning.overrideRequestSize, 0)} request`,
+            `${formatCurrency(warning.overrideMonthlyNet, 0)} with payouts of ${formatCurrency(warning.overrideRequestSize, 0)}`,
         );
         expect(warningLine).toContain(
-            `${formatCurrency(warning.optimumMonthlyNet, 0)} at ${formatCurrency(warning.optimumRequestSize, 0)}`,
+            `${formatCurrency(warning.optimumMonthlyNet, 0)} with ${formatCurrency(warning.optimumRequestSize, 0)}`,
         );
         expect(warningLine).toContain(
-            `retaining ${formatCurrency(warning.retainedCushion, 0)} (`,
+            `${formatCurrency(warning.retainedCushion, 0)} stays in the account (`,
         );
         expect(warningLine).toBe(
             personalPayoutOverrideWarningText(ENGINE_TEXT, warning),
@@ -1083,9 +1083,9 @@ describe('adviceReportLines: engine optima disclose their basis and standard err
     it('omits the override warning line when the personal override does not underperform (HIGH-1)', () => {
         const advice = fundedAdviceWithOverride('3000', '20');
         const lines = adviceReportLines(advice);
-        expect(lines.some((line) => line.includes('underperforms'))).toBe(
-            false,
-        );
+        expect(
+            lines.some((line) => line.includes('earns less than the best one')),
+        ).toBe(false);
     }, 10_000);
 
     it('discloses the winning ladder from a LadderSearchFresh/FromState optimum, not just the scored count (HIGH-2)', () => {
@@ -1306,7 +1306,7 @@ describe('adviceReportLines: the next payout projection line reads the engine el
                 payingTrials: 200,
             }),
         );
-        expect(line).toContain('eligible now');
+        expect(line).toContain('ready now');
         expect(line).not.toContain('calendar days');
     });
 
@@ -1322,9 +1322,13 @@ describe('adviceReportLines: the next payout projection line reads the engine el
                 payingTrials: 200,
             }),
         );
-        expect(line).toContain("the engine's payout eligibility check");
-        expect(line).toContain('no trials were simulated');
-        expect(line).not.toContain('trials reached a payout');
+        expect(line).toContain(
+            'checked with the rules of the plan; going live is not checked',
+        );
+        expect(line).toContain(
+            'checked with the rules of the plan; going live is not checked',
+        );
+        expect(line).not.toContain('simulations got a payout (');
         expect(line).not.toContain('account lost before first payout');
     });
 
@@ -1338,14 +1342,16 @@ describe('adviceReportLines: the next payout projection line reads the engine el
                 payingTrials: 0,
             }),
         );
-        expect(line).toContain('no simulated trial reached a payout');
+        expect(line).toContain('no simulation got a payout in this period');
         expect(line).not.toContain('calendar days');
     });
 
     it('keeps the projected calendar days and adds the paying share for a projection that pays', () => {
         const line = nextPayoutProjectionLine(nextPayoutProjectionWith({}));
-        expect(line).toContain('12.3 calendar days among the trials that paid');
-        expect(line).toContain('150 of 200 trials reached a payout (75.0%)');
+        expect(line).toContain(
+            '12.3 calendar days in the simulations with a payout',
+        );
+        expect(line).toContain('150 of 200 simulations got a payout (75%)');
     });
 });
 
@@ -1457,7 +1463,7 @@ describe('prop advise prints the funded winner in dollars at the current cushion
             candidate.startsWith('fresh funded sweep:'),
         );
         expect(line).toContain(
-            '10% cushion = $170.00 at your cushion of $1,700.00',
+            '10% of the cushion = $170 at your cushion of $1,700',
         );
         expect(line).toContain('monthly net');
     });
@@ -1477,8 +1483,8 @@ describe('prop advise prints the funded winner in dollars at the current cushion
         const line = lines.find((candidate) =>
             candidate.startsWith('fresh funded sweep:'),
         );
-        expect(line).toContain('fresh funded sweep: flat $250, monthly net');
-        expect(line).not.toContain('at your cushion');
+        expect(line).toContain('fresh funded sweep: Fixed $250, monthly net');
+        expect(line).not.toContain('with a cushion of');
     });
 
     it('never prints a made-up dollar figure for a percent winner when the cushion is unknown', () => {
@@ -1500,8 +1506,10 @@ describe('prop advise prints the funded winner in dollars at the current cushion
         const line = lines.find((candidate) =>
             candidate.startsWith('fresh funded sweep:'),
         );
-        expect(line).toContain('fresh funded sweep: 10% cushion, monthly net');
-        expect(line).not.toContain('at your cushion');
+        expect(line).toContain(
+            'fresh funded sweep: 10% of the cushion, monthly net',
+        );
+        expect(line).not.toContain('with a cushion of');
     });
 });
 
@@ -1559,7 +1567,7 @@ describe('prop advise prints the payout-size figures the web prints (PT-109 step
         const line = adviceReportLines(advice).find(
             (candidate) =>
                 candidate.startsWith('payout-size sweep:') &&
-                !candidate.includes('personal override'),
+                !candidate.includes('your own choice'),
         );
 
         expect(line).toContain(figures.creditInclusive);
@@ -1691,9 +1699,7 @@ describe('prop advise prints the firm open items beside the verified date (PT-10
         const output = await adviseOutput(STALE_TOPSTEP_EVAL);
 
         expect(output).toContain('firm data verified');
-        expect(output).toContain('U32');
-        expect(output).toContain('U33');
-        expect(output).toContain('N-53');
+        expect(output).toContain('firm data open item: ');
     });
 
     it('says there are no open items for a firm that has none', () => {
@@ -1703,8 +1709,12 @@ describe('prop advise prints the firm open items beside the verified date (PT-10
         expect(
             firmOpenItemLines(['alphaAdvancedMaxLoss', 'fundedNextResetFee']),
         ).toStrictEqual([
-            expect.stringMatching(/^firm data open item: U31: /u),
-            expect.stringMatching(/^firm data open item: U15: /u),
+            expect.stringMatching(
+                /^firm data open item: The firm gives two amounts for the maximum loss of Advanced Qualified/u,
+            ),
+            expect.stringMatching(
+                /^firm data open item: The price of a Flex reset/u,
+            ),
         ]);
     });
 });
@@ -1746,7 +1756,7 @@ describe('prop advise prints the daily card and payout figures the web prints (P
         });
 
         expect(lines).toContain(
-            'daily loss room at the start of the day: $600.00',
+            'daily loss room at the start of the day: $600',
         );
     });
 
@@ -1765,7 +1775,7 @@ describe('prop advise prints the daily card and payout figures the web prints (P
         });
 
         expect(lines).toContain(
-            `profit ceiling today: $400.00 (${ENGINE_TEXT.t(`advisor.sizing.constraint.${SizingConstraint.ConsistencyCap}`)})`,
+            `profit ceiling today: $400 (${ENGINE_TEXT.t(`advisor.sizing.constraint.${SizingConstraint.ConsistencyCap}`)})`,
         );
     });
 
@@ -1787,11 +1797,15 @@ describe('prop advise prints the daily card and payout figures the web prints (P
             },
         }).join('\n');
 
-        expect(pushedOut).toContain('already pushed out');
-        expect(freshCycle).toContain('checked at the payout request');
+        expect(pushedOut).toContain(
+            'Your best day already delays the payout, so today has no profit to stop at.',
+        );
+        expect(freshCycle).toContain(
+            'There is no profit yet since the last payout, so today has no profit to stop at.',
+        );
         expect(freshCycle).not.toContain('stop for today');
         expect(adviceReportLines(advice).join('\n')).not.toContain(
-            'already pushed out',
+            'Your best day already delays the payout, so today has no profit to stop at.',
         );
     });
 
@@ -1822,22 +1836,23 @@ describe('prop advise prints the daily card and payout figures the web prints (P
                 sources: [RuleSource.PayoutSize],
             },
             engineHorizonCredit: dollars(1250),
+            highestPayout: dollars(1500),
             netAfterSplit: dollars(1350),
             ruleCappedWithdrawable: dollars(1800),
         };
 
         const lines = adviceReportLines({ ...advice, payoutAdvice: payout });
 
-        expect(lines).toContain('rule-capped withdrawable: $1,800.00');
+        expect(lines).toContain('rule-capped withdrawable: $1,800');
         expect(lines).toContain(
-            'payout cap: $2,000.00 per request, limits the withdrawable',
+            'payout cap: $2,000 per request, limits the withdrawable',
         );
         expect(lines).toContain(
-            'payout cap: 50.0% of the account profit, $2,600.00',
+            'payout cap: 50% of the account profit, $2,600',
         );
         expect(lines).toContain('payouts left before the lifetime cap: 3');
-        expect(lines).toContain('engine horizon credit: $1,250.00');
-        expect(lines).toContain('net after the payout split: $1,350.00');
+        expect(lines).toContain('engine horizon credit: $1,250');
+        expect(lines).toContain('net after the payout split: $1,350');
         expect(lines.join('\n')).not.toContain(
             RetainedCushionBasis.RulebookSize,
         );
@@ -1881,11 +1896,12 @@ describe('prop advise text carries no raw JSON or policy key (PT-109 step 6, F-1
             ],
         });
 
-        const line = lines.find((candidate) =>
-            candidate.includes('documented payout request'),
+        const line = lines.find(
+            (candidate) =>
+                candidate.includes('payout') && candidate.includes('$3,000'),
         );
-        expect(line).toContain('$500.00');
-        expect(line).toContain('$3,000.00');
+        expect(line).toContain('$500');
+        expect(line).toContain('$3,000');
         expect(lines.join('\n')).not.toContain('documented-$');
         expect(lines.join('\n')).not.toContain('payout-size-sweep-optimum');
     });

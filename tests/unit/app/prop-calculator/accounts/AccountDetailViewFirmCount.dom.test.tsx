@@ -4,7 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as DetailStateModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/detailState';
+import type * as DetailStateModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/detailState';
 
 import {
     AccountEventKind,
@@ -22,7 +22,10 @@ import {
     FirmId,
     serializePlanId,
 } from '~/lib/prop-calculator';
-import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
+import {
+    DEFAULT_RULEBOOK,
+    PENDING_PAYOUT_COUNTS_NOT_CHECKED,
+} from '~/lib/prop-calculator/advisor';
 
 const TODAY = '2026-09-26';
 const PREVIOUS_SNAPSHOT_DATE = '2026-09-01';
@@ -105,8 +108,18 @@ const harness = vi.hoisted(() => {
     };
 });
 
+vi.mock(
+    '~/components/PageTabs',
+    () => import('../../../../stubs/openPageTabs'),
+);
+
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
+
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -187,7 +200,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/detailState',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/detailState',
     async (importOriginal) => {
         const actual = await importOriginal<typeof DetailStateModule>();
         return {
@@ -199,9 +212,9 @@ vi.mock(
 );
 
 const { AccountDetailView } =
-    await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/AccountDetailView');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/AccountDetailView');
 const { previousReconstructionOf, stateCardOf } =
-    await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/detailState');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/detailState');
 
 const PLAN = apexEod50k();
 
@@ -288,6 +301,14 @@ function apexEod50k() {
     });
     if (plan === undefined) throw new Error('no Apex EOD 50K plan');
     return plan;
+}
+
+function countedPreviousCalls() {
+    return vi
+        .mocked(previousReconstructionOf)
+        .mock.calls.filter(
+            (call) => call[6] !== PENDING_PAYOUT_COUNTS_NOT_CHECKED,
+        );
 }
 
 function payout(accountId: string, index: number, status: PayoutStatus) {
@@ -398,7 +419,7 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
             requestedPayoutsSinceLastLiveAccount: 2,
         };
         const stateCalls = vi.mocked(stateCardOf).mock.calls;
-        const previousCalls = vi.mocked(previousReconstructionOf).mock.calls;
+        const previousCalls = countedPreviousCalls();
         expect(stateCalls.length).toBeGreaterThan(0);
         expect(previousCalls.length).toBeGreaterThan(0);
         for (const call of stateCalls) {
@@ -418,7 +439,7 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
 
         render();
 
-        const previousCalls = vi.mocked(previousReconstructionOf).mock.calls;
+        const previousCalls = countedPreviousCalls();
         expect(previousCalls.length).toBeGreaterThan(0);
         for (const call of previousCalls) {
             expect(call[5]).toBe(PREVIOUS_SNAPSHOT_DATE);
@@ -443,7 +464,7 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
 
         render();
 
-        const previousCalls = vi.mocked(previousReconstructionOf).mock.calls;
+        const previousCalls = countedPreviousCalls();
         const stateCalls = vi.mocked(stateCardOf).mock.calls;
         expect(previousCalls.length).toBeGreaterThan(0);
         for (const call of previousCalls) {
@@ -473,13 +494,13 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
         render();
 
         expect(container.textContent).toContain(
-            'The firm payout count could not be loaded',
+            'The number of payouts at the firm could not be loaded',
         );
         expect(container.textContent).toContain(
-            'The firm payouts could not be loaded: ledger exploded. The account state is not shown,',
+            'firm payouts could not be loaded: ledger exploded. Your cushion is not',
         );
         expect(vi.mocked(stateCardOf)).not.toHaveBeenCalled();
-        expect(vi.mocked(previousReconstructionOf)).not.toHaveBeenCalled();
+        expect(countedPreviousCalls()).toEqual([]);
     });
 
     it.each([
@@ -499,7 +520,7 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
             render();
 
             expect(container.textContent).toContain(
-                'The firm payout count could not be loaded',
+                'The number of payouts at the firm could not be loaded',
             );
             expect(container.textContent).toContain(message);
             expect(
@@ -523,7 +544,7 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
 
         expect(vi.mocked(stateCardOf)).not.toHaveBeenCalled();
         expect(
-            container.querySelector('[aria-label="Loading the account state"]'),
+            container.querySelector(':scope dd [data-slot="skeleton"]'),
         ).not.toBeNull();
     });
 
@@ -554,17 +575,21 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
 
             render();
 
-            expect(container.textContent).toContain('Live transition preview');
             expect(
-                container.textContent.includes('This account is read-only'),
+                container.textContent.includes('Start this plan from day one'),
+            ).toBe(isShown);
+            expect(
+                container.textContent.includes(
+                    'You can only look at this account',
+                ),
             ).toBe(!isShown);
             if (!isShown) {
                 expect(container.textContent).not.toContain(
-                    'These figures simulate your personal payout request',
+                    'With your own limits.',
                 );
             }
             expect(
-                container.textContent.includes('Simulate this account'),
+                container.textContent.includes('Start this plan from day one'),
             ).toBe(isShown);
         },
     );
@@ -575,7 +600,7 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
         render();
 
         expect(container.textContent).toContain(
-            'The firm payout count could not be loaded',
+            'The number of payouts at the firm could not be loaded',
         );
         expect(vi.mocked(stateCardOf)).not.toHaveBeenCalled();
     });
@@ -584,7 +609,7 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
 describe('no caller reads a firm count of its own account only (PT-36k, F-145)', () => {
     const base = path.resolve(
         import.meta.dirname,
-        '../../../../../src/app/[locale]/(app)/prop-calculator/accounts/_components/detail',
+        '../../../../../src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail',
     );
 
     it.each(['detailState.ts', 'AccountDetailView.tsx'])(

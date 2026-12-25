@@ -67,7 +67,9 @@ describe('EvalDayCapRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.kind).toBe(AlertKind.EvalDayCapNear);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
-        expect(alerts[0]?.message).toContain('5 eval trading days left');
+        expect(alerts[0]?.message).toContain(
+            '5 of 21 eval days left (16 used: 0 trading days since 23 Sep 2026, traded on 16)',
+        );
         expect(alerts[0]?.message).toContain(String(MAX_DAYS));
     });
 
@@ -94,9 +96,11 @@ describe('EvalDayCapRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toContain(
-            `${MAX_DAYS - 20} eval trading days left`,
+            `${MAX_DAYS - 20} of 21 eval days left (20 used: 20 trading days since 1 Sep 2026, traded on 10)`,
         );
-        expect(alerts[0]?.message).toContain('20 sessions since the purchase');
+        expect(alerts[0]?.message).toContain(
+            '20 trading days since 1 Sep 2026, traded on 10',
+        );
         expect(alerts[0]?.disclosures).toContain(
             AlertDisclosure.NoHolidayCalendar,
         );
@@ -119,7 +123,7 @@ describe('EvalDayCapRule', () => {
         });
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
-        expect(alerts[0]?.message).toContain('5 eval trading days left');
+        expect(alerts[0]?.message).toContain('5 of 21 eval days left');
         expect(alertsAt(null, { withSnapshot: false })).toEqual([]);
     });
 
@@ -213,10 +217,10 @@ describe('EvalDayCapRule', () => {
             });
             expect(alerts).toHaveLength(1);
             expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
-            expect(alerts[0]?.message).toContain('eval access days left');
             expect(alerts[0]?.message).toContain(
-                `${WINDOW_DAYS} calendar days`,
+                '5 of 10 days left for this eval, bought on 1',
             );
+            expect(alerts[0]?.message).toContain(`${WINDOW_DAYS} days`);
         });
 
         it('is critical once the calendar window is used up', () => {
@@ -226,7 +230,9 @@ describe('EvalDayCapRule', () => {
             });
             expect(alerts).toHaveLength(1);
             expect(alerts[0]?.severity).toBe(AlertSeverity.Critical);
-            expect(alerts[0]?.message).toContain('Eval access window reached');
+            expect(alerts[0]?.message).toContain(
+                'The time for this eval is over: 10 of 10 days since 1',
+            );
         });
 
         it('is silent for a plan with no eval access window', () => {

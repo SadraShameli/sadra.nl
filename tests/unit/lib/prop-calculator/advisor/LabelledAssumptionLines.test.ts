@@ -27,7 +27,14 @@ const LIVE_TRANSFER: LiveTransferHazardAssumption = {
 };
 
 const SRC = path.join(process.cwd(), 'src');
-const APP = path.join(SRC, 'app', '[locale]', '(app)', 'prop-calculator');
+const APP = path.join(
+    SRC,
+    'app',
+    '[locale]',
+    '(dashboard)',
+    'profile',
+    'prop-calculator',
+);
 const CALLERS: readonly string[] = [
     path.join(APP, 'accounts', '_components', 'overview', 'overviewModel.ts'),
     path.join(

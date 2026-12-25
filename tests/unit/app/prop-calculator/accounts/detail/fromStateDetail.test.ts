@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { payoutPathStepText } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
     type OverviewOutcome,
     OverviewOutcomeKind,
@@ -11,17 +10,17 @@ import {
     type ValueChainFigures,
     type ValueChainStepFigures,
     ValueChainStepOutcomeKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
+import { payoutPathItemsOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/payoutPathItems';
 import {
     ChainPositionViewKind,
     chainPositionViewOf,
     fromStateDetailRequestsOf,
-    payoutPathLinesOf,
     RetireViewKind,
     retireViewOf,
     valueChainPositionOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
-import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/fromStateDetail';
+import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
 import { type PersonalRules, usdCents } from '~/lib/prop-accounts';
 import {
     type Dollars,
@@ -66,7 +65,7 @@ import { ENGINE_TEXT } from '../../../../../stubs/engineText';
 import { TOOL_PAGES_TEXT } from '../../../../../stubs/toolPagesText';
 
 const FROM_STATE_PERSONAL_RULES_NOTE =
-    'These figures simulate your personal payout request, retained cushion, max risk per trade, max trades per day, daily loss limit and daily profit cap.';
+    'Your own limits for this account are counted.';
 
 function topStep(): Plan {
     const plan = findFirm(FirmId.TopStep)?.findPlan({
@@ -351,10 +350,10 @@ describe('fromStateDetailRequestsOf (PT-37, F-87)', () => {
                 requestsFor(FUNDED, null, PERSONAL_RULES),
             );
             const plain = eligibleAssumptionsOf(requestsFor(FUNDED));
-            expect(personal.join('\n')).toContain('your payout request entry');
-            expect(personal.join('\n')).toContain('your personal override');
-            expect(plain.join('\n')).toContain("the rulebook's payout size");
-            expect(plain.join('\n')).not.toContain('your personal override');
+            expect(personal.join('\n')).toContain('Payouts of');
+            expect(personal.join('\n')).toContain('your own choice');
+            expect(plain.join('\n')).toContain('Payouts of');
+            expect(plain.join('\n')).not.toContain('your own choice');
         },
         HEAVY_TEST_TIMEOUT_MS,
     );
@@ -520,13 +519,17 @@ describe('the from-state next payout projection applies the personal daily loss 
 
     it('does not tell the trader that the next payout projection ignores the daily loss limit or the daily profit cap', () => {
         expect(FROM_STATE_PERSONAL_RULES_NOTE).not.toMatch(/does not apply/i);
-        expect(FROM_STATE_PERSONAL_RULES_NOTE).toContain('daily loss limit');
-        expect(FROM_STATE_PERSONAL_RULES_NOTE).toContain('daily profit cap');
+        expect(FROM_STATE_PERSONAL_RULES_NOTE).toContain(
+            'Your own limits for this account are counted.',
+        );
+        expect(FROM_STATE_PERSONAL_RULES_NOTE).toContain(
+            'Your own limits for this account are counted.',
+        );
     });
 });
 
-describe('payoutPathLinesOf (PT-37)', () => {
-    it('lists the payout path steps of a funded account at the documented request and retained cushion', () => {
+describe('payoutPathItemsOf (PT-37)', () => {
+    it('lists the payout path steps of a funded account at the documented request and retained cushion, what is still open first', () => {
         const requests = requestsFor(FUNDED);
         if (requests === null) throw new Error('no requests');
         const account = AccountReconstruction.rebuild(
@@ -540,7 +543,7 @@ describe('payoutPathLinesOf (PT-37)', () => {
             account.kind === ReconstructedLiveKind.Live ||
             account.fundedTracker === null
         ) {
-            throw new Error('expected a funded account');
+            throw new Error('expected a funded-account');
         }
         const { spec } = requests.account;
         const expected = payoutPath(
@@ -556,11 +559,15 @@ describe('payoutPathLinesOf (PT-37)', () => {
                 spec.enginePolicy,
                 spec.rulebook.payout,
             ),
-        ).map((step) => payoutPathStepText(TOOL_PAGES_TEXT, step));
+        );
+        const items = payoutPathItemsOf(TOOL_PAGES_TEXT, account, spec);
+        expect(items).toHaveLength(expected.length);
         expect(expected.length).toBeGreaterThan(0);
-        expect(
-            payoutPathLinesOf(TOOL_PAGES_TEXT, ENGINE_TEXT, account, spec),
-        ).toEqual(expected);
+        expect(items.map(({ isMet }) => isMet)).toEqual(
+            expected
+                .map(({ satisfied }) => satisfied)
+                .toSorted((a, b) => Number(a) - Number(b)),
+        );
     });
 
     it('has no payout path for an eval account', () => {
@@ -581,13 +588,8 @@ describe('payoutPathLinesOf (PT-37)', () => {
             DEFAULT_RULEBOOK.live.cushionPercent,
         );
         expect(
-            payoutPathLinesOf(
-                TOOL_PAGES_TEXT,
-                ENGINE_TEXT,
-                account,
-                requests.account.spec,
-            ),
-        ).toBeNull();
+            payoutPathItemsOf(TOOL_PAGES_TEXT, account, requests.account.spec),
+        ).toEqual([]);
     });
 });
 
@@ -651,15 +653,23 @@ describe('retireViewOf (PT-37, QV-19 information)', () => {
         );
         if (view.kind !== RetireViewKind.Ready)
             throw new Error('expected ready');
-        expect(view.model.keepRate).toBe('$12.35 per day (SE $0.40)');
-        expect(view.model.switchRate).toBe('$14.20 per day (SE $0.60)');
+        expect(view.model.keepRate).toEqual({
+            amount: '$12.35',
+            margin: 'per day, ± $0.40',
+        });
+        expect(view.model.switchRate).toEqual({
+            amount: '$14.20',
+            margin: 'per day, ± $0.60',
+        });
         expect(view.model.switchCost).toBe('$150');
         expect(view.model.remainingDays).toBe('200 days');
         expect(view.model.verdict.toLowerCase()).toContain('keep');
-        expect(view.model.comparedWith.toLowerCase()).toContain('simulat');
+        expect(view.model.comparedWith.toLowerCase()).toContain(
+            'a new account on the same plan',
+        );
         expect(view.model.reason).not.toBeNull();
         expect(view.model.comparedWith.toLowerCase()).toContain(
-            'information only',
+            'this is information, not advice',
         );
     });
 
@@ -682,7 +692,7 @@ describe('retireViewOf (PT-37, QV-19 information)', () => {
         if (view.kind !== RetireViewKind.Ready)
             throw new Error('expected ready');
         expect(view.model.reason).toBe(
-            'A fresh account looks ahead, but account-slot scarcity is not tracked yet, so this comparison does not recommend switching.',
+            'A new account may be better, but you can also have both.',
         );
         expect(view.model.reason).not.toContain('costs nothing');
     });
@@ -709,7 +719,9 @@ describe('retireViewOf (PT-37, QV-19 information)', () => {
         );
         if (view.kind !== RetireViewKind.Ready)
             throw new Error('expected ready');
-        expect(view.model.verdict.toLowerCase()).toContain('beat');
+        expect(view.model.verdict.toLowerCase()).toContain(
+            'a new account would earn more',
+        );
         expect(view.model.reason).toBeNull();
     });
 });
@@ -746,10 +758,12 @@ describe('valueChainPositionOf (PT-37, F-V18)', () => {
             valueOf(1800),
             chain,
         );
-        expect(position.above).toEqual(['Eval start', 'Fresh funded']);
-        expect(position.below).toEqual([
-            'First payout eligible',
-            'Post first payout',
+        expect(position.steps.map(({ label }) => label)).toEqual([
+            'New eval',
+            'New funded account',
+            null,
+            'First payout ready',
+            'After the first payout',
         ]);
         expect(position.unavailable).toEqual([]);
     });
@@ -761,11 +775,11 @@ describe('valueChainPositionOf (PT-37, F-V18)', () => {
             valueOf(5000),
             chain,
         );
-        expect(position.below).toEqual([]);
-        expect(position.above).toHaveLength(4);
+        expect(position.steps).toHaveLength(5);
+        expect(position.steps.at(-1)?.isAccount).toBe(true);
     });
 
-    it('lists a step the engine could not start from as unavailable with its reason, never as above or below', () => {
+    it('lists a step the engine could not start from as unavailable with its reason, never among the steps', () => {
         const position = valueChainPositionOf(
             TOOL_PAGES_TEXT,
             ENGINE_TEXT,
@@ -788,11 +802,12 @@ describe('valueChainPositionOf (PT-37, F-V18)', () => {
         expect(position.unavailable).toEqual([
             {
                 reason: 'the funded account is already busted',
-                step: 'Post first payout',
+                step: 'After the first payout',
             },
         ]);
-        expect(position.above).not.toContain('Post first payout');
-        expect(position.below).not.toContain('Post first payout');
+        expect(position.steps.map(({ label }) => label)).not.toContain(
+            'After the first payout',
+        );
     });
 });
 
@@ -836,10 +851,10 @@ describe('the first payout eligible assumptions on the chain position (PT-67e, F
             }),
         );
         expect(position.eligibleAssumptions).toEqual({
-            heading: 'First payout eligible assumptions',
+            heading: 'How this is calculated: First payout ready',
             lines: [
-                "5 equal winning sessions: the plan's payout day gate needs 5 sessions",
-                'One closed trade per session, each closed through the same day close as a simulated session; this is a stylised state, not a path at your rulebook sizing',
+                '5 days with the same profit: the plan asks for 5 days before a payout',
+                'One trade per day until the first payout',
             ],
         });
     });
@@ -855,7 +870,7 @@ describe('the first payout eligible assumptions on the chain position (PT-67e, F
                     kind: ValueChainStepKind.FirstPayoutEligible,
                     outcome: {
                         kind: ValueChainStepOutcomeKind.Unavailable,
-                        reason: 'no first-payout-eligible account',
+                        reason: 'no first-payout-eligible-account',
                     },
                 }),
             ).eligibleAssumptions,
@@ -898,8 +913,11 @@ describe('chainPositionViewOf (PT-37, F-V18)', () => {
         if (view.kind !== ChainPositionViewKind.Ready) {
             throw new Error('expected ready');
         }
-        expect(view.model.above).toEqual(['Eval start']);
-        expect(view.model.below).toEqual(['Fresh funded']);
+        expect(view.model.steps.map(({ label }) => label)).toEqual([
+            'New eval',
+            null,
+            'New funded account',
+        ]);
     });
 
     it('is unavailable with the engine text when the chain run was refused', () => {

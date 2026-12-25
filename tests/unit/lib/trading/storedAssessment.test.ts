@@ -10,7 +10,7 @@ import {
 } from '~/lib/trading/AssessmentText';
 import { storedAssessmentResult } from '~/lib/trading/writeStoredAssessment';
 
-const OLD_WEAKNESS = 'No defined draw on liquidity.';
+const OLD_WEAKNESS = 'No price target chosen.';
 
 const blank = { earned: 0, label: '', max: 0, note: '' };
 
@@ -41,7 +41,7 @@ describe('a stored assessment', () => {
     it('holds plain English that every version of the site can show', () => {
         const { messages, ...stored } = storedAssessmentResult(result);
         expect(JSON.stringify(stored)).not.toContain('assessment-text');
-        expect(stored.componentScores.rr.note).toBe('3.0R net');
+        expect(stored.componentScores.rr.note).toBe('3R net');
         expect(Object.values(messages ?? {})).toHaveLength(2);
         expect(
             assessmentResultSchema.parse(storedAssessmentResult(result)),
@@ -53,7 +53,7 @@ describe('a stored assessment', () => {
         expect(read).toEqual(result);
         const dutch = textIn(Locale.Dutch, 'tradeChecklist');
         expect(readAssessmentText(dutch, read.componentScores.rr.note)).toBe(
-            '3,0R netto',
+            '3R netto',
         );
         expect(read.weaknesses).toEqual([OLD_WEAKNESS]);
     });

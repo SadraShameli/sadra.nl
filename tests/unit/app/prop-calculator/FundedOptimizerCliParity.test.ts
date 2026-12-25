@@ -3,20 +3,20 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { buildSimInputs as pureBuildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorSimInputs';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { buildSimInputs as pureBuildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorSimInputs';
 import {
     type FundedOptimizerCalculatorInputs,
-    fundedOptimizerRanking,
     fundedOptimizerRequest,
     fundedOptimizerRows,
+    fundedOptimizerSort,
     fundedOptimizerSweep,
     fundedSweepPlan,
     fundedSweepSimInputs,
-} from '~/app/[locale]/(app)/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
-import { SizingMode } from '~/app/[locale]/(app)/prop-calculator/_components/types';
-import { buildSimInputs as hookBuildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
-import { type FundedSweepResult } from '~/app/[locale]/(app)/prop-calculator/_workers/fundedSweepWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
+import { SizingMode } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { buildSimInputs as hookBuildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
+import { type FundedSweepResult } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/fundedSweepWorkerMessages';
 import {
     readFundedCandidates,
     resolveFundedSort,
@@ -55,11 +55,9 @@ import {
 } from '~/lib/prop-calculator/optimize';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
-import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
-import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 const SCANNED_FOLDERS = [
-    path.join('app', '[locale]', '(app)', 'prop-calculator'),
+    path.join('app', '[locale]', '(dashboard)', 'profile', 'prop-calculator'),
     'cli',
     path.join('lib', 'prop-calculator'),
 ];
@@ -299,14 +297,7 @@ describe('the CLI and the page give the same sort for every objective (PT-83 re-
                 { objective: flag, sort: FundedSortKey.Monthly },
                 false,
             );
-            expect(cliSort).toBe(
-                fundedOptimizerRanking(
-                    TOOL_PAGES_TEXT,
-                    TOOLS_TEXT,
-                    ENGINE_TEXT,
-                    objective,
-                ).sort,
-            );
+            expect(cliSort).toBe(fundedOptimizerSort(objective));
             expect(cliSort).toBe(fundedSortOfObjective(objective));
         },
     );
@@ -318,14 +309,9 @@ describe('the CLI and the page give the same sort for every objective (PT-83 re-
                 false,
             ),
         ).toThrow(ObjectiveNotApplicable);
-        expect(
-            fundedOptimizerRanking(
-                TOOL_PAGES_TEXT,
-                TOOLS_TEXT,
-                ENGINE_TEXT,
-                SizingObjective.RuinFirst,
-            ).sort,
-        ).toBe(FundedSortKey.Monthly);
+        expect(fundedOptimizerSort(SizingObjective.RuinFirst)).toBe(
+            FundedSortKey.Monthly,
+        );
     });
 
     it('writes the objective to sort mapping once in src', async () => {

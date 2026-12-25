@@ -1,6 +1,6 @@
 import { type ComponentProps, type ReactNode } from 'react';
 
-import InfoPopover from '~/components/ui/info-popover';
+import { TextWithInfo } from '~/components/TextWithInfo';
 import { cn } from '~/lib/utilities';
 
 type InfoNoteProperties = ComponentProps<'div'> & {
@@ -18,16 +18,15 @@ export function InfoNote({
 }: InfoNoteProperties) {
     return (
         <div
-            className={cn(
-                'app-info-note',
-                'flex items-center gap-1.5 text-sm text-ink-muted',
-                className,
-            )}
+            className={cn('app-info-note', 'text-sm text-ink-muted', className)}
             {...properties}
         >
-            <span className="min-w-0">{children}</span>
-            {info !== undefined && infoTitle !== undefined && (
-                <InfoPopover title={infoTitle}>{info}</InfoPopover>
+            {infoTitle === undefined ? (
+                children
+            ) : (
+                <TextWithInfo info={info} title={infoTitle}>
+                    {children}
+                </TextWithInfo>
             )}
         </div>
     );

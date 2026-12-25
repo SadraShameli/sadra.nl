@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import type { ToolPageHeadingProperties } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading';
+import type { ToolPageHeadingProperties } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading';
 
 import {
     isCalculatorInputsPath,
@@ -12,7 +12,7 @@ import {
     ToolId,
     toolsByGroup,
     ToolUrlCodec,
-} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { toolBlurbMessages } from '~/lib/i18n/messages/en/propToolPages/tools';
 import { routes } from '~/lib/site/routes';
 
@@ -208,7 +208,9 @@ describe('toolForPathname', () => {
         expect(
             toolForPathname(routes.propCalculator.accounts.index),
         ).toBeNull();
-        expect(toolForPathname('/prop-calculator/simulator/x')).toBeNull();
+        expect(
+            toolForPathname('/profile/prop-calculator/simulator/x'),
+        ).toBeNull();
         expect(toolForPathname('')).toBeNull();
     });
 });
@@ -233,19 +235,13 @@ describe('toolsByGroup', () => {
         const groups = toolsByGroup(TOOL_CATALOG);
         expect(groups.map((entry) => entry.group)).toEqual([
             ToolGroup.Simulate,
-            ToolGroup.Analyse,
-            ToolGroup.Size,
-            ToolGroup.Compare,
+            ToolGroup.Choose,
             ToolGroup.Plan,
-            ToolGroup.Labs,
         ]);
         expect(groups.map((entry) => navigationLabel(entry.labelKey))).toEqual([
-            'Simulate',
-            'Analyse',
-            'Size',
-            'Compare',
-            'Plan',
-            'Labs',
+            'Simulate your strategy',
+            'Choose your plan and risk',
+            'Plan your money',
         ]);
     });
 
@@ -269,8 +265,8 @@ describe('toolsByGroup', () => {
     it('drops a group with no tools', () => {
         expect(
             toolsByGroup(
-                TOOL_CATALOG.filter((tool) => tool.group !== ToolGroup.Labs),
+                TOOL_CATALOG.filter((tool) => tool.group !== ToolGroup.Plan),
             ).map((entry) => entry.group),
-        ).not.toContain(ToolGroup.Labs);
+        ).not.toContain(ToolGroup.Plan);
     });
 });

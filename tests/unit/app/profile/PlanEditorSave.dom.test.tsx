@@ -29,7 +29,6 @@ vi.mock('~/lib/trading/actions', () => ({
     updateTradingPlan: harness.update,
 }));
 
-const { DashboardPage } = await import('~/components/dashboard');
 const { TradingPlanTab } =
     await import('~/app/[locale]/(dashboard)/profile/_components/TradingPlanTab');
 
@@ -66,16 +65,19 @@ describe('saving a trading plan', () => {
         act(() => {
             root.render(
                 <NavigationBlockerProvider>
-                    <DashboardPage description="" title="Trading plans">
-                        <TradingPlanTab plans={[plan]} />
-                    </DashboardPage>
+                    <TradingPlanTab
+                        description=""
+                        plans={[plan]}
+                        title="Trading plans"
+                    />
                 </NavigationBlockerProvider>,
             );
         });
     }
 
     function nameField(): HTMLInputElement {
-        const field = container.querySelector<HTMLInputElement>('#planName');
+        const field =
+            container.querySelector<HTMLInputElement>('input[name="name"]');
         if (field === null) throw new Error('no plan name field');
         return field;
     }
@@ -138,5 +140,25 @@ describe('saving a trading plan', () => {
         expect(nameField().value).toBe('Winter plan');
         expect(container.textContent).not.toContain(UNSAVED);
         expect(isLeavingBlocked()).toBe(false);
+    });
+
+    it('keeps an emptied amount empty and asks for a number instead of saving 0', async () => {
+        const risk = container.querySelector<HTMLInputElement>(
+            'input[name="config.risk.fundedDollars"]',
+        );
+        if (risk === null) throw new Error('no risk field');
+        typeInto(risk, '');
+        expect(risk.value).toBe('');
+        await act(async () => {
+            container
+                .querySelector('form')
+                ?.dispatchEvent(
+                    new Event('submit', { bubbles: true, cancelable: true }),
+                );
+            await settle();
+        });
+        expect(harness.update).not.toHaveBeenCalled();
+        expect(risk.getAttribute('aria-invalid')).toBe('true');
+        expect(container.querySelector('[role="alert"]')).not.toBeNull();
     });
 });

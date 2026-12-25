@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { computeToolsResult } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorker';
+import { computeToolsResult } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorker';
 import {
     type BankrollPlanReference,
     type BankrollPlanVariantInputs,
     ToolsRequestKind,
     ToolsResponseKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import {
     findFirm,
     FirmId,
@@ -26,7 +26,6 @@ import {
 import {
     copySplitBasisLines,
     CopySplitRowKind,
-    copySplitTrials,
     DEFAULT_COPY_SPLIT_FUNDED,
 } from '~/lib/prop-calculator/advisor/policy';
 import { ValueChainStepKind } from '~/lib/prop-calculator/advisor/value';
@@ -210,6 +209,21 @@ describe('computeToolsResult: Projection (thin call into simulateBankrollTimelin
     });
 });
 
+function batchOf(attempts: number) {
+    const result = computeToolsResult({
+        attempts,
+        costPerAttempt: 100,
+        kind: ToolsRequestKind.DistributionBatch,
+        netValues: [400, -100],
+        runId: 4,
+        seed: 1,
+    });
+    if (result.kind !== ToolsResponseKind.Batch) {
+        throw new Error('expected a batch result');
+    }
+    return result.result;
+}
+
 describe('computeToolsResult: Batch (thin call into cohortOutcome)', () => {
     it('prices a batch of attempts on the simulated per-trial net distribution', () => {
         const result = computeToolsResult({
@@ -227,18 +241,10 @@ describe('computeToolsResult: Batch (thin call into cohortOutcome)', () => {
         expect(result.result.lossProbabilityReason).toBeNull();
     });
 
-    it('surfaces a reason instead of a silent null when the attempt count is too large for cohortOutcome to sample', () => {
-        const result = computeToolsResult({
-            attempts: 2001,
-            kind: ToolsRequestKind.Batch,
-            runId: 4,
-            variant: variant(),
-        });
-        expect(result.kind).toBe(ToolsResponseKind.Batch);
-        if (result.kind !== ToolsResponseKind.Batch)
-            throw new Error('unreachable');
-        expect(result.result.lossProbability).toBeNull();
-        expect(result.result.lossProbabilityReason).toBe(
+    it('surfaces a reason instead of a silent null when the attempt count is too large for cohortOutcome to sample, and prices 10,000 attempts', () => {
+        expect(batchOf(10_000).lossProbability).toBe(0);
+        expect(batchOf(50_000).lossProbability).toBeNull();
+        expect(batchOf(50_000).lossProbabilityReason).toBe(
             EconomicsReason.InvalidInput,
         );
     });
@@ -341,7 +347,7 @@ describe('computeToolsResult: Levers (thin call into bankrollLevers)', () => {
     });
 });
 
-function curveRows(budgets: readonly number[]) {
+function curveResult(budgets: readonly number[]) {
     const result = computeToolsResult({
         budgets,
         kind: ToolsRequestKind.SpendPayoutCurve,
@@ -350,7 +356,11 @@ function curveRows(budgets: readonly number[]) {
     });
     if (result.kind !== ToolsResponseKind.SpendPayoutCurve)
         throw new Error('unreachable');
-    return result.rows;
+    return result;
+}
+
+function curveRows(budgets: readonly number[]) {
+    return curveResult(budgets).rows;
 }
 
 describe('computeToolsResult: SpendPayoutCurve (thin call into spendPayoutCurve)', () => {
@@ -380,6 +390,18 @@ describe('computeToolsResult: SpendPayoutCurve (thin call into spendPayoutCurve)
             expect(point.lossProbability).toBeGreaterThanOrEqual(0);
             expect(point.lossProbability).toBeLessThanOrEqual(1);
         }
+    });
+
+    it('states the attempt cost its rows are priced with', () => {
+        const { attemptCost, rows } = curveResult([4000]);
+        const figures = rows[0]?.figures;
+        if (!figures) throw new Error('expected figures');
+        expect(figures.expectedSpend).toBeCloseTo(
+            figures.attempts * attemptCost,
+            6,
+        );
+        expect(curveRows([attemptCost - 0.01])[0]?.figures).toBeNull();
+        expect(curveRows([attemptCost + 0.01])[0]?.figures?.attempts).toBe(1);
     });
 
     it('gives a reason instead of a silent gap when the budget buys no attempt', () => {
@@ -528,7 +550,7 @@ describe('computeToolsResult: ValueChain (thin call into valueChain)', () => {
             ValueChainStepKind.PostFirstPayout,
         ]);
         expect(englishOf(result.result.failedSteps[0]?.reason)).toMatch(
-            /no first-payout-eligible account/,
+            /no account of 50000 dollars still meets/,
         );
         expect(result.runId).toBe(14);
     });
@@ -658,7 +680,7 @@ describe('computeToolsResult: CopySplit (thin call into runCopySplit, PT-63, F-V
                 .map((row) => row.splitCount)
                 .toSorted((a, b) => a - b),
         ).toStrictEqual([1, 2]);
-        expect(result.result.trialsPerSplit).toBe(copySplitTrials(130, [1, 2]));
+        expect(result.result.trialsPerSplit).toBe(130);
         expect(result.result.objective).toBe(SizingObjective.MonthlyNet);
     });
 
@@ -683,7 +705,6 @@ describe('computeToolsResult: CopySplit (thin call into runCopySplit, PT-63, F-V
                 fundedRiskPerTrade: 250,
                 plan,
                 riskPerTrade: 1000,
-                trials: copySplitTrials(130, [1, 2]),
             }),
         );
         expect(two.totalMonthlyNet.value).toBe(out.expectedMonthlyNet);
@@ -698,8 +719,10 @@ describe('computeToolsResult: CopySplit (thin call into runCopySplit, PT-63, F-V
         const text = copySplitBasisLines(ENGINE_TEXT, result.result.basis).join(
             '\n',
         );
-        expect(text).toContain('funded risk $250 per account');
-        expect(text).toContain('identical trades');
+        expect(text).toContain('when funded you risk $250 on every account');
+        expect(text).toContain(
+            'all accounts take the same trades, so they win and lose together',
+        );
         expect(result.result.indistinguishableSplits).toBeInstanceOf(Array);
     });
 

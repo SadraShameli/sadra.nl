@@ -88,7 +88,7 @@ describe('violationStatsOf', () => {
         expect(stats.netCostCents).toBe(0);
         expect(stats.uncostedCount).toBe(1);
         expect(stats.disclosures.map(englishPart)).toContain(
-            'A violation with no recorded cost counts toward its count only, never its cost total.',
+            'A violation without an amount counts in the number, not in the cost.',
         );
     });
 

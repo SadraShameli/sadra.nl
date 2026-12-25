@@ -83,14 +83,14 @@ describe('the file picker drop zone', () => {
         expect(onFile).not.toHaveBeenCalled();
         expect(zone().dataset.invalid).toBe('true');
         expect(zone().textContent).toContain(
-            'That file type is not accepted here',
+            'That file type is not accepted here.',
         );
     });
 
     it('names the picked file and offers to replace it', () => {
         render(vi.fn(), 'accounts.csv');
         expect(zone().textContent).toBe(
-            'accounts.csvChoose or drop another file to replace it',
+            'accounts.csvChoose another file to replace it',
         );
     });
 });

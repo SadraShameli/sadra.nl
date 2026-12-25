@@ -7,7 +7,8 @@ const PROP_CALCULATOR_ROOT = path.join(
     'src',
     'app',
     '[locale]',
-    '(app)',
+    '(dashboard)',
+    'profile',
     'prop-calculator',
 );
 const RUN_BOOKKEEPING = /startedKeyReference|runKeyReference/;
@@ -24,11 +25,11 @@ const ACCOUNT_ADVICE_HOOK = path.join(
 const DETAIL_ROOT = path.join('accounts', '_components', 'detail');
 const RENDER_TIME_TODAY = /(?:utc|local)IsoDate\(new Date\(\)\)/;
 const TODAY_HOOK_USERS = [
-    path.join('accounts', '_components', 'advice', 'AdvicePanel.tsx'),
+    path.join('accounts', '_components', 'advice', 'AdviceProvider.tsx'),
     path.join(DETAIL_ROOT, 'AccountDetailView.tsx'),
+    path.join(DETAIL_ROOT, 'BalanceDialog.tsx'),
     path.join(DETAIL_ROOT, 'EventsSection.tsx'),
     path.join(DETAIL_ROOT, 'FeesSection.tsx'),
-    path.join(DETAIL_ROOT, 'LedgerOnlySnapshotForm.tsx'),
     path.join(DETAIL_ROOT, 'PayoutsSection.tsx'),
     path.join(DETAIL_ROOT, 'ViolationsSection.tsx'),
     path.join('accounts', 'rounds', 'RoundsView.tsx'),
@@ -134,7 +135,7 @@ describe('one midnight-aware today on the account pages', () => {
 
 describe('today is the date where the user is, not the UTC date', () => {
     it.each([
-        'src/app/(app)/prop-calculator',
+        'src/app/[locale]/(dashboard)/profile/prop-calculator',
         'src/cli/commands/prop',
         'src/server/api/routers/propAccounts',
         'src/lib/prop-accounts/server',

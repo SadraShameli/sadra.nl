@@ -4,7 +4,7 @@ import {
     AdviceDisplayKind,
     adviceViewModel,
     type PersonalLimits,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     type AccountState,
     findFirm,
@@ -135,9 +135,9 @@ describe('the from-state funded sweep row shows its winner at the current cushio
             }),
         );
 
-        expect(row.text).toContain('= $127.50 at your cushion of $1,700');
-        expect(row.label).toContain('7.5% cushion');
-        expect(row.text).toContain('Expected cash from here');
+        expect(row.text).toContain(
+            'Best: 7.5% of the cushion, $127.50 with a cushion of $1,700.',
+        );
     });
 
     it('reads a flat $250 winner as $250 whatever the cushion', () => {
@@ -148,7 +148,9 @@ describe('the from-state funded sweep row shows its winner at the current cushio
             }),
         );
 
-        expect(row.text).toContain('= $250 at your cushion of $1,700');
+        expect(row.text).toContain(
+            'Best: Fixed $250, $250 with a cushion of $1,700.',
+        );
     });
 
     it('states whole contracts at the entered stop', () => {
@@ -170,7 +172,7 @@ describe('the from-state funded sweep row shows its winner at the current cushio
         );
 
         expect(row.text).toContain(
-            '= $170 at your cushion of $1,700, which is 1 NQ contract ($100) at your 5-point stop',
+            '$170 with a cushion of $1,700. That is 1 NQ contract ($100) with a stop of 5 points.',
         );
     });
 });

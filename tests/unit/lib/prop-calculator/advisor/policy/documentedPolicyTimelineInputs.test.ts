@@ -383,8 +383,12 @@ describe('documentedPolicyTimelineInputs (PT-48b, F-148)', () => {
             const text = ENGINE_TEXT.t(
                 `advisor.policy.timelineGap.${DocumentedPolicyTimelineGap.CumulativePayoutTrigger}`,
             );
-            expect(text).toContain('does not simulate');
-            expect(text).toContain('cumulative');
+            expect(text).toContain(
+                'Going live after a total of payouts does not count here.',
+            );
+            expect(text).toContain(
+                'Going live after a total of payouts does not count here.',
+            );
             expect(text).not.toContain('\u{2014}');
         });
 

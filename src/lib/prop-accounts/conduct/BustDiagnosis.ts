@@ -2,7 +2,6 @@ import {
     type AccountsMessage,
     accountsMessage,
     BustCause,
-    CentsDisplay,
     centsPart,
     datePart,
     type RuleViolationKind,
@@ -80,14 +79,8 @@ export function bustDiagnosisOf(input: BustDiagnosisInput): BustDiagnosis {
         if (isActualRiskAboveAccepted(decision)) {
             evidence.push({
                 detail: accountsMessage('bustEvidence.riskAboveAccepted', {
-                    accepted: centsPart(
-                        decision.acceptedRiskCents,
-                        CentsDisplay.Always,
-                    ),
-                    actual: centsPart(
-                        decision.actualRiskCents,
-                        CentsDisplay.Always,
-                    ),
+                    accepted: centsPart(decision.acceptedRiskCents),
+                    actual: centsPart(decision.actualRiskCents),
                 }),
                 kind: BustEvidenceKind.RiskAboveAccepted,
             });

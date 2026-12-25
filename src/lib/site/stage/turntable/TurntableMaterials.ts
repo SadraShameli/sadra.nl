@@ -25,21 +25,21 @@ const QUIET_BAND_WIDTH = 0.006;
 export class TurntableMaterials {
     private readonly grain = createGrain();
     private readonly grooves = createGrooves();
-    readonly brass = metal('#c9a873', 1, 0.24);
-    readonly dark = metal('#141210', 0.5, 0.42);
+    readonly brass = metal('#adadad', 1, 0.24);
+    readonly dark = metal('#121212', 0.5, 0.42);
     readonly hidden = new MeshBasicMaterial({
         colorWrite: false,
         depthWrite: false,
     });
-    readonly mat = metal('#1b1816', 0, 0.95);
+    readonly mat = metal('#191919', 0, 0.95);
     readonly playLamp = new MeshBasicMaterial();
     readonly repeatLamp = new MeshBasicMaterial();
-    readonly steel = metal('#c9c1b4', 1, 0.2);
+    readonly steel = metal('#c2c2c2', 1, 0.2);
     readonly vinyl = new MeshPhysicalMaterial({
         anisotropy: 0.92,
         clearcoat: 0.35,
         clearcoatRoughness: 0.3,
-        color: '#0b0a0a',
+        color: '#0a0a0a',
         metalness: 0.35,
         roughness: 0.42,
         roughnessMap: this.grooves,
@@ -53,7 +53,7 @@ export class TurntableMaterials {
     });
 
     apply(palette: StagePalette): void {
-        this.brass.color.set('#c9a873').lerp(palette.camel, 0.25);
+        this.brass.color.set('#adadad').lerp(palette.camel, 0.25);
     }
 
     dispose(): void {
@@ -63,8 +63,8 @@ export class TurntableMaterials {
 
     light(lamp: MeshBasicMaterial, share: number): void {
         lamp.color
-            .set('#2a221a')
-            .lerp(new Color('#ffd79a').multiplyScalar(1.6), share);
+            .set('#232323')
+            .lerp(new Color('#dddddd').multiplyScalar(1.6), share);
     }
 }
 
@@ -72,15 +72,15 @@ function createGrain(): StageTexture {
     const canvas = createCanvas(GRAIN_WIDTH, GRAIN_HEIGHT);
     const context = context2d(canvas);
     const random = new SeededRandom(29);
-    context.fillStyle = '#3a2619';
+    context.fillStyle = '#2a2a2a';
     context.fillRect(0, 0, GRAIN_WIDTH, GRAIN_HEIGHT);
     for (let line = 0; line < 190; line++) {
         const y = random.next() * GRAIN_HEIGHT;
         const sway = (random.next() - 0.5) * 16;
         context.strokeStyle =
             random.next() > 0.45
-                ? `rgb(18 10 6 / ${(0.12 + random.next() * 0.3).toFixed(2)})`
-                : `rgb(124 84 54 / ${(0.06 + random.next() * 0.16).toFixed(2)})`;
+                ? `rgb(12 12 12 / ${(0.12 + random.next() * 0.3).toFixed(2)})`
+                : `rgb(93 93 93 / ${(0.06 + random.next() * 0.16).toFixed(2)})`;
         context.lineWidth = 0.6 + random.next() * 2.2;
         const fibre = new Path2D();
         fibre.moveTo(0, y);

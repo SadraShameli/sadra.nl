@@ -5,11 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
     FundedSweepProgress,
     FundedSweepResult,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/fundedSweepWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/fundedSweepWorkerMessages';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
-import { WorkerTaskPhase } from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { FundedColumn } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/FundedColumn';
+import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { WorkerTaskPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/workerTaskState';
 import { Locale } from '~/lib/i18n/Locale';
 import { findFirm, FirmId, serializePlanId } from '~/lib/prop-calculator';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
@@ -31,6 +32,7 @@ import { DUTCH_ENGINE_TEXT, ENGINE_TEXT } from '../../../stubs/engineText';
 import { flatLabel, labelText } from '../../../stubs/fundedCandidateLabels';
 import { withMessages } from '../../../stubs/withMessages';
 import { infoText } from './infoPopover';
+import { clickColumnHeader } from './tableSorting';
 
 vi.mock('~/lib/auth/client', () => ({
     useSession: () => ({
@@ -54,14 +56,14 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: renderNothing,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary',
     () => ({
         InputsSummary: renderNothing,
     }),
@@ -72,7 +74,7 @@ const currentState = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         ObjectiveQueryFailure: {
             BankrollSummary: 'bankroll-summary',
@@ -95,7 +97,7 @@ const sweepBox = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/fundedOptimizer/useFundedSweep',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/useFundedSweep',
     () => ({
         useFundedSweep: () => ({
             phase: sweepBox.phase,
@@ -111,9 +113,19 @@ function renderNothing(): null {
 }
 
 const { FundedOptimizerView } =
-    await import('~/app/[locale]/(app)/prop-calculator/(tools)/funded-optimizer/FundedOptimizerView');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/funded-optimizer/FundedOptimizerView');
 
 const TRIALS = 20;
+
+const SHOWN_ORDER = [
+    FundedColumn.Policy,
+    FundedColumn.MonthlyNet,
+    FundedColumn.CycleNet,
+    FundedColumn.Survivors,
+    FundedColumn.Bust,
+    FundedColumn.MonthlyPaidOut,
+    FundedColumn.StillOpen,
+] as const;
 
 function topStepPlan() {
     const plan = findFirm(FirmId.TopStep)?.findPlanBySerial(
@@ -193,7 +205,7 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
     }
 
     function rankingInfo(): string {
-        return infoText(container, 'Candidates, ranked by monthly net');
+        return infoText(container, 'Ways to trade a funded account');
     }
 
     function headerTexts(): string[] {
@@ -232,7 +244,10 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
 
     it('prints the headers of the shared list and one row per policy in the ranked order', () => {
         render();
-        expect(headerTexts()).toStrictEqual([...fundedRowHeaders(ENGINE_TEXT)]);
+        const headers = fundedRowHeaders(ENGINE_TEXT);
+        expect(headerTexts()).toStrictEqual(
+            SHOWN_ORDER.map((column) => headers[column]),
+        );
         const ranked = sortFundedResults(ROWS, FundedSortKey.Monthly).map(
             (row) => labelText(row.candidate.label),
         );
@@ -252,11 +267,14 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
             const cells = shown[index] ?? [];
             expect(cells).toHaveLength(fundedRowHeaders(ENGINE_TEXT).length);
             expect(cells[0]).toBe(labelText(row.candidate.label));
-            for (const [column, error] of errors.entries()) {
-                if (error === null) continue;
-                expect(cells[column]).toContain(`(SE ${error})`);
+            for (const [index, column] of SHOWN_ORDER.entries()) {
+                const error = errors[column] ?? null;
+                if (error === null || column === FundedColumn.Survivors) {
+                    continue;
+                }
+                expect(cells[index]).toContain(` ± ${error}`);
             }
-            expect(cells.filter((cell) => cell.includes('(SE '))).toHaveLength(
+            expect(cells.filter((cell) => cell.includes(' ± '))).toHaveLength(
                 fundedRowHeaders(ENGINE_TEXT).length - 1,
             );
         }
@@ -271,13 +289,13 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
         });
 
         expect(headerTexts()).toStrictEqual([
-            'funded beleid',
-            'netto per cyclus',
-            'horizoncredit',
-            'netto per maand',
-            'per maand zonder credit',
-            'verloren in funded',
-            'overlevers',
+            'Risico per trade',
+            'Netto per maand',
+            'Netto per cyclus',
+            'Kans funded blijven',
+            'Verloren in funded',
+            'Netto zonder open payouts',
+            'Nog open aan het einde',
         ]);
         const ranked = sortFundedResults(ROWS, FundedSortKey.Monthly);
         const [best] = ranked;
@@ -286,11 +304,47 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
         expect(shown?.[0]).toBe(
             fundedCandidateLabelText(DUTCH_ENGINE_TEXT, best.candidate.label),
         );
-        expect(shown?.[3]).toContain(
+        expect(shown?.[1]).toContain(
             DUTCH_ENGINE_TEXT.format.currency(best.out.expectedMonthlyNet),
         );
         expect(container.textContent).not.toContain('propEngine.');
         expect(container.textContent).not.toContain('error-text:');
+    });
+
+    it('sorts by the dollars of a figure from its header', () => {
+        const [first, second] = ROWS;
+        if (first === undefined || second === undefined) {
+            throw new Error('expected two rows');
+        }
+        render(
+            {},
+            {
+                flatsBelowOneContract: [],
+                kind: FundedCandidateBuildKind.Built,
+                placedFlats: [],
+                rows: [
+                    { ...first, out: { ...first.out, expectedNet: 1000 } },
+                    { ...second, out: { ...second.out, expectedNet: 200 } },
+                ],
+            },
+        );
+        const header = fundedRowHeaders(ENGINE_TEXT)[1] ?? '';
+        clickColumnHeader(container, header);
+        expect(rowTexts().map((cells) => cells[2]?.split(' ', 1)[0])).toEqual([
+            '$200',
+            '$1,000',
+        ]);
+    });
+
+    it('follows a new objective after a header was sorted', () => {
+        render();
+        clickColumnHeader(container, fundedRowHeaders(ENGINE_TEXT)[0] ?? '');
+        render({ objective: SizingObjective.CycleCash });
+        expect(rowTexts().map((cells) => cells[0])).toStrictEqual(
+            sortFundedResults(ROWS, FundedSortKey.Cycle).map((row) =>
+                labelText(row.candidate.label),
+            ),
+        );
     });
 
     it('ranks by cycle net under the cycle cash objective', () => {
@@ -306,8 +360,8 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
             { instrument: InstrumentSymbol.NQ, stopPoints: 8 },
             built([150]),
         );
-        const info = rankingInfo();
-        expect(info).toContain('flat $150 left out: below one NQ contract');
+        const info = container.textContent;
+        expect(info).toContain('$150 left out: less than one NQ contract');
         expect(info).toContain(
             fundedSortDescription(ENGINE_TEXT, FundedSortKey.Monthly, {
                 fundedHorizonDays: 20,
@@ -325,38 +379,47 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
         );
     });
 
-    it('explains survivors as the CLI does, out of the trials the sweep ran', () => {
+    it('shows and explains who stays funded as a share of the simulations', () => {
         render();
         expect(rankingInfo()).toContain(
-            `survivors = trials (out of ${TRIALS}) that passed eval and never busted funded`,
+            `“Chance to stay funded” is the share of ${TRIALS} simulations that pass the eval and keep the account`,
         );
+        expect(rankingInfo().length).toBeLessThan(160);
+        for (const cells of rowTexts()) {
+            expect(cells[3]).toMatch(/^[<>\d.]+% ± [\d.]+%$/u);
+        }
     });
 
     it('says when the trial count was reduced to the sweep maximum', () => {
         render({ trials: 20_000 });
-        expect(rankingInfo()).toContain('trials reduced from 20,000 to 5,000');
+        expect(container.textContent).toContain(
+            'Uses 5,000 simulations per row instead of 20,000',
+        );
     });
 
     it('says nothing about trials when none were cut', () => {
         render();
-        expect(rankingInfo()).not.toContain('trials reduced');
+        expect(container.textContent).not.toContain('trials reduced');
     });
 
     it('prints the live-transfer assumption and continuation notes once the hazard is an input', () => {
         render({ liveTransferHazard: 0.25 });
-        expect(rankingInfo()).toContain('your assumption, not a firm rule');
+        expect(container.textContent).toContain('(your own guess)');
     });
 
     it('prints no live-transfer line without a hazard', () => {
         render({ liveTransferHazard: 0 });
-        expect(rankingInfo()).not.toContain('your assumption, not a firm rule');
+        expect(container.textContent).not.toContain('(your own guess)');
     });
 
     it('shows how many of the policies are done while the sweep runs', () => {
         sweepBox.progress = { completed: 2, total: 6 };
         render({}, null);
-        expect(container.textContent).toContain('2 of 6 policies');
-        expect(container.querySelector('table')).toBeNull();
+        expect(container.textContent).toContain('2 of 6 compared');
+        expect(
+            container.querySelectorAll(':scope tbody [data-slot="skeleton"]')
+                .length,
+        ).toBeGreaterThan(0);
     });
 
     it('shows a loading state and no count before the first progress event', () => {
@@ -368,7 +431,7 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
         sweepBox.progress = { completed: 2, total: 6 };
         render({}, null);
         const status = [...container.querySelectorAll('[role="status"]')].find(
-            (region) => region.textContent === '2 of 6 policies',
+            (region) => region.textContent === '2 of 6 compared',
         );
         expect(status).toBeDefined();
         expect(
@@ -390,18 +453,18 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
                 issues: 'flat: expected a number',
                 kind: FundedCandidateRefusal.InvalidLists,
             },
-            'Invalid funded candidates: flat: expected a number',
+            'These choices cannot be compared: flat: expected a number',
         ],
         [
             {
                 flatsBelowOneContract: [],
                 kind: FundedCandidateRefusal.NoCandidates,
             },
-            'No funded policies to test at this risk and stop.',
+            'There is nothing to compare at this risk and stop.',
         ],
         [
             { kind: FundedCandidateRefusal.PercentNeedsStop, percent: [10] },
-            'Percent-of-cushion candidates need an instrument and a stop.',
+            'Choose an instrument and a stop first.',
         ],
     ] as const)(
         'says why a refused sweep has no table (%#)',

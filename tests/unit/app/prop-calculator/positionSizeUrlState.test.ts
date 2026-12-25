@@ -1,12 +1,12 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     fundedTierOptions,
     normalizePositionSizeInput,
     type PositionSizeInput,
     positionSizePhases,
-} from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/positionSize/positionSizeModel';
 import {
     decodePositionSize,
     defaultPositionSize,
@@ -19,9 +19,9 @@ import {
     parsePositionSizeStop,
     parsePositionSizeUnit,
     PositionSizeUrlParameter,
-} from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeUrlState';
-import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
-import { encodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/positionSize/positionSizeUrlState';
+import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { encodeState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import {
     ALL_FIRMS,
     ContractLimitKind,
@@ -357,7 +357,7 @@ describe('the retry fee and the display unit (F-V16)', () => {
         const state = {
             ...tieredState(),
             retryFee: dollars(777),
-            unit: RiskDisplayUnit.EvAtStake,
+            unit: RiskDisplayUnit.FeeEquivalent,
         };
         expect(roundTrip(state)).toEqual(state);
     });
@@ -453,10 +453,14 @@ describe('parsePositionSizeRetryFee and parsePositionSizeUnit (the form fields)'
         }
     });
 
-    it('accepts every RiskDisplayUnit member and gives null otherwise', () => {
-        for (const unit of Object.values(RiskDisplayUnit)) {
+    it('accepts the units this page can work out and gives null otherwise', () => {
+        for (const unit of [
+            RiskDisplayUnit.AccountDollars,
+            RiskDisplayUnit.FeeEquivalent,
+        ]) {
             expect(parsePositionSizeUnit(unit)).toBe(unit);
         }
+        expect(parsePositionSizeUnit(RiskDisplayUnit.EvAtStake)).toBeNull();
         expect(parsePositionSizeUnit('bogus')).toBeNull();
         expect(parsePositionSizeUnit('')).toBeNull();
     });

@@ -5,59 +5,58 @@ import {
 } from '~/lib/accounting/providers/eboekhouden/enums';
 
 export const labelMessages = {
-    accountingBackend: 'accounting backend',
+    accountingBackend: 'accounting software',
     conversion: {
         ecb: '{currency} → EUR at {rate} (ECB)',
         eur: 'EUR, no conversion',
         fee: 'Fee {amount}',
         unsupported: 'Unsupported currency {currency}',
     },
+    currencyPicker: {
+        any: 'Any currency',
+        empty: 'No currency found.',
+        placeholder: 'Choose a currency',
+        search: 'Search',
+    },
     dialogs: {
-        create: { pending: 'Creating…', submit: 'Create' },
-        edit: { pending: 'Saving…', submit: 'Save changes' },
+        create: { pending: 'Adding…', submit: 'Add' },
+        edit: { pending: 'Saving…', submit: 'Save' },
     },
     directions: { IN: 'In', OUT: 'Out' },
     leads: {
         connections:
-            'The bank, card and accounting accounts the importer reads from and posts to. Their secrets are stored encrypted.',
-        dashboard:
-            'Pick a start date and the sources, preview the bookings, then post them to the accounting backend.',
-        ledgers:
-            'The ledger accounts held by the connected accounting backend.',
-        mutations: 'The bookings the accounting backend already holds.',
-        rules: 'How each counterpart is booked: its ledger, its direction and its tax code.',
-        'run-detail':
-            'One import run: its stages, its bookings and what was posted.',
-        runs: 'Every import run, with what it previewed and what it posted.',
+            'Your banks, cards and accounting software. Keys are stored encrypted.',
+        dashboard: 'Read your transactions, check the bookings and post them.',
+        ledgers: 'The ledger accounts in your accounting software.',
+        mutations: 'Everything already booked in your accounting software.',
+        rules: 'The ledger and VAT code each counterpart is booked on.',
+        runs: 'Every import, with what is ready and what is posted.',
         transactions:
-            'What each source returned, before any booking rule is applied.',
-        visualizations:
-            'Explore recorded money movement, ledger returns and booking activity across your accounting history.',
+            'All transactions of your banks and cards, not booked yet.',
+        visualizations: 'Your income, spending and bookings in charts.',
     },
     ledgerCategories: LEDGER_CATEGORY_LABEL,
     ledgerPicker: {
         empty: 'No ledger found.',
         placeholder: 'Select ledger…',
-        search: 'Search ledgers…',
+        search: 'Search',
     },
     loads: {
         bankAccounts: 'the bank accounts',
         connections: 'your connections',
+        entries: 'the entries',
         filters: 'the income and spending filters',
+        imports: 'the imports',
         latestBooking: 'the date of your latest booking',
         ledgerMovements: 'the ledger movements',
         ledgers: 'the ledger accounts',
-        mutationHistory: 'the mutation history',
+        mutationHistory: 'the entry history',
         postedBookings: 'what was already posted',
         rulePreview: 'the rule preview',
         rules: 'the booking rules',
-        run: 'this run',
+        run: 'this import',
+        transactions: 'the transactions',
         vatCodes: 'the VAT codes',
-    },
-    metadata: {
-        index: 'Accounting Importer',
-        page: '{page} · Accounting Importer',
-        run: 'Run · {id} · Accounting Importer',
     },
     mutationKinds: {
         [MutationKind.GeneralJournal]: 'General journal entry',
@@ -67,11 +66,11 @@ export const labelMessages = {
         [MutationKind.InvoiceSent]: 'Invoice sent',
         [MutationKind.MoneyReceived]: 'Money received',
         [MutationKind.MoneySent]: 'Money sent',
-        [MutationKind.Other]: 'Other mutation',
+        [MutationKind.Other]: 'Other entry',
     },
-    runInterrupted: 'Interrupted, may be posted',
     runStatus: {
         failed: 'Failed',
+        interrupted: 'Interrupted, check it',
         partial: 'Partly posted',
         planned: 'Planned',
         posted: 'Posted',

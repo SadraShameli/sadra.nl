@@ -11,6 +11,7 @@ import { CalendarInactivityRule } from './CalendarInactivityRule';
 import { CapacityExceededRule } from './CapacityExceededRule';
 import { ConcentratedFirmProfitRule } from './ConcentratedFirmProfitRule';
 import { ConductPatternRule } from './ConductPatternRule';
+import { ConsistencyBrokenRule } from './ConsistencyBrokenRule';
 import { ConsistencyNearBreachRule } from './ConsistencyNearBreachRule';
 import { CooldownActiveRule } from './CooldownActiveRule';
 import { DashboardFloorMismatchRule } from './DashboardFloorMismatchRule';
@@ -41,6 +42,7 @@ import { WeeklyReviewDueRule } from './WeeklyReviewDueRule';
 
 export const DEFAULT_ALERT_RULES: readonly AlertRule[] = [
     new InvalidStoredDateRule(),
+    new ConsistencyBrokenRule(),
     new ConsistencyNearBreachRule(),
     new DashboardFloorMismatchRule(),
     new StaleSnapshotRule(),

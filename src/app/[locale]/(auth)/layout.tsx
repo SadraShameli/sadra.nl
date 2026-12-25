@@ -32,8 +32,8 @@ export default async function AuthLayout({
                     <Link className="app-auth__brand" href={routes.home}>
                         {SITE_NAME}
                     </Link>
-                    <div className="flex items-center gap-1">
-                        <LanguagePicker />
+                    <div className="-mr-3.25 flex items-center">
+                        <LanguagePicker className="pr-0! pl-2 md:pl-2" />
                         <ColorModeToggle />
                     </div>
                 </header>

@@ -1,29 +1,34 @@
 export const csvIssueErrorMessages = {
-    accountLabelTaken: 'an active account is already labeled "{label}"',
-    accountUnknown: 'no active account is labeled "{label}"',
-    atPath: '{path}: {problem}',
-    choice: 'must be one of: {options}',
-    count: 'must be a whole number of 0 or more',
-    date: 'must be a real date written as YYYY-MM-DD, in the years {firstYear} to {lastYear}',
+    accountLabelTaken:
+        'You already have an account called “{label}”. Choose another name.',
+    accountUnknown: 'You have no active account called “{label}”.',
+    choice: 'Use one of these: {options}.',
+    count: 'Enter a whole number of 0 or more.',
+    date: 'Enter a date like 2026-12-24, from {firstYear} to {lastYear}.',
     fieldCount:
-        'has {actual, plural, one {{actual, number} field} other {{actual, number} fields}}, the header has {expected}',
+        'This line has {actual, plural, one {{actual, number} field} other {{actual, number} fields}}, the first line has {expected}.',
     firmUnknown:
-        'no listed firm and none of your own firms is named "{name}"; add the firm first',
-    flag: 'must be yes or no',
-    invalidQuotes: 'has a quoted field with text after its closing quote',
-    labelRepeated: 'repeats the label "{label}" from row {row}',
+        'There is no firm called “{name}”. Check the name or add the firm first.',
+    flag: 'Enter yes or no.',
+    invalidQuotes:
+        'This line has text after a closing quote. Put the quotes around the whole field.',
+    labelRepeated:
+        'Line {row} already has the name “{label}”. Choose another name.',
     ledgerOnlyField:
-        'a ledger-only account takes only {fields}; this field feeds plan rules it does not have',
+        'Leave this empty: for this account you only keep track of {fields}.',
     ledgerOnlyOptIn:
-        'opt-ins apply to modeled plans only; leave it empty on a ledger-only row',
-    missingQuotes: 'has a quote that is never closed',
-    money: 'must be a dollar amount like 1234.56 with at most 2 decimals, from {min} to {max}',
+        'Leave this empty for an account that only keeps track of the money.',
+    missingQuotes: 'This line has a quote that is never closed.',
+    money: 'Enter an amount in dollars, like 1234.56.',
+    planUnknown:
+        '{firm} has no plan “{plan}” of this size. See “Plan codes” for the names.',
     planUnresolved:
-        'the plan cannot be resolved, so the balances cannot be checked: {problem}',
-    required: 'is required',
+        'The plan of this account cannot be read, so the balance cannot be checked. {problem}',
+    required: 'Fill this in.',
     roundAmbiguous:
-        'more than one of your rounds is named "{label}" (case-insensitively); rename one of them before importing',
-    roundUnknown: 'none of your rounds is named "{label}"; add the round first',
+        'You have more than one round called “{label}”. Rename one of them first.',
+    roundUnknown:
+        'You have no open round called “{label}”. Add the round first.',
     snapshotStored:
-        'a snapshot for this account and date is already stored; remove it first or use another date',
+        'This account already has a balance on this date. Delete it first or use another date.',
 } as const;

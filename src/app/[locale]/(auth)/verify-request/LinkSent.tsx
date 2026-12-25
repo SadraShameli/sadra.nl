@@ -1,14 +1,12 @@
 'use client';
 
-import { secondsToMilliseconds } from 'date-fns';
-import { Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { AddressReader } from '~/app/[locale]/(auth)/_components/AddressReader';
 import { AuthCard } from '~/app/[locale]/(auth)/_components/AuthCard';
 import { AuthLink } from '~/app/[locale]/(auth)/_components/AuthLink';
-import { Countdown } from '~/app/[locale]/(auth)/_components/Countdown';
+import { BackToLogin } from '~/app/[locale]/(auth)/_components/BackToLogin';
 import {
     EmailRequestForm,
     useEmailRequest,
@@ -17,12 +15,10 @@ import {
     type PendingEmail,
     usePendingEmail,
 } from '~/app/[locale]/(auth)/_components/pendingEmail';
-import { ResendButton } from '~/app/[locale]/(auth)/_components/ResendButton';
-import { useSecondsLeft } from '~/app/[locale]/(auth)/_components/useSecondsLeft';
-import { ObjectCardNotice } from '~/components/ObjectCardNotice';
+import { SentLinkCard } from '~/app/[locale]/(auth)/_components/SentLinkCard';
+import { TabTitle } from '~/app/[locale]/(auth)/_components/TabTitle';
 import { Letter, LetterState } from '~/components/objects';
-import { EMAIL_LINK_LIFETIME_SECONDS, EmailLink } from '~/lib/auth/EmailLink';
-import { type MessageKey } from '~/lib/i18n/Translator';
+import { EmailLink } from '~/lib/auth/EmailLink';
 import { routes } from '~/lib/site/routes';
 
 export type SentLink = EmailLink.SignIn | EmailLink.Verification;
@@ -37,100 +33,89 @@ export function LinkSent({
 }: {
     readonly link: Promise<SentLink>;
 }) {
-    const t = useTranslations('auth');
-    const lead = useTranslations('auth.verifyRequest.lead');
     const [readLink, setReadLink] = useState<SentLink>();
     const storedEmail = usePendingEmail(SENT_LINKS);
     const link = readLink ?? sentLinkOf(storedEmail?.link);
-    const pendingEmail = pendingEmailFor(link, storedEmail);
-    const secondsLeft = useSecondsLeft(
-        pendingEmail
-            ? pendingEmail.sentAt +
-                  secondsToMilliseconds(
-                      EMAIL_LINK_LIFETIME_SECONDS[pendingEmail.link],
-                  )
-            : null,
+    return (
+        <>
+            <AddressReader onRead={setReadLink} value={addressLink} />
+            {link === undefined || storedEmail === undefined ? null : (
+                <KnownLink link={link} storedEmail={storedEmail} />
+            )}
+        </>
     );
-    const request = useEmailRequest(link ?? EmailLink.SignIn);
-    const { attempt } = request;
-    const isExpired = secondsLeft === 0;
+}
+
+function KnownLink({
+    link,
+    storedEmail,
+}: {
+    readonly link: SentLink;
+    readonly storedEmail: null | PendingEmail;
+}) {
+    return storedEmail?.link === link ? (
+        <SentLinkCard
+            footer={<SentLinkFooter link={link} />}
+            key={storedEmail.link}
+            pendingEmail={storedEmail}
+        />
+    ) : (
+        <NewLinkCard link={link} />
+    );
+}
+
+function NewLinkCard({ link }: { readonly link: SentLink }) {
+    const t = useTranslations('auth');
+    const request = useEmailRequest(link);
+    const { refusals } = request.attempt;
     return (
         <AuthCard
-            footer={
-                pendingEmail === null ? (
-                    <AuthLink href={routes.auth.login}>
-                        {t('backToSignIn')}
-                    </AuthLink>
-                ) : (
-                    <>
-                        {t.rich('verifyRequest.retry', {
-                            link: (chunks) => (
-                                <AuthLink href={routes.auth.code}>
-                                    {chunks}
-                                </AuthLink>
-                            ),
-                        })}
-                    </>
-                )
-            }
-            heading="checkEmail"
+            footer={<BackToLogin />}
+            heading="newLink"
             object={
                 <Letter
-                    email={pendingEmail?.email ?? request.email}
-                    refusals={attempt.refusals}
-                    state={isExpired ? LetterState.Broken : LetterState.Sealed}
+                    email={request.email}
+                    refusals={refusals}
+                    state={LetterState.Open}
                 />
             }
-            refusals={attempt.refusals}
+            refusals={refusals}
         >
-            <AddressReader onRead={setReadLink} value={addressLink} />
-            <ObjectCardNotice>{attempt.failure}</ObjectCardNotice>
-            <p className="object-card__lead" role="status">
-                {lead(leadKey(link, pendingEmail, isExpired))}
-            </p>
-            {pendingEmail && secondsLeft !== null ? (
-                <>
-                    <div className="app-auth__sent">
-                        <Mail aria-hidden />
-                        <span>{pendingEmail.email}</span>
-                        <Countdown seconds={secondsLeft} />
-                    </div>
-                    <ResendButton
-                        onFailure={attempt.refuse}
-                        onSend={attempt.reset}
-                        pendingEmail={pendingEmail}
-                    />
-                </>
-            ) : null}
-            {pendingEmail === null ? (
-                <EmailRequestForm
-                    label={t('verifyRequest.submit')}
-                    pendingLabel={t('sendLink.sendingLink')}
-                    request={request}
-                />
-            ) : null}
+            <TabTitle heading="newLink" />
+            <p className="object-card__lead">{t(`newLink.lead.${link}`)}</p>
+            <EmailRequestForm
+                label={t('newLink.submit')}
+                pendingLabel={t('sendLink.sendingLink')}
+                request={request}
+            />
         </AuthCard>
     );
 }
 
-function leadKey(
-    link: SentLink | undefined,
-    pendingEmail: null | PendingEmail | undefined,
-    isExpired: boolean,
-): MessageKey<'auth.verifyRequest.lead'> {
-    if (link === undefined || pendingEmail === undefined) {
-        return 'sent';
-    }
-    if (pendingEmail === null) return `request.${link}`;
-    return isExpired ? 'expired' : `sentLink.${link}`;
-}
-
-function pendingEmailFor(
-    link: SentLink | undefined,
-    storedEmail: null | PendingEmail | undefined,
-): null | PendingEmail | undefined {
-    if (link === undefined || storedEmail === undefined) return undefined;
-    return storedEmail?.link === link ? storedEmail : null;
+function SentLinkFooter({ link }: { readonly link: SentLink }) {
+    const t = useTranslations('auth');
+    return (
+        <>
+            <span>
+                {t.rich('sentLink.retryOrCode', {
+                    link: (chunks) => (
+                        <AuthLink href={routes.auth.code}>{chunks}</AuthLink>
+                    ),
+                })}
+            </span>
+            {link === EmailLink.Verification ? (
+                <span>
+                    {t.rich('signup.haveAccount', {
+                        link: (chunks) => (
+                            <AuthLink href={routes.auth.login}>
+                                {chunks}
+                            </AuthLink>
+                        ),
+                    })}
+                </span>
+            ) : null}
+        </>
+    );
 }
 
 function sentLinkOf(link: EmailLink | undefined): SentLink | undefined {

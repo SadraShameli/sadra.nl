@@ -38,7 +38,7 @@ export function ProgressBar({
                 value={[time]}
             />
 
-            <div className="flex items-center justify-between font-mono text-xs text-ink-muted tabular-nums">
+            <div className="flex items-center justify-between text-xs text-ink-muted tabular-nums">
                 <span>{DurationFormat.seconds(format, time)}</span>
                 <span>{DurationFormat.seconds(format, duration)}</span>
             </div>

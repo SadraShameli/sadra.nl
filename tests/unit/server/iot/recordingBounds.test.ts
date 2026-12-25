@@ -16,10 +16,6 @@ import {
     type IssuedQuery,
 } from '../fakeDatabase';
 
-type DeviceInput = Parameters<TestCaller['device']['getDeviceRecordings']>[0];
-type LocationInput = Parameters<
-    TestCaller['location']['getLocationRecordings']
->[0];
 type TestCaller = ReturnType<typeof createTestCaller>;
 
 const current = vi.hoisted((): { caller: null | TestCaller } => ({
@@ -35,16 +31,16 @@ vi.mock('~/lib/email', () => ({}));
 vi.mock('~/lib/notify', () => ({ scheduleFanOut: vi.fn() }));
 vi.mock('~/trpc/server', () => ({
     caller: {
+        get device() {
+            return readers().device;
+        },
+        get location() {
+            return readers().location;
+        },
         get recording() {
             return readers().recording;
         },
     },
-}));
-vi.mock('~/server/iot/IotPublicReads', () => ({
-    readPublicDeviceRecordings: (input: DeviceInput) =>
-        readers().device.getDeviceRecordings(input),
-    readPublicLocationRecordings: (input: LocationInput) =>
-        readers().location.getLocationRecordings(input),
 }));
 
 const LIMIT_MAX = 500;
@@ -68,7 +64,13 @@ function createTestCaller(
             location: locationRouter,
             recording: recordingsRouter,
         }),
-    )({ db: database, headers: new Headers(), session: null });
+    )({
+        db: database,
+        headers: new Headers(),
+        session: {
+            user: { email: 'someone@example.com', id: 'u1', role: 'user' },
+        } as never,
+    });
 }
 
 function limitOf(query: IssuedQuery): unknown {

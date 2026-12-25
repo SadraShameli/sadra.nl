@@ -142,6 +142,74 @@ describe('LiftingSettingsForm', () => {
         ]);
     });
 
+    function press(label: string): void {
+        const button = [
+            ...container.querySelectorAll<HTMLElement>('button'),
+        ].find(({ textContent }) => textContent === label);
+        if (button === undefined) throw new Error(`no ${label} button`);
+        act(() => button.click());
+    }
+
+    function plates(): (null | string)[] {
+        return [
+            ...container.querySelectorAll('button[aria-label^="Remove the"]'),
+        ].map(({ textContent }) => textContent);
+    }
+
+    it('offers plates and a bar that exist in pounds, and the own ones again in kilos', async () => {
+        press('lb');
+        await flush();
+        expect(plates()).toEqual(['45', '35', '25', '10', '5', '2.5']);
+        press('kg');
+        await flush();
+        expect(plates()).toEqual(['25', '20', '15', '10', '5', '2.5', '1.25']);
+    });
+
+    it('shows a stored bar of 45 lb as 45', () => {
+        act(() => {
+            root.render(
+                <NavigationBlockerProvider key="pounds">
+                    <LiftingSettingsForm
+                        initial={
+                            {
+                                ...INITIAL,
+                                barWeightKg: 20.411657,
+                                unitWeight: 'lb',
+                            } as never
+                        }
+                    />
+                </NavigationBlockerProvider>,
+            );
+        });
+        const label = [...container.querySelectorAll('label')].find(
+            ({ textContent }) => textContent === 'Bar weight (lb)',
+        );
+        expect(
+            container.querySelector<HTMLInputElement>(
+                `#${CSS.escape(label?.htmlFor ?? '')}`,
+            )?.value,
+        ).toBe('45');
+    });
+
+    it('says why a plate of 0 is not added', async () => {
+        press('Add plate');
+        await flush();
+        expect(plates()).toHaveLength(7);
+        expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+            'Enter a number above 0.',
+        );
+    });
+
+    it('leaves an emptied field empty and asks for a number', async () => {
+        await typeRest('');
+        expect(restInput().value).toBe('');
+        await save();
+        expect(harness.patches).toEqual([]);
+        expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+            'Enter a number.',
+        );
+    });
+
     it('refreshes the streaks, which depend on the saved week start', async () => {
         await typeRest('120');
         expect(harness.refreshAnalytics).not.toHaveBeenCalled();
@@ -157,7 +225,7 @@ describe('LiftingSettingsForm', () => {
         expect(container.textContent).not.toContain('Unsaved changes');
     });
 
-    it('names every chosen unit and the week start in the server-rendered selects', () => {
+    it('names every chosen unit and the week start in the server markup', () => {
         const html = renderToString(
             <NavigationBlockerProvider>
                 <LiftingSettingsForm initial={INITIAL as never} />
@@ -165,9 +233,9 @@ describe('LiftingSettingsForm', () => {
         );
         const holder = document.createElement('div');
         holder.innerHTML = html;
-        const shown = [...holder.querySelectorAll('[role="combobox"]')].map(
-            (trigger) => trigger.textContent.trim(),
-        );
+        const shown = [
+            ...holder.querySelectorAll('[role="radio"][aria-checked="true"]'),
+        ].map((trigger) => trigger.textContent.trim());
         expect(shown).toEqual(['kg', 'cm', 'm', 'Monday']);
     });
 

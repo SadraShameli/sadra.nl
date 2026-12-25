@@ -16,7 +16,7 @@ const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..');
 
 const SIM_COMMAND = 'src/cli/commands/prop/sim/command.ts';
 const WEB_MODEL =
-    'src/app/[locale]/(app)/prop-calculator/_components/economics/attemptEconomicsModel.ts';
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/economics/attemptEconomicsModel.ts';
 const HELPER = 'src/lib/prop-calculator/economics/AttemptEconomicsFormula.ts';
 const MESSAGES = 'src/lib/i18n/messages/en/propEngine/economics.ts';
 
@@ -58,7 +58,7 @@ describe('filledEvFormulaText (F-V9, PT-94b)', () => {
                 2000,
             ),
         ).toBe(
-            'pass 40.0% × funded value $900 − attempt cost $140 = $220 (SE $10)',
+            '40% chance to pass the eval × $900 of payouts − $140 of cost = $220 (SE $10)',
         );
     });
 
@@ -66,7 +66,7 @@ describe('filledEvFormulaText (F-V9, PT-94b)', () => {
         expect(
             filledEvFormulaText(ENGINE_TEXT, economicsOf(60), '$250', 2000),
         ).toBe(
-            'pass 40.0% × funded value $900 + live transfer cash per attempt $30 − attempt cost $140 = $250',
+            '40% chance to pass the eval × $900 of payouts + $30 from live − $140 of cost = $250',
         );
     });
 });
@@ -99,10 +99,18 @@ describe('one EV formula builder for the CLI and the web (F-V9, PT-94b)', () => 
         expect(occurrences(textOf(MESSAGES), /formulaWithLiveTransfer:/)).toBe(
             1,
         );
-        expect(occurrences(textOf(MESSAGES), /× funded value/)).toBe(2);
-        expect(occurrences(textOf(HELPER), /× funded value/)).toBe(0);
-        expect(occurrences(textOf(SIM_COMMAND), /× funded value/)).toBe(0);
-        expect(occurrences(textOf(WEB_MODEL), /× funded value/)).toBe(0);
+        expect(occurrences(textOf(MESSAGES), /chance to pass the eval ×/)).toBe(
+            2,
+        );
+        expect(occurrences(textOf(HELPER), /chance to pass the eval ×/)).toBe(
+            0,
+        );
+        expect(
+            occurrences(textOf(SIM_COMMAND), /chance to pass the eval ×/),
+        ).toBe(0);
+        expect(
+            occurrences(textOf(WEB_MODEL), /chance to pass the eval ×/),
+        ).toBe(0);
         expect(
             occurrences(textOf(HELPER), /function filledEvFormulaText/),
         ).toBe(1);

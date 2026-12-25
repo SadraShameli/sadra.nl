@@ -5,17 +5,15 @@ export const dutchLiftingNounsMessages: Translated<
     typeof liftingNounsMessages
 > = {
     activeWorkout: 'je actieve training',
-    frequencyHeatmap: 'de heatmap van je frequentie',
-    officialPrograms: 'de officiële programma’s',
+    frequencyHeatmap: 'je trainingsdagen',
+    goalProgress: 'de voortgang van je doelen',
     oneRepMaxTrend: 'de 1RM-trend',
     personalRecords: 'persoonlijke records',
     programs: 'je programma’s',
     routines: 'routines',
-    streaks: 'je reeksen',
+    streaks: 'je weken op rij',
     trainingSummary: 'je trainingsoverzicht',
     trainingVolume: 'je trainingsvolume',
-    trend: 'de trend',
     unitSettings: 'je eenheden',
-    upcomingSession: 'de volgende training',
     workout: 'de training',
 };

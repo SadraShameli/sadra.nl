@@ -5,34 +5,38 @@ export const dutchPropOverviewPayoutSizesMessages: Translated<
     typeof propOverviewPayoutSizesMessages
 > = {
     balance: {
-        'above-cushion': 'Boven de behouden cushion',
-        'low-balance': 'Laag saldo bij de payout',
-        'no-snapshot': 'Geen snapshot op of voor de payout',
+        'above-cushion': 'Genoeg over',
+        'low-balance': 'Weinig over',
+        'no-snapshot': 'Saldo niet bekend',
     },
-    balanceHeader: 'Saldo bij de payout',
-    bucketWidth: 'Breedte per balk {width}',
+    balanceHeader: 'Over na de payout',
     byAccountSize: 'Per accountgrootte',
-    byBalance: 'Per saldo bij de payout',
+    byBalance: 'Naar wat er overbleef',
     byFirm: 'Per firm',
-    byStage: 'Per fase bij de payout',
+    byStage: 'Per fase',
+    copiesMerged:
+        'Payouts van gekopieerde accounts tellen één keer mee, met hun gemiddelde, omdat het dezelfde trades zijn. Het gemiddelde is dus niet het totaal gedeeld door het aantal payouts.',
     count: 'Aantal',
-    emptyTitle: 'Nog geen uitbetaalde payout',
+    counted:
+        '{count, plural, one {{count, number} payout} other {{count, number} payouts}}{copies, select, merged {, kopieën één keer geteld} other {}}',
+    countWithCopies: '{count} ({different} zonder kopieën)',
+    emptyTitle: 'Nog geen payouts',
     grossOnly:
-        '{count, plural, one {{count, number} payout heeft} other {{count, number} payouts hebben}} geen nettobedrag, dus telt het brutobedrag.',
+        '{count, plural, one {{count, number} payout telt} other {{count, number} payouts tellen}} bruto mee.',
     lowBalance:
-        '{count, plural, one {{count, number} payout bracht} other {{count, number} payouts brachten}} het account op het moment van uitbetalen dicht bij de behouden cushion.',
+        '{count, plural, one {{count, number} payout liet} other {{count, number} payouts lieten}} weinig in het account over.',
     lowBalanceBasis:
-        'De controle op een laag saldo vergelijkt elke payout met de laatste snapshot op of voor de payoutdatum, niet met het saldo op de dag van uitbetalen, dus een payout lang na de laatste eerdere snapshot kan verkeerd worden ingedeeld. Een payout die na die snapshot van het account af ging (op de goedkeuringsdatum, of op de aanvraagdatum als er geen goedkeuring is vastgelegd) gaat eerst voor het brutobedrag van het saldo af; de ondergrens is die uit de snapshot.',
+        'Dit gebruikt het laatste saldo voor elke payout, dus het kan niet kloppen als dat saldo oud is.',
     lowBalanceUnavailable:
-        'De controle op een laag saldo tegenover de behouden cushion is nog niet gekoppeld aan een opgeslagen saldo, dus hier wordt nooit een payout gemarkeerd; een schoon resultaat is niet geverifieerd.',
+        'Nog niet gecontroleerd of er genoeg in het account overbleef.',
     mean: 'Gemiddelde',
-    meanPayout: 'Gemiddelde payout',
-    median: 'Mediaan',
-    medianPayout: 'Mediaan van de payouts',
-    netPayout: 'Netto payout',
-    p10: 'p10',
-    p90: 'p90',
+    meanRange:
+        'Je gemiddelde payout op lange termijn ligt waarschijnlijk tussen {lower} en {upper} (95% zekerheid).',
+    median: 'Midden',
+    netPayout: 'Payout',
+    p10: 'Laag (1 op 10 is lager)',
+    p90: 'Hoog (1 op 10 is hoger)',
     quantiles:
-        'De mediaan, p10 en p90 zijn steekproefkwantielen over {count, plural, one {{count, number} payout} other {{count, number} payouts}}; anders dan het gemiddelde hierboven hebben ze geen betrouwbaarheidsinterval.',
-    stageHeader: 'Fase bij de payout',
+        'Op basis van {count, plural, one {{count, number} payout} other {{count, number} payouts}}.',
+    stageHeader: 'Fase',
 };

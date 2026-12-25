@@ -52,7 +52,7 @@ describe('the prop-accounts root barrel', () => {
                 },
                 core.UnresolvedPlanReason.UnknownFirm,
             ),
-        ).toBe('Unknown prop firm "gone-firm"');
+        ).toBe('The firm “gone-firm” is not known');
     });
 
     it('exports the ledger transition provenance and the implied pass through the barrels', () => {

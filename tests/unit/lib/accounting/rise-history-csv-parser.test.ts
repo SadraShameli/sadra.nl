@@ -64,7 +64,7 @@ describe('RiseCsvParser account history export', () => {
                     'yesterday,Default Account,Payment,,USD,10.00,,,,,,,',
                 ].join('\n'),
             ),
-        ).toThrow(/unreadable date "yesterday"/);
+        ).toThrow(/date “yesterday” .* cannot be read/);
     });
 
     it('still reads the older Date, Description, Amount export', () => {

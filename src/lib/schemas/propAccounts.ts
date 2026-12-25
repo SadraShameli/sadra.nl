@@ -51,6 +51,7 @@ export const MAX_SCENARIO_NAME_LENGTH = 64;
 export const MAX_SCENARIO_QUERY_LENGTH = 8192;
 export const MAX_EVENT_LIST_YEARS = 3;
 export const MAX_CONFIRMED_EXCLUSIVITY_ACCOUNTS = 50;
+export const MAX_ROUND_ACCOUNTS = 200;
 
 const CONTROL_CHARACTER = /\p{Cc}/u;
 const NOTE_LINE_CONTROL = /^[\t\n\r]$/u;
@@ -474,6 +475,12 @@ export const snapshotCreateSchema = z.object({
     asOf: accountDateSchema,
     ...snapshotEntryValuesShape,
     source: z.enum(SnapshotSource),
+});
+
+export const snapshotUpdateSchema = z.strictObject({
+    asOf: accountDateSchema,
+    id: idSchema,
+    ...snapshotEntryValuesShape,
 });
 
 export const snapshotBulkCreateSchema = z
@@ -925,9 +932,15 @@ const roundEditableShape = {
     openedOn: accountDateSchema,
 };
 
+const roundMembersShape = {
+    accountIds: z.array(idSchema).max(MAX_ROUND_ACCOUNTS).optional(),
+    overrideRoundBudget: z.boolean().default(false),
+};
+
 export const roundCreateSchema = z
     .object({
         ...roundEditableShape,
+        ...roundMembersShape,
         budgetCents: roundEditableShape.budgetCents.default(null),
         externalFirmId: roundEditableShape.externalFirmId.default(null),
         firmId: roundEditableShape.firmId.default(null),
@@ -936,7 +949,11 @@ export const roundCreateSchema = z
     .superRefine(refineExactlyOneFirm);
 
 export const roundUpdateSchema = z
-    .strictObject({ ...roundEditableShape, id: idSchema })
+    .strictObject({
+        ...roundEditableShape,
+        ...roundMembersShape,
+        id: idSchema,
+    })
     .superRefine(refineExactlyOneFirm);
 
 export const roundCloseSchema = z.object({

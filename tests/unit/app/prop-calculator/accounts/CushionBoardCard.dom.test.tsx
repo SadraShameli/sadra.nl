@@ -2,10 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CushionBoardCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/CushionBoardCard';
-import { type CushionBoardCardModel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { CushionBoardCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/CushionBoardCard';
+import { type CushionBoardCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 
-import { infoText, withInfoTexts } from '../infoPopover';
+import { infoText } from '../infoPopover';
 
 type Row = CushionBoardCardModel['rows'][number];
 
@@ -17,8 +17,7 @@ function row(overrides: Partial<Row> = {}): Row {
         cushion: '$1,000.00',
         floor: '$52,000.00',
         key: 'a',
-        rank: '1',
-        ratio: '2.0R',
+        lossesLeft: '4',
         ...overrides,
     };
 }
@@ -42,7 +41,7 @@ describe('CushionBoardCard', () => {
         vi.unstubAllGlobals();
     });
 
-    it('renders every populated row in rank order, then each account without a cushion as a row of missing values with its reason (PT-113)', () => {
+    it('groups the accounts per stage, closest to the limit first, and names each account without a cushion with its reason (PT-113)', () => {
         const model: CushionBoardCardModel = {
             disclosure: 'Ranked by cushion in risk units.',
             rows: [
@@ -50,12 +49,11 @@ describe('CushionBoardCard', () => {
                 row({
                     account: 'Apex EOD B',
                     asOf: '2026-09-24',
-                    basis: 'Evaluation',
+                    basis: 'Eval',
                     cushion: '$2,500.00',
                     floor: '$48,000.00',
                     key: 'b',
-                    rank: '2',
-                    ratio: '5.0R',
+                    lossesLeft: '12',
                 }),
             ],
             unavailable: [
@@ -63,7 +61,7 @@ describe('CushionBoardCard', () => {
                     account: 'TopStep C',
                     isAwaitingSnapshot: true,
                     key: 'c',
-                    reason: 'no snapshot yet',
+                    reason: 'it has no balance yet',
                 },
             ],
         };
@@ -75,47 +73,27 @@ describe('CushionBoardCard', () => {
                 [...tr.querySelectorAll('th, td')].map((td) => td.textContent),
         );
         expect(cells).toEqual([
-            [
-                '1',
-                'MFF Pro A',
-                'Funded',
-                '$52,000.00',
-                '$1,000.00',
-                '2.0R',
-                '25 Sep 2026',
-            ],
-            [
-                '2',
-                'Apex EOD B',
-                'Evaluation',
-                '$48,000.00',
-                '$2,500.00',
-                '5.0R',
-                '24 Sep 2026',
-            ],
-            [
-                '',
-                'TopStep C',
-                '–Not available',
-                '–Not available',
-                '–Not available',
-                '–Not available',
-                '',
-            ],
+            ['Funded'],
+            ['MFF Pro A', '$1,000.00', '4', '$52,000.00', '25 Sep 2026'],
+            ['Eval'],
+            ['Apex EOD B', '$2,500.00', '12', '$48,000.00', '24 Sep 2026'],
         ]);
-        const unavailable = [
-            ...container.querySelectorAll(':scope tbody tr'),
-        ].at(-1);
-        expect(
-            unavailable === undefined ? '' : withInfoTexts(unavailable),
-        ).toContain('No snapshot yet.');
-        expect(infoText(container, 'Cushion board')).toContain(
+        expect(leftOut()).toEqual(['TopStep C: It has no balance yet.']);
+        expect(infoText(container, 'Closest to the drawdown limit')).toContain(
             'Ranked by cushion in risk units.',
         );
         expect(container.textContent).not.toContain(
             'No account has a usable balance snapshot yet.',
         );
     });
+
+    function leftOut(): readonly string[] {
+        return [
+            ...container.querySelectorAll(
+                ':scope [aria-label="Not in this table"] li',
+            ),
+        ].map((item) => item.textContent);
+    }
 
     function render(model: CushionBoardCardModel) {
         act(() => {
@@ -132,13 +110,11 @@ describe('CushionBoardCard', () => {
                     account: 'TopStep C',
                     isAwaitingSnapshot: true,
                     key: 'c',
-                    reason: 'it has no snapshot yet',
+                    reason: 'it has no balance yet',
                 },
             ],
         });
-        expect(container.textContent).toContain(
-            'Enter balances to see the cushion board',
-        );
+        expect(container.textContent).toContain('Enter balances first');
         expect(container.querySelector('table')).toBeNull();
     });
 
@@ -151,29 +127,23 @@ describe('CushionBoardCard', () => {
                     account: 'Hola',
                     isAwaitingSnapshot: false,
                     key: 'h',
-                    reason: 'it is a ledger-only account with no state to reconstruct',
+                    reason: 'you only keep track of the money here',
                 },
                 {
                     account: 'TopStep C',
                     isAwaitingSnapshot: true,
                     key: 'c',
-                    reason: 'it has no snapshot yet',
+                    reason: 'it has no balance yet',
                 },
             ],
         });
         expect(container.textContent).not.toContain('Enter balances');
-        const rows = [...container.querySelectorAll(':scope tbody tr')];
-        expect(rows.map((tr) => tr.querySelector('th')?.textContent)).toEqual([
-            'Hola',
-            'TopStep C',
+        expect(container.querySelector('table')).toBeNull();
+        expect(leftOut()).toEqual([
+            'Hola: You only keep track of the money here.',
+            'TopStep C: It has no balance yet.',
         ]);
-        expect(rows[0] === undefined ? '' : withInfoTexts(rows[0])).toContain(
-            'It is a ledger-only account with no state to reconstruct.',
-        );
-        expect(rows[1] === undefined ? '' : withInfoTexts(rows[1])).toContain(
-            'It has no snapshot yet.',
-        );
-        expect(infoText(container, 'Cushion board')).toContain(
+        expect(infoText(container, 'Closest to the drawdown limit')).toContain(
             'Ranked by cushion in risk units.',
         );
     });

@@ -11,19 +11,19 @@ import {
     overviewRequestKey,
     OverviewRequestKind,
     ValueChainStepOutcomeKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { LiveTransitionPreviewCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/LiveTransitionPreviewCard';
-import { PlanPayoutLink } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/PlanPayoutLink';
-import { SimulateAccountLink } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/SimulateAccountLink';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
+import { LiveTransitionPreviewCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/LiveTransitionPreviewCard';
+import { SimulateAccountLink } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/SimulateAccountLink';
+import { AccountFromStateDetails } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/AccountFromStateDetails';
 import {
     AccountFromStateViewKind,
     accountFromStateViewOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/accountFromStateModel';
-import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
-import { NextPayoutCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/NextPayoutCard';
-import { type NextPayoutCardModel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { Locale } from '~/lib/i18n/Locale';
-import { AccountReadIssueKind, usdCents } from '~/lib/prop-accounts';
+    MilestoneValueViewKind,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/accountFromStateModel';
+import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
+import { NextPayoutCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/NextPayoutCard';
+import { type NextPayoutCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { usdCents } from '~/lib/prop-accounts';
 import {
     dollars,
     findFirm,
@@ -50,13 +50,17 @@ import { routes } from '~/lib/site/routes';
 
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { OVERVIEW_TEXT } from '../../../../stubs/overviewText';
-import { withMessages } from '../../../../stubs/withMessages';
-import { infoContent, infoText, withInfoTexts } from '../infoPopover';
+import { infoText, withInfoTexts } from '../infoPopover';
 import { detailListEntries } from './detailListEntries';
 import { NextPayoutSectionWithWorker } from './NextPayoutSectionWithWorker';
 
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
+
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts/x',
+    usePathname: () => '/profile/prop-calculator/accounts/x',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -107,9 +111,14 @@ function nextPayoutCardModel(): NextPayoutCardModel {
         ],
         DEFAULT_RULEBOOK,
     );
-    if (request === undefined) throw new Error('no request');
+    if (request === undefined)
+        throw new Error(
+            'This counts all accounts that are ready for a payout as asking together.',
+        );
     return {
-        disclosures: ['never merged into the fresh-start projection'],
+        disclosures: [
+            'Calculated from the latest balance of each account, with your rulebook.',
+        ],
         rows: [
             {
                 accountId: 'a',
@@ -223,70 +232,6 @@ describe('from-state views', () => {
         vi.unstubAllGlobals();
     });
 
-    describe('PlanPayoutLink', () => {
-        const input = {
-            paidPayoutsSinceLastLiveAccount: 0,
-            pendingPayoutCounts: NO_PENDING_PAYOUT_COUNTS,
-            plan: PLAN,
-            snapshot: {
-                asOf: '2026-12-10',
-                balance: dollars(PLAN.accountSize + 3000),
-                dashboardConvention: DashboardBalanceConvention.Nominal,
-                highestEodBalance: dollars(PLAN.accountSize + 3000),
-                payoutsTaken: 0,
-                stage: SizingStage.Funded,
-            },
-        };
-
-        it('opens the planner for an account whose rules were read', () => {
-            render(
-                <PlanPayoutLink
-                    {...input}
-                    account={{ personalRules: {}, readIssues: [] }}
-                />,
-            );
-            expect(
-                container
-                    .querySelector('a')
-                    ?.getAttribute('href')
-                    ?.startsWith(`${routes.propCalculator.payoutPlanner}?`),
-            ).toBe(true);
-        });
-
-        it('is written in Dutch for a Dutch reader', () => {
-            render(
-                withMessages(
-                    Locale.Dutch,
-                    <PlanPayoutLink
-                        {...input}
-                        account={{ personalRules: {}, readIssues: [] }}
-                    />,
-                ),
-            );
-            expect(container.querySelector('a')?.textContent).toBe(
-                'Een payout plannen voor dit account',
-            );
-        });
-
-        it('links nothing and says why when the personal rules could not be read', () => {
-            render(
-                <PlanPayoutLink
-                    {...input}
-                    account={{
-                        personalRules: {},
-                        readIssues: [
-                            { kind: AccountReadIssueKind.CorruptPersonalRules },
-                        ],
-                    }}
-                />,
-            );
-            expect(container.querySelector('a')).toBeNull();
-            expect(container.textContent).toContain(
-                'its personal rules could not be read',
-            );
-        });
-    });
-
     describe('SimulateAccountLink', () => {
         it('links to the simulator with the plan and says it is a fresh start with the unsized funded risk caveat', () => {
             render(
@@ -299,16 +244,18 @@ describe('from-state views', () => {
                 />,
             );
             const anchor = container.querySelector('a');
-            expect(anchor?.textContent).toBe('Simulate this account');
+            expect(anchor?.textContent).toBe('Open in simulator');
             expect(
                 anchor
                     ?.getAttribute('href')
                     ?.startsWith(`${routes.propCalculator.simulator}?`),
             ).toBe(true);
             expect(container.textContent.toLowerCase()).toContain(
-                'fresh start',
+                'with a new account',
             );
-            expect(container.textContent).toContain('without whole contracts');
+            expect(container.textContent).toContain(
+                'Without an instrument and a stop, risks are not rounded to whole contracts.',
+            );
         });
 
         it('says the rulebook could not be loaded, with the error, and links nothing', () => {
@@ -330,7 +277,7 @@ describe('from-state views', () => {
             );
         });
 
-        it('says so when the rulebook has not loaded or the account is live, and links nothing', () => {
+        it('shows nothing while the rulebook loads and for a live account', () => {
             render(
                 <SimulateAccountLink
                     personalMaxRiskPerTrade={null}
@@ -341,7 +288,7 @@ describe('from-state views', () => {
                 />,
             );
             expect(container.querySelector('a')).toBeNull();
-            expect(container.textContent).toContain('rulebook has not loaded');
+            expect(container.textContent).toBe('');
             render(
                 <SimulateAccountLink
                     personalMaxRiskPerTrade={null}
@@ -352,7 +299,7 @@ describe('from-state views', () => {
                 />,
             );
             expect(container.querySelector('a')).toBeNull();
-            expect(container.textContent).toContain('live account');
+            expect(container.textContent).toBe('');
         });
     });
 
@@ -368,7 +315,7 @@ describe('from-state views', () => {
             render(<LiveTransitionPreviewCard account={account} plan={PLAN} />);
             expect(container.textContent).toContain('$10,000');
             expect(container.textContent).toContain(
-                'Between $1,000 and $10,000, depending on the reserve balance carried into the live account.',
+                'Between $1,000 and $10,000, depending on your reserve balance.',
             );
         });
     });
@@ -461,36 +408,25 @@ describe('from-state views', () => {
             'computes the value, the milestone, the next payout, the payout path, the chain position and the retire information from the account state',
             async () => {
                 vi.stubGlobal('Worker', FakeWorker);
-                const account = AccountReconstruction.rebuild(
-                    FUNDED,
-                    PLAN,
-                    null,
-                    NO_PENDING_PAYOUT_COUNTS,
-                    DEFAULT_RULEBOOK.live.cushionPercent,
-                );
                 render(
                     <NextPayoutSectionWithWorker
-                        account={account}
                         input={FUNDED}
                         measuredRebuyLag={null}
                         plan={PLAN}
                         rulebook={DEFAULT_RULEBOOK}
-                        rulebookError={null}
                     />,
                 );
                 await settle();
                 const text = container.textContent;
-                expect(text).toContain('Value from this state, credit-free');
-                expect(text).toContain(
-                    'From the account state as of 2 Mar 2026, not a fresh start',
+                expect(text).toContain('Value now');
+                expect(text).toContain('From the balance of 2 Mar 2026');
+                expect(text).toContain('Next payout expected in');
+                expect(text).toContain('Next payout');
+                expect(text).toContain('Compared with a new account');
+                expect(text).toContain('Keep it or start again');
+                expect(withInfoTexts(container)).toContain(
+                    '. This is information, not advice.',
                 );
-                expect(text).toContain('Expected time to the next payout');
-                expect(text).toContain('Path to the next payout');
-                expect(text).toContain(
-                    'Position in the value chain of the plan',
-                );
-                expect(text).toContain('Keep or start a fresh account');
-                expect(withInfoTexts(container)).toContain('Information only');
                 const kinds = posted.flatMap((request) =>
                     request.requests.map((candidate) => candidate.kind),
                 );
@@ -511,34 +447,17 @@ describe('from-state views', () => {
             'shows the first payout eligible step assumptions in the chain position, the lines the tools card shows (PT-67e)',
             async () => {
                 vi.stubGlobal('Worker', FakeWorker);
-                const account = AccountReconstruction.rebuild(
-                    FUNDED,
-                    PLAN,
-                    null,
-                    NO_PENDING_PAYOUT_COUNTS,
-                    DEFAULT_RULEBOOK.live.cushionPercent,
-                );
                 render(
                     <NextPayoutSectionWithWorker
-                        account={account}
                         input={FUNDED}
                         measuredRebuyLag={null}
                         plan={PLAN}
                         rulebook={DEFAULT_RULEBOOK}
-                        rulebookError={null}
                     />,
                 );
                 await settle();
-                const list = infoContent(
-                    container,
-                    'Position in the value chain of the plan',
-                ).querySelector(
-                    'ul[aria-label="First payout eligible assumptions"]',
-                );
-                expect(list).not.toBeNull();
-                expect(list?.querySelectorAll('li').length).toBeGreaterThan(1);
                 expect(withInfoTexts(container)).toContain(
-                    'First payout eligible assumptions',
+                    'How this is calculated: First payout ready',
                 );
             },
             HEAVY_TEST_TIMEOUT_MS,
@@ -548,20 +467,11 @@ describe('from-state views', () => {
             'carries the personal payout override and retained cushion into the account request and the payout path, as the header figures do (PT-68b)',
             async () => {
                 vi.stubGlobal('Worker', FakeWorker);
-                const account = AccountReconstruction.rebuild(
-                    FUNDED,
-                    PLAN,
-                    null,
-                    NO_PENDING_PAYOUT_COUNTS,
-                    DEFAULT_RULEBOOK.live.cushionPercent,
-                );
                 const props = {
-                    account,
                     input: FUNDED,
                     measuredRebuyLag: null,
                     plan: PLAN,
                     rulebook: DEFAULT_RULEBOOK,
-                    rulebookError: null,
                 };
                 render(<NextPayoutSectionWithWorker {...props} />);
                 await settle();
@@ -599,20 +509,11 @@ describe('from-state views', () => {
             'gives the retire and value chain requests the account personal rules, as PT-68g runs the retire comparison at the same limits (PT-67e)',
             async () => {
                 vi.stubGlobal('Worker', FakeWorker);
-                const account = AccountReconstruction.rebuild(
-                    FUNDED,
-                    PLAN,
-                    null,
-                    NO_PENDING_PAYOUT_COUNTS,
-                    DEFAULT_RULEBOOK.live.cushionPercent,
-                );
                 const props = {
-                    account,
                     input: FUNDED,
                     measuredRebuyLag: null,
                     plan: PLAN,
                     rulebook: DEFAULT_RULEBOOK,
-                    rulebookError: null,
                 };
                 render(<NextPayoutSectionWithWorker {...props} />);
                 await settle();
@@ -651,29 +552,20 @@ describe('from-state views', () => {
             async () => {
                 posted.length = 0;
                 vi.stubGlobal('Worker', ChainFailingWorker);
-                const account = AccountReconstruction.rebuild(
-                    FUNDED,
-                    PLAN,
-                    null,
-                    NO_PENDING_PAYOUT_COUNTS,
-                    DEFAULT_RULEBOOK.live.cushionPercent,
-                );
                 render(
                     <NextPayoutSectionWithWorker
-                        account={account}
                         input={FUNDED}
                         measuredRebuyLag={null}
                         plan={PLAN}
                         rulebook={DEFAULT_RULEBOOK}
-                        rulebookError={null}
                     />,
                 );
                 await settle();
                 const text = container.textContent;
-                expect(text).toContain('Value from this state, credit-free');
-                expect(text).toContain('Expected time to the next payout');
-                expect(text).toContain('Keep or start a fresh account');
-                expect(text).toContain('Value chain: the chain worker crashed');
+                expect(text).toContain('Value now');
+                expect(text).toContain('Next payout expected in');
+                expect(text).toContain('Keep it or start again');
+                expect(text).toContain('the chain worker crashed');
             },
             HEAVY_TEST_TIMEOUT_MS,
         );
@@ -688,94 +580,50 @@ describe('from-state views', () => {
                     highestEodBalance: dollars(50_300),
                     highestIntradayBalance: dollars(50_300),
                 };
-                const account = AccountReconstruction.rebuild(
-                    nearThreshold,
-                    PLAN,
-                    null,
-                    NO_PENDING_PAYOUT_COUNTS,
-                    DEFAULT_RULEBOOK.live.cushionPercent,
-                );
                 render(
                     <NextPayoutSectionWithWorker
-                        account={account}
                         input={nearThreshold}
                         measuredRebuyLag={null}
                         plan={PLAN}
                         rulebook={DEFAULT_RULEBOOK}
-                        rulebookError={null}
                     />,
                 );
                 await settle();
                 const text = container.textContent;
-                expect(text).toContain('Value from this state, credit-free');
-                expect(text).toContain('Expected time to the next payout');
+                expect(text).toContain('Value now');
+                expect(text).toContain('Next payout expected in');
                 expect(text).toContain(
-                    'The account cannot be valued after the next payout request',
+                    'Not possible now: taking out $500 would put the balance below the drawdown limit, and you would lose the account.',
                 );
-                expect(text).not.toContain(
-                    'Credit-free gain from the milestone',
-                );
+                expect(text).not.toContain('already busted');
+                expect(text).not.toContain('Effect of the payout on value');
             },
             HEAVY_TEST_TIMEOUT_MS,
         );
 
-        it('announces the pending figures through a status role', () => {
+        it('marks both panels as busy while the figures are calculated', () => {
             vi.stubGlobal('Worker', SilentWorker);
-            const account = AccountReconstruction.rebuild(
-                FUNDED,
-                PLAN,
-                null,
-                NO_PENDING_PAYOUT_COUNTS,
-                DEFAULT_RULEBOOK.live.cushionPercent,
-            );
             render(
                 <NextPayoutSectionWithWorker
-                    account={account}
                     input={FUNDED}
                     measuredRebuyLag={null}
                     plan={PLAN}
                     rulebook={DEFAULT_RULEBOOK}
-                    rulebookError={null}
                 />,
             );
-            const status = container.querySelector(
-                '[role="status"][aria-label="Computing the figures from this state"]',
-            );
-            expect(status).not.toBeNull();
             expect(
-                container
-                    .querySelector('[role="status"]:not([aria-label])')
-                    ?.textContent.includes('Comparing with a fresh account'),
-            ).toBe(true);
-        });
-
-        it('says the rulebook could not be loaded, with the error, instead of saying it has not loaded', () => {
-            vi.stubGlobal('Worker', FakeWorker);
-            const account = AccountReconstruction.rebuild(
-                FUNDED,
-                PLAN,
-                null,
-                NO_PENDING_PAYOUT_COUNTS,
-                DEFAULT_RULEBOOK.live.cushionPercent,
-            );
-            render(
-                <NextPayoutSectionWithWorker
-                    account={account}
-                    input={FUNDED}
-                    measuredRebuyLag={null}
-                    plan={PLAN}
-                    rulebook={undefined}
-                    rulebookError="the rulebook query failed"
-                />,
-            );
-            expect(container.textContent).toContain(
-                'rulebook could not be loaded',
-            );
-            expect(container.textContent).toContain(
-                'the rulebook query failed',
-            );
-            expect(container.textContent).not.toContain('has not loaded');
-            expect(posted).toHaveLength(0);
+                container.querySelectorAll(
+                    '.app-tool__panel[aria-busy="true"]',
+                ),
+            ).toHaveLength(2);
+            for (const heading of [
+                'Next payout',
+                'Compared with a new account',
+                'Keep it or start again',
+                'Days counted',
+            ]) {
+                expect(container.textContent).toContain(heading);
+            }
         });
 
         it('does not call a non-live account with an unresolvable plan a live account', () => {
@@ -783,100 +631,33 @@ describe('from-state views', () => {
             const unlisted = Object.create(PLAN, {
                 id: { value: { ...PLAN.id, accountSize: 12_345 } },
             }) as Plan;
-            const account = AccountReconstruction.rebuild(
-                FUNDED,
-                PLAN,
-                null,
-                NO_PENDING_PAYOUT_COUNTS,
-                DEFAULT_RULEBOOK.live.cushionPercent,
-            );
             render(
                 <NextPayoutSectionWithWorker
-                    account={account}
                     input={FUNDED}
                     measuredRebuyLag={null}
                     plan={unlisted}
                     rulebook={DEFAULT_RULEBOOK}
-                    rulebookError={null}
                 />,
             );
-            expect(container.textContent).not.toContain('live account');
+            expect(container.textContent).not.toContain('live accounts');
             expect(container.textContent).toContain(
-                'plan of this account is not modeled',
-            );
-            expect(posted).toHaveLength(0);
-        });
-
-        it('says the rulebook has not loaded instead of computing', () => {
-            vi.stubGlobal('Worker', FakeWorker);
-            const account = AccountReconstruction.rebuild(
-                FUNDED,
-                PLAN,
-                null,
-                NO_PENDING_PAYOUT_COUNTS,
-                DEFAULT_RULEBOOK.live.cushionPercent,
-            );
-            render(
-                <NextPayoutSectionWithWorker
-                    account={account}
-                    input={FUNDED}
-                    measuredRebuyLag={null}
-                    plan={PLAN}
-                    rulebook={undefined}
-                    rulebookError={null}
-                />,
-            );
-            expect(container.textContent).toContain('rulebook has not loaded');
-            expect(posted).toHaveLength(0);
-        });
-
-        it('says a live account has no from-state value model and posts nothing', () => {
-            vi.stubGlobal('Worker', FakeWorker);
-            const liveInput = { ...FUNDED, stage: SizingStage.Live };
-            const account = AccountReconstruction.rebuild(
-                liveInput,
-                PLAN,
-                null,
-                NO_PENDING_PAYOUT_COUNTS,
-                DEFAULT_RULEBOOK.live.cushionPercent,
-            );
-            render(
-                <NextPayoutSectionWithWorker
-                    account={account}
-                    input={liveInput}
-                    measuredRebuyLag={null}
-                    plan={PLAN}
-                    rulebook={DEFAULT_RULEBOOK}
-                    rulebookError={null}
-                />,
-            );
-            expect(container.textContent).toContain(
-                'live account has no from-state value model',
+                'This plan cannot be calculated.',
             );
             expect(posted).toHaveLength(0);
         });
 
         it('explains that web workers are missing instead of showing a blank section', () => {
             vi.stubGlobal('Worker', undefined);
-            const account = AccountReconstruction.rebuild(
-                FUNDED,
-                PLAN,
-                null,
-                NO_PENDING_PAYOUT_COUNTS,
-                DEFAULT_RULEBOOK.live.cushionPercent,
-            );
             render(
                 <NextPayoutSectionWithWorker
-                    account={account}
                     input={FUNDED}
                     measuredRebuyLag={null}
                     plan={PLAN}
                     rulebook={DEFAULT_RULEBOOK}
-                    rulebookError={null}
                 />,
             );
             expect(container.textContent).toContain(
-                'Web workers are not available in this browser.',
+                'This browser cannot do the calculations.',
             );
         });
     });
@@ -885,49 +666,133 @@ describe('from-state views', () => {
         it('lists a ready account, a pending account and a refused account, each in its own state', () => {
             render(<NextPayoutCard model={nextPayoutCardModel()} />);
             const text = container.textContent;
-            expect(text).toContain('$1,800 (SE $70)');
+            expect(text).toContain('$1,800 ± $70');
             expect(text).toContain('Not funded yet');
             expect(text).toContain('Computing');
             expect(text).toContain('Not available');
-            expect(text).toContain('Charlie: the stop is too wide');
-            expect(
-                infoText(container, "Next payout and value from today's state"),
-            ).toContain('never merged');
+            expect(withInfoTexts(container)).toContain('the stop is too wide');
+            expect(infoText(container, 'Next payout')).toContain(
+                'Calculated from the latest balance of each account, with your rulebook.',
+            );
             expect(container.querySelectorAll(':scope tbody tr')).toHaveLength(
                 3,
             );
         });
 
-        it('lists the figures from a ready account state as labels beside their own values', () => {
+        it('gives the reason of the row for every missing figure of a refused account', () => {
+            const card = nextPayoutCardModel();
+            render(
+                <NextPayoutCard
+                    model={{
+                        ...card,
+                        rows: card.rows.filter(
+                            ({ accountId }) => accountId === 'c',
+                        ),
+                    }}
+                />,
+            );
+            const text = withInfoTexts(container);
+            expect(text.split('the stop is too wide')).toHaveLength(4);
+            expect(text).not.toContain('No simulation got to a payout');
+            expect(text).not.toContain('gave no result');
+        });
+
+        it('says only that the balance comes first when a payout was requested after it', () => {
+            const card = nextPayoutCardModel();
+            const [ready] = card.rows;
+            if (ready?.view.kind !== AccountFromStateViewKind.Ready) {
+                throw new Error('expected a ready row');
+            }
+            render(
+                <NextPayoutCard
+                    model={{
+                        ...card,
+                        rows: [
+                            {
+                                ...ready,
+                                view: {
+                                    ...ready.view,
+                                    model: {
+                                        ...ready.view.model,
+                                        nextPayout: {
+                                            accountLostBeforePayout: 'n/a',
+                                            calendarDays: ENGINE_TEXT.t(
+                                                'advisor.nextPayout.payoutAfterSnapshot',
+                                            ),
+                                        } as never,
+                                    },
+                                },
+                            },
+                        ],
+                    }}
+                />,
+            );
+            const text = withInfoTexts(container);
+            expect(text).toContain('Enter balance first.');
+            expect(text).not.toContain('No simulation got to a payout');
+        });
+
+        it('lists the figures from a ready account state as labels beside their own values, without the ones the row above shows', () => {
             render(<NextPayoutCard model={nextPayoutCardModel()} />);
             const trigger = [
-                ...container.querySelectorAll<HTMLButtonElement>(
-                    'button[aria-expanded]',
+                ...container.querySelectorAll<HTMLTableRowElement>(
+                    ':scope tbody tr',
                 ),
-            ].find(
-                (candidate) =>
-                    candidate.textContent.trim() ===
-                    'Alpha: figures from its own state',
-            );
-            if (trigger === undefined) throw new Error('no Alpha figures');
+            ]
+                .find((row) => row.textContent.includes('Alpha'))
+                ?.querySelector<HTMLButtonElement>('button[aria-expanded]');
+            if (!trigger) throw new Error('no Alpha figures');
             act(() => {
                 trigger.click();
             });
             const entries = detailListEntries(container);
+            expect(entries[0]).toStrictEqual([
+                'Value now, with the last open payout',
+                '$1,950 ± $70',
+            ]);
+            expect(entries.map(([label]) => label).slice(2)).toStrictEqual([
+                'Effect of the payout on value',
+                'Payout you ask for',
+                'You receive',
+            ]);
+            expect(entries[1]?.[1]).toMatch(
+                /^\$[\d,]+ ± \$[\d,]+, or \$[\d,]+ ± \$[\d,]+ with the last open payout$/u,
+            );
+        });
+
+        it('names an amount once when the last open payout changes nothing', () => {
+            const view = nextPayoutCardModel().rows[0]?.view;
+            if (
+                view?.kind !== AccountFromStateViewKind.Ready ||
+                view.model.milestone.value.kind !== MilestoneValueViewKind.Value
+            ) {
+                throw new Error('no ready figures');
+            }
+            const { milestone, value } = view.model;
+            const then = view.model.milestone.value;
+            render(
+                <AccountFromStateDetails
+                    model={{
+                        ...view.model,
+                        milestone: {
+                            ...milestone,
+                            value: {
+                                ...then,
+                                creditInclusive: then.creditFree,
+                            },
+                        },
+                        value: { ...value, creditInclusive: value.creditFree },
+                    }}
+                />,
+            );
+            const entries = detailListEntries(container);
             expect(entries.slice(0, 2)).toStrictEqual([
-                ['Value from this state, credit-free', '$1,800 (SE $70)'],
-                [
-                    'Value from this state, with end-of-horizon credit',
-                    '$1,950 (SE $70)',
-                ],
+                ['Value now', value.creditFree],
+                [milestone.label, then.creditFree],
             ]);
-            expect(entries.map(([label]) => label).slice(3)).toStrictEqual([
-                'Credit-free gain from the milestone',
-                'Payout requested at the milestone',
-                'Cash you receive from that payout',
-            ]);
-            expect(entries[2]?.[1]).toMatch(
-                /^\$[\d,]+ \(SE \$[\d,]+\) credit-free; \$[\d,]+ \(SE \$[\d,]+\) with credit$/u,
+            expect(container.textContent).not.toContain('last open payout');
+            expect(container.textContent).toContain(
+                'A payout that is still open at the end does not change these figures.',
             );
         });
 

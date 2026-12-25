@@ -6,10 +6,11 @@ import { Button } from '~/components/ui/button';
 import { EmptyState } from '~/components/ui/empty-state';
 import { Input } from '~/components/ui/input';
 import { ScrollArea } from '~/components/ui/scroll-area';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { DurationFormat } from '~/lib/lifting/format';
 import { RECORDINGS_PAGE_MAX_LIMIT } from '~/lib/schemas/sensor';
+import { recordingTitle } from '~/lib/sensors/recordingTitle';
 import { cn } from '~/lib/utilities';
 
 import type { RecordingSummary } from './types';
@@ -37,24 +38,21 @@ export function RecordingList({
     const filtered = useMemo(
         () =>
             recordings?.filter((r) =>
-                r.file_name.toLowerCase().includes(searchQuery.toLowerCase()),
+                recordingTitle(format, r)
+                    .toLowerCase()
+                    .includes(searchQuery.toLowerCase()),
             ) ?? [],
-        [recordings, searchQuery],
+        [format, recordings, searchQuery],
     );
 
     return (
-        <div
-            className={cn(
-                'app-recording__list',
-                'grid max-h-52 grid-rows-[auto_minmax(0,1fr)] gap-3 lg:max-h-[clamp(5rem,calc(100svh-35.5rem),13rem)]',
-            )}
-        >
+        <div className={cn('app-recording__list', 'flex flex-col gap-3')}>
             <div className="flex items-center justify-between gap-3">
-                <p className="m-0 type-micro text-ink-muted">{t('upNext')}</p>
-                <div className="relative w-40 sm:w-48">
+                <p className="m-0 type-micro text-ink-muted">{t('all')}</p>
+                <div className="relative w-40">
                     <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3 -translate-y-1/2 text-muted-foreground" />
                     <Input
-                        aria-label={t('searchLabel')}
+                        aria-label={t('search')}
                         className={cn(
                             'app-recording__list-search',
                             'h-8 rounded-full pl-7 text-xs',
@@ -68,20 +66,24 @@ export function RecordingList({
                 </div>
             </div>
 
-            <ScrollArea>
+            <ScrollArea className="-mx-2 *:data-[slot=scroll-area-viewport]:max-h-40 lg:*:data-[slot=scroll-area-viewport]:max-h-[round(down,clamp(2rem,calc(100svh-33.25rem),9.25rem),2rem)]">
                 {isLoading ? (
                     <ul
                         aria-busy="true"
                         aria-label={t('loading')}
-                        className="flex flex-col gap-1 pr-3"
+                        className="flex flex-col"
                     >
                         {LOADING_ROWS.map((width) => (
                             <li
-                                className="flex items-center gap-3 p-2"
+                                className="flex items-center gap-3 px-2 py-1.5"
                                 key={width}
                             >
-                                <Skeleton className={cn('h-4', width)} />
-                                <Skeleton className="ml-auto h-3 w-10" />
+                                <span className="min-w-0 flex-1 text-sm">
+                                    <SkeletonText className={width} />
+                                </span>
+                                <span className="text-xs">
+                                    <SkeletonText className="w-8" />
+                                </span>
                             </li>
                         ))}
                     </ul>
@@ -92,7 +94,7 @@ export function RecordingList({
                         <ul
                             className={cn(
                                 'app-recording__list-items',
-                                'flex animate-in flex-col pr-3 duration-300 fade-in',
+                                'flex animate-in flex-col duration-300 fade-in',
                             )}
                         >
                             {filtered.map((recording) => {
@@ -104,7 +106,7 @@ export function RecordingList({
                                         <Button
                                             className={cn(
                                                 'app-recording__list-item',
-                                                'group h-auto w-full justify-start gap-3 rounded-md p-2 text-left font-normal',
+                                                'group h-auto w-full justify-start gap-3 rounded-md px-2 py-1.5 text-left font-normal',
                                                 isCurrent
                                                     ? 'text-foreground'
                                                     : 'text-muted-foreground hover:bg-foreground/3 hover:text-foreground',
@@ -126,7 +128,10 @@ export function RecordingList({
                                                         : 'font-normal',
                                                 )}
                                             >
-                                                {recording.file_name}
+                                                {recordingTitle(
+                                                    format,
+                                                    recording,
+                                                )}
                                             </span>
                                             {isCurrent && isPlaying && (
                                                 <PlayingIndicator />

@@ -1,8 +1,10 @@
 import { z } from 'zod';
 
+import { answerText } from '~/lib/accounting/core/answerText';
 import { AccountingProviderError } from '~/lib/accounting/core/provider-error';
 import { SecurityErrorType } from '~/lib/accounting/providers/eboekhouden/enums';
-import { withoutSecrets } from '~/lib/observability/Redaction';
+
+const LABEL = 'eBoekhouden';
 
 const titlesSchema = z.array(z.string());
 const titlesByFieldSchema = z.record(z.string(), titlesSchema);
@@ -25,10 +27,9 @@ export class EBoekhoudenError extends AccountingProviderError {
     readonly payload: ApiErrorPayload;
     constructor(payload: ApiErrorPayload) {
         super(
-            withoutSecrets(
-                `[${payload.code ?? payload.type}] ${payload.title} (status=${payload.status})`,
-            ),
+            answerText(LABEL, payload.status, payload.title),
             payload.status,
+            `[${payload.code ?? payload.type}] ${payload.title} (status=${payload.status})`,
         );
         this.name = 'EBoekhoudenError';
         this.payload = payload;

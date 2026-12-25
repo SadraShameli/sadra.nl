@@ -1,55 +1,49 @@
 export const propOverviewBankrollMessages = {
-    available: 'Available bankroll',
-    candidateBudget: 'Candidate monthly budget (dollars)',
-    candidateBudgetInvalid:
-        'Enter an amount above {zero} with at most 2 decimals',
-    grownFrom: 'Grown from {amount} injected.',
-    injected: 'Injected capital',
+    available: 'Your bankroll',
+    candidateBudget: 'Budget per month to test',
+    candidateBudgetHint: 'See what you can expect back. Nothing is saved.',
+    candidateBudgetInvalid: 'Enter an amount above {zero}.',
+    injected: 'Put in',
     lossRisk: {
-        attemptPays: 'Realized P(an attempt pays)',
-        batchLoss: 'Realized P(net below zero)',
-        batchLossAt: 'Realized P(net below zero) at {attempts}',
-        minimumBudget: 'Realized minimum budget',
+        attemptPays: 'Attempts that paid out',
+        batchLoss: 'Chance of a loss',
+        batchLossAt: 'Chance of a loss with {attempts}',
+        minimumBudget: 'Budget you need',
         minimumBudgetMissing:
-            'The minimum budget is not shown: {reason}.{action, select, setThreshold { Set a loss-risk threshold in the rulebook.} other {}}',
-        noAttemptCost:
-            'No attempt cost is recorded yet, so the realized loss risk cannot be computed.',
-        noEndedAttempts: 'Realized loss risk: no ended attempts yet.',
-        noPayout: 'Realized P(no payout)',
-        sample: 'Measured from {count, plural, one {{count, number, ::group-off} attempt} other {{count, number, ::group-off} attempts}} (copied accounts count once) decided within {days} days of funding ({basis, select, measured {measured} other {assumed}}).',
-        sampleNote:
-            'Realized loss risk: {note}. No probability or budget is shown.',
-        title: 'Realized loss risk',
+            'No budget can be given: {reason}.{action, select, setThreshold { Fill in your rulebook which chance of a loss you accept.} other {}}',
+        noAttemptCost: 'Add your fees to see the chance of a loss.',
+        noEndedAttempts: 'No attempt has ended yet.',
+        noPayout: 'Chance of no payout',
+        sample: 'From {count, plural, one {{count, number, ::group-off} attempt} other {{count, number, ::group-off} attempts}} that ended within {days} days; copied accounts count once.',
+        sampleNote: '{note}.',
+        title: 'Chance to lose your bankroll',
     },
-    moneyWeightedReturn: 'Money-weighted return: {value}',
-    optional: 'Optional',
-    reinvested: 'Reinvested payouts',
+    moneyWeightedReturn: 'Return per year: {value}',
+    reinvested: 'Payouts used again',
     scale: {
         basis: {
-            'capacity-fill':
-                'one capacity fill (daily account capacity x cheapest measured attempt cost)',
-            'entered-monthly': 'your entered monthly budget',
-            'plan-limit':
-                'one plan-limit fill (free funded slots x cheapest measured attempt cost)',
+            'capacity-fill': 'all accounts you can trade a day, bought once',
+            'entered-monthly': 'the budget you entered',
+            'plan-limit': 'all accounts your plans still allow, bought once',
         },
-        basisLine: 'Budget basis: {basis}.',
+        basisLine:
+            'For {budget}: {basis}. Your ended accounts gave back {multiple}{range, select, shown { (between {lower} and {upper})} other {}} what you spent on them (from {n, select, 1 {1 account} other {{n} accounts}}).',
         capped: {
             capacity:
-                'Your entered monthly budget is above your daily account capacity fill, so it is capped at {budget}.',
+                'You cannot trade more accounts than {budget} buys, so that amount is used.',
             'plan-limits':
-                'Your entered monthly budget is above your plan limits, so it is capped at {budget}.',
+                'Your plans do not allow more accounts than {budget} buys, so that amount is used.',
         },
-        line: 'Scale at your measured multiple: {multiple} (95% band {lower} to {upper}, n = {n}) <level></level> {label} {projected} on a budget of {budget}.',
         projection: {
-            fill: 'projected for one fill, not a monthly budget',
-            monthly: 'projected monthly',
+            fill: 'Expected back, bought once',
+            monthly: 'Expected back per month',
         },
         reason: {
             'capacity-not-set':
-                'Set your daily account capacity in the rulebook to see what running your full capacity once would project.',
-            'no-ended-accounts':
-                'No account has ended yet, so there is no measured multiple to scale.',
+                'Fill in your rulebook how many accounts you can trade a day.',
+            'no-ended-accounts': 'No account has ended yet.',
         },
+        tooFew: 'That is too few to rely on.',
     },
     withdrawals: 'Withdrawals',
 } as const;

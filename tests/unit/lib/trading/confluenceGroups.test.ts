@@ -10,9 +10,7 @@ describe('the entry-step confluence groups', () => {
         const liquidity = confluenceGroups(
             textIn(Locale.English, 'tradeChecklist'),
         ).find((group) => group.items.includes(DOL_CONFLUENCE_KEYS[0]));
-        expect(liquidity?.label).toBe('DOL confluences present');
-        expect(liquidity?.hint).toBe(
-            'Liquidity levels stacked at the entry, besides the main draw you picked in step 4.',
-        );
+        expect(liquidity?.label).toBe('Extra price targets');
+        expect(liquidity?.hint).toBe('Levels besides your target from step 4.');
     });
 });

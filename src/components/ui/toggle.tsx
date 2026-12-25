@@ -15,9 +15,9 @@ const toggleVariants = cva(
         },
         variants: {
             size: {
-                default: 'h-10 px-3 min-w-10',
-                lg: 'h-11 px-5 min-w-11',
-                sm: 'h-9 px-2.5 min-w-9',
+                default: 'h-10 px-3 min-w-10 md:h-9 md:min-w-9',
+                lg: 'h-10 px-5 min-w-10',
+                sm: 'h-10 px-2.5 min-w-10 md:h-8 md:min-w-8',
             },
             variant: {
                 bare: 'bg-transparent',

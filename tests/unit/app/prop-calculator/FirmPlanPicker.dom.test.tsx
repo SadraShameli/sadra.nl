@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import FirmPlanPicker from '~/app/[locale]/(app)/prop-calculator/_components/FirmPlanPicker';
-import { formatCompactCurrency } from '~/lib/format';
+import FirmPlanPicker from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FirmPlanPicker';
+import { formatCurrency } from '~/lib/format';
 import { ALL_FIRMS } from '~/lib/prop-calculator';
 
 describe('FirmPlanPicker plan trigger (PT-119)', () => {
@@ -46,7 +46,7 @@ describe('FirmPlanPicker plan trigger (PT-119)', () => {
         const hintId = trigger?.getAttribute('aria-describedby') ?? '';
         expect(trigger?.textContent).toBe(plan.label);
         expect(container.querySelector(`#${hintId}`)?.textContent).toBe(
-            `Target ${formatCompactCurrency(plan.profitTarget)} · drawdown ${formatCompactCurrency(plan.drawdown.amount)}`,
+            `Target ${formatCurrency(plan.profitTarget)} · drawdown ${formatCurrency(plan.drawdown.amount)}`,
         );
     });
 });

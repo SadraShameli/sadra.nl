@@ -2,41 +2,26 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { BankrollField } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/BankrollField';
 import {
-    BankrollField,
-    BankrollFieldKind,
-} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/BankrollField';
-import {
-    BankrollListIssue,
-    bankrollListIssue,
-    parseBankrollCountList,
-} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollModel';
+    type BankrollFieldId,
+    BankrollListId,
+    BankrollNumberId,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/bankrollFields';
+import { useBankrollFields } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useBankrollFields';
 import { Locale } from '~/lib/i18n/Locale';
-import { readTypedNumber, TypedNumberShape } from '~/lib/i18n/typedNumber';
 
 import { withMessages } from '../../../../stubs/withMessages';
+import { typeInto } from '../../../components/formDialog';
 
-const FIELD_ID = 'bankroll-field-under-test';
-
-function issueOf(text: string): BankrollListIssue | null {
-    const canonical = readTypedNumber(
-        Locale.Dutch,
-        text,
-        TypedNumberShape.List,
+function Harness({ id }: { readonly id: BankrollFieldId }) {
+    const fields = useBankrollFields('');
+    return (
+        <>
+            <BankrollField fields={fields} id={id} />
+            <output>{JSON.stringify(fields.values)}</output>
+        </>
     );
-    return bankrollListIssue(
-        canonical,
-        parseBankrollCountList(canonical),
-        BankrollListIssue.WholeNumbers,
-    );
-}
-
-function setInputValue(input: HTMLInputElement, value: string): void {
-    Object.getOwnPropertyDescriptor(
-        window.HTMLInputElement.prototype,
-        'value',
-    )?.set?.call(input, value);
-    input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 describe('BankrollField', () => {
@@ -56,158 +41,80 @@ describe('BankrollField', () => {
         vi.unstubAllGlobals();
     });
 
+    function render(id: BankrollFieldId, locale = Locale.English): void {
+        act(() => {
+            root.render(withMessages(locale, <Harness id={id} />));
+        });
+    }
+
     function input(): HTMLInputElement {
-        const element = container.querySelector(`#${FIELD_ID}`);
-        if (!(element instanceof HTMLInputElement)) {
-            throw new TypeError('no field input');
-        }
+        const element = container.querySelector('input');
+        if (element === null) throw new Error('no field input');
         return element;
     }
 
-    it('labels the input with a short label and puts the explanation behind an info button', () => {
-        act(() => {
-            root.render(
-                <BankrollField
-                    id={FIELD_ID}
-                    info="Trading days to simulate."
-                    label="Horizon"
-                    onChange={vi.fn()}
-                />,
-            );
-        });
+    it('names the unit, marks an optional field and explains it behind an info button', () => {
+        render(BankrollNumberId.MonthlyBudget);
         const label = container.querySelector('[data-slot="field-label"]');
-        expect(label?.textContent).toBe('Horizon');
-        expect(label?.getAttribute('for')).toBe(FIELD_ID);
+        expect(label?.textContent).toBe('Monthly budget ($) (optional)');
+        expect(label?.getAttribute('for')).toBe(input().id);
         expect(label?.nextElementSibling?.getAttribute('aria-label')).toBe(
-            'About Horizon',
+            'About Monthly budget ($)',
         );
-        expect(container.textContent).not.toContain('Trading days');
+        expect(input().placeholder).toBe('E.g. 500');
+    });
+
+    it('marks an impossible value with the allowed range and gives no value', () => {
+        render(BankrollNumberId.HorizonDays);
+        typeInto(input(), '99999');
+        expect(input().getAttribute('aria-invalid')).toBe('true');
+        expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+            'Enter a whole number from 1 to 1,260.',
+        );
+        expect(input().getAttribute('aria-describedby')).toBe(
+            container.querySelector('[role="alert"]')?.id,
+        );
+        expect(container.textContent).toContain('"horizonDays":null');
+    });
+
+    it('reads a Dutch amount and a Dutch list', () => {
+        render(BankrollNumberId.Bankroll, Locale.Dutch);
+        typeInto(input(), '8.183,50');
+        expect(container.textContent).toContain('"bankroll":8183.5');
+        render(BankrollListId.TradesPerDay, Locale.Dutch);
+        typeInto(input(), '3,4');
+        expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+            'Vul hele getallen van 1 tot en met 50 in, met puntkomma’s ertussen.',
+        );
+        typeInto(input(), '3; 4');
+        expect(container.querySelector('[role="alert"]')).toBeNull();
+        expect(container.textContent).toContain('"tradesPerDay":[3,4]');
+    });
+
+    it('reads an amount typed with a thousands sign', () => {
+        render(BankrollNumberId.Bankroll);
+        typeInto(input(), '12,500');
+        expect(container.textContent).toContain('"bankroll":12500');
     });
 
     it.each([
-        {
-            inputMode: 'decimal',
-            kind: BankrollFieldKind.Decimal,
-            step: 'any',
-            type: 'number',
-        },
-        {
-            inputMode: 'numeric',
-            kind: BankrollFieldKind.Integer,
-            step: '1',
-            type: 'number',
-        },
-        {
-            inputMode: null,
-            kind: BankrollFieldKind.List,
-            step: null,
-            type: 'text',
-        },
+        [Locale.English, '8,000', '8,0005', 80_005],
+        [Locale.English, '8,000', '56000', 56_000],
+        [Locale.Dutch, '8.000', '8.0005', 80_005],
+        [Locale.Dutch, '8.000', '56000,5', 56_000.5],
     ])(
-        'gives a $kind field the $type input it needs',
-        ({ inputMode, kind, step, type }) => {
-            act(() => {
-                root.render(
-                    <BankrollField
-                        id={FIELD_ID}
-                        info="info"
-                        kind={kind}
-                        label="Field"
-                        onChange={vi.fn()}
-                    />,
-                );
-            });
-            expect(input().type).toBe(type);
-            expect(input().getAttribute('inputmode')).toBe(inputMode);
-            expect(input().getAttribute('step')).toBe(step);
+        'keeps the shown amount while it is edited in %s: %s to %s',
+        (locale, shown, typed, value) => {
+            render(BankrollNumberId.Bankroll, locale);
+            typeInto(input(), '8000');
+            act(() => input().focus());
+            act(() => input().blur());
+            expect(input().value).toBe(shown);
+            act(() => input().focus());
+            expect(input().value).toBe(shown);
+            typeInto(input(), typed);
+            expect(input().value).toBe(typed);
+            expect(container.textContent).toContain(`"bankroll":${value}`);
         },
     );
-
-    it('starts from the initial value and reports and keeps every raw keystroke', () => {
-        const onChange = vi.fn();
-        act(() => {
-            root.render(
-                <BankrollField
-                    id={FIELD_ID}
-                    info="info"
-                    initial={2500}
-                    label="Budget"
-                    onChange={onChange}
-                />,
-            );
-        });
-        expect(input().value).toBe('2500');
-        act(() => {
-            setInputValue(input(), '-1');
-        });
-        expect(onChange).toHaveBeenLastCalledWith('-1');
-        expect(input().value).toBe('-1');
-    });
-
-    it('marks an invalid field and wires its description', () => {
-        act(() => {
-            root.render(
-                <BankrollField
-                    describedBy="field-note"
-                    id={FIELD_ID}
-                    info="info"
-                    isInvalid
-                    kind={BankrollFieldKind.List}
-                    label="Budgets"
-                    onChange={vi.fn()}
-                >
-                    <p id="field-note">Too many</p>
-                </BankrollField>,
-            );
-        });
-        expect(input().getAttribute('aria-invalid')).toBe('true');
-        expect(input().getAttribute('aria-describedby')).toBe('field-note');
-        const field = container.querySelector('[data-slot="field"]');
-        expect(
-            field instanceof HTMLElement ? field.dataset.invalid : undefined,
-        ).toBe('true');
-        expect(container.textContent).toContain('Too many');
-    });
-
-    it('reads a Dutch list, keeps the typed text and explains a refused one', () => {
-        const onChange = vi.fn();
-        const render = (listIssue: BankrollListIssue | null) => {
-            act(() => {
-                root.render(
-                    withMessages(
-                        Locale.Dutch,
-                        <BankrollField
-                            id={FIELD_ID}
-                            info="info"
-                            kind={BankrollFieldKind.List}
-                            label="Lijst"
-                            listIssue={listIssue}
-                            onChange={onChange}
-                        />,
-                    ),
-                );
-            });
-        };
-        render(null);
-        act(() => {
-            setInputValue(input(), '1.250,50; 400');
-        });
-        expect(onChange).toHaveBeenLastCalledWith('1250.50, 400');
-        expect(input().value).toBe('1.250,50; 400');
-        expect(input().getAttribute('aria-invalid')).toBeNull();
-        render(BankrollListIssue.WholeNumbers);
-        expect(input().getAttribute('aria-invalid')).toBe('true');
-        expect(container.textContent).toContain(
-            'Vul hele getallen boven 0 in, gescheiden door puntkomma’s.',
-        );
-    });
-
-    it('does not let a Dutch "3,4" pass as a list of trade counts', () => {
-        expect(issueOf('3,4')).toBe(BankrollListIssue.WholeNumbers);
-        expect(issueOf('3; 4')).toBeNull();
-        expect(issueOf('3, 4')).toBeNull();
-        expect(issueOf('')).toBeNull();
-        expect(bankrollListIssue('x', null)).toBe(BankrollListIssue.Numbers);
-        expect(bankrollListIssue('', null)).toBeNull();
-    });
 });

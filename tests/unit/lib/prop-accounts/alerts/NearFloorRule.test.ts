@@ -42,6 +42,8 @@ describe('NearFloorRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]).toMatchObject({
             kind: AlertKind.NearFloor,
+            message:
+                'You have $250 left, less than 2 trades of $250, the risk per trade in your rulebook.',
             severity: AlertSeverity.Warning,
         });
     });
@@ -95,7 +97,9 @@ describe('NearFloorRule', () => {
             accountStates: [reconstructedEntry(account.id, plan, funded)],
         });
         expect(alerts).toHaveLength(1);
-        expect(alerts[0]?.message).toContain('the personal max risk per trade');
+        expect(alerts[0]?.message).toBe(
+            'You have $62.50 left, less than 2 trades of $62.50, your own limit per trade.',
+        );
     });
 
     it('does not fire for a funded account exactly at the near-floor multiple', () => {
@@ -137,6 +141,9 @@ describe('NearFloorRule', () => {
             accountStates: [reconstructedEntry(account.id, plan, evalAccount)],
         });
         expect(alerts).toHaveLength(1);
+        expect(alerts[0]?.message).toBe(
+            'You have $250 left, less than 25% of the $2,000 evaluation drawdown.',
+        );
     });
 
     it('fires for a live account below its retained cushion', () => {

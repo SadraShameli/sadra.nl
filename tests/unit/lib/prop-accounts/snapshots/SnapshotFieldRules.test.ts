@@ -214,7 +214,7 @@ describe('snapshotFieldRules', () => {
                 ACCOUNTS_TEXT,
                 SnapshotField.CumulativePayout,
             ).toLowerCase(),
-        ).toContain('received after split');
+        ).toContain('payouts received in total');
     });
 
     it('requires the payout count after the evaluation and hides it during it', () => {

@@ -33,16 +33,10 @@ const HOVER_MOTIONS: readonly ObjectMotion[] = [
 ];
 
 interface MemberCardProps extends ObjectProps {
-    readonly email: string;
     readonly name: string;
 }
 
-export function MemberCard({
-    className,
-    email,
-    name,
-    refusals,
-}: MemberCardProps) {
+export function MemberCard({ className, name, refusals }: MemberCardProps) {
     const t = useTranslations('common.objects');
     const base = useId();
     return (
@@ -112,18 +106,9 @@ export function MemberCard({
                     fontSize={29}
                     placeholder={t('yourName')}
                     text={name}
-                    width={300}
+                    width={345}
                     x={TEXT_LEFT}
-                    y={284}
-                />
-                <FittedText
-                    className="fill-object-engraving/80 font-sans font-medium"
-                    fontSize={14}
-                    placeholder={t('exampleEmail')}
-                    text={email}
-                    width={260}
-                    x={TEXT_LEFT}
-                    y={308}
+                    y={292}
                 />
                 <g clipPath={paintUrl(base, ObjectPaint.CardClip)}>
                     <rect

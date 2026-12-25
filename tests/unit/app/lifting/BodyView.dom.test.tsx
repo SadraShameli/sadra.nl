@@ -61,7 +61,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { BodyView } =
-    await import('~/app/[locale]/(app)/lifting/_components/BodyView');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/BodyView');
 const { TooltipProvider } = await import('~/components/ui/tooltip');
 
 function statValue(container: HTMLElement, label: string): string {
@@ -133,7 +133,7 @@ describe('BodyView', () => {
                 <BodyView />
             </TooltipProvider>,
         );
-        expect(html).toContain('2026-10-01 UTC');
+        expect(html).toContain('2 Oct 2026');
         renderView();
         expect(
             [...container.querySelectorAll('dd')].map(
@@ -162,7 +162,7 @@ describe('BodyView', () => {
             },
         ];
         renderView();
-        expect(statValue(container, 'Weight 30-day')).toBe('+0.0');
+        expect(statValue(container, 'Change in 30 days')).toBe('0 kg');
     });
 
     it('deletes a measurement from its row menu only after the delete is confirmed', () => {
@@ -177,10 +177,10 @@ describe('BodyView', () => {
             },
         ];
         renderView();
-        chooseRowAction('waist 82 cm', 'Delete');
+        chooseRowAction('Waist 82 cm', 'Delete');
         expect(harness.deleted).toEqual([]);
         expect(document.body.textContent).toContain(
-            'waist 82 cm will be removed from your history.',
+            'Delete “Waist 82 cm” of 10 Oct 2026?',
         );
         confirmRowAction('Delete');
         expect(harness.deleted).toEqual([{ id: 'waist-reading' }]);

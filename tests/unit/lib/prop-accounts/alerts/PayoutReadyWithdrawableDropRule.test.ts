@@ -585,7 +585,7 @@ describe('PayoutReadyWithdrawableDropRule', () => {
                 `${formatUsdCents(usdCents(withdrawableCents - beforeCents))} of the`,
             );
             expect(alerts[0]?.message).toContain(
-                `after the ${formatUsdCents(usdCents(beforeCents))} taken out in between`,
+                `The account was reset, so you lost $13,425 of the $17,900 you could take out after a payout of ${formatUsdCents(usdCents(beforeCents))}`,
             );
         });
 
@@ -794,7 +794,7 @@ describe('PayoutReadyWithdrawableDropRule', () => {
             const beforeText = formatUsdCents(usdCentsFromDollars(before));
             expect(alerts[0]?.message).toContain(beforeText);
             expect(alerts[0]?.message).toContain(
-                `retaining ${formatUsdCents(usdCentsFromDollars(cushion))} as your personal retained cushion`,
+                `with ${formatUsdCents(usdCentsFromDollars(cushion))} as your own cushion`,
             );
         });
 

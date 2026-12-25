@@ -27,7 +27,13 @@ import {
     mffProPlan,
     reconstructedEntry,
 } from '../reconstructionFixtures';
-import { accountFor, alertsOf, personalPoliciesFor } from './alertFixtures';
+import {
+    accountFor,
+    alertsOf,
+    personalPoliciesFor,
+    snapshotFor,
+    WEDNESDAY,
+} from './alertFixtures';
 
 const rule = new PayoutEligibleRule();
 
@@ -110,6 +116,23 @@ describe('PayoutEligibleRule', () => {
         expect(
             alertsWith([{ kind: AccountReadIssueKind.CorruptPersonalRules }]),
         ).toEqual([]);
+    });
+
+    it('is silent while the latest balance is too old to ask on', () => {
+        const { account, entry } = eligibleFixtures();
+        const alertsWithBalanceOf = (asOf: string) =>
+            alertsOf(rule, {
+                accounts: [account],
+                accountStates: [entry],
+                rulebook: {
+                    ...DEFAULT_RULEBOOK,
+                    review: { ...DEFAULT_RULEBOOK.review, fundedStaleDays: 7 },
+                },
+                snapshots: [snapshotFor(account, { asOf })],
+            });
+
+        expect(alertsWithBalanceOf(WEDNESDAY)).toHaveLength(1);
+        expect(alertsWithBalanceOf('2026-01-05')).toEqual([]);
     });
 
     it('is silent on any blocking gate, including a pending payout', () => {
@@ -199,8 +222,10 @@ describe('PayoutEligibleRule', () => {
             usdCentsFromDollars(minimumPayoutRequest(plan)),
         );
         const target = formatUsdCents(usdCentsFromDollars(1));
-        expect(alerts[0]?.message).toContain(`Eligible to request ${minimum}`);
-        expect(alerts[0]?.message).toContain(`firm's minimum payout request`);
+        expect(alerts[0]?.message).toContain(`You can ask for ${minimum}`);
+        expect(alerts[0]?.message).toContain(
+            `the minimum of the firm, more than your own`,
+        );
         expect(alerts[0]?.message).toContain(target);
     });
 
@@ -250,13 +275,11 @@ describe('PayoutEligibleRule', () => {
             });
             expect(alerts).toHaveLength(1);
             expect(alerts[0]?.message).toContain(
-                `Eligible to request ${requested}`,
+                `You can ask for ${requested}`,
             );
+            expect(alerts[0]?.message).toContain('your own amount');
             expect(alerts[0]?.message).toContain(
-                'your personal payout request',
-            );
-            expect(alerts[0]?.message).toContain(
-                `retaining ${formatUsdCents(usdCentsFromDollars(3000))} as your personal retained cushion`,
+                `with ${formatUsdCents(usdCentsFromDollars(3000))} as your own cushion`,
             );
         });
 
@@ -280,9 +303,7 @@ describe('PayoutEligibleRule', () => {
                 }),
             });
             expect(alerts).toHaveLength(1);
-            expect(alerts[0]?.message).toContain(
-                'your personal payout request',
-            );
+            expect(alerts[0]?.message).toContain('your own amount');
             expect(alerts[0]?.message).not.toContain('retained cushion');
         });
 
@@ -342,7 +363,7 @@ describe('PayoutEligibleRule', () => {
             });
             expect(alerts).toHaveLength(1);
             expect(alerts[0]?.message).toContain(
-                `Eligible to request ${formatUsdCents(usdCentsFromDollars(2000))}`,
+                `You can ask for ${formatUsdCents(usdCentsFromDollars(2000))}`,
             );
         });
     });

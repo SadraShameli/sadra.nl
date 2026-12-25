@@ -5,15 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type CopyGroupAccount,
     copyGroupRows,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
 import {
     type CopyGroupSizingSection,
     withPositionSizing,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
 import {
     GroupSizingSection,
     GroupSizingViewKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/GroupSizingSection';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/copy-groups/GroupSizingSection';
 import {
     AccountStage,
     AccountStatus,
@@ -192,8 +192,8 @@ describe('the copy-group card shows its firm payout limit check (PT-36n, F-145)'
 
         const text = withInfoTexts(container);
         expect(text).toContain('a and b');
-        expect(text).toContain('live-account transition');
-        expect(text).toContain('3 of 4 payouts taken');
+        expect(text).toContain('this payout would move the account to live (');
+        expect(text).toContain('(3 of 4 payouts');
         expect(text).toContain('https://example.test/policy');
         expect(text).toContain('a synthetic test quote');
         expect(text).toContain(

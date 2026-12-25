@@ -63,15 +63,16 @@ export const GRADE_DISPLAY_ORDER: Grade[] = [
     'F',
 ];
 
-export interface DayCell {
+export interface CalendarWeek {
+    readonly days: readonly DayCell[];
+    readonly totals: TradeTotals;
+    readonly weekend: readonly DayCell[];
+}
+
+export interface DayCell extends TradeTotals {
     bestGrade: null | string;
-    breakevens: number;
     date: string;
     inMonth: boolean;
-    losses: number;
-    rSum: number;
-    total: number;
-    wins: number;
 }
 
 export interface DrawdownStats {
@@ -122,10 +123,62 @@ export interface StreakStats {
     currentWin: number;
 }
 
+export interface TradeTotals {
+    breakevens: number;
+    losses: number;
+    noTrades: number;
+    open: number;
+    rSum: number;
+    total: number;
+    wins: number;
+    withR: number;
+}
+
+type OutcomeCount = 'breakevens' | 'losses' | 'noTrades' | 'open' | 'wins';
+
+const COUNT_OF_OUTCOME: ReadonlyMap<null | string, OutcomeCount> = new Map([
+    ['breakeven', 'breakevens'],
+    ['loss', 'losses'],
+    ['no-trade', 'noTrades'],
+    ['win', 'wins'],
+]);
+
+const WEEKDAYS_PER_WEEK = 5;
+
+const NO_TRADES: Readonly<TradeTotals> = {
+    breakevens: 0,
+    losses: 0,
+    noTrades: 0,
+    open: 0,
+    rSum: 0,
+    total: 0,
+    wins: 0,
+    withR: 0,
+};
+
 interface ImpactBucket {
     rs: number[];
     total: number;
     wins: number;
+}
+
+export function calendarWeeks(
+    monthIso: string,
+    rows: LightAssessment[],
+): CalendarWeek[] {
+    return dayCellGrid(monthIso, rows)
+        .map((week) => {
+            const days = week.slice(0, WEEKDAYS_PER_WEEK);
+            const inMonth = week.filter((cell) => cell.inMonth);
+            const weekend = week
+                .slice(WEEKDAYS_PER_WEEK)
+                .filter((cell) => cell.inMonth && cell.total > 0);
+            return { days, totals: tradeTotals(inMonth), weekend };
+        })
+        .filter(
+            ({ days, weekend }) =>
+                weekend.length > 0 || days.some((cell) => cell.inMonth),
+        );
 }
 
 export function componentScoreCorrelation(
@@ -273,21 +326,19 @@ export function dayCellGrid(
     for (const r of rows) {
         const key = dateKey(r.createdAt);
         const cell = dayMap.get(key) ?? {
+            ...NO_TRADES,
             bestGrade: null,
-            breakevens: 0,
             date: key,
             inMonth: true,
-            losses: 0,
-            rSum: 0,
-            total: 0,
-            wins: 0,
         };
         cell.total += 1;
 
-        tallyOutcome(cell, r.outcome);
+        cell[countOf(r.outcome)] += 1;
 
-        if (r.outcomeR !== null && Number.isFinite(r.outcomeR))
+        if (hasOutcomeR(r)) {
             cell.rSum += r.outcomeR;
+            cell.withR += 1;
+        }
         if (
             cell.bestGrade === null ||
             (GRADE_RANK[r.grade] ?? 99) < (GRADE_RANK[cell.bestGrade] ?? 99)
@@ -317,14 +368,10 @@ export function dayCellGrid(
                 existing
                     ? { ...existing, inMonth: isInMonth }
                     : {
+                          ...NO_TRADES,
                           bestGrade: null,
-                          breakevens: 0,
                           date: key,
                           inMonth: isInMonth,
-                          losses: 0,
-                          rSum: 0,
-                          total: 0,
-                          wins: 0,
                       },
             );
             cursor.setUTCDate(cursor.getUTCDate() + 1);
@@ -613,28 +660,21 @@ export function hasOutcomeR<T extends LightAssessment>(
 
 export function outcomeDistribution(rows: LightAssessment[]): {
     count: number;
-    outcome: 'breakeven' | 'loss' | 'no-trade' | 'win';
-    share: number;
+    outcome: Outcome;
+    share: null | number;
 }[] {
-    const counts = { breakeven: 0, loss: 0, 'no-trade': 0, win: 0 };
-    let total = 0;
-    for (const r of rows) {
-        if (
-            r.outcome === null ||
-            !['breakeven', 'loss', 'no-trade', 'win'].includes(r.outcome)
-        ) {
-            continue;
-        }
-
-        counts[r.outcome as keyof typeof counts] += 1;
-        total += 1;
-    }
+    const { outcomes } = outcomeTally(rows);
     return (['win', 'loss', 'breakeven', 'no-trade'] as const).map(
-        (outcome) => ({
-            count: counts[outcome],
-            outcome,
-            share: total > 0 ? counts[outcome] / total : 0,
-        }),
+        (outcome) => {
+            const count = rows.filter((row) => row.outcome === outcome).length;
+            return {
+                count,
+                outcome,
+                share: isCountedOutcome(outcome)
+                    ? ratioOf(count, outcomes)
+                    : null,
+            };
+        },
     );
 }
 
@@ -665,16 +705,21 @@ export function perWindowStats(rows: LightAssessment[]): {
 }[] {
     const buckets = new Map<
         string,
-        { label: string; rs: number[]; total: number; wins: number }
+        {
+            label: string;
+            rs: number[];
+            start: null | string;
+            total: number;
+            wins: number;
+        }
     >();
     for (const r of rows) {
         if (!r.windowId) continue;
-        const label =
-            r.planSnapshotWindows?.find((w) => w.id === r.windowId)?.label ??
-            r.windowId;
+        const window = r.planSnapshotWindows?.find((w) => w.id === r.windowId);
         const b = buckets.get(r.windowId) ?? {
-            label,
+            label: window?.label ?? r.windowId,
             rs: [],
+            start: window?.start ?? null,
             total: 0,
             wins: 0,
         };
@@ -686,7 +731,13 @@ export function perWindowStats(rows: LightAssessment[]): {
         }
         buckets.set(r.windowId, b);
     }
-    return [...buckets].map(([windowId, b]) => ({
+    const inDayOrder = [...buckets].toSorted(([, a], [, b]) => {
+        if (a.start === b.start) return 0;
+        if (a.start === null) return 1;
+        if (b.start === null) return -1;
+        return a.start < b.start ? -1 : 1;
+    });
+    return inDayOrder.map(([windowId, b]) => ({
         avgR:
             b.rs.length > 0 ? b.rs.reduce((s, x) => s + x, 0) / b.rs.length : 0,
         count: b.total,
@@ -702,6 +753,21 @@ export function ratioOf(part: number, total: number): number {
 
 export function toDate(d: Date | string): Date {
     return d instanceof Date ? d : new Date(d);
+}
+
+export function tradeTotals(parts: readonly TradeTotals[]): TradeTotals {
+    const totals = { ...NO_TRADES };
+    for (const part of parts) {
+        totals.breakevens += part.breakevens;
+        totals.losses += part.losses;
+        totals.noTrades += part.noTrades;
+        totals.open += part.open;
+        totals.rSum += part.rSum;
+        totals.total += part.total;
+        totals.wins += part.wins;
+        totals.withR += part.withR;
+    }
+    return totals;
 }
 
 export function winRateByGrade(
@@ -726,6 +792,10 @@ export function winRateByGrade(
     });
 }
 
+function countOf(outcome: null | string): OutcomeCount {
+    return COUNT_OF_OUTCOME.get(outcome) ?? 'open';
+}
+
 function emptyImpactBucket(): ImpactBucket {
     return { rs: [], total: 0, wins: 0 };
 }
@@ -745,26 +815,6 @@ function summarizeImpactBucket(b: ImpactBucket): {
         count: b.total,
         winRate: b.total > 0 ? b.wins / b.total : 0,
     };
-}
-
-function tallyOutcome(cell: DayCell, outcome: null | string): void {
-    switch (outcome) {
-        case 'breakeven': {
-            cell.breakevens += 1;
-            break;
-        }
-        case 'loss': {
-            cell.losses += 1;
-            break;
-        }
-        case null: {
-            break;
-        }
-        case 'win': {
-            cell.wins += 1;
-            break;
-        }
-    }
 }
 
 function winsIn(rows: readonly LightAssessment[]): number {

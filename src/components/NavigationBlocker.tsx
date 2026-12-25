@@ -69,7 +69,7 @@ export function NavigationBlockerProvider({
     readonly children: ReactNode;
 }) {
     const router = useRouter();
-    const t = useTranslations('common.navigationBlocker');
+    const t = useTranslations('common');
     const [isBlocked, setIsBlocked] = useState(false);
     const [leave, askToLeave] = useState<Leave | null>(null);
     const isLeavingSite = useRef(false);
@@ -79,8 +79,9 @@ export function NavigationBlockerProvider({
         >
             {children}
             <ConfirmDialog
-                confirmLabel={t('confirm')}
-                description={t('description')}
+                cancelLabel={t('discardChanges.keepEditing')}
+                confirmLabel={t('discardChanges.confirm')}
+                description={t('navigationBlocker.description')}
                 onConfirm={() => {
                     isLeavingSite.current = leave?.isLeavingSite === true;
                     leave?.run?.();
@@ -92,7 +93,7 @@ export function NavigationBlockerProvider({
                     if (!isOpen) askToLeave(null);
                 }}
                 open={leave !== null}
-                title={t('title')}
+                title={t('discardChanges.title')}
             />
         </NavigationBlockerContext>
     );

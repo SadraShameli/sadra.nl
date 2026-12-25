@@ -2,10 +2,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AttemptEconomicsCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/AttemptEconomicsCard';
-import { type AttemptEconomicsCardModel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { AttemptEconomicsCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/AttemptEconomicsCard';
+import { type AttemptEconomicsCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 
 import { infoText } from '../infoPopover';
+import { calculationNotesText } from './calculationNotes';
 
 type Row = AttemptEconomicsCardModel['rows'][number];
 
@@ -18,7 +19,7 @@ function row(overrides: Partial<Row> = {}): Row {
         formula:
             'Pass rate 25.0% x funded value $500.00 - attempt cost $150.00 = -$25.00 per attempt',
         fundedValue: '$500.00, n = 2',
-        fundedValueToAttemptCost: 'funded value / attempt cost; net 2.33:1',
+        fundedValueToAttemptCost: '$3.33 for each $1 of cost',
         key: 'plan-a',
         marginAboveBreakeven: 'No',
         modeledEvPerAttempt: '$55.00',
@@ -26,14 +27,35 @@ function row(overrides: Partial<Row> = {}): Row {
         modeledPassRate: '30.0%',
         modeledPayoutRate: '40.0%',
         modeledPayoutsPerPaidFunded: '3.75',
+        modeledUnavailableReason: null,
         passRate: '25.0% (n = 8)',
         payoutRate: '100.0% (n = 2)',
         payoutsPerPaidFunded: '1.00, n = 2',
         plan: 'Alpha Prop $50K',
         realizedEvPerAttempt: '-$25.00',
+        sortValues: {
+            attemptCost: 15_000,
+            attempts: 8,
+            averagePayout: 50_000,
+            breakevenPassRate: 0.3,
+            fundedValue: 50_000,
+            fundedValueToAttemptCost: 2.33,
+            marginAboveBreakeven: 0,
+            modeledEvPerAttempt: 55,
+            modeledFundedValue: 900,
+            modeledPassRate: 0.3,
+            modeledPayoutRate: 0.4,
+            modeledPayoutsPerPaidFunded: 3.75,
+            passRate: 0.25,
+            payoutRate: 1,
+            payoutsPerPaidFunded: 1,
+            realizedEvPerAttempt: -2500,
+        },
         ...overrides,
     };
 }
+
+const RATE_NOTE = 'A percentage appears from 10 attempts.';
 
 describe('AttemptEconomicsCard', () => {
     let container: HTMLDivElement;
@@ -58,36 +80,48 @@ describe('AttemptEconomicsCard', () => {
         act(() => {
             root.render(
                 <AttemptEconomicsCard
-                    model={{ disclosures: [], horizonDays: 365, rows }}
+                    model={{
+                        disclosures: [],
+                        horizonDays: 365,
+                        rateNote: RATE_NOTE,
+                        rows,
+                    }}
                 />,
             );
         });
     }
 
-    it('shows realized funded value over attempt cost with its label', () => {
+    it('compares your own result with the simulation and keeps the rest behind the columns button', () => {
         render([row()]);
         const headers = [...container.querySelectorAll(':scope thead th')].map(
             (header) => header.textContent,
         );
-        expect(headers).toContain('Funded value / attempt cost');
-        expect(container.textContent).toContain(
-            'funded value / attempt cost; net 2.33:1',
-        );
+        expect(headers).toContain('Your own per attempt');
+        expect(headers).toContain('Expected per attempt, one account');
+        expect(headers).not.toContain('Payouts once funded');
+        expect(
+            [...container.querySelectorAll('button')].map(
+                (button) => button.textContent,
+            ),
+        ).toContain('Columns');
     });
 
-    it('prints the filled formula under each plan and the sample size of every factor', () => {
+    it('says from how many results a percentage appears', () => {
         render([row()]);
-        expect(infoText(container, 'Your attempt economics')).toContain(
+        expect(container.textContent).toContain(RATE_NOTE);
+    });
+
+    it('prints the filled formula for each plan', () => {
+        render([row()]);
+        expect(calculationNotesText(container)).toContain(
             'Alpha Prop $50K: Pass rate 25.0% x funded value $500.00 - attempt cost $150.00 = -$25.00 per attempt',
         );
-        expect(container.textContent).toContain('1.00, n = 2');
-        expect(container.textContent).toContain('$500.00, n = 2');
         expect(container.textContent).toContain('25.0% (n = 8)');
     });
 
     it('prints n/a for a plan with no fully observed funded cohort', () => {
         render([row({ formula: 'n/a', fundedValueToAttemptCost: 'n/a' })]);
-        expect(infoText(container, 'Your attempt economics')).not.toContain(
+        expect(infoText(container, 'What your attempts earn')).not.toContain(
             'Alpha Prop $50K: n/a',
         );
     });

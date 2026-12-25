@@ -45,8 +45,6 @@ export const HOME_SECTIONS: readonly HomeSection[] = [
     },
 ];
 
-export const FOOTER_SECTION_NUMBER = '07';
-
 export class UnknownHomeSectionError extends Error {
     constructor(id: string) {
         super(`No homepage section is registered for "${id}"`);

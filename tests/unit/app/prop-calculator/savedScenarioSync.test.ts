@@ -19,8 +19,8 @@ import {
     scenarioStoreFor,
     type StoredScenario,
     validateAccountScenario,
-} from '~/app/[locale]/(app)/prop-calculator/_components/savedScenarioSync';
-import { type SavedScenarioRecord } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/savedScenarioSync';
+import { type SavedScenarioRecord } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import { type KeyValueStorage } from '~/lib/browserStorage';
 import { PROP_QUOTA_LIMITS } from '~/lib/prop-accounts/server';
 import {
@@ -720,14 +720,14 @@ describe('scenarioImportNotice', () => {
                 skipped: [],
                 status: ScenarioImportStatus.Imported,
             }),
-        ).toBe('Imported 1 saved scenario from this browser to your account.');
+        ).toBe('1 saved scenario moved from this browser to your account.');
         expect(
             scenarioImportNotice(TOOLS_TEXT, {
                 imported: 3,
                 skipped: [],
                 status: ScenarioImportStatus.Imported,
             }),
-        ).toBe('Imported 3 saved scenarios from this browser to your account.');
+        ).toBe('3 saved scenarios moved from this browser to your account.');
     });
 
     it('names a scenario skipped for being over 8,192 characters', () => {
@@ -752,7 +752,7 @@ describe('scenarioImportNotice', () => {
             ],
             status: ScenarioImportStatus.Imported,
         });
-        expect(notice).toContain('Imported 2 saved scenarios');
+        expect(notice).toContain('2 saved scenarios');
         expect(notice).toContain('Bad (invalid name)');
         expect(notice).toContain('Odd (invalid link)');
     });
@@ -765,7 +765,9 @@ describe('scenarioImportNotice', () => {
             status: ScenarioImportStatus.Failed,
         });
         expect(notice).toContain('Too many requests');
-        expect(notice).toContain('retry');
+        expect(notice).toContain(
+            'Saved scenarios moved to your account: 1. The rest failed and is tried again next time:',
+        );
         expect(notice).not.toContain(String.fromCodePoint(0x20_14));
     });
 });
@@ -869,9 +871,9 @@ describe('clearAccountScenarios', () => {
         });
         expect(removeAll).toHaveBeenCalledTimes(1);
         const notice = scenarioRemovalNotice(TOOLS_TEXT, outcome);
-        expect(notice).toContain('Could not clear your saved scenarios');
+        expect(notice).toContain('Could not delete your saved scenarios:');
         expect(notice).toContain('Too many requests');
-        expect(notice).toContain('Clear all again');
+        expect(notice).toContain('Could not delete your saved scenarios:');
         expect(notice).not.toContain(String.fromCodePoint(0x20_14));
     });
 });

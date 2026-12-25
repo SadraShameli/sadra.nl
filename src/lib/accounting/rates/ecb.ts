@@ -86,10 +86,10 @@ export class EcbRateProvider implements RateProvider {
             });
             if (!resp.ok) {
                 throw new ExplainedError(
-                    errorText('accounting.ecbUnavailable', {
-                        status: String(resp.status),
-                        statusText: resp.statusText,
-                    }),
+                    errorText('accounting.ecbUnavailable'),
+                    {
+                        cause: new Error(`${resp.status} ${resp.statusText}`),
+                    },
                 );
             }
             const csv = await resp.text();

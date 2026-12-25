@@ -1,30 +1,32 @@
 export const accountDetailRiskCheckMessages = {
+    accountLost: 'If you lose this trade, you lose the account.',
     basis: {
         entered:
-            'Judged against {wins, plural, one {{wins, number} win} other {{wins, number} wins}} and {losses, plural, one {{losses, number} loss} other {{losses, number} losses}} entered above.',
+            'With {wins, plural, one {{wins, number} win} other {{wins, number} wins}} and {losses, plural, one {{losses, number} loss} other {{losses, number} losses}} today.',
         invalid:
-            'Judged as the first trade of the day: the wins and losses entered above are not valid.',
-        none: 'Judged as the first trade of the day: no wins or losses are entered above.',
+            'As the first trade of the day, because the numbers above are not valid.',
+        none: 'As the first trade of the day.',
     },
     field: {
         losses: 'Losses today',
-        risk: 'Proposed risk ($)',
+        risk: 'Risk you want to take ($)',
         wins: 'Wins today',
     },
-    invalidCounts: 'Enter wins and losses as whole numbers from 0 to {max}.',
-    invalidRisk: 'Enter a risk above {zero} and up to {max}, in whole cents.',
-    logViolation: 'Log violation',
-    notRun: 'The risk check could not run for this account.',
-    placement: 'The documented rung {reason}.',
-    recordedRisk: 'Recorded actual risk {risk}',
-    recordedViolations: 'the recorded violations',
+    invalidCounts: 'Enter whole numbers from 0 to {max}.',
+    invalidRisk: 'Enter an amount above {zero}, up to {max}.',
+    logViolation: 'Add violation',
+    notRun: 'This could not be checked for this account.',
+    recordedRisk: 'Your real risk was {risk}',
+    recordedViolations: 'your violations',
+    remaining: 'If you lose this trade, {amount} of your cushion is left.',
     verdict: {
-        aboveRung: 'Above the documented rung of {rung} by {excess}.',
+        aboveRung: '{excess} more than your rule of {rung}.',
         aboveStoppedPlan:
-            'The documented plan has stopped for today{stop, select, none {} other { ({stop})}}; this risk is above it by {excess}.',
+            'Your rules say stop for today{stop, select, none {} other { ({stop})}}; this is {excess} too much.',
         aboveSuggested:
-            "Within the documented rung, but above the engine's suggested risk by {excess}.",
-        withinPlan: 'Within your documented plan.',
+            'Within your rules, but {excess} more than the simulation finds best.',
+        withinPlan: 'Within your rules.',
     },
-    violationRecorded: 'Violation recorded',
+    violationRecorded: 'Violation added.',
+    waiting: 'Enter a risk to see whether it fits your rules.',
 } as const;

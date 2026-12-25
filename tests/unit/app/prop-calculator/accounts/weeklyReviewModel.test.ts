@@ -16,7 +16,7 @@ import {
     type WeeklyReviewSnapshotRow,
     type WeeklyReviewViolationRow,
     weeklyReviewWindowOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/review/weeklyReviewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/review/weeklyReviewModel';
 import {
     AccountReadIssueKind,
     AccountStage,
@@ -427,9 +427,7 @@ describe('buildWeeklyReview', () => {
         ).toBe(true);
         expect(
             row?.blockedMessages.some((message) =>
-                englishErrorText(message).includes(
-                    'set the dashboard convention to $0-based',
-                ),
+                englishErrorText(message).includes('Choose “Starts at $0”'),
             ),
         ).toBe(true);
     });
@@ -477,7 +475,7 @@ describe('buildWeeklyReview', () => {
         expect(
             row?.blockedMessages.some((message) =>
                 englishErrorText(message).includes(
-                    'set the dashboard convention to nominal',
+                    'Choose “Starts at the account size”',
                 ),
             ),
         ).toBe(true);
@@ -1776,7 +1774,9 @@ describe('buildWeeklyReview stage on the review date', () => {
         expect(row?.stage).toBe(AccountStage.Live);
         expect(row?.stageOnAsOf).toBe(AccountStage.Funded);
         expect(row?.isBlocked).toBe(true);
-        expect(row?.missingFieldLabels).toContain('Highest end-of-day balance');
+        expect(row?.missingFieldLabels).toContain(
+            'Highest balance at the end of a day',
+        );
     });
 
     it('accepts the same entry for a live account when it was live on the review date too', () => {
@@ -1790,10 +1790,40 @@ describe('buildWeeklyReview stage on the review date', () => {
     });
 });
 
+function countWarning(payoutsTaken: number) {
+    const account = accountFor(evalEodTrailingPlan());
+    const result = buildWeeklyReview(REVIEW_TEXT, ACCOUNTS_TEXT, ENGINE_TEXT, {
+        accounts: [account],
+        confirmedUnchanged: EMPTY_SET,
+        drafts: new Map([
+            [account.id, { ...plausibleSnapshotRow(MONDAY), payoutsTaken }],
+        ]),
+        events: [],
+        invalidEntries: EMPTY_MAP,
+        latestDecisions: EMPTY_MAP,
+        latestSnapshots: EMPTY_MAP,
+        payouts: [],
+        rulebook: DEFAULT_RULEBOOK,
+        stagesOnAsOf: stagesOf([account]),
+        today: MONDAY,
+        violations: [],
+    });
+    return result.rows[0]?.fieldWarnings.find(
+        ({ field }) => field === SnapshotField.PayoutsTaken,
+    )?.message;
+}
+
+describe('buildWeeklyReview payout count', () => {
+    it('warns when the number differs from the payouts that were recorded', () => {
+        expect(countWarning(2)).toContain('You recorded no payouts here.');
+        expect(countWarning(0)).toBeUndefined();
+    });
+});
+
 describe('buildWeeklyReview headline label', () => {
     it('calls the headline the documented one while the rulebook is the default', () => {
         expect(readyHeadlineLabel(DEFAULT_RULEBOOK)).toBe(
-            'Risk per trade under your documented rule',
+            'From your rulebook, which has the standard rules.',
         );
     });
 
@@ -1809,7 +1839,7 @@ describe('buildWeeklyReview headline label', () => {
             },
         });
         expect(label).toBe(
-            'Risk per trade under your custom rule (differs from your live account sizing)',
+            'From your rulebook. Different from the standard rules: the risk on a live account.',
         );
     });
 });
@@ -1902,14 +1932,15 @@ describe('buildWeeklyReview takes payouts off the last balance', () => {
             const { result, row } = reviewOf([payoutOn('2026-09-18', status)]);
             expect(rungsOf(row)).toEqual([25_000, 25_000, 25_000, 15_000]);
             expect(row.unchangedBlockReason).toContain(
-                'A payout is newer than the last balance',
+                'You had a payout after the last balance. Enter the balance after that payout.',
             );
             expect(row.isRecorded).toBe(false);
             expect(reviewSubmitPayload(result, new Set()).snapshots).toEqual(
                 [],
             );
-            expect(result.nothingToRecordNotice).not.toContain('tick');
-            expect(result.notUpdatedNotice).not.toContain('tick');
+            expect(result.notUpdatedNotice).toBe(
+                '1 account has no new balance yet. It is left out until you update it.',
+            );
         },
     );
 
@@ -1935,7 +1966,7 @@ describe('buildWeeklyReview takes payouts off the last balance', () => {
         const { row } = reviewOf([payoutOn('2026-09-17')]);
         expect(row.sizing.kind).toBe(WeeklyReviewSizingKind.NewBalanceNeeded);
         expect(row.unchangedBlockReason).toContain(
-            'A payout is dated on the day of the last balance',
+            'You had a payout on the day of the last balance. Enter the balance after that payout.',
         );
         expect(row.isRecorded).toBe(false);
         expect(row.prefill.balanceCents).toBeNull();
@@ -1968,7 +1999,9 @@ describe('buildWeeklyReview takes payouts off the last balance', () => {
         expect(rungsOf(earlier)).toEqual([25_000, 25_000, 25_000, 15_000]);
         expect(earlier.formWarnings).toEqual([]);
         expect(sameDay.formWarnings).toContainEqual(
-            expect.stringContaining('enter the balance after that payout'),
+            expect.stringContaining(
+                'You had a payout on this date. Enter the balance after that payout.',
+            ),
         );
     });
 

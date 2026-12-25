@@ -51,7 +51,7 @@ function InputOTPSlot({
     return (
         <div
             className={cn(
-                'relative flex size-9 items-center justify-center border-y border-r border-line-hover text-sm shadow-xs transition-all outline-none first:rounded-l-md first:border-l last:rounded-r-md aria-invalid:border-destructive data-[active=true]:z-10 data-[active=true]:border-ring data-[active=true]:ring-[3px] data-[active=true]:ring-ring/50 dark:bg-input/30',
+                'relative flex size-10 items-center justify-center border-y border-r border-line-hover text-base shadow-xs transition-all outline-none first:rounded-l-md first:border-l last:rounded-r-md aria-invalid:border-destructive data-[active=true]:z-10 data-[active=true]:border-ring data-[active=true]:ring-[3px] data-[active=true]:ring-ring/50 md:size-9 md:text-sm dark:bg-ground',
                 className,
             )}
             data-active={isActive}

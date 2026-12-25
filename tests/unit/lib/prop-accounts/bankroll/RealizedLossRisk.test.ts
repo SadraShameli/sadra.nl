@@ -275,17 +275,15 @@ describe('realizedLossRisk', () => {
     );
 
     it('words the three notes as plain facts without a probability', () => {
-        expect(textOfNets(lost(20))).toBe(
-            'All 20 attempts lost money (copied accounts count once)',
-        );
+        expect(textOfNets(lost(20))).toBe('All 20 attempts lost money');
         expect(textOfNets(won(5))).toBe(
-            'None of the 5 attempts lost money yet (copied accounts count once), so the risk of a loss cannot be estimated',
+            'None of your 5 attempts has lost money, so the chance of a loss is not known',
         );
         expect(textOfNets([-100, 50])).toBe(
-            '2 ended attempts (copied accounts count once) are too few to tell whether there is an edge',
+            '2 attempts that ended or had time for a payout: too few',
         );
         expect(textOfNets(lost(4), 6)).toBe(
-            '4 ended attempts (copied accounts count once) are below your minimum of 6, too few to tell whether there is an edge',
+            '4 of the 6 attempts needed have ended or had time for a payout',
         );
     });
 

@@ -7,23 +7,27 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import { sortByText } from '~/app/[locale]/(dashboard)/profile/_components/ProfileTable';
+import { StatusBadge, StatusBadgeTone } from '~/components/dashboard';
 import { LoadedContent } from '~/components/LoadedContent';
+import { MissingValue } from '~/components/MissingValue';
 import { RelativeTime } from '~/components/RelativeTime';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
-import { Badge } from '~/components/ui/badge';
+import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
+import { ConfirmDialog } from '~/components/ui/confirm-dialog';
 import {
     DataTable,
     type DataTableColumn,
+    DataTableColumnKind,
     hasActiveTableFilter,
 } from '~/components/ui/data-table';
 import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { useLocaleFormat } from '~/lib/i18n/useText';
-import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
 
 const SESSION_REFRESH_MS = 60_000;
+const SKELETON_ROWS = 3;
 
 const STATUS_VALUES = ['all', 'current', 'others'] as const;
 
@@ -49,7 +53,14 @@ export function SessionsList({ userId }: { readonly userId: string }) {
     const { data, error, isPending: loading, refetch } = sessions;
     const { isPending: pending, mutate } = useMutation(
         api.user.sessions.revoke.mutationOptions({
-            onError: () => toast.error(t('revokeFailed')),
+            onError: (_, { targetId }) =>
+                toast.error(
+                    t(
+                        targetId === null
+                            ? 'revokeOthersFailed'
+                            : 'revokeFailed',
+                    ),
+                ),
             onSettled: async () => {
                 await refetch();
             },
@@ -90,17 +101,21 @@ export function SessionsList({ userId }: { readonly userId: string }) {
                     const { isMobile, label } = row.original.device;
                     const Icon = isMobile ? Smartphone : Monitor;
                     return (
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex items-center gap-2">
                             <Icon
                                 aria-hidden
                                 className="size-4 shrink-0 text-ink-muted"
                             />
-                            <span className="font-medium text-foreground">
-                                {label}
+                            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                                <span className="font-medium text-foreground">
+                                    {label}
+                                </span>
+                                {row.original.current && (
+                                    <StatusBadge tone={StatusBadgeTone.Quiet}>
+                                        {t('current')}
+                                    </StatusBadge>
+                                )}
                             </span>
-                            {row.original.current && (
-                                <Badge>{t('current')}</Badge>
-                            )}
                         </div>
                     );
                 },
@@ -112,8 +127,8 @@ export function SessionsList({ userId }: { readonly userId: string }) {
             {
                 accessorFn: (r) => maskIp(r.ipAddress),
                 cell: ({ row }) => (
-                    <span className="type-dashboard-detail text-ink-muted">
-                        {maskIp(row.original.ipAddress)}
+                    <span className="text-ink-muted">
+                        {maskIp(row.original.ipAddress) ?? <MissingValue />}
                     </span>
                 ),
                 header: t('ip'),
@@ -123,12 +138,13 @@ export function SessionsList({ userId }: { readonly userId: string }) {
                 accessorFn: (r) => new Date(r.updatedAt).getTime(),
                 cell: ({ row }) => (
                     <RelativeTime
-                        className="type-dashboard-detail text-ink-muted"
+                        className="text-ink-muted"
                         value={row.original.updatedAt}
                     />
                 ),
                 header: t('lastRefreshed'),
                 id: 'updatedAt',
+                meta: { kind: DataTableColumnKind.Date },
             },
             rowActionsColumn<Row>({
                 actionsOf: (session) =>
@@ -158,7 +174,26 @@ export function SessionsList({ userId }: { readonly userId: string }) {
     );
 
     return (
-        <div className={cn('app-profile__sessions', 'flex flex-col gap-3')}>
+        <ToolPanel
+            actions={
+                hasOthers && (
+                    <ConfirmDialog
+                        confirmLabel={t('revoke')}
+                        description={t('signOutOthersDescription')}
+                        onConfirm={() => revoke(null)}
+                        title={t('signOutOthersTitle')}
+                    >
+                        <Button disabled={pending} size="sm" variant="outline">
+                            <LogOut />
+                            {t('signOutOthers')}
+                        </Button>
+                    </ConfirmDialog>
+                )
+            }
+            contentClassName="gap-0"
+            description={t('hint')}
+            title={t('title')}
+        >
             <LoadedContent noun={t('activeNoun')} query={sessions}>
                 <DataTable<Row>
                     columns={columns}
@@ -176,56 +211,41 @@ export function SessionsList({ userId }: { readonly userId: string }) {
                     filterPlaceholder={t('search')}
                     hasExternalFilters={hasFilters}
                     headerActions={
-                        <>
-                            <FilterSelect
-                                label={t('session')}
-                                onValueChange={(v) =>
-                                    setStatusFilter(
-                                        STATUS_VALUES.find((s) => s === v) ??
-                                            'all',
-                                    )
-                                }
-                                options={STATUS_VALUES.filter(
-                                    (s) => s !== 'all',
-                                ).map((s) => ({
-                                    label: t(`filters.${s}`),
-                                    value: s,
-                                }))}
-                                placeholder={t('filters.all')}
-                                value={
-                                    statusFilter === 'all'
-                                        ? undefined
-                                        : statusFilter
-                                }
-                            />
-                            {hasOthers && (
-                                <Button
-                                    className="order-last ml-auto"
-                                    disabled={pending}
-                                    onClick={() => revoke(null)}
-                                    size="sm"
-                                    variant="outline"
-                                >
-                                    <LogOut className="size-3.5" />
-                                    {t('signOutOthers')}
-                                </Button>
-                            )}
-                        </>
+                        <FilterSelect
+                            label={t('session')}
+                            onValueChange={(v) =>
+                                setStatusFilter(
+                                    STATUS_VALUES.find((s) => s === v) ?? 'all',
+                                )
+                            }
+                            options={STATUS_VALUES.filter(
+                                (s) => s !== 'all',
+                            ).map((s) => ({
+                                label: t(`filters.${s}`),
+                                value: s,
+                            }))}
+                            placeholder={t('filters.all')}
+                            value={
+                                statusFilter === 'all'
+                                    ? undefined
+                                    : statusFilter
+                            }
+                        />
                     }
-                    isFlat
+                    initialSorting={[{ desc: true, id: 'updatedAt' }]}
                     isLoading={loading}
                     onResetFilters={reset}
-                    pageSize={null}
                     rowId={(r) => r.id}
-                    showFilter
+                    skeletonRows={SKELETON_ROWS}
+                    totalRows={allRows.length}
                 />
             </LoadedContent>
-        </div>
+        </ToolPanel>
     );
 }
 
-function maskIp(ip: null | string | undefined): string {
-    if (!ip) return '-';
+function maskIp(ip: null | string | undefined): string | undefined {
+    if (!ip) return undefined;
     if (ip === '::1' || ip === '127.0.0.1') return 'localhost';
     if (ip.includes(':')) {
         const groups = ip.split(':');
@@ -245,5 +265,8 @@ function sessionLabel(session: {
     device: { label: string };
     ipAddress: null | string;
 }): string {
-    return `${session.device.label}, ${maskIp(session.ipAddress)}`;
+    const ip = maskIp(session.ipAddress);
+    return ip === undefined
+        ? session.device.label
+        : `${session.device.label}, ${ip}`;
 }

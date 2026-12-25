@@ -58,10 +58,10 @@ function createLamp(y: number): StageCanvas {
     const context = context2d(canvas);
     const width = BEAM_SPREAD / Math.PI;
     const wedge = context.createConicGradient(-BEAM_SPREAD, 0, y);
-    wedge.addColorStop(0, 'rgb(255 206 150 / 0)');
-    wedge.addColorStop(width * 0.35, 'rgb(255 206 150 / 0.85)');
-    wedge.addColorStop(width * 0.65, 'rgb(255 206 150 / 0.85)');
-    wedge.addColorStop(width, 'rgb(255 206 150 / 0)');
+    wedge.addColorStop(0, 'rgb(215 215 215 / 0)');
+    wedge.addColorStop(width * 0.35, 'rgb(215 215 215 / 0.85)');
+    wedge.addColorStop(width * 0.65, 'rgb(215 215 215 / 0.85)');
+    wedge.addColorStop(width, 'rgb(215 215 215 / 0)');
     context.fillStyle = wedge;
     context.fillRect(0, 0, SIZE, SIZE);
     context.globalCompositeOperation = 'destination-in';
@@ -95,9 +95,9 @@ function drawBeam(context: StageContext): void {
 
 function drawPool(context: StageContext): void {
     const glow = context.createRadialGradient(HALF, HALF, 0, HALF, HALF, HALF);
-    glow.addColorStop(0, 'rgb(255 206 150 / 1)');
-    glow.addColorStop(0.4, 'rgb(255 196 138 / 0.42)');
-    glow.addColorStop(1, 'rgb(255 190 130 / 0)');
+    glow.addColorStop(0, 'rgb(215 215 215 / 1)');
+    glow.addColorStop(0.4, 'rgb(207 207 207 / 0.42)');
+    glow.addColorStop(1, 'rgb(203 203 203 / 0)');
     context.fillStyle = glow;
     context.fillRect(0, 0, SIZE, SIZE);
 }

@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     AdviceDisplayKind,
     adviceViewModel,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
-import { DailyPlanCardView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/DailyPlanCardView';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
+import { DailyPlanCardView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/DailyPlanCardView';
 import {
     type AccountState,
     dollars,
@@ -127,17 +127,42 @@ describe('the daily plan card shows the window rule, the caps and the consistenc
     it('prints the trade window rule', () => {
         render({ maxTradesPerWindow: 1 });
 
-        expect(container.textContent).toContain(
-            'Trade window: at most one trade per trading window',
-        );
+        expect(container.textContent).toContain('Trades per window, at most1');
     });
 
-    it('pluralises the window rule above one trade', () => {
+    it('prints the number of trades above one', () => {
         render({ maxTradesPerWindow: 2 });
 
+        expect(container.textContent).toContain('Trades per window, at most2');
+    });
+
+    it('leaves the window rule out when one day allows no more trades than one window, so two limits never disagree', () => {
+        render({ maxTradesPerDay: 1, maxTradesPerWindow: 2 });
+        expect(container.textContent).not.toContain('Trades per window');
+    });
+
+    it('says when the plan ends for trades still to be made, never that the day has stopped', () => {
+        render({
+            rungs: [rung(100, 200)],
+            stopReason: DayStopReason.MaxTrades,
+        });
         expect(container.textContent).toContain(
-            'Trade window: at most 2 trades per trading window',
+            'The plan stops after 1 trade, your maximum for one day.',
         );
+        expect(container.textContent).not.toContain('Stopped');
+    });
+
+    it('never says a cushion stays intact beside a loss limit that is the whole cushion', () => {
+        render({
+            dailyLossCap: {
+                amount: dollars(3460),
+                constraint: SizingConstraint.CushionCap,
+            },
+        });
+        expect(container.textContent).toContain(
+            '$3,460 (All that is left of your cushion)',
+        );
+        expect(container.textContent).not.toContain('intact');
     });
 
     it('prints the daily loss cap with the constraint that sets it', () => {
@@ -148,9 +173,7 @@ describe('the daily plan card shows the window rule, the caps and the consistenc
             },
         });
 
-        expect(container.textContent).toContain(
-            'Daily loss cap $1,500.00. Capped by the daily loss limit.',
-        );
+        expect(container.textContent).toContain('$1,500 (Daily loss limit)');
     });
 
     it('prints the daily profit ceiling and the ConsistencyCap text with its figure', () => {
@@ -165,11 +188,9 @@ describe('the daily plan card shows the window rule, the caps and the consistenc
         });
 
         const text = container.textContent;
-        expect(text).toContain('Daily profit ceiling $400.00');
         expect(text).toContain(
-            "Capped at $400.00, the most today's profit can be before the payout is pushed out.",
+            'Stop for today at a profit of$400 (Consistency rule)',
         );
-        expect(text).not.toContain('Capped by the funded consistency rule');
     });
 
     it('prints one ceiling line when the daily ceiling and the rule ceiling are the same', () => {
@@ -183,7 +204,7 @@ describe('the daily plan card shows the window rule, the caps and the consistenc
             rungs: [rung(200, 400)],
         });
 
-        expect(container.textContent.split('profit ceiling')).toHaveLength(2);
+        expect(container.textContent.split('$400 (')).toHaveLength(2);
     });
 
     it('prints both ceilings when a personal cap makes the daily ceiling tighter than the rule ceiling', () => {
@@ -200,12 +221,8 @@ describe('the daily plan card shows the window rule, the caps and the consistenc
         });
 
         const text = container.textContent;
-        expect(text).toContain(
-            'Daily profit ceiling $200.00. Capped by a personal risk limit.',
-        );
-        expect(text).toContain(
-            "Profit ceiling from the rules $400.00. Capped by today's profit ceiling.",
-        );
+        expect(text).toContain('$200 (Your own limit)');
+        expect(text).toContain('$400 (Profit to stop at)');
     });
 
     it('prints no ceiling line when no ceiling applies', () => {
@@ -229,9 +246,11 @@ describe('the daily plan card shows the window rule, the caps and the consistenc
         });
 
         const text = container.textContent;
-        expect(text).not.toContain('No trade is placeable today');
-        expect(text).toContain('consistency ceiling');
-        expect(text).toContain("Capped at $0.50, the most today's profit");
+        expect(text).not.toContain('You cannot take a trade today.');
+        expect(text).toContain(
+            'No trade fits the consistency rule today. You may trade, but your payout then comes later.',
+        );
+        expect(text).toContain('$0.50 (Consistency rule)');
     });
 
     it('still says "No trade is placeable today" when a loss cap leaves no room', () => {
@@ -242,7 +261,9 @@ describe('the daily plan card shows the window rule, the caps and the consistenc
             stopReason: DayStopReason.NoLossRoom,
         });
 
-        expect(container.textContent).toContain('No trade is placeable today');
+        expect(container.textContent).toContain(
+            'You cannot take a trade today.',
+        );
     });
 
     it('still says "No trade is placeable today" when a non-consistency ceiling is reached', () => {
@@ -259,14 +280,16 @@ describe('the daily plan card shows the window rule, the caps and the consistenc
             stopReason: DayStopReason.CeilingReached,
         });
 
-        expect(container.textContent).toContain('No trade is placeable today');
+        expect(container.textContent).toContain(
+            'You cannot take a trade today.',
+        );
     });
 
     it("says the payout is already pushed out by this cycle's best day", () => {
         render({ consistencyNote: ConsistencyCeilingNote.AlreadyPushedOut });
 
         expect(container.textContent).toContain(
-            "the payout is already pushed out by this cycle's best day",
+            'Your best day already delays the payout, so today has no profit to stop at.',
         );
     });
 
@@ -275,13 +298,17 @@ describe('the daily plan card shows the window rule, the caps and the consistenc
 
         const text = container.textContent;
         expect(text).toContain('no profit yet');
-        expect(text).toContain('checked at the payout request');
+        expect(text).toContain(
+            'There is no profit yet since the last payout, so today has no profit to stop at.',
+        );
     });
 
     it('prints no consistency note when the card carries none', () => {
         render({ consistencyNote: null });
 
-        expect(container.textContent).not.toContain('pushed out by');
+        expect(container.textContent).not.toContain(
+            'Your best day already delays the payout, so today has no profit to stop at.',
+        );
         expect(container.textContent).not.toContain('no profit yet');
     });
 });

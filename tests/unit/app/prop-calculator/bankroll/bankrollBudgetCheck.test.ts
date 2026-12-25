@@ -4,7 +4,7 @@ import {
     bankrollBudgetCheck,
     BankrollBudgetCheckKind,
     bankrollBudgetShortText,
-} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollBudgetCheck';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/bankrollBudgetCheck';
 import { dollars } from '~/lib/prop-calculator';
 import {
     type BankrollMinimumBudget,
@@ -39,7 +39,7 @@ describe('bankrollBudgetCheck (PT-81 step 1)', () => {
         });
         if (check.kind !== BankrollBudgetCheckKind.Short) return;
         expect(bankrollBudgetShortText(TOOL_PAGES_TEXT, check)).toBe(
-            'you need at least $1,200 (12 attempts) at this plan for your threshold',
+            'You need at least $1,200 (12 attempts) for the chance of a loss you accept',
         );
     });
 
@@ -48,7 +48,7 @@ describe('bankrollBudgetCheck (PT-81 step 1)', () => {
         expect(check.kind).toBe(BankrollBudgetCheckKind.Short);
         if (check.kind !== BankrollBudgetCheckKind.Short) return;
         expect(bankrollBudgetShortText(TOOL_PAGES_TEXT, check)).toBe(
-            'you need at least $165 (1 attempt) at this plan for your threshold',
+            'You need at least $165 (1 attempt) for the chance of a loss you accept',
         );
     });
 

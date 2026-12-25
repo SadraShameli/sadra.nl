@@ -13,9 +13,12 @@ vi.mock('recharts', async (importOriginal) => {
     };
 });
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import ResultsPanel from '~/app/[locale]/(app)/prop-calculator/_components/ResultsPanel';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import ResultsPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ResultsPanel';
+import {
+    buildSimInputs,
+    pinScenario,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { formatCurrency } from '~/lib/format';
 import {
     LifetimeCapScope,
@@ -24,6 +27,7 @@ import {
     type SimOutputs,
     simulate,
 } from '~/lib/prop-calculator';
+import { mean } from '~/lib/prop-calculator/stats';
 
 import {
     mffProLifetimeCapFixture,
@@ -40,7 +44,8 @@ import {
 const COLOUR_CODING_CLASS =
     /(?:text|bg|border)-(?:success|warning|destructive|danger)/;
 
-vi.mock('~/components/ui/info-popover', () => ({
+vi.mock('~/components/ui/info-popover', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
     default: ({ children, title }: { children: ReactNode; title: string }) => (
         <div data-info-title={title}>{children}</div>
     ),
@@ -55,11 +60,16 @@ function calculatorInputs(copyAccounts: number): SimInputs {
 }
 
 function copyTotalLine(result: SimOutputs, copyAccounts: number): string {
-    return `Total over ${copyAccounts} copy-traded accounts: gross ${formatCurrency(result.expectedGrossPayout)} − cost ${formatCurrency(result.expectedTotalCost)} = net ${formatCurrency(result.expectedNet)}`;
+    return `One cycle of all ${copyAccounts} accounts: payouts ${formatCurrency(result.expectedGrossPayout)} − cost ${formatCurrency(result.expectedTotalCost)} = net ${formatCurrency(result.expectedNet)}.${monthOf(result)}`;
+}
+
+function monthOf(result: SimOutputs): string {
+    const days = Math.round(mean(result.slotDayValues));
+    return ` With ${formatCurrency(result.expectedHorizonCredit)} still open at the end and ${String(days)} trading days per cycle that is ${formatCurrency(result.expectedMonthlyNet)} per month.`;
 }
 
 function plainLine(result: SimOutputs): string {
-    return `Gross ${formatCurrency(result.expectedGrossPayout)} − cost ${formatCurrency(result.expectedTotalCost)} = net ${formatCurrency(result.expectedNet)}`;
+    return `One cycle: payouts ${formatCurrency(result.expectedGrossPayout)} − cost ${formatCurrency(result.expectedTotalCost)} = net ${formatCurrency(result.expectedNet)}.${monthOf(result)}`;
 }
 
 describe('ResultsPanel monthly net breakdown line reads the copy-account count from the run it describes (N-71, N-72, WP43g, WP43h)', () => {
@@ -80,10 +90,10 @@ describe('ResultsPanel monthly net breakdown line reads the copy-account count f
             );
         });
         const info = container.querySelector(
-            '[data-info-title="Monthly net (est)"]',
+            '[data-info-title="Net per month"]',
         );
         if (!info) throw new Error('monthly net info body missing');
-        const line = info.querySelector(':scope p.font-mono');
+        const line = info.querySelector(':scope p.tabular-nums');
         if (!line) throw new Error('monthly net breakdown line missing');
         return line.textContent;
     }
@@ -204,7 +214,7 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
         container.remove();
     });
 
-    it('keeps monthly net first and shows EV per attempt right after it', () => {
+    it('keeps monthly net in the first block and shows EV per attempt first in the next one', () => {
         const result = simulate(calculatorInputs(1));
         act(() => {
             root.render(
@@ -220,8 +230,8 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
             );
         });
         const labels = statStripLabels(container);
-        const netIndex = labels.indexOf('Monthly net (est)');
-        const evIndex = labels.indexOf('EV per attempt');
+        const netIndex = labels.indexOf('Net per month');
+        const evIndex = labels.indexOf('Expected per attempt');
         expect(netIndex).toBeGreaterThanOrEqual(0);
         expect(evIndex).toBe(netIndex + 1);
     });
@@ -240,7 +250,7 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
                 />,
             );
         });
-        expect(container.textContent).not.toContain('EV per attempt');
+        expect(container.textContent).not.toContain('Expected per attempt');
     });
 
     it('shows the funded value to attempt cost ratio in the attempt economics card', () => {
@@ -262,7 +272,10 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
             '[data-testid="attempt-economics-card"]',
         );
         if (!card) throw new Error('attempt economics card missing');
-        expect(card.textContent).toContain('funded value / attempt cost');
+        expect(card.textContent).toContain(
+            'Payouts once funded, for each $1 of cost',
+        );
+        expect(card.textContent).not.toContain('Expected per attempt =');
     });
 
     it('lists the attempt economics rows through DetailList, one label and value per row', () => {
@@ -287,8 +300,8 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
         const labels = [...list.querySelectorAll('dt')].map(
             (term) => term.textContent,
         );
-        expect(labels[0]).toBe('Attempt price');
-        expect(labels).toContain('Per-attempt pass');
+        expect(labels[0]).toBe('Average cost per attempt');
+        expect(labels).toContain('Chance to pass the eval');
         expect(list.querySelectorAll('dd')).toHaveLength(labels.length);
     });
 
@@ -336,7 +349,7 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
                 />,
             );
         });
-        const value = statStripValue(container, 'EV per attempt');
+        const value = statStripValue(container, 'Expected per attempt');
         expect(value?.className).toContain('text-ink');
         expect(value?.className).not.toMatch(COLOUR_CODING_CLASS);
         expect(value?.textContent.startsWith('-$')).toBe(true);
@@ -360,7 +373,7 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
                 />,
             );
         });
-        const value = statStripValue(container, 'EV per attempt');
+        const value = statStripValue(container, 'Expected per attempt');
         expect(value?.className).toContain('text-ink');
         expect(value?.className).not.toMatch(COLOUR_CODING_CLASS);
     });
@@ -379,18 +392,29 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
                     isPending={false}
                     onPin={vi.fn()}
                     onUnpin={vi.fn()}
-                    pinned={pinned}
+                    pinned={pinScenario(defaultCalculatorState(), pinned)}
                     plan={calculatorInputs(1).plan}
                     result={result}
                 />,
             );
         });
-        const evalPassCaption = statStripCaption(container, 'Eval pass');
-        const costCaption = statStripCaption(container, 'Total cost (avg)');
-        expect(evalPassCaption?.textContent).toContain(
-            '+10.0pp vs pinned, better',
+        const evalPassCaption = statStripCaption(
+            container,
+            'Chance to pass the eval',
         );
-        expect(costCaption?.textContent).toContain('+$100 vs pinned, worse');
+        const costCaption = statStripCaption(container, 'Average cost');
+        expect(container.textContent).toContain(
+            'Pinned: Apex Trader Funding $50K · EOD trailing',
+        );
+        expect(
+            statStripCaption(container, 'Net per month')?.textContent,
+        ).toContain('Same as pinned');
+        expect(evalPassCaption?.textContent).toContain(
+            '+10 points compared with pinned, better',
+        );
+        expect(costCaption?.textContent).toContain(
+            '+$100 compared with pinned, worse',
+        );
         for (const caption of [evalPassCaption, costCaption]) {
             expect(caption?.outerHTML).not.toMatch(COLOUR_CODING_CLASS);
         }
@@ -419,12 +443,11 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
             );
         });
         for (const label of [
-            'Eval pass',
-            'Funded survive',
-            'Monthly net (est)',
-            'Bust before passing',
-            'Risk of 5+ losses',
-            'ROI on cost',
+            'Chance to pass the eval',
+            'Chance to stay funded',
+            'Net per month',
+            'Chance of 5 losses in a row',
+            'Return on cost',
         ]) {
             expect(statStripValue(container, label)?.className).toContain(
                 'text-ink',
@@ -433,75 +456,6 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
                 'text-ink-muted',
             );
         }
-    });
-});
-
-describe('ResultsPanel places the payouts-per-funded-account distribution (F-V8, PT-61b)', () => {
-    let container: HTMLDivElement;
-    let root: Root;
-
-    beforeEach(() => {
-        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-        container = document.createElement('div');
-        document.body.append(container);
-        root = createRoot(container);
-    });
-
-    afterEach(() => {
-        act(() => {
-            root.unmount();
-        });
-        container.remove();
-        vi.unstubAllGlobals();
-    });
-
-    it('shows the distribution chart when the run has funded trials', async () => {
-        vi.stubGlobal('IntersectionObserver', undefined);
-        const result = simulate(calculatorInputs(1));
-        expect(result.fundedPayoutCountDistribution.length).toBeGreaterThan(0);
-        act(() => {
-            root.render(
-                <ResultsPanel
-                    isPending={false}
-                    onPin={vi.fn()}
-                    onUnpin={vi.fn()}
-                    pinned={null}
-                    plan={calculatorInputs(1).plan}
-                    result={result}
-                />,
-            );
-        });
-        await act(async () => {
-            await import('~/app/[locale]/(app)/prop-calculator/_components/AccountsPassedDistributionChart');
-        });
-        const chart = container.querySelector(
-            '.app-prop-calculator__accounts-passed-chart',
-        );
-        expect(chart).not.toBeNull();
-        expect(container.textContent).toContain('payouts per funded account');
-    });
-
-    it('omits the chart when no trial ever reached funded', () => {
-        const result: SimOutputs = {
-            ...simulate(calculatorInputs(1)),
-            fundedPayoutCountDistribution: [],
-        };
-        act(() => {
-            root.render(
-                <ResultsPanel
-                    isPending={false}
-                    onPin={vi.fn()}
-                    onUnpin={vi.fn()}
-                    pinned={null}
-                    plan={calculatorInputs(1).plan}
-                    result={result}
-                />,
-            );
-        });
-        const chart = container.querySelector(
-            '.app-prop-calculator__accounts-passed-chart',
-        );
-        expect(chart).toBeNull();
     });
 });
 
@@ -525,10 +479,10 @@ describe('ResultsPanel never shows a combined gross payout above the pooled per-
             );
         });
         const info = container.querySelector(
-            '[data-info-title="Monthly net (est)"]',
+            '[data-info-title="Net per month"]',
         );
         if (!info) throw new Error('monthly net info body missing');
-        const line = info.querySelector(':scope p.font-mono');
+        const line = info.querySelector(':scope p.tabular-nums');
         if (!line) throw new Error('monthly net breakdown line missing');
         return line.textContent;
     }

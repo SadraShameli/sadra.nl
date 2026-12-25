@@ -38,22 +38,29 @@ vi.mock('~/trpc/react', async () => {
                         ],
                         owned: [program],
                     }),
-                    listOfficial: loaded([]),
-                    nextDay: loaded({ day: null }),
                     unenroll: idle,
                     updateEnrollment: idle,
                 },
                 routine: {
+                    create: idle,
                     delete: idle,
                     list: loaded([
                         {
-                            blocks: [{ exerciseSlug: 'pull-up' }],
+                            blocks: [{ exerciseSlug: 'pull-up', sets: 3 }],
                             id: 'good',
+                            lastStartedAt: null,
                             name: 'Pull day',
                         },
-                        { blocks: null, id: 'bad', name: 'Leg day' },
+                        {
+                            blocks: null,
+                            id: 'bad',
+                            lastStartedAt: null,
+                            name: 'Leg day',
+                        },
                     ]),
+                    update: idle,
                 },
+                settings: { get: loaded({ unitWeight: 'kg' }) },
                 workout: { start: idle },
             },
             queryClient: () => ({}),
@@ -62,9 +69,9 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { ProgramsLibrary } =
-    await import('~/app/[locale]/(app)/lifting/_components/ProgramsLibrary');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/ProgramsLibrary');
 const { RoutinesView } =
-    await import('~/app/[locale]/(app)/lifting/_components/RoutinesView');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/RoutinesView');
 
 describe('lifting pages with one unreadable stored row', () => {
     let container: HTMLDivElement;
@@ -92,23 +99,25 @@ describe('lifting pages with one unreadable stored row', () => {
     });
 
     it('keeps the other routines and never starts the damaged one', () => {
-        render(<RoutinesView />);
-        expect(container.textContent).toContain('1 exercise');
+        render(<RoutinesView exerciseNames={{}} />);
+        expect(container.textContent).toContain('Pull Up');
         expect(container.textContent).toContain(
             'The exercises of this routine could not be read',
         );
         expect(
             [...container.querySelectorAll('button')]
-                .filter((button) => button.textContent.trim() === 'Start')
+                .filter(
+                    (button) => button.textContent.trim() === 'Start workout',
+                )
                 .map((button) => button.disabled),
         ).toEqual([false, true]);
     });
 
     it('lists a program whose schedule is damaged', () => {
-        render(<ProgramsLibrary officialPrograms={[]} />);
+        render(<ProgramsLibrary exerciseNames={{}} officialPrograms={[]} />);
         expect(container.textContent).toContain('Damaged plan');
         expect(container.textContent).toContain(
-            'The schedule of this program could not be read',
+            'The schedule of this program could not be read.',
         );
         expect(container.textContent).not.toContain('0 / 0 days');
     });

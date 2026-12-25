@@ -2,7 +2,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { TransactionsBrowser } from '~/app/[locale]/(app)/accounting/_components/TransactionsBrowser';
+import { TransactionsBrowser } from '~/app/[locale]/(dashboard)/profile/accounting/_components/TransactionsBrowser';
 import { routes } from '~/lib/site/routes';
 
 const harness = vi.hoisted(() => ({
@@ -111,9 +111,23 @@ describe('the transactions table', () => {
     it('writes amounts and fees with the currency symbol and separators', () => {
         render();
         const body = container.querySelector('tbody')?.textContent ?? '';
-        expect(body).toContain('$1,175.00');
+        expect(body).toContain('$1,175');
         expect(body).toContain('$0.50');
         expect(body).not.toContain('USD');
+    });
+
+    it('keeps the signed amount among the values a phone card shows first', () => {
+        render();
+        const amount = [
+            ...container.querySelectorAll<HTMLElement>(':scope tbody td'),
+        ].find((cell) => cell.dataset.label === 'Amount');
+        expect(amount?.textContent).toBe('-$1,175');
+        const folded = 'not-print:table-cards:hidden!';
+        expect(amount?.classList.contains(folded)).toBe(false);
+        const fee = [
+            ...container.querySelectorAll<HTMLElement>(':scope tbody td'),
+        ].find((cell) => cell.dataset.label === 'Fee');
+        expect(fee?.classList.contains(folded)).toBe(true);
     });
 
     it('says the source has no recent transactions when no filter is set', () => {

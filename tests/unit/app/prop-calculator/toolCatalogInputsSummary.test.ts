@@ -6,7 +6,7 @@ import {
     TOOL_CATALOG,
     type ToolCatalogEntry,
     ToolId,
-} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { routes } from '~/lib/site/routes';
 
 import { propCalculatorAppDir } from './appPageFiles';

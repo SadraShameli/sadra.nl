@@ -1,10 +1,11 @@
 import { type Metadata } from 'next';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, Suspense } from 'react';
+import { Suspense } from 'react';
 
 import { AuthCard } from '~/app/[locale]/(auth)/_components/AuthCard';
 import { AuthLink } from '~/app/[locale]/(auth)/_components/AuthLink';
-import { Letter, LetterState } from '~/components/objects';
+import { BackToLogin } from '~/app/[locale]/(auth)/_components/BackToLogin';
+import { Letter, LetterState, PowerSwitch } from '~/components/objects';
 import { Button } from '~/components/ui/button';
 import { EmailLink } from '~/lib/auth/EmailLink';
 import { Link } from '~/lib/i18n/navigation';
@@ -13,7 +14,6 @@ import { authErrorSearchSchema, isExpiredLinkError } from '~/lib/schemas/url';
 import { routes } from '~/lib/site/routes';
 
 import { authErrorMessage } from './authErrorMessage';
-import { RefusedPadlock } from './RefusedPadlock';
 
 const LEGACY_LINK_ERROR = 'Verification';
 
@@ -27,54 +27,68 @@ interface Problem {
     readonly message: string;
 }
 
-interface ProblemProperties {
-    readonly problem: Promise<Problem>;
-}
-
 export default function AuthErrorPage({
     searchParams,
 }: AuthErrorPageProperties) {
     const t = useTranslations('auth.authError');
-    const problem = readProblem(searchParams);
     return (
-        <AuthCard
-            footer={
-                <Suspense fallback={null}>
-                    <ProblemFooter problem={problem} />
-                </Suspense>
-            }
-            heading="authError"
-            object={
-                <Suspense fallback={null}>
-                    <ProblemObject problem={problem} />
-                </Suspense>
+        <Suspense
+            fallback={
+                <LoginProblem problem={{ link: null, message: t('unknown') }} />
             }
         >
-            <Suspense
-                fallback={
-                    <ProblemText
-                        action={<BackToSignIn />}
-                        message={t('unknown')}
-                    />
-                }
-            >
-                <ProblemBody problem={problem} />
-            </Suspense>
+            <ReadProblem problem={readProblem(searchParams)} />
+        </Suspense>
+    );
+}
+
+export async function generateMetadata({
+    searchParams,
+}: AuthErrorPageProperties): Promise<Metadata> {
+    const { t } = await serverText('auth.authError');
+    const { link } = await readProblem(searchParams);
+    return { title: t(link === null ? 'title' : 'expiredTitle') };
+}
+
+function ExpiredLink({
+    link,
+    message,
+}: {
+    readonly link: EmailLink;
+    readonly message: string;
+}) {
+    return (
+        <AuthCard
+            footer={<BackToLogin />}
+            heading="linkExpired"
+            object={<Letter state={LetterState.Broken} />}
+        >
+            <ProblemText message={message} />
+            <Button asChild>
+                <NewLinkAction link={link} />
+            </Button>
         </AuthCard>
     );
 }
 
-export async function generateMetadata(): Promise<Metadata> {
-    const { t } = await serverText('auth.authError');
-    return { title: t('title') };
-}
-
-function BackToSignIn(properties: object) {
-    const t = useTranslations('auth');
-    return (
-        <AuthLink {...properties} href={routes.auth.login}>
-            {t('backToSignIn')}
-        </AuthLink>
+function LoginProblem({ problem }: { readonly problem: Problem }) {
+    const t = useTranslations('auth.authError');
+    const { link, message } = problem;
+    return link === null ? (
+        <AuthCard
+            footer={t.rich('contact', {
+                link: (chunks) => <Link href={routes.contact}>{chunks}</Link>,
+            })}
+            heading="authError"
+            object={<PowerSwitch isPowered={false} />}
+        >
+            <ProblemText message={message} />
+            <Button asChild>
+                <BackToLogin />
+            </Button>
+        </AuthCard>
+    ) : (
+        <ExpiredLink link={link} message={message} />
     );
 }
 
@@ -118,47 +132,20 @@ function NewLinkAction({ link, ...properties }: { readonly link: EmailLink }) {
     }
 }
 
-async function ProblemBody({ problem }: ProblemProperties) {
-    const { link, message } = await problem;
+function ProblemText({ message }: { readonly message: string }) {
     return (
-        <ProblemText
-            action={
-                link === null ? <BackToSignIn /> : <NewLinkAction link={link} />
-            }
-            message={message}
-        />
+        <p className="object-card__lead" role="alert">
+            {message}
+        </p>
     );
 }
 
-async function ProblemFooter({ problem }: ProblemProperties) {
-    const { link } = await problem;
-    return link === null ? null : <BackToSignIn />;
-}
-
-async function ProblemObject({ problem }: ProblemProperties) {
-    const { link } = await problem;
-    return link === null ? (
-        <RefusedPadlock />
-    ) : (
-        <Letter state={LetterState.Broken} />
-    );
-}
-
-function ProblemText({
-    action,
-    message,
+async function ReadProblem({
+    problem,
 }: {
-    readonly action: ReactNode;
-    readonly message: string;
+    readonly problem: Promise<Problem>;
 }) {
-    return (
-        <>
-            <p className="object-card__lead" role="alert">
-                {message}
-            </p>
-            <Button asChild>{action}</Button>
-        </>
-    );
+    return <LoginProblem problem={await problem} />;
 }
 
 async function readProblem(

@@ -4,6 +4,7 @@ import { onApproach } from '~/lib/site/onApproach';
 
 export interface NearViewportOptions {
     readonly early?: number;
+    readonly idleAfterMs?: number;
     readonly isWaiting?: boolean;
     readonly margin?: number;
 }
@@ -14,6 +15,7 @@ export function useIsNearViewport(
     container: RefObject<HTMLElement | null>,
     {
         early,
+        idleAfterMs,
         isWaiting = true,
         margin = USUAL_MARGIN_PX,
     }: NearViewportOptions = {},
@@ -51,16 +53,21 @@ export function useIsNearViewport(
             },
             reveal,
         );
+        const idle =
+            idleAfterMs === undefined
+                ? undefined
+                : setTimeout(reveal, idleAfterMs);
         revealTarget();
         window.addEventListener('beforeprint', reveal);
         window.addEventListener('hashchange', revealTarget);
         window.addEventListener('keydown', keyboard);
         return () => {
             stopWaiting();
+            clearTimeout(idle);
             window.removeEventListener('beforeprint', reveal);
             window.removeEventListener('hashchange', revealTarget);
             window.removeEventListener('keydown', keyboard);
         };
-    }, [container, early, isWaiting, margin, ready]);
+    }, [container, early, idleAfterMs, isWaiting, margin, ready]);
     return ready;
 }

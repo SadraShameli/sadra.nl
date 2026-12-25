@@ -285,7 +285,7 @@ function flatRiskGapText(
     return gapInCombinedSEs === null
         ? t('advisor.differenceReason.text.gapExact')
         : t('advisor.differenceReason.text.gapInStandardErrors', {
-              count: format.fixed(gapInCombinedSEs, 1),
+              count: format.number(gapInCombinedSEs, 1),
           });
 }
 

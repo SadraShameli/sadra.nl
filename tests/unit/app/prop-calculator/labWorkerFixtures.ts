@@ -1,9 +1,9 @@
-import { handleToolsMessage } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorker';
+import { handleToolsMessage } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorker';
 import {
     type LabScenarioResult,
     ToolsResponseKind,
     type ToolsWorkerResult,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { fraction, LiveTransferContinuationKind } from '~/lib/prop-calculator';
 
 type MessageListener = (event: MessageEvent<unknown>) => void;

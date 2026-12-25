@@ -6,81 +6,75 @@ export const dutchPropEngineEconomicsMessages: Translated<
 > = {
     attemptEv: {
         formula:
-            'geslaagd {pass} × funded waarde {fundedValue} − kosten per poging {attemptCost} = {result}',
+            '{pass} kans om de eval te halen × {fundedValue} aan payouts − {attemptCost} aan kosten = {result}',
         formulaWithLiveTransfer:
-            'geslaagd {pass} × funded waarde {fundedValue} + cash uit live-overgang per poging {liveTransferCash} − kosten per poging {attemptCost} = {result}',
-        fundedValueToCost: 'funded waarde / kosten per poging; netto {ratio}',
+            '{pass} kans om de eval te halen × {fundedValue} aan payouts + {liveTransferCash} uit live − {attemptCost} aan kosten = {result}',
+        fundedValueToCost: '{ratio} per $ 1 kosten',
     },
     disclosure: {
-        'deterministic-illustration':
-            'geen voorspelling: alle payouts binnen de cyclus, vaste factor, geen limieten, geen variantie',
+        'deterministic-illustration': 'een voorbeeld, geen voorspelling',
         'discrete-sawtooth':
-            'de verlieskans loopt als een zaagtand over het aantal pogingen; het minimum geldt voor elk aantal vanaf daar tot de limiet',
+            'het kleinste aantal pogingen dat veilig genoeg is',
         'kelly-not-prop-sizing':
-            'groei-optimum voor een onvervangbare bankroll; niet de sizingregel voor prop-evals of funded',
+            'Kelly is voor je eigen geld, niet voor prop-accounts',
         'near-fresh-eval-approximation':
-            'benadering, geldig dicht bij een verse eval',
+            'een schatting, het beste voor een nieuwe eval',
         'no-payout-ignores-payout-size':
-            'P(geen payout uit N pogingen); houdt geen rekening met de payoutgrootte',
-        'one-payout-per-paying-account': 'één payout per uitbetalend account',
-        'one-value-per-paying-attempt':
-            'één waarde per uitbetalende poging; alleen ter controle',
+            'kijkt niet naar de grootte van payouts',
+        'one-payout-per-paying-account': 'één payout per account',
+        'one-value-per-paying-attempt': 'alleen om mee te vergelijken',
         'random-walk-approximation':
-            'random-walk-benadering met een vaste drawdown-ondergrens op het startsaldo min de drawdown, dus een trailing of end-of-day drawdown is niet gemodelleerd en de waarde is daarvoor optimistisch; ze gebruikt een vast risico per trade zonder eval-ladder, commissies of afronding op contracten, en een trade met minder dan één risico aan cushion over wint nog steeds de volledige reward, terwijl de simulatie die trade standaard beperkt tot de resterende cushion, dus de waarde is ook optimistisch als de drawdown geen heel veelvoud van het risico is of de reward:risk geen heel getal is; ze negeert de consistency-regel, daily loss limit, daily profit cap, dagstopregel, trades per dag en contractlimieten; het gesimuleerde slagingspercentage en de trades per geslaagde eval blijven leidend',
-        'rebuy-lag-not-priced':
-            'de wachttijd voordat een opnieuw gekochte eval start is niet meegerekend',
+            'snelle schatting zonder de ladder, de daglimieten en de consistentieregel, met een vaste drawdownlimiet; vertrouw de simulatie meer',
+        'rebuy-lag-not-priced': 'de dagen tot een nieuwe eval tellen niet mee',
     },
     edgePlausibility: {
-        becomes: '{compounded}, dus {start} wordt {end}',
+        becomes: '{compounded}, dus {start} zou {end} worden',
         compounded:
-            'bij {trades} trades per dag over {days} handelsdagen loopt dat op tot {multiple}x',
+            'met {trades, select, 1 {1 trade} other {{trades} trades}} per dag, {days} handelsdagen lang, wordt het {multiple}×',
         compoundedMoreThan:
-            'bij {trades} trades per dag over {days} handelsdagen loopt dat op tot meer dan {multiple}x',
+            'met {trades, select, 1 {1 trade} other {{trades} trades}} per dag, {days} handelsdagen lang, wordt het meer dan {multiple}×',
         compoundedTooLarge:
-            'bij {trades} trades per dag over {days} handelsdagen loopt dat op tot een factor die te groot is om te tonen',
+            'met {trades, select, 1 {1 trade} other {{trades} trades}} per dag, {days} handelsdagen lang, wordt het te groot om te tonen',
         expectancy:
-            '{level}: {expectancy}R per trade bij {winrate}% en 1:{rr} (normaal tot +{typical}R, sterk tot +{strong}R).',
-        kelly: 'Volledige Kelly zou een bankroll {growth} per trade laten groeien (informatie, geen sizing; Kelly is geen prop-firm-sizing).',
+            '{level}: {expectancy}R per trade met een winstpercentage van {winrate}% en {rr}:1 (normaal is tot +{typical}R, sterk tot +{strong}R).',
+        kelly: 'Kelly zou je eigen geld {growth} per trade laten groeien.',
         kellyWithPace:
-            'Volledige Kelly zou een bankroll {growth} per trade laten groeien; {pace} (informatie, geen sizing; Kelly is geen prop-firm-sizing).',
+            'Kelly zou je eigen geld {growth} per trade laten groeien; {pace}.',
         level: {
-            implausible: 'Onaannemelijke edge',
-            'no-edge': 'Geen edge',
-            strong: 'Sterke edge',
-            typical: 'Normale edge',
+            implausible: 'Te mooi om waar te zijn',
+            'no-edge': 'Je verliest geld',
+            strong: 'Sterk',
+            typical: 'Normaal',
         },
-        secondSource:
-            'De eigen cijfers van de trading skill zetten deze edge op {expectancy}.',
+        secondSource: 'Met de standaardregels zou het {expectancy} zijn.',
     },
     reason: {
         'above-cap':
-            'geen enkel aantal pogingen tot de limiet haalt het verliesdoel',
-        'invalid-input':
-            'een invoer ontbreekt, is negatief of valt buiten het bereik',
-        'no-funded-value':
-            'het funded account heeft geen positieve verwachte waarde',
-        'no-payout-chance': 'de kans op een payout is nul',
-        'no-positive-edge': 'het verwachte nettoresultaat is niet positief',
-        'threshold-not-set': 'er is geen verliesdoel ingesteld',
-        'too-few-attempts': 'te weinig beëindigde pogingen om dit te meten',
-        unreachable: 'het doel is met deze invoer niet haalbaar',
-        'zero-attempt-cost':
-            'de poging kost niets, dus er zijn geen kosten om mee te vergelijken',
+            'geen enkel aantal pogingen houdt de kans op verlies laag genoeg',
+        'invalid-input': 'een cijfer ontbreekt of is niet mogelijk',
+        'no-funded-value': 'een funded account levert niets op',
+        'no-payout-chance': 'er is geen kans op een payout',
+        'no-positive-edge': 'je verliest gemiddeld geld',
+        'threshold-not-set':
+            'je hebt niet ingevuld welke kans op verlies je accepteert',
+        'too-few-attempts': 'er zijn te weinig pogingen beëindigd',
+        unreachable: 'dit kan niet met deze invoer',
+        'zero-attempt-cost': 'de poging kost niets',
     },
     reasonWithLimits: {
         unsupportedRatio:
-            'de exacte walk kan alleen een reward:risk weergeven die een breuk is met een noemer van hoogstens {denominator}, wat elke waarde met hoogstens twee decimalen dekt; rond af op één decimaal, zoals 1,3 in plaats van 1,333, wat de walk ook klein genoeg houdt om op te lossen',
+            'gebruik een opbrengst/risico met één decimaal, zoals 1,3 in plaats van 1,333',
         walkGridTooLarge:
-            'de reward:risk heeft te veel decimalen, of het doel en de drawdown beslaan te veel stappen van het risico per trade, om de walk exact op te lossen binnen de limieten van {steps} rekenstappen en {cells} opgeslagen waarden; een reward:risk met minder decimalen, zoals 2,4 in plaats van 2,37, maakt de walk kleiner, en het gesimuleerde slagingspercentage blijft leidend',
+            'dit duurt te lang om te berekenen; gebruik een opbrengst/risico met minder decimalen, zoals 2,4 in plaats van 2,37',
     },
     ruinFirstFallback: {
         'needs-bankroll':
-            'Ruin first heeft een bekende bankroll nodig om de kans te berekenen dat een batch pogingen onder nul eindigt, dus deze tabel sorteert op netto per maand tot je er een instelt',
+            'Vul je bankroll in om “Eerst overleven” te gebruiken. Tot dan is de tabel gesorteerd op netto per maand.',
         'no-attempt':
-            'Je bankroll is niet genoeg voor één poging van een plan in deze tabel, dus ruin first viel terug op netto per maand',
+            'Je bankroll is te klein voor één poging, dus de tabel is gesorteerd op netto per maand.',
         'no-positive-ev':
-            'Geen plan in deze tabel heeft een EV per poging boven nul, dus ruin first rangschikt er geen en de rijen blijven op netto per maand staan',
+            'Geen enkel plan levert hier per poging geld op, dus ze staan op volgorde van netto per maand.',
         unpriced:
-            'Je bankroll is genoeg voor meer pogingen dan er in een batch gesimuleerd kunnen worden, dus ruin first kon de kans dat een batch onder nul eindigt niet berekenen en viel terug op netto per maand',
+            'Je bankroll koopt te veel pogingen om te berekenen, dus de tabel is gesorteerd op netto per maand.',
     },
 };

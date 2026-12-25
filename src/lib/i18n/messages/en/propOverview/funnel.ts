@@ -1,54 +1,53 @@
 export const propOverviewFunnelMessages = {
     bustSplit: {
-        failed: 'The bust diagnosis split could not be computed because your {sources} could not be loaded; busts are shown as not applicable, not assumed within-plan.',
-        pending:
-            'The bust diagnosis split is not shown yet because your rule violations and sizing decisions are still loading; busts are shown as not applicable, not assumed within-plan.',
-        ready: 'Each busted account is diagnosed by the same rule as the account detail page: Structural when its recorded cause is a rule breach, a violation is recorded in the attempt window, or a decision shows risk taken above what was accepted; Within-plan needs at least one sizing decision in that window with risk followed and a Maximum drawdown cause, and a decision with no recorded actual risk counts as risk followed; every other busted account is Unknown.',
+        failed: 'Why accounts were lost is not shown: your {sources} could not be loaded.',
+        pending: 'Why accounts were lost appears once everything is loaded.',
+        ready: '“Rule broken” means that a rule was broken or you took too much risk. “Followed the plan” means that you kept to it and still lost.',
     },
-    dollarsTitle:
-        'Dollars per stage (fees of the accounts that reached this stage)',
-    gap: '{stage}: {perAttempt} per attempt, {perMonth} per month versus the engine.',
+    copies: 'Between brackets: copied accounts counted once.',
+    dollarsTitle: 'Money per stage',
+    gap: '{stage}: {perAttempt} per attempt, {perMonth} per month compared with the simulation.',
     gapNoiseUnknown:
-        '{stage}: {perAttempt} per attempt, {perMonth} per month versus the engine; noise unknown, a standard error is missing for this figure.',
+        '{stage}: {perAttempt} per attempt, {perMonth} per month compared with the simulation. This can be luck.',
     gapNotTested:
-        '{stage}: {perAttempt} per attempt, {perMonth} per month versus the engine; not tested for noise.',
+        '{stage}: {perAttempt} per attempt, {perMonth} per month compared with the simulation. This can be luck.',
+    info: 'How far your accounts get at each firm. The more of them reach a payout, the better.',
     invalid:
-        'The funnel diagnostic could not be computed: a modeled or realized figure is outside its valid range, such as a rate above 100 percent or a negative amount.',
-    issuesLabel: 'Funnel diagnostic issues by plan',
+        'This could not be calculated: one of the figures cannot be right.',
+    issuesLabel: 'Not calculated',
     ledgerOnly:
-        '{count, plural, one {{count, number} ledger-only account counts from its} other {{count, number} ledger-only accounts count from their}} stored stage and paid payouts; whether {count, plural, one {it} other {they}} passed an evaluation is not known.',
+        '{count, plural, one {{count, number} account without a plan counts with its} other {{count, number} accounts without a plan count with their}} current stage and payouts.',
     majorityVote:
-        'Accounts bought together in one copy group count once: the group counts as a success only when more than half of its accounts succeeded, and a tie counts as a failure.',
-    netPayouts: 'Net payouts',
-    noWeakness:
-        'No stage differs from the engine beyond noise, so no weakness is named; a stage without a standard error on both sides is not ranked.',
+        'Accounts bought together in one copy group count once, as passed when more than half of them did.',
+    netPayouts: 'Payouts received',
+    notReached: 'No account got this far.',
+    noWeakness: 'No stage is clearly worse than expected.',
     noWeaknessUntested:
-        'No stage differs from the engine beyond noise, so no weakness is named; a stage without a standard error on both sides is not ranked. The largest gap is in {stages}, which cannot be tested for noise.',
-    pending:
-        'The biggest-weakness ranking is pending the engine cards: no modeled run is compared against these realized numbers yet.',
+        'No stage is clearly worse than expected. The largest difference is in {stages}, but that can be luck.',
+    pending: 'Your weakest stage appears once the simulation is done.',
     stage: {
         firstPayout: 'First payout',
         funded: 'Funded',
-        movedLive: 'Moved live',
+        movedLive: 'Went live',
         passed: 'Passed',
         purchased: 'Purchased',
     },
-    structuralBusts: 'Structural busts',
-    unknownBusts: 'Unknown busts',
-    untestedLabel: 'Untested stages by plan',
+    structuralBusts: 'Lost, rule broken',
+    unknownBusts: 'Lost, reason unknown',
+    untestedLabel: 'Can be luck',
     weakness: {
-        largest: 'Biggest weakness vs the engine beyond noise: {plan}, {gap}',
+        largest: 'Your weakest stage: {plan}, {gap}',
         largestUntested:
-            'Biggest weakness vs the engine beyond noise: {plan}, {gap} A larger gap in {stages} cannot be tested for noise.',
-        line: 'Biggest weakness, {plan}: {gap}',
+            'Your weakest stage: {plan}, {gap} The difference in {stages} is larger, but that can be luck.',
+        line: 'Weakest stage, {plan}: {gap}',
     },
-    weaknessLabel: 'Biggest weakness by plan',
+    weaknessLabel: 'Weakest stage per plan',
     weaknessStage: {
-        'attempt-cost': 'Attempt cost',
+        'attempt-cost': 'Cost per attempt',
         'average-payout': 'Average payout',
         'pass-rate': 'Pass rate',
-        'payout-rate': 'Payout rate',
-        'payouts-per-paid-funded': 'Payouts per paid funded account',
+        'payout-rate': 'Accounts with a payout',
+        'payouts-per-paid-funded': 'Payouts per account that pays out',
     },
-    withinPlanBusts: 'Within-plan busts',
+    withinPlanBusts: 'Lost, plan followed',
 } as const;

@@ -6,6 +6,7 @@ import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 
 import { Button } from '~/components/ui/button';
 import { useReturnFocus } from '~/components/ui/use-return-focus';
+import { WINDOW_BUTTONS_CLASS } from '~/components/ui/window-buttons';
 import { cn } from '~/lib/utilities';
 
 function AlertDialog({
@@ -24,9 +25,8 @@ function AlertDialogAction({
 }: Pick<React.ComponentProps<typeof Button>, 'size' | 'variant'> &
     React.ComponentProps<typeof AlertDialogPrimitive.Action>) {
     return (
-        <Button asChild size={size} variant={variant}>
+        <Button asChild className={className} size={size} variant={variant}>
             <AlertDialogPrimitive.Action
-                className={cn(className)}
                 data-slot="alert-dialog-action"
                 {...properties}
             />
@@ -42,9 +42,8 @@ function AlertDialogCancel({
 }: Pick<React.ComponentProps<typeof Button>, 'size' | 'variant'> &
     React.ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
     return (
-        <Button asChild size={size} variant={variant}>
+        <Button asChild className={className} size={size} variant={variant}>
             <AlertDialogPrimitive.Cancel
-                className={cn(className)}
                 data-slot="alert-dialog-cancel"
                 {...properties}
             />
@@ -99,7 +98,8 @@ function AlertDialogFooter({
     return (
         <div
             className={cn(
-                'flex flex-col-reverse gap-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end',
+                WINDOW_BUTTONS_CLASS,
+                'group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2',
                 className,
             )}
             data-slot="alert-dialog-footer"
@@ -147,7 +147,7 @@ function AlertDialogOverlay({
     return (
         <AlertDialogPrimitive.Overlay
             className={cn(
-                'fixed inset-0 z-50 bg-background/70 backdrop-blur-sm data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
+                'fixed inset-0 z-50 bg-dim data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
                 className,
             )}
             data-slot="alert-dialog-overlay"

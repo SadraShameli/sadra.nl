@@ -72,7 +72,9 @@ function sectionAtActivationLine(): HomeSectionId | null {
     const line = window.innerHeight * ACTIVATION_LINE_VIEWPORT_SHARE;
     let current: HomeSectionId | null = null;
     for (const section of HOME_SECTIONS) {
-        const element = document.querySelector(`#${CSS.escape(section.id)}`);
+        const element = document.querySelector(
+            `#${CSS.escape(section.id)}, [data-home-section="${CSS.escape(section.id)}"]`,
+        );
         if (element !== null && element.getBoundingClientRect().top <= line)
             current = section.id;
     }

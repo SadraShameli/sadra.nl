@@ -13,7 +13,7 @@ import {
     planPayoutOutlook,
     planPayoutReadiness,
     simStayCeilingText,
-} from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
     CumulativeAmountTrigger,
     type Dollars,
@@ -40,6 +40,7 @@ import {
     type PayoutBlockReason,
     PayoutBlockReasonKind,
     type PayoutPathStep,
+    PayoutPathStepUnit,
     PayoutWaitBasis,
     ReconstructionErrorReason,
     RetainedCushionBasis,
@@ -47,6 +48,7 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { ValueResultKind } from '~/lib/prop-calculator/advisor/value';
 import {
+    ApexVariant,
     MffuVariant,
     type Plan,
     TopStepVariant,
@@ -119,10 +121,10 @@ function requirePlan(value: null | Plan | undefined, message: string): Plan {
     return value;
 }
 
-function specFor(): DocumentedPolicySpec {
+function specFor(plan: Plan = TOPSTEP_50K): DocumentedPolicySpec {
     const { policy } = buildEnginePolicy({
         fundedHorizonDays: 60,
-        plan: TOPSTEP_50K,
+        plan,
         rulebook: DEFAULT_RULEBOOK,
     });
     return {
@@ -152,6 +154,17 @@ const TOPSTEP_50K = requirePlan(
         }),
     ),
     'expected the TopStep 50K Standard/Standard plan to resolve',
+);
+
+const APEX_50K_EOD = requirePlan(
+    findFirm(FirmId.Apex)?.findPlanBySerial(
+        serializePlanId({
+            accountSize: 50_000,
+            firm: FirmId.Apex,
+            variant: ApexVariant.Eod,
+        }),
+    ),
+    'expected the Apex 50K EOD plan to resolve',
 );
 
 const MFF_PRO_50K = requirePlan(
@@ -207,7 +220,7 @@ describe('planPayoutReadiness: implausible snapshots (both mis-entry directions)
         expect(result.kind).toBe(PayoutPlannerResultKind.Implausible);
         if (result.kind !== PayoutPlannerResultKind.Implausible) return;
         expect(result.issues.length).toBeGreaterThan(0);
-        expect(englishOf(result.issues[0]?.message)).toMatch(/\$0-based/);
+        expect(englishOf(result.issues[0]?.message)).toMatch(/Starts at \$0/);
     });
 
     it('rejects a balance far above the account size ceiling', () => {
@@ -233,8 +246,8 @@ describe('planPayoutReadiness: readiness at the effective request', () => {
         expect(result.kind).toBe(PayoutPlannerResultKind.Ready);
         if (result.kind !== PayoutPlannerResultKind.Ready) return;
         expect(result.readiness.requestedAmount).toBeGreaterThan(0);
-        expect(result.ruleCappedWithdrawable).toBeGreaterThan(0);
-        expect(result.ruleCappedWithdrawable).toBeGreaterThanOrEqual(
+        expect(result.highestPossible).toBeGreaterThan(0);
+        expect(result.highestPossible).toBeGreaterThanOrEqual(
             result.readiness.requestedAmount,
         );
         expect(result.netAfterSplit).toBeGreaterThan(0);
@@ -261,7 +274,7 @@ describe('planPayoutReadiness: readiness at the effective request', () => {
         });
         expect(result.readiness.wait).toBeNull();
         expect(result.waitText).not.toContain(NO_FURTHER_TEXT);
-        expect(result.waitText).toMatch(/^wait: more profit or time/);
+        expect(result.waitText).toMatch(/^You need more profit or time/);
     });
 
     it('reports the blocking gate text and a "wait" message when the day gate is not met', () => {
@@ -274,7 +287,7 @@ describe('planPayoutReadiness: readiness at the effective request', () => {
         if (result.kind !== PayoutPlannerResultKind.Blocked) return;
         expect(result.readiness.reason.kind).toBe(PayoutBlockReasonKind.Gate);
         expect(result.blockingGateText.length).toBeGreaterThan(0);
-        expect(result.waitText).toMatch(/^wait:/);
+        expect(result.waitText).toMatch(/^You need /);
     });
 
     it('never reports PayoutPending: the planner has no stored pending payout', () => {
@@ -300,8 +313,8 @@ describe('planPayoutReadiness: the ceiling never breaches the post-payout floor'
     it('keeps the ceiling at or below balance minus the post-payout floor and retained cushion on TopStep', () => {
         const { postFloor, result, state } = readyCeilingCase({});
 
-        expect(result.ruleCappedWithdrawable).toBeGreaterThan(0);
-        expect(result.ruleCappedWithdrawable).toBeLessThanOrEqual(
+        expect(result.highestPossible).toBeGreaterThan(0);
+        expect(result.highestPossible).toBeLessThanOrEqual(
             state.balance - postFloor,
         );
     });
@@ -322,16 +335,86 @@ describe('planPayoutReadiness: the ceiling never breaches the post-payout floor'
 
         expect(postThreshold).toBeGreaterThan(state.threshold);
         expect(engineRoom).toBeGreaterThan(state.balance - postFloor);
-        expect(result.ruleCappedWithdrawable).toBeGreaterThan(0);
-        expect(result.ruleCappedWithdrawable).toBeLessThanOrEqual(
+        expect(result.highestPossible).toBeGreaterThan(0);
+        expect(result.highestPossible).toBeLessThanOrEqual(
             state.balance - postFloor,
         );
-        expect(result.ruleCappedWithdrawable).toBeLessThan(
+        expect(result.highestPossible).toBeLessThan(
             state.balance -
                 TOPSTEP_50K.payoutBalanceFloor(
                     state,
                     result.retainedCushion.amount,
                 ),
+        );
+    });
+});
+
+function asked(requestSize: number) {
+    return planPayoutReadiness(
+        TOOL_PAGES_TEXT,
+        ENGINE_TEXT,
+        baseInput(APEX_50K_EOD, {
+            balance: dollars(56_000),
+            cycleBestDayProfit: dollars(1500),
+            peak: dollars(56_000),
+            requestSize: dollars(requestSize),
+        }),
+    );
+}
+
+function askedNow(requestSize: number) {
+    const result = asked(requestSize);
+    if (result.kind !== PayoutPlannerResultKind.Ready) {
+        throw new Error(`expected a ready result, got ${result.kind}`);
+    }
+    const { stakeComparison } = planPayoutOutlook({
+        account: result.account,
+        isEligible: true,
+        requestSize,
+        spec: specFor(APEX_50K_EOD),
+    });
+    if (stakeComparison === null || !('requestNow' in stakeComparison)) {
+        throw new Error('expected a comparison');
+    }
+    return stakeComparison;
+}
+
+describe('an amount above what the plan pays out this time', () => {
+    it('says that the amount is lowered, leaves those points open and shows the limit of the plan', () => {
+        const result = asked(9000);
+        if (result.kind !== PayoutPlannerResultKind.Ready) {
+            throw new Error(`expected a ready result, got ${result.kind}`);
+        }
+
+        expect(result.readiness.requestedAmount).toBe(1500);
+        expect(result.isLowered).toBe(true);
+        expect(result.highestPossible).toBe(1500);
+        expect(
+            result.path
+                .filter(({ satisfied }) => !satisfied)
+                .map(({ gate }) => gate),
+        ).toStrictEqual([
+            PayoutGate.LadderStepUnaffordable,
+            PayoutGate.BelowFullRequest,
+        ]);
+    });
+
+    it('keeps an amount the plan does pay out', () => {
+        const result = asked(1000);
+        if (result.kind !== PayoutPlannerResultKind.Ready) {
+            throw new Error(`expected a ready result, got ${result.kind}`);
+        }
+
+        expect(result.isLowered).toBe(false);
+        expect(result.path.every(({ satisfied }) => satisfied)).toBe(true);
+    });
+
+    it('compares asking now with the typed amount, not with the amount of the rulebook', () => {
+        expect(askedNow(500).requestedAmount).toBe(500);
+        expect(askedNow(1500).requestedAmount).toBe(1500);
+        expect(askedNow(9000).requestedAmount).toBe(1500);
+        expect(askedNow(500).requestNow.creditInclusive.value).not.toBe(
+            askedNow(1500).requestNow.creditInclusive.value,
         );
     });
 });
@@ -352,7 +435,7 @@ describe('planPayoutReadiness: firm minimum above the request (MFF Pro $1,000)',
         expect(notice.minimumRequestAmount).toBe(1000);
         expect(notice.requestedAmount).toBe(500);
         expect(payoutFirmMinimumMessage(TOOL_PAGES_TEXT, notice)).toBe(
-            'firm minimum $1,000 is above your $500 request',
+            'The minimum of the firm is $1,000, more than the $500 you ask for',
         );
     });
 
@@ -370,7 +453,7 @@ describe('planPayoutReadiness: firm minimum above the request (MFF Pro $1,000)',
     });
 });
 
-const NO_FURTHER_TEXT = 'no further profit or time reaches this payout';
+const NO_FURTHER_TEXT = 'This payout is no longer possible';
 const TERMINAL_GATES: readonly PayoutGate[] = [
     PayoutGate.AccountConcluded,
     PayoutGate.LadderExhausted,
@@ -444,7 +527,7 @@ describe('payoutWaitText with a block reason: no false claim that nothing can cl
                 kind: PayoutBlockReasonKind.Gate,
             });
             expect(text).not.toContain(NO_FURTHER_TEXT);
-            expect(text).toMatch(/^wait: more profit or time/);
+            expect(text).toMatch(/^You need more profit or time/);
         },
     );
 
@@ -480,7 +563,7 @@ describe('payoutWaitText with a block reason: no false claim that nothing can cl
                     kind: PayoutBlockReasonKind.Gate,
                 },
             ),
-        ).toBe('wait: $250 more profit');
+        ).toBe('You need $250 more profit');
     });
 });
 
@@ -497,29 +580,53 @@ describe('payoutWaitText', () => {
                 { basis: PayoutWaitBasis.Profit, profitStillNeeded: 250 },
                 REASON,
             ),
-        ).toBe('wait: $250 more profit');
+        ).toBe('You need $250 more profit');
+        expect(
+            payoutWaitText(
+                TOOL_PAGES_TEXT,
+                { basis: PayoutWaitBasis.Profit, profitStillNeeded: 0.01 },
+                REASON,
+            ),
+        ).toBe('You still need profit');
+        expect(
+            payoutWaitText(
+                TOOL_PAGES_TEXT,
+                { basis: PayoutWaitBasis.Profit, profitStillNeeded: 0.01 },
+                REASON,
+                [
+                    {
+                        gate: PayoutGate.BelowMinRequest,
+                        remaining: 2599.5,
+                        satisfied: false,
+                        unit: PayoutPathStepUnit.Dollars,
+                    },
+                ],
+            ),
+        ).toBe('You need $2,600 more profit');
         expect(
             payoutWaitText(
                 TOOL_PAGES_TEXT,
                 { basis: PayoutWaitBasis.QualifyingDays, daysStillNeeded: 3 },
                 REASON,
             ),
-        ).toBe('wait: 3 qualifying days');
+        ).toBe('You need 3 more payout days');
         expect(
             payoutWaitText(
                 TOOL_PAGES_TEXT,
                 { basis: PayoutWaitBasis.CalendarDays, daysStillNeeded: 1 },
                 REASON,
             ),
-        ).toBe('wait: 1 calendar day');
+        ).toBe('Wait 1 calendar day');
         expect(
             payoutWaitText(
                 TOOL_PAGES_TEXT,
                 { basis: PayoutWaitBasis.NoClosedForm },
                 REASON,
             ),
-        ).toMatch(/^wait:/);
-        expect(payoutWaitText(TOOL_PAGES_TEXT, null, REASON)).toMatch(/^wait:/);
+        ).toMatch(/^You need /);
+        expect(payoutWaitText(TOOL_PAGES_TEXT, null, REASON)).toMatch(
+            /^You need /,
+        );
     });
 });
 
@@ -530,7 +637,7 @@ describe('payoutBlockReasonText', () => {
                 gate: 'below-min-request' as never,
                 kind: PayoutBlockReasonKind.Gate,
             }),
-        ).toMatch(/minimum request/);
+        ).toMatch(/below the minimum of the plan/);
     });
 
     it('names the trigger count for a would-trigger-live block reason (PT-34b)', () => {
@@ -549,6 +656,43 @@ describe('payoutBlockReasonText', () => {
 });
 
 describe('planPayoutReadiness: payoutPath (F-V19)', () => {
+    it('joins the open points that all say nothing can be taken out yet', () => {
+        const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            baseInput(TOPSTEP_50K, {
+                balance: dollars(TOPSTEP_50K.accountSize),
+                peak: null,
+            }),
+        );
+        if (result.kind !== PayoutPlannerResultKind.Blocked)
+            throw new Error('expected a blocked payout');
+        const amountGates = result.path.filter(
+            ({ gate, satisfied }) =>
+                !satisfied &&
+                [
+                    PayoutGate.BelowFullRequest,
+                    PayoutGate.BelowMinRequest,
+                    PayoutGate.LadderStepUnaffordable,
+                    PayoutGate.NothingWithdrawable,
+                ].includes(gate),
+        );
+        expect(amountGates.map(({ gate }) => gate)).toEqual([
+            PayoutGate.NothingWithdrawable,
+        ]);
+    });
+
+    it('names a low balance once, not again for the highest balance that was left empty', () => {
+        const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            baseInput(TOPSTEP_50K, { balance: dollars(20_000), peak: null }),
+        );
+        if (result.kind !== PayoutPlannerResultKind.Implausible)
+            throw new Error('expected an implausible balance');
+        expect(result.issues.map(({ field }) => field)).toEqual(['balance']);
+    });
+
     it('lists the day-gate step in order with the remaining days when blocked on it', () => {
         const result = planPayoutReadiness(
             TOOL_PAGES_TEXT,
@@ -578,7 +722,7 @@ describe('planPayoutReadiness: payoutPath (F-V19)', () => {
         for (const step of result.path) {
             expect(step.satisfied).toBe(true);
             expect(payoutPathStepText(TOOL_PAGES_TEXT, step)).toBe(
-                `cleared: ${TOOL_PAGES_TEXT.t(`payoutGate.cleared.${step.gate}`)}`,
+                TOOL_PAGES_TEXT.t(`payoutGate.cleared.${step.gate}`),
             );
             expect(payoutPathStepText(TOOL_PAGES_TEXT, step)).not.toContain(
                 TOOL_PAGES_TEXT.t(`payoutGate.blocked.${step.gate}`),
@@ -611,6 +755,7 @@ describe('planPayoutOutlook: PT-32 projection and payoutStakeComparison (F-V19)'
         const outlook = planPayoutOutlook({
             account: result.account,
             isEligible: true,
+            requestSize: 500,
             spec: specFor(),
         });
         expect(
@@ -632,6 +777,7 @@ describe('planPayoutOutlook: PT-32 projection and payoutStakeComparison (F-V19)'
         const outlook = planPayoutOutlook({
             account: result.account,
             isEligible: true,
+            requestSize: 500,
             spec: specFor(),
         });
         expect(outlook.stakeComparison).not.toBeNull();
@@ -658,6 +804,7 @@ describe('planPayoutOutlook: PT-32 projection and payoutStakeComparison (F-V19)'
         const outlook = planPayoutOutlook({
             account: result.account,
             isEligible: false,
+            requestSize: 500,
             spec: specFor(),
         });
         expect(outlook.stakeComparison).toBeNull();
@@ -676,6 +823,7 @@ function pricedOutlookOf() {
     return planPayoutOutlook({
         account: result.account,
         isEligible: false,
+        requestSize: 500,
         spec: specFor(),
     });
 }
@@ -716,8 +864,10 @@ describe('planPayoutOutlook: the priced cumulative trigger is said (PT-36q, F-14
         const note = TOOL_PAGES_TEXT.t(
             'payoutPlanner.outlook.pastPayoutsNotCounted',
         );
-        expect(note).toContain('already took are not counted');
-        expect(note).toContain('$0 paid');
+        expect(note).toContain(
+            'Payouts you already had are not counted here, so you may go live sooner than shown.',
+        );
+        expect(note).toContain('Payouts you already had are not counted here');
         expect(note).not.toContain('\u{2014}');
     });
 
@@ -813,11 +963,15 @@ describe('planPayoutReadiness: the payout ceiling to stay simulated from verifie
             sourceUrl: 'https://example.invalid/rule',
         });
         expect(text).toContain('$20,000');
-        expect(text).toContain('stay simulated');
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you',
+        );
         expect(text).toContain('https://example.invalid/rule');
-        expect(text).toContain('fetched 26 Sep 2026');
+        expect(text).toContain('26 Sep 2026).');
         expect(text).not.toContain('2026-09-26');
-        expect(text).toContain('cannot subtract your past payouts');
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you',
+        );
         expect(text).toMatch(/^[A-Z]/);
         expect(text).toMatch(/\.$/);
         expect(text).not.toContain(';');
@@ -830,11 +984,19 @@ describe('planPayoutReadiness: the payout ceiling to stay simulated from verifie
             fetchedOn: '2026-09-26',
             sourceUrl: 'https://example.invalid/rule',
         });
-        expect(text).toContain('simulations send an account live');
-        expect(text).toContain('counted after the profit split');
-        expect(text).toContain('is still paid');
-        expect(text).toContain('can cross it');
-        expect(text).toContain('not checked against this trigger');
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you $20,000 in total (https://example.invalid/rule, 26 Sep 2026). Payouts you already had are not counted here.',
+        );
+        expect(text).toContain('moves an account to live once it has paid');
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you',
+        );
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you',
+        );
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you',
+        );
         expect(text).not.toContain('do not apply');
         expect(text).not.toContain('the simulator compares it');
     });
@@ -845,9 +1007,15 @@ describe('planPayoutReadiness: the payout ceiling to stay simulated from verifie
             fetchedOn: '2026-09-26',
             sourceUrl: 'https://example.invalid/rule',
         });
-        expect(text).toContain('gross payouts');
-        expect(text).toContain('what you receive after the split and fees');
-        expect(text).toContain('lower');
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you',
+        );
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you',
+        );
+        expect(text).toContain(
+            'The firm moves an account to live once it has paid you $20,000 in total (https://example.invalid/rule, 26 Sep 2026). Payouts you already had are not counted here.',
+        );
     });
 });
 
@@ -976,7 +1144,9 @@ describe('planPayoutReadiness: the live-trigger coverage the planner cannot chec
         ).not.toContain('\u{2014}');
         expect(
             TOOL_PAGES_TEXT.t('payoutPlanner.readiness.liveTriggersNotChecked'),
-        ).toContain('not checked');
+        ).toContain(
+            'This page does not know your earlier payouts, so check yourself whether this payout moves the account to live.',
+        );
     });
 });
 

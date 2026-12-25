@@ -6,7 +6,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
     FieldKind,
     formPathOf,
-    hazardFieldCopy,
+    hazardFieldLabel,
     hazardFieldName,
     type HazardFieldName,
     hazardFieldSpec,
@@ -18,7 +18,7 @@ import {
     TEXT_FIELDS,
     textFieldCopy,
     type TextFieldName,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFormValues';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rulebook/rulebookFormValues';
 import { LOCALES } from '~/lib/i18n/Locale';
 import { messagesIn } from '~/lib/i18n/messages';
 import {
@@ -52,8 +52,6 @@ import {
     payout,
 } from '../../../lib/prop-accounts/metrics/ledgerFixtures';
 import { EM_DASH } from '../../../proseDashes';
-
-const VIDEO_AUTHOR_LABEL = "the video author's choice, not a default";
 
 const OPTIONAL_FIELDS: readonly TextFieldName[] = [
     'alerts.dayLossBankrollFraction',
@@ -407,21 +405,19 @@ describe('rulebook form values for the v2 sections', () => {
             kind: FieldKind.Percent,
             source: null,
         });
-        expect(hazardFieldCopy(RULEBOOK_TEXT, FirmId.Mffu).label).toBe(
-            'My Funded Futures',
-        );
+        expect(hazardFieldLabel(FirmId.Mffu)).toBe('MyFundedFutures');
     });
 
-    it("offers the video author's loss-risk and sample values only as labelled help text", () => {
+    it('offers example values only as help text, never as defaults', () => {
         expect(
             textFieldCopy(RULEBOOK_TEXT, 'bankroll.lossRiskThreshold').hint,
-        ).toContain(`0.5% (${VIDEO_AUTHOR_LABEL})`);
+        ).toContain('Example: 0.5%.');
         expect(
             textFieldCopy(RULEBOOK_TEXT, 'samples.minEvalAttempts').hint,
-        ).toContain(`50 (${VIDEO_AUTHOR_LABEL})`);
+        ).toContain('Example: 50.');
         expect(
             textFieldCopy(RULEBOOK_TEXT, 'samples.minFundedAccounts').hint,
-        ).toContain(`50 (${VIDEO_AUTHOR_LABEL})`);
+        ).toContain('Example: 50.');
         const defaults = rulebookToFormValues(DEFAULT_RULEBOOK);
         expect(TEXT_FIELDS['bankroll.lossRiskThreshold'].read(defaults)).toBe(
             '',
@@ -434,7 +430,9 @@ describe('rulebook form values for the v2 sections', () => {
         expect(TEXT_FIELDS['samples.minEndedAccounts'].read(values)).toBe('');
         expect(
             textFieldCopy(RULEBOOK_TEXT, 'samples.minEndedAccounts').hint,
-        ).toContain('funded-accounts threshold');
+        ).toContain(
+            'With fewer accounts the result can be luck. Empty uses the number of funded accounts.',
+        );
         const withValue = withText(values, 'samples.minEndedAccounts', '25');
         const parsed = rulebookFormSchema.parse(withValue);
         expect(parsed.samples.minEndedAccounts).toBe(25);
@@ -455,13 +453,6 @@ describe('rulebook form values for the v2 sections', () => {
                     messagesIn(locale).propAccountPages.rulebook.field,
                 ),
             ).not.toContain(EM_DASH);
-        }
-        const copies = LISTED_FIRM_IDS.map((firmId) =>
-            hazardFieldCopy(RULEBOOK_TEXT, firmId),
-        );
-        for (const copy of copies) {
-            expect(copy.label).not.toContain(EM_DASH);
-            expect(copy.hint).not.toContain(EM_DASH);
         }
     });
 });
@@ -612,7 +603,7 @@ describe('measuredHazardsOf: the count of accounts recorded straight at Live (PT
             recordedAtLiveCount: 1,
         });
         expect(recordedAtLiveText(ACCOUNTS_TEXT, 1)).toBe(
-            'includes 1 account recorded straight at Live',
+            '1 account added as live',
         );
     });
 
@@ -633,7 +624,7 @@ describe('measuredHazardsOf: the count of accounts recorded straight at Live (PT
         );
         expect(measured[EVAL_PLAN.firm.id]?.recordedAtLiveCount).toBe(2);
         expect(recordedAtLiveText(ACCOUNTS_TEXT, 2)).toBe(
-            'includes 2 accounts recorded straight at Live',
+            '2 accounts added as live',
         );
     });
 
@@ -669,7 +660,7 @@ describe('measuredHazardsOf: the count of accounts recorded straight at Live (PT
 describe('the modeled-firm loop of the measured hazards (PT-87b)', () => {
     const RULEBOOK_DIR = path.join(
         process.cwd(),
-        'src/app/[locale]/(app)/prop-calculator/accounts/rulebook',
+        'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rulebook',
     );
 
     it('parses a stored firm id against the FirmId enum in exactly one place', () => {

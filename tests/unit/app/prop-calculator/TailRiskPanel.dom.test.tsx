@@ -2,18 +2,34 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import TailRiskPanel from '~/app/[locale]/(app)/prop-calculator/_components/TailRiskPanel';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import TailRiskPanel, {
+    type LossLimits,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/TailRiskPanel';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { type SimOutputs, simulate } from '~/lib/prop-calculator';
 
+import { missingValueText } from './missingValue';
 import { statStripCaption, statStripValue } from './statStripValue';
+import { clickColumnHeader, columnTexts } from './tableSorting';
 
-const TAIL_RATIO_LABEL = 'Tail ratio';
+const TAIL_RATIO_LABEL = 'Best against worst cases';
 
 const TRIALS_PER_SIDE = 50;
 
 const DOWNSIDE_LOSS = 1000;
+
+const WIDE_LIMITS: LossLimits = {
+    accountSize: 50_000,
+    drawdown: { amount: 30_000 },
+    fundedDrawdown: { amount: 30_000 },
+};
+
+const TIGHT_LIMITS: LossLimits = {
+    accountSize: 50_000,
+    drawdown: { amount: 2000 },
+    fundedDrawdown: { amount: 2000 },
+};
 
 function resultWithUpsideGain(base: SimOutputs, gain: number): SimOutputs {
     return {
@@ -53,16 +69,16 @@ describe('TailRiskPanel grades the tail ratio in words, not colour (wave 7 revie
         vi.unstubAllGlobals();
     });
 
-    function render(result: SimOutputs): void {
+    function render(result: SimOutputs, plan = WIDE_LIMITS): void {
         act(() => {
-            root.render(<TailRiskPanel result={result} />);
+            root.render(<TailRiskPanel plan={plan} result={result} />);
         });
     }
 
     it.each([
-        { bench: 'healthy', gain: 3000, ratio: '3.00' },
-        { bench: 'marginal', gain: 1200, ratio: '1.20' },
-        { bench: 'downside-heavy', gain: 600, ratio: '0.60' },
+        { bench: 'Healthy', gain: 3000, ratio: '3' },
+        { bench: 'Weak', gain: 1200, ratio: '1.2' },
+        { bench: 'More loss than gain', gain: 600, ratio: '0.6' },
     ])(
         'reads a $ratio tail ratio as $bench beside its definition',
         ({ bench, gain, ratio }) => {
@@ -72,7 +88,7 @@ describe('TailRiskPanel grades the tail ratio in words, not colour (wave 7 revie
             ).toBe(ratio);
             expect(
                 statStripCaption(container, TAIL_RATIO_LABEL)?.textContent,
-            ).toBe(`upside / downside tail · ${bench}`);
+            ).toBe(`Gain of the best divided by loss of the worst · ${bench}`);
         },
     );
 });
@@ -129,9 +145,9 @@ describe('TailRiskPanel grades P(loss) and P(gain) in words, not colour (wave 8)
         vi.unstubAllGlobals();
     });
 
-    function render(result: SimOutputs): void {
+    function render(result: SimOutputs, plan = WIDE_LIMITS): void {
         act(() => {
-            root.render(<TailRiskPanel result={result} />);
+            root.render(<TailRiskPanel plan={plan} result={result} />);
         });
     }
 
@@ -148,29 +164,96 @@ describe('TailRiskPanel grades P(loss) and P(gain) in words, not colour (wave 8)
         );
         const [, lossAt10, gainAt10] = scenarioCells(
             container,
-            'Lose 10% of capital',
+            '10% of capital',
         );
         const [, lossAt25, gainAt25] = scenarioCells(
             container,
-            'Lose 25% of capital',
+            '25% of capital',
         );
-        const [, lossAt50] = scenarioCells(container, 'Lose 50% of capital');
-        expect(figureLines(lossAt10)).toStrictEqual(['30.0%', 'high']);
-        expect(figureLines(lossAt25)).toStrictEqual(['20.0%', 'moderate']);
-        expect(figureLines(lossAt50)).toStrictEqual(['5.0%', 'low']);
-        expect(figureLines(gainAt10)).toStrictEqual(['60.0%', 'strong']);
-        expect(figureLines(gainAt25)).toStrictEqual(['30.0%', 'fair']);
+        const [, lossAt50] = scenarioCells(container, '50% of capital');
+        expect(figureLines(lossAt10)).toStrictEqual(['30%', 'High']);
+        expect(figureLines(lossAt25)).toStrictEqual(['20%', 'Moderate']);
+        expect(figureLines(lossAt50)).toStrictEqual(['5%', 'Low']);
+        expect(figureLines(gainAt10)).toStrictEqual(['60%', 'Large']);
+        expect(figureLines(gainAt25)).toStrictEqual(['30%', 'Fair']);
     });
 
-    it('calls a gain no trial reached slim and leaves the unmeasured 50% gain without a grade', () => {
-        render(resultWithOutcomes(base, [{ count: 100, share: -0.05 }]));
-        const [, lossAt10, gainAt10] = scenarioCells(
-            container,
-            'Lose 10% of capital',
+    it('leaves out losses the limit of the account makes impossible, says so, and keeps the gains', () => {
+        render(
+            resultWithOutcomes(base, [
+                { count: 70, share: -0.04 },
+                { count: 30, share: 0.15 },
+            ]),
+            TIGHT_LIMITS,
         );
-        const gainAt50 = scenarioCells(container, 'Lose 50% of capital')[2];
-        expect(figureLines(lossAt10)).toStrictEqual(['0.0%', 'low']);
-        expect(figureLines(gainAt10)).toStrictEqual(['0.0%', 'slim']);
-        expect(gainAt50?.textContent).not.toMatch(/slim|fair|strong/);
+        expect(container.textContent).toContain(
+            'You cannot lose 10% of the capital: the account is lost at $2,000 below the start.',
+        );
+        expect(container.textContent).not.toContain('Chance to lose this much');
+        const [, gainAt10] = scenarioCells(container, '10% of capital');
+        expect(figureLines(gainAt10)).toStrictEqual(['30%', 'Fair']);
+    });
+
+    it('shows one loss when all bad cases end at the same one, and four when they differ', () => {
+        render(resultWithOutcomes(base, [{ count: 100, share: -0.04 }]));
+        expect(container.textContent).toContain(
+            'All bad cases end at the same loss',
+        );
+        expect(container.textContent).not.toContain('Average of the worst 1%');
+        render(
+            resultWithOutcomes(base, [
+                { count: 2, share: -0.3 },
+                { count: 8, share: -0.1 },
+                { count: 90, share: 0.1 },
+            ]),
+        );
+        expect(container.textContent).toContain('Average of the worst 1%');
+        expect(container.textContent).not.toContain(
+            'All bad cases end at the same loss',
+        );
+    });
+
+    it('keeps the unmeasured gain last in both sort directions', () => {
+        render(
+            resultWithOutcomes(base, [
+                { count: 50, share: 0.15 },
+                { count: 50, share: -0.6 },
+            ]),
+        );
+        const table = container.querySelector(
+            '.app-prop-calculator__tail-risk-table',
+        );
+        if (table === null) throw new Error('no tail risk table');
+        for (let click = 0; click < 2; click++) {
+            clickColumnHeader(table, 'Chance to win this much');
+            expect(
+                columnTexts(table, 'Chance to win this much').at(-1),
+            ).toContain(missingValueText());
+        }
+    });
+
+    it('leaves out what no simulation reaches and says so in one line', () => {
+        render(
+            resultWithOutcomes(base, [
+                { count: 60, share: -0.05 },
+                { count: 40, share: 0.12 },
+            ]),
+        );
+        expect(scenarioCells(container, '10% of capital')).toHaveLength(3);
+        expect(scenarioCells(container, '25% of capital')).toHaveLength(0);
+        expect(container.textContent).toContain(
+            'No simulation loses or wins 25% or 50% of the capital.',
+        );
+    });
+
+    it('shows no table when every row would be 0%', () => {
+        render(
+            resultWithOutcomes(base, [{ count: 100, share: -0.04 }]),
+            TIGHT_LIMITS,
+        );
+        expect(container.querySelector('table')).toBeNull();
+        expect(container.textContent).toContain(
+            'No simulation wins 10% or 25% of the capital.',
+        );
     });
 });

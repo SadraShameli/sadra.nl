@@ -1,28 +1,26 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-    RulesUrlParameter,
-    RulesView,
-} from '~/app/[locale]/(app)/prop-calculator/(tools)/rules/RulesView';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { firmSite } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/rules/firmSites';
+import { planRulesTable } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/rules/planRulesTable';
+import { RulesUrlParameter } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/rules/RulesUrlParameter';
+import { RulesView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/rules/RulesView';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     toolCatalogEntry,
     ToolId,
-} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
-import { NOT_APPLICABLE } from '~/lib/format';
-import { ALL_FIRMS, type TradingFirm } from '~/lib/prop-calculator';
-import { describePlanRules } from '~/lib/prop-calculator/describe';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
+import { ALL_FIRMS, FirmId, type TradingFirm } from '~/lib/prop-calculator';
+import {
+    firmDataProvenance,
+    PlanRuleSegmentKind,
+} from '~/lib/prop-calculator/describe';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 import { navigationLabel } from '../navigationLabel';
-import {
-    MISSING_REASON_BUTTON_SELECTOR,
-    missingValueText,
-} from './missingValue';
+import { labelledSelect, optionTexts, selectedText } from './labelledControl';
 
 const navigation = vi.hoisted(() => ({
     query: '',
@@ -30,20 +28,20 @@ const navigation = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/rules',
+    usePathname: () => '/profile/prop-calculator/rules',
     useRouter: () => ({ replace: navigation.replace }),
     useSearchParams: () => new URLSearchParams(navigation.query),
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorInputs: () => ({ debouncedQuery: '' }),
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorToolbar',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorToolbar',
     () => ({
         CalculatorToolbar: () => (
             <button className="calculator-toolbar-under-test" type="button">
@@ -57,6 +55,16 @@ function firmNamed(isMatch: (firm: TradingFirm) => boolean): TradingFirm {
     const firm = ALL_FIRMS.find((candidate) => isMatch(candidate));
     if (firm === undefined) throw new Error('no firm matches');
     return firm;
+}
+
+function planChooser(container: Element): Element | null {
+    return container.querySelector('button[aria-label="Plans to compare"]');
+}
+
+function rowOf(container: Element, label: string): Element | undefined {
+    return [...container.querySelectorAll(':scope tbody tr')].find(
+        (row) => row.querySelector('th')?.textContent === label,
+    );
 }
 
 function textsOf(elements: Iterable<Element>): string[] {
@@ -76,7 +84,11 @@ describe('RulesView', () => {
     }
 
     function shownSections(): HTMLElement[] {
-        return [...container.querySelectorAll<HTMLElement>('section')];
+        return [
+            ...container.querySelectorAll<HTMLElement>(
+                ':scope .app-tool__panel[id^="rules-"]',
+            ),
+        ];
     }
 
     beforeEach(async () => {
@@ -103,22 +115,13 @@ describe('RulesView', () => {
         ]);
     });
 
-    it('offers one tab per firm, in registry order, named after the firm', () => {
-        render();
-        expect(textsOf(container.querySelectorAll('[role="tab"]'))).toEqual(
-            ALL_FIRMS.map((firm) => firm.displayName),
-        );
-    });
-
     it('shows one firm at a time, the calculator default firm when the link names none', () => {
         render();
         const defaultFirm = defaultCalculatorState().firm;
         expect(shownSections().map((section) => section.id)).toEqual([
             `rules-${defaultFirm.id}`,
         ]);
-        expect(container.querySelectorAll(':scope article')).toHaveLength(
-            defaultFirm.plans.length,
-        );
+        expect(container.querySelectorAll('table')).toHaveLength(1);
     });
 
     it('shows the firm the link names, so a firm can be shared and reloaded', () => {
@@ -128,26 +131,36 @@ describe('RulesView', () => {
         render(`${RulesUrlParameter.Firm}=${firm.id}`);
         const [section] = shownSections();
         expect(section?.id).toBe(`rules-${firm.id}`);
-        const heading = section?.querySelector(':scope > h2');
-        expect(heading?.textContent).toBe(firm.displayName);
-        expect(heading?.classList.contains('sr-only')).toBe(true);
-        expect(section?.getAttribute('aria-labelledby')).toBe(heading?.id);
+        expect(selectedText(labelledSelect(container, 'Firm'))).toBe(
+            firm.displayName,
+        );
     });
 
-    it('keeps the selected firm in the link when another tab is chosen', () => {
+    it('offers every firm by name and keeps the chosen one in the link', async () => {
         render();
+        const trigger = labelledSelect(container, 'Firm');
+        expect(await optionTexts(trigger)).toEqual(
+            ALL_FIRMS.map((firm) => firm.displayName),
+        );
         const firm = firmNamed(
             (candidate) => candidate.id !== defaultCalculatorState().firm.id,
         );
-        const tab = [
-            ...container.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
-        ].find((candidate) => candidate.textContent === firm.displayName);
-        if (tab === undefined) throw new Error('no tab for the firm');
-        act(() => {
-            tab.dispatchEvent(
-                new MouseEvent('mousedown', { bubbles: true, button: 0 }),
+        await act(async () => {
+            trigger.focus();
+            trigger.dispatchEvent(
+                new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
             );
-            tab.click();
+        });
+        const option = [
+            ...document.querySelectorAll<HTMLElement>('[role="option"]'),
+        ].find(
+            (candidate) => candidate.textContent.trim() === firm.displayName,
+        );
+        await act(async () => {
+            option?.focus();
+            option?.dispatchEvent(
+                new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
+            );
         });
         const href = navigation.replace.mock.calls.at(-1)?.[0] ?? '';
         expect(
@@ -155,94 +168,209 @@ describe('RulesView', () => {
         ).toBe(firm.id);
     });
 
-    it('renders each firm section through ToolSection, with no hand-copied section or h2', () => {
-        const source = readFileSync(
-            path.join(
-                process.cwd(),
-                'src/app/[locale]/(app)/prop-calculator/(tools)/rules/RulesView.tsx',
-            ),
-            'utf8',
-        );
-        expect(source).toMatch(/<ToolSection[\s>]/);
-        expect(source).not.toMatch(/<section[\s>]/);
-        expect(source).not.toMatch(/<h2[\s>]/);
-    });
-
     it.each(ALL_FIRMS.map((firm) => [firm.displayName, firm] as const))(
-        'lists every describePlanRules segment of every %s plan as a dt and dd pair, with a missing value for a rule that does not apply',
+        'compares up to four %s plans of one account size, one column per plan and one row per rule',
         (_name, firm) => {
             render(`${RulesUrlParameter.Firm}=${firm.id}`);
-            const articles = [...container.querySelectorAll('article')];
-            expect(articles).toHaveLength(firm.plans.length);
-            for (const [index, plan] of firm.plans.entries()) {
-                const segments = describePlanRules(ENGINE_TEXT, plan).flat();
-                const list = articles[index]?.querySelector('dl');
-                expect(list?.classList.contains('app-detail-list')).toBe(true);
-                expect(
-                    textsOf(list?.querySelectorAll('dt') ?? []),
-                    plan.label,
-                ).toEqual(
-                    segments.map((segment) =>
-                        ENGINE_TEXT.t(`describe.segmentLabel.${segment.kind}`),
-                    ),
-                );
-                expect(
-                    textsOf(list?.querySelectorAll('dd') ?? []),
-                    plan.label,
-                ).toEqual(
-                    segments.map((segment) =>
-                        segment.value === NOT_APPLICABLE
-                            ? missingValueText()
-                            : segment.value,
-                    ),
-                );
-            }
+            const table = planRulesTable(ENGINE_TEXT, TOOL_PAGES_TEXT, firm);
+            const plans = table.plans
+                .filter(({ size }) => size === table.plans[0]?.size)
+                .slice(0, 4);
+            const headers = [
+                ...container.querySelectorAll(':scope thead th'),
+            ].slice(1);
+            expect(headers.map((header) => header.textContent)).toEqual(
+                plans.map(
+                    ({ availability, name }) => `${name}${availability ?? ''}`,
+                ),
+            );
+            expect(textsOf(container.querySelectorAll('tbody'))).toHaveLength(
+                table.groups.length,
+            );
+            expect(
+                container.querySelectorAll(':scope tbody th[scope="row"]'),
+            ).toHaveLength(
+                table.groups
+                    .flatMap(({ rows }) => rows)
+                    .filter(({ values }) =>
+                        plans.some(
+                            (plan) =>
+                                values[table.plans.indexOf(plan)]?.text !==
+                                null,
+                        ),
+                    ).length,
+            );
             expect(container.textContent).not.toContain('n/a');
         },
     );
 
-    it.each(ALL_FIRMS.map((firm) => [firm.displayName, firm] as const))(
-        'marks only the non-purchasable %s plans with the CLI availability label',
-        (_name, firm) => {
-            render(`${RulesUrlParameter.Firm}=${firm.id}`);
-            const headings = textsOf(
-                container.querySelectorAll(':scope article h3'),
+    it('gives every plan its own name, also at Vest Markets', () => {
+        for (const firm of ALL_FIRMS) {
+            const { plans } = planRulesTable(
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                firm,
             );
-            for (const [index, plan] of firm.plans.entries()) {
-                expect(headings[index]).toBe(
-                    plan.isPurchasable
-                        ? plan.label
-                        : `${plan.label}${ENGINE_TEXT.t(`core.planAvailability.${plan.availability}`)}`,
-                );
-            }
+            const names = plans.map(({ name, size }) => `${size} ${name}`);
+            expect(new Set(names).size, firm.displayName).toBe(names.length);
+        }
+        const { plans } = planRulesTable(
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            firmNamed(({ id }) => id === FirmId.Vest),
+        );
+        expect(plans.map(({ name }) => name)).toContain(
+            '8% drawdown, 10% target, 80% split',
+        );
+        expect(plans.map(({ name }) => name).join(' ')).not.toMatch(/DD|DLL/u);
+    });
+
+    it('leaves out fees nobody pays, and says "None" instead of zero', () => {
+        const { groups } = planRulesTable(
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            firmNamed(({ id }) => id === FirmId.Vest),
+        );
+        const rows = groups.flatMap((group) => group.rows);
+        expect(rows.map(({ id }) => id)).not.toContain(
+            PlanRuleSegmentKind.MonthlyFee,
+        );
+        expect(rows.map(({ id }) => id)).not.toContain(
+            PlanRuleSegmentKind.ActivationFee,
+        );
+        const days = rows.find(
+            ({ id }) => id === PlanRuleSegmentKind.PayoutDayGate,
+        );
+        expect(days?.values.map(({ text }) => text)).toEqual(
+            days?.values.map(() => 'None'),
+        );
+    });
+
+    it('explains the one plan with as many micros as minis', () => {
+        const { groups, plans } = planRulesTable(
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            firmNamed(({ id }) => id === FirmId.Mffu),
+        );
+        const noted = groups
+            .flatMap(({ rows }) => rows)
+            .flatMap(({ values }) =>
+                plans.filter((_plan, index) => values[index]?.note !== null),
+            );
+        expect(noted.map(({ name }) => name)).toContain('Pro');
+    });
+
+    it('writes a rule once when the compared plans share it', () => {
+        render(`${RulesUrlParameter.Firm}=${FirmId.TopStep}`);
+        expect(
+            textsOf(
+                rowOf(container, 'Profit target')?.querySelectorAll('td') ?? [],
+            ),
+        ).toEqual(['$3,000 · all 4 plans']);
+        expect(
+            textsOf(
+                rowOf(container, 'Daily loss limit')?.querySelectorAll('td') ??
+                    [],
+            ),
+        ).toEqual(['None', '$1,000', 'None', '$1,000']);
+    });
+
+    it.each([
+        [FirmId.TopStep, '4 of 9 plans'],
+        [FirmId.Apex, undefined],
+    ])(
+        'offers a choice of plans only when they do not fit beside each other (%s)',
+        (firmId, chosen) => {
+            render(`${RulesUrlParameter.Firm}=${firmId}`);
+            expect(planChooser(container)?.textContent).toBe(chosen);
         },
     );
 
-    it('lets a lone or last odd plan card span the whole row on desktop', () => {
-        const firm = firmNamed((candidate) => candidate.plans.length === 1);
-        render(`${RulesUrlParameter.Firm}=${firm.id}`);
-        const grid = container.querySelector('article')?.parentElement;
-        expect(grid?.classList.contains('lg:grid-cols-2')).toBe(true);
-        expect(
-            grid?.classList.contains(
-                'lg:[&>*:last-child:nth-child(odd)]:col-span-2',
-            ),
-        ).toBe(true);
+    it('writes no codes, no zero amounts and no amount twice', () => {
+        for (const firm of ALL_FIRMS) {
+            const { groups, plans } = planRulesTable(
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                firm,
+            );
+            expect(plans.map(({ name }) => name).join(' ')).not.toContain(
+                'DLL',
+            );
+            const rows = groups.flatMap((group) => group.rows);
+            const textOf = (kind: PlanRuleSegmentKind, index: number) =>
+                rows.find(({ id }) => id === kind)?.values[index]?.text ?? null;
+            for (const index of plans.keys()) {
+                const price = textOf(PlanRuleSegmentKind.EvalFee, index);
+                expect(price, firm.displayName).not.toBe('$0');
+                expect(
+                    textOf(PlanRuleSegmentKind.MinPayoutRequest, index),
+                    firm.displayName,
+                ).not.toBe('$0');
+                if (price !== null && price !== 'None') {
+                    expect(
+                        textOf(PlanRuleSegmentKind.EvalBreach, index) ?? '',
+                        firm.displayName,
+                    ).not.toMatch(new RegExp(`${RegExp.escape(price)}$`, 'u'));
+                }
+            }
+        }
     });
 
-    it('renders no share toolbar, and the rules hold no links, only the firm tabs and missing-value reasons as buttons', () => {
-        render();
-        expect(toolCatalogEntry(ToolId.Rules).sharesState).toBe(false);
+    it('says the same when the contracts of a plan are not known', () => {
+        const { groups } = planRulesTable(
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            firmNamed(({ id }) => id === FirmId.Vest),
+        );
+        const texts = groups
+            .flatMap(({ rows }) => rows)
+            .filter(({ label }) => label === 'Contracts')
+            .flatMap(({ values }) => values.map(({ text }) => text));
+        expect(new Set(texts)).toEqual(new Set(['Not known']));
+    });
+
+    it('offers a choice of account size at a firm with more than one', () => {
+        render(`${RulesUrlParameter.Firm}=${FirmId.FundedNext}`);
+        const sizes = [...container.querySelectorAll('[role="radio"]')];
+        expect(textsOf(sizes)).toEqual(['$50K', '$100K', '$150K']);
+        act(() => {
+            (sizes[2] as HTMLElement).click();
+        });
         expect(
-            container.querySelector('.calculator-toolbar-under-test'),
-        ).toBeNull();
-        const rules = container.querySelector('.app-prop-calculator__rules');
-        expect(rules).not.toBeNull();
-        expect(rules?.querySelectorAll('a')).toHaveLength(0);
-        const otherButtons =
-            rules?.querySelectorAll('button:not([role="tab"])') ?? [];
-        for (const button of otherButtons) {
-            expect(button.matches(MISSING_REASON_BUTTON_SELECTOR)).toBe(true);
+            textsOf(container.querySelectorAll(':scope thead th')).slice(1),
+        ).toEqual(['Direct', 'Flex']);
+    });
+
+    it('offers no choice of account size at a firm with one', () => {
+        render(`${RulesUrlParameter.Firm}=${FirmId.Apex}`);
+        expect(container.querySelectorAll('[role="radio"]')).toHaveLength(0);
+    });
+
+    it('says when the rules were checked, links the firm and offers a share link', () => {
+        for (const firm of ALL_FIRMS) {
+            expect(firmSite(firm.id)).toMatch(/^https:/u);
         }
+        render(`${RulesUrlParameter.Firm}=${FirmId.TopStep}`);
+        expect(container.textContent).toContain(
+            ENGINE_TEXT.format.date(
+                firmDataProvenance(FirmId.TopStep).verifiedOn,
+            ),
+        );
+        expect(container.textContent).not.toContain('.claude');
+        expect(container.textContent).toContain(
+            `${firmDataProvenance(FirmId.TopStep).openItems.length} things are not certain`,
+        );
+        const link = container.querySelector(
+            ':scope .app-prop-calculator__rules a',
+        );
+        expect(link?.getAttribute('href')).toBe('https://www.topstep.com');
+        expect(link?.textContent).toBe('topstep.com');
+        expect(
+            textsOf(
+                container.querySelectorAll(
+                    ':scope header [data-slot="page-actions"] button',
+                ),
+            ),
+        ).toContain('Share link');
     });
 });

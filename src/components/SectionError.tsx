@@ -1,15 +1,14 @@
 'use client';
 
 import * as Sentry from '@sentry/nextjs';
+import { TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ComponentType, useEffect, useState } from 'react';
 
+import { PageCrumb } from '~/app/[locale]/(dashboard)/_components/PageCrumb';
+import { DashboardPage } from '~/components/dashboard';
 import { PowerSwitch } from '~/components/objects';
-import {
-    StatusCard,
-    StatusCode,
-    StatusScreen,
-} from '~/components/StatusScreen';
+import { StatusCode, StatusScreen } from '~/components/StatusScreen';
 import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
 import { type EmphasisHeading } from '~/lib/site/content';
@@ -25,6 +24,11 @@ export enum SectionErrorScope {
 export interface SectionErrorProperties {
     readonly error: Error & { digest?: string };
     readonly retry: () => void;
+}
+
+interface DashboardErrorProperties extends SectionErrorProperties {
+    readonly lead: string;
+    readonly title: string;
 }
 
 interface ErrorNoticeProperties extends SectionErrorProperties {
@@ -64,6 +68,7 @@ export function SectionError({
     readonly section: string;
 }) {
     const t = useTranslations('common.error');
+    const title = t('panelTitle', { section });
     const notice: ErrorNoticeProperties = {
         error,
         heading: {
@@ -75,7 +80,14 @@ export function SectionError({
     };
     switch (scope) {
         case SectionErrorScope.Dashboard: {
-            return <DashboardError {...notice} />;
+            return (
+                <DashboardError
+                    error={error}
+                    lead={notice.lead}
+                    retry={retry}
+                    title={title}
+                />
+            );
         }
         case SectionErrorScope.Page: {
             return <ErrorScreen {...notice} object={PowerSwitch} />;
@@ -86,7 +98,7 @@ export function SectionError({
                     error={error}
                     lead={notice.lead}
                     retry={retry}
-                    title={t('panelTitle', { section })}
+                    title={title}
                 />
             );
         }
@@ -95,52 +107,43 @@ export function SectionError({
 
 function DashboardError({
     error,
-    heading,
-    lead,
-    retry,
-}: ErrorNoticeProperties) {
-    const { isPowered, start } = usePoweredRetry({ error, retry });
-
-    return (
-        <StatusCard
-            code={StatusCode.ServerError}
-            heading={heading}
-            lead={lead}
-            object={<PowerSwitch isPowered={isPowered} />}
-            retry={start}
-        />
-    );
-}
-
-function PanelError({
-    error,
     lead,
     retry,
     title,
-}: Omit<ErrorNoticeProperties, 'heading'> & { readonly title: string }) {
+}: DashboardErrorProperties) {
     const t = useTranslations('common.actions');
-    const { isPowered, start } = usePoweredRetry({ error, retry });
+    useReportedError(error);
 
     return (
-        <Alert className="panel-error" variant="destructive">
-            <PowerSwitch
-                className="panel-error__object"
-                isPowered={isPowered}
-            />
-            <div>
-                <AlertTitle className="panel-error__title">{title}</AlertTitle>
-                <AlertDescription>
-                    <p>{lead}</p>
-                    <Button
-                        className="mt-3"
-                        onClick={start}
-                        type="button"
-                        variant="outline"
-                    >
-                        {t('tryAgain')}
-                    </Button>
-                </AlertDescription>
-            </div>
+        <DashboardPage description={lead} title={title}>
+            <PageCrumb name={title} />
+            <Button onClick={retry} type="button" variant="outline">
+                {t('tryAgain')}
+            </Button>
+        </DashboardPage>
+    );
+}
+
+function PanelError({ error, lead, retry, title }: DashboardErrorProperties) {
+    const t = useTranslations('common.actions');
+    useReportedError(error);
+
+    return (
+        <Alert variant="destructive">
+            <TriangleAlert aria-hidden className="size-4" />
+            <AlertTitle>{title}</AlertTitle>
+            <AlertDescription>
+                <p>{lead}</p>
+            </AlertDescription>
+            <Button
+                className="mt-3 ml-7"
+                onClick={retry}
+                size="sm"
+                type="button"
+                variant="outline"
+            >
+                {t('tryAgain')}
+            </Button>
         </Alert>
     );
 }
@@ -148,9 +151,7 @@ function PanelError({
 function usePoweredRetry({ error, retry }: SectionErrorProperties) {
     const [isPowered, setIsPowered] = useState(false);
 
-    useEffect(() => {
-        Sentry.captureException(error);
-    }, [error]);
+    useReportedError(error);
 
     useEffect(() => {
         if (!isPowered) return;
@@ -164,4 +165,10 @@ function usePoweredRetry({ error, retry }: SectionErrorProperties) {
     };
 
     return { isPowered, start };
+}
+
+function useReportedError(error: Error): void {
+    useEffect(() => {
+        Sentry.captureException(error);
+    }, [error]);
 }

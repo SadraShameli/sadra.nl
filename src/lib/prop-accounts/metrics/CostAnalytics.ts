@@ -59,7 +59,7 @@ export interface FirmAttemptCost {
     readonly attempts: number;
     readonly costPerAttempt: null | UsdCents;
     readonly firmKey: FirmKey;
-    readonly impliedAttempts: number;
+    readonly impliedAttempts: null | number;
     readonly plansWithoutListPrice: number;
     readonly retryFeeAttempts: number;
 }
@@ -237,21 +237,21 @@ function accountSizeCosts(
 
 function firmImpliedAttempts(accounts: readonly LedgerAccount[]): {
     readonly accountsWithoutPlan: number;
-    readonly impliedAttempts: number;
+    readonly impliedAttempts: null | number;
     readonly plansWithoutListPrice: number;
 } {
     const modeled = modeledEntries({ accounts }).filter(
         (entry) => entry.plan !== null,
     );
     const byPlan = Map.groupBy(modeled, (entry) => entry.plan?.planSerial);
-    let impliedAttempts = 0;
+    let impliedAttempts: null | number = null;
     let plansWithoutListPrice = 0;
     for (const group of byPlan.values()) {
         const implied = impliedAttemptsOf(group);
         if (implied === null) {
             plansWithoutListPrice += 1;
         } else {
-            impliedAttempts += implied;
+            impliedAttempts = (impliedAttempts ?? 0) + implied;
         }
     }
     return {

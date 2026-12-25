@@ -1,5 +1,5 @@
 import { TRPCError } from '@trpc/server';
-import { eq } from 'drizzle-orm';
+import { asc, eq, exists, getTableColumns } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { errorText } from '~/lib/i18n/ErrorText';
@@ -19,7 +19,7 @@ import {
     sensorProperties,
     serialIdSchema,
 } from '~/server/api/types/zod';
-import { sensor, sensorsToDevices } from '~/server/db/schemas/iot';
+import { reading, sensor, sensorsToDevices } from '~/server/db/schemas/iot';
 
 const idInputSchema = z.object({ id: serialIdSchema });
 const deviceSensorsInputSchema = z.object({
@@ -104,9 +104,17 @@ export const sensorRouter = createTRPCRouter({
     }),
 
     listAdmin: adminProcedure.query(async ({ ctx }) => {
-        return await ctx.db.query.sensor.findMany({
-            orderBy: (s, { asc }) => [asc(s.name)],
-        });
+        const readings = ctx.db
+            .select({ id: reading.id })
+            .from(reading)
+            .where(eq(reading.sensor_id, sensor.id));
+        return await ctx.db
+            .select({
+                ...getTableColumns(sensor),
+                has_data: exists(readings).mapWith(Boolean).as('has_data'),
+            })
+            .from(sensor)
+            .orderBy(asc(sensor.name));
     }),
 
     listDeviceMappings: adminProcedure.query(async ({ ctx }) => {

@@ -5,7 +5,7 @@ import {
     rulebookFormSchema,
     rulebookToFormValues,
     TEXT_FIELDS,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFormValues';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rulebook/rulebookFormValues';
 import { errorTextIn } from '~/lib/i18n/errorTextIn';
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import {
@@ -113,14 +113,14 @@ describe('the messages of the number schemas', () => {
             [
                 usdCentsSchema,
                 INT4_MAX + 1,
-                'Vul een bedrag van hoogstens $\u{A0}21.474.836,47 in',
-                'Enter an amount of at most $21,474,836.47',
+                'Vul een kleiner bedrag in',
+                'Enter a smaller amount',
             ],
             [
                 usdCentsSchema,
                 INT4_MIN - 1,
-                'Vul een bedrag van minstens $\u{A0}-21.474.836,48 in',
-                'Enter an amount of at least -$21,474,836.48',
+                'Controleer deze waarde',
+                'Check this value',
             ],
             [
                 usdCentsSchema,

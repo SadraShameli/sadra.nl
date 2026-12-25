@@ -17,7 +17,7 @@ function cardText(fileName: string): string {
     return readFileSync(
         path.join(
             REPO_ROOT,
-            'src/app/[locale]/(app)/prop-calculator/_components/bankroll',
+            'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll',
             fileName,
         ),
         'utf8',
@@ -33,7 +33,7 @@ describe('bankroll hooks duplication (PT-62e)', () => {
         const hookText = readFileSync(
             path.join(
                 REPO_ROOT,
-                'src/app/[locale]/(app)/prop-calculator/_components/bankroll/useBankrollVariant.ts',
+                'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useBankrollVariant.ts',
             ),
             'utf8',
         );
@@ -51,7 +51,7 @@ describe('bankroll hooks duplication (PT-62e)', () => {
         const hookText = readFileSync(
             path.join(
                 REPO_ROOT,
-                'src/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest.ts',
+                'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useToolsRequest.ts',
             ),
             'utf8',
         );

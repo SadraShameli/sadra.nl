@@ -1,4 +1,4 @@
-import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
+import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolsText';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 

@@ -2,13 +2,12 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AnalysisReport } from '~/app/[locale]/(app)/trade-checklist/_components/AnalysisReport';
-import { assessmentLabel } from '~/app/[locale]/(app)/trade-checklist/_components/AssessmentBadges';
-import { ChecklistShell } from '~/app/[locale]/(app)/trade-checklist/_components/ChecklistShell';
-import { OutcomeDialog } from '~/app/[locale]/(app)/trade-checklist/_components/OutcomeDialog';
-import { PrepChecklist } from '~/app/[locale]/(app)/trade-checklist/_components/prep/PrepChecklist';
 import { TradingPlanTab } from '~/app/[locale]/(dashboard)/profile/_components/TradingPlanTab';
-import { DashboardPage } from '~/components/dashboard';
+import { AnalysisReport } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AnalysisReport';
+import { assessmentLabel } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AssessmentBadges';
+import { ChecklistShell } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/ChecklistShell';
+import { OutcomeDialog } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/OutcomeDialog';
+import { PrepChecklist } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/prep/PrepChecklist';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
@@ -82,6 +81,13 @@ function press(label: string) {
     });
 }
 
+function tick(label: string) {
+    const target = [...document.querySelectorAll('label')].find((candidate) =>
+        candidate.textContent.includes(label),
+    );
+    act(() => target?.click());
+}
+
 const CASES: readonly {
     readonly fail: () => void;
     readonly message: string;
@@ -93,32 +99,36 @@ const CASES: readonly {
         },
         message: 'The plan could not be duplicated.',
         view: (
-            <DashboardPage description="" title="Trading plans">
-                <TradingPlanTab plans={[PLAN]} />
-            </DashboardPage>
+            <TradingPlanTab
+                description=""
+                plans={[PLAN]}
+                title="Trading plans"
+            />
         ),
     },
     {
         fail: () => {
-            press('Save prep');
+            tick('Journal read');
+            press('Save');
         },
-        message: 'The prep could not be saved. Your changes are still here.',
+        message:
+            'The preparation could not be saved. Your changes are still here.',
         view: (
             <PrepChecklist
                 date="2026-10-15"
-                existing={null}
                 initialChecks={CHECKS}
                 initialNotes=""
-                isToday
+                isSaved={false}
                 planId={null}
             />
         ),
     },
     {
         fail: () => {
-            press('Save outcome');
+            press('Win');
+            press('Save');
         },
-        message: 'The outcome could not be saved. Your changes are still here.',
+        message: 'The result could not be saved. Your changes are still here.',
         view: (
             <OutcomeDialog
                 assessmentId={ROW.id}
@@ -130,14 +140,15 @@ const CASES: readonly {
     },
     {
         fail: () => {
-            press('Save assessment');
+            press('Save');
         },
-        message: 'The assessment could not be saved.',
+        message: 'The trade could not be saved.',
         view: (
             <AnalysisReport
                 answers={ROW.answers}
                 comparable={outcomeTally([])}
                 history={[]}
+                onChangeAnswers={vi.fn()}
                 onRestart={vi.fn()}
                 onSaved={vi.fn()}
                 plan={{ config: ROW.planSnapshot, id: 'plan', name: 'Plan' }}
@@ -149,19 +160,24 @@ const CASES: readonly {
     {
         fail: () => {
             chooseRowAction(
-                assessmentLabel(textIn(Locale.English, 'tradeChecklist'), ROW),
+                assessmentLabel(
+                    textIn(Locale.English, 'tradeChecklist'),
+                    ROW,
+                    () => '10 Sep 2026, 10:00 ET',
+                ),
                 'Delete',
             );
             act(() => {
                 confirmButton('Delete').click();
             });
         },
-        message: 'The assessment could not be deleted.',
+        message: 'The trade could not be deleted.',
         view: (
             <ChecklistShell
                 activePlan={PLAN}
                 gradeTallies={{}}
                 history={[ROW]}
+                historyTotal={1}
                 plans={[PLAN]}
             />
         ),

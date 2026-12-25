@@ -2,9 +2,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { AccountListBoards } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
-import type * as UseAccountValuesModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/useAccountValues';
-import type { AccountValues } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/useAccountValues';
+import type { AccountListBoards } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
+import type * as UseAccountValuesModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/useAccountValues';
+import type { AccountValues } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/useAccountValues';
 
 import {
     AccountStage,
@@ -12,18 +12,13 @@ import {
     AccountStatus,
     AccountTracking,
     CushionRatioBasis,
-    PayoutReadinessRowKind,
     usdCents,
 } from '~/lib/prop-accounts';
-import { ALL_FIRMS, PayoutGate, serializePlanId } from '~/lib/prop-calculator';
-import {
-    LiveTriggerCoverage,
-    PayoutBlockReasonKind,
-    PayoutWaitBasis,
-    ReconstructionErrorReason,
-} from '~/lib/prop-calculator/advisor';
+import { ALL_FIRMS, serializePlanId } from '~/lib/prop-calculator';
+import { ReconstructionErrorReason } from '~/lib/prop-calculator/advisor';
 import { routes } from '~/lib/site/routes';
 
+import { typeInto } from '../../../components/formDialog';
 import {
     chooseRowAction,
     confirmRowAction,
@@ -33,6 +28,7 @@ import {
 } from '../../../components/rowActionsMenu';
 import { withInfoTexts } from '../infoPopover';
 import { ariaLabelledSelect } from '../labelledControl';
+import { clickColumnHeader } from '../tableSorting';
 import { AccountsTable } from './AccountsTableWithData';
 import { warningNotes } from './warningNotes';
 
@@ -82,13 +78,13 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/_components/useAccountValues',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/useAccountValues',
     async (importOriginal) => ({
         ...(await importOriginal<typeof UseAccountValuesModule>()),
         useAccountValuesWithEngine: () => ({ values: harness.values }),
@@ -160,10 +156,7 @@ function answer(data: unknown): FakeQuery {
 function archivedToggle(scope: ParentNode): HTMLButtonElement {
     const toggle = [
         ...scope.querySelectorAll<HTMLButtonElement>('button[aria-pressed]'),
-    ].find(
-        (candidate) =>
-            candidate.textContent.trim() === 'Show archived accounts',
-    );
+    ].find((candidate) => candidate.textContent.trim() === 'Show archived');
     if (toggle === undefined) throw new Error('no show archived toggle');
     return toggle;
 }
@@ -226,6 +219,15 @@ async function openListbox(trigger: HTMLElement) {
     });
 }
 
+function otherAccounts() {
+    return Array.from({ length: 8 }, (_, index) =>
+        account(
+            `00000000-0000-4000-8000-00000000000${String(index)}`,
+            `Other ${String(index)}`,
+        ),
+    );
+}
+
 async function pickOption(trigger: HTMLElement, optionText: string) {
     await openListbox(trigger);
     const option = [
@@ -238,6 +240,12 @@ async function pickOption(trigger: HTMLElement, optionText: string) {
             new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
         );
     });
+}
+
+function resetButton(scope: ParentNode): HTMLButtonElement | undefined {
+    return [...scope.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent.trim() === 'Clear filters',
+    );
 }
 
 const byText = (left: string, right: string) => left.localeCompare(right);
@@ -275,16 +283,12 @@ function taggedAccount(id: string, label: string, tags: readonly string[]) {
     return { ...account(id, label), tags };
 }
 
-function toggleDirection(scope: ParentNode) {
-    const button = [...scope.querySelectorAll('button')].find(
-        (candidate) =>
-            candidate.getAttribute('aria-label')?.startsWith('Sorted ') ===
-            true,
+function typeSearch(scope: ParentNode, text: string) {
+    const search = scope.querySelector<HTMLInputElement>(
+        'input[type="search"]',
     );
-    if (button === undefined) throw new Error('no direction button');
-    act(() => {
-        button.click();
-    });
+    if (search === null) throw new Error('no search box');
+    typeInto(search, text);
 }
 
 describe('AccountsTable', () => {
@@ -365,10 +369,10 @@ describe('AccountsTable', () => {
         render();
         const alpha = withInfoTexts(rowOf(container, 'Alpha'));
         expect(alpha).toContain(
-            'Its EOD-trailing drawdown needs the highest EOD balance on the snapshot.',
+            'The highest balance at the end of a day is missing.',
         );
         expect(alpha).not.toContain(
-            'no drawdown floor from the firm dashboard',
+            'Enter the drawdown limit that your firm shows to see the cushion.',
         );
     });
 
@@ -486,8 +490,8 @@ describe('AccountsTable', () => {
             answer([account(ALPHA_ID, 'Alpha', 'no-such-plan')]),
         );
         render();
-        expect(container.textContent).toContain('Read-only.');
-        expect(container.textContent).not.toContain('Read-only account: Alpha');
+        expect(container.textContent).toContain('. View only.');
+        expect(container.textContent).not.toContain('View only: Alpha');
         expect(container.querySelectorAll('[role="alert"]')).toHaveLength(0);
     });
 
@@ -499,13 +503,13 @@ describe('AccountsTable', () => {
         render();
         const [note] = warningNotes(container);
         if (note === undefined) throw new Error('no read-only note');
-        expect(note.textContent).toContain('Read-only.');
+        expect(note.textContent).toContain('. View only.');
         expect(note.querySelector('button')).toBeNull();
         const line = note.parentElement;
         expect(line?.tagName).toBe('DIV');
         expect(
             line?.querySelector(
-                ':scope > button[aria-label="About Read-only account: Alpha"]',
+                ':scope > button[aria-label="About View only: Alpha"]',
             ),
         ).not.toBeNull();
     });
@@ -521,10 +525,10 @@ describe('AccountsTable', () => {
         expect(container.querySelector('table')).not.toBeNull();
         expect(container.textContent).toContain('Alpha');
         expect(container.textContent).toContain(
-            'The accounts could not be refreshed',
+            'Your accounts could not be refreshed',
         );
         expect(container.textContent).toContain(
-            'Failed to fetch. The table shows the last loaded accounts.',
+            'Failed to fetch. You see the last accounts that loaded.',
         );
     });
 
@@ -550,7 +554,7 @@ describe('AccountsTable', () => {
             alert?.querySelector('[data-slot="alert-description"]')
                 ?.textContent,
         ).toBe(
-            'UNAUTHORIZED. Accounts at a firm you added show it as an unlisted firm until your firms load.',
+            'UNAUTHORIZED. Until your own firms are loaded, they show as “Other firm”.',
         );
     });
 
@@ -558,7 +562,7 @@ describe('AccountsTable', () => {
         [
             'snapshot.latestTwoForAll',
             'The balances could not be refreshed',
-            'Balances could not be loaded',
+            'Your balances could not be loaded',
         ],
         [
             'externalFirm.list',
@@ -611,7 +615,7 @@ describe('AccountsTable', () => {
         );
     });
 
-    it('offers each firm you added in the firm filter', async () => {
+    it('offers a firm you added in the firm filter once an account is there, and no firm without an account', async () => {
         const externalFirmId = '5d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6';
         harness.queries.set(
             'externalFirm.list',
@@ -619,11 +623,16 @@ describe('AccountsTable', () => {
         );
         harness.queries.set(
             'account.list',
-            answer([account(ALPHA_ID, 'Alpha')]),
+            answer([
+                ledgerAccount(ALPHA_ID, 'Alpha', externalFirmId),
+                account(BRAVO_ID, 'Bravo'),
+                ...otherAccounts(),
+            ]),
         );
         render();
         const trigger = ariaLabelledSelect(container, 'Firm');
         await openListbox(trigger);
+        expect(offeredOptionTexts()).toHaveLength(3);
         expect(offeredOptionTexts()).toContain('Hola Prime');
     });
 
@@ -638,6 +647,7 @@ describe('AccountsTable', () => {
             answer([
                 account(ALPHA_ID, 'Alpha'),
                 ledgerAccount(BRAVO_ID, 'Bravo', externalFirmId),
+                ...otherAccounts(),
             ]),
         );
         render();
@@ -653,6 +663,7 @@ describe('AccountsTable', () => {
             answer([
                 taggedAccount(ALPHA_ID, 'Alpha', ['all']),
                 taggedAccount(BRAVO_ID, 'Bravo', ['swing']),
+                ...otherAccounts(),
             ]),
         );
         render();
@@ -662,14 +673,11 @@ describe('AccountsTable', () => {
         await pickOption(trigger, 'all');
         expect(rowLabelsOf(container)).toEqual(['Alpha']);
         await pickOption(trigger, 'All tags');
-        expect(rowLabelsOf(container).toSorted(byText)).toEqual([
-            'Alpha',
-            'Bravo',
-        ]);
+        expect(rowLabelsOf(container)).toHaveLength(10);
     });
 
     describe('the list rows and filters through the DOM (F-58)', () => {
-        it('shows tags as badges and the notes as a clamped line on the row', () => {
+        it('shows the tags on the row and keeps the notes behind the columns menu', () => {
             harness.queries.set(
                 'account.list',
                 answer([
@@ -682,19 +690,24 @@ describe('AccountsTable', () => {
                 ]),
             );
             render();
-            const alphaRow = rowOf(container, 'Alpha');
-            const bravoRow = rowOf(container, 'Bravo');
-            const badges = [
-                ...alphaRow.querySelectorAll('[data-slot="badge"], span'),
-            ]
-                .filter((badge) => badge.children.length === 0)
-                .map((badge) => badge.textContent.trim())
-                .filter((text) => text === 'swing' || text === 'apex');
-            expect(badges.toSorted(byText)).toEqual(['apex', 'swing']);
-            const notes = alphaRow.querySelector('p.line-clamp-2');
-            expect(notes?.textContent).toBe('Check the payout on Monday');
-            expect(bravoRow.querySelector('p.line-clamp-2')).toBeNull();
-            expect(bravoRow.textContent).not.toContain('swing');
+            expect(rowOf(container, 'Alpha').textContent).toContain(
+                '#swing #apex',
+            );
+            expect(rowOf(container, 'Bravo').textContent).not.toContain('#');
+            expect(container.textContent).not.toContain('Check the payout');
+        });
+
+        it('offers no search and no filters for fewer than ten accounts', () => {
+            harness.queries.set(
+                'account.list',
+                answer([
+                    account(ALPHA_ID, 'Alpha'),
+                    account(BRAVO_ID, 'Bravo'),
+                ]),
+            );
+            render();
+            expect(container.querySelector('input[type="search"]')).toBeNull();
+            expect(container.querySelector('[role="combobox"]')).toBeNull();
         });
 
         it('hides archived accounts until the archive switch is on, then shows them marked', () => {
@@ -736,6 +749,10 @@ describe('AccountsTable', () => {
                         ...account(BRAVO_ID, 'Bravo'),
                         stage: AccountStage.Funded,
                     },
+                    ...otherAccounts().map((other) => ({
+                        ...other,
+                        stage: AccountStage.Eval,
+                    })),
                 ]),
             );
             render();
@@ -752,14 +769,15 @@ describe('AccountsTable', () => {
                         ...account(BRAVO_ID, 'Bravo'),
                         status: AccountStatus.Busted,
                     },
+                    ...otherAccounts(),
                 ]),
             );
             render();
-            await pickOption(ariaLabelledSelect(container, 'Status'), 'Busted');
+            await pickOption(ariaLabelledSelect(container, 'Status'), 'Lost');
             expect(rowLabelsOf(container)).toEqual(['Bravo']);
         });
 
-        it('filters by copy group and names the group on the row', async () => {
+        it('filters by copy group', async () => {
             const groupId = '7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
             harness.queries.set(
                 'copyGroup.list',
@@ -770,6 +788,7 @@ describe('AccountsTable', () => {
                 answer([
                     account(ALPHA_ID, 'Alpha'),
                     { ...account(BRAVO_ID, 'Bravo'), copyGroupId: groupId },
+                    ...otherAccounts(),
                 ]),
             );
             render();
@@ -778,9 +797,6 @@ describe('AccountsTable', () => {
                 'Morning group',
             );
             expect(rowLabelsOf(container)).toEqual(['Bravo']);
-            expect(rowOf(container, 'Bravo').textContent).toContain(
-                'Morning group',
-            );
         });
     });
 
@@ -798,23 +814,47 @@ describe('AccountsTable', () => {
             );
         }
 
-        it('sorts by label A to Z in one direction and the exact reverse in the other', async () => {
+        it('lists by name at first, and the header gives the exact reverse', () => {
             threeAccounts();
             render();
-            await pickOption(ariaLabelledSelect(container, 'Sort by'), 'Label');
-            const beforeToggle = rowLabelsOf(container);
-            toggleDirection(container);
-            const afterToggle = rowLabelsOf(container);
-            expect(beforeToggle).not.toEqual(afterToggle);
-            expect(beforeToggle).toEqual(afterToggle.toReversed());
-            expect([beforeToggle, afterToggle]).toContainEqual([
+            expect(rowLabelsOf(container)).toEqual([
                 'Alpha',
                 'Bravo',
                 'Charlie',
             ]);
+            clickColumnHeader(container, 'Account');
+            expect(rowLabelsOf(container)).toEqual([
+                'Charlie',
+                'Bravo',
+                'Alpha',
+            ]);
         });
 
-        it('sorts by cushion, the largest first, with an unknown cushion last', async () => {
+        it('sorts by the balance as an amount, so $200 comes before $1,000, with a missing balance last', () => {
+            threeAccounts();
+            harness.queries.set(
+                'snapshot.latestTwoForAll',
+                answer([
+                    snapshotOf(ALPHA_ID, 100_000),
+                    snapshotOf(CHARLIE_ID, 20_000),
+                ]),
+            );
+            render();
+            clickColumnHeader(container, 'Balance');
+            expect(rowLabelsOf(container)).toEqual([
+                'Charlie',
+                'Alpha',
+                'Bravo',
+            ]);
+            clickColumnHeader(container, 'Balance');
+            expect(rowLabelsOf(container)).toEqual([
+                'Alpha',
+                'Charlie',
+                'Bravo',
+            ]);
+        });
+
+        it('sorts by cushion with an unknown cushion last in both directions', () => {
             threeAccounts();
             harness.queries.set(
                 'snapshot.latestTwoForAll',
@@ -835,88 +875,95 @@ describe('AccountsTable', () => {
             };
             harness.values = { boards, columns: new Map(), notice: null };
             render();
-            await pickOption(
-                ariaLabelledSelect(container, 'Sort by'),
-                'Cushion',
-            );
+            clickColumnHeader(container, 'Cushion');
             expect(rowLabelsOf(container)).toEqual([
-                'Charlie',
                 'Alpha',
+                'Charlie',
                 'Bravo',
             ]);
-            toggleDirection(container);
+            clickColumnHeader(container, 'Cushion');
             expect(rowLabelsOf(container)).toEqual([
-                'Alpha',
                 'Charlie',
+                'Alpha',
                 'Bravo',
             ]);
         });
 
-        it('sorts by payout readiness from the boards, the eligible and the no-closed-form rows at opposite ends in either direction', async () => {
-            threeAccounts();
-            const asOf = '2026-09-24';
-            const boards: AccountListBoards = {
-                cushion: { rows: [], unavailable: [] },
-                readiness: {
-                    notApplicable: [],
-                    rows: [
-                        {
-                            accountId: ALPHA_ID,
-                            asOf,
-                            kind: PayoutReadinessRowKind.Blocked,
-                            pendingAmountCents: null,
-                            reason: {
-                                gate: PayoutGate.DayGateNotMet,
-                                kind: PayoutBlockReasonKind.Gate,
-                            },
-                            wait: { basis: PayoutWaitBasis.NoClosedForm },
-                        },
-                        {
-                            accountId: BRAVO_ID,
-                            asOf,
-                            firmMinimumNotice: null,
-                            kind: PayoutReadinessRowKind.Eligible,
-                            liveTriggerCoverage: LiveTriggerCoverage.NotChecked,
-                            requestedAmountCents: usdCents(50_000),
-                            traderReceivesCents: usdCents(40_000),
-                        },
-                        {
-                            accountId: CHARLIE_ID,
-                            asOf,
-                            kind: PayoutReadinessRowKind.Blocked,
-                            pendingAmountCents: null,
-                            reason: {
-                                gate: PayoutGate.DayGateNotMet,
-                                kind: PayoutBlockReasonKind.Gate,
-                            },
-                            wait: {
-                                basis: PayoutWaitBasis.QualifyingDays,
-                                daysStillNeeded: 3,
-                            },
-                        },
-                    ],
-                },
-            };
-            harness.values = { boards, columns: new Map(), notice: null };
-            render();
-            await pickOption(
-                ariaLabelledSelect(container, 'Sort by'),
-                'Payout readiness',
+        it('puts an account that ended below every account you still trade', () => {
+            harness.queries.set(
+                'account.list',
+                answer([
+                    {
+                        ...account(ALPHA_ID, 'Alpha'),
+                        status: AccountStatus.Busted,
+                    },
+                    account(BRAVO_ID, 'Bravo'),
+                ]),
             );
-            const beforeToggle = rowLabelsOf(container);
-            toggleDirection(container);
-            const afterToggle = rowLabelsOf(container);
-            expect(beforeToggle).toEqual(afterToggle.toReversed());
-            expect([beforeToggle, afterToggle]).toContainEqual([
-                'Bravo',
-                'Charlie',
+            render();
+            expect(rowLabelsOf(container)).toEqual(['Bravo', 'Alpha']);
+        });
+    });
+
+    describe('the search and the reset of the table', () => {
+        it('finds an account by a word in its notes or by its tag, and still sorts on the label alone', () => {
+            harness.queries.set(
+                'account.list',
+                answer([
+                    { ...account(ALPHA_ID, 'Alpha'), notes: 'zebra payout' },
+                    taggedAccount(BRAVO_ID, 'Alpha 2', ['apex']),
+                    ...otherAccounts(),
+                ]),
+            );
+            render();
+            expect(rowLabelsOf(container).slice(0, 2)).toEqual([
                 'Alpha',
+                'Alpha 2',
             ]);
-            expect([beforeToggle, afterToggle]).toContainEqual([
-                'Alpha',
-                'Charlie',
-                'Bravo',
-            ]);
+            typeSearch(container, 'zebra');
+            expect(rowLabelsOf(container)).toEqual(['Alpha']);
+            typeSearch(container, 'apex');
+            expect(rowLabelsOf(container)).toContain('Alpha 2');
+        });
+
+        it('finds an account by its label and by its firm', () => {
+            const externalFirmId = '3c0f1a2b-5d6e-4f70-8a9b-0c1d2e3f4a5b';
+            harness.queries.set(
+                'externalFirm.list',
+                answer([{ id: externalFirmId, name: 'Hola Prime' }]),
+            );
+            harness.queries.set(
+                'account.list',
+                answer([
+                    account(BRAVO_ID, 'Alpha'),
+                    ledgerAccount(ALPHA_ID, 'Own', externalFirmId),
+                    ...otherAccounts(),
+                ]),
+            );
+            render();
+            typeSearch(container, 'ALPH');
+            expect(rowLabelsOf(container)).toEqual(['Alpha']);
+            typeSearch(container, 'hola prime');
+            expect(rowLabelsOf(container)).toEqual(['Own']);
+        });
+
+        it('keeps the filters and Reset on screen when nothing matches, and Reset brings the rows back', async () => {
+            harness.queries.set(
+                'account.list',
+                answer([
+                    account(ALPHA_ID, 'Alpha'),
+                    ...otherAccounts(),
+                    account(BRAVO_ID, 'Bravo'),
+                ]),
+            );
+            render();
+            expect(resetButton(container)?.disabled).toBe(true);
+            await pickOption(ariaLabelledSelect(container, 'Status'), 'Lost');
+            expect(container.textContent).toContain('No accounts found');
+            act(() => {
+                resetButton(container)?.click();
+            });
+            expect(rowLabelsOf(container)).toHaveLength(10);
         });
     });
 });

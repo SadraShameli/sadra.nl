@@ -1,8 +1,8 @@
 export const emailMessages = {
     accountDeletion: {
-        body: 'Click the button below to permanently delete your account and all of its data. Open it in the browser where you are signed in. This link expires in {lifetime}.',
+        body: 'Click the button below to permanently delete your account and all of its data. Open it in the browser where you are logged in. This link expires in {lifetime}.',
         button: 'Delete my account',
-        ignore: "If you didn't ask for this, ignore this email and change your password; your account stays as it is.",
+        ignore: 'If you didn’t ask for this, ignore this email and change your password. Your account stays as it is.',
         subject: 'Confirm deleting your {site} account',
         title: 'Delete your account',
     },
@@ -14,9 +14,9 @@ export const emailMessages = {
         title: 'New device registered',
     },
     emailChange: {
-        body: 'Someone signed in to your account asked to change its email address to {newEmail}. Click the button below to approve it; we then send a verification link to the new address. This link expires in {lifetime}.',
+        body: 'Someone logged in to your account asked to change its email address to {newEmail}. Click the button below to approve it; after that a verification link goes to the new address. This link expires in {lifetime}.',
         button: 'Approve change',
-        ignore: "If this wasn't you, don't click the link and change your password right away.",
+        ignore: 'If this wasn’t you, don’t click the link and change your password right away.',
         preview: 'Approve the email change on your {site} account',
         subject: 'Confirm your new {site} email address',
         title: 'Approve your email change',
@@ -28,18 +28,18 @@ export const emailMessages = {
     layout: {
         codeExpiry:
             'The code expires in {lifetime} and works once. Never share it with anyone.',
-        ignore: "If you didn't request this, you can safely ignore this email.",
+        ignore: 'If you didn’t request this, you can safely ignore this email.',
         manageNotifications: 'Manage notifications',
     },
     location: {
-        id: 'ID',
+        id: 'Location number',
         name: 'Name',
-        preview: 'New location created: {location}',
+        preview: 'New location added: {location}',
         subject: 'New location',
-        title: 'New location created',
+        title: 'New location added',
     },
     loudness: {
-        alert: '⚠ Alert',
+        alert: '⚠ Warning',
         measured: 'Measured value',
         preview: 'Loudness alert: {value} exceeded threshold {threshold}',
         subject: 'Loudness alert',
@@ -47,11 +47,11 @@ export const emailMessages = {
         title: 'Loudness threshold exceeded',
     },
     magicLink: {
-        body: 'Click the button below to sign in. This link expires in {lifetime}.',
-        button: 'Sign in',
-        codePrompt: 'Or enter this code to sign in:',
-        preview: 'Your sign-in link for {site}',
-        subject: 'Sign in to {site}',
+        body: 'Click the button below to log in. This link expires in {lifetime}.',
+        button: 'Log in',
+        codePrompt: 'Or enter this code to log in:',
+        preview: 'Your login link for {site}',
+        subject: 'Log in to {site}',
     },
     passwordReset: {
         body: 'Click the button below to reset your password. This link expires in {lifetime}.',
@@ -74,7 +74,7 @@ export const emailMessages = {
         body: 'Click the button below to verify your email address. This link expires in {lifetime}.',
         button: 'Verify email',
         codePrompt: 'Or enter this code to verify your email address:',
-        notMe: "Wasn't you? Don't use the link or the code: whoever created the account could then sign in with your address. You can ignore this email. To use the account yourself, <link>ask for a sign-in link</link> instead, which removes their access.",
+        notMe: 'Wasn’t you? Don’t use the link or the code: whoever created the account could then log in with your address. You can ignore this email. To use the account yourself, <link>ask for a login link</link> instead, which removes their access.',
         preview: 'Verify your email address for {site}',
         signUpBody:
             'If that was you, click the button below to verify your email address. This link expires in {lifetime}.',

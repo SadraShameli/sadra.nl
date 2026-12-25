@@ -35,6 +35,20 @@ vi.mock('~/trpc/react', async () => {
     return trpcDoubleReact({
         procedures: {
             lifting: {
+                analytics: {
+                    consistency: {
+                        query: () => ({
+                            data: { sessions: [], weekStart: 'mon' },
+                        }),
+                    },
+                },
+                exercise: {
+                    list: {
+                        query: () => ({
+                            data: [{ id: 'deadlift', name: 'Deadlift' }],
+                        }),
+                    },
+                },
                 goal: {
                     create: { mutation: idle },
                     delete: { mutation: idle },
@@ -64,6 +78,20 @@ vi.mock('~/trpc/react', async () => {
                         }),
                     },
                     markAchieved: { mutation: idle },
+                    progress: {
+                        query: () => ({
+                            data: {
+                                bodyweight: { unit: 'kg', value: 80.3 },
+                                exercises: [
+                                    {
+                                        exerciseId: 'deadlift',
+                                        heaviestKg: 162.5,
+                                        mostReps: 8,
+                                    },
+                                ],
+                            },
+                        }),
+                    },
                     update: { mutation: idle },
                 },
                 settings: {
@@ -80,7 +108,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { GoalsView } =
-    await import('~/app/[locale]/(app)/lifting/_components/GoalsView');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/GoalsView');
 
 describe('GoalsView target calendar', () => {
     let container: HTMLDivElement;
@@ -122,8 +150,8 @@ describe('GoalsView target calendar', () => {
 
     it('names each marked day for what happened on it, so a screen reader hears the marker', () => {
         expect(nameOf(5)).toBe('Monday, October 5th, 2026, Achieved');
-        expect(nameOf(10)).toBe('Saturday, October 10th, 2026, Target overdue');
-        expect(nameOf(20)).toBe('Tuesday, October 20th, 2026, Target upcoming');
+        expect(nameOf(10)).toBe('Saturday, October 10th, 2026, Late');
+        expect(nameOf(20)).toBe('Tuesday, October 20th, 2026, Planned');
         expect(nameOf(12)).toBe('Monday, October 12th, 2026');
     });
 

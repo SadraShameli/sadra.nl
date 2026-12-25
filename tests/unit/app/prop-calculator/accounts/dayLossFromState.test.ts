@@ -12,15 +12,15 @@ import {
     OverviewRequestKind,
     ValueChainStepOutcomeKind,
     withPreviousAccount,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 import {
     evalValueLossDollarsOf,
     previousAccountOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/accountFromStateModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/accountFromStateModel';
 import {
     type SlotEngine,
     uniformSlotEngine,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
 import {
     type FirmPayoutCount,
     FirmPayoutCountResultKind,
@@ -370,7 +370,7 @@ function runOf(): WorkerRun {
             DEFAULT_RULEBOOK.live.cushionPercent,
         );
         if (account.kind === ReconstructedLiveKind.Live) {
-            throw new Error('expected an eval account');
+            throw new Error('expected an eval-account');
         }
         return requireValue(valueAtState(account, request.spec));
     };
@@ -529,7 +529,7 @@ describe('the accounts pages send the previous snapshot through the one shared b
     const SOURCE = readFileSync(
         path.join(
             REPO_ROOT,
-            'src/app/[locale]/(app)/prop-calculator/accounts/_components/useAccountValues.ts',
+            'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/useAccountValues.ts',
         ),
         'utf8',
     );

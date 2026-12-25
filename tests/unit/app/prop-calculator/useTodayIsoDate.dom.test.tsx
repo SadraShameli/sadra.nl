@@ -1,8 +1,10 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useTodayIsoDate } from '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate';
+import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate';
+import { PendingPage } from '~/components/PendingPage';
 
 const MS_PER_MINUTE = 60_000;
 
@@ -137,6 +139,25 @@ describe('useTodayIsoDate', () => {
             });
             expect(seen.at(-1)).toBe('2026-10-26');
         });
+    });
+
+    it('reads no day inside a page that is held back', () => {
+        const held: string[] = [];
+        act(() => {
+            root.render(
+                <QueryClientProvider client={new QueryClient()}>
+                    <PendingPage>
+                        <Harness seen={held} />
+                    </PendingPage>
+                    <Harness seen={seen} />
+                </QueryClientProvider>,
+            );
+        });
+        act(() => {
+            vi.advanceTimersByTime(31 * MS_PER_MINUTE);
+        });
+        expect(new Set(held)).toEqual(new Set(['']));
+        expect(seen.at(-1)).toBe('2026-09-27');
     });
 
     it('stops listening after unmount', () => {

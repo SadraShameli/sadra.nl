@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -17,7 +17,7 @@ import {
     QueryErrorNotice,
     RulebookErrorNotice,
     UnlistedFirmsErrorNotice,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
 
 import { propCalculatorAppDir } from '../appPageFiles';
 
@@ -60,26 +60,26 @@ describe('QueryErrorNotice', () => {
     it('ends a bare error message with a full stop before the consequence', () => {
         const markup = renderToStaticMarkup(
             createElement(QueryErrorNotice, {
-                consequence: 'The export is paused until they load.',
+                consequence: 'You can export once everything is loaded.',
                 message: 'UNAUTHORIZED',
                 title: 'Your firms could not be loaded',
             }),
         );
         expect(descriptionOf(markup)).toBe(
-            'UNAUTHORIZED. The export is paused until they load.',
+            'UNAUTHORIZED. You can export once everything is loaded.',
         );
     });
 
     it('keeps an error message that already ends a sentence', () => {
         const markup = renderToStaticMarkup(
             createElement(QueryErrorNotice, {
-                consequence: 'The export is paused until they load.',
+                consequence: 'You can export once everything is loaded.',
                 message: 'A text value is longer than the database accepts.',
                 title: 'Your firms could not be loaded',
             }),
         );
         expect(descriptionOf(markup)).toBe(
-            'A text value is longer than the database accepts. The export is paused until they load.',
+            'A text value is longer than the database accepts. You can export once everything is loaded.',
         );
     });
 
@@ -122,11 +122,11 @@ describe('QueryErrorNotice', () => {
                     { key: 'a', text: 'Alpha: the stored date is invalid.' },
                     { key: 'b', text: 'Bravo: the plan is unknown.' },
                 ],
-                title: 'Runs the engine refused',
+                title: 'Not calculated',
             }),
         );
         const list = container.querySelector(
-            ':scope [role="alert"] ul[aria-label="Runs the engine refused"]',
+            ':scope [role="alert"] ul[aria-label="Not calculated"]',
         );
         expect(
             [...(list?.querySelectorAll('li') ?? [])].map(
@@ -142,7 +142,11 @@ describe('QueryErrorNotice', () => {
         const container = document.createElement('div');
         container.innerHTML = renderToStaticMarkup(
             createElement(QueryErrorNotice, {
-                actions: createElement('button', { type: 'button' }, 'Retry'),
+                actions: createElement(
+                    'button',
+                    { type: 'button' },
+                    'Try again',
+                ),
                 message: 'Failed to fetch',
                 title: 'The advice could not be computed',
             }),
@@ -150,7 +154,9 @@ describe('QueryErrorNotice', () => {
         const description = container.querySelector(
             ':scope [role="alert"] [data-slot="alert-description"]',
         );
-        expect(description?.querySelector('button')?.textContent).toBe('Retry');
+        expect(description?.querySelector('button')?.textContent).toBe(
+            'Try again',
+        );
         expect(description?.textContent).toContain('Failed to fetch');
     });
 
@@ -158,22 +164,22 @@ describe('QueryErrorNotice', () => {
         [
             'journal',
             JournalErrorNotice,
-            'Failed to fetch. The scale gate treats your trade count as zero until it loads.',
+            'Failed to fetch. Until then your trades do not count for larger accounts.',
         ],
         [
             'rulebook',
             RulebookErrorNotice,
-            'Failed to fetch. This page uses the default thresholds instead of yours until it loads.',
+            'Failed to fetch. The standard rules are used until then.',
         ],
         [
             'unlisted firms',
             UnlistedFirmsErrorNotice,
-            'Failed to fetch. External firms show as an unlisted firm until they load.',
+            'Failed to fetch. Until then your own firms show as “Other firm”.',
         ],
         [
             'firm statuses',
             EngagementsErrorNotice,
-            'Failed to fetch. Every firm counts as active until they load.',
+            'Failed to fetch. Every firm counts as active until then.',
         ],
     ])(
         'ends the %s error with a full stop before what it means for the page',
@@ -191,26 +197,26 @@ describe('query-error notice duplication guard (PT-62e / PT-58f)', () => {
         const ledgerText = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/[locale]/(app)/prop-calculator/accounts/ledger/LedgerView.tsx',
+                'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/ledger/LedgerView.tsx',
             ),
             'utf8',
         );
         const roundsText = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/[locale]/(app)/prop-calculator/accounts/rounds/RoundsView.tsx',
+                'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rounds/RoundsView.tsx',
             ),
             'utf8',
         );
         for (const text of [ledgerText, roundsText]) {
             expect(text).not.toContain('TriangleAlert');
             expect(text).toMatch(
-                /import\s*{[^}]*\bQueryErrorNotice\b[^}]*}\s*from\s*'~\/app\/\[locale\]\/\(app\)\/prop-calculator\/accounts\/_components\/QueryErrorNotice'/,
+                /import\s*{[^}]*\bQueryErrorNotice\b[^}]*}\s*from\s*'~\/app\/\[locale\]\/\(dashboard\)\/profile\/prop-calculator\/accounts\/_components\/QueryErrorNotice'/,
             );
         }
     });
 
-    it('keeps every destructive alert in the accounts area, titled or untitled, on the shared notice', () => {
+    it('keeps every destructive alert in the accounts area on the shared notice, except the warning that an account is almost lost', () => {
         const handWritten = accountsSourceFiles()
             .filter((file) => {
                 const text = readFileSync(file, 'utf8');
@@ -221,7 +227,9 @@ describe('query-error notice duplication guard (PT-62e / PT-58f)', () => {
                 );
             })
             .map((file) => path.relative(propCalculatorAppDir(), file));
-        expect(handWritten).toEqual([]);
+        expect(handWritten).toEqual([
+            'accounts/_components/detail/NowCard.tsx',
+        ]);
     });
 
     it('recognises a titled destructive alert written by hand, over several lines', () => {
@@ -231,7 +239,7 @@ describe('query-error notice duplication guard (PT-62e / PT-58f)', () => {
             '    variant="destructive"',
             '>',
             '    <TriangleAlert />',
-            '    <AlertTitle>The rulebook could not be loaded</AlertTitle>',
+            '    <AlertTitle>Your rulebook could not be loaded</AlertTitle>',
             '</Alert>',
         ].join('\n');
         expect(DESTRUCTIVE_ALERT.test(titled)).toBe(true);
@@ -240,17 +248,12 @@ describe('query-error notice duplication guard (PT-62e / PT-58f)', () => {
         ).toBe(true);
     });
 
-    it('builds the firm-status failure from the shared notice on the overview tile and the firms page', () => {
-        for (const file of [
-            'accounts/_components/overview/FirmsTile.tsx',
-            'accounts/firms/FirmsView.tsx',
-        ]) {
-            const text = readFileSync(
-                propCalculatorAppDir(...file.split('/')),
-                'utf8',
-            );
-            expect(text).toMatch(/<EngagementsErrorNotice\b/u);
-            expect(text).not.toContain('engagementsQuery.error.message} ');
-        }
+    it('builds the firm-status failure from the shared notice on the firms page', () => {
+        const text = readFileSync(
+            propCalculatorAppDir('accounts', 'firms', 'FirmsView.tsx'),
+            'utf8',
+        );
+        expect(text).toMatch(/<EngagementsErrorNotice\b/u);
+        expect(text).not.toContain('engagementsQuery.error.message} ');
     });
 });

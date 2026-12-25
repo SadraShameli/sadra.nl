@@ -9,7 +9,6 @@ import { buildPublicPageMetadata } from '~/lib/site/metadata';
 import { routes } from '~/lib/site/routes';
 
 import { ContactCard } from './ContactCard';
-import { SocialLinkButtons } from './SocialLinkButtons';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { format, t } = await serverText('site.contact');
@@ -23,18 +22,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const ensureStatic = 'prefetch';
 
-export default async function ContactPage() {
-    const { t } = await serverText('site.contact');
+export default function ContactPage() {
     return (
         <PageTransition>
             <CapsulePage>
                 <ScopedMessages namespaces={['site']}>
                     <ContactCard />
                 </ScopedMessages>
-                <div className="contact-social">
-                    <span>{t('social')}</span>
-                    <SocialLinkButtons />
-                </div>
             </CapsulePage>
         </PageTransition>
     );

@@ -10,11 +10,11 @@ import {
     vi,
 } from 'vitest';
 
-import { type LabScenario } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import { type LabScenario } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
     type LabResult,
     useLabSimulation,
-} from '~/app/[locale]/(app)/prop-calculator/_components/useLabSimulation';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useLabSimulation';
 import {
     CorrelationMode,
     DayStopRuleKind,

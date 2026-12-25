@@ -73,11 +73,11 @@ async function answer(label: string): Promise<void> {
     });
 }
 
-async function chooseWorkouts(): Promise<void> {
+async function chooseHistory(): Promise<void> {
     const option = [
         ...document.querySelectorAll<HTMLElement>('[cmdk-item]'),
-    ].find((node) => node.textContent === 'Workouts');
-    if (option === undefined) throw new TypeError('no Workouts option');
+    ].find((node) => node.textContent === 'HistoryLifting tracker');
+    if (option === undefined) throw new TypeError('no history option');
     await act(async () => {
         option.click();
         await Promise.resolve();
@@ -130,30 +130,41 @@ describe('DashboardCommandPalette', () => {
 
     it('opens the chosen page once and closes', async () => {
         await render(false);
-        await chooseWorkouts();
-        expect(visited).toEqual([routes.profile.workouts]);
+        await chooseHistory();
+        expect(visited).toEqual([routes.lifting.history]);
         expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
     });
 
     it('stays put when the user cancels, without asking again', async () => {
         await render(true);
-        await chooseWorkouts();
+        await chooseHistory();
         expect(visited).toEqual([]);
-        expect(document.body.textContent).toContain('Leave without saving?');
-        await answer('Cancel');
+        expect(document.body.textContent).toContain('Discard your changes?');
+        await answer('Keep editing');
         expect(document.body.textContent).not.toContain(
-            'Leave without saving?',
+            'Discard your changes?',
         );
         expect(router.push).not.toHaveBeenCalled();
     });
 
     it('leaves once when the user confirms', async () => {
         await render(true);
-        await chooseWorkouts();
-        await answer('Leave');
+        await chooseHistory();
+        await answer('Discard');
         expect(router.push).toHaveBeenCalledExactlyOnceWith(
-            routes.profile.workouts,
+            routes.lifting.history,
         );
         expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('names the first page of a tool once, and the tool behind its other pages', async () => {
+        await render(false);
+        const options = [...document.querySelectorAll('[cmdk-item]')].map(
+            (node) => node.textContent,
+        );
+        expect(options).toContain('Prop accounts');
+        expect(options).toContain('LedgerProp accounts');
+        expect(options).toContain('TodayLifting tracker');
+        expect(options).not.toContain('Lifting tracker');
     });
 });

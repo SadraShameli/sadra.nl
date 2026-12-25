@@ -16,7 +16,7 @@ const SECOND_TRIGGER_LINE_BUILDER = /\bverifiedTriggerLines\b/;
 const CLI_CONSUMERS_WITHOUT_TRIGGER_LINES: readonly string[] = [];
 
 const BUILDS_INPUTS_WITHOUT_PRICING_TRIGGER: readonly string[] = [
-    'app/[locale]/(app)/prop-calculator/_workers/copyGroupWorkerMessages.ts',
+    'app/[locale]/(dashboard)/profile/prop-calculator/_workers/copyGroupWorkerMessages.ts',
 ];
 
 function cliMethodConsumers(): readonly {
@@ -140,7 +140,7 @@ describe('every toSimInputs consumer discloses the cumulative trigger it prices 
             found.find(
                 (entry) =>
                     entry.file ===
-                    'app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages.ts',
+                    'app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages.ts',
             )?.discloses,
         ).toBe(true);
     });

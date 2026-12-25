@@ -4,7 +4,10 @@ import {
     formatDistanceToNow,
     formatDuration,
     intervalToDuration,
+    isFirstDayOfMonth,
+    isLastDayOfMonth,
     isSameDay,
+    isSameMonth,
     isSameYear,
     parseISO,
 } from 'date-fns';
@@ -23,40 +26,85 @@ export interface DeltaText {
 export type FormatDate = (value: Date | string) => string;
 
 interface LocaleConventions {
+    readonly dailyLimit: string;
     readonly date: DateLocale;
+    readonly day: PluralText;
     readonly hour: string;
+    readonly noDailyLimit: string;
     readonly notApplicable: string;
     readonly number: string;
-    readonly over: string;
+    readonly percentPoint: PluralText;
     readonly prose: string;
-    readonly under: string;
+    readonly through: string;
+    readonly to: string;
 }
 
-const CONVENTIONS: Readonly<Record<Locale, LocaleConventions>> = {
-    [Locale.Dutch]: {
-        date: nl,
-        hour: 'u',
-        notApplicable: 'n.v.t.',
-        number: 'nl-NL',
-        over: 'boven',
-        prose: 'nl-NL',
-        under: 'onder',
-    },
-    [Locale.English]: {
-        date: enUS,
-        hour: 'h',
-        notApplicable: 'n/a',
-        number: 'en-US',
-        over: 'over',
-        prose: 'en-GB',
-        under: 'under',
+interface PluralText {
+    readonly one: string;
+    readonly other: string;
+}
+
+const DUTCH_DATES: DateLocale = {
+    ...nl,
+    localize: {
+        ...nl.localize,
+        month: (...input) => nl.localize.month(...input).replace(/\.$/u, ''),
     },
 };
 
-const RANGE_SEPARATOR = ' – ';
+const CONVENTIONS: Readonly<Record<Locale, LocaleConventions>> = {
+    [Locale.Dutch]: {
+        dailyLimit: 'daglimiet',
+        date: DUTCH_DATES,
+        day: { one: 'dag', other: 'dagen' },
+        hour: 'u',
+        noDailyLimit: 'geen daglimiet',
+        notApplicable: 'n.v.t.',
+        number: 'nl-NL',
+        percentPoint: { one: 'procentpunt', other: 'procentpunt' },
+        prose: 'nl-NL',
+        through: 't/m',
+        to: 'tot',
+    },
+    [Locale.English]: {
+        dailyLimit: 'daily limit',
+        date: enUS,
+        day: { one: 'day', other: 'days' },
+        hour: 'h',
+        noDailyLimit: 'no daily limit',
+        notApplicable: 'n/a',
+        number: 'en-US',
+        percentPoint: { one: 'point', other: 'points' },
+        prose: 'en-GB',
+        through: 'to',
+        to: 'to',
+    },
+};
+
+const DOLLARS = {
+    currency: 'USD',
+    currencyDisplay: 'narrowSymbol',
+} as const satisfies Intl.NumberFormatOptions;
+
+const DAILY_LIMIT_CODE = /\bDLL(?: Add-On)?\b/u;
+const NO_DAILY_LIMIT_CODE = /\bno DLL\b/u;
+const DOLLAR_AMOUNT = /\$(?=\d)/gu;
+const SHOWN_DIGITS: Readonly<Record<DeltaKind, number>> = {
+    currency: 0,
+    days: 1,
+    number: 2,
+    percent: 2,
+    r: 2,
+};
 const MS_PER_SECOND = 1000;
 const THOUSAND = 1000;
 const MILLION = 1_000_000;
+const BILLION = 1_000_000_000;
+const PERCENT = 100;
+const PERCENT_SIGN = '%';
+const WHOLE_PERCENT_FROM = 10;
+const MAX_SCORE = 100;
+const EXACT_PERCENT_DIGITS = 2;
 const NEGLIGIBLE_DELTA = 1e-6;
 const MAX_FRACTION_DIGITS = 20;
 const BOUND_ROUNDING_SLACK = 0.05;
@@ -68,7 +116,9 @@ enum DatePattern {
     DateTime = 'd MMM yyyy, HH:mm',
     DayMonth = 'd MMM',
     DayMonthTime = 'd MMM, HH:mm',
+    DayOfMonth = 'd',
     Month = 'MMM yyyy',
+    MonthTitle = 'MMMM yyyy',
     Time = 'HH:mm',
     TimeWithSeconds = 'HH:mm:ss',
     WeekdayDate = 'EEEE d MMM yyyy',
@@ -77,7 +127,9 @@ enum DatePattern {
 export class LocaleFormat {
     private readonly conjunction: Intl.ListFormat;
     private readonly conventions: LocaleConventions;
+    private readonly dayOfMonth = this.dateIn(DatePattern.DayOfMonth);
     private readonly disjunction: Intl.ListFormat;
+    private readonly dollarSign: string;
     private readonly numberFormats = new Map<string, Intl.NumberFormat>();
     readonly collator: Intl.Collator;
     readonly hourUnit: string;
@@ -88,29 +140,28 @@ export class LocaleFormat {
         currency: string,
         fractionDigits = 2,
     ): string =>
-        this.numberFormat({
-            currency,
-            maximumFractionDigits: fractionDigits,
-            minimumFractionDigits: fractionDigits,
-            style: 'currency',
-        }).format(value + 0);
+        this.money(
+            value,
+            fractionDigits,
+            currency === DOLLARS.currency ? DOLLARS : { currency },
+        );
 
     readonly compactCurrency = (value: number): string => {
         const size = Math.abs(value);
-        if (size >= MILLION) {
-            return this.scaledCurrency(
-                value / MILLION,
-                'M',
-                size % MILLION === 0 ? 0 : 2,
-            );
-        }
+        if (size >= BILLION) return this.scaledCurrency(value, BILLION, 'B', 2);
+        if (size >= MILLION) return this.scaledCurrency(value, MILLION, 'M', 2);
         return size >= THOUSAND
-            ? this.scaledCurrency(
-                  value / THOUSAND,
-                  'K',
-                  size % THOUSAND === 0 ? 0 : 1,
-              )
+            ? this.scaledCurrency(value, THOUSAND, 'K', 1)
             : this.currency(value);
+    };
+
+    readonly compactNumber = (value: number): string => {
+        const size = Math.round(Math.abs(value));
+        if (size >= BILLION) return this.scaledNumber(value, BILLION, 'B');
+        if (size >= MILLION) return this.scaledNumber(value, MILLION, 'M');
+        return size >= THOUSAND
+            ? this.scaledNumber(value, THOUSAND, 'K')
+            : this.count(value);
     };
 
     readonly conjunctionList = (items: readonly string[]): string =>
@@ -119,13 +170,7 @@ export class LocaleFormat {
     readonly count = (value: number): string => this.number(value, 0);
 
     readonly currency = (value: number, fractionDigits = 0): string =>
-        this.numberFormat({
-            currency: 'USD',
-            currencyDisplay: 'narrowSymbol',
-            maximumFractionDigits: fractionDigits,
-            minimumFractionDigits: fractionDigits,
-            style: 'currency',
-        }).format(value + 0);
+        this.money(value, fractionDigits, DOLLARS);
 
     readonly date = this.dateIn(DatePattern.Date);
 
@@ -133,10 +178,15 @@ export class LocaleFormat {
         const start = dateOf(from);
         const end = dateOf(to);
         if (isSameDay(start, end)) return this.date(end);
-        const startText = isSameYear(start, end)
-            ? this.dayMonth(start)
-            : this.date(start);
-        return `${startText}${RANGE_SEPARATOR}${this.date(end)}`;
+        if (isWholeMonth(start, end)) return this.month(start);
+        const isOneYear = isSameYear(start, end);
+        const startText =
+            isOneYear && isSameMonth(start, end)
+                ? this.dayOfMonth(start)
+                : isOneYear
+                  ? this.dayMonth(start)
+                  : this.date(start);
+        return `${startText} ${this.conventions.through} ${this.date(end)}`;
     };
 
     readonly dateTime = this.dateIn(DatePattern.DateTime);
@@ -148,7 +198,7 @@ export class LocaleFormat {
     readonly days = (value: number): string =>
         !Number.isFinite(value) || value <= 0
             ? this.notApplicable
-            : `${this.plain(value, 1)} d`;
+            : this.counted(value, 1, this.conventions.day);
 
     readonly decimal = (
         value: number,
@@ -166,13 +216,14 @@ export class LocaleFormat {
         pinned: number,
         kind: DeltaKind,
     ): DeltaText => {
-        const difference = current - pinned;
+        const difference =
+            rounded(current, SHOWN_DIGITS[kind]) -
+            rounded(pinned, SHOWN_DIGITS[kind]);
         if (Math.abs(difference) < NEGLIGIBLE_DELTA)
             return { positive: null, text: '·' };
-        const sign = difference > 0 ? '+' : '';
         return {
             positive: difference > 0,
-            text: `${sign}${this.deltaSize(difference, kind)}`,
+            text: this.deltaText(difference, kind),
         };
     };
 
@@ -188,9 +239,14 @@ export class LocaleFormat {
     readonly euros = (value: number): string => this.amount(value, 'EUR');
 
     readonly exact = (value: number): string =>
-        this.decimal(value, MAX_FRACTION_DIGITS);
+        this.numberFormat({
+            maximumFractionDigits: MAX_FRACTION_DIGITS,
+        }).format(value + 0);
 
-    readonly exchangeRate = (value: number): string => this.plain(value, 4);
+    readonly exactPercent = (value: number): string =>
+        this.percent(value, EXACT_PERCENT_DIGITS);
+
+    readonly exchangeRate = (value: number): string => this.fixed(value, 4);
 
     readonly duration = (seconds: number): string =>
         formatDuration(
@@ -204,17 +260,10 @@ export class LocaleFormat {
             : this.notApplicable;
 
     readonly fixed = (value: number, fractionDigits: number): string =>
-        this.decimal(
-            Number(value.toFixed(fractionDigits)),
-            fractionDigits,
-            fractionDigits,
-        );
-
-    readonly fixedNumber = (value: number, fractionDigits = 2): string =>
         this.numberFormat({
             maximumFractionDigits: fractionDigits,
             minimumFractionDigits: fractionDigits,
-        }).format(value);
+        }).format(rounded(value, fractionDigits));
 
     readonly longUtcDateTime = (value: Date): string =>
         new Intl.DateTimeFormat(this.conventions.prose, {
@@ -225,43 +274,85 @@ export class LocaleFormat {
 
     readonly month = this.dateIn(DatePattern.Month);
 
+    readonly monthTitle = this.titleIn(DatePattern.MonthTitle);
+
+    readonly multiple = (value: number, fractionDigits = 2): string =>
+        Number.isFinite(value) ? `${this.number(value, fractionDigits)}×` : '∞';
+
     readonly number = (value: number, maximumFractionDigits = 2): string =>
-        this.numberFormat({ maximumFractionDigits }).format(value);
+        this.numberFormat({ maximumFractionDigits }).format(
+            rounded(value, maximumFractionDigits),
+        );
 
     readonly optionalPercent = (
         value: null | number,
-        fractionDigits = 1,
+        fractionDigits?: number,
     ): string =>
         value === null
             ? this.notApplicable
             : this.percent(value, fractionDigits);
 
-    readonly percent = (value: number, fractionDigits = 1): string =>
-        `${this.plain(value * 100, fractionDigits)}%`;
+    readonly percent = (
+        value: number,
+        fractionDigits = percentDigits(value),
+    ): string => `${this.number(value * PERCENT, fractionDigits)}%`;
+
+    readonly percentPoints = (value: number): string => {
+        const points = rounded(value * PERCENT, 1);
+        return `${plusOf(points)}${this.counted(points, 1, this.conventions.percentPoint)}`;
+    };
+
+    readonly planName = (label: string): string =>
+        label
+            .replaceAll(DOLLAR_AMOUNT, () => this.dollarSign)
+            .replace(NO_DAILY_LIMIT_CODE, () => this.conventions.noDailyLimit)
+            .replace(DAILY_LIMIT_CODE, () => this.conventions.dailyLimit);
 
     readonly r = (value: number, fractionDigits = 2): string =>
-        `${value > 0 ? '+' : ''}${this.plain(value, fractionDigits)}R`;
+        `${this.signed(value, fractionDigits)}R`;
+
+    readonly range = (from: string, to: string): string =>
+        `${from} ${this.conventions.to} ${to}`;
 
     readonly ratio = (value: number, fractionDigits = 2): string =>
-        Number.isFinite(value) ? `${this.plain(value, fractionDigits)}x` : '∞';
+        Number.isFinite(value)
+            ? `${this.number(value, fractionDigits)}:1`
+            : '∞';
+
+    readonly score = (
+        value: number,
+        maximum = MAX_SCORE,
+        fractionDigits = 0,
+    ): string =>
+        `${this.number(value, fractionDigits)}/${this.number(maximum, 0)}`;
+
+    readonly signed = (value: number, fractionDigits = 2): string =>
+        `${plusOf(rounded(value, fractionDigits))}${this.number(value, fractionDigits)}`;
+
+    readonly signedAmount = (value: number, currency: string): string =>
+        `${plusOf(value)}${this.amount(value, currency)}`;
+
+    readonly signedCurrency = (value: number, fractionDigits = 0): string =>
+        `${plusOf(rounded(value, fractionDigits))}${this.currency(value, fractionDigits)}`;
+
+    readonly signedPercent = (value: number, fractionDigits = 1): string =>
+        `${plusOf(rounded(value * PERCENT, fractionDigits))}${this.percent(value, fractionDigits)}`;
 
     readonly simulatedShare = (
         share: number,
         trials: null | number,
-        fractionDigits = 1,
     ): string => {
         if (trials === 0) return this.notApplicable;
-        if (trials !== null && (share <= 0 || share >= 1)) {
-            const bound = unseenShareBound(trials);
-            return share <= 0
-                ? this.underPoints(bound)
-                : this.overPoints(100 - bound);
+        const bound = trials === null ? 1 : Math.ceil(unseenShareBound(trials));
+        if (trials !== null && share <= 0) return this.underPoints(bound);
+        if (trials !== null && share >= 1) {
+            return this.overPoints(PERCENT - bound);
         }
-        const points = Number((share * 100).toFixed(fractionDigits));
-        const step = 10 ** -fractionDigits;
-        if (share > 0 && points <= 0) return this.underPoints(step);
-        if (share < 1 && points >= 100) return this.overPoints(100 - step);
-        return this.percent(share, fractionDigits);
+        if (share > 0 && share * PERCENT < 1) return this.underPoints(1);
+        if (share < 1 && share * PERCENT > PERCENT - 1) {
+            return this.overPoints(PERCENT - 1);
+        }
+        return this.percent(share, 0);
     };
 
     readonly simulatedShareWithError = (
@@ -271,22 +362,30 @@ export class LocaleFormat {
     ): string => {
         const text = this.simulatedShare(share, trials);
         const error = simulatedShareError(share, standardError);
-        return error === null ? text : `${text} (SE ${this.percent(error)})`;
+        const errorText = error === null ? null : this.percent(error);
+        return errorText === null || errorText === this.percent(0)
+            ? text
+            : `${text} ± ${errorText}`;
     };
 
-    readonly streak = (value: number): string => String(Math.round(value));
+    readonly streak = (value: number): string => this.count(value);
 
     readonly time = this.dateIn(DatePattern.Time);
 
     readonly timeWithSeconds = this.dateIn(DatePattern.TimeWithSeconds);
 
-    readonly weekday = (dayOfWeek: number): string =>
-        new Intl.DateTimeFormat(this.conventions.number, {
+    readonly weekday = (dayOfWeek: number): string => {
+        const day = new Date(Date.UTC(2023, 0, 1 + dayOfWeek));
+        const name = new Intl.DateTimeFormat(this.conventions.number, {
             timeZone: 'UTC',
             weekday: 'short',
-        }).format(new Date(Date.UTC(2023, 0, 1 + dayOfWeek)));
+        }).format(day);
+        return this.titled(name);
+    };
 
     readonly weekdayDate = this.dateIn(DatePattern.WeekdayDate);
+
+    readonly weekdayDateTitle = this.titleIn(DatePattern.WeekdayDate);
 
     readonly wholeEuros = (value: number): string =>
         this.amount(value, 'EUR', 0);
@@ -294,15 +393,19 @@ export class LocaleFormat {
     readonly wholeOrCentsCurrency = (
         amount: number,
         { compact = false }: { compact?: boolean } = {},
-    ): string => {
-        if (!Number.isSafeInteger(amount)) return this.currency(amount, 2);
-        return compact ? this.compactCurrency(amount) : this.currency(amount);
-    };
+    ): string =>
+        compact && Number.isSafeInteger(amount)
+            ? this.compactCurrency(amount)
+            : this.currency(amount, 2);
+
+    readonly withUnit = (text: string, unit: string): string =>
+        unit === PERCENT_SIGN ? `${text}${unit}` : `${text} ${unit}`;
 
     constructor(readonly locale: Locale) {
         this.conventions = CONVENTIONS[locale];
         this.hourUnit = this.conventions.hour;
         this.notApplicable = this.conventions.notApplicable;
+        this.dollarSign = this.currency(0).replace('0', '');
         this.collator = new Intl.Collator(locale, {
             numeric: true,
             sensitivity: 'base',
@@ -317,9 +420,55 @@ export class LocaleFormat {
         });
     }
 
+    private counted(
+        value: number,
+        fractionDigits: number,
+        unit: PluralText,
+    ): string {
+        const amount = rounded(value, fractionDigits);
+        const word = Math.abs(amount) === 1 ? unit.one : unit.other;
+        return `${this.number(amount, fractionDigits)} ${word}`;
+    }
+
     private dateIn(pattern: DatePattern): FormatDate {
         return (value) =>
             format(dateOf(value), pattern, { locale: this.conventions.date });
+    }
+
+    private deltaText(difference: number, kind: DeltaKind): string {
+        switch (kind) {
+            case 'currency': {
+                return this.signedCurrency(difference);
+            }
+            case 'days': {
+                return `${plusOf(difference)}${this.counted(difference, 1, this.conventions.day)}`;
+            }
+            case 'number': {
+                return this.signed(difference);
+            }
+            case 'percent': {
+                return this.percentPoints(difference);
+            }
+            case 'r': {
+                return this.r(difference);
+            }
+        }
+    }
+
+    private money(
+        value: number,
+        fractionDigits: number,
+        options: Intl.NumberFormatOptions,
+    ): string {
+        const amount = rounded(value, fractionDigits);
+        const shownDigits = Number.isSafeInteger(amount) ? 0 : fractionDigits;
+        const text = this.numberFormat({
+            ...options,
+            maximumFractionDigits: shownDigits,
+            minimumFractionDigits: shownDigits,
+            style: 'currency',
+        }).format(Math.abs(amount));
+        return amount < 0 ? `-${text}` : text;
     }
 
     private numberFormat(options: Intl.NumberFormatOptions): Intl.NumberFormat {
@@ -332,55 +481,34 @@ export class LocaleFormat {
     }
 
     private overPoints(points: number): string {
-        return `${this.conventions.over} ${this.decimal(points, MAX_BOUND_DECIMALS)}%`;
-    }
-
-    private plain(value: number, fractionDigits: number): string {
-        return this.numberFormat({
-            maximumFractionDigits: fractionDigits,
-            minimumFractionDigits: fractionDigits,
-            useGrouping: false,
-        }).format(Number(value.toFixed(fractionDigits)));
+        return `>${this.count(points)}%`;
     }
 
     private scaledCurrency(
         value: number,
+        scale: number,
         suffix: string,
         fractionDigits: number,
     ): string {
-        const parts = this.numberFormat({
-            currency: 'USD',
-            currencyDisplay: 'narrowSymbol',
-            maximumFractionDigits: fractionDigits,
-            minimumFractionDigits: fractionDigits,
-            style: 'currency',
-            useGrouping: false,
-        }).format(Number(value.toFixed(fractionDigits)));
-        return `${parts}${suffix}`;
+        return `${this.money(value / scale, fractionDigits, DOLLARS)}${suffix}`;
+    }
+
+    private scaledNumber(value: number, scale: number, suffix: string): string {
+        const scaled = value / scale;
+        return `${this.number(scaled, Math.abs(scaled) < 10 ? 1 : 0)}${suffix}`;
+    }
+
+    private titled(text: string): string {
+        return `${text.charAt(0).toLocaleUpperCase(this.locale)}${text.slice(1)}`;
+    }
+
+    private titleIn(pattern: DatePattern): FormatDate {
+        const write = this.dateIn(pattern);
+        return (value) => this.titled(write(value));
     }
 
     private underPoints(points: number): string {
-        return `${this.conventions.under} ${this.decimal(points, MAX_BOUND_DECIMALS)}%`;
-    }
-
-    private deltaSize(difference: number, kind: DeltaKind): string {
-        switch (kind) {
-            case 'currency': {
-                return this.currency(difference);
-            }
-            case 'days': {
-                return `${this.plain(difference, 1)}d`;
-            }
-            case 'number': {
-                return this.plain(difference, 2);
-            }
-            case 'percent': {
-                return `${this.plain(difference * 100, 1)}pp`;
-            }
-            case 'r': {
-                return `${this.plain(difference, 2)}R`;
-            }
-        }
+        return `<${this.count(points)}%`;
     }
 }
 
@@ -397,11 +525,12 @@ export function simulatedShareError(
     share: number,
     standardError: null | number,
 ): null | number {
-    return share <= 0 || share >= 1 ? null : standardError;
+    const points = share * PERCENT;
+    return points < 1 || points > PERCENT - 1 ? null : standardError;
 }
 
 export function unseenShareBound(trials: number): number {
-    const points = 100 * (1 - UNSEEN_CHANCE ** (1 / trials));
+    const points = PERCENT * (1 - UNSEEN_CHANCE ** (1 / trials));
     const decimals = Math.max(0, 1 - Math.floor(Math.log10(points)));
     const scale = 10 ** Math.min(decimals, MAX_BOUND_DECIMALS);
     return Math.ceil(points * scale - BOUND_ROUNDING_SLACK) / scale;
@@ -409,4 +538,24 @@ export function unseenShareBound(trials: number): number {
 
 function dateOf(value: Date | string): Date {
     return typeof value === 'string' ? parseISO(value) : value;
+}
+
+function isWholeMonth(start: Date, end: Date): boolean {
+    return (
+        isSameMonth(start, end) &&
+        isFirstDayOfMonth(start) &&
+        isLastDayOfMonth(end)
+    );
+}
+
+function percentDigits(share: number): number {
+    return Math.abs(rounded(share * PERCENT, 1)) < WHOLE_PERCENT_FROM ? 1 : 0;
+}
+
+function plusOf(value: number): string {
+    return value > 0 ? '+' : '';
+}
+
+function rounded(value: number, fractionDigits: number): number {
+    return Number(value.toFixed(fractionDigits)) + 0;
 }

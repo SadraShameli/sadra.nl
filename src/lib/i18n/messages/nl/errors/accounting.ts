@@ -4,182 +4,224 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchAccountingErrorMessages: Translated<
     typeof accountingErrorMessages
 > = {
-    accountingUnreachable:
-        'Koppeling "{label}" kan geen boekhoudpakket bereiken',
-    amountRangeReversed:
-        'Het minimumbedrag mag niet hoger zijn dan het maximumbedrag',
-    bookingLock: {
-        posted: 'Deze boeking is al geboekt, dus een wijziging hier komt niet in het boekhoudpakket terecht. Pas de boeking daar aan.',
-        posting: 'Deze run wordt nu geboekt.',
-        uncertain:
-            'Deze boeking is misschien al geboekt, dus een wijziging hier komt mogelijk niet in het boekhoudpakket terecht. Verstuur eerst de run opnieuw.',
+    accountingUnreachable: 'De koppeling “{label}” heeft geen boekhoudpakket',
+    amountRangeReversed: '“Min. bedrag” mag niet hoger zijn dan “Max. bedrag”',
+    answer: {
+        keyRefused:
+            '{label} weigert de sleutel. Bewerk de koppeling en vul een nieuwe sleutel in.',
+        ledgerBlocked:
+            'Deze grootboekrekening is geblokkeerd in {label}. Kies een andere grootboekrekening.',
+        notAccepted:
+            '{label} accepteert dit niet. Controleer de grootboekrekening, de datum en het bedrag.',
+        unavailable:
+            '{label} is nu niet bereikbaar. Probeer het later opnieuw.',
     },
-    bookingNotUpdated: 'De boeking kon niet worden bijgewerkt',
-    credentialKindUnknown: 'Onbekend type koppeling "{kind}"',
+    bookingLock: {
+        posted: 'Al geboekt. Wijzig de boeking in je boekhoudpakket.',
+        posting: 'Deze import wordt nu geboekt.',
+        uncertain:
+            'Deze boeking is misschien al geboekt. Boek eerst de import opnieuw.',
+    },
+    bookingNotUpdated:
+        'De boeking kon niet worden gewijzigd. Probeer het opnieuw.',
+    choose: {
+        currency: 'Kies een valuta',
+        ledger: 'Kies een grootboekrekening',
+        vatCode: 'Kies een btw-code',
+    },
+    credentialKindUnknown: 'Dit soort koppeling is hier niet bekend: “{kind}”.',
     credentialNotFound: 'Koppeling niet gevonden',
-    credentialNotSaved: 'De koppeling kon niet worden opgeslagen',
+    credentialNotSaved:
+        'De koppeling kon niet worden opgeslagen. Probeer het opnieuw.',
     credentialSecretMissing:
-        '"{label}" heeft geen geheime sleutel om te testen',
-    credentialUntestable: 'Er is geen test voor "{label}"',
+        '“{label}” heeft geen sleutel. Voeg er een toe om de koppeling te testen.',
+    credentialUntestable: 'Er is geen test voor “{label}”',
     credentialWithoutSecret:
-        'Het type koppeling "{kind}" heeft geen geheime sleutel om hier te gebruiken',
-    csvColumnMissing: 'In de CSV van {label} ontbreekt de kolom "{column}"',
-    currencyUnknown: 'Geen bekende ISO 4217-valutacode',
+        'De koppeling “{kind}” heeft geen sleutel. Voeg er een toe bij Koppelingen.',
+    csvColumnMissing:
+        'In het CSV-bestand van {label} ontbreekt de kolom “{column}”.',
+    currencyUnknown:
+        'Deze valuta is niet bekend. Gebruik een code zoals EUR of USD.',
+    dataUnreadable:
+        'De gegevens hebben een andere vorm dan verwacht en konden niet worden gelezen.',
     dateRangeReversed: 'De einddatum mag niet voor de startdatum liggen',
     duplicateCheckTooLarge:
         'Er vallen {count} mutaties tussen {start} en {end}. Dat zijn er te veel om op dubbele boekingen te controleren. Boek een kortere periode.',
     duplicateMutationPages:
-        'eBoekhouden gaf dubbele mutaties terug op de opgevraagde pagina’s.',
-    ecbCurrencyMissing: 'Geen ECB-koersen geladen voor valuta {currency}',
-    ecbRateMissing: 'Geen ECB-koers beschikbaar op of voor {date}',
-    ecbTimedOut: 'De ECB reageerde niet op tijd',
-    ecbUnavailable: 'Ophalen bij de ECB mislukt: {status} {statusText}',
-    fieldLoaderMissing:
-        'Voor {label}.{field} kunnen geen opties worden geladen',
-    fieldNotSelect: 'Veld "{field}" is geen keuzelijst bij {label}',
+        'eBoekhouden gaf dezelfde mutaties twee keer, dus de lijst klopt niet. Probeer het opnieuw.',
+    ecbCurrencyMissing:
+        'De Europese Centrale Bank heeft geen wisselkoers voor {currency}.',
+    ecbRateMissing:
+        'De Europese Centrale Bank heeft geen wisselkoers voor {date} of de dagen ervoor.',
+    ecbTimedOut:
+        'De Europese Centrale Bank reageerde niet op tijd. Probeer het later opnieuw.',
+
+    ecbUnavailable:
+        'De Europese Centrale Bank is nu niet bereikbaar. Probeer het later opnieuw.',
+    fieldLoaderMissing: 'Er is geen keuzelijst voor “{field}” van {label}.',
+    fieldNotSelect: '“{field}” van {label} heeft geen keuzelijst.',
     groupingTooFine: 'Kies een grotere groepering voor deze periode.',
     historyUnavailable:
-        'De mutatiegeschiedenis kon niet uit het boekhoudpakket worden geladen.',
-    importFailed: 'De import is mislukt.',
+        'De mutaties konden niet uit je boekhoudpakket worden geladen. Probeer het later opnieuw.',
+    importFailed: 'De import is mislukt. Probeer het opnieuw.',
     ledgerMovementsUnavailable:
-        'De grootboekmutaties konden niet uit het boekhoudpakket worden geladen.',
+        'De grootboekmutaties konden niet uit je boekhoudpakket worden geladen. Probeer het later opnieuw.',
     ledgerMovementsUnsupported:
         'Dit boekhoudpakket geeft geen grootboekmutaties door.',
     ledgersReachable:
-        '{count, plural, one {# grootboekrekening} other {# grootboekrekeningen}} bereikbaar',
+        '{count, plural, one {# grootboekrekening} other {# grootboekrekeningen}} gevonden',
     metaFieldRequired:
-        '{field, select, moneybirdAdministration {Administratie} wiseProfile {Profiel} other {{field}}} is verplicht',
+        '{field, select, moneybirdAdministration {Kies een administratie.} wiseProfile {Kies een profiel.} other {Vul “{field}” in.}}',
     moneybirdAdministrationMissing:
-        'Voor Moneybird is een administrationId nodig',
-    moneybirdFailed: 'Moneybird gaf een fout (status {status}): {reason}',
-    optionsNotLoaded: 'De opties konden niet worden geladen',
+        'Je Moneybird-koppeling heeft geen administratie. Bewerk de koppeling en kies er een.',
+    moneybirdFailed:
+        '{status, select, 401 {Moneybird weigert de sleutel. Bewerk de koppeling en vul een nieuwe sleutel in.} 403 {Moneybird weigert de sleutel. Bewerk de koppeling en vul een nieuwe sleutel in.} 408 {Moneybird is nu niet bereikbaar. Probeer het later opnieuw.} 500 {Moneybird is nu niet bereikbaar. Probeer het later opnieuw.} 502 {Moneybird is nu niet bereikbaar. Probeer het later opnieuw.} 503 {Moneybird is nu niet bereikbaar. Probeer het later opnieuw.} 504 {Moneybird is nu niet bereikbaar. Probeer het later opnieuw.} other {Moneybird accepteert dit niet. Controleer de grootboekrekening, de datum en het bedrag.}}',
+    noAnswer: 'Er kwam geen antwoord. Probeer het later opnieuw.',
+    optionsNotLoaded:
+        'De keuzes konden niet worden geladen. Probeer het opnieuw.',
     payerMissing:
-        'De CSV van Plane.com heeft geen betaler: kies welke firm deze export heeft betaald',
+        'In een bestand van Plane.com staat niet wie betaalde. Kies de firm die betaalde.',
     posting: {
         contactFailed:
-            'het contact kon niet worden gevonden of toegevoegd ({reason})',
+            'Het contact kon niet worden gevonden of toegevoegd. {reason}',
         extraPayments:
-            'factuur {invoiceId} heeft {count} betalingen; verwijder daar eerst de dubbele',
+            'Factuur {invoiceId} heeft {count} betalingen. Verwijder daar eerst de dubbele.',
         knownReference:
-            'een mutatie daar heeft dit betalingskenmerk al: deze boeking is waarschijnlijk geboekt en de omschrijving is gewijzigd; controleer het daar',
+            'Een mutatie daar heeft dit betalingskenmerk al. Deze boeking is waarschijnlijk geboekt en daarna is de omschrijving gewijzigd, dus controleer het daar.',
         knownReferenceStart:
-            'een mutatie daar heeft dit betalingskenmerk al: ofwel deze boeking is waarschijnlijk geboekt en de omschrijving is gewijzigd, ofwel een andere boeking heeft dezelfde eerste {length} tekens in de id en moet je deze met de hand invoeren; controleer het daar',
+            'Een mutatie daar heeft dit betalingskenmerk al. Deze boeking is waarschijnlijk geboekt en daarna is de omschrijving gewijzigd, of een andere boeking begint met dezelfde {length} tekens en je moet deze met de hand invoeren. Controleer het daar.',
         lateSecond:
-            '2 mutaties hebben transactie-id {txnId} ({ids}); verwijder daar eerst de dubbele',
-        lookupFailed: 'de boeking kon niet eerst worden opgezocht ({reason})',
+            '2 mutaties hebben het kenmerk {txnId} ({ids}). Verwijder daar eerst de dubbele.',
+        lookupFailed:
+            'Er kon niet worden gecontroleerd of deze boeking er al staat. {reason}',
         lookupUnfinished:
-            '{reason} terwijl de boekhouding in {label} nog werd doorzocht (als dit elke keer gebeurt, is die te groot om van hieruit te boeken)',
+            '{reason} Het zoeken naar eerdere boekingen in {label} was nog niet klaar. Als dit elke keer gebeurt, staan daar te veel mutaties om van hieruit te boeken.',
         mayStillArrive:
-            'de boeking is daar niet gevonden, maar een poging van minder dan {settleMinutes} minuten geleden kan nog aankomen; probeer het over {minutes} min opnieuw',
-        notFinished: 'Niet afgerond in {label}: {reason}.',
-        notListedYet: 'de lijst toont de factuur nog niet',
-        notSent: 'Niet verstuurd naar {label}: {reason}.',
+            'De boeking is daar niet gevonden, maar een poging van minder dan {settleMinutes} minuten geleden kan nog aankomen. Probeer het over {minutes, plural, one {# minuut} other {# minuten}} opnieuw.',
+        notFinished: 'Niet afgerond in {label}. {reason}',
+        notListedYet:
+            'De lijst toont de factuur nog niet. Probeer het later opnieuw.',
+        notSent: 'Deze keer niet geboekt in {label}. {reason}',
         otherInvoiceType:
-            'factuur {invoiceId} heeft transactie-id {txnId}, maar is van het andere type; controleer die daar eerst',
+            'Factuur {invoiceId} heeft het kenmerk {txnId}, maar is van de andere soort. Controleer die daar eerst.',
         paymentNotListedYet:
-            'factuur {invoiceId} is betaald, maar de lijst toont de betaling nog niet',
+            'Factuur {invoiceId} is betaald, maar de lijst toont de betaling nog niet. Probeer het later opnieuw.',
         paymentUnconfirmed:
-            'factuur {invoiceId} staat daar zonder bevestigde betaling: {reason}',
+            'Factuur {invoiceId} staat daar, maar de betaling is niet bevestigd. {reason}',
         recheckFailed:
-            'factuur {invoiceId} staat daar, maar er kon niet worden gecontroleerd of er later nog een tweede is aangekomen ({reason})',
+            'Factuur {invoiceId} staat daar, maar er kon niet worden gecontroleerd of er later een tweede is aangekomen. {reason}',
+        refused: 'Niet geboekt in {label}. {reason}',
         requestLimit:
-            'de limiet voor verzoeken is bereikt; probeer het over {minutes} min opnieuw',
+            'Te veel verzoeken in korte tijd. Probeer het over {minutes, plural, one {# minuut} other {# minuten}} opnieuw.',
         sameAmountAndLedger:
-            'Mogelijk dubbel: mutatie {externalId} op {date} heeft hetzelfde bedrag en dezelfde grootboekrekening',
-        searchTooWide: 'zoeken naar {text} gaf {count} of meer mutaties terug',
+            'Mogelijk dubbel: mutatie {externalId} op {date} heeft hetzelfde bedrag en dezelfde grootboekrekening.',
+        searchTooWide:
+            'Zoeken naar “{text}” gaf {count} of meer mutaties, te veel om te controleren.',
         sentByAnotherRun:
-            'Een andere run heeft deze boeking zojuist verstuurd, dus die is misschien geboekt.',
+            'Een andere import heeft deze boeking zojuist verstuurd, dus die is misschien geboekt.',
         severalMutations:
-            '{count} mutaties hebben transactie-id {txnId} ({ids}); verwijder daar eerst de dubbele',
-        timeLimit: 'de tijdslimiet van één run is bereikt',
+            '{count} mutaties hebben het kenmerk {txnId} ({ids}). Verwijder daar eerst de dubbele.',
+        timeLimit: 'De tijd voor één poging was om.',
         tooManyToCheck:
-            'er vallen {count} mutaties tussen {start} en {end}, en dat zijn er te veel om op dubbele boekingen te controleren',
+            'Er zijn {count} mutaties van {start} tot en met {end}, te veel om op dubbele boekingen te controleren.',
         unconfirmed:
-            '{label} heeft deze boeking niet bevestigd, dus die staat er misschien al: {reason}. Verstuur de run over {minutes} minuten opnieuw; de boeking wordt eerst op id opgezocht.',
+            'Deze boeking is niet bevestigd door {label}, dus die staat er misschien al. {reason} Boek de import over {minutes} minuten opnieuw; eerst wordt gecontroleerd of de boeking er al staat.',
     },
+    postingConnectionLost:
+        'De verbinding viel weg, dus sommige boekingen zijn misschien al geboekt. Controleer je internet en herlaad deze pagina voordat je opnieuw boekt.',
     profilesReachable:
-        '{count, plural, one {# profiel} other {# profielen}} bereikbaar',
-    providerMissing: 'Er is geen boekhoudpakket geregistreerd',
-    providerNotRegistered: 'Boekhoudpakket "{provider}" is niet geregistreerd',
-    requestTimedOut: 'Het verzoek duurde te lang',
+        '{count, plural, one {# profiel} other {# profielen}} gevonden',
+    providerMissing: 'Deze koppeling heeft geen boekhoudpakket.',
+    providerNotRegistered:
+        'Dit boekhoudpakket is hier niet bekend: “{provider}”.',
+    requestTimedOut: 'Het antwoord duurde te lang. Probeer het later opnieuw.',
     riseAmountUnreadable:
-        'De payout van {payer} in de Rise-CSV heeft een onleesbaar bedrag "{amount}"',
+        'In het bestand van Rise is het bedrag “{amount}” van de payout van {payer} niet te lezen.',
     riseDateUnreadable:
-        'De payout van {payer} in de Rise-CSV heeft een onleesbare datum "{date}"',
+        'In het bestand van Rise is de datum “{date}” van de payout van {payer} niet te lezen.',
     riseHistoryAmountUnreadable:
-        'De betaling van {payer} in de Rise-geschiedenis heeft een onleesbaar bedrag "{amount}"',
+        'In de geschiedenis van Rise is het bedrag “{amount}” van de betaling van {payer} niet te lezen.',
     riseHistoryDateUnreadable:
-        'De betaling van {payer} in de Rise-geschiedenis heeft een onleesbare datum "{date}"',
-    ruleDateRangeReversed: 'De begindatum mag niet na de einddatum liggen',
-    ruleNotCreated: 'De regel kon niet worden aangemaakt',
-    rulePatternInvalid: 'De zoektekst is geen geldige reguliere expressie',
+        'In de geschiedenis van Rise is de datum “{date}” van de betaling van {payer} niet te lezen.',
+    ruleAmountWrong: 'Vul een bedrag boven 0 in, met hoogstens 2 decimalen',
+    ruleDateRangeReversed: 'De einddatum mag niet voor de startdatum liggen',
+    ruleNotCreated: 'De regel kon niet worden toegevoegd. Probeer het opnieuw.',
+    rulePatternInvalid:
+        'Dit patroon is niet geldig. Controleer de haakjes en tekens',
     rulePatternSlow:
-        'De zoektekst herhaalt een groep die op meer dan één manier kan passen, zoals (a+)+ of (a|b)+, en dat kan een import laten vastlopen. Herhaal in plaats daarvan een tekenklasse zoals [ab]+, of haal de herhaling weg.',
+        'Dit patroon kan een import laten vastlopen, omdat het een groep herhaalt die op meer manieren past, zoals (a+)+. Gebruik een reeks zoals [ab]+, of haal de herhaling weg.',
     runChanged:
-        'De run is gewijzigd terwijl je aan het bewerken was. Probeer het opnieuw.',
+        'De import is gewijzigd terwijl je aan het bewerken was. Probeer het opnieuw.',
     runInterrupted:
-        'Deze run is onderbroken tijdens het boeken, dus de boekingen zijn misschien geboekt. Ga eerst verder met de run.',
+        'Deze import is tijdens het boeken gestopt, dus deze boeking is misschien geboekt. Ga eerst verder met de import.',
     runLog: {
-        allPosted: 'Elke boeking van deze run was al geboekt.',
+        allPosted: 'Elke boeking van deze import was al geboekt.',
         alreadyPosting:
-            'Deze run of een andere run wordt nu geboekt. Probeer het opnieuw als die klaar is.',
-        apiFetchFailed: '{label}-API ophalen mislukt: {reason}',
-        apiFetchStarted: 'Transacties van {label} ophalen via de API…',
+            'Deze import of een andere wordt nu geboekt. Probeer het opnieuw als die klaar is.',
+        apiFetchFailed:
+            'De transacties van {label} konden niet worden gelezen. {reason}',
+        apiFetchStarted: 'De transacties van {label} worden gelezen…',
         apiReturned:
-            '{label}-API gaf {count, plural, one {# transactie} other {# transacties}} terug.',
+            '{count, plural, one {# transactie} other {# transacties}} gelezen uit {label}.',
         apiSourceMissing:
-            'Geen API-bron geregistreerd voor type koppeling "{credentialKind}"; overgeslagen.',
+            'De koppeling “{credentialKind}” heeft geen transacties om te lezen en is overgeslagen.',
         bankAccountsMissing:
             '{skipped, plural, one {# transactie} other {# transacties}} overgeslagen: geen bankrekening ingesteld voor {currencies}. Voeg die toe onder Boekingsregels.',
         bookingsBuilt:
             '{bookings, plural, one {# boeking} other {# boekingen}}, {unknowns, plural, one {# onbekende tegenpartij} other {# onbekende tegenpartijen}}, {skipped} overgeslagen.',
-        connectFailed: 'Kan geen verbinding maken met {label}: {reason}',
+        connectFailed:
+            'Geen verbinding met {label}, dus deze poging heeft niets geboekt. Wat al geboekt was, blijft geboekt. {reason}',
         credentialWithoutProvider:
-            'Aan type koppeling "{credentialKind}" hangt geen boekhoudpakket.',
+            'De koppeling “{credentialKind}” heeft geen boekhoudpakket.',
         duplicateCheckFailed:
-            'Kan {label} niet controleren op bestaande payouts, dus er is niets geboekt: {reason}',
+            'Er is niets geboekt, omdat in {label} niet kon worden gecontroleerd welke payouts er al staan. {reason}',
         duplicatePayoutSkipped:
             'Payout uit {source} van {amount} {currency} op {date} ({merchant}) overgeslagen: dezelfde payout is al geïmporteerd uit {keptSource} op {keptDate}.',
         fileParsed:
             'Bestand van {label} bevat {count, plural, one {# transactie} other {# transacties}}.',
-        fileParseFailed: 'Bestand van {label} lezen mislukt: {reason}',
+        fileParseFailed:
+            'Het bestand van {label} kon niet worden gelezen. {reason}',
         fileSourceMissing:
-            'Geen bestandsbron geregistreerd voor type koppeling "{credentialKind}"; overgeslagen.',
+            'De koppeling “{credentialKind}” kan geen bestanden lezen en is overgeslagen.',
         fxSkipped:
-            'Geen boekbare transacties in de periode; wisselkoersen niet opgehaald.',
+            'Er is niets om te rekenen, dus er zijn geen wisselkoersen geladen.',
         nothingToPost: 'Geen boekingen om te boeken.',
         noTransactions: 'Geen transacties gevonden.',
         notRecorded:
-            'Geboekt in {label} als {externalId}, maar hier niet vastgelegd. De run blijft vergrendeld en je kunt er na 15 minuten mee verder; de boeking wordt eerst op id opgezocht.',
+            'Geboekt in {label} als {externalId}, maar dat kon hier niet worden opgeslagen. Je kunt na 15 minuten verder met deze import; eerst wordt gecontroleerd of de boeking er al staat.',
         notSentYet:
-            '{count} boeking(en) nog niet verstuurd, want {reason}. Verstuur de run opnieuw om verder te gaan.',
+            '{count, plural, one {# boeking is} other {# boekingen zijn}} nog niet geboekt. {reason} Boek de import opnieuw om verder te gaan.',
         otherConnection:
-            'Deze run is gepland voor een andere boekhoudkoppeling. Plan een nieuwe run voor de actieve koppeling.',
+            'Deze import is gemaakt voor een andere boekhoudkoppeling. Start een nieuwe import voor de actieve koppeling.',
         possibleDuplicate:
             'Mogelijk dubbel: {label} heeft al mutatie {externalId} op {date} voor hetzelfde bedrag en dezelfde grootboekrekening. Niet geboekt.',
         postingStarted:
-            '{count, plural, one {# mutatie} other {# mutaties}} boeken in {label}…',
+            '{count, plural, one {# boeking} other {# boekingen}} boeken in {label}…',
         providerNotRegistered:
-            'Boekhoudpakket "{provider}" is niet geregistreerd.',
-        ratesFetchFailed: 'ECB-koersen ophalen mislukt: {reason}',
+            'Dit boekhoudpakket is hier niet bekend: “{provider}”.',
+        ratesFetchFailed:
+            'De wisselkoersen konden niet worden geladen, dus er is niets geïmporteerd. {reason}',
         ratesFetchStarted:
-            'ECB-koersen ophalen {start} → {end} voor {currencies}',
-        runNotFound: 'Run {runId} niet gevonden.',
-        runStopped: 'de run is gestopt',
+            'Wisselkoersen laden van {start} tot {end} voor {currencies}',
+        runNotFound: 'De import is niet gevonden.',
+        runStopped: 'De import is gestopt.',
         transactionsCollected: 'Totaal transacties: {total}',
         transactionsDeduplicated:
             'Totaal transacties: {total} ({duplicates, plural, one {# dubbele payout} other {# dubbele payouts}} overgeslagen)',
     },
-    runNotCreated: 'De run kon niet worden aangemaakt',
-    runNotFound: 'Run niet gevonden',
-    secretTooShort:
-        'De geheime sleutel moet minstens {min, number} tekens lang zijn',
-    sourceMissing: 'Koppeling "{label}" heeft geen transactiebron',
+    runNotCreated: 'De import kon niet worden opgeslagen. Probeer het opnieuw.',
+    runNotFound: 'Deze import is niet gevonden.',
+    secretTooShort: 'Vul de sleutel in, minstens {min, number} tekens',
+    sourceMissing: 'De koppeling “{label}” heeft geen transacties',
     streamOpenFailed:
-        'De verbinding kon niet worden geopend: {status} {statusText}',
-    testProviderNotRegistered: 'Pakket {provider} is niet geregistreerd',
+        'De verbinding kon niet worden geopend. Probeer het opnieuw.',
+    testProviderNotRegistered:
+        'Dit boekhoudpakket is hier niet bekend: “{provider}”.',
+    unexpected:
+        'Er ging iets onverwachts mis. Herlaad de pagina en probeer het opnieuw.',
     wiseProfileMissing:
-        'De Wise-koppeling mist een profileId. Open Koppelingen en kies een profiel.',
-    wiseTimedOut: 'Wise reageerde niet op tijd',
-    wiseUnavailable: 'Wise GET {path} is mislukt: {status} {statusText}',
+        'Je Wise-koppeling heeft geen profiel. Bewerk de koppeling en kies er een.',
+    wiseTimedOut: 'Wise reageerde niet op tijd. Probeer het later opnieuw.',
+    wiseUnavailable:
+        '{status, select, 401 {Wise weigert de sleutel. Bewerk de koppeling en vul een nieuwe sleutel in.} 403 {Wise weigert de sleutel. Bewerk de koppeling en vul een nieuwe sleutel in.} other {Wise is nu niet bereikbaar. Probeer het later opnieuw.}}',
 };

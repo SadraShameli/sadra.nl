@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     baseSimulationFailure,
     currentBaseFailure,
-} from '~/app/[locale]/(app)/prop-calculator/_components/simulationFailure';
-import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/simulationFailure';
+import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { InstrumentSymbol, simulate } from '~/lib/prop-calculator';
 import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
 
@@ -16,13 +16,14 @@ import { englishOf } from '../../../stubs/engineText';
 import { importSpecifiersOf } from '../../importSpecifiers';
 
 const BASE_FAILURE_TEXT =
-    'The simulation could not run for these inputs, so there is no result to show. Change an input to run it again.';
+    'The simulation cannot run with these inputs, so there is no result. Change an input to try again.';
 const COMPONENTS_ROOT = path.join(
     process.cwd(),
     'src',
     'app',
     '[locale]',
-    '(app)',
+    '(dashboard)',
+    'profile',
     'prop-calculator',
     '_components',
 );
@@ -31,7 +32,8 @@ const TOOLS_ROOT = path.join(
     'src',
     'app',
     '[locale]',
-    '(app)',
+    '(dashboard)',
+    'profile',
     'prop-calculator',
     '(tools)',
 );

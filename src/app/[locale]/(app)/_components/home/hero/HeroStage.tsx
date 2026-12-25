@@ -29,7 +29,7 @@ const MODE_PROGRESS: Readonly<Record<HeroMode, number>> = {
 };
 
 const PUNCTUATION: Readonly<Record<HeroMode, string>> = {
-    [HeroMode.Engineer]: '.',
+    [HeroMode.Engineer]: '',
     [HeroMode.Trader]: ',',
 };
 
@@ -74,7 +74,7 @@ export function HeroStage() {
         <section
             className={cn(
                 'app-home__hero',
-                'relative -mt-header h-[340svh] motion-reduce:h-svh',
+                'relative -mt-header h-[220svh] motion-reduce:h-svh',
             )}
             ref={section}
         >
@@ -146,7 +146,7 @@ function HeroWord({
         <Toggle
             aria-label={word}
             className={cn(
-                'hero-word h-auto min-w-0 justify-start gap-0 rounded-none bg-transparent p-0 text-left font-[inherit] text-[length:inherit] leading-[inherit] tracking-[inherit] hover:bg-transparent hover:text-ink focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-camel',
+                'hero-word h-auto min-w-0 justify-start md:h-auto md:min-w-0 gap-0 rounded-none bg-transparent p-0 text-left font-[inherit] text-[length:inherit] leading-[inherit] tracking-[inherit] hover:bg-transparent hover:text-ink focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-camel',
                 isActive ? 'text-ink' : 'text-ink-soft',
                 className,
             )}
@@ -165,11 +165,11 @@ function HeroWord({
 function watchLoader(status: WatchContent['status']): StageLoader {
     return drawnInBackground(() => {
         const styles = getComputedStyle(document.documentElement);
-        const serif = styles.getPropertyValue('--font-bodoni-moda').trim();
-        const mono = styles.getPropertyValue('--font-jetbrains-mono').trim();
+        const serif = styles.getPropertyValue('--font-newsreader').trim();
+        const mono = styles.getPropertyValue('--font-geist-mono').trim();
         return {
             content: { mono, serif, status },
-            fonts: [`italic 500 64px ${serif}`, `500 32px ${mono}`],
+            fonts: [`italic 400 64px ${serif}`, `500 32px ${mono}`],
             kind: StageKind.Watch,
         };
     });

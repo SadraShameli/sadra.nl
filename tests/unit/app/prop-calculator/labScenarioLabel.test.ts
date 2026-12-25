@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildDefaultLabScenarios } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { buildDefaultLabScenarios } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     labScenarioLabel,
     storedLabScenarioLabel,
-} from '~/app/[locale]/(app)/prop-calculator/_components/labScenarioLabel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/labScenarioLabel';
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 
@@ -22,7 +22,7 @@ describe('the names of the lab scenarios', () => {
         expect(labels.map((label) => labScenarioLabel(DUTCH, label))).toEqual([
             'Meer risico',
             'Meer trades',
-            'Groepssplit',
+            'In groepen',
         ]);
     });
 

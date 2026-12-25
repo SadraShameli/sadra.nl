@@ -60,7 +60,7 @@ function mnqRun(overrides: Partial<SimInputs>): () => unknown {
 }
 
 function raiseItTo(issue: null | string): number {
-    const match = /Raise it to at least \$([\d,.]+),/.exec(englishOf(issue));
+    const match = /Enter at least \$([\d,.]+),/.exec(englishOf(issue));
     if (match?.[1] === undefined) throw new Error(`no minimum in ${issue}`);
     return Number(match[1].replaceAll(',', ''));
 }
@@ -145,10 +145,10 @@ describe('the below-one-contract refusal agrees with the cent-tolerant whole-con
     it('refuses $54.99 there, printing both amounts in whole cents', () => {
         const issue = esAtOnePointOne(54.99);
         expect(englishOf(issue)).toContain(
-            'riskPerTrade $54.99 is below one ES contract',
+            'risk of $54.99 is less than one ES contract',
         );
-        expect(englishOf(issue)).toContain('at a 1.1 point stop ($55)');
-        expect(englishOf(issue)).toContain('Raise it to at least $55,');
+        expect(englishOf(issue)).toContain('at a stop of 1.1 points ($55)');
+        expect(englishOf(issue)).toContain('Enter at least $55,');
         expect(englishOf(issue)).not.toMatch(/55\.0000/);
     });
 
@@ -173,7 +173,7 @@ describe('the below-one-contract refusal agrees with the cent-tolerant whole-con
                     stopPoints: 10,
                 }),
             ),
-        ).toContain('riskPerTrade $12.50 is below one NQ contract');
+        ).toContain('risk of $12.50 is less than one NQ contract');
     });
 
     it('prints a thousands separator on a large contract risk', () => {
@@ -185,7 +185,7 @@ describe('the below-one-contract refusal agrees with the cent-tolerant whole-con
                     stopPoints: 60,
                 }),
             ),
-        ).toContain('at a 60 point stop ($1,200)');
+        ).toContain('at a stop of 60 points ($1,200)');
     });
 });
 
@@ -217,10 +217,8 @@ describe('the below-one-contract refusal rounds the one-contract minimum up to w
                 riskPerTrade: risk,
                 stopPoints,
             });
-            expect(englishOf(issue)).toContain(`point stop (${minimum})`);
-            expect(englishOf(issue)).toContain(
-                `Raise it to at least ${minimum},`,
-            );
+            expect(englishOf(issue)).toContain(`points (${minimum})`);
+            expect(englishOf(issue)).toContain(`Enter at least ${minimum},`);
             expect(
                 simInputsSizingIssue({
                     instrument,
@@ -269,7 +267,7 @@ describe('one position-sizing refusal for funded and live percent-of-cushion ris
         });
 
         expect(englishOf(funded)).toBe(
-            'fundedCushionPercent needs position sizing: set stopPoints (a positive stop distance in points) and instrument, so percent-of-cushion risk is placed in whole contracts, at least one and at most the funded contract limit.',
+            'Choose an instrument and a stop, so that a risk in percent can be turned into whole contracts.',
         );
         expect(englishOf(liveRefusalAtStop(0))).toBe(
             `${SIM_INPUTS_REFUSAL_PREFIX}${englishOf(funded)

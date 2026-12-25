@@ -11,13 +11,14 @@ import Image from 'next/image';
 import { Fragment, useRef } from 'react';
 
 import { useTitleReveal } from '~/app/[locale]/(app)/_components/home/chapter/useTitleReveal';
+import { HomeSectionLink } from '~/app/[locale]/(app)/_components/navigation/HomeSectionLink';
 import { RevealWord } from '~/components/RevealWord';
 import { type FeaturedPortfolioProject } from '~/lib/site/content';
 import { type DriveTimeline } from '~/lib/site/drive/driveTimeline';
 import { featuredProjectAnchor } from '~/lib/site/featuredProject';
 
 export function ProjectStop({
-    featured: { id, image, titleKey },
+    featured: { id, image, lineKey, section, titleKey },
     progress,
     stop,
     timeline,
@@ -31,6 +32,9 @@ export function ProjectStop({
     const t = useTranslations('site.home.projects');
     const textShare = useTransform(progress, (value) =>
         timeline.textAt(stop, value),
+    );
+    const linkVisibility = useTransform(textShare, (share) =>
+        share === 0 ? 'hidden' : 'visible',
     );
     const text = useRef<HTMLDivElement>(null);
     const heading = useRef<HTMLDivElement>(null);
@@ -61,7 +65,7 @@ export function ProjectStop({
                             <h3 className="m-0 type-display-page text-ink">
                                 <StopWords words={titleWords} />
                             </h3>
-                            <p className="m-0 text-base text-camel">
+                            <p className="drive__line m-0 text-base text-camel">
                                 <StopWords
                                     firstIndex={titleWords.length}
                                     isEmphasis
@@ -69,9 +73,26 @@ export function ProjectStop({
                                 />
                             </p>
                         </div>
-                        <p className="m-0 max-w-80 type-body text-ink-soft wide-stage:max-w-72">
-                            {t(`${id}.line`)}
+                        <p className="drive__line m-0 max-w-80 type-body text-ink-soft wide-stage:max-w-72">
+                            {navigation(lineKey)}
                         </p>
+                        {section === undefined ? null : (
+                            <motion.p
+                                className="drive__link m-0"
+                                style={
+                                    {
+                                        '--link-visibility': linkVisibility,
+                                    } as MotionStyle
+                                }
+                            >
+                                <HomeSectionLink
+                                    className="inline-flex min-h-10 items-center rounded-sm text-base text-ink underline decoration-line-hover underline-offset-4 focus-camel hover:decoration-ink"
+                                    section={section}
+                                >
+                                    {t('lookInside')}
+                                </HomeSectionLink>
+                            </motion.p>
+                        )}
                     </div>
                 </motion.div>
             </div>

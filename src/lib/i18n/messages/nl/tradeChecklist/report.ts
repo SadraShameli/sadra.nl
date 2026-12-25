@@ -4,40 +4,38 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchTradeChecklistReportMessages: Translated<
     typeof tradeChecklistReportMessages
 > = {
-    doNotTrade: 'Trade deze setup niet.',
+    changeAnswers: 'Antwoorden wijzigen',
+    comparable:
+        '{count, plural, one {# trade} other {# trades}} met deze beoordeling, waarvan {withR, number} met een resultaat in R.',
+    comparableAll:
+        '{count, plural, one {# trade} other {# trades}} met deze beoordeling.',
     headlines: {
-        hardSkip: 'Zeker overslaan: niet traden.',
-        marginal:
-            'Twijfelachtige setup: overweeg een kleinere positie ({sized} in plaats van {base} standaard).',
+        hardSkip: 'Neem deze trade niet.',
+        marginal: 'Twijfelachtige setup: riskeer {sized} in plaats van {base}.',
         marginalSitOut: 'Sla deze over.',
         skip: 'Sla deze setup over.',
         strongTake: 'Neem deze trade met volledig risico ({sized}).',
         take: 'Neem deze trade ({sized}).',
     },
-    hindsight: 'Achteraf bij cijfer {grade}',
+    hindsight: 'Je resultaten met beoordeling {grade}',
     hindsightMissing:
-        'Nog niet genoeg geschiedenis bij dit cijfer ({outcomes} vastgelegd).',
-    hindsightMissingDetail:
-        'Sla beoordelingen op en leg resultaten vast om de steekproef op te bouwen.',
+        '{count, plural, =0 {Geen trade heeft} one {Maar # trade heeft} other {Maar # trades hebben}} een resultaat bij deze beoordeling. Vanaf {needed, number} zie je hoe ze afliepen.',
     improvements: 'Zo maak je deze setup beter',
+    normalRisk: 'Normaal risico: {risk}',
     notScored: 'Geen score',
     notScoredDescription:
-        'Een knockout beëindigde de beoordeling voordat er een onderdeel een score kreeg.',
+        'Een van je eigen regels sloot deze trade uit, dus de onderdelen hebben geen score.',
     notWeighted: 'Telt niet mee',
-    planRisk: 'Plan: {plan} · Risico op dit account: {risk}',
-    recommendedRisk: 'Aanbevolen risico',
+    plan: 'Plan: {plan}',
     recordOutcome: 'Resultaat vastleggen',
     restart: 'Opnieuw beginnen',
-    sample: 'Steekproef',
-    save: 'Beoordeling opslaan',
-    saveAndRecord: 'Opslaan en resultaat vastleggen',
+    save: 'Opslaan',
+    saveAndRecord: 'Opslaan met resultaat',
     saved: 'Opgeslagen',
-    saveFailed: 'De beoordeling kon niet worden opgeslagen.',
-    scorecard: 'Scorekaart',
-    shareOfRisk: '{share} van het standaardrisico in je plan.',
-    strengthsEmpty: 'Geen duidelijke sterke punten gevonden.',
-    weaknessesEmpty: 'Geen belangrijke zwakke punten gevonden.',
+    saveFailed: 'De trade kon niet worden opgeslagen.',
+    scorecard: 'Score per onderdeel',
+    unsaved: 'Nog niet opgeslagen',
+    whatNow: 'Wat je nu doet',
     whySkip: 'Waarom overslaan',
     whyTake: 'Waarom nemen',
-    withR: '{count, number} met R',
 };

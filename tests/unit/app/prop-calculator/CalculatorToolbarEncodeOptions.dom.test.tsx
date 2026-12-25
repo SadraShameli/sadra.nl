@@ -2,24 +2,21 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { CalculatorToolbar } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorToolbar';
-import {
-    type EncodeStateOptions,
-    ObjectiveUrlMode,
-} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { CalculatorToolbar } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorToolbar';
+import { ObjectiveUrlMode } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 import { OBJECTIVE_URL_PARAMETER } from '~/lib/schemas/url';
 
 interface Captured {
     buildLink: ((origin: string, pathname: string) => string) | null;
-    encodeOptions: EncodeStateOptions | null;
+    query: null | string;
 }
 
 const captured = vi.hoisted((): Captured => ({
     buildLink: null,
-    encodeOptions: null,
+    query: null,
 }));
 
 const provided = vi.hoisted(() => ({
@@ -27,7 +24,7 @@ const provided = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorActions: () => ({ applyState: vi.fn() }),
         useCalculatorInputs: () => ({
@@ -42,7 +39,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ShareLinkButton',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ShareLinkButton',
     () => ({
         default: (properties: {
             buildLink: (origin: string, pathname: string) => string;
@@ -54,10 +51,10 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/SavedScenarios',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SavedScenarios',
     () => ({
-        default: (properties: { encodeOptions: EncodeStateOptions }) => {
-            captured.encodeOptions = properties.encodeOptions;
+        default: (properties: { query: string }) => {
+            captured.query = properties.query;
             return null;
         },
     }),
@@ -70,7 +67,7 @@ describe('CalculatorToolbar hands the provider encode options to every link it b
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         captured.buildLink = null;
-        captured.encodeOptions = null;
+        captured.query = null;
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
@@ -91,16 +88,18 @@ describe('CalculatorToolbar hands the provider encode options to every link it b
         });
         const link = captured.buildLink?.(
             'https://sadra.nl',
-            '/prop-calculator/sizing',
+            '/profile/prop-calculator/sizing',
         );
         expect(
             new URL(link ?? 'https://invalid.example').searchParams.get(
                 OBJECTIVE_URL_PARAMETER,
             ),
         ).toBe(SizingObjective.MonthlyNet);
-        expect(captured.encodeOptions).toStrictEqual({
-            objectiveUrl: ObjectiveUrlMode.Explicit,
-        });
+        expect(
+            new URLSearchParams(captured.query ?? '').get(
+                OBJECTIVE_URL_PARAMETER,
+            ),
+        ).toBe(SizingObjective.MonthlyNet);
     });
 
     it('leaves MonthlyNet out of the link when the provider has no explicit pick', () => {
@@ -110,7 +109,7 @@ describe('CalculatorToolbar hands the provider encode options to every link it b
         });
         const link = captured.buildLink?.(
             'https://sadra.nl',
-            '/prop-calculator/sizing',
+            '/profile/prop-calculator/sizing',
         );
         expect(
             new URL(link ?? 'https://invalid.example').searchParams.has(

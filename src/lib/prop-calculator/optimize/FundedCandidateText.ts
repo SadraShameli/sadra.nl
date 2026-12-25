@@ -109,7 +109,7 @@ export function fundedRowStandardErrors(
         format.currency(estimates.expectedMonthlyNet.standardError),
         format.currency(estimates.expectedMonthlyRealizedNet.standardError),
         format.percent(estimates.fundedBustProbability.standardError),
-        format.fixed(
+        format.number(
             estimates.fundedSurvivalProbability.standardError * trials,
             1,
         ),

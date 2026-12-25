@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { recentPrTableColumns } from '~/app/[locale]/(app)/lifting/_components/shared/prTableColumns';
+import { recentPrTableColumns } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/prTableColumns';
 import { DataTable } from '~/components/ui/data-table';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
@@ -29,6 +29,7 @@ it('names the exercise of a recent record', () => {
                         achievedAt: new Date('2026-12-19T12:00:00Z'),
                         exerciseId: 'bench',
                         exerciseName: 'Barbell bench press',
+                        exerciseSlug: 'barbell-bench-press',
                         id: 'record',
                         kind: 'estimated_1rm',
                         reps: 5,

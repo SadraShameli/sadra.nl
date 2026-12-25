@@ -1,13 +1,13 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
-import { computeToolsResult } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorker';
+import { computeToolsResult } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorker';
 import {
     type LabRunInputs,
     type LabScenarioInputs,
     parseToolsRequest,
     ToolsRequestKind,
     ToolsResponseKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import * as propCalculator from '~/lib/prop-calculator';
 import {
     CorrelationMode,

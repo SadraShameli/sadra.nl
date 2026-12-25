@@ -147,7 +147,7 @@ describe('useSignOut', () => {
         await renderWith(seededClient(), true);
         await clickSignOut();
         expect(auth.signOut).not.toHaveBeenCalled();
-        await answerLeaveDialog('Cancel');
+        await answerLeaveDialog('Keep editing');
         expect(auth.signOut).not.toHaveBeenCalled();
         expect(isUnloadPrevented()).toBe(true);
 
@@ -155,7 +155,7 @@ describe('useSignOut', () => {
         assign.mockImplementationOnce(() => {
             expect(isUnloadPrevented()).toBe(false);
         });
-        await answerLeaveDialog('Leave');
+        await answerLeaveDialog('Discard');
         expect(auth.signOut).toHaveBeenCalledOnce();
         expect(assign).toHaveBeenCalledExactlyOnceWith(routes.home);
     });
@@ -167,7 +167,7 @@ describe('useSignOut', () => {
         });
         await renderWith(seededClient(), true);
         await clickSignOut();
-        await answerLeaveDialog('Leave');
+        await answerLeaveDialog('Discard');
         expect(assign).not.toHaveBeenCalled();
         expect(isUnloadPrevented()).toBe(true);
     });

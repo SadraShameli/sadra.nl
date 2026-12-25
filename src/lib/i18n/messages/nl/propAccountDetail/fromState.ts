@@ -5,76 +5,51 @@ export const dutchAccountDetailFromStateMessages: Translated<
     typeof accountDetailFromStateMessages
 > = {
     chain: {
-        failed: 'Waardeketen: {reason}',
-        pending:
-            'Het account wordt in de waardeketen van het plan geplaatst...',
-        position:
-            'Zonder credit is dit account meer waard dan {above, select, none {geen van de stappen} other {{above}}} en niet meer dan {below, select, none {geen van de stappen} other {{below}}}.',
-        title: 'Positie in de waardeketen van het plan',
-        unavailable: 'Niet beschikbaar: {step}: {reason}',
+        account: 'Dit account',
+        title: 'Vergeleken met een nieuw account',
+        unavailable: '{step}: niet berekend: {reason}',
     },
-    computing: 'Cijfers vanaf deze stand berekenen',
-    notModeled:
-        'Het plan van dit account is niet gemodelleerd door de engine, dus er kunnen geen cijfers vanaf deze stand worden berekend.',
-    pathTitle: 'Weg naar de volgende payout',
+    notModeled: 'Dit plan is niet te berekenen.',
     personalRules: {
-        note: 'Deze cijfers simuleren je persoonlijke payout-aanvraag, behouden cushion, maximale risico per trade, maximale aantal trades per dag, daily loss limit en daily profit cap.',
-        simulated: 'Gesimuleerd met je persoonlijke regels.',
-        title: 'Persoonlijke regels',
+        note: 'Je eigen limieten voor dit account tellen mee.',
     },
     retire: {
         basis: {
-            'average-reward-dp':
-                'een vers account met hetzelfde plan tegen het gemiddelde rendement per plek',
-            simulator:
-                'een vers account met hetzelfde plan, gesimuleerd met hetzelfde beleid',
+            'average-reward-dp': 'een nieuw account met hetzelfde plan',
+            simulator: 'een nieuw account met hetzelfde plan',
         },
-        comparedWith:
-            'Vergeleken met {basis}. Alleen ter informatie. Deze vergelijking verandert nooit de volgende actie voor dit account.',
-        cost: 'Kosten van overstappen',
-        days: '{days} dagen',
-        daysLeft: 'Resterende dagen om te verdienen',
-        failed: 'Vergelijking met stoppen: {reason}',
-        fresh: 'Een vers account',
-        freshAfterCost: 'Een vers account, na aftrek van de kosten',
-        hazardLabel:
-            'Aannames over de live-overgang en de payouttrigger achter de vergelijking met stoppen',
-        keeping: 'Dit account houden',
+        comparedWith: 'Vergeleken met {basis}. Dit is informatie, geen advies.',
+        cost: 'Kosten van een nieuw account',
+        days: '{days, select, 1 {1 dag} other {{days} dagen}}',
+        daysLeft: 'Getelde dagen',
+        fresh: 'Een nieuw account',
+        freshAfterCost: 'Een nieuw account, na de kosten',
+        keeping: 'Dit account',
         notComparable: {
-            hazard: 'Niet te vergelijken bij deze overgangskans: het tempo van een vers account rekent geen overgangskans naar live mee',
+            hazard: 'Niet te vergelijken: een nieuw account telt de kans om live te gaan niet mee',
             hazardAndTrigger:
-                'Niet te vergelijken bij deze overgangskans en trigger: het tempo van een vers account rekent geen overgangskans naar live en geen trigger op het payouttotaal mee',
+                'Niet te vergelijken: een nieuw account telt live gaan niet mee',
             trigger:
-                'Niet te vergelijken bij deze trigger: het tempo van een vers account rekent geen trigger op het payouttotaal mee',
+                'Niet te vergelijken: een nieuw account telt live gaan na een totaal aan payouts niet mee',
         },
-        pending: 'Vergelijken met een vers account met hetzelfde plan...',
-        perDay: '{amount} per dag',
-        perDayWithError: '{amount} per dag (SE {standardError})',
+        perDay: 'per dag',
+        perDayWithError: 'per dag, ± {standardError}',
         reason: {
-            'no-remaining-horizon':
-                'Er is geen horizon over om met dit account te verdienen.',
+            'no-remaining-horizon': 'Er zijn geen dagen meer om te tellen.',
             'not-capacity-bound':
-                'Een vers account lijkt beter, maar schaarste aan accountplekken wordt nog niet bijgehouden, dus deze vergelijking raadt overstappen niet aan.',
-            'switch-behind':
-                'Een vers account met hetzelfde plan doet het slechter dan dit account houden.',
-            unknown:
-                'Het verschil is niet te beoordelen omdat een standaardfout ontbreekt.',
-            'within-noise':
-                'Het verschil valt binnen de ruis van de simulatie.',
+                'Een nieuw account kan beter zijn, maar je kunt ze ook allebei hebben.',
+            'switch-behind': 'Een nieuw account levert minder op.',
+            unknown: 'Het is niet bekend welke beter is.',
+            'within-noise': 'Ze zijn ongeveer even goed.',
         },
         slotRateHazardFree:
-            'Het tempo van een vers account is het gemiddelde rendement per plek uit de DP, dat geen overgangskans naar live meerekent, terwijl het tempo bij het houden van dit account jouw overgangskans wel meerekent.',
+            'Het cijfer voor een nieuw account telt de kans om live te gaan niet mee.',
         slotRateTriggerFree:
-            'Het tempo van een vers account is het gemiddelde rendement per plek uit de DP, dat geen trigger op het payouttotaal meerekent, terwijl het tempo bij het houden van dit account de bevestigde trigger van de firm wel meerekent.',
-        title: 'Houden of een vers account starten',
+            'Het cijfer voor een nieuw account telt live gaan na een totaal aan payouts niet mee.',
+        title: 'Houden of opnieuw beginnen',
         verdict: {
             keep: 'Houd dit account',
-            'switch-beats-keep':
-                'Een vers account zou beter zijn dan dit account houden',
+            'switch-beats-keep': 'Een nieuw account zou meer verdienen',
         },
     },
-    rulebookFailed:
-        'Je regelboek kon niet worden geladen, dus de cijfers vanaf deze stand kunnen niet worden berekend: {reason}',
-    rulebookPending:
-        'Je regelboek is nog niet geladen, dus de cijfers vanaf deze stand kunnen nog niet worden berekend.',
 };

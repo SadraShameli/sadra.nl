@@ -1,106 +1,105 @@
 export const reviewPageMessages = {
-    accept: 'Accept this size into the decision log',
+    accept: 'Accept this risk',
     adherence: {
-        description: 'Reviewing as of {date}.',
-        info: 'Based on each account latest decision, whatever its date. Followed means the actual risk is within {step} of the accepted risk ({note}), the same rule as the overview.',
+        info: 'Followed means that your real risk was within {step} of the risk you accepted ({note}).',
         notRecorded:
-            '{count, plural, one {{decisions} decision has no recorded actual risk} other {{decisions} decisions have no recorded actual risk}}; record it in the decision log on the account page.',
-        rate: 'Adherence: {rate} ({followed} of {measured} latest decisions with a recorded actual risk followed)',
-        rateMissing: 'Adherence: no decision has a recorded actual risk yet',
-        title: 'Adherence',
+            '{count, plural, one {{decisions} decision has} other {{decisions} decisions have}} no real risk yet. Fill it in on the account page.',
+        rate: '{rate}, {followed} of your {measured} latest decisions followed',
+        rateMissing: 'No decision has a real risk yet',
+        title: 'Did you follow the plan?',
     },
-    alreadyRecorded: 'Already recorded for {date}',
+    alreadyRecorded: 'Already saved for {date}.',
+    balanceOf: 'Enter the balance at the end of {date}.',
+    editRecorded: 'Edit',
     eitherField: '{first} or {second}',
     emptyAction: 'Add account',
-    emptyDescription: 'The review covers active accounts on a modeled plan.',
-    emptyTitle: 'No account to review',
+    emptyDescription: 'Add an account to start your weekly review.',
+    emptyTitle: 'No accounts to review',
     fieldOnDate: '{field} on {date}',
     lastDecision: {
-        accepted: '(accepted {accepted})',
-        acceptedAndActual: '(accepted {accepted}, actual {actual})',
+        accepted: 'Accepted {accepted}.',
+        acceptedAndActual: 'Accepted {accepted}, real {actual}.',
         adherence: {
             followed: 'followed',
             'not-followed': 'not followed',
-            'not-recorded': 'actual risk not recorded',
+            'not-recorded': 'real risk not filled in',
         },
-        line: 'Last decision on {date}: {adherence}',
-        lineBelow:
-            'Last decision on {date}: {adherence} (traded below the accepted risk)',
+        line: 'Last decision on {date}: {adherence}.',
+        lineBelow: 'Last decision on {date}: {adherence} (you risked less).',
     },
-    lead: 'Enter this week’s snapshot for every active account, see the size change since last week, and accept sizes into the decision log.',
+    lead: 'Enter this week’s balances and see your new risk per trade.',
     ledgerOnly:
-        '{count, plural, =0 {Ledger-only accounts are not part of} one {{accounts} ledger-only account is left out of} other {{accounts} ledger-only accounts are left out of}} this review. They carry a balance only, so there is no plan to size a row against.',
+        '{count, plural, one {{accounts} account is not in this review: only its balance is known.} other {{accounts} accounts are not in this review: only their balances are known.}}',
     loadFailed: 'Could not load the weekly review',
     loadFailedDetail:
-        'The review needs your accounts, the stage each had on the review date, latest snapshots, latest decisions, events, payouts, violations and rulebook together. It is not shown from partial data, so no adherence rate or size change is built from missing records.',
-    metaDescription:
-        'Enter this week’s snapshot for every active account, with plausibility checks, the size change since last week, and accepted sizes into the decision log.',
-    metaTitle: 'Weekly review',
-    missingFields: 'Needs: {fields}',
+        'Some of your data could not be loaded, so nothing is shown.',
+    missingFields: 'Still needed: {fields}',
     navigation: {
         label: 'Accounts in this review',
         next: 'Next account',
         position: '{position} of {total}',
         previous: 'Previous account',
-        select: 'Account to review',
+        select: 'Account',
         status: {
-            'needs-fixes': 'Needs fixes',
-            'not-updated': 'Not updated',
-            ready: 'Ready to record',
-            recorded: 'Already recorded',
+            incomplete: 'Not complete yet',
+            'needs-fixes': 'Needs a correction',
+            'not-updated': 'No new balance',
+            ready: 'Ready to save',
+            recorded: 'Already saved',
         },
     },
-    nothingToRecord:
-        'Nothing to record this week: enter a snapshot for an account',
-    nothingToRecordUnchanged:
-        'Nothing to record this week: enter a snapshot for an account or tick {option}',
     notUpdated:
-        '{count, plural, one {{accounts} account not updated: it is} other {{accounts} accounts not updated: they are}} left out of the snapshots and decisions of this review unless you enter a snapshot.',
-    notUpdatedUnchanged:
-        '{count, plural, one {{accounts} account not updated: it is} other {{accounts} accounts not updated: they are}} left out of the snapshots and decisions of this review unless you enter a snapshot or tick {option}.',
+        '{count, plural, one {{accounts} account has no new balance yet. It is left out until you update it.} other {{accounts} accounts have no new balance yet. They are left out until you update them.}}',
     payout: {
-        newer: 'A payout is newer than the last balance, so that balance is no longer right. Enter the balance after the payout.',
+        countDiffers:
+            '{count, plural, =0 {You recorded no payouts here.} one {You recorded {count, number} payout here.} other {You recorded {count, number} payouts here.}} Check this number, or record the payout on the account page.',
+        newer: 'You had a payout after the last balance. Enter the balance after that payout.',
         sameDay:
-            'A payout is dated on the day of the last balance, so that balance may be from before the payout. Enter the balance after the payout.',
+            'You had a payout on the day of the last balance. Enter the balance after that payout.',
         sameDayWarning:
-            'A payout has the same date as this balance: enter the balance after that payout.',
+            'You had a payout on this date. Enter the balance after that payout.',
     },
-    ready: '{count, plural, one {{ready} of {total} account} other {{ready} of {total} accounts}} ready to record',
-    recorded: '{count, plural, other {Recorded {snapshots} snapshots}}',
-    recordUnchanged: 'Record as unchanged',
+    progress:
+        '{recorded, number} of {total, number} saved{toDo, plural, =0 {{ready, plural, =0 {} other {, {ready, number} ready}}} other {, {ready, plural, =0 {none} other {{ready, number}}} ready}}',
+    recorded:
+        '{count, plural, one {{snapshots} balance saved} other {{snapshots} balances saved}}.',
+    recordUnchanged: 'Save as unchanged',
     refreshFailed: 'Could not refresh',
     refreshFailedDetail:
-        'Some data could not be reloaded, so what you see may be out of date. Your entries are kept; submitting waits until it loads.',
+        'What you see may be out of date. What you filled in is kept.',
     saveFailed: 'Could not save this review',
     sizing: {
-        assumptions:
-            'Takes off every payout dated after the balance. Does not check the live triggers or plan rule changes.',
-        assumptionsTitle: 'Sizing assumptions',
-        change: '({amount} vs last week)',
-        headline: 'Risk per trade under {rule}',
+        assumptions: 'Payouts after this balance are taken off.',
+        assumptionsTitle: 'How this is calculated',
+        change: '{amount} compared with last week',
         notReady: {
             'new-balance-needed':
-                'Enter the balance after the payout to size this account',
-            'no-eval-advice': 'No eval advice on an instant-funded plan',
-            'not-modeled': 'Complete the entry above to size it',
+                'Not known yet: enter the balance after the payout.',
+            'no-eval-advice': 'Not available: this plan has no eval.',
+            'not-modeled': 'Not known yet: fill in the fields above.',
             'reconstruction-failed':
-                'Could not size this account from the entry',
-            stale: 'Stale; no amount suggested',
+                'Not known: no risk could be calculated from this balance.',
+            stale: 'Not known: the balance of {date} is too old. An eval or live account needs the balance of the last trading day.',
         },
+        ownRules:
+            'From your rulebook. Different from the standard rules: {rules}.',
+        standardRules: 'From your rulebook, which has the standard rules.',
+        title: 'Risk per trade',
+        unchanged: 'The same as last week',
     },
     skipped:
-        '{count, plural, one {{accounts} account} other {{accounts} accounts}} skipped',
+        '{count, plural, one {{accounts} account} other {{accounts} accounts}} skipped.',
+    stillFrom: 'Still from {date}.',
     storedUnder:
-        'A payout came after the review date, so this entry is stored under {date}: enter the balance of that day.',
-    submit: 'Submit this week’s review',
-    title: 'Weekly review',
+        'You had a payout after this week, so this balance is saved for {date}. Enter the balance of that day.',
+    submit: 'Save this week',
     unchangedSince: 'Unchanged since {date}',
     violations: {
-        alreadyLogged: 'Violation already logged for this decision.',
+        alreadyLogged: 'You already added a violation for this decision.',
         cost: '(cost {amount})',
-        log: 'Log violation',
-        logFor: 'Log violation for {account}',
-        none: 'No violations recorded from {from} to {to}.',
+        log: 'Add violation',
+        logFor: 'Add a violation for {account}',
+        none: 'No violations from {from} to {to}.',
         period: 'Violations from {from} to {to}:',
     },
 } as const;

@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 
 import { Button } from '~/components/ui/button';
 import { useReturnFocus } from '~/components/ui/use-return-focus';
+import { WINDOW_BUTTONS_CLASS } from '~/components/ui/window-buttons';
 import { cn } from '~/lib/utilities';
 
 function Dialog({
@@ -42,7 +43,8 @@ function DialogContent({
             <DialogPrimitive.Content
                 {...focus}
                 className={cn(
-                    'fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] translate-[-50%] gap-4 overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg',
+                    'fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex-col gap-(--dialog-gap) overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-(--dialog-pad) text-card-foreground shadow-2xl duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg',
+                    '[--dialog-gap:--spacing(4)] [--dialog-pad:--spacing(6)]',
                     className,
                 )}
                 data-slot="dialog-content"
@@ -50,14 +52,16 @@ function DialogContent({
             >
                 {children}
                 {showCloseButton && (
-                    <DialogPrimitive.Close
-                        className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
-                        data-slot="dialog-close"
-                        onClick={onCloseClick}
-                    >
-                        <XIcon />
-                        <span className="sr-only">{t('close')}</span>
-                    </DialogPrimitive.Close>
+                    <div className="sticky top-0 z-20 order-first -mb-(--dialog-gap) h-0 shrink-0 self-end">
+                        <DialogPrimitive.Close
+                            className="absolute -top-0.5 -right-2 flex size-8 items-center justify-center rounded-md text-ink-muted transition-colors before:absolute before:-inset-1 hover:text-ink disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
+                            data-slot="dialog-close"
+                            onClick={onCloseClick}
+                        >
+                            <XIcon />
+                            <span className="sr-only">{t('close')}</span>
+                        </DialogPrimitive.Close>
+                    </div>
                 )}
             </DialogPrimitive.Content>
         </DialogPortal>
@@ -89,7 +93,9 @@ function DialogFooter({
     return (
         <div
             className={cn(
-                'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
+                WINDOW_BUTTONS_CLASS,
+                'sticky -bottom-(--dialog-pad) z-10 -mx-(--dialog-pad) -mb-(--dialog-pad) shrink-0 bg-card px-(--dialog-pad) pt-1 pb-(--dialog-pad)',
+                'before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-linear-to-t before:from-card before:to-transparent',
                 className,
             )}
             data-slot="dialog-footer"
@@ -112,7 +118,8 @@ function DialogHeader({
     return (
         <div
             className={cn(
-                'flex flex-col gap-2 text-center sm:text-left',
+                'sticky -top-(--dialog-pad) z-10 -mx-(--dialog-pad) -mt-(--dialog-pad) flex shrink-0 flex-col gap-2 bg-card px-(--dialog-pad) pt-(--dialog-pad) pb-1 *:data-[slot=dialog-title]:pr-8',
+                'after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-linear-to-b after:from-card after:to-transparent',
                 className,
             )}
             data-slot="dialog-header"
@@ -128,7 +135,7 @@ function DialogOverlay({
     return (
         <DialogPrimitive.Overlay
             className={cn(
-                'fixed inset-0 z-50 bg-background/70 backdrop-blur-sm data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
+                'fixed inset-0 z-50 bg-dim data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
                 className,
             )}
             data-slot="dialog-overlay"
@@ -149,7 +156,7 @@ function DialogTitle({
 }: React.ComponentProps<typeof DialogPrimitive.Title>) {
     return (
         <DialogPrimitive.Title
-            className={cn('text-lg leading-none font-semibold', className)}
+            className={cn('text-lg font-semibold', className)}
             data-slot="dialog-title"
             {...properties}
         />

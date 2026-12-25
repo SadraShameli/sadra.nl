@@ -7,6 +7,8 @@ import { ENGINE_TEXT, failureText } from '~/cli/commands/prop/engineText';
 import {
     commissionArgument,
     commonSimArguments,
+    formatCurrencyWithSe,
+    formatNumberWithSe,
     idleDayProbabilityArgument,
     readFraction,
     readInteger,
@@ -21,7 +23,7 @@ import {
     formatConjunctionList,
     formatCurrency,
     formatPercent,
-    formatSimulatedShare,
+    formatSimulatedShareWithError,
 } from '~/lib/format';
 import {
     dollars,
@@ -178,22 +180,35 @@ export function liveSummaryRows(
     const rows: [string, string][] = [
         [
             'bust probability',
-            formatSimulatedShare(
+            formatSimulatedShareWithError(
                 out.liveBustProbability,
+                out.estimates.liveBustProbability.standardError,
                 out.cumulativeWithdrawalsAtHorizon.length,
             ),
         ],
         [
             'inactivity closure probability',
-            formatSimulatedShare(
+            formatSimulatedShareWithError(
                 out.liveInactivityClosureProbability,
+                out.estimates.liveInactivityClosureProbability.standardError,
                 out.cumulativeWithdrawalsAtHorizon.length,
             ),
         ],
-        ['median days to bust', out.medianDaysToBust.toFixed(1)],
+        [
+            'median days to bust',
+            formatNumberWithSe(
+                out.medianDaysToBust,
+                out.estimates.medianDaysToBust.standardError,
+                1,
+            ),
+        ],
         [
             'median days to 1st withdrawal',
-            out.medianDaysToFirstWithdrawal.toFixed(1),
+            formatNumberWithSe(
+                out.medianDaysToFirstWithdrawal,
+                out.estimates.medianDaysToFirstWithdrawal.standardError,
+                1,
+            ),
         ],
     ];
     const credit = oneOffLiveCredit(inputs.plan);
@@ -209,7 +224,10 @@ export function liveSummaryRows(
         ],
         [
             `${withdrawalsLabel} (p50)`,
-            formatCurrency(out.cumulativeWithdrawalsP50),
+            formatCurrencyWithSe(
+                out.cumulativeWithdrawalsP50,
+                out.estimates.cumulativeWithdrawalsP50.standardError,
+            ),
         ],
         [
             `${withdrawalsLabel} (p95)`,
@@ -236,7 +254,10 @@ export function liveSummaryRows(
     }
     rows.push([
         describeAnnualWithdrawalRate(inputs.horizonDays),
-        formatCurrency(out.expectedAnnualWithdrawalRate),
+        formatCurrencyWithSe(
+            out.expectedAnnualWithdrawalRate,
+            out.estimates.expectedAnnualWithdrawalRate.standardError,
+        ),
     ]);
     return rows;
 }

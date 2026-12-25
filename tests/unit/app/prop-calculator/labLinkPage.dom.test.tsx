@@ -2,10 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { StrategyLabView } from '~/app/[locale]/(app)/prop-calculator/(tools)/strategy-lab/StrategyLabView';
-import { CalculatorProvider } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
-import { type LabScenario } from '~/app/[locale]/(app)/prop-calculator/_components/types';
-import { encodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+import { StrategyLabView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/strategy-lab/StrategyLabView';
+import { CalculatorProvider } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
+import { type LabScenario } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { encodeState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import {
     CorrelationMode,
     DayStopRuleKind,
@@ -24,19 +24,19 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('next/dynamic', async () => {
     const panel =
-        await import('~/app/[locale]/(app)/prop-calculator/_components/StrategyLabPanel');
+        await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/StrategyLabPanel');
     return { default: () => panel.default };
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: renderNothing,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary',
     () => ({
         InputsSummary: renderNothing,
     }),
@@ -62,7 +62,7 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
-const REJECTED = 'lab scenarios in this link or saved scenario were rejected';
+const REJECTED = 'The scenarios in this link could not be used (';
 
 const sharedScenario: LabScenario = {
     accounts: 3,
@@ -121,13 +121,9 @@ describe('a shared strategy lab link reaches the rendered lab page (PT-53f)', ()
     function isSharedShown(): boolean {
         return [
             ...container.querySelectorAll(
-                ':scope .app-prop-calculator__lab-scenario-chart[aria-busy="true"]',
+                ':scope tbody [data-slot="scenario-name"]',
             ),
-        ].some(
-            (panel) =>
-                panel.querySelector(':scope h3')?.textContent ===
-                sharedScenario.label,
-        );
+        ].some((name) => name.textContent === sharedScenario.label);
     }
 
     function notice(): string | undefined {
@@ -170,7 +166,7 @@ describe('a shared strategy lab link reaches the rendered lab page (PT-53f)', ()
     it('names the first failing field in plain words with the win rate in percent', () => {
         visit(fullLink(labParameter([{ ...sharedScenario, winrate: 1.5 }])));
         expect(notice()).toContain(
-            'scenario 1: win rate must be between 5% and 95%',
+            'scenario 1: the win rate must be between 5% and 95%',
         );
         expect(isSharedShown()).toBe(false);
     });
@@ -198,7 +194,7 @@ describe('a shared strategy lab link reaches the rendered lab page (PT-53f)', ()
             ),
         );
         expect(notice()).toContain(
-            'scenario 2: reward to risk must be between 0.5 and 10',
+            'scenario 2: the reward to risk must be between 0.5:1 and 10:1',
         );
     });
 
@@ -217,7 +213,7 @@ describe('a shared strategy lab link reaches the rendered lab page (PT-53f)', ()
         parameters.set('firm', 'not-a-firm');
         visit(parameters.toString());
         expect(notice()).toContain(
-            'the lab parameter is not readable base64 JSON',
+            'the list of scenarios in the link cannot be read',
         );
     });
 
@@ -225,17 +221,17 @@ describe('a shared strategy lab link reaches the rendered lab page (PT-53f)', ()
         [
             'an unknown instrument',
             { instrument: 'XYZ', stopPoints: 8 },
-            /scenario 1: instrument must be empty or one of ES, MNQ, NQ/,
+            /scenario 1: the instrument must be empty or one of ES, MNQ, NQ/,
         ],
         [
             'a stop of zero points',
             { instrument: InstrumentSymbol.MNQ, stopPoints: 0 },
-            /scenario 1: stop points must be empty or between 0\.25 and 10,000 points/,
+            /scenario 1: the stop must be empty or between 0\.25 and 10,000 points/,
         ],
         [
             'a stop above the bound',
             { instrument: InstrumentSymbol.MNQ, stopPoints: 10_001 },
-            /scenario 1: stop points must be empty or between 0\.25 and 10,000 points/,
+            /scenario 1: the stop must be empty or between 0\.25 and 10,000 points/,
         ],
     ])(
         'rejects a shared scenario with %s instead of silently dropping it',
@@ -258,7 +254,9 @@ describe('a shared strategy lab link reaches the rendered lab page (PT-53f)', ()
         expect(notice()).toBeDefined();
         click(buttonNamed('Add scenario'));
         expect(notice()).toBeDefined();
-        await submitDialog('Add', () => vi.advanceTimersByTimeAsync(0));
+        await submitDialog('Add scenario', () =>
+            vi.advanceTimersByTimeAsync(0),
+        );
         expect(notice()).toBeUndefined();
     });
 });

@@ -4,29 +4,31 @@ import * as React from 'react';
 import * as RechartsPrimitive from 'recharts';
 
 import { CHART_SIZE_CLASS, ChartSize } from '~/components/ChartSkeleton';
-import { useLocaleFormat } from '~/lib/i18n/useText';
+import {
+    type SeriesLook,
+    SeriesPatterns,
+    SeriesShape,
+    SeriesSwatch,
+} from '~/components/ui/chart/series-look';
 import { cn } from '~/lib/utilities';
 
-const THEMES = { dark: '.dark', light: '' } as const;
+export type ChartConfig = Readonly<Record<string, ChartSeries>>;
 
-export type ChartConfig = Record<
-    string,
-    (
-        | { color?: never; theme: Record<keyof typeof THEMES, string> }
-        | { color?: string; theme?: never }
-    ) & {
-        icon?: React.ComponentType;
-        label?: React.ReactNode;
-    }
->;
+export interface ChartSeries {
+    readonly isOutsideLegend?: boolean;
+    readonly label: string;
+    readonly look: SeriesLook;
+    readonly shape?: SeriesShape;
+}
 
 type ChartContextProperties = {
-    config: ChartConfig;
+    readonly config: ChartConfig;
+    readonly patternPrefix: string;
 };
 
 const ChartContext = React.createContext<ChartContextProperties | null>(null);
 
-function useChart() {
+export function useChart() {
     const context = React.useContext(ChartContext);
 
     if (!context) {
@@ -36,475 +38,134 @@ function useChart() {
     return context;
 }
 
-export const CHART_X_AXIS_PROPS = {
-    axisLine: false,
-    tickLine: false,
-    tickMargin: 10,
-} as const;
-
-export const CHART_Y_AXIS_PROPS = {
-    axisLine: false,
-    tickLine: false,
-    width: 'auto',
-} as const;
-
-export const CHART_REFERENCE_LINE_PROPS = {
-    stroke: 'var(--line-strong)',
-    strokeDasharray: '4 4',
-} as const;
-
-export const CHART_REFERENCE_LABEL_PROPS = {
-    fill: 'var(--muted-foreground)',
-    fontSize: 11,
-} as const;
-
-export const CHART_STROKE_WIDTH = 1.6;
-
-const CHART_BAR_RADIUS: [number, number, number, number] = [3, 3, 0, 0];
-
-export const CHART_BAR_PROPS = {
-    isAnimationActive: false,
-    maxBarSize: 48,
-    radius: CHART_BAR_RADIUS,
-} as const;
-
-const TOOLTIP_FRACTION_DIGITS = 3;
-
 const INITIAL_DIMENSION = { height: 200, width: 320 } as const;
 
-const ChartContainer = React.forwardRef<
-    HTMLDivElement,
-    React.ComponentProps<'div'> & {
-        children: React.ComponentProps<
-            typeof RechartsPrimitive.ResponsiveContainer
-        >['children'];
-        config: ChartConfig;
-        initialDimension?: React.ComponentProps<
-            typeof RechartsPrimitive.ResponsiveContainer
-        >['initialDimension'];
-        size?: ChartSize;
-    }
->(
-    (
-        {
-            children,
-            className,
-            config,
-            id,
-            initialDimension = INITIAL_DIMENSION,
-            size = ChartSize.Standard,
-            ...properties
-        },
-        reference,
-    ) => {
-        const uniqueId = React.useId();
-        const chartId = `chart-${id ?? uniqueId.replaceAll(':', '')}`;
+const FRAME_CLASS = 'flex w-full min-w-0 flex-col gap-2 text-xs text-ink-muted';
 
-        return (
-            <ChartContext.Provider value={{ config }}>
-                <div
-                    className={cn(
-                        'w-full min-w-0 rounded-md border border-line-faint chart-well p-5',
-                        CHART_SIZE_CLASS[size],
-                        className,
-                    )}
-                    data-slot="chart"
-                    ref={reference}
-                    {...properties}
-                >
-                    <div
-                        className="flex size-full justify-center text-xs [&_.recharts-cartesian-axis-tick-value]:fill-ink-muted! [&_.recharts-curve.recharts-tooltip-cursor]:stroke-line-strong [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-none [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-line [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-surface-sunken [&_.recharts-sector]:outline-none [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-none"
-                        data-chart={chartId}
-                    >
-                        <ChartStyle config={config} id={chartId} />
+const PLOT_CLASS =
+    'relative flex min-h-0 w-full flex-1 justify-center [&_.recharts-cartesian-axis-tick-value]:fill-ink-muted! [&_.recharts-cartesian-grid_line[stroke="#ccc"]]:stroke-line-strong [&_.recharts-curve.recharts-tooltip-cursor]:stroke-line-hover [&_.recharts-layer]:outline-none [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-surface-high [&_.recharts-rectangle.recharts-tooltip-cursor]:stroke-none [&_.recharts-sector]:outline-none [&_.recharts-surface]:overflow-visible [&_.recharts-surface]:outline-none';
 
-                        <RechartsPrimitive.ResponsiveContainer
-                            height="100%"
-                            initialDimension={initialDimension}
-                            minHeight={0}
-                            minWidth={0}
-                            width="100%"
+type ChartContainerProperties = React.ComponentProps<'div'> & {
+    readonly children: React.ComponentProps<
+        typeof RechartsPrimitive.ResponsiveContainer
+    >['children'];
+    readonly config: ChartConfig;
+    readonly hasLegend?: boolean;
+    readonly size?: ChartSize;
+    readonly xAxisLabel?: string;
+    readonly yAxisLabel?: string;
+};
+
+export function ChartContainer({
+    children,
+    className,
+    config,
+    hasLegend = true,
+    size = ChartSize.Standard,
+    xAxisLabel,
+    yAxisLabel,
+    ...properties
+}: ChartContainerProperties) {
+    const patternPrefix = `chart-${React.useId().replaceAll(':', '')}`;
+    const context = React.useMemo(
+        () => ({ config, patternPrefix }),
+        [config, patternPrefix],
+    );
+    const named = Object.entries(config).filter(
+        ([, series]) => series.isOutsideLegend !== true,
+    );
+    return (
+        <ChartContext.Provider value={context}>
+            <div
+                className={cn(FRAME_CLASS, CHART_SIZE_CLASS[size], className)}
+                data-slot="chart"
+                {...properties}
+            >
+                <SeriesPatterns prefix={patternPrefix} />
+                <ChartHeader yAxisLabel={yAxisLabel}>
+                    {hasLegend && named.length > 1 && (
+                        <ul
+                            className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0"
+                            data-slot="chart-legend"
                         >
-                            {children}
-                        </RechartsPrimitive.ResponsiveContainer>
-                    </div>
-                </div>
-            </ChartContext.Provider>
-        );
-    },
-);
-ChartContainer.displayName = 'Chart';
-
-const CSS_IDENTIFIER = /^[\w-]+$/u;
-
-const ChartStyle = ({ config, id }: { config: ChartConfig; id: string }) => {
-    const colorConfig = Object.entries(config).filter(
-        ([key, config]) =>
-            CSS_IDENTIFIER.test(key) && (config.theme ?? config.color),
-    );
-
-    return colorConfig.length === 0 ? null : (
-        <style
-            dangerouslySetInnerHTML={{
-                __html: Object.entries(THEMES)
-                    .map(
-                        ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
-${colorConfig
-    .map(([key, itemConfig]) => {
-        const color =
-            itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ??
-            itemConfig.color;
-        return color ? `  --color-${key}: ${color};` : null;
-    })
-    .join('\n')}
-}
-`,
-                    )
-                    .join('\n'),
-            }}
-        />
-    );
-};
-
-const ChartTooltip = RechartsPrimitive.Tooltip;
-
-const ChartTooltipContent = React.forwardRef<
-    HTMLDivElement,
-    React.ComponentProps<'div'> &
-        RechartsPrimitive.TooltipProps & {
-            color?: string;
-            hideIndicator?: boolean;
-            hideLabel?: boolean;
-            indicator?: 'dashed' | 'dot' | 'line';
-            label?: React.ReactNode;
-            labelClassName?: string;
-            labelKey?: string;
-            nameKey?: string;
-            payload?: readonly RechartsPrimitive.TooltipPayloadEntry[];
-            valueFormatter?: (value: number) => string;
-        }
->(
-    (
-        {
-            active,
-            className,
-            color,
-            formatter,
-            hideIndicator = false,
-            hideLabel = false,
-            indicator = 'dot',
-            label,
-            labelClassName,
-            labelFormatter,
-            labelKey,
-            nameKey,
-            payload,
-            valueFormatter,
-        },
-        reference,
-    ) => {
-        const { config } = useChart();
-        const format = useLocaleFormat();
-        const formatValue =
-            valueFormatter ??
-            ((value: number) => format.number(value, TOOLTIP_FRACTION_DIGITS));
-
-        function tooltipLabelOf() {
-            if (hideLabel || !payload?.length) {
-                return null;
-            }
-
-            const [item] = payload;
-            const key = String(
-                labelKey ?? item?.dataKey ?? item?.name ?? 'value',
-            );
-            const itemConfig = getPayloadConfigFromPayload(config, item, key);
-            const value =
-                !labelKey && typeof label === 'string'
-                    ? (config[label]?.label ?? label)
-                    : itemConfig?.label;
-
-            if (labelFormatter) {
-                return (
-                    <div
-                        className={cn(
-                            'type-micro text-ink-muted',
-                            labelClassName,
-                        )}
-                    >
-                        {labelFormatter(value, payload)}
-                    </div>
-                );
-            }
-
-            return value ? (
-                <div
-                    className={cn('type-micro text-ink-muted', labelClassName)}
-                >
-                    {value}
-                </div>
-            ) : null;
-        }
-
-        if (!active || !payload?.length) {
-            return null;
-        }
-
-        const tooltipLabel = tooltipLabelOf();
-
-        const isNestLabel = payload.length === 1 && indicator !== 'dot';
-
-        return (
-            <div
-                className={cn(
-                    'grid min-w-40 items-start gap-2 rounded-md border border-line bg-surface-raised px-3 py-2.5 text-xs shadow-float',
-                    className,
-                )}
-                ref={reference}
-            >
-                {isNestLabel ? null : tooltipLabel}
-                <div className="grid gap-1.5">
-                    {payload
-                        .filter(
-                            (item: RechartsPrimitive.TooltipPayloadEntry) =>
-                                item.type !== 'none',
-                        )
-                        .map(
-                            (
-                                item: RechartsPrimitive.TooltipPayloadEntry,
-                                index: number,
-                            ) => {
-                                const key = String(
-                                    nameKey ??
-                                        item.name ??
-                                        item.dataKey ??
-                                        'value',
-                                );
-                                const itemConfig = getPayloadConfigFromPayload(
-                                    config,
-                                    item,
-                                    key,
-                                );
-                                const indicatorColor =
-                                    color ??
-                                    (
-                                        item.payload as
-                                            undefined | { fill?: string }
-                                    )?.fill ??
-                                    item.color;
-
-                                return (
-                                    <div
-                                        className={cn(
-                                            'flex w-full flex-wrap items-stretch gap-2 [&>svg]:size-2.5 [&>svg]:text-muted-foreground',
-                                            indicator === 'dot' &&
-                                                'items-center',
-                                        )}
-                                        key={String(item.dataKey ?? index)}
-                                    >
-                                        {formatter &&
-                                        item.value !== undefined &&
-                                        item.name ? (
-                                            formatter(
-                                                item.value,
-                                                item.name,
-                                                item,
-                                                index,
-                                                payload,
-                                            )
-                                        ) : (
-                                            <>
-                                                {itemConfig?.icon ? (
-                                                    <itemConfig.icon />
-                                                ) : (
-                                                    !hideIndicator && (
-                                                        <div
-                                                            className={cn(
-                                                                'shrink-0 rounded-xs border-border bg-(--color-bg)',
-                                                                {
-                                                                    'my-0.5':
-                                                                        isNestLabel &&
-                                                                        indicator ===
-                                                                            'dashed',
-                                                                    'size-2.5':
-                                                                        indicator ===
-                                                                        'dot',
-                                                                    'w-0 border-[1.5px] border-dashed bg-transparent':
-                                                                        indicator ===
-                                                                        'dashed',
-                                                                    'w-1':
-                                                                        indicator ===
-                                                                        'line',
-                                                                },
-                                                            )}
-                                                            style={
-                                                                {
-                                                                    '--color-bg':
-                                                                        indicatorColor,
-                                                                    '--color-border':
-                                                                        indicatorColor,
-                                                                } as React.CSSProperties
-                                                            }
-                                                        />
-                                                    )
-                                                )}
-                                                <div
-                                                    className={cn(
-                                                        'flex flex-1 justify-between gap-4 leading-none',
-                                                        isNestLabel
-                                                            ? 'items-end'
-                                                            : 'items-center',
-                                                    )}
-                                                >
-                                                    <div className="grid gap-1.5">
-                                                        {isNestLabel
-                                                            ? tooltipLabel
-                                                            : null}
-                                                        <span className="text-ink-soft">
-                                                            {itemConfig?.label ??
-                                                                item.name}
-                                                        </span>
-                                                    </div>
-                                                    {item.value !==
-                                                        undefined && (
-                                                        <span className="font-mono font-medium whitespace-nowrap text-ink tabular-nums">
-                                                            {typeof item.value ===
-                                                            'number'
-                                                                ? formatValue(
-                                                                      item.value,
-                                                                  )
-                                                                : String(
-                                                                      item.value,
-                                                                  )}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </>
-                                        )}
-                                    </div>
-                                );
-                            },
-                        )}
-                </div>
-            </div>
-        );
-    },
-);
-ChartTooltipContent.displayName = 'ChartTooltip';
-
-const ChartLegend = RechartsPrimitive.Legend;
-
-const ChartLegendContent = React.forwardRef<
-    HTMLDivElement,
-    Omit<RechartsPrimitive.LegendProps, 'verticalAlign'> &
-        React.ComponentProps<'div'> & {
-            hideIcon?: boolean;
-            nameKey?: string;
-            payload?: readonly RechartsPrimitive.LegendPayload[];
-            verticalAlign?: 'bottom' | 'middle' | 'top';
-        }
->(
-    (
-        {
-            className,
-            hideIcon = false,
-            nameKey,
-            payload,
-            verticalAlign = 'bottom',
-        },
-        reference,
-    ) => {
-        const { config } = useChart();
-
-        return payload?.length ? (
-            <div
-                className={cn(
-                    'flex items-center justify-center gap-4',
-                    verticalAlign === 'top' ? 'pb-3' : 'pt-3',
-                    className,
-                )}
-                ref={reference}
-            >
-                {payload
-                    .filter(
-                        (item: RechartsPrimitive.LegendPayload) =>
-                            item.type !== 'none',
-                    )
-                    .map((item: RechartsPrimitive.LegendPayload) => {
-                        const key = String(nameKey ?? item.dataKey ?? 'value');
-                        const itemConfig = getPayloadConfigFromPayload(
-                            config,
-                            item,
-                            key,
-                        );
-
-                        return (
-                            <div
-                                className={cn(
-                                    'flex items-center gap-1.5 [&>svg]:size-3 [&>svg]:text-muted-foreground',
-                                )}
-                                key={item.value}
-                            >
-                                {!hideIcon && itemConfig?.icon ? (
-                                    <itemConfig.icon />
-                                ) : (
-                                    <div
-                                        className="size-2 shrink-0 rounded-xs"
-                                        style={{
-                                            backgroundColor: item.color,
-                                        }}
+                            {named.map(([key, series]) => (
+                                <li
+                                    className="flex items-center gap-1.5"
+                                    key={key}
+                                >
+                                    <SeriesSwatch
+                                        look={series.look}
+                                        patternPrefix={patternPrefix}
+                                        shape={series.shape ?? SeriesShape.Line}
                                     />
-                                )}
-                                {itemConfig?.label}
-                            </div>
-                        );
-                    })}
+                                    {series.label}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </ChartHeader>
+                <div className={PLOT_CLASS} data-slot="chart-plot">
+                    <RechartsPrimitive.ResponsiveContainer
+                        height="100%"
+                        initialDimension={INITIAL_DIMENSION}
+                        minHeight={0}
+                        minWidth={0}
+                        width="100%"
+                    >
+                        {children}
+                    </RechartsPrimitive.ResponsiveContainer>
+                </div>
+                <ChartXAxisLabel>{xAxisLabel}</ChartXAxisLabel>
             </div>
-        ) : null;
-    },
-);
-ChartLegendContent.displayName = 'ChartLegend';
-
-function getPayloadConfigFromPayload(
-    config: ChartConfig,
-    payload: unknown,
-    key: string,
-) {
-    if (typeof payload !== 'object' || payload === null) {
-        return;
-    }
-
-    const payloadPayload =
-        'payload' in payload &&
-        typeof payload.payload === 'object' &&
-        payload.payload !== null
-            ? payload.payload
-            : undefined;
-
-    let configLabelKey: string = key;
-
-    if (
-        Object.hasOwn(payload, key) &&
-        typeof payload[key as keyof typeof payload] === 'string'
-    ) {
-        configLabelKey = payload[key as keyof typeof payload];
-    } else if (
-        payloadPayload &&
-        Object.hasOwn(payloadPayload, key) &&
-        typeof payloadPayload[key as keyof typeof payloadPayload] === 'string'
-    ) {
-        configLabelKey = payloadPayload[key as keyof typeof payloadPayload];
-    }
-
-    return config[Object.hasOwn(config, configLabelKey) ? configLabelKey : key];
+        </ChartContext.Provider>
+    );
 }
 
-export {
-    ChartContainer,
-    ChartLegend,
-    ChartLegendContent,
-    ChartStyle,
-    ChartTooltip,
-    ChartTooltipContent,
-};
+export function ChartPlaceholderFrame({
+    children,
+    size = ChartSize.Standard,
+    xAxisLabel,
+    yAxisLabel,
+}: {
+    readonly children: React.ReactNode;
+    readonly size?: ChartSize;
+    readonly xAxisLabel?: string;
+    readonly yAxisLabel?: string;
+}) {
+    return (
+        <div
+            aria-busy="true"
+            className={cn(FRAME_CLASS, CHART_SIZE_CLASS[size])}
+            data-slot="chart"
+        >
+            <ChartHeader yAxisLabel={yAxisLabel} />
+            {children}
+            <ChartXAxisLabel>{xAxisLabel}</ChartXAxisLabel>
+        </div>
+    );
+}
+
+function ChartHeader({
+    children,
+    yAxisLabel,
+}: {
+    readonly children?: React.ReactNode;
+    readonly yAxisLabel?: string;
+}) {
+    return children || yAxisLabel !== undefined ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            {children}
+            {yAxisLabel !== undefined && (
+                <span className="ml-auto text-right">{yAxisLabel}</span>
+            )}
+        </div>
+    ) : null;
+}
+
+function ChartXAxisLabel({ children }: { readonly children?: string }) {
+    return children === undefined ? null : (
+        <span className="text-center" data-slot="chart-x-label">
+            {children}
+        </span>
+    );
+}

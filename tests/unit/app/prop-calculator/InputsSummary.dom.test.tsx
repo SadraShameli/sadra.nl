@@ -10,15 +10,15 @@ import {
     vi,
 } from 'vitest';
 
-import { EvalLadderScope } from '~/app/[locale]/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { InputsSummary } from '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary';
+import { EvalLadderScope } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/AppliedEvalLadderNotice';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { InputsSummary } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary';
 import {
     describeAppliedEvalLadder,
     InputsSummaryField,
     inputsSummaryRows,
-} from '~/app/[locale]/(app)/prop-calculator/_components/inputsSummaryRows';
-import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/inputsSummaryRows';
+import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import { formatCurrency } from '~/lib/format';
 import {
     type DayPolicy,
@@ -30,6 +30,7 @@ import {
 } from '~/lib/prop-calculator';
 
 import { ACCOUNTS_TEXT } from '../../../stubs/accountsText';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import { EM_DASH } from '../../proseDashes';
 
@@ -48,7 +49,7 @@ const harness = vi.hoisted((): SummaryHarness => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorActions: () => ({
             setEvalDayPolicy: harness.setEvalDayPolicy,
@@ -59,7 +60,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/EditInputsDialog',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/EditInputsDialog',
     () => ({
         EditInputsDialog: ({
             evalLadderScope,
@@ -110,7 +111,7 @@ describe('describeAppliedEvalLadder', () => {
             { dollars: 750, kind: DayStopRuleKind.AfterTarget },
             `at ${formatCurrency(750)} of profit`,
         ],
-        [{ kind: DayStopRuleKind.DayGreen }, 'once the day is green'],
+        [{ kind: DayStopRuleKind.DayGreen }, 'stops once the day is in profit'],
         [{ kind: DayStopRuleKind.FirstWin }, 'after the first win'],
         [{ kind: DayStopRuleKind.None }, 'no day stop'],
     ])('names the stop rule it was applied with (%o)', (stopRule, words) => {
@@ -157,9 +158,12 @@ describe('describeAppliedEvalLadder', () => {
 });
 
 function rungSizingRow(state: CalculatorState) {
-    return inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state).find(
-        (row) => row.label === 'Unaffordable rung',
-    );
+    return inputsSummaryRows(
+        TOOLS_TEXT,
+        ACCOUNTS_TEXT,
+        TOOL_PAGES_TEXT,
+        state,
+    ).find((row) => row.label === 'When a risk is too large');
 }
 
 describe('the unaffordable rung summary row', () => {
@@ -178,8 +182,8 @@ describe('the unaffordable rung summary row', () => {
                 ),
             ).toEqual({
                 field: InputsSummaryField.RungSizing,
-                label: 'Unaffordable rung',
-                value: 'Skip trade, eval and funded',
+                label: 'When a risk is too large',
+                value: 'Skip the trade, eval and funded',
             });
         },
     );
@@ -188,13 +192,17 @@ describe('the unaffordable rung summary row', () => {
         const fields = inputsSummaryRows(
             TOOLS_TEXT,
             ACCOUNTS_TEXT,
+            TOOL_PAGES_TEXT,
             stateWith(null, RungSizing.SkipIfUnaffordable),
         ).map((row) => row.field);
         expect(fields.at(-1)).toBe(InputsSummaryField.RungSizing);
         expect(fields.slice(0, -1)).toEqual(
-            inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, stateWith(null)).map(
-                (row) => row.field,
-            ),
+            inputsSummaryRows(
+                TOOLS_TEXT,
+                ACCOUNTS_TEXT,
+                TOOL_PAGES_TEXT,
+                stateWith(null),
+            ).map((row) => row.field),
         );
     });
 });
@@ -218,7 +226,7 @@ describe('InputsSummary', () => {
 
     function clearButton(): HTMLButtonElement | undefined {
         return [...container.querySelectorAll('button')].find(
-            (button) => button.textContent === 'Clear',
+            (button) => button.textContent === 'Remove',
         );
     }
 
@@ -252,7 +260,7 @@ describe('InputsSummary', () => {
         const clear = clearButton();
         expect(clear).toBeDefined();
         expect(clear?.getAttribute('aria-label')).toBe(
-            'Clear the applied eval ladder',
+            'Remove the eval ladder',
         );
         act(() => {
             clear?.click();
@@ -270,8 +278,10 @@ describe('InputsSummary', () => {
 
         render(stateWith(null, RungSizing.SkipIfUnaffordable));
         expect(clearButton()).toBeUndefined();
-        expect(container.textContent).toContain('Unaffordable rung');
-        expect(container.textContent).toContain('Skip trade, eval and funded');
+        expect(container.textContent).toContain('When a risk is too large');
+        expect(container.textContent).toContain(
+            'Skip the trade, eval and funded',
+        );
     });
 
     it('shows no ladder line and no Clear action when none is applied', () => {
@@ -295,22 +305,27 @@ describe('InputsSummary', () => {
         ).not.toBeNull();
     });
 
-    it('shows every summary row as a label and value in one stat strip', () => {
+    it('shows every summary row as label and value in one line of text, firm and plan by name only', () => {
         const state = stateWith(LADDER, RungSizing.SkipIfUnaffordable);
         render(state);
-        const strips = container.querySelectorAll('.app-stat-strip');
-        expect(strips).toHaveLength(1);
-        const rows = inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state);
+        const rows = inputsSummaryRows(
+            TOOLS_TEXT,
+            ACCOUNTS_TEXT,
+            TOOL_PAGES_TEXT,
+            state,
+        );
         expect(
-            [...(strips[0]?.querySelectorAll('dt') ?? [])].map(
-                (term) => term.textContent,
+            [...container.querySelectorAll('li')].map(
+                (item) => item.textContent,
             ),
-        ).toEqual(rows.map((row) => row.label));
-        expect(
-            [...(strips[0]?.querySelectorAll('dd') ?? [])].map(
-                (value) => value.textContent,
+        ).toEqual(
+            rows.map(({ field, label, value }) =>
+                field === InputsSummaryField.Firm ||
+                field === InputsSummaryField.Plan
+                    ? value
+                    : `${label} ${value}`,
             ),
-        ).toEqual(rows.map((row) => row.value));
+        );
     });
 
     it('takes focus back on the panel when the applied ladder is cleared', () => {

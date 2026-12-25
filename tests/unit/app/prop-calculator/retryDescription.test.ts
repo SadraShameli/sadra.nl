@@ -4,7 +4,7 @@ import {
     describeResetFee,
     describeRetry,
     hasResetOption,
-} from '~/app/[locale]/(app)/prop-calculator/_components/retryDescription';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/retryDescription';
 import {
     type CouponDiscounts,
     dollars,
@@ -49,19 +49,19 @@ const HALF_OFF_RESET: CouponDiscounts = {
 describe('describeRetry (WP22b rename; WP08 handoff: retries at the D1 price; T29: a timed-out attempt is retried too; T10: a re-buy is a new account)', () => {
     it('names the reset when the reset is the cheaper retry', () => {
         expect(describeRetry(TOOLS_TEXT, CHEAP_RESET, undefined, 3)).toBe(
-            'Up to 2 resets at $115 each when an attempt busts or times out.',
+            'Up to 2 resets at $115 each when an attempt is lost or runs out of time.',
         );
     });
 
     it('names a re-buy when a fresh eval is cheaper than the reset', () => {
         expect(describeRetry(TOOLS_TEXT, PRICEY_RESET, undefined, 2)).toBe(
-            'Up to 1 re-buy at $160 each when an attempt busts or times out; a re-buy is a new account.',
+            'Up to 1 new account at $160 each when an attempt is lost or runs out of time.',
         );
     });
 
     it('names a re-buy for a plan that sells no reset', () => {
         expect(describeRetry(TOOLS_TEXT, NO_RESET, undefined, 3)).toBe(
-            'Up to 2 re-buys at $153 each when an attempt busts or times out; a re-buy is a new account.',
+            'Up to 2 new accounts at $153 each when an attempt is lost or runs out of time.',
         );
     });
 
@@ -72,7 +72,7 @@ describe('describeRetry (WP22b rename; WP08 handoff: retries at the D1 price; T2
             reset: dollars(100),
         };
         expect(describeRetry(TOOLS_TEXT, fees, HALF_OFF_RESET, 2)).toBe(
-            'Up to 1 reset at $50 each when an attempt busts or times out.',
+            'Up to 1 reset at $50 each when an attempt is lost or runs out of time.',
         );
     });
 
@@ -84,7 +84,7 @@ describe('describeRetry (WP22b rename; WP08 handoff: retries at the D1 price; T2
             retry: RetryKind.Rebuy,
         };
         expect(describeRetry(TOOLS_TEXT, subscriptionRebuy, undefined, 3)).toBe(
-            'Up to 2 re-buys at $130 each when an attempt busts or times out; a re-buy is a new account.',
+            'Up to 2 new accounts at $130 each when an attempt is lost or runs out of time.',
         );
     });
 
@@ -104,13 +104,13 @@ describe('describeResetFee and hasResetOption', () => {
     it('shows the re-buy price for a plan that sells no reset', () => {
         expect(hasResetOption(NO_RESET)).toBe(false);
         expect(describeResetFee(TOOLS_TEXT, NO_RESET, undefined)).toBe(
-            'no reset, re-buy at $153',
+            'No reset, a new account costs $153',
         );
     });
 
     it('prices the re-buy with the eval coupon, as the engine does (T9)', () => {
         expect(describeResetFee(TOOLS_TEXT, NO_RESET, FORTY_OFF)).toBe(
-            'no reset, re-buy at $92',
+            'No reset, a new account costs $91.80',
         );
     });
 
@@ -126,7 +126,7 @@ describe('describeResetFee and hasResetOption', () => {
     it('treats a zero reset fee as no reset option', () => {
         expect(hasResetOption(NO_FEES)).toBe(false);
         expect(describeResetFee(TOOLS_TEXT, NO_FEES, undefined)).toBe(
-            'no reset fee',
+            'No reset fee',
         );
     });
 });

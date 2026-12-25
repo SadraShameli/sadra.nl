@@ -5,38 +5,34 @@ export const dutchPropEngineAdvisorCopySplitMessages: Translated<
     typeof propEngineAdvisorCopySplitMessages
 > = {
     afterTargetDayCap:
-        'de after-target-dagstop van {amount} is een groepstotaal, dus elk account krijgt er samen met het risico zijn deel van in de eval; {fundedStop}, niet de over de accounts verdeelde dagstop',
-    cushionAtMinimum: 'behouden cushion op het gedocumenteerde minimum',
-    cushionRequest: 'gevraagde behouden cushion {amount}',
+        'je stopt voor de dag bij {amount} voor alle accounts samen in de eval; {fundedStop}',
+    cushionAtMinimum: 'de standaardbuffer blijft in het account',
+    cushionRequest: '{amount} blijft in het account',
     dayStop: {
-        afterLosses: 'na {count} verliezen',
-        afterTarget: 'after-target {amount}',
-        dayGreen: 'dag groen',
-        firstWin: 'eerste winst',
+        afterLosses:
+            'na {count, select, 1 {1 verlies} other {{count} verliezen}}',
+        afterTarget: 'bij {amount} winst',
+        dayGreen: 'zodra de dag winst heeft',
+        firstWin: 'na de eerste winst',
         none: 'geen',
     },
-    evalStop: 'de evalfase gebruikt de ingevulde dagstop ({stop})',
-    fundedRiskFixed:
-        'funded risico {amount} per account, het vaste funded bedrag, niet gedeeld door de splitsing',
-    fundedRiskGiven:
-        'funded risico {amount} per account zoals opgegeven, niet gedeeld door de splitsing',
-    fundedStopDefault:
-        'de funded fase gebruikt per account de funded stop van het standaardregelboek ({stop})',
-    fundedStopOwn:
-        'de funded fase gebruikt per account de funded stop van je regelboek ({stop})',
+    evalStop: 'dagstop in de eval: {stop}',
+    fundedRiskFixed: 'in een funded account riskeer je {amount} per account',
+    fundedRiskGiven: 'in een funded account riskeer je {amount} per account',
+    fundedStopDefault: 'dagstop als je funded bent: {stop} (standaardregels)',
+    fundedStopOwn: 'dagstop als je funded bent: {stop} (uit de regels)',
     fundedStrategy:
-        'funded trades per dag {trades} en reward multiple 1:{rr} volgen de ingevulde strategie, niet de funded trades per dag van het regelboek',
+        'funded {trades, select, 1 {1 trade} other {{trades} trades}} per dag met {rr}:1',
     lifetimeCapNotChecked:
-        'triggers op de limiet van payouts in totaal zijn niet gecontroleerd in het live helpcentrum',
-    noPositionSizing:
-        'geen instrument en stop, dus het risico is niet afgerond op hele contracten',
+        'de limiet op payouts in totaal is niet gecontroleerd',
+    noPositionSizing: 'risico’s worden niet op hele contracten afgerond',
     payout: '{request}, {cushion}',
-    payoutRequest: 'payout-aanvraag {amount}',
-    payoutRequestNotSet: 'payout-aanvraag niet ingesteld',
-    rebuyLagMeasured: 'wachttijd bij opnieuw kopen {days} dagen, gemeten',
-    rebuyLagZero:
-        'de wachttijd bij opnieuw kopen is aangenomen op nul, wat optimistisch is',
+    payoutRequest: 'payouts van {amount}',
+    payoutRequestNotSet: 'geen payoutbedrag gekozen',
+    rebuyLagMeasured:
+        'een nieuw account na {days, select, 1 {1 dag} other {{days} dagen}}',
+    rebuyLagZero: 'een nieuw account op dezelfde dag',
     sameTrades:
-        'de kopieën zijn enginekopieën die identieke trades nemen, dus ze winnen en verliezen samen: splitsen spreidt de groep niet, het verandert alleen de grootte van elk account',
-    strategy: 'winstpercentage {winrate}% bij 1:{rr}, {days} funded dagen',
+        'alle accounts nemen dezelfde trades, dus ze winnen en verliezen samen',
+    strategy: 'winstpercentage {winrate}% bij {rr}:1, {days} funded dagen',
 };

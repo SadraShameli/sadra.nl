@@ -61,6 +61,13 @@ describe('the texts of a trading plan', () => {
     it('leaves the stored English as it is for an English reader', () => {
         const plan = { config: DEFAULT_PLAN, name: DEFAULT_PLAN_NAME };
 
-        expect(shownPlan(ENGLISH, plan)).toEqual(plan);
+        expect(
+            shownPlan(ENGLISH, plan).config.windows.map(({ label }) => label),
+        ).toEqual([
+            'First of the morning',
+            'Second of the morning',
+            'First of the afternoon',
+            'Second of the afternoon',
+        ]);
     });
 });

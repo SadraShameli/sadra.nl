@@ -120,11 +120,10 @@ describe('edgePlausibility', () => {
     });
 });
 
-const INFORMATION_LABEL =
-    'information, not sizing; Kelly is not prop-firm sizing';
+const INFORMATION_LABEL = 'Kelly would grow your own money by';
 
 function multipleIn(note: null | string): number {
-    const match = /compounds to ([\d,]+(?:\.\d+)?)x/.exec(note ?? '');
+    const match = /becomes ([\d,]+(?:\.\d+)?)×/.exec(note ?? '');
     if (match?.[1] === undefined) throw new Error(`no multiple in ${note}`);
     return Number(match[1].replaceAll(',', ''));
 }
@@ -140,7 +139,7 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
             inputs,
             plannerThresholds,
         );
-        expect(note).toContain('Implausible edge');
+        expect(note).toContain('Too good to be true');
         expect(note).toContain(
             `${formatPercent(Math.expm1(growth), 2)} per trade`,
         );
@@ -179,7 +178,7 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
         ).value;
         expect(expected).not.toBeNull();
         expect(expected).toBeLessThan(1000);
-        expect(note).toContain('3 trades per day');
+        expect(note).toContain('3 trades a day');
         expect(note).toContain(
             `${String(TRADING_DAYS_PER_MONTH)} trading days`,
         );
@@ -234,8 +233,8 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
                 { ...inputs, compoundStartDollars, tradesPerDay: 3 },
                 plannerThresholds,
             );
-            expect(note).toContain('compounds to');
-            expect(note).not.toContain('becomes');
+            expect(note).toContain('trading days it becomes');
+            expect(note).not.toContain('would become');
         },
     );
 
@@ -260,7 +259,7 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
             { rrRatio: 1, tradesPerDay: 4, winrate: fraction(0.3) },
             plannerThresholds,
         );
-        expect(note).toContain('No edge');
+        expect(note).toContain('You lose money');
         expect(note).not.toContain('compounds to');
         expect(note).not.toContain('Full Kelly would grow');
     });
@@ -277,10 +276,10 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
             plannerThresholds,
         );
         expect(note).toContain(
-            'at 4 trades per day over 21 trading days that compounds to more than 1,000x (',
+            'with 4 trades a day for 21 trading days it becomes more than 1,000×.',
         );
         expect(note).not.toContain('1,004');
-        expect(note).not.toContain('becomes');
+        expect(note).not.toContain('would become');
         expect(note).not.toContain(formatCurrency(5000));
     });
 
@@ -295,7 +294,9 @@ describe('edgePlausibilityNoteText Kelly growth and pace (F-V22, PT-86)', () => 
             },
             plannerThresholds,
         );
-        expect(note).toContain('compounds to more than 1,000x');
+        expect(note).toContain(
+            'with a win rate of 90% and 2:1 (normal is up to +0.3R, strong up to +0.35R). Kelly would grow your own money by 102.23% per trade; with 4 trades a day for 21 trading days it becomes more than 1,000×',
+        );
         expect(note).not.toMatch(/\d{1,3}(?:,\d{3}){3,}/);
         expect(note).not.toContain('too large to show');
     });
@@ -325,8 +326,7 @@ describe('edgePlausibilityNoteText second expectancy source', () => {
         strongMaxExpectancyR: 0.15,
         typicalMaxExpectancyR: 0.1,
     };
-    const SKILL_SENTENCE =
-        "The trading skill's own numbers put this edge at +0.26R.";
+    const SKILL_SENTENCE = 'With the standard rules it would be +0.26R.';
 
     it('adds the trading skill figure in plain words when the note is about 40% at 1:2', () => {
         const note = edgePlausibilityNoteText(
@@ -334,7 +334,9 @@ describe('edgePlausibilityNoteText second expectancy source', () => {
             { rrRatio: 2, winrate: fraction(0.4) },
             flaggingThresholds,
         );
-        expect(note).toContain('+0.20R per trade at 40% and 1:2.00');
+        expect(note).toContain(
+            '+0.2R per trade with a win rate of 40% and 2:1',
+        );
         expect(note).toContain(SKILL_SENTENCE);
     });
 
@@ -366,7 +368,7 @@ describe('edgePlausibilityNoteText second expectancy source', () => {
             );
             expect(note).not.toBeNull();
             expect(note).not.toContain('trading skill');
-            expect(note).not.toContain('own numbers');
+            expect(note).not.toContain('With the standard rules it would be');
         },
     );
 

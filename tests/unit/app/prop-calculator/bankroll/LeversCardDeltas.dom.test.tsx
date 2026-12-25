@@ -2,27 +2,31 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type BankrollLeverRowSummary } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+import { type BankrollLeverRowSummary } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { BankrollLeverKind } from '~/lib/prop-calculator/economics';
 
 import { missingValueText } from '../missingValue';
+import { clickColumnHeader, columnTexts } from '../tableSorting';
+import { CardWithFields } from './CardWithFields';
 
 const harness = vi.hoisted(() => ({
     rows: [] as unknown[],
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useBankrollVariant',
-    () => ({ useBankrollVariant: () => ({ variant: {} }) }),
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useBankrollVariant',
+    () => ({
+        useBankrollVariant: () => ({ rulebookSource: 'user', variant: {} }),
+    }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useToolsRequest',
     async () => {
         const { ToolsWorkerPhase } =
-            await import('~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker');
+            await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker');
         const { ToolsResponseKind } =
-            await import('~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages');
+            await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages');
         return {
             useToolsRequest: () => ({
                 cancel: vi.fn(),
@@ -41,7 +45,7 @@ vi.mock(
 );
 
 const { LeversCard } =
-    await import('~/app/[locale]/(app)/prop-calculator/_components/bankroll/LeversCard');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/LeversCard');
 
 function leverRow(
     overrides: Partial<BankrollLeverRowSummary>,
@@ -98,7 +102,7 @@ describe('LeversCard changes (PT-81 step 3)', () => {
 
     function render(): void {
         act(() => {
-            root.render(<LeversCard />);
+            root.render(<CardWithFields card={LeversCard} query="bkb=5000" />);
         });
     }
 
@@ -117,17 +121,15 @@ describe('LeversCard changes (PT-81 step 3)', () => {
         render();
         expect(headers()).toEqual(
             expect.arrayContaining([
-                'Δ P(pass)',
-                'Δ P(pays)',
-                'Δ Loss risk',
-                'Loss risk',
+                'Chance to pass the eval',
+                'Chance of a payout',
+                'Chance of a loss',
             ]),
         );
         const cells = rowCells('Risk');
-        expect(cells).toContain('+2.0pp');
-        expect(cells).toContain('-1.0pp');
-        expect(cells).toContain('+5.0pp');
-        expect(cells).toContain('23.0%');
+        expect(cells).toContain('+2 points');
+        expect(cells).toContain('-1 point');
+        expect(cells).toContain('23%+5 points');
     });
 
     it('shows a loss-risk fall as a negative change', () => {
@@ -141,7 +143,7 @@ describe('LeversCard changes (PT-81 step 3)', () => {
             }),
         ];
         render();
-        expect(rowCells('Trades per day')).toContain('-8.0pp');
+        expect(rowCells('Trades per day')).toContain('10%-8 points');
     });
 
     it('shows the base row with zero changes', () => {
@@ -150,8 +152,20 @@ describe('LeversCard changes (PT-81 step 3)', () => {
             leverRow({ kind: BankrollLeverKind.Risk, value: 300 }),
         ];
         render();
-        const cells = rowCells('Base');
-        expect(cells.filter((cell) => cell === '·')).toHaveLength(3);
+        const cells = rowCells('As it is now');
+        expect(cells).not.toContain('·');
+        expect(cells.filter((cell) => cell === '0')).toHaveLength(4);
+        expect(cells.some((cell) => cell.endsWith('%0'))).toBe(true);
+    });
+
+    it('says that a tried value equals the current one instead of a row of zeros', () => {
+        harness.rows = [
+            leverRow({}),
+            leverRow({ kind: BankrollLeverKind.TradesPerDay, value: 1 }),
+        ];
+        render();
+        expect(rowCells('Trades per day')).toContain('Same as now');
+        expect(rowCells('Trades per day')).not.toContain('0');
     });
 
     it('shows the library loss-risk change, not a difference of the two shown loss risks (PT-81b)', () => {
@@ -166,11 +180,47 @@ describe('LeversCard changes (PT-81 step 3)', () => {
         ];
         render();
         const cells = rowCells('Risk');
-        expect(cells).toContain('+3.1pp');
-        expect(cells).not.toContain('+5.0pp');
+        expect(cells).toContain('23%+3 points');
     });
 
-    it('shows a missing value, not n/a text, for the loss-risk change when either loss risk is missing', () => {
+    it('sorts by the dollars of a change and keeps a missing change last both ways', () => {
+        harness.rows = [
+            leverRow({ deltaLossProbability: null, lossRisk: null }),
+            leverRow({
+                deltaLossProbability: 0.05,
+                deltaMonthlyNet: 1000,
+                kind: BankrollLeverKind.Risk,
+                lossRisk: 0.23,
+                value: 300,
+            }),
+            leverRow({
+                deltaLossProbability: -0.02,
+                deltaMonthlyNet: 200,
+                kind: BankrollLeverKind.TradesPerDay,
+                lossRisk: 0.16,
+                value: 2,
+            }),
+        ];
+        render();
+        clickColumnHeader(container, 'Net per month');
+        expect(columnTexts(container, 'Net per month')).toEqual([
+            '0',
+            '+$200',
+            '+$1,000',
+        ]);
+        clickColumnHeader(container, 'Chance of a loss');
+        expect(columnTexts(container, 'Chance of a loss').at(-1)).toContain(
+            missingValueText(),
+        );
+        clickColumnHeader(container, 'Chance of a loss');
+        expect(columnTexts(container, 'Chance of a loss')).toEqual([
+            '23%+5 points',
+            '16%-2 points',
+            expect.stringContaining(missingValueText()),
+        ]);
+    });
+
+    it('shows a missing value, not n/a text, for a loss risk that is missing', () => {
         harness.rows = [
             leverRow({}),
             leverRow({
@@ -182,9 +232,9 @@ describe('LeversCard changes (PT-81 step 3)', () => {
         ];
         render();
         expect(
-            rowCells('Payout request').filter(
-                (cell) => cell === missingValueText(),
+            rowCells('Amount per payout').filter((cell) =>
+                cell.startsWith(missingValueText()),
             ),
-        ).toHaveLength(2);
+        ).toHaveLength(1);
     });
 });

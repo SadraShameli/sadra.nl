@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import { tradingInputBounds } from '~/app/[locale]/(app)/prop-calculator/_components/tradingInputBounds';
+import { tradingInputBounds } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/tradingInputBounds';
 import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
 
 import { TOOLS_TEXT } from '../../../stubs/toolsText';
@@ -13,22 +13,14 @@ const COMPONENTS_ROOT = path.join(
     'src',
     'app',
     '[locale]',
-    '(app)',
+    '(dashboard)',
+    'profile',
     'prop-calculator',
     '_components',
 );
 
 function componentSource(fileName: string): string {
     return readFileSync(path.join(COMPONENTS_ROOT, fileName), 'utf8');
-}
-
-function inputElement(source: string, id: string): string {
-    const match = new RegExp(String.raw`<Input\s[^]*?id="${id}"[^]*?/>`).exec(
-        source,
-    );
-    if (match === null) throw new Error(`no <Input id="${id}"> found`);
-    const element = match[0];
-    return element.slice(element.lastIndexOf('<Input'));
 }
 
 function relativeImports(source: string): string[] {
@@ -113,13 +105,9 @@ describe('the funded horizon bound lives outside the client hook (F-23)', () => 
         expect(hook).toContain('tradingInputBounds().fundedHorizonDays.max');
     });
 
-    it('the funded horizon input carries no numeric literal and binds to tradingInputBounds', () => {
+    it('the funded horizon field binds to tradingInputBounds', () => {
         const source = componentSource('CalculatorInputsForm.tsx');
-        const element = inputElement(source, 'funded-horizon-days');
-        expect(element).not.toMatch(/(?:min|max|step)=\{\d/);
-        expect(element).toContain('max={bounds.fundedHorizonDays.max}');
-        expect(element).toContain('min={bounds.fundedHorizonDays.min}');
-        expect(element).toContain('step={bounds.fundedHorizonDays.step}');
+        expect(source).toContain('...bounds.fundedHorizonDays');
         expect(source).toContain('const bounds = tradingInputBounds();');
         expect(source).not.toMatch(/FUNDED_HORIZON_UI_MAX_DAYS/);
     });
@@ -128,14 +116,10 @@ describe('the funded horizon bound lives outside the client hook (F-23)', () => 
 describe('TradingInputs bounds come from one place (F-24)', () => {
     const source = componentSource('TradingInputs.tsx');
 
-    it.each(['trials', 'max-eval-days'])(
-        'the %s input carries no numeric min, max or step literal',
-        (id) => {
-            const element = inputElement(source, id);
-            expect(element).not.toMatch(/(?:min|max|step)=\{\d/);
-            expect(element).toMatch(/max=\{bounds\.[\w.]+\.max\}/);
-            expect(element).toMatch(/min=\{bounds\.[\w.]+\.min\}/);
-            expect(element).toMatch(/step=\{bounds\.[\w.]+\.step\}/);
+    it.each(['trials', 'maxEvalDays'])(
+        'the %s field takes its rule from tradingInputBounds',
+        (name) => {
+            expect(source).toContain(`rule={wholeRule(bounds.${name})}`);
         },
     );
 
@@ -159,21 +143,8 @@ describe('FirmPlanPicker resolves the plan serial through TradingFirm (F-25)', (
 describe('Eval fee discount re-buy note (decision T9)', () => {
     it('says the percentage also prices every re-buy', () => {
         expect(TOOLS_TEXT.t('discount.rebuyNote')).toContain(
-            'also prices every re-buy after a failed attempt',
+            'This discount also counts for every rebuy. If the code only works once, rebuys really cost more.',
         );
-    });
-
-    it('names only the retries that come out under-priced, matching the FundedNext coupon note', () => {
-        expect(TOOLS_TEXT.t('discount.rebuyNote')).toContain(
-            'a code whose repeat purchases cost more than its first purchase under-prices those retries',
-        );
-        expect(TOOLS_TEXT.t('discount.rebuyNote')).toContain(
-            'every FundedNext RAPID retry',
-        );
-        expect(TOOLS_TEXT.t('discount.rebuyNote')).toContain(
-            'FNFLEX retries from the 3rd purchase',
-        );
-        expect(TOOLS_TEXT.t('discount.rebuyNote')).not.toContain('each retry');
     });
 
     it('has no em dash', () => {
@@ -181,16 +152,8 @@ describe('Eval fee discount re-buy note (decision T9)', () => {
     });
 
     it('renders in an info button beside the Eval fee discount label', () => {
-        const source = componentSource('TradingInputs.tsx');
-        const label =
-            /<LabelWithInfo\s+htmlFor="eval-discount"\s+info=\{t\('discount\.rebuyNote'\)\}\s+label=\{t\('discount\.eval'\)\}\s*\/>/u.exec(
-                source,
-            );
-        const inputAt = source.indexOf('id="eval-discount"');
-        const nextLabelAt = source.indexOf("t('discount.activation')");
-        expect(label).not.toBeNull();
-        const noteAt = label?.index ?? -1;
-        expect(noteAt).toBeLessThan(inputAt);
-        expect(noteAt).toBeLessThan(nextLabelAt);
+        expect(componentSource('CouponFields.tsx')).toMatch(
+            /id=\{`\$\{idPrefix\}eval-discount`\}\s+info=\{t\('discount\.rebuyNote'\)\}\s+label=\{t\('discount\.eval'\)\}/u,
+        );
     });
 });

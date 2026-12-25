@@ -81,7 +81,7 @@ describe('consistencyStatusOf', () => {
         const status = consistencyStatusOf(rule, 400, 500);
         expect(status).toMatchObject({ doublesTarget: true });
         expect(ACCOUNTS_TEXT.t('metricNote.consistencyTargetDoubles')).toBe(
-            'target doubles',
+            'the target doubles',
         );
     });
 });

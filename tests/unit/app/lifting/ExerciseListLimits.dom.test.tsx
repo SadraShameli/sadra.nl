@@ -10,6 +10,9 @@ vi.mock('~/trpc/react', async () => {
         procedures: {
             lifting: {
                 exercise: {
+                    deleteCustom: {
+                        mutation: () => ({ isPending: false }),
+                    },
                     list: {
                         query: ({ limit }: { limit: number }) => {
                             harness.limits.push(limit);
@@ -43,9 +46,9 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { AddExerciseSheet } =
-    await import('~/app/[locale]/(app)/lifting/_components/log/AddExerciseSheet');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/log/AddExerciseSheet');
 const { ExercisesBrowser } =
-    await import('~/app/[locale]/(app)/lifting/_components/ExercisesBrowser');
+    await import('~/app/[locale]/(dashboard)/profile/lifting/_components/ExercisesBrowser');
 
 const LIMIT = 500;
 const NOTE = `Only the first ${LIMIT} exercises are listed. Search to find the others.`;

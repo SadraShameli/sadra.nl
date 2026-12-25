@@ -634,7 +634,7 @@ describe('simulateCopyGroup drives cross-plan members from one shared outcome st
 
         const [outcome] = groupResult.memberOutcomes;
         if (outcome === undefined)
-            throw new Error('expected one member outcome');
+            throw new Error('expected one member result');
 
         const bustCombinedSe = Math.hypot(
             outcome.pBust.standardError,
@@ -710,7 +710,7 @@ describe('simulateCopyGroup drives cross-plan members from one shared outcome st
         });
         const [outcome] = groupResult.memberOutcomes;
         if (outcome === undefined)
-            throw new Error('expected one member outcome');
+            throw new Error('expected one member result');
 
         const expectedFees =
             fromState.expectedFundedResets * TOY_FUNDED_RESET_FEE;
@@ -767,7 +767,7 @@ describe('simulateCopyGroup counts the payouts it simulated, not the payouts alr
         );
         const [outcome] = result.memberOutcomes;
         if (outcome === undefined)
-            throw new Error('expected one member outcome');
+            throw new Error('expected one member result');
         expect(outcome.expectedRealizedPayout.value).toBe(0);
         expect(outcome.expectedPayoutCount.value).toBe(0);
     });
@@ -803,7 +803,7 @@ describe('simulateCopyGroup counts the payouts it simulated, not the payouts alr
         );
         const [outcome] = withPast.memberOutcomes;
         if (outcome === undefined)
-            throw new Error('expected one member outcome');
+            throw new Error('expected one member result');
         expect(outcome.expectedPayoutCount.value).toBeGreaterThan(0);
         expect(outcome.expectedPayoutCount.value).toBeLessThanOrEqual(8);
     });
@@ -865,7 +865,7 @@ describe('simulateCopyGroup refuses a member it cannot simulate honestly', () =>
         }
         expect(result.rejection.memberId).toBe('too-small');
         expect(englishOf(result.rejection.message)).toMatch(
-            /below one ES contract/,
+            /less than one ES contract/,
         );
         expect(englishOf(result.rejection.message)).not.toMatch(
             /^Invalid SimInputs/,

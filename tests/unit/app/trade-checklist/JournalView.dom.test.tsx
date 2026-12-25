@@ -4,13 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 
-import { assessmentLabel } from '~/app/[locale]/(app)/trade-checklist/_components/AssessmentBadges';
-import { JournalView } from '~/app/[locale]/(app)/trade-checklist/_components/JournalView';
-import { Locale } from '~/lib/i18n/Locale';
-import { textIn } from '~/lib/i18n/textIn';
+import { JournalView } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/JournalView';
 
-import { chooseRowAction } from '../../components/rowActionsMenu';
 import { assessment } from './assessmentFixture';
+
+const address = vi.hoisted(() => ({ query: '' }));
 
 const actions = vi.hoisted(() => ({
     recordAssessmentOutcome: vi.fn((_input: unknown) => Promise.resolve()),
@@ -19,10 +17,10 @@ const actions = vi.hoisted(() => ({
 vi.mock('~/lib/trading/actions', () => actions);
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }),
-    useSearchParams: () => new URLSearchParams(),
+    useSearchParams: () => new URLSearchParams(address.query),
 }));
 
-const NOT_ENTERED = ['Outside window', 'None', 'No notes'];
+const NOT_ENTERED = ['Outside window', '-'];
 
 function buttonNamed(name: string): HTMLButtonElement {
     const button = [...document.body.querySelectorAll('button')].find(
@@ -58,6 +56,7 @@ describe('the journal assessments table', () => {
 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        address.query = '';
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
@@ -71,7 +70,7 @@ describe('the journal assessments table', () => {
         vi.unstubAllGlobals();
     });
 
-    it('titles each assessment card with its grade and opens it from the row menu', () => {
+    it('titles each assessment card with its grade and opens it with a click on its row', () => {
         const row = assessment();
         act(() => {
             root.render(
@@ -84,23 +83,29 @@ describe('the journal assessments table', () => {
         expect(
             container.querySelector(':scope tbody th[scope="row"]')
                 ?.textContent,
-        ).toBe(row.grade);
+        ).toBe(`${row.grade}${row.grade} trade from 10 Sep 2026, 10:00 ET`);
         expect(document.body.querySelector('[role="dialog"]')).toBeNull();
-        chooseRowAction(
-            assessmentLabel(textIn(Locale.English, 'tradeChecklist'), row),
-            'View',
-        );
+        openFirstRow();
         expect(
             document.body.querySelector(':scope [role="dialog"]')?.textContent,
-        ).toContain(`${row.score.toFixed(1)} / 100`);
+        ).toContain(`${String(Math.round(row.score))}/100`);
     });
+
+    function openFirstRow(): void {
+        act(() => {
+            container.querySelector<HTMLElement>(':scope tbody td')?.click();
+        });
+    }
 
     function cellTexts(row: StoredAssessment): string[] {
         act(() => {
             root.render(<JournalView history={[row]} plans={[]} />);
         });
         return [...container.querySelectorAll(':scope tbody td')].map(
-            (cell) => cell.textContent,
+            (cell) =>
+                cell.querySelector(
+                    ':scope [data-slot="missing-value"] > [aria-hidden]',
+                )?.textContent ?? cell.textContent,
         );
     }
 
@@ -108,7 +113,7 @@ describe('the journal assessments table', () => {
         const texts = cellTexts(unreadable());
         expect(
             texts.filter((text) => text.includes('Could not be read')),
-        ).toHaveLength(3);
+        ).toHaveLength(2);
         for (const text of NOT_ENTERED) expect(texts).not.toContain(text);
     });
 
@@ -133,19 +138,17 @@ describe('the journal assessments table', () => {
     it('records the outcome of an assessment with unreadable details', async () => {
         const row = unreadable();
         cellTexts(row);
-        chooseRowAction(
-            assessmentLabel(textIn(Locale.English, 'tradeChecklist'), row),
-            'View',
-        );
-        act(() => buttonNamed('Record outcome').click());
+        openFirstRow();
+        act(() => buttonNamed('Record result').click());
+        act(() => buttonNamed('Win').click());
         await act(async () => {
-            buttonNamed('Save outcome').click();
+            buttonNamed('Save').click();
             await vi.waitFor(() =>
                 expect(actions.recordAssessmentOutcome).toHaveBeenCalled(),
             );
         });
         expect(actions.recordAssessmentOutcome).toHaveBeenCalledWith(
-            expect.objectContaining({ id: row.id }),
+            expect.objectContaining({ id: row.id, outcome: 'win' }),
         );
     });
 
@@ -157,8 +160,46 @@ describe('the journal assessments table', () => {
             link.textContent,
             link.getAttribute('href'),
         ]);
-        expect(links).toEqual([['Run the checklist', '/trade-checklist']]);
+        expect(links).toEqual([
+            ['Start checklist', '/profile/trade-checklist'],
+        ]);
         expect(container.querySelector('table')).toBeNull();
         expect(container.querySelector('input')).toBeNull();
+    });
+
+    function render(plans: { id: string; name: string }[]): void {
+        const history = Array.from({ length: 12 }, (_, index) =>
+            assessment({
+                createdAt: new Date(Date.UTC(2026, 8, index + 1, 14)),
+                id: `row-${String(index)}`,
+            }),
+        );
+        act(() => {
+            root.render(<JournalView history={history} plans={plans} />);
+        });
+    }
+
+    it('shows the day chosen in the calendar in the date button, where it can be cleared', () => {
+        address.query = 'date=2026-09-03';
+        render([]);
+        expect(
+            container.querySelector('button[aria-label="Date"]')?.textContent,
+        ).toBe('3 Sep 2026');
+        expect(buttonNamed('Clear filters')).toBeDefined();
+        expect(container.querySelectorAll(':scope tbody tr')).toHaveLength(1);
+        expect(container.textContent).toContain('1 of 12 trades');
+    });
+
+    it('counts the assessments above the table only while they are filtered', () => {
+        render([]);
+        expect(container.textContent).not.toContain('of 12 trades');
+    });
+
+    it('offers the plan filter only with more than one plan', () => {
+        const one = { id: 'one', name: 'One' };
+        render([one]);
+        expect(container.textContent).not.toContain('All plans');
+        render([one, { id: 'two', name: 'Two' }]);
+        expect(container.textContent).toContain('All plans');
     });
 });

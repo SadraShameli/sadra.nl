@@ -5,18 +5,18 @@ export const dutchAccountDetailPagesMessages: Translated<
     typeof accountDetailPagesMessages
 > = {
     detail: {
-        description:
-            'Eén prop firm-account: de planregels, saldogeschiedenis, payouts, kosten, gebeurtenissen en meldingen.',
-        title: 'Prop-account',
+        description: 'De regels, saldo’s, payouts en kosten van dit account.',
     },
     edit: {
-        description: 'Een prop firm-account bewerken.',
-        lead: 'Wijzig het plan, de details en de persoonlijke regels van dit account.',
-        title: 'Account bewerken',
+        description:
+            'Wijzig het plan, de gegevens en de limieten van dit account.',
+        lead: 'Wijzig het plan, de gegevens en de limieten van dit account.',
+        titleNamed: '{account} bewerken',
     },
     new: {
-        description: 'Een prop firm-account toevoegen.',
-        lead: 'Kies de firm en het plan en vul daarna in wat het dashboard van de firm vandaag toont.',
+        back: 'Prop-accounts',
+        description: 'Voeg een account van een prop firm toe.',
+        lead: 'Kies de firm en het plan en vul daarna je saldo van vandaag in.',
         title: 'Account toevoegen',
     },
 };

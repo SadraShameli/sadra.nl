@@ -1,6 +1,10 @@
 'use client';
 
-import { FILTER_CONTROL_CLASS } from '~/components/ui/filter-control';
+import {
+    FILTER_CHOICE_HEIGHT_CLASS,
+    FILTER_CHOICE_TEXT_CLASS,
+    FILTER_CONTROL_CLASS,
+} from '~/components/ui/filter-control';
 import {
     Select,
     SelectContent,
@@ -23,6 +27,7 @@ export type ToolbarSelectProperties = {
     label: string;
     onValueChange: (value: string) => void;
     options: readonly ToolbarSelectOption[];
+    placeholder?: string;
     value: string;
 };
 
@@ -33,22 +38,26 @@ export function ToolbarSelect({
     label,
     onValueChange,
     options,
+    placeholder,
     value,
 }: ToolbarSelectProperties) {
+    const shown = options.find((option) => option.value === value)?.label;
     return (
         <Select disabled={disabled} onValueChange={onValueChange} value={value}>
             <SelectTrigger
                 aria-label={label}
                 className={cn(
                     FILTER_CONTROL_CLASS,
-                    'size-auto max-w-64 min-w-40 shrink-0',
+                    FILTER_CHOICE_HEIGHT_CLASS,
+                    'w-auto max-w-full shrink-0 gap-2',
                     className,
                 )}
                 id={id}
+                title={typeof shown === 'string' ? shown : undefined}
             >
-                <SelectValue>
-                    {options.find((option) => option.value === value)?.label}
-                </SelectValue>
+                <span className={FILTER_CHOICE_TEXT_CLASS}>
+                    <SelectValue placeholder={placeholder}>{shown}</SelectValue>
+                </span>
             </SelectTrigger>
             <SelectContent>
                 {options.map((option) => (

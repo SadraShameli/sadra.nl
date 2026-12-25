@@ -6,7 +6,7 @@ import {
     RulebookSource,
     rulebookSourceNotice,
     rulebookSourceOf,
-} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/rulebookSource';
 import { CopySplitFundedSource } from '~/lib/prop-calculator/advisor/policy';
 
 import { TOOL_PAGES_TEXT } from '../../../../stubs/toolPagesText';
@@ -26,7 +26,7 @@ describe('rulebookSourceOf (PT-63d)', () => {
             rulebookSourceNotice(TOOL_PAGES_TEXT, RulebookSource.UserOutdated),
         ).toEqual({
             isFailure: true,
-            text: 'Your rulebook could not be refreshed, so the version loaded earlier is used here.',
+            text: 'Your rulebook could not be refreshed, so an earlier version is used.',
         });
     });
 
@@ -151,25 +151,25 @@ describe('what each rulebook source says (PT-63d)', () => {
         );
         expect(
             rulebookOwnerText(TOOL_PAGES_TEXT, RulebookSource.DefaultSignedOut),
-        ).toBe('the default rulebook');
+        ).toBe('the standard rules');
         expect(
             rulebookOwnerText(TOOL_PAGES_TEXT, RulebookSource.DefaultFailed),
-        ).toBe('the default rulebook');
+        ).toBe('the standard rules');
         expect(
             rulebookOwnerText(TOOL_PAGES_TEXT, RulebookSource.DefaultLoading),
-        ).toBe('the default rulebook');
+        ).toBe('the standard rules');
         expect(
             rulebookOwnerText(
                 TOOL_PAGES_TEXT,
                 RulebookSource.DefaultSessionFailed,
             ),
-        ).toBe('the default rulebook');
+        ).toBe('the standard rules');
         expect(
             rulebookOwnerText(
                 TOOL_PAGES_TEXT,
                 RulebookSource.DefaultSessionPending,
             ),
-        ).toBe('the default rulebook');
+        ).toBe('the standard rules');
     });
 
     it('says the default rulebook is used while the sign-in is unknown, as a status when pending and an alert when failed', () => {
@@ -180,7 +180,7 @@ describe('what each rulebook source says (PT-63d)', () => {
             ),
         ).toStrictEqual({
             isFailure: false,
-            text: 'Checking your sign-in: the default rulebook is used until it finishes.',
+            text: 'Checking your login. The standard rules are used until then.',
         });
         expect(
             rulebookSourceNotice(
@@ -189,7 +189,7 @@ describe('what each rulebook source says (PT-63d)', () => {
             ),
         ).toStrictEqual({
             isFailure: true,
-            text: 'Your sign-in could not be checked, so the default rulebook is used here.',
+            text: 'Your login could not be checked, so the standard rules are used.',
         });
     });
 
@@ -198,7 +198,7 @@ describe('what each rulebook source says (PT-63d)', () => {
             rulebookSourceNotice(TOOL_PAGES_TEXT, RulebookSource.DefaultFailed),
         ).toStrictEqual({
             isFailure: true,
-            text: 'Your rulebook could not be loaded, so the default rulebook is used here.',
+            text: 'Your rulebook could not be loaded, so the standard rules are used.',
         });
         expect(
             rulebookSourceNotice(
@@ -207,7 +207,7 @@ describe('what each rulebook source says (PT-63d)', () => {
             ),
         ).toStrictEqual({
             isFailure: false,
-            text: 'Loading your rulebook: the default rulebook is used until it loads.',
+            text: 'Your rulebook is loading. The standard rules are used until then.',
         });
         expect(
             rulebookSourceNotice(TOOL_PAGES_TEXT, RulebookSource.User),

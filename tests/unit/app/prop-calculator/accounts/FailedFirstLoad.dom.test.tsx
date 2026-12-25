@@ -7,29 +7,29 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { OverviewView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/OverviewView';
-import { QueryErrorNotice } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
-import { CopyGroupsView } from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/CopyGroupsView';
-import { EdgeView } from '~/app/[locale]/(app)/prop-calculator/accounts/edge/EdgeView';
-import { FirmsView } from '~/app/[locale]/(app)/prop-calculator/accounts/firms/FirmsView';
-import { ImportView } from '~/app/[locale]/(app)/prop-calculator/accounts/import/ImportView';
-import { LedgerView } from '~/app/[locale]/(app)/prop-calculator/accounts/ledger/LedgerView';
-import { NextSlotView } from '~/app/[locale]/(app)/prop-calculator/accounts/next-slot/NextSlotView';
-import { WeeklyReviewView } from '~/app/[locale]/(app)/prop-calculator/accounts/review/WeeklyReviewView';
-import { RoundsView } from '~/app/[locale]/(app)/prop-calculator/accounts/rounds/RoundsView';
-import { RulebookView } from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/RulebookView';
+import { OverviewView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/OverviewView';
+import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
+import { CopyGroupsView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/copy-groups/CopyGroupsView';
+import { EdgeView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/edge/EdgeView';
+import { FirmsView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/firms/FirmsView';
+import { ImportView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/import/ImportView';
+import { LedgerView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/ledger/LedgerView';
+import { NextSlotView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/next-slot/NextSlotView';
+import { WeeklyReviewView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/review/WeeklyReviewView';
+import { RoundsView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rounds/RoundsView';
+import { RulebookView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rulebook/RulebookView';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     StaleDataNotice,
     type StaleSubject,
 } from '~/components/StaleDataNotice';
 
-const MESSAGE = 'Internal server error';
+const MESSAGE = 'Something went wrong here. Try again.';
 
 const harness = vi.hoisted(() => {
     const failed = {
         data: undefined,
-        error: new Error('Internal server error'),
+        error: new Error('Something went wrong here. Try again.'),
         isError: true,
         isFetching: false,
         isLoading: false,
@@ -61,7 +61,7 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -147,13 +147,19 @@ describe('a prop page whose first load failed', () => {
     it.each([
         ['overview', <OverviewView key="page" userId="user-a" />],
         ['firms', <FirmsView key="page" />],
-        ['rounds', <RoundsView key="page" />],
+        ['rounds', <RoundsView key="page" title="Rounds" />],
         ['next slot', <NextSlotView key="page" userId="user-a" />],
         ['edge', <EdgeView key="page" />],
-        ['copy groups', <CopyGroupsView key="page" userId="user-a" />],
+        [
+            'copy groups',
+            <CopyGroupsView key="page" title="Copy groups" userId="user-a" />,
+        ],
         ['import', <ImportView key="page" />],
         ['review', <WeeklyReviewView key="page" />],
-        ['rulebook', <RulebookView key="page" tradingPlan={null as never} />],
+        [
+            'rulebook',
+            <RulebookView key="page" title="Rulebook" tradingPlan={null} />,
+        ],
     ])(
         'says so once on the %s page, with one way to try again',
         (_page, view) => {
@@ -183,7 +189,7 @@ describe('the ledger whose first load failed', () => {
         expect(titles).toEqual([
             'The ledger could not be loaded',
             'The deposits and withdrawals could not be loaded',
-            'The firm statements could not be loaded',
+            'The totals of the firms could not be loaded',
         ]);
         expect(retryButtons()).toHaveLength(3);
     });

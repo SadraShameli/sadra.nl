@@ -2,7 +2,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SampledSentence, SampledText } from '~/components/SampledText';
 import {
+    knownCaption,
     StatStrip,
     type StatStripItem,
     StatTone,
@@ -64,15 +66,57 @@ describe('the stat strip', () => {
         ).not.toBeNull();
     });
 
-    it('shows skeletons instead of values while loading', () => {
+    it('holds the place of every value and caption while loading', () => {
         render(true);
         expect(container.textContent).not.toContain('$1,240');
         expect(
             container.querySelectorAll(':scope [data-slot="skeleton"]'),
-        ).toHaveLength(2);
+        ).toHaveLength(3);
     });
 
-    it('shows a skeleton only for the figure that is still loading', () => {
+    it('holds the place of a caption with the text it will have, so it wraps the same', () => {
+        act(() => {
+            root.render(
+                <StatStrip
+                    isLoading
+                    items={[
+                        {
+                            ...knownCaption('at your stop'),
+                            id: 'risk',
+                            label: 'Risk',
+                            value: '$200',
+                        },
+                        {
+                            caption: null,
+                            id: 'trials',
+                            label: 'Trials',
+                            pendingCaption: (
+                                <SampledSentence
+                                    write={(sampled) =>
+                                        `${sampled('1,000')} of 2,000 trials`
+                                    }
+                                />
+                            ),
+                            pendingValue: <SampledText>$1 to $2</SampledText>,
+                            value: null,
+                        },
+                    ]}
+                />,
+            );
+        });
+        expect(container.textContent).toContain('at your stop');
+        expect(container.textContent).toContain('1,000 of 2,000 trials');
+        expect(container.textContent).not.toContain('$200');
+        expect(
+            [
+                ...container.querySelectorAll(
+                    ':scope [data-slot="skeleton"][aria-hidden="true"]',
+                ),
+            ].map((placeholder) => placeholder.textContent),
+        ).toEqual(['', '$1 to $2', '1,000']);
+    });
+
+    it('holds the place of only the figure that is still loading', () => {
         act(() => {
             root.render(
                 <StatStrip
@@ -87,7 +131,28 @@ describe('the stat strip', () => {
         expect(container.textContent).toContain('38%');
         expect(
             container.querySelectorAll(':scope [data-slot="skeleton"]'),
-        ).toHaveLength(1);
+        ).toHaveLength(2);
+    });
+
+    it('shows a value that is already known while the others load', () => {
+        act(() => {
+            root.render(
+                <StatStrip
+                    isLoading
+                    items={[
+                        {
+                            id: 'risk',
+                            isKnown: true,
+                            label: 'Risk',
+                            value: '$200',
+                        },
+                        { id: 'pass', label: 'Pass rate', value: '0%' },
+                    ]}
+                />,
+            );
+        });
+        expect(container.textContent).toContain('$200');
+        expect(container.textContent).not.toContain('0%');
     });
 
     it('mutes a secondary figure without colour coding it, and names the strip as a group', () => {

@@ -193,7 +193,7 @@ function sortDescription(sort: FundedSortKey, base: SimInputs): string {
 describe('optimize funded --sort monthly description', () => {
     it('prints the whole monthly ranking note: slot days, the capped horizon credit and its pool since funding, a funded reset or the last payout (N-71, N-72, WP43g)', () => {
         expect(sortDescription(FundedSortKey.Monthly, baseSimInputs(0))).toBe(
-            `ranked by steady-state expected net per month for one account slot: monthly net = (per-cycle net + horizon credit) x ${TRADING_DAYS_PER_MONTH} / slot days, where slot days are the expected days per run (slot refilled after every failed eval, funded bust or 252-day horizon end, plus 0 rebuy-lag-days of empty slot time per eval attempt); the horizon credit is one more payout request for an account still open at the horizon, net of the split and the payout method fee: its withdrawable balance capped by the ladder step, request size, profit share and request caps, and capped by the payout profit pool (cycle profit since funding, a funded reset or the last payout on cycle-pool plans, account profit on account-profit plans) only when there is no payout ladder and no payout profit share; a payout ladder that denies an unaffordable step credits 0 when the step is above what the account could withdraw (its withdrawable balance, or its profit share if lower), and the credit is 0 once a lifetime payout cap is reached or the payout ladder is exhausted; the credit ignores the payout day and qualifying-day gate, the consistency rule, the minimum payout profit and the minimum request, since continued trading would clear them; monthly ex-credit = per-cycle net x ${TRADING_DAYS_PER_MONTH} / slot days, leaving the horizon credit out`,
+            `Sorted by net per month for one account, when you buy a new account after each one (252 funded days, 0 days in between, ${TRADING_DAYS_PER_MONTH} trading days in a month).`,
         );
     });
 
@@ -201,7 +201,7 @@ describe('optimize funded --sort monthly description', () => {
         expect(
             sortDescription(FundedSortKey.Monthly, baseSimInputs(3)),
         ).toContain(
-            'plus 3 rebuy-lag-days of empty slot time per eval attempt);',
+            'Sorted by net per month for one account, when you buy a new account after each one (252 funded days, 3 days in between, 21 trading days in a month).',
         );
     });
 
@@ -218,7 +218,7 @@ describe('optimize funded --sort monthly description', () => {
             winrate: 0.4,
         });
         expect(description).toContain(
-            'plus 0 rebuy-lag-days of empty slot time per eval attempt);',
+            'Sorted by net per month for one account, when you buy a new account after each one (252 funded days, 0 days in between, 21 trading days in a month).',
         );
     });
 
@@ -445,7 +445,7 @@ describe('optimize funded candidate list parsing', () => {
             );
             expect(
                 candidates.map((candidate) => labelText(candidate.label)),
-            ).toStrictEqual(['5% cushion', '10% cushion']);
+            ).toStrictEqual(['5% of the cushion', '10% of the cushion']);
         },
     );
 
@@ -458,7 +458,7 @@ describe('optimize funded candidate list parsing', () => {
             );
             expect(
                 candidates.map((candidate) => labelText(candidate.label)),
-            ).toStrictEqual(['flat $150', 'flat $200']);
+            ).toStrictEqual(['Fixed $150', 'Fixed $200']);
         },
     );
 
@@ -473,7 +473,7 @@ describe('optimize funded candidate list parsing', () => {
         );
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
-        ).toStrictEqual(['ladder 400/600']);
+        ).toStrictEqual(['Ladder 400/600']);
     });
 
     it('rejects a sweep with no candidates at all', () => {
@@ -494,11 +494,11 @@ describe('optimize funded candidate list parsing', () => {
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
         ).toStrictEqual([
-            'flat $150 (7 MNQ = $140)',
-            'flat $200 (10 MNQ = $200)',
-            '5% cushion',
-            '10% cushion',
-            'ladder 400/600 (20/30 MNQ = $400/$600)',
+            'Fixed $150 (7 MNQ = $140)',
+            'Fixed $200 (10 MNQ = $200)',
+            '5% of the cushion',
+            '10% of the cushion',
+            'Ladder 400/600 (20/30 MNQ = $400/$600)',
         ]);
         expect(candidates[2]?.overrides.fundedCushionPercent).toBe(0.05);
         expect(candidates[4]?.overrides.fundedDayPolicy).toStrictEqual({
@@ -517,7 +517,7 @@ describe('optimize funded candidate list parsing', () => {
         );
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
-        ).toStrictEqual(['flat $150', 'flat $200', 'ladder 400/600']);
+        ).toStrictEqual(['Fixed $150', 'Fixed $200', 'Ladder 400/600']);
         expect(candidates[2]?.overrides.fundedDayPolicy).toStrictEqual({
             ladder: [400, 600],
             maxLossesPerDay: null,
@@ -632,14 +632,14 @@ describe('optimize funded --percent needs --stop-points (T33, N-71)', () => {
         );
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
-        ).toStrictEqual(['10% cushion']);
+        ).toStrictEqual(['10% of the cushion']);
     });
 
     it('leaves the default percent candidates out without --stop-points and keeps the flat ones', () => {
         const candidates = readFundedCandidates({ flat: '150,200' }, stopRule);
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
-        ).toStrictEqual(['flat $150', 'flat $200']);
+        ).toStrictEqual(['Fixed $150', 'Fixed $200']);
     });
 
     it('sweeps the default percent candidates when --stop-points is given', () => {
@@ -651,10 +651,10 @@ describe('optimize funded --percent needs --stop-points (T33, N-71)', () => {
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
         ).toStrictEqual([
-            '5% cushion',
-            '7.5% cushion',
-            '10% cushion',
-            '15% cushion',
+            '5% of the cushion',
+            '7.5% of the cushion',
+            '10% of the cushion',
+            '15% of the cushion',
         ]);
     });
 
@@ -676,13 +676,13 @@ describe('optimize funded --percent needs --stop-points (T33, N-71)', () => {
             '10',
         ]);
         expect(result.exitCode).toBeUndefined();
-        expect(result.stdout).toContain('10% cushion');
+        expect(result.stdout).toContain('10% of the cushion');
     });
 
     it('runs the default sweep without --stop-points, printing why the percent rows are left out', async () => {
         const result = await capturedRun([...SMALL_RUN, '--flat', '200']);
         expect(result.exitCode).toBeUndefined();
-        expect(result.stdout).toContain('flat $200');
+        expect(result.stdout).toContain('Fixed $200');
         expect(result.stdout).not.toContain('% cushion');
         expect(result.stdout).toMatch(/--stop-points/);
     });
@@ -700,7 +700,10 @@ describe('optimize funded flat rows at a stop are placed in whole contracts (T33
         );
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
-        ).toStrictEqual(['flat $250 (1 NQ = $200)', 'flat $500 (2 NQ = $400)']);
+        ).toStrictEqual([
+            'Fixed $250 (1 NQ = $200)',
+            'Fixed $500 (2 NQ = $400)',
+        ]);
     });
 
     it('keeps the plain dollar label when no stop is given', () => {
@@ -711,7 +714,7 @@ describe('optimize funded flat rows at a stop are placed in whole contracts (T33
         );
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
-        ).toStrictEqual(['flat $150']);
+        ).toStrictEqual(['Fixed $150']);
     });
 
     it('fails loud, naming the one-contract risk, when every candidate is below one contract', () => {
@@ -735,7 +738,7 @@ describe('optimize funded flat rows at a stop are placed in whole contracts (T33
             '10',
         ]);
         expect(result.exitCode).toBeUndefined();
-        expect(result.stdout).toContain('flat $250 (1 NQ = $200)');
+        expect(result.stdout).toContain('Fixed $250 (1 NQ = $200)');
         expect(result.stdout).not.toMatch(/flat \$150(?! left out)/);
         expect(result.stdout).toMatch(
             /\$150 left out[\s\S]*one NQ contract[\s\S]*\$200/,
@@ -755,9 +758,9 @@ describe('optimize funded flat rows at a stop are placed in whole contracts (T33
             '10',
         ]);
         expect(result.exitCode).toBeUndefined();
-        expect(result.stdout).toContain('ladder 400/600 (2/3 NQ = $400/$600)');
+        expect(result.stdout).toContain('Ladder 400/600 (2/3 NQ = $400/$600)');
         expect(result.stdout).toMatch(
-            /flat, percent and ladder rows are placed in whole NQ contracts/,
+            /Risks are rounded down to whole NQ contracts/,
         );
         expect(result.stdout).not.toMatch(/not rounded to whole contracts/);
     });
@@ -804,9 +807,9 @@ describe('optimize funded --funded-ladder ranks on the same whole-contract footi
     it('trades a 250/250/250/250 ladder exactly like flat $250, both placing one NQ contract ($200) per trade', () => {
         const ladder = candidateOut(
             { flat: '', 'funded-ladder': '250,250,250,250', percent: '' },
-            /^ladder/,
+            /^Ladder/,
         );
-        const flat = candidateOut({ flat: '250', percent: '' }, /^flat/);
+        const flat = candidateOut({ flat: '250', percent: '' }, /^Fixed/);
         expect(ladder).toStrictEqual(flat);
     });
 
@@ -818,7 +821,7 @@ describe('optimize funded --funded-ladder ranks on the same whole-contract footi
         );
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
-        ).toStrictEqual(['ladder 250/600 (1/3 NQ = $200/$600)']);
+        ).toStrictEqual(['Ladder 250/600 (1/3 NQ = $200/$600)']);
     });
 
     it('refuses a ladder rung below one contract at the stop instead of trading one contract under its label', () => {
@@ -846,7 +849,7 @@ describe('optimize funded --funded-ladder refuses a rung with the cent-tolerant 
         );
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
-        ).toStrictEqual(['ladder 55/110 (1/2 ES = $55/$110)']);
+        ).toStrictEqual(['Ladder 55/110 (1/2 ES = $55/$110)']);
     });
 
     it('refuses a $54.99 rung there, naming the one-contract risk in whole cents', () => {
@@ -861,7 +864,7 @@ describe('optimize funded --funded-ladder refuses a rung with the cent-tolerant 
             message = error instanceof Error ? error.message : String(error);
         }
         expect(message).toContain(
-            "$54.99 below one ES contract's risk at a 1.1 point stop ($55)",
+            '$54.99 less than one ES contract with a stop of 1.1 points ($55)',
         );
         expect(message).not.toMatch(/55\.0000/);
     });
@@ -874,7 +877,7 @@ describe('optimize funded --funded-ladder refuses a rung with the cent-tolerant 
         );
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
-        ).toStrictEqual(['ladder 80/50 (3/2 MNQ = $73.80/$49.20)']);
+        ).toStrictEqual(['Ladder 80/50 (3/2 MNQ = $73.80/$49.20)']);
     });
 
     it.each([
@@ -903,7 +906,7 @@ describe('optimize funded --funded-ladder refuses a rung with the cent-tolerant 
                     stopRule,
                     positionSizing,
                 ),
-            ).toThrow(`point stop (${minimum})`);
+            ).toThrow(`points (${minimum})`);
             const accepted = readFundedCandidates(
                 {
                     flat: '',
@@ -914,7 +917,7 @@ describe('optimize funded --funded-ladder refuses a rung with the cent-tolerant 
                 positionSizing,
             );
             expect(accepted[0] && labelText(accepted[0].label)).toMatch(
-                new RegExp(String.raw`^ladder ${minimum.slice(1)}/200 \(1/`),
+                new RegExp(String.raw`^Ladder ${minimum.slice(1)}/200 \(1/`),
             );
         },
     );
@@ -928,8 +931,8 @@ describe('optimize funded --funded-ladder refuses a rung with the cent-tolerant 
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
         ).toStrictEqual([
-            'flat $80 (3 MNQ = $73.80)',
-            'ladder 80/50 (3/2 MNQ = $73.80/$49.20)',
+            'Fixed $80 (3 MNQ = $73.80)',
+            'Ladder 80/50 (3/2 MNQ = $73.80/$49.20)',
         ]);
     });
 
@@ -947,9 +950,9 @@ describe('optimize funded --funded-ladder refuses a rung with the cent-tolerant 
         ]);
         expect(result.exitCode).toBeUndefined();
         expect(result.stdout).toContain(
-            "flat $20 left out: below one MNQ contract's risk at a 12.301 point stop ($24.61)",
+            '$20 left out: less than one MNQ contract with a stop of 12.301 points ($24.61)',
         );
-        expect(result.stdout).toContain('flat $80 (3 MNQ = $73.80)');
+        expect(result.stdout).toContain('Fixed $80 (3 MNQ = $73.80)');
         expect(result.stdout).not.toMatch(/24\.60[0-9]|73\.80[0-9]/);
     });
 });
@@ -976,7 +979,7 @@ describe('optimize funded candidate filters agree with simInputsSizingIssue (WP4
                 fundedCandidateLabelText(ENGINE_TEXT, candidate.label),
             );
             expect(
-                labels.some((label) => label.startsWith(`flat $${dollar} `)),
+                labels.some((label) => label.startsWith(`Fixed $${dollar} `)),
             ).toBe(isAccepted);
         },
     );
@@ -1005,7 +1008,7 @@ describe('optimize funded candidate filters agree with simInputsSizingIssue (WP4
                 stopRule,
                 nqAtTen,
             ).map((candidate) => labelText(candidate.label)),
-        ).toStrictEqual(['10% cushion']);
+        ).toStrictEqual(['10% of the cushion']);
     });
 });
 
@@ -1026,7 +1029,7 @@ describe('optimize funded shows the horizon credit and a credit-free monthly net
         const result = await capturedRun([...SMALL_RUN, '--flat', '200']);
         expect(result.exitCode).toBeUndefined();
         expect(result.stdout).toMatch(
-            /per-cycle net\s+horizon credit\s+monthly net\s+monthly ex-credit\s+bust when funded\s+survivors/,
+            /Net per cycle\s+Still open at the end\s+Net per month\s+Net without open payouts\s+Lost when funded\s+Chance to stay funded/,
         );
     });
 
@@ -1127,7 +1130,7 @@ function mffPlan(variant: MffuVariant): Plan {
 
 describe('optimize funded labels show the placement at the funded start-tier contract cap and name flats that collapse to one policy (N-75, WP42)', () => {
     const stopRule = { kind: DayStopRuleKind.DayGreen } as const;
-    const capSuffix = 'by the funded contract limit at the start tier';
+    const capSuffix = 'at the start';
 
     it('labels MFF Pro flat rows at the 5 MNQ start-tier cap and leaves an uncapped row unchanged', () => {
         const candidates = readFundedCandidates(
@@ -1139,9 +1142,9 @@ describe('optimize funded labels show the placement at the funded start-tier con
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
         ).toStrictEqual([
-            'flat $80 (4 MNQ = $80)',
-            `flat $150 (7 MNQ = $140, capped at 5 MNQ = $100 ${capSuffix})`,
-            `flat $1000 (50 MNQ = $1,000, capped at 5 MNQ = $100 ${capSuffix})`,
+            'Fixed $80 (4 MNQ = $80)',
+            `Fixed $150 (7 MNQ = $140, at most 5 MNQ = $100 ${capSuffix})`,
+            `Fixed $1,000 (50 MNQ = $1,000, at most 5 MNQ = $100 ${capSuffix})`,
         ]);
     });
 
@@ -1155,9 +1158,9 @@ describe('optimize funded labels show the placement at the funded start-tier con
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
         ).toStrictEqual([
-            'flat $80 (4 MNQ = $80)',
-            'flat $150 (7 MNQ = $140)',
-            'flat $1000 (50 MNQ = $1,000)',
+            'Fixed $80 (4 MNQ = $80)',
+            'Fixed $150 (7 MNQ = $140)',
+            'Fixed $1,000 (50 MNQ = $1,000)',
         ]);
     });
 
@@ -1171,26 +1174,23 @@ describe('optimize funded labels show the placement at the funded start-tier con
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
         ).toStrictEqual([
-            `ladder 80/150 (4/7 MNQ = $80/$140, capped at 4/5 MNQ = $80/$100 ${capSuffix})`,
+            `Ladder 80/150 (4/7 MNQ = $80/$140, at most 4/5 MNQ = $80/$100 ${capSuffix})`,
         ]);
     });
 
     it('prints the capped labels and a note that flat $150 and $1000 are one policy on MFF Pro', async () => {
         const result = await capturedCapRun(MffuVariant.Pro);
         expect(result.exitCode).toBeUndefined();
-        expect(result.stdout).toContain('flat $80 (4 MNQ = $80)');
-        expect(result.stdout).not.toMatch(/flat \$80 \(4 MNQ = \$80, capped/);
+        expect(result.stdout).toContain('Fixed $80 (4 MNQ = $80)');
+        expect(result.stdout).not.toMatch(/Fixed \$80 \(4 MNQ = \$80, at most/);
         expect(result.stdout).toContain(
-            `flat $150 (7 MNQ = $140, capped at 5 MNQ = $100 ${capSuffix})`,
+            `Fixed $150 (7 MNQ = $140, at most 5 MNQ = $100 ${capSuffix})`,
         );
         expect(result.stdout).toContain(
-            `flat $1000 (50 MNQ = $1,000, capped at 5 MNQ = $100 ${capSuffix})`,
+            `Fixed $1,000 (50 MNQ = $1,000, at most 5 MNQ = $100 ${capSuffix})`,
         );
         expect(result.stdout).toContain(
-            'flat $150 and $1,000 place the same 5 MNQ = $100, so their rows are one policy',
-        );
-        expect(result.stdout).toContain(
-            'a flat or ladder label shows the placement at the funded contract limit at the start tier',
+            '$150 and $1,000 are all 5 MNQ = $100, so they count as one',
         );
     });
 
@@ -1201,23 +1201,23 @@ describe('optimize funded labels show the placement at the funded start-tier con
         ]);
         expect(result.exitCode).toBeUndefined();
         expect(result.stdout).toContain(
-            `ladder 80/150 (4/7 MNQ = $80/$140, capped at 4/5 MNQ = $80/$100 ${capSuffix})`,
+            `Ladder 80/150 (4/7 MNQ = $80/$140, at most 4/5 MNQ = $80/$100 ${capSuffix})`,
         );
     });
 
     it('prints no cap marker and no collapse note on MFF Rapid', async () => {
         const result = await capturedCapRun(MffuVariant.Rapid);
         expect(result.exitCode).toBeUndefined();
-        expect(result.stdout).toContain('flat $1000 (50 MNQ = $1,000)');
-        expect(result.stdout).not.toContain('capped at');
-        expect(result.stdout).not.toContain('one policy');
+        expect(result.stdout).toContain('Fixed $1,000 (50 MNQ = $1,000)');
+        expect(result.stdout).not.toContain('at most');
+        expect(result.stdout).not.toContain(', so they count as one');
     });
 
     it('names every flat of three or more that places the same risk', async () => {
         const result = await capturedCapRun(MffuVariant.Pro, '100,150,1000');
         expect(result.exitCode).toBeUndefined();
         expect(result.stdout).toContain(
-            'flat $100, $150 and $1,000 place the same 5 MNQ = $100, so their rows are one policy',
+            '$100, $150 and $1,000 are all 5 MNQ = $100, so they count as one',
         );
     });
 
@@ -1248,9 +1248,9 @@ describe('optimize funded labels show the placement at the funded start-tier con
         ]);
         expect(result.exitCode).toBeUndefined();
         expect(result.stdout).toContain(
-            `flat $1000 (50 MNQ = $1,000, capped at 20 MNQ = $400 ${capSuffix})`,
+            `Fixed $1,000 (50 MNQ = $1,000, at most 20 MNQ = $400 ${capSuffix})`,
         );
-        expect(result.stdout).not.toContain('one policy');
+        expect(result.stdout).not.toContain(', so they count as one');
         expect(result.stdout).not.toContain('place the same');
     });
 });
@@ -1270,9 +1270,7 @@ describe('the monthly sort note names both payout pool branches and the copy-acc
             ...baseSimInputs(0),
             copyAccounts: 3,
         });
-        expect(description).toContain(
-            'ranked by steady-state expected net per month for 3 copy-traded account slots together (the per-cycle net, horizon credit and monthly figures are one slot x 3):',
-        );
+        expect(description).toContain('by net per month for 3 copied accounts');
         expect(description).not.toContain('for one account slot');
     });
 });
@@ -1320,8 +1318,12 @@ describe('optimize funded prints the plausibility note (PT-54 step 4, F-V22)', (
             '--tpd',
             '4',
         ]);
-        expect(stdout).toContain('Full Kelly would grow a bankroll');
-        expect(stdout).toContain('at 4 trades per day over 21 trading days');
+        expect(stdout).toContain(
+            'Kelly would grow your own money by 8.58% per trade; with 4 trades a day for 21 trading days it becomes more than 1,000×.',
+        );
+        expect(stdout).toContain(
+            'with a win rate of 70% and 1:1 (normal is up to +0.3R, strong up to +0.35R). Kelly would grow your own money by 8.58% per trade; with 4 trades a day for 21 trading days it becomes more than 1,000×',
+        );
     });
 
     it('prints the funded note at the funded trades per day (F-V22, PT-94b)', async () => {
@@ -1339,7 +1341,9 @@ describe('optimize funded prints the plausibility note (PT-54 step 4, F-V22)', (
             '2',
         ]);
         expect(stdout).toContain(note ?? '');
-        expect(stdout).toContain('at 2 trades per day over 21 trading days');
+        expect(stdout).toContain(
+            'with a win rate of 40% and 3:1 (normal is up to +0.3R, strong up to +0.35R). Kelly would grow your own money by 5.56% per trade; with 2 trades a day for 21 trading days it becomes 9.71×',
+        );
     });
 
     it('stays silent at the typical 40% at 1:2', async () => {
@@ -1456,9 +1460,9 @@ describe('printTakeProfitWhatIf and the full CLI run (PT-64a, F-V23, video figur
             },
             rrCandidates: [1, 2, 3],
         });
-        expect(stdout).toContain('54.9%');
-        expect(stdout).toContain('40.0%');
-        expect(stdout).toContain('32.7%');
+        expect(stdout).toContain('55%');
+        expect(stdout).toContain('40%');
+        expect(stdout).toContain('33%');
     });
 
     it('the full CLI run prints the ranked rows under --edge-model drift --edge-anchor-rr 2 --rr-candidates 1,1.5,2,3', async () => {
@@ -1616,7 +1620,7 @@ describe('optimize funded --objective is an alias over --sort (PT-63, F-V15)', (
             '150',
         ]);
         expect(exitCode).toBeUndefined();
-        expect(stdout).toContain('objective: monthly net');
+        expect(stdout).toContain('objective: Net per month');
     });
 
     it('prints the cycle objective and ranks by cycle under --objective cycle', async () => {
@@ -1628,9 +1632,9 @@ describe('optimize funded --objective is an alias over --sort (PT-63, F-V15)', (
             'cycle',
         ]);
         expect(exitCode).toBeUndefined();
-        expect(stdout).toContain('objective: cycle cash');
+        expect(stdout).toContain('objective: Net per cycle');
         expect(stdout).toContain(
-            'ranked by per-cycle expected net for THIS run only',
+            'Sorted by net per cycle: up to 5 eval days and 5 funded days.',
         );
     });
 
@@ -1643,7 +1647,7 @@ describe('optimize funded --objective is an alias over --sort (PT-63, F-V15)', (
             'ruin-first',
         ]);
         expect(exitCode).toBe(1);
-        expect(stderr).toContain('RuinFirst only ranks which plan to buy');
+        expect(stderr).toContain('only ranks which plan to buy');
     });
 });
 
@@ -1697,7 +1701,7 @@ describe('optimize funded prices the live-transfer hazard as your own assumption
             '1',
         ]);
         expect(priced.stdout).toContain(
-            'Live transfer: 100.0% per paid payout (your assumption, not a firm rule)',
+            'Chance to go live after a payout: 100% (your own guess).',
         );
         expect(priced.stdout).not.toBe(none.stdout);
     });
@@ -1713,7 +1717,7 @@ describe('optimize funded prices the live-transfer hazard as your own assumption
             '0.3',
         ]);
         expect(stdout).toContain(
-            'Live transfer: 30.0% per paid payout (your assumption, not a firm rule)',
+            'Chance to go live after a payout: 30% (your own guess).',
         );
     });
 });

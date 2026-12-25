@@ -1,0 +1,64 @@
+name: Checks
+
+on: pull_request
+
+permissions:
+    contents: read
+
+concurrency:
+    group: checks-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    AUTH_SECRET: made-up-value-for-automatic-checks-only
+    DATABASE_URL: postgresql://postgres:checks@localhost:5432/sadranl
+    LETTERMINT_PROJECT_TOKEN: made-up
+    NEXT_PUBLIC_SERVER_URL: http://localhost:3000
+    NEXT_TELEMETRY_DISABLED: '1'
+    NO_COLOR: '1'
+    RESEND_API_KEY: made-up
+
+jobs:
+    code:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7.0.1
+            - uses: ./.github/actions/setup
+            - run: bun run next typegen
+            - run: bun run check
+
+    tests:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        strategy:
+            fail-fast: false
+            matrix:
+                part: [1, 2, 3, 4, 5, 6, 7, 8]
+        steps:
+            - uses: actions/checkout@v7.0.1
+            - uses: ./.github/actions/setup
+            - run: bunx --no-install vitest run --shard=${{ matrix.part }}/8 --testTimeout=20000
+
+    build:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        services:
+            postgres:
+                image: postgres:18
+                env:
+                    POSTGRES_DB: sadranl
+                    POSTGRES_PASSWORD: checks
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd pg_isready
+                    --health-interval 2s
+                    --health-timeout 5s
+                    --health-retries 20
+        steps:
+            - uses: actions/checkout@v7.0.1
+            - uses: ./.github/actions/setup
+            - run: bun run db:push --force
+            - run: bun run cli seed run lifting:exercises lifting:programs
+            - run: bun run build:next

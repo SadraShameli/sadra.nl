@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { ledgerOnlySnapshotRules } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/snapshotFieldRules';
+import { ledgerOnlySnapshotRules } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/snapshotFieldRules';
 import {
     AccountEventKind,
     AccountStage,
@@ -633,8 +633,8 @@ describe('propAccounts.account with ledger-only accounts', () => {
         });
         const shape = errorShapeOf(await rejectionOf(update));
         expect(shape.data.code).toBe('BAD_REQUEST');
-        expect(shape.message).toMatch(/2026-09-15/);
-        expect(shape.message).toMatch(/2026-09-10/);
+        expect(shape.message).toMatch(/15 Sep 2026/);
+        expect(shape.message).toMatch(/10 Sep 2026/);
         expect(shape.data.propRejection).toEqual(
             mutationRejection(PropMutationRejection.OutOfOrderEvent),
         );
@@ -875,7 +875,7 @@ describe('propAccounts.snapshot with ledger-only accounts', () => {
             ),
         });
         expect(errorShapeOf(error).message).toContain(
-            `takes only ${ledgerOnlySnapshotFieldNames(ACCOUNTS_TEXT)} in a snapshot`,
+            `takes only ${ledgerOnlySnapshotFieldNames(ACCOUNTS_TEXT)}`,
         );
         expect(propWrites(queries)).toHaveLength(0);
     });
@@ -972,9 +972,9 @@ describe('propAccounts.account.upgradeToModeled', () => {
                 PropMutationRejection.ImplausibleSnapshot,
             ),
         });
-        expect(errorShapeOf(error).message).toContain('2026-09-18');
+        expect(errorShapeOf(error).message).toContain('18 Sep 2026');
         expect(errorShapeOf(error).message).toContain(
-            'remove that snapshot before upgrading',
+            'Delete that balance first',
         );
         expect(propWrites(queries)).toHaveLength(0);
     });
@@ -1069,9 +1069,9 @@ describe('propAccounts.account.upgradeToModeled', () => {
                 PropMutationRejection.MissingSnapshotField,
             ),
         });
-        expect(errorShapeOf(error).message).toContain('2026-09-18');
+        expect(errorShapeOf(error).message).toContain('18 Sep 2026');
         expect(errorShapeOf(error).message).toContain(
-            'remove that snapshot before upgrading',
+            'Delete that balance first',
         );
         const snapshotRead = defined(
             queries.find((query) => readTable(query) === TABLES.snapshot),

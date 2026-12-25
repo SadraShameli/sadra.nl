@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { ObjectCard, ObjectCardSize } from '~/components/ObjectCard';
-import { ObjectCardNotice } from '~/components/ObjectCardNotice';
 import { Letter, LetterState } from '~/components/objects';
 import { Button } from '~/components/ui/button';
 import { useOnLeave } from '~/components/useOnLeave';
@@ -31,7 +30,6 @@ export function ContactCard() {
     const [refusals, setRefusals] = useState(0);
     const form = useForm<ContactInput>({
         defaultValues: { email: '', honeypot: '', message: '', name: '' },
-        mode: 'onTouched',
         resolver: zodResolver(contactInputSchema),
     });
     const message = useWatch({ control: form.control, name: 'message' });
@@ -88,18 +86,14 @@ export function ContactCard() {
                     {t('writeAnother')}
                 </Button>
             ) : (
-                <>
-                    <ObjectCardNotice>
-                        {failure === null ? null : writeError(failure)}
-                    </ObjectCardNotice>
-                    <ContactForm
-                        form={form}
-                        isPending={send.isPending}
-                        onRefuse={refuse}
-                        onSend={send.mutate}
-                        startsAtMessage={step === ContactStep.Rewriting}
-                    />
-                </>
+                <ContactForm
+                    failure={failure === null ? null : writeError(failure)}
+                    form={form}
+                    isPending={send.isPending}
+                    onRefuse={refuse}
+                    onSend={send.mutate}
+                    startsAtMessage={step === ContactStep.Rewriting}
+                />
             )}
         </ObjectCard>
     );

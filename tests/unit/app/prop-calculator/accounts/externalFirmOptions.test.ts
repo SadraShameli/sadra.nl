@@ -5,8 +5,7 @@ import {
     firmKeyOfOption,
     LedgerOnlyFirmGroup,
     ledgerOnlyFirmOptions,
-    ledgerOnlyPlanLabel,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/externalFirmOptions';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/externalFirmOptions';
 import { firmKeyId, FirmKeyKind } from '~/lib/prop-accounts';
 import { ALL_FIRMS, FirmId } from '~/lib/prop-calculator';
 import { MAX_ACCOUNT_LABEL_LENGTH } from '~/lib/schemas/propAccounts';
@@ -21,7 +20,7 @@ const SEAT = {
 };
 
 describe('ledgerOnlyFirmOptions', () => {
-    it('lists every listed firm first, then the caller own firms by name', () => {
+    it('lists the caller own firms first, then every listed firm, both by name', () => {
         const options = ledgerOnlyFirmOptions(ACCOUNT_DETAIL_TEXT.format, [
             HOLA,
             SEAT,
@@ -30,13 +29,17 @@ describe('ledgerOnlyFirmOptions', () => {
             options
                 .filter((option) => option.group === LedgerOnlyFirmGroup.Listed)
                 .map((option) => option.label),
-        ).toEqual(ALL_FIRMS.map((firm) => firm.displayName));
+        ).toEqual(
+            ALL_FIRMS.map((firm) => firm.displayName).toSorted((a, b) =>
+                a.localeCompare(b, 'en'),
+            ),
+        );
         expect(
             options
                 .filter((option) => option.group === LedgerOnlyFirmGroup.Own)
                 .map((option) => option.label),
         ).toEqual(['funded Seat', 'Hola Prime']);
-        expect(options.at(-1)?.group).toBe(LedgerOnlyFirmGroup.Own);
+        expect(options[0]?.group).toBe(LedgerOnlyFirmGroup.Own);
     });
 
     it('keys every option by its firm key, so a listed firm and an own firm never share a value', () => {
@@ -89,7 +92,7 @@ describe('externalFirmNameError', () => {
     it('rejects a blank name, a name over the label limit and one of your firms again, ignoring letter case', () => {
         expect(nameErrorOf(' '.repeat(3), [])).toBe('Enter the firm name.');
         expect(nameErrorOf('x'.repeat(MAX_ACCOUNT_LABEL_LENGTH + 1), [])).toBe(
-            `Keep the firm name to ${MAX_ACCOUNT_LABEL_LENGTH} characters or fewer.`,
+            `Use at most ${MAX_ACCOUNT_LABEL_LENGTH} characters for the name of the firm.`,
         );
         expect(nameErrorOf('hola PRIME', [HOLA])).toBe(
             'One of your firms already has this name.',
@@ -99,27 +102,7 @@ describe('externalFirmNameError', () => {
     it('rejects a name that a listed firm already has, so the listed firm is picked instead', () => {
         const listed = ALL_FIRMS[0];
         expect(nameErrorOf(listed?.displayName.toUpperCase() ?? '', [])).toBe(
-            `${listed?.displayName ?? ''} is a listed firm; pick it from the list instead.`,
+            `${listed?.displayName ?? ''} is already in the list. Choose it there.`,
         );
-    });
-});
-
-describe('ledgerOnlyPlanLabel', () => {
-    const [plan] = ALL_FIRMS.flatMap((firm) => firm.plans);
-
-    it('swaps the size in a registry label for the size the engine does not model', () => {
-        if (plan === undefined) throw new Error('no plan');
-        expect(plan.id.accountSize).toBe(50_000);
-        expect(plan.label.startsWith('$50K · ')).toBe(true);
-        expect(ledgerOnlyPlanLabel(plan, 150_000)).toBe(
-            plan.label.replace('$50K · ', '$150K · '),
-        );
-        expect(ledgerOnlyPlanLabel(plan, 50_000)).toBe(plan.label);
-    });
-
-    it('appends the size to a label that does not start with its own size', () => {
-        if (plan === undefined) throw new Error('no plan');
-        const renamed = plan.withOverrides({ label: 'Flex' });
-        expect(ledgerOnlyPlanLabel(renamed, 75_500)).toBe('Flex at $75.5K');
     });
 });

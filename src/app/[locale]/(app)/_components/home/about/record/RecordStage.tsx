@@ -58,7 +58,7 @@ export function RecordStage({
 
     return (
         <div
-            className="record-stage h-[260svh] motion-reduce:h-auto flat-stage:h-auto"
+            className="record-stage h-[180svh] motion-reduce:h-auto flat-stage:h-auto"
             ref={track}
         >
             <div className="sticky top-0 box-content h-svh min-h-150 overflow-clip pb-(--stage-overhang) motion-reduce:relative flat-stage:relative">

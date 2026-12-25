@@ -5,7 +5,9 @@ import { useTranslations } from 'next-intl';
 import { useForm, type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { FormTextField } from '~/components/FormFields';
+import { ObjectCardNotice } from '~/components/ObjectCardNotice';
 import { useOnLeave } from '~/components/useOnLeave';
+import { useTypedFieldChecks } from '~/components/useTypedFieldChecks';
 import {
     type ForgotPasswordInput,
     forgotPasswordInputSchema,
@@ -33,12 +35,14 @@ export function EmailRequestForm({
     readonly request: EmailRequest;
 }) {
     const t = useTranslations('auth.fields');
+    const typedFieldChecks = useTypedFieldChecks(form);
     return (
         <form
             className="app-auth__form"
             method="post"
             noValidate
             onSubmit={form.handleSubmit(send, () => attempt.refuse(null))}
+            {...typedFieldChecks}
         >
             <FormTextField
                 autoComplete="email"
@@ -48,6 +52,7 @@ export function EmailRequestForm({
                 placeholder={t('emailPlaceholder')}
                 type="email"
             />
+            <ObjectCardNotice>{attempt.failure}</ObjectCardNotice>
             <SubmitButton
                 isPending={attempt.isPending}
                 label={label}
@@ -65,7 +70,6 @@ export function useEmailRequest(
     const sendEmailLink = useSendEmailLink();
     const form = useForm<ForgotPasswordInput>({
         defaultValues: { email: '' },
-        mode: 'onTouched',
         resolver: zodResolver(forgotPasswordInputSchema),
     });
     const email = useWatch({ control: form.control, name: 'email' });

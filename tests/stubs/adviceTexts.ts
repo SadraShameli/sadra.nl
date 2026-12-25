@@ -1,4 +1,4 @@
-import { type AdviceTexts } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+import { type AdviceTexts } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 

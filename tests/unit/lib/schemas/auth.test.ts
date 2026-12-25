@@ -9,6 +9,7 @@ import {
     emailCodeInputSchema,
     emailSchema,
     forgotPasswordInputSchema,
+    isHardToGuess,
     loginInputSchema,
     PASSWORD_RULES,
     PasswordRuleName,
@@ -92,6 +93,14 @@ describe('passwordSchema', () => {
     });
 });
 
+describe('isHardToGuess', () => {
+    it('judges a password that is too long by how it reads, not by its length', async () => {
+        const long = 'Correct4Horse!Battery-Staple_'.repeat(12);
+        expect(long.length).toBeGreaterThan(256);
+        expect(await isHardToGuess(long)).toBe(true);
+    });
+});
+
 describe('PASSWORD_RULES', () => {
     it('names the four rules and drives the schema errors', async () => {
         expect(PASSWORD_RULES.map(({ name }) => name)).toEqual([
@@ -112,9 +121,9 @@ describe('PASSWORD_RULES', () => {
         );
         expect(messages).toEqual(
             expect.arrayContaining([
-                'Password must be at least 12 characters',
-                'Must contain an uppercase letter',
-                'Must contain a digit',
+                'Use at least 12 characters',
+                'Use at least one capital letter',
+                'Use at least one number',
             ]),
         );
     });
@@ -153,7 +162,8 @@ describe('callbackUrlSchema (same-origin guard)', () => {
     it('accepts a same-origin path', () => {
         expect(callbackUrlSchema.safeParse('/profile').success).toBe(true);
         expect(
-            callbackUrlSchema.safeParse('/trade-checklist/journal').success,
+            callbackUrlSchema.safeParse('/profile/trade-checklist/journal')
+                .success,
         ).toBe(true);
     });
 
@@ -229,7 +239,21 @@ describe('signupInputSchema', () => {
         );
         expect(
             errorTextIn(Locale.English)(result.errors.password?.message ?? ''),
-        ).toBe('Password is too weak or too common');
+        ).toBe(
+            'This password is too easy to guess. Make it longer or use a few unrelated words.',
+        );
+    });
+
+    it('reports a mismatch together with the other wrong fields', async () => {
+        const r = await signupInputSchema.safeParseAsync({
+            confirm: 'CorrectHorseBattery8',
+            email: 'nope',
+            name: '',
+            password: 'CorrectHorseBattery9',
+        });
+        expect(new Set(r.error?.issues.map(({ path }) => path[0]))).toEqual(
+            new Set(['confirm', 'email', 'name']),
+        );
     });
 
     it('rejects mismatched passwords', async () => {

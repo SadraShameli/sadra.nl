@@ -4,35 +4,60 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchLiftingErrorMessages: Translated<
     typeof liftingErrorMessages
 > = {
-    dateFormat: 'JJJJ-MM-DD',
-    enrollFailed: 'Inschrijven is niet gelukt',
-    enrollmentNotFound: 'Inschrijving niet gevonden',
+    chooseAim: 'Kies een doel',
+    chooseEquipment: 'Kies het materiaal',
+    chooseExercise: 'Kies een oefening',
+    chooseForce: 'Kies een beweging',
+    chooseKind: 'Kies een soort',
+    chooseMuscle: 'Kies een spier',
+    dateFormat: 'Vul een datum in, bijvoorbeeld 24 dec 2026',
+    durationFormat: 'Schrijf minuten en seconden, zoals 12:30',
+    enrollFailed: 'Het programma kon niet worden gestart. Probeer het opnieuw.',
+    enrollmentNotFound: 'Dit programma is niet meer bezig. Herlaad de pagina.',
     exerciseInUse:
         'Deze oefening wordt gebruikt in een training en blijft dus staan.',
-    exerciseNotAdded: 'Oefening toevoegen is niet gelukt',
-    exerciseNotCreated: 'Oefening aanmaken is niet gelukt',
-    exerciseNotFound: 'Oefening niet gevonden',
-    goalNotCreated: 'Doel aanmaken is niet gelukt',
-    measurementNotSaved: 'Meting opslaan is niet gelukt',
-    programNotCloned: 'Programma kopiëren is niet gelukt',
-    programNotCreated: 'Programma aanmaken is niet gelukt',
-    programNotFound: 'Programma niet gevonden',
-    programWeekInvalid: 'Ongeldige programmaweek',
-    routineNotCreated: 'Routine aanmaken is niet gelukt',
+    exerciseNotAdded:
+        'De oefening kon niet worden toegevoegd. Probeer het opnieuw.',
+    exerciseNotCreated:
+        'De oefening kon niet worden toegevoegd. Probeer het opnieuw.',
+    exerciseNotFound: 'Deze oefening is niet gevonden. Herlaad de pagina.',
+    goalNotCreated: 'Het doel kon niet worden toegevoegd. Probeer het opnieuw.',
+    measurementNotSaved:
+        'De meting kon niet worden opgeslagen. Probeer het opnieuw.',
+    percentBetween: 'Vul een percentage in van 1 tot {max, number}',
+    programDaysIncomplete: 'Geef elke dag minstens één oefening',
+    programNotCloned:
+        'Het programma kon niet worden gedupliceerd. Probeer het opnieuw.',
+    programNotCreated:
+        'Het programma kon niet worden toegevoegd. Probeer het opnieuw.',
+    programNotFound: 'Dit programma is niet gevonden. Herlaad de pagina.',
+    programWeekInvalid:
+        'Het programma heeft deze week niet. Kies een andere week.',
+    repsFormat: 'Vul een getal in, of een bereik zoals 8-12',
+    rirRange: 'Vul een getal van 0 tot 10 in',
+    routineNotCreated:
+        'De routine kon niet worden toegevoegd. Probeer het opnieuw.',
     routineUnreadable: 'De oefeningen van deze routine zijn niet te lezen',
+    rpeRange: 'Vul een getal van 1 tot 10 in',
     scheduleDays:
         'Een week in het schema heeft meer dan de {days, number} dagen per week die het programma traint.',
     scheduleWeeks:
         'Het schema heeft {scheduled, number} weken, maar het programma duurt {weeks, number} weken.',
-    setNotCreated: 'Set aanmaken is niet gelukt',
-    setNotFound: 'Set niet gevonden',
-    setNotYours: 'Deze set is niet van jou',
-    slugFormat: 'Alleen kleine letters, cijfers en koppeltekens.',
-    tempoFormat: 'Gebruik de notatie 4-0-1-0.',
-    workoutExerciseNotFound: 'Oefening niet gevonden in deze training',
+    setNotCreated: 'De set kon niet worden toegevoegd. Probeer het opnieuw.',
+    setNotFound: 'Deze set is niet gevonden. Herlaad de pagina.',
+    setNotYours: 'Deze set is niet van jou.',
+    setsBetween: 'Vul 1 tot {max, number} sets in',
+    slugFormat: 'Gebruik alleen kleine letters, cijfers en koppeltekens.',
+    tempoFormat: 'Vul 4 cijfers met koppeltekens in, zoals 4-0-1-0.',
+    workoutEndInvalid:
+        'Het einde moet na de start van de training liggen en niet in de toekomst',
+    workoutExerciseNotFound:
+        'Deze oefening staat niet meer in de training. Herlaad de pagina.',
     workoutExerciseNotYours:
-        'Deze oefening hoort niet bij een training van jou',
-    workoutNotDuplicated: 'Training dupliceren is niet gelukt',
-    workoutNotFound: 'Training niet gevonden',
-    workoutNotStarted: 'Training starten is niet gelukt',
+        'Deze oefening hoort niet bij een training van jou.',
+    workoutNotDuplicated:
+        'De training kon niet worden gedupliceerd. Probeer het opnieuw.',
+    workoutNotFound: 'Deze training is niet gevonden. Herlaad de pagina.',
+    workoutNotStarted:
+        'De training kon niet worden gestart. Probeer het opnieuw.',
 };

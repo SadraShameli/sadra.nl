@@ -5,31 +5,30 @@ export const dutchPropOverviewGapMessages: Translated<
     typeof propOverviewGapMessages
 > = {
     boardsFailed:
-        'Het cushionbord en de payoutgereedheid konden niet worden berekend omdat het laden van je {sources} is mislukt.',
+        'Payouts en buffers konden niet worden berekend: je {sources} zijn niet geladen.',
     concentrationFailed:
-        'De winstconcentratie kon niet worden berekend omdat het laden van je {sources} is mislukt.',
+        'De winst per firm kon niet worden berekend: je {sources} zijn niet geladen.',
     evSourcesFailed:
-        'Waar EV vandaan komt, kon niet worden berekend omdat het laden van je {sources} is mislukt.',
+        'De waarde van je accounts kon niet worden berekend: je {sources} zijn niet geladen.',
     evSourcesStoredDate:
-        'Waar EV vandaan komt, kon niet worden berekend: {error} Herstel de opgeslagen datum die bij de meldingen staat.',
+        'De waarde van je accounts kon niet worden berekend: {error} Verbeter de datum die bij de meldingen staat.',
     exposureFailed:
-        'De blootstelling kon niet worden berekend omdat het laden van je {sources} is mislukt.',
+        'Wat je op een dag kunt verliezen kon niet worden berekend: je {sources} zijn niet geladen.',
     fromStateFailed:
-        'De cijfers vanaf de stand van je accounts konden niet worden berekend omdat het laden van je {sources} is mislukt.',
+        'Je volgende payouts konden niet worden berekend: je {sources} zijn niet geladen.',
     fromStateStoredDate:
-        'De cijfers vanaf de stand van je accounts konden niet worden berekend: {error} Herstel de opgeslagen datum die bij de meldingen staat.',
+        'Je volgende payouts konden niet worden berekend: {error} Verbeter de datum die bij de meldingen staat.',
     ledgerFailed:
-        'Uitgaven, payouts, netto en de kasboekkaarten worden niet getoond omdat het laden van je {sources} is mislukt.',
+        'Uitgaven, payouts en netto staan hier niet: je {sources} zijn niet geladen.',
     ledgerStoredDate:
-        'De kasboekkaarten konden niet worden berekend: {error} Herstel de opgeslagen datum die bij de meldingen staat.',
-    projectionFailed:
-        'De projectie vanaf een verse start kon niet worden berekend omdat het laden van je {sources} is mislukt.',
+        'Je kasboek kon niet worden opgeteld: {error} Verbeter de datum die bij de meldingen staat.',
+    projectionFailed: 'Vooruitkijken kon niet: je {sources} zijn niet geladen.',
     projectionStoredDate:
-        'De projectie vanaf een verse start kon niet worden berekend: {error} Herstel de opgeslagen datum die bij de meldingen staat.',
+        'Vooruitkijken kon niet: {error} Verbeter de datum die bij de meldingen staat.',
     setupFailed:
-        'De checklist voor je setup kon niet worden berekend omdat het laden van je {sources} is mislukt.',
+        'De eerste stappen konden niet worden gecontroleerd: je {sources} zijn niet geladen.',
     setupStoredDate:
-        'De checklist voor je setup kon niet worden berekend: {error} Herstel de opgeslagen datum die bij de meldingen staat.',
+        'De eerste stappen konden niet worden gecontroleerd: {error} Verbeter de datum die bij de meldingen staat.',
     violationsFailed:
-        'Regelovertredingen konden niet worden getoond omdat het laden van je {sources} is mislukt.',
+        'Overtredingen konden niet worden getoond: je {sources} zijn niet geladen.',
 };

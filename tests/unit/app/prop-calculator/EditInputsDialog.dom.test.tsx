@@ -10,10 +10,10 @@ import {
     vi,
 } from 'vitest';
 
-import { EvalLadderScope } from '~/app/[locale]/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { EditInputsDialog } from '~/app/[locale]/(app)/prop-calculator/_components/EditInputsDialog';
-import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import { EvalLadderScope } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/AppliedEvalLadderNotice';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { EditInputsDialog } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/EditInputsDialog';
+import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
     ALL_FIRMS,
     type DayPolicy,
@@ -33,7 +33,7 @@ const harness = vi.hoisted((): DialogHarness => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useToolRulebook',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolRulebook',
     async () => {
         const { DEFAULT_RULEBOOK } =
             await import('~/lib/prop-calculator/advisor');
@@ -42,7 +42,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorActions: () =>
             new Proxy(harness.actions, {
@@ -53,9 +53,8 @@ vi.mock(
     }),
 );
 
-const APPLIED_LEAD = 'Eval ladder applied from the ladder lab:';
-const NOT_USED_LEAD =
-    'Eval ladder applied from the ladder lab, but these results do not use it:';
+const APPLIED_LEAD = 'Eval ladder in use:';
+const NOT_USED_LEAD = 'Your eval ladder is not used on this page:';
 const NOTICE = '.app-prop-calculator__applied-eval-ladder';
 
 const LADDER: DayPolicy = {
@@ -98,7 +97,7 @@ describe('EditInputsDialog', () => {
 
     function trigger(): HTMLButtonElement {
         const button = [...container.querySelectorAll('button')].find(
-            (candidate) => candidate.textContent.trim() === 'Edit inputs',
+            (candidate) => candidate.textContent.trim() === 'Change inputs',
         );
         if (button === undefined) throw new Error('no trigger');
         return button;
@@ -132,9 +131,9 @@ describe('EditInputsDialog', () => {
         open();
         const opened = dialog();
         expect(opened).not.toBeNull();
-        expect(opened?.querySelector('h2')?.textContent).toBe('Edit inputs');
+        expect(opened?.querySelector('h2')?.textContent).toBe('Change inputs');
         expect(opened?.textContent).toContain(
-            'Firm, plan and trading inputs shared by every tool.',
+            'All tools except the payout planner use these inputs. Changes apply right away.',
         );
         expect(opened?.getAttribute('aria-labelledby')).not.toBeNull();
         expect(opened?.getAttribute('aria-describedby')).not.toBeNull();
@@ -142,8 +141,21 @@ describe('EditInputsDialog', () => {
 
     it('scrolls inside the viewport', () => {
         open();
-        expect(dialog()?.className).toContain('max-h-[85dvh]');
+        expect(dialog()?.className).toContain('max-h-[calc(100dvh-2rem)]');
         expect(dialog()?.className).toContain('overflow-y-auto');
+    });
+
+    it('keeps a Done button at the bottom that closes the window, and no cards inside it', () => {
+        open();
+        expect(dialog()?.querySelector('[data-slot="card"]')).toBeNull();
+        const done = dialog()?.querySelector<HTMLButtonElement>(
+            ':scope [data-slot="dialog-footer"] button',
+        );
+        expect(done?.textContent).toBe('Done');
+        act(() => {
+            done?.click();
+        });
+        expect(dialog()).toBeNull();
     });
 
     it('renders the shared inputs form', () => {
@@ -180,7 +192,9 @@ describe('EditInputsDialog', () => {
         const notice = dialog()?.querySelector(NOTICE);
         expect(notice?.textContent).toContain(APPLIED_LEAD);
         expect(notice?.textContent).not.toContain(NOT_USED_LEAD);
-        expect(notice?.textContent).toContain('Unaffordable rung');
+        expect(notice?.textContent).toContain(
+            'When the next risk is too large',
+        );
     });
 
     it('says the results do not use the ladder where the page ignores it, with no unaffordable rung row', () => {

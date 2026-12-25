@@ -12,6 +12,8 @@ import {
 } from '~/lib/prop-calculator/advisor/ReconstructedAccount';
 import { type Plan, TradingPhase } from '~/lib/prop-calculator/core';
 import {
+    type FreshRun,
+    freshRunOf,
     type FromStateSimInputs,
     type SimStart,
     simulateFromState,
@@ -23,6 +25,8 @@ import {
     valueResult,
     ValueUnavailableReason,
 } from './ValueEstimate';
+
+const FRESH_RUNS = new WeakMap<DocumentedPolicySpec, WeakMap<Plan, FreshRun>>();
 
 export function startStateOf(
     plan: Plan,
@@ -59,7 +63,10 @@ export function valueAtState(
         ...base,
         start: startStateOf(base.plan, account),
     };
-    const out = simulateFromState(inputs);
+    const out = simulateFromState({
+        ...inputs,
+        freshRun: freshRunFor(spec, account.plan, inputs),
+    });
     const cumulativePayoutTrigger = pricedCumulativeTriggerAssumptionOf(base);
     return {
         ...valueResult(
@@ -71,8 +78,21 @@ export function valueAtState(
             spec.run.trials,
             liveTransferAssumptionOf(base, out.liveTransferProbability),
         ),
+        sharedError: out.fromStateSharedError,
         ...(cumulativePayoutTrigger !== undefined && {
             cumulativePayoutTrigger,
         }),
     };
+}
+
+function freshRunFor(
+    spec: DocumentedPolicySpec,
+    plan: Plan,
+    inputs: FromStateSimInputs,
+): FreshRun {
+    const runs = FRESH_RUNS.get(spec) ?? new WeakMap<Plan, FreshRun>();
+    FRESH_RUNS.set(spec, runs);
+    const run = runs.get(plan) ?? freshRunOf(inputs);
+    runs.set(plan, run);
+    return run;
 }

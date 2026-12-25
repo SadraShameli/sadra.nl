@@ -183,6 +183,7 @@ describe('parseCsvTable', () => {
             failure: {
                 columns: ['amnt'],
                 kind: CsvFailureKind.UnknownColumns,
+                known: COLUMNS.all,
             },
             kind: CsvTableKind.Failed,
         });
@@ -207,7 +208,7 @@ describe('parseCsvTable', () => {
             {
                 column: null,
                 kind: CsvIssueKind.Format,
-                message: 'has 3 fields, the header has 2',
+                message: 'This line has 3 fields, the first line has 2.',
                 rowNumber: 3,
             },
         ]);
@@ -215,7 +216,7 @@ describe('parseCsvTable', () => {
             {
                 column: null,
                 kind: CsvIssueKind.Format,
-                message: 'has 1 field, the header has 2',
+                message: 'This line has 1 field, the first line has 2.',
                 rowNumber: 4,
             },
         ]);
@@ -230,7 +231,7 @@ describe('parseCsvTable', () => {
         expect(englishIssues(records.at(-1)?.issues ?? [])).toContainEqual({
             column: null,
             kind: CsvIssueKind.Format,
-            message: 'has a quote that is never closed',
+            message: 'This line has a quote that is never closed.',
             rowNumber: 3,
         });
     });
@@ -244,37 +245,38 @@ describe('describeCsvFailure', () => {
                 kind: CsvFailureKind.TooLarge,
                 limit: MAX_CSV_BYTES,
             }),
-        ).toBe('The CSV is 300,000 bytes; the limit is 262,144 bytes (256 KB)');
+        ).toBe(
+            'The file has 300,000 bytes; at most 262,144 are allowed (256 KB)',
+        );
         expect(
             describeCsvFailure(ACCOUNTS_TEXT, {
                 actual: 201,
                 kind: CsvFailureKind.TooManyRows,
                 limit: 200,
             }),
-        ).toBe(
-            'The CSV has 201 data rows; at most 200 can be imported at once',
-        );
+        ).toBe('The file has 201 rows; at most 200 are allowed');
         expect(
             describeCsvFailure(ACCOUNTS_TEXT, {
                 columns: ['amount', 'label'],
                 kind: CsvFailureKind.MissingColumns,
             }),
-        ).toBe('The header is missing the columns: amount, label');
+        ).toBe('These columns are missing: amount, label');
         expect(
             describeCsvFailure(ACCOUNTS_TEXT, {
                 columns: ['amnt'],
                 kind: CsvFailureKind.UnknownColumns,
+                known: ['label', 'amount'],
             }),
-        ).toBe('The header has unknown columns: amnt');
+        ).toBe('These columns are not known: amnt. You can use: label, amount');
         expect(
             describeCsvFailure(ACCOUNTS_TEXT, {
                 columns: ['label'],
                 kind: CsvFailureKind.DuplicateColumns,
             }),
-        ).toBe('The header repeats the columns: label');
+        ).toBe('These columns appear twice: label');
         expect(
             describeCsvFailure(ACCOUNTS_TEXT, { kind: CsvFailureKind.Empty }),
-        ).toBe('The CSV has no data rows');
+        ).toBe('The file has no rows');
     });
 });
 
@@ -304,9 +306,15 @@ describe('CsvRowReader', () => {
         expect(englishIssues(reader.issues)).toEqual([]);
     });
 
-    it.each(['12.345', 'abc', '1e3', '21474836.48', '-21474836.49'])(
-        'rejects the money cell "%s" with a cell issue naming the format and the storable range',
-        (text) => {
+    it.each([
+        ['12.345', 'Enter an amount in dollars, like 1234.56.'],
+        ['abc', 'Enter an amount in dollars, like 1234.56.'],
+        ['1e3', 'Enter an amount in dollars, like 1234.56.'],
+        ['21474836.48', 'This amount is too large'],
+        ['-21474836.49', 'This amount is too large'],
+    ])(
+        'rejects the money cell "%s" and says what is wrong with it',
+        (text, message) => {
             const reader = readerFor({ [Column.Amount]: text });
 
             expect(reader.money(Column.Amount)).toBeUndefined();
@@ -314,8 +322,7 @@ describe('CsvRowReader', () => {
                 {
                     column: Column.Amount,
                     kind: CsvIssueKind.Cell,
-                    message:
-                        'must be a dollar amount like 1234.56 with at most 2 decimals, from -21474836.48 to 21474836.47',
+                    message,
                     rowNumber: 7,
                 },
             ]);
@@ -332,13 +339,13 @@ describe('CsvRowReader', () => {
             {
                 column: Column.Amount,
                 kind: CsvIssueKind.Cell,
-                message: 'is required',
+                message: 'Fill this in.',
                 rowNumber: 7,
             },
             {
                 column: Column.Label,
                 kind: CsvIssueKind.Cell,
-                message: 'is required',
+                message: 'Fill this in.',
                 rowNumber: 7,
             },
         ]);
@@ -352,7 +359,9 @@ describe('CsvRowReader', () => {
         });
 
         expect(reader.count(Column.Amount)).toBe(12);
-        expect(reader.choice(Column.Label, Colour)).toBe(Colour.DarkBlue);
+        expect(reader.choice(Column.Label, Object.values(Colour))).toBe(
+            Colour.DarkBlue,
+        );
         expect(reader.list(Column.Note)).toEqual(['a', 'b', 'c']);
         expect(readerFor({ [Column.Note]: 'Yes' }).flag(Column.Note)).toBe(
             true,
@@ -372,7 +381,9 @@ describe('CsvRowReader', () => {
         });
 
         expect(reader.count(Column.Amount)).toBeUndefined();
-        expect(reader.choice(Column.Label, Colour)).toBeUndefined();
+        expect(
+            reader.choice(Column.Label, Object.values(Colour)),
+        ).toBeUndefined();
         expect(reader.date(Column.Note)).toBeUndefined();
         const flagReader = readerFor({ [Column.Note]: 'maybe' });
         expect(flagReader.flag(Column.Note)).toBeUndefined();
@@ -381,10 +392,10 @@ describe('CsvRowReader', () => {
                 (issue) => issue.message,
             ),
         ).toEqual([
-            'must be a whole number of 0 or more',
-            'must be one of: dark-blue, red',
-            'must be a real date written as YYYY-MM-DD, in the years 2000 to 2100',
-            'must be yes or no',
+            'Enter a whole number of 0 or more.',
+            'Use one of these: dark-blue, red.',
+            'Enter a date like 2026-12-24, from 2000 to 2100.',
+            'Enter yes or no.',
         ]);
     });
 
@@ -398,8 +409,7 @@ describe('CsvRowReader', () => {
                 {
                     column: Column.Note,
                     kind: CsvIssueKind.Cell,
-                    message:
-                        'must be a real date written as YYYY-MM-DD, in the years 2000 to 2100',
+                    message: 'Enter a date like 2026-12-24, from 2000 to 2100.',
                     rowNumber: 7,
                 },
             ]);

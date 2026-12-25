@@ -15,6 +15,7 @@ import {
     ProfileCollectionEmpty,
     sortByText,
 } from '~/app/[locale]/(dashboard)/profile/_components/ProfileTable';
+import { StatusBadge, StatusBadgeTone } from '~/components/dashboard';
 import { FormDialog } from '~/components/FormDialog';
 import {
     FormNumberField,
@@ -26,6 +27,8 @@ import {
     type LoadedQuery,
     LoadNotice,
 } from '~/components/LoadedContent';
+import { MissingValue } from '~/components/MissingValue';
+import { RelativeTime } from '~/components/RelativeTime';
 import {
     deleteRowAction,
     editRowAction,
@@ -35,9 +38,12 @@ import {
 } from '~/components/RowActionsMenu';
 import { CheckboxCard } from '~/components/ToggleCard';
 import { Button } from '~/components/ui/button';
+import { ConfirmTone } from '~/components/ui/confirm-dialog';
 import {
     DataTable,
+    DataTableCardPriority,
     type DataTableColumn,
+    DataTableColumnKind,
     DataTableFilterFunction,
 } from '~/components/ui/data-table';
 import { DataTableFacetSelect } from '~/components/ui/data-table-facet-select';
@@ -53,22 +59,36 @@ import {
     EmptyStateSize,
     NoMatchesState,
 } from '~/components/ui/empty-state';
+import { FieldRow } from '~/components/ui/field';
 import { Skeleton } from '~/components/ui/skeleton';
 import { type MessageKey } from '~/lib/i18n/Translator';
 import { useLocaleFormat } from '~/lib/i18n/useText';
+import { DurationFormat } from '~/lib/lifting/format';
 import {
     type DeviceCreateInput,
     deviceCreateSchema,
 } from '~/lib/schemas/sensor-hub';
+import { DeviceSignal } from '~/lib/sensors/DeviceSignal';
+import { useSensorText } from '~/lib/sensors/useSensorText';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { NewItemAction } from './NewItemAction';
+import { useDeviceNames, useLocationNames } from './useHubNames';
 
 type DeviceRow = RouterOutputs['device']['listAdmin'][number];
 
 type LocationOption = { id: number; name: string };
 
 const SENSOR_SKELETON_CARDS = 4;
+
+const LOUDNESS_UNIT = 'dB';
+const SKELETON_ROWS = 7;
+
+const SIGNAL_TONE: Readonly<Record<DeviceSignal, StatusBadgeTone>> = {
+    [DeviceSignal.Never]: StatusBadgeTone.Neutral,
+    [DeviceSignal.Offline]: StatusBadgeTone.Failed,
+    [DeviceSignal.Online]: StatusBadgeTone.Quiet,
+};
 
 const DeviceColumn = {
     Location: 'location',
@@ -153,27 +173,23 @@ export function DevicesPanel() {
 
     const allRows = useMemo(() => devices.data ?? [], [devices.data]);
     const locOptions = useMemo(() => locations.data ?? [], [locations.data]);
-    const locMap = useMemo(
-        () => new Map(locOptions.map((l) => [l.id, l.name])),
-        [locOptions],
-    );
+    const deviceNames = useDeviceNames(devices.data);
+    const locationNames = useLocationNames(locations.data);
 
     const columns = useMemo<DataTableColumn<DeviceRow>[]>(
         () => [
             {
-                accessorKey: 'name',
-                cell: ({ row }) => (
-                    <div className="flex flex-col">
-                        <PrimaryCell>{row.original.name}</PrimaryCell>
-                        <MutedCell>#{row.original.device_id}</MutedCell>
-                    </div>
+                accessorFn: (row) => deviceNames.get(row.id) ?? row.name,
+                cell: ({ getValue }) => (
+                    <PrimaryCell>{String(getValue())}</PrimaryCell>
                 ),
                 header: t('devices.device'),
+                id: 'name',
                 meta: { isRowHeader: true },
             },
             {
                 accessorFn: (row) =>
-                    locMap.get(row.location_id) ??
+                    locationNames.get(row.location_id) ??
                     t('scope.unknownLocation', { id: String(row.location_id) }),
                 cell: ({ getValue }) => (
                     <MutedCell>{String(getValue())}</MutedCell>
@@ -181,25 +197,63 @@ export function DevicesPanel() {
                 filterFn: DataTableFilterFunction.Equals,
                 header: t('devices.location'),
                 id: DeviceColumn.Location,
+                meta: { cardPriority: DataTableCardPriority.Main },
                 sortFn: sortByText(format),
+            },
+            {
+                accessorFn: (device) => t(`devices.signals.${device.signal}`),
+                cell: ({ getValue, row }) => (
+                    <StatusBadge tone={SIGNAL_TONE[row.original.signal]}>
+                        {String(getValue())}
+                    </StatusBadge>
+                ),
+                header: t('devices.status'),
+                id: 'signal',
+                meta: { cardPriority: DataTableCardPriority.Main },
+                sortFn: sortByText(format),
+            },
+            {
+                accessorKey: 'last_sent_at',
+                cell: ({ row }) =>
+                    row.original.last_sent_at === null ? (
+                        <MissingValue />
+                    ) : (
+                        <RelativeTime
+                            className="text-muted-foreground tabular-nums"
+                            value={row.original.last_sent_at}
+                        />
+                    ),
+                header: t('devices.lastSent'),
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Date,
+                },
             },
             {
                 accessorKey: 'loudness_threshold',
                 cell: ({ row }) => (
-                    <MutedCell>{row.original.loudness_threshold}</MutedCell>
+                    <MutedCell>
+                        {format.withUnit(
+                            format.number(row.original.loudness_threshold),
+                            LOUDNESS_UNIT,
+                        )}
+                    </MutedCell>
                 ),
-                header: t('devices.loudness'),
+                header: t('devices.loudnessThreshold'),
+                meta: { kind: DataTableColumnKind.Number },
             },
             {
                 accessorKey: 'register_interval',
                 cell: ({ row }) => (
                     <MutedCell>
-                        {t('devices.intervalSeconds', {
-                            seconds: String(row.original.register_interval),
-                        })}
+                        {DurationFormat.seconds(
+                            format,
+                            row.original.register_interval,
+                        )}
                     </MutedCell>
                 ),
                 header: t('devices.interval'),
+                meta: { kind: DataTableColumnKind.Number },
             },
             {
                 accessorFn: (device) =>
@@ -223,6 +277,7 @@ export function DevicesPanel() {
                                   title: t('devices.rotateTokenTitle', {
                                       name: device.name,
                                   }),
+                                  tone: ConfirmTone.Default,
                               }
                             : undefined,
                         icon: Key,
@@ -276,7 +331,12 @@ export function DevicesPanel() {
                     },
                     editRowAction(() => setEditing(device)),
                     deleteRowAction({
-                        description: t('devices.deleteDescription'),
+                        description: t(
+                            device.last_sent_at === null
+                                ? 'devices.deleteDescription'
+                                : 'devices.deleteBlocked',
+                        ),
+                        isBlocked: device.last_sent_at !== null,
                         onDelete: () => del.mutate({ id: device.id }),
                         title: t('devices.deleteTitle', { name: device.name }),
                     }),
@@ -286,7 +346,7 @@ export function DevicesPanel() {
                 labelOf: (device) => device.name,
             }),
         ],
-        [del, format, issue, locMap, revoke, t],
+        [del, deviceNames, format, issue, locationNames, revoke, t],
     );
 
     return (
@@ -299,7 +359,7 @@ export function DevicesPanel() {
                         noun={t('locations.noun')}
                         query={locations}
                     />
-                    {!devices.isLoading && allRows.length === 0 ? (
+                    {!devices.isPending && allRows.length === 0 ? (
                         <ProfileCollectionEmpty
                             description={t('devices.emptyDescription')}
                             icon={Cpu}
@@ -325,16 +385,17 @@ export function DevicesPanel() {
                                     placeholder={t('scope.allLocations')}
                                 />
                             )}
-                            isFlat
-                            isLoading={devices.isLoading}
+                            initialSorting={[{ desc: false, id: 'name' }]}
+                            isLoading={devices.isPending}
                             rowId={(r) => String(r.id)}
-                            showFilter
+                            skeletonRows={SKELETON_ROWS}
                         />
                     )}
                 </LoadedContent>
                 {newOpen && (
                     <DeviceDialog
                         initial={null}
+                        locationNames={locationNames}
                         locations={locOptions}
                         locationsQuery={locations}
                         onClose={() => setNewOpen(false)}
@@ -355,6 +416,7 @@ export function DevicesPanel() {
                 {editing && (
                     <DeviceDialog
                         initial={editing}
+                        locationNames={locationNames}
                         locations={locOptions}
                         locationsQuery={locations}
                         onClose={() => setEditing(null)}
@@ -405,6 +467,7 @@ export function DevicesPanel() {
 
 function DeviceDialog({
     initial,
+    locationNames,
     locations,
     locationsQuery,
     onClose,
@@ -412,6 +475,7 @@ function DeviceDialog({
     pending,
 }: {
     initial: DeviceRow | null;
+    locationNames: ReadonlyMap<number, string>;
     locations: readonly LocationOption[];
     locationsQuery: LoadedQuery;
     onClose: () => void;
@@ -422,16 +486,21 @@ function DeviceDialog({
     const hub = useTranslations('sensorHub');
     const form = useForm<DeviceCreateInput>({
         defaultValues: {
-            device_id: initial?.device_id ?? 0,
-            location_id: initial?.location_id ?? locations[0]?.id ?? 0,
-            loudness_threshold: initial?.loudness_threshold ?? 0,
+            device_id: initial?.device_id ?? NaN,
+            location_id: initial?.location_id ?? 0,
+            loudness_threshold: initial?.loudness_threshold ?? NaN,
             name: initial?.name ?? '',
-            register_interval: initial?.register_interval ?? 0,
+            register_interval: initial?.register_interval ?? NaN,
         },
         resolver: zodResolver(deviceCreateSchema),
     });
     return (
         <FormDialog
+            description={
+                initial === null
+                    ? undefined
+                    : t('publicIdOf', { id: String(initial.device_id) })
+            }
             form={form}
             onCancel={onClose}
             onSubmit={onSubmit}
@@ -450,6 +519,7 @@ function DeviceDialog({
                     isInteger
                     label={t('publicId')}
                     name="device_id"
+                    placeholder="20001"
                 />
             )}
             <LoadNotice noun={hub('locations.noun')} query={locationsQuery} />
@@ -458,23 +528,28 @@ function DeviceDialog({
                 keyOf={idSelectKey}
                 label={t('location')}
                 name="location_id"
-                options={locations.map((l) => ({ label: l.name, value: l.id }))}
+                options={locations.map(({ id, name }) => ({
+                    label: locationNames.get(id) ?? name,
+                    value: id,
+                }))}
                 placeholder={t('pickLocation')}
             />
-            <div className="grid grid-cols-2 gap-3">
+            <FieldRow isPairedOnPhone>
                 <FormNumberField
                     control={form.control}
                     isInteger
-                    label={t('loudnessThreshold')}
+                    label={t('loudnessField')}
                     name="loudness_threshold"
+                    placeholder="70"
                 />
                 <FormNumberField
                     control={form.control}
                     isInteger
                     label={t('intervalField')}
                     name="register_interval"
+                    placeholder="60"
                 />
-            </div>
+            </FieldRow>
         </FormDialog>
     );
 }
@@ -504,17 +579,17 @@ function IssuedTokenDialog({
                     {t('tokenTitle', { name: deviceName })}
                 </DialogTitle>
             </DialogHeader>
-            <div className="mt-2 flex flex-col gap-3">
-                <p className="text-xs text-muted-foreground">
+            <div className="flex flex-col gap-3">
+                <p className="m-0 text-sm text-ink-muted">
                     {t('tokenDescription')}
                 </p>
                 <code className="block rounded-md border border-border bg-muted/40 p-3 font-mono text-xs break-all">
                     {token}
                 </code>
             </div>
-            <DialogFooter className="mt-4">
+            <DialogFooter>
                 <Button onClick={copy} type="button" variant="outline">
-                    <Copy className="mr-1 size-3.5" /> {t('copy')}
+                    <Copy /> {t('copy')}
                 </Button>
                 <Button onClick={onClose} type="button">
                     {t('tokenSaved')}
@@ -533,6 +608,7 @@ function ManageSensorsDialog({
 }) {
     const t = useTranslations('sensorHub.devices');
     const hub = useTranslations('sensorHub');
+    const sensorText = useSensorText();
     const api = useTRPC();
     const queryClient = useQueryClient();
     const allSensors = useQuery(api.sensor.listAdmin.queryOptions());
@@ -598,24 +674,24 @@ function ManageSensorsDialog({
             <LoadNotice noun={hub('sensors.noun')} query={allSensors} />
             <LoadNotice noun={t('noun')} query={devices} />
             <LoadNotice noun={t('ownSensorsNoun')} query={deviceQuery} />
-            <div className="grid max-h-80 gap-2 overflow-y-auto py-2 md:grid-cols-2">
+            <div className="grid gap-2 md:grid-cols-2">
                 {(allSensors.data ?? []).map((s) => (
                     <CheckboxCard
                         checked={selected?.has(s.id) ?? false}
-                        description={s.unit}
+                        description={sensorText.unitOf(s.unit)}
                         disabled={selected === null}
                         id={`sensor-${s.id}`}
                         key={s.id}
-                        label={s.name}
+                        label={sensorText.nameOf(s.name)}
                         onCheckedChange={() => toggle(s.id)}
                     />
                 ))}
-                {allSensors.isLoading &&
+                {allSensors.isPending &&
                     Array.from(
                         { length: SENSOR_SKELETON_CARDS },
                         (_, index) => (
                             <Skeleton
-                                className="h-14 w-full rounded-2xl"
+                                className="h-14 w-full rounded-lg"
                                 key={index}
                             />
                         ),
@@ -631,7 +707,7 @@ function ManageSensorsDialog({
                 )}
             </div>
             <DialogFooter>
-                <Button onClick={onClose} variant="ghost">
+                <Button onClick={onClose} type="button" variant="outline">
                     {t('cancel')}
                 </Button>
                 <Button

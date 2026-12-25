@@ -2,14 +2,14 @@ import { act, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import SavedScenarios from '~/app/[locale]/(app)/prop-calculator/_components/SavedScenarios';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import SavedScenarios from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SavedScenarios';
 import {
+    encodeState,
     type EncodeStateOptions,
     ObjectiveUrlMode,
-} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
-import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 import { OBJECTIVE_URL_PARAMETER } from '~/lib/schemas/url';
 
 import {
@@ -247,10 +247,11 @@ describe('SavedScenarios session stores', () => {
         act(() => {
             root.render(
                 <SavedScenarios
-                    encodeOptions={encodeOptions}
-                    firms={ALL_FIRMS}
                     onLoad={vi.fn()}
-                    state={defaultCalculatorState()}
+                    query={encodeState(
+                        defaultCalculatorState(),
+                        encodeOptions,
+                    ).toString()}
                 />,
             );
         });
@@ -299,7 +300,7 @@ describe('SavedScenarios session stores', () => {
             isRefetching: false,
         });
         expect(panelText()).not.toContain(
-            'Could not check whether you are signed in',
+            'Could not check whether you are logged in, so saved scenarios are unavailable.',
         );
         expect(sectionHeadings()).toEqual([LOCAL_HEADING]);
         expect(nameInput().value).toBe('Morning plan');
@@ -327,7 +328,7 @@ describe('SavedScenarios session stores', () => {
         await openPanel();
         await setSession({ data: null, error: new Error('offline') });
         expect(panelText()).toContain(
-            'Could not check whether you are signed in',
+            'Could not check whether you are logged in, so saved scenarios are unavailable.',
         );
         expect(sectionHeadings()).toEqual([]);
     });
@@ -367,7 +368,7 @@ describe('SavedScenarios session stores', () => {
         };
         await openPanel();
         expect(panelText()).toContain(
-            'Could not check whether you are signed in',
+            'Could not check whether you are logged in, so saved scenarios are unavailable.',
         );
         const retry = [...document.body.querySelectorAll('button')].find(
             (button) => button.textContent === 'Try again',
@@ -461,17 +462,17 @@ describe('SavedScenarios session stores', () => {
         };
         await openPanel();
         act(() => {
-            buttonNamed('Clear all').click();
+            buttonNamed('Delete all scenarios').click();
         });
         await flush();
         expect(scenarioApi.removeAll).not.toHaveBeenCalled();
         const dialog = document.body.querySelector('[role="alertdialog"]');
         expect(dialog?.textContent).toContain(
-            'every scenario saved to your account',
+            'Every scenario in your account is deleted for good',
         );
         expect(dialog?.textContent).toContain('another device');
         act(() => {
-            buttonNamed('Clear all', dialogOf()).click();
+            buttonNamed('Delete all scenarios', dialogOf()).click();
         });
         await flush();
         expect(scenarioApi.removeAll).toHaveBeenCalledTimes(1);
@@ -494,7 +495,7 @@ describe('SavedScenarios session stores', () => {
         };
         await openPanel();
         act(() => {
-            buttonNamed('Clear all').click();
+            buttonNamed('Delete all scenarios').click();
         });
         await flush();
         act(() => {
@@ -523,7 +524,7 @@ describe('SavedScenarios session stores', () => {
         await openPanel();
         openRowActions('Apex');
         expect(rowActionLabels()).toEqual([
-            'Replace with current config',
+            'Replace with the current inputs',
             'Delete',
         ]);
         act(() => {
@@ -553,7 +554,7 @@ describe('SavedScenarios session stores', () => {
             data: { user: { id: 'user-1' } },
         };
         await openPanel();
-        chooseRowAction('Apex', 'Replace with current config');
+        chooseRowAction('Apex', 'Replace with the current inputs');
         expect(scenarioApi.save).not.toHaveBeenCalled();
         confirmRowAction('Replace');
         await flush();

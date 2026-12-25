@@ -64,7 +64,7 @@ describe('difference reason money amounts', () => {
                 dailyLossLimit: dollars(1000),
                 kind: DifferenceReason.DailyLossCap,
             }),
-        ).toBe('Capped by the $1,000.00 daily loss limit.');
+        ).toBe('You can lose at most $1,000 on a day.');
     });
 
     it.each(MONEY_REASONS.map((detail) => [detail.kind, detail] as const))(

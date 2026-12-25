@@ -468,7 +468,7 @@ describe('documentedDayRisk: after the target (Q17 default)', () => {
             ENGINE_TEXT.t(
                 `advisor.policy.disclosure.${DocumentedPolicyDisclosure.PostTargetSmallestPlaceableRisk}`,
             ),
-        ).toMatch(/smallest placeable risk/);
+        ).toMatch(/smallest possible trade a day/);
     });
 });
 

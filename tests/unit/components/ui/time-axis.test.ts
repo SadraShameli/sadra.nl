@@ -1,49 +1,98 @@
 import { describe, expect, it } from 'vitest';
 
-import { timeAxisOf } from '~/components/ui/chart/time-axis';
+import { dayTime, timeAxisOf } from '~/components/ui/chart/time-axis';
 import { Locale } from '~/lib/i18n/Locale';
 import { localeFormat } from '~/lib/i18n/LocaleFormat';
 
 const FORMAT = localeFormat(Locale.English);
-const HOUR_MS = 3_600_000;
 
-describe('a time axis for a chart of readings', () => {
-    const start = new Date(2026, 4, 14, 22, 0).getTime();
-    const times = [
-        start,
-        start + 10 * HOUR_MS,
-        start + 10.5 * HOUR_MS,
-        start + 11 * HOUR_MS,
-    ];
+function at(day: number, hour: number): number {
+    return new Date(2026, 4, day, hour).getTime();
+}
+
+function labelsOf(...times: readonly number[]): string[] | undefined {
     const axis = timeAxisOf(FORMAT, times);
+    return axis?.ticks.map((tick) => axis.format(tick));
+}
 
-    it('spans exactly the first to the last reading on a linear time domain', () => {
-        expect(axis?.domain).toEqual([start, start + 11 * HOUR_MS]);
+describe('a time axis for a chart of measurements', () => {
+    it('spans exactly the first to the last measurement, in any order', () => {
+        const axis = timeAxisOf(FORMAT, [
+            dayTime('2026-11-04'),
+            dayTime('2026-10-30'),
+            dayTime('2026-11-19'),
+        ]);
+        expect(axis?.domain).toEqual([
+            dayTime('2026-10-30'),
+            dayTime('2026-11-19'),
+        ]);
     });
 
-    it('spaces its ticks evenly in time, whatever the gaps between readings', () => {
-        const ticks = axis?.ticks ?? [];
-        const gaps = new Set(
-            ticks.slice(1).map((tick, index) => tick - (ticks[index] ?? tick)),
-        );
-        expect(ticks.length).toBeGreaterThan(2);
-        expect(gaps.size).toBe(1);
+    it('names the start, the middle and the end without the year', () => {
+        expect(labelsOf(dayTime('2026-10-30'), dayTime('2026-11-19'))).toEqual([
+            '30 Oct',
+            '9 Nov',
+            '19 Nov',
+        ]);
     });
 
-    it('labels hours with a zero-padded clock', () => {
-        expect(axis?.format(new Date(2026, 4, 15, 8, 0).getTime())).toBe(
+    it('writes the date of a measurement near the middle', () => {
+        const axis = timeAxisOf(FORMAT, [
+            at(1, 8),
+            at(12, 8),
+            at(16, 8),
+            at(29, 8),
+        ]);
+        expect(axis?.ticks).toEqual([at(1, 8), at(16, 8), at(29, 8)]);
+        expect(labelsOf(at(1, 8), at(3, 8), at(29, 8))).toEqual([
+            '1 May',
+            '15 May',
+            '29 May',
+        ]);
+    });
+
+    it('names the hours of one day and the day once there are two', () => {
+        expect(labelsOf(at(14, 1), at(14, 19))).toEqual([
+            '01:00',
+            '10:00',
+            '19:00',
+        ]);
+        expect(labelsOf(at(14, 22), at(15, 8))).toEqual([
+            '14 May, 22:00',
+            '03:00',
             '15 May, 08:00',
-        );
+        ]);
     });
 
-    it('labels a month-long span by day', () => {
-        const month = timeAxisOf(FORMAT, [start, start + 30 * 24 * HOUR_MS]);
-        expect(month?.format(new Date(2026, 4, 20, 0, 0).getTime())).toBe(
-            '20 May',
-        );
+    it('keeps the middle of an hour in the middle', () => {
+        const start = at(14, 18) + 59 * 60_000;
+        expect(labelsOf(start, start + 60 * 60_000)).toEqual([
+            '18:59',
+            '19:29',
+            '19:59',
+        ]);
     });
 
-    it('has no axis without readings', () => {
+    it('names the months of a long period', () => {
+        expect(labelsOf(dayTime('2025-01-10'), dayTime('2026-05-10'))).toEqual([
+            'Jan 2025',
+            'Sep 2025',
+            'May 2026',
+        ]);
+    });
+
+    it('names a day once and keeps a single measurement in the middle', () => {
+        expect(labelsOf(dayTime('2026-05-14'), dayTime('2026-05-15'))).toEqual([
+            '14 May',
+            '15 May',
+        ]);
+        const day = dayTime('2026-05-14');
+        const axis = timeAxisOf(FORMAT, [day]);
+        expect(axis?.ticks).toEqual([day]);
+        expect(((axis?.domain[0] ?? 0) + (axis?.domain[1] ?? 0)) / 2).toBe(day);
+    });
+
+    it('has no axis without measurements', () => {
         expect(timeAxisOf(FORMAT, [])).toBeNull();
     });
 });

@@ -2,8 +2,8 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CalculatorInputsForm } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorInputsForm';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { CalculatorInputsForm } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorInputsForm';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
 
 import { infoText } from './infoPopover';
@@ -21,10 +21,10 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     async () => {
         const { defaultCalculatorState: defaults } =
-            await import('~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer');
+            await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer');
         return {
             useCalculatorActions: () => ({
                 setFundedHorizonDays: vi.fn(),
@@ -39,7 +39,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/TradingInputs',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/TradingInputs',
     () => ({
         default: ({
             children,
@@ -55,7 +55,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useToolRulebook',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolRulebook',
     () => ({
         useToolRulebook: () => ({
             rulebook: { plausibility: harness.userThresholds },
@@ -64,21 +64,21 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/FirmPlanPicker',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FirmPlanPicker',
     () => ({
         default: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/PlanStatsBadges',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PlanStats',
     () => ({
         default: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/AppliedEvalLadderNotice',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/AppliedEvalLadderNotice',
     async (importOriginal) => ({
         ...(await importOriginal<object>()),
         AppliedEvalLadderNotice: () => null,
@@ -110,7 +110,8 @@ describe('CalculatorInputsForm rebuy lag field (PT-111, F-76)', () => {
     function field(): HTMLInputElement {
         const input =
             container.querySelector<HTMLInputElement>('#rebuy-lag-days');
-        if (input === null) throw new Error('no rebuy lag input');
+        if (input === null)
+            throw new Error('A lost account is replaced the same day here.');
         return input;
     }
 
@@ -120,9 +121,8 @@ describe('CalculatorInputsForm rebuy lag field (PT-111, F-76)', () => {
 
     it('shows a labelled field beside the funded horizon holding the state value', () => {
         const label = container.querySelector('label[for="rebuy-lag-days"]');
-        expect(label?.textContent).toBe('Rebuy lag (trading days)');
+        expect(label?.textContent).toBe('Rebuy after (days)');
         expect(field().value).toBe('2.5');
-        expect(field().type).toBe('number');
         const ids = [...container.querySelectorAll('input')].map(
             (input) => input.id,
         );
@@ -131,10 +131,23 @@ describe('CalculatorInputsForm rebuy lag field (PT-111, F-76)', () => {
         );
     });
 
-    it('takes its bounds from the shared scalar bounds and allows half days', () => {
-        expect(field().min).toBe(String(CALCULATOR_SCALAR_BOUNDS.rebuyLag.min));
-        expect(field().max).toBe(String(CALCULATOR_SCALAR_BOUNDS.rebuyLag.max));
-        expect(Number(field().step)).toBeLessThanOrEqual(0.5);
+    it('takes its bounds from the shared scalar bounds, marks a value outside them and passes nothing on', () => {
+        const tooMuch = CALCULATOR_SCALAR_BOUNDS.rebuyLag.max + 1;
+        act(() => {
+            Reflect.set(
+                HTMLInputElement.prototype,
+                'value',
+                String(tooMuch),
+                field(),
+            );
+            field().dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        expect(harness.typed).toEqual([]);
+        expect(field().value).toBe(String(tooMuch));
+        expect(field().getAttribute('aria-invalid')).toBe('true');
+        expect(
+            container.querySelector('[role="alert"]')?.textContent,
+        ).toContain(String(CALCULATOR_SCALAR_BOUNDS.rebuyLag.max));
     });
 
     it('sends the typed lag to the setter as a number', () => {
@@ -146,8 +159,8 @@ describe('CalculatorInputsForm rebuy lag field (PT-111, F-76)', () => {
     });
 
     it('explains what the lag is', () => {
-        expect(infoText(container, 'Rebuy lag (trading days)')).toContain(
-            'slot sits empty',
+        expect(infoText(container, 'Rebuy after (days)')).toContain(
+            'Trading days between losing an account and starting the next one.',
         );
         expect(defaultCalculatorState().rebuyLagDays).toBe(0);
     });

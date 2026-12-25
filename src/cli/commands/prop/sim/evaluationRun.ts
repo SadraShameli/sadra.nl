@@ -3,7 +3,7 @@ import type { ArgsDef } from 'citty';
 import { ENGINE_TEXT } from '~/cli/commands/prop/engineText';
 import { isFlagExplicit } from '~/cli/commands/prop/replayFlags';
 import { formatDaysToPass, hasEvalPass } from '~/cli/commands/prop/shared';
-import { simulatedShareError, unseenShareBound } from '~/lib/format';
+import { unseenShareBound } from '~/lib/format';
 import {
     DrawdownKind,
     type Plan,
@@ -276,12 +276,11 @@ function floorText(plan: Plan, start: EvaluationStart): string {
 }
 
 function shareOf(value: number, trials: number): EvaluationShare {
+    const bound = boundOf(value, trials);
     return {
-        bound: boundOf(value, trials),
-        standardError: simulatedShareError(
-            value,
-            binomialStandardError(value, trials),
-        ),
+        bound,
+        standardError:
+            bound === null ? binomialStandardError(value, trials) : null,
         value,
     };
 }

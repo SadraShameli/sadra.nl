@@ -2,27 +2,31 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { useId, useState } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { type Control, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { ProfileFormFooter } from '~/app/[locale]/(dashboard)/profile/_components/ProfileFormFooter';
-import { SettingsSection } from '~/components/dashboard';
+import { SegmentedSwitch } from '~/components/dashboard';
+import { FormNumberField } from '~/components/FormFields';
 import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
+import { useIsPagePending } from '~/components/PendingPage';
+import { ToolPanel } from '~/components/ToolPanel';
+import { TypedNumberInput } from '~/components/TypedNumberInput';
 import { Button } from '~/components/ui/button';
-import { Field, FieldError, FieldLabel, FieldSet } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
-import { Label } from '~/components/ui/label';
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '~/components/ui/select';
+    Field,
+    FieldError,
+    FieldLabel,
+    FieldSet,
+    FieldTitle,
+} from '~/components/ui/field';
+import { SkeletonText } from '~/components/ui/skeleton';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { useText } from '~/lib/i18n/useText';
 import { WeightUnit } from '~/lib/lifting/format';
+import { USUAL_BAR_KG, USUAL_PLATES_KG } from '~/lib/lifting/plates';
 import {
     settingsFormSchema,
     type SettingsFormValues,
@@ -32,19 +36,25 @@ import {
     UNIT_DISTANCE_VALUES,
     UNIT_LENGTH_VALUES,
     UNIT_WEIGHT_VALUES,
+    type UnitWeight,
     WEEK_START_VALUES,
 } from '~/lib/lifting/types';
 import { cn } from '~/lib/utilities';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
+type ChoiceName = 'unitDistance' | 'unitLength' | 'unitWeight' | 'weekStart';
 type Settings = RouterOutputs['lifting']['settings']['get'];
 
+const DIRTY = { shouldDirty: true } as const;
+const HEAVIEST_PLATE_KG = 100;
+
 export function LiftingSettingsForm({ initial }: { initial: Settings }) {
-    const { format, t } = useText('profile.liftingSettings');
+    const { t } = useText('profile.liftingSettings');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const update = useMutation(
         api.lifting.settings.update.mutationOptions({
+            onError: (error) => toast.error(error.message),
             onSuccess: () => {
                 toast.success(t('saved'));
                 return Promise.all([
@@ -67,16 +77,11 @@ export function LiftingSettingsForm({ initial }: { initial: Settings }) {
         defaultValues: settingsFormValuesOf(initial),
         resolver: zodResolver(settingsFormSchema),
     });
+    const { control } = form;
+    const [cancelCount, setCancelCount] = useState(0);
 
     useBlockNavigationWhile(form.formState.isDirty);
-    const [plateDraft, setPlateDraft] = useState('');
-    const formId = useId();
-
-    const unitWeight = useWatch({ control: form.control, name: 'unitWeight' });
-    const availablePlatesKg = useWatch({
-        control: form.control,
-        name: 'availablePlatesKg',
-    });
+    const unitWeight = useWatch({ control, name: 'unitWeight' });
 
     const onSubmit = form.handleSubmit((values) => {
         const isPlatesChanged =
@@ -120,300 +125,137 @@ export function LiftingSettingsForm({ initial }: { initial: Settings }) {
         });
     });
 
-    const addPlate = () => {
-        const n = Number(plateDraft);
-        if (!Number.isFinite(n) || n <= 0) return;
-        const asKg = WeightUnit.fromDisplay(n, unitWeight);
-        const next = [...availablePlatesKg, asKg].toSorted((a, b) => b - a);
-        form.setValue('availablePlatesKg', next, {
-            shouldDirty: true,
-            shouldValidate: true,
-        });
-        setPlateDraft('');
-    };
-
-    const removePlate = (index: number) => {
-        const next = availablePlatesKg.filter((_, index_) => index_ !== index);
-        form.setValue('availablePlatesKg', next, {
-            shouldDirty: true,
-            shouldValidate: true,
-        });
+    const applyUsualWeights = (unit: UnitWeight) => {
+        const isSavedUnit = unit === saved.unitWeight;
+        form.setValue(
+            'availablePlatesKg',
+            isSavedUnit ? saved.availablePlatesKg : [...USUAL_PLATES_KG[unit]],
+            { shouldDirty: true, shouldValidate: true },
+        );
+        form.setValue(
+            'barWeightKg',
+            isSavedUnit ? saved.barWeightKg : USUAL_BAR_KG[unit],
+            { shouldDirty: true, shouldValidate: true },
+        );
     };
 
     return (
-        <form id={formId} onSubmit={onSubmit}>
+        <form className="flex flex-col gap-6" noValidate onSubmit={onSubmit}>
             <FieldsSection className="grid-cols-3" title={t('units')}>
-                <Controller
-                    control={form.control}
+                <ChoiceField
+                    control={control}
+                    label={t('weight')}
                     name="unitWeight"
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={`${formId}-unitWeight`}>
-                                {t('weight')}
-                            </FieldLabel>
-                            <Select
-                                onValueChange={field.onChange}
-                                value={field.value}
-                            >
-                                <SelectTrigger
-                                    aria-invalid={fieldState.invalid}
-                                    id={`${formId}-unitWeight`}
-                                >
-                                    <SelectValue>{field.value}</SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {UNIT_WEIGHT_VALUES.map((v) => (
-                                        <SelectItem key={v} value={v}>
-                                            {v}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FieldError errors={[fieldState.error]} />
-                        </Field>
-                    )}
+                    onChange={(unit) => {
+                        form.setValue('unitWeight', unit, DIRTY);
+                        applyUsualWeights(unit);
+                    }}
+                    options={UNIT_WEIGHT_VALUES}
                 />
-                <Controller
-                    control={form.control}
+                <ChoiceField
+                    control={control}
+                    label={t('length')}
                     name="unitLength"
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={`${formId}-unitLength`}>
-                                {t('length')}
-                            </FieldLabel>
-                            <Select
-                                onValueChange={field.onChange}
-                                value={field.value}
-                            >
-                                <SelectTrigger
-                                    aria-invalid={fieldState.invalid}
-                                    id={`${formId}-unitLength`}
-                                >
-                                    <SelectValue>{field.value}</SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {UNIT_LENGTH_VALUES.map((v) => (
-                                        <SelectItem key={v} value={v}>
-                                            {v}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FieldError errors={[fieldState.error]} />
-                        </Field>
-                    )}
+                    onChange={(unit) =>
+                        form.setValue('unitLength', unit, DIRTY)
+                    }
+                    options={UNIT_LENGTH_VALUES}
                 />
-                <Controller
-                    control={form.control}
+                <ChoiceField
+                    control={control}
+                    label={t('distance')}
                     name="unitDistance"
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={`${formId}-unitDistance`}>
-                                {t('distance')}
-                            </FieldLabel>
-                            <Select
-                                onValueChange={field.onChange}
-                                value={field.value}
-                            >
-                                <SelectTrigger
-                                    aria-invalid={fieldState.invalid}
-                                    id={`${formId}-unitDistance`}
-                                >
-                                    <SelectValue>{field.value}</SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {UNIT_DISTANCE_VALUES.map((v) => (
-                                        <SelectItem key={v} value={v}>
-                                            {v}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FieldError errors={[fieldState.error]} />
-                        </Field>
-                    )}
+                    onChange={(unit) =>
+                        form.setValue('unitDistance', unit, DIRTY)
+                    }
+                    options={UNIT_DISTANCE_VALUES}
                 />
             </FieldsSection>
 
             <FieldsSection className="md:grid-cols-2" title={t('barAndPlates')}>
-                <Controller
-                    control={form.control}
+                <FormNumberField
+                    control={control}
+                    label={t('barWeight', { unit: unitWeight })}
                     name="barWeightKg"
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={`${formId}-barWeightKg`}>
-                                {t('barWeight', { unit: unitWeight })}
-                            </FieldLabel>
-                            <Input
-                                aria-invalid={fieldState.invalid}
-                                className="tabular-nums"
-                                id={`${formId}-barWeightKg`}
-                                inputMode="decimal"
-                                onChange={(event) => {
-                                    const raw = Number(event.target.value);
-                                    const asKg = Number.isFinite(raw)
-                                        ? WeightUnit.fromDisplay(
-                                              raw,
-                                              unitWeight,
-                                          )
-                                        : 0;
-                                    field.onChange(asKg);
-                                }}
-                                ref={field.ref}
-                                step="any"
-                                type="number"
-                                value={Number(
-                                    WeightUnit.toDisplay(
-                                        field.value,
-                                        unitWeight,
-                                    ).toFixed(2),
-                                )}
-                            />
-                            <FieldError errors={[fieldState.error]} />
-                        </Field>
-                    )}
+                    scale={WeightUnit.toDisplay(1, unitWeight)}
                 />
-                <Field>
-                    <FieldLabel htmlFor={`${formId}-plateDraft`}>
-                        {t('addPlate', { unit: unitWeight })}
-                    </FieldLabel>
-                    <div className="flex gap-2">
-                        <Input
-                            className="tabular-nums"
-                            id={`${formId}-plateDraft`}
-                            inputMode="decimal"
-                            onChange={(event) =>
-                                setPlateDraft(event.target.value)
-                            }
-                            onKeyDown={(event) => {
-                                if (event.key !== 'Enter') {
-                                    return;
-                                }
-
-                                event.preventDefault();
-                                addPlate();
-                            }}
-                            type="number"
-                            value={plateDraft}
-                        />
-                        <Button
-                            onClick={addPlate}
-                            type="button"
-                            variant="outline"
-                        >
-                            {t('add')}
-                        </Button>
-                    </div>
-                </Field>
-                <div
-                    aria-labelledby={`${formId}-plates`}
-                    className="flex flex-col gap-3 md:col-span-full"
-                    role="group"
-                >
-                    <Label asChild id={`${formId}-plates`}>
-                        <span>{t('platesPerSide', { unit: unitWeight })}</span>
-                    </Label>
-                    <div className="flex flex-wrap gap-2">
-                        {availablePlatesKg.map((p, index) => {
-                            const display = format.decimal(
-                                WeightUnit.toDisplay(p, unitWeight),
-                            );
-                            return (
-                                <Button
-                                    aria-label={t('removePlate', {
-                                        unit: unitWeight,
-                                        weight: display,
-                                    })}
-                                    className="tabular-nums"
-                                    key={`${p}-${index}`}
-                                    onClick={() => removePlate(index)}
-                                    size="sm"
-                                    type="button"
-                                    variant="outline"
-                                >
-                                    {display}
-                                    <X data-icon="inline-end" />
-                                </Button>
-                            );
-                        })}
-                    </div>
-                </div>
+                <PlatesField
+                    control={control}
+                    key={cancelCount}
+                    onChange={(plates) =>
+                        form.setValue('availablePlatesKg', plates, {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                        })
+                    }
+                    unitWeight={unitWeight}
+                />
             </FieldsSection>
 
             <FieldsSection className="md:grid-cols-2" title={t('restAndWeek')}>
-                <Controller
-                    control={form.control}
+                <FormNumberField
+                    control={control}
+                    isInteger
+                    label={t('defaultRest')}
                     name="defaultRestSeconds"
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel
-                                htmlFor={`${formId}-defaultRestSeconds`}
-                            >
-                                {t('defaultRest')}
-                            </FieldLabel>
-                            <Input
-                                aria-invalid={fieldState.invalid}
-                                className="tabular-nums"
-                                id={`${formId}-defaultRestSeconds`}
-                                inputMode="numeric"
-                                min={0}
-                                onChange={(event) => {
-                                    const n = Math.trunc(
-                                        Number(event.target.value),
-                                    );
-                                    field.onChange(Number.isFinite(n) ? n : 0);
-                                }}
-                                ref={field.ref}
-                                step="1"
-                                type="number"
-                                value={field.value}
-                            />
-                            <FieldError errors={[fieldState.error]} />
-                        </Field>
-                    )}
                 />
-                <Controller
-                    control={form.control}
+                <ChoiceField
+                    control={control}
+                    label={t('weekStart')}
+                    labelOf={(day) => t(`weekStarts.${day}`)}
                     name="weekStart"
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={`${formId}-weekStart`}>
-                                {t('weekStart')}
-                            </FieldLabel>
-                            <Select
-                                onValueChange={field.onChange}
-                                value={field.value}
-                            >
-                                <SelectTrigger
-                                    aria-invalid={fieldState.invalid}
-                                    id={`${formId}-weekStart`}
-                                >
-                                    <SelectValue>
-                                        {t(`weekStarts.${field.value}`)}
-                                    </SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {WEEK_START_VALUES.map((v) => (
-                                        <SelectItem key={v} value={v}>
-                                            {t(`weekStarts.${v}`)}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FieldError errors={[fieldState.error]} />
-                        </Field>
-                    )}
+                    onChange={(day) => form.setValue('weekStart', day, DIRTY)}
+                    options={WEEK_START_VALUES}
                 />
             </FieldsSection>
             <ProfileFormFooter
                 isDirty={form.formState.isDirty}
                 isPending={update.isPending}
+                isSticky
                 onCancel={() => {
                     form.reset();
-                    setPlateDraft('');
+                    setCancelCount(cancelCount + 1);
                 }}
             />
         </form>
+    );
+}
+
+function ChoiceField<Name extends ChoiceName>({
+    control,
+    label,
+    labelOf = (value) => value,
+    name,
+    onChange,
+    options,
+}: {
+    readonly control: Control<SettingsFormValues>;
+    readonly label: string;
+    readonly labelOf?: (value: SettingsFormValues[Name]) => string;
+    readonly name: Name;
+    readonly onChange: (value: SettingsFormValues[Name]) => void;
+    readonly options: readonly SettingsFormValues[Name][];
+}) {
+    const isPending = useIsPagePending();
+    const value: SettingsFormValues[ChoiceName] = useWatch({ control, name });
+    return (
+        <Field>
+            <FieldTitle>{label}</FieldTitle>
+            <SegmentedSwitch
+                className="w-fit!"
+                label={label}
+                onValueChange={onChange}
+                options={options.map((option) => ({
+                    label: labelOf(option),
+                    value: option,
+                }))}
+                value={
+                    isPending
+                        ? null
+                        : (options.find((option) => option === value) ?? null)
+                }
+            />
+        </Field>
     );
 }
 
@@ -428,21 +270,130 @@ function FieldsSection({
 }) {
     const titleId = useId();
     return (
-        <SettingsSection title={<span id={titleId}>{title}</span>}>
+        <ToolPanel title={title} titleId={titleId}>
             <FieldSet
                 aria-labelledby={titleId}
                 className={cn('grid gap-x-4 gap-y-5', className)}
             >
                 {children}
             </FieldSet>
-        </SettingsSection>
+        </ToolPanel>
+    );
+}
+
+function PlatesField({
+    control,
+    onChange,
+    unitWeight,
+}: {
+    readonly control: Control<SettingsFormValues>;
+    readonly onChange: (platesKg: number[]) => void;
+    readonly unitWeight: UnitWeight;
+}) {
+    const { format, t } = useText('profile.liftingSettings');
+    const isPending = useIsPagePending();
+    const id = useId();
+    const [draft, setDraft] = useState('');
+    const [draftError, setDraftError] = useState<string>();
+    const plates = useWatch({ control, name: 'availablePlatesKg' });
+    const add = () => {
+        const weight = Number(draft);
+        const plateKg = WeightUnit.fromDisplay(weight, unitWeight);
+        if (!(weight > 0) || plateKg > HEAVIEST_PLATE_KG) {
+            setDraftError(
+                errorText(
+                    weight > 0
+                        ? 'validation.numberTooLarge'
+                        : 'validation.enterPositiveNumber',
+                ),
+            );
+            return;
+        }
+        setDraft('');
+        setDraftError(undefined);
+        onChange([...plates, plateKg].toSorted((a, b) => b - a));
+    };
+    return (
+        <>
+            <Field aria-labelledby={`${id}-plates`} className="col-span-full">
+                <FieldTitle id={`${id}-plates`}>
+                    {t('platesPerSide', { unit: unitWeight })}
+                </FieldTitle>
+                <div className="flex flex-wrap gap-2">
+                    {plates.map((plate, index) => {
+                        const weight = format.number(
+                            WeightUnit.toDisplay(plate, unitWeight),
+                        );
+                        return (
+                            <Button
+                                aria-label={t('removePlate', {
+                                    unit: unitWeight,
+                                    weight,
+                                })}
+                                className="tabular-nums"
+                                key={`${plate}-${index}`}
+                                onClick={() => {
+                                    onChange(plates.toSpliced(index, 1));
+                                }}
+                                size="sm"
+                                type="button"
+                                variant="outline"
+                            >
+                                {isPending ? (
+                                    <SkeletonText className="w-4" />
+                                ) : (
+                                    weight
+                                )}
+                                <X data-icon="inline-end" />
+                            </Button>
+                        );
+                    })}
+                </div>
+                {plates.length === 0 && (
+                    <FieldError>{t('platesMissing')}</FieldError>
+                )}
+            </Field>
+            <Field data-invalid={draftError !== undefined}>
+                <FieldLabel htmlFor={`${id}-draft`}>
+                    {t('addPlate', { unit: unitWeight })}
+                </FieldLabel>
+                <div className="flex gap-2">
+                    <TypedNumberInput
+                        aria-describedby={
+                            draftError === undefined ? undefined : `${id}-error`
+                        }
+                        aria-invalid={draftError !== undefined}
+                        id={`${id}-draft`}
+                        inputMode="decimal"
+                        onChange={(value) => {
+                            setDraft(value);
+                            setDraftError(undefined);
+                        }}
+                        onKeyDown={(event) => {
+                            if (event.key !== 'Enter') return;
+                            event.preventDefault();
+                            add();
+                        }}
+                        value={draft}
+                    />
+                    <Button onClick={add} type="button" variant="outline">
+                        <Plus />
+                        {t('add')}
+                    </Button>
+                </div>
+                <FieldError id={`${id}-error`}>{draftError}</FieldError>
+            </Field>
+        </>
     );
 }
 
 function settingsFormValuesOf(settings: Settings): SettingsFormValues {
     return {
         availablePlatesKg: [...settings.availablePlatesKg],
-        barWeightKg: settings.barWeightKg,
+        barWeightKg: WeightUnit.asTyped(
+            settings.barWeightKg,
+            settings.unitWeight,
+        ),
         defaultRestSeconds: settings.defaultRestSeconds,
         unitDistance: settings.unitDistance,
         unitLength: settings.unitLength,

@@ -13,15 +13,13 @@ import { AboutSection } from './_components/home/about/AboutSection';
 import { Chapter, ChapterBody } from './_components/home/chapter/Chapter';
 import { ChapterHeading } from './_components/home/chapter/ChapterHeading';
 import { ConsoleRise } from './_components/home/ConsoleRise';
-import {
-    DeferredReadings,
-    DeferredRecordings,
-} from './_components/home/DeferredSensors';
 import { HeroStage } from './_components/home/hero/HeroStage';
 import { PortfolioDrive } from './_components/home/portfolio/PortfolioDrive';
 import { SectionRail } from './_components/home/rail/SectionRail';
 import { SensorHubSection } from './_components/home/SensorHubSection';
 import { ToolBoard } from './_components/home/tools/ToolBoard';
+import ReadingSection from './_components/Reading/Reading';
+import { RecordingSection } from './_components/Recording/RecordingSection';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { format, t } = await serverText('site');
@@ -65,21 +63,20 @@ export default async function HomePage() {
                     <SensorHubSection />
 
                     <Chapter
-                        className="overflow-clip pt-24 lg:pt-32"
+                        className="overflow-clip pt-24 motion-reduce:pt-12 lg:pt-32 lg:motion-reduce:pt-12"
                         id={HomeSectionId.Readings}
                     >
                         <ChapterBody className="flex flex-col gap-14 lg:gap-20">
-                            <div className="grid gap-8 lg:grid-cols-[22rem_1fr] lg:items-end">
-                                <p className="m-0 type-body text-ink-soft max-lg:row-start-2">
-                                    {text.t('home.readingsBody')}
-                                </p>
+                            <div className="flex flex-col items-start gap-6">
                                 <ChapterHeading
-                                    className="lg:text-right"
                                     heading={emphasisHeading(text, 'readings')}
                                 />
+                                <p className="m-0 quiet-ground type-body text-ink-soft">
+                                    {text.t('home.readingsBody')}
+                                </p>
                             </div>
                             <ConsoleRise>
-                                <DeferredReadings />
+                                <ReadingSection />
                             </ConsoleRise>
                         </ChapterBody>
                     </Chapter>
@@ -102,7 +99,7 @@ export default async function HomePage() {
                                     />
                                 </div>
                             </div>
-                            <DeferredRecordings
+                            <RecordingSection
                                 decorVideo={
                                     homepageContent.recordings.decorVideo
                                 }

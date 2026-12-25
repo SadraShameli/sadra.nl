@@ -16,6 +16,7 @@ import { type AppRoute } from '~/lib/i18n/AppRoute';
 import { type MessageKey, type TextContext } from '~/lib/i18n/Translator';
 
 import { FeaturedProjectId } from './featuredProject';
+import { HomeSectionId } from './homeSections';
 import { routes } from './routes';
 
 export enum HeroMode {
@@ -57,12 +58,15 @@ export type ExternalUrl = `https://${string}`;
 export interface FeaturedPortfolioProject {
     readonly id: FeaturedProjectId;
     readonly image: StaticImageData;
+    readonly lineKey: MessageKey<'navigation'>;
+    readonly section?: HomeSectionId;
     readonly titleKey: MessageKey<'navigation'>;
 }
 
 export interface GalleryPhoto {
     readonly id: PhotoId;
     readonly image: StaticImageData;
+    readonly placeKey?: 'places.spain';
 }
 
 export interface LoopingVideo {
@@ -162,11 +166,6 @@ export const siteContent: SiteData = {
     ],
 };
 
-export const accountMenuProfiles: readonly SocialProfile[] = [
-    { platform: 'github', title: 'GitHub', url: GITHUB_PROFILE_URL },
-    ...siteContent.socialLinks,
-];
-
 class UnknownSiteToolError extends Error {
     constructor(ticker: ToolTicker) {
         super(`No site tool is registered for ${ticker}`);
@@ -218,8 +217,16 @@ export const homepageContent: HomepageData = {
             { id: PhotoId.Rooftop, image: RooftopTerraceImage },
             { id: PhotoId.Coast, image: CoastalSunsetImage },
             { id: PhotoId.Evening, image: EveningLoungeImage },
-            { id: PhotoId.Pool, image: SpainPoolImage },
-            { id: PhotoId.Church, image: SpainChurchImage },
+            {
+                id: PhotoId.Pool,
+                image: SpainPoolImage,
+                placeKey: 'places.spain',
+            },
+            {
+                id: PhotoId.Church,
+                image: SpainChurchImage,
+                placeKey: 'places.spain',
+            },
             { id: PhotoId.Garage, image: PorscheImage },
             { id: PhotoId.Desk, image: SetupImage },
         ],
@@ -251,21 +258,26 @@ export const featuredPortfolioProjects: readonly [
     {
         id: FeaturedProjectId.TradingBot,
         image: TradingBotPreviewImage,
+        lineKey: 'projectLines.tradingBot',
         titleKey: 'projects.tradingBot',
     },
     {
         id: FeaturedProjectId.SensorHub,
         image: SensorHubImage,
+        lineKey: 'projectLines.sensorHub',
+        section: HomeSectionId.SensorHub,
         titleKey: 'projects.sensorHub',
     },
     {
         id: FeaturedProjectId.ProjectAI,
         image: ProjectAIImage,
+        lineKey: 'projectLines.projectAi',
         titleKey: 'projects.projectAi',
     },
     {
         id: FeaturedProjectId.MinoMarkt,
         image: MinoMarktPreviewImage,
+        lineKey: 'projectLines.minoMarkt',
         titleKey: 'projects.minoMarkt',
     },
 ];

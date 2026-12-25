@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
+import { WeightUnit } from '~/lib/lifting/format';
 import { PlateCalculator } from '~/lib/lifting/math/plate-calculator';
 
 const STANDARD_PLATES = [20, 15, 10, 5, 2.5, 1.25];
+
+function stored(pounds: number): number {
+    return Number(
+        Math.fround(WeightUnit.fromDisplay(pounds, 'lb')).toPrecision(8),
+    );
+}
 
 describe('PlateCalculator', () => {
     it('loads 60 kg cleanly with a 20 kg bar', () => {
@@ -65,5 +72,29 @@ describe('PlateCalculator', () => {
     it('ignores non-finite or negative plates in the input', () => {
         const calc = new PlateCalculator(20, [20, -5, NaN, 10]);
         expect(calc.plates).toEqual([20, 10]);
+    });
+});
+
+describe('weights stored with the precision of the database', () => {
+    const plates = [45, 35, 25, 10, 5, 2.5].map((plate) =>
+        WeightUnit.fromDisplay(plate, 'lb'),
+    );
+
+    it.each([
+        [135, [45]],
+        [225, [45, 45]],
+        [315, [45, 45, 45]],
+        [230, [45, 45, 2.5]],
+    ])('loads %i lb with whole plates', (pounds, expected) => {
+        const load = new PlateCalculator(stored(45), plates).load(
+            stored(pounds),
+        );
+        expect(
+            load.perSide.map(
+                (plate) =>
+                    Math.round(WeightUnit.toDisplay(plate, 'lb') * 10) / 10,
+            ),
+        ).toEqual(expected);
+        expect(load.remainderKg).toBe(0);
     });
 });

@@ -221,10 +221,8 @@ describe('ConcentratedFirmProfitRule', () => {
             accountStates: [fresh.entry, stale.entry],
             rulebook: rulebookWith(2, null),
         });
-        expect(alert?.message).toContain(
-            '1 funded account has a stale snapshot',
-        );
-        expect(alert?.message).toContain('1 active account could not be read');
+        expect(alert?.message).toContain('1 funded account has an old balance');
+        expect(alert?.message).toContain('and 1 account has no balance yet');
     });
 
     it('still warns, and says the rulebook cushion is used, when saved limits cannot be read', () => {
@@ -305,7 +303,7 @@ describe('ConcentratedFirmProfitRule', () => {
             rulebook: rulebookWith(null, 0.5),
         });
         expect(alerts).toHaveLength(1);
-        expect(alerts[0]?.message).toContain('100.0%');
+        expect(alerts[0]?.message).toContain('100%');
     });
 
     it('is silent on the share when nothing is withdrawable', () => {
@@ -319,7 +317,7 @@ describe('ConcentratedFirmProfitRule', () => {
         ).toEqual([]);
     });
 
-    it('reports recent payouts and payouts since the last move live', () => {
+    it('says in one sentence how much can be taken out at the firm and from how many accounts', () => {
         const first = fundedAccount();
         const second = fundedAccount();
         const alerts = alertsOf(rule, {
@@ -329,8 +327,10 @@ describe('ConcentratedFirmProfitRule', () => {
             payouts: [paidPayout(first.account, { paidOn: '2026-09-10' })],
             rulebook: rulebookWith(2, null),
         });
-        expect(alerts[0]?.message).toContain('since the last move live');
-        expect(alerts[0]?.message).toContain('last 30 days');
+        expect(alerts[0]?.message).toContain(
+            ', 100% of what all your funded accounts can pay out, from 2 funded accounts in profit.',
+        );
+        expect(alerts[0]?.message).not.toContain('(');
     });
 
     it('says a verified discretionary firm publishes no threshold', () => {
@@ -345,7 +345,9 @@ describe('ConcentratedFirmProfitRule', () => {
                     rulebook: rulebookWith(2, null),
                 }),
         );
-        expect(alerts[0]?.message).toContain('publishes no threshold');
+        expect(alerts[0]?.message).toContain(
+            'The firm does not say when it moves accounts to live.',
+        );
     });
 
     it('points to the live trigger alert when the firm publishes a verified numeric trigger', () => {
@@ -362,8 +364,12 @@ describe('ConcentratedFirmProfitRule', () => {
                     rulebook: rulebookWith(2, null),
                 }),
         );
-        expect(alerts[0]?.message).toContain('live trigger alert');
-        expect(alerts[0]?.message).not.toContain('publishes no threshold');
+        expect(alerts[0]?.message).toContain(
+            'You get a separate alert when the firm moves an account to live.',
+        );
+        expect(alerts[0]?.message).not.toContain(
+            'The firm does not say when it moves accounts to live.',
+        );
     });
 
     it('does not claim the firm publishes no threshold when its triggers are unverified', () => {
@@ -374,8 +380,12 @@ describe('ConcentratedFirmProfitRule', () => {
             accountStates: [first.entry, second.entry],
             rulebook: rulebookWith(2, null),
         });
-        expect(alerts[0]?.message).not.toContain('publishes no threshold');
-        expect(alerts[0]?.message).toContain('No verified');
+        expect(alerts[0]?.message).not.toContain(
+            'The firm does not say when it moves accounts to live.',
+        );
+        expect(alerts[0]?.message).toContain(
+            'It is not known when this firm moves accounts to live.',
+        );
     });
 
     it('keeps a larger personal cushion out of the withdrawable (PT-69)', () => {

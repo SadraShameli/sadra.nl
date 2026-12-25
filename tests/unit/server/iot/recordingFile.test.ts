@@ -8,11 +8,6 @@ import { createFakeDatabase, type FakeRow } from '../fakeDatabase';
 
 const current = vi.hoisted((): { database: object } => ({ database: {} }));
 
-vi.mock('next/cache', () => ({
-    cacheLife: vi.fn(),
-    cacheTag: vi.fn(),
-    revalidateTag: vi.fn(),
-}));
 vi.mock('~/environment', () => ({ environment: { NODE_ENV: 'test' } }));
 vi.mock('~/server/db', () => ({
     db: new Proxy(
@@ -25,11 +20,11 @@ vi.mock('~/server/db', () => ({
 }));
 vi.mock('~/lib/auth/server', () => ({
     auth: { api: { getSession: vi.fn() } },
+    getServerSession: () => Promise.resolve({ user: { id: 'u1' } }),
 }));
 vi.mock('~/lib/email', () => ({}));
 vi.mock('~/lib/notify', () => ({ scheduleFanOut: vi.fn() }));
 vi.mock('~/lib/observability/logger', () => ({ captureError: vi.fn() }));
-vi.mock('~/server/api/root', () => ({ createCaller: vi.fn() }));
 vi.mock('~/trpc/server', () => ({ caller: {} }));
 
 const AUDIO = Buffer.from([1, 2, 3, 4]);
@@ -51,7 +46,7 @@ describe('recording audio', () => {
         expect(Object.keys(recordingsRouter)).not.toContain('getRecording');
     });
 
-    it('is still downloadable by anyone as a WAV file', async () => {
+    it('is downloadable as a WAV file', async () => {
         const response = await download([
             { file: AUDIO, file_name: 'Oct 1, 2026 - 10.00.wav' },
         ]);
@@ -73,6 +68,15 @@ describe('recording audio', () => {
             );
         },
     );
+
+    it('adds the file ending to a name without one', async () => {
+        const response = await download([
+            { file: AUDIO, file_name: 'Door bell' },
+        ]);
+        expect(response.headers.get('Content-Disposition')).toBe(
+            'attachment; filename="Door bell.wav"',
+        );
+    });
 
     it('answers 404 to an unknown id', async () => {
         const response = await download([]);

@@ -1,0 +1,421 @@
+import type { z } from 'zod';
+
+import type { propAccountSnapshotOutputSchema } from '~/lib/schemas/propRecordOutputs';
+import type { PropAccountRow } from '~/server/db/schemas/prop';
+
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import {
+    type AccountAlert,
+    type AccountReadIssue,
+    AccountReadIssueKind,
+    type AccountStage,
+    type AccountStateUnavailableReason,
+    type AccountStatus,
+    AccountTracking,
+    AlertSubjectKind,
+    compareSnapshots,
+    compareText,
+    type CushionBoard,
+    type CushionBoardRow,
+    describeAccountReadIssue,
+    type ExternalFirmName,
+    type FirmKey,
+    firmKeyId,
+    firmKeyLabel,
+    firmKeyOf,
+    isEndedAccountRow,
+    type LedgerOnlyPlanKey,
+    type PayoutReadinessBoard,
+    type PlanKeyInput,
+    type PlanKeyResolution,
+    PlanKeyResolutionKind,
+    resolvePlanKey,
+    trackedAccountOf,
+    type TrackedAccountRow,
+    type TrackedColumns,
+    type UsdCents,
+} from '~/lib/prop-accounts';
+import { alertMessageKey } from '~/lib/prop-accounts/alerts';
+import { type AccountsText } from '~/lib/prop-accounts/core';
+import { accountsMessage, accountsPartText } from '~/lib/prop-accounts/core';
+
+import { type AccountDetailText } from './AccountDetailText';
+import {
+    accountStateUnavailableText,
+    missingCushionReason,
+} from './accountStateReasonText';
+import { sentenceOf } from './sentenceText';
+
+export interface AccountAlertSubjectView {
+    readonly key: string;
+    readonly label: string;
+}
+
+export type AccountListAccount = Pick<
+    PropAccountRow,
+    | 'accountSize'
+    | 'archivedAt'
+    | 'copyGroupId'
+    | 'dashboardConvention'
+    | 'externalFirmId'
+    | 'firmId'
+    | 'firstFundedTradeOn'
+    | 'id'
+    | 'label'
+    | 'liveStartBalanceCents'
+    | 'notes'
+    | 'optIns'
+    | 'planLabel'
+    | 'planSerial'
+    | 'purchasedOn'
+    | 'stage'
+    | 'status'
+    | 'tags'
+    | 'tracking'
+> & {
+    readonly hasCorruptTags?: boolean;
+    readonly readIssues: readonly AccountReadIssue[];
+};
+
+export interface AccountListBoards {
+    readonly cushion: CushionBoard;
+    readonly readiness: PayoutReadinessBoard;
+}
+
+export interface AccountListFilters {
+    readonly copyGroupId: null | string;
+    readonly firmKey: FirmKey | null;
+    readonly includeArchived: boolean;
+    readonly stage: AccountStage | null;
+    readonly status: AccountStatus | null;
+    readonly tag: null | string;
+}
+
+export interface AccountListRow {
+    readonly account: TrackedAccountRow<AccountListAccount>;
+    readonly cushionCents: null | UsdCents;
+    readonly cushionMissingReason: null | string;
+    readonly expectedValueDollars: null | number;
+    readonly isLedgerOnly: boolean;
+    readonly isReadOnly: boolean;
+    readonly latestSnapshot: AccountListSnapshot | null;
+    readonly plan: PlanKeyResolution;
+    readonly planIssue: null | string;
+    readonly readOnlyNotice: null | string;
+    readonly tagsNotice: null | string;
+}
+
+export type AccountListSnapshot = Pick<
+    z.output<typeof propAccountSnapshotOutputSchema>,
+    | 'accountId'
+    | 'asOf'
+    | 'balanceCents'
+    | 'createdAt'
+    | 'dashboardFloorCents'
+    | 'id'
+>;
+
+export type PlanLabelColumns = Pick<PropAccountRow, 'accountSize' | 'optIns'> &
+    TrackedColumns & { readonly readIssues: readonly AccountReadIssue[] };
+
+interface CushionFigure {
+    readonly cents: null | UsdCents;
+    readonly missingReason: null | string;
+}
+
+export const ACCOUNT_LIST_INPUT = { includeArchived: true } as const;
+
+export const DEFAULT_ACCOUNT_LIST_FILTERS: AccountListFilters = {
+    copyGroupId: null,
+    firmKey: null,
+    includeArchived: false,
+    stage: null,
+    status: null,
+    tag: null,
+};
+
+const NO_EXPECTED_VALUES: ReadonlyMap<string, null | number> = new Map();
+
+export function accountFirmLabel(
+    accountsText: AccountsText,
+    account: TrackedAccountRow<Pick<PropAccountRow, keyof TrackedColumns>>,
+    externalFirms: readonly ExternalFirmName[],
+): string {
+    return firmKeyLabel(accountsText, firmKeyOf(account), externalFirms);
+}
+
+export function accountPlanLabel<Row extends PlanLabelColumns>(
+    { format }: AccountsText,
+    account: TrackedAccountRow<Row>,
+): string {
+    if (account.tracking === AccountTracking.LedgerOnly) {
+        return format.planName(account.planLabel);
+    }
+    const resolution = resolvePlanKey(account);
+    return resolution.kind === PlanKeyResolutionKind.Resolved
+        ? format.planName(resolution.plan.label)
+        : account.planSerial;
+}
+
+export function accountStatusLabel(
+    { t }: AccountDetailText,
+    status: AccountStatus,
+): string {
+    return t(`shared.accountStatus.${status}`);
+}
+
+export function accountTagOptions(
+    accounts: readonly AccountListAccount[],
+): readonly string[] {
+    return [...new Set(accounts.flatMap((account) => account.tags))].toSorted(
+        compareText,
+    );
+}
+
+export function alertSubjectView(
+    accountsText: AccountsText,
+    alert: AccountAlert,
+): AccountAlertSubjectView {
+    const { subject } = alert;
+    switch (subject.kind) {
+        case AlertSubjectKind.Account: {
+            return {
+                key: `${alert.kind}-${subject.kind}-${subject.accountId}`,
+                label: subject.label,
+            };
+        }
+        case AlertSubjectKind.CopyGroup: {
+            return {
+                key: `${alert.kind}-${subject.kind}-${subject.copyGroupId}`,
+                label: subject.name,
+            };
+        }
+        case AlertSubjectKind.Portfolio: {
+            return {
+                key: [
+                    alert.kind,
+                    subject.kind,
+                    subject.accountIds.toSorted(compareText).join('+'),
+                    alertMessageKey(alert),
+                ].join('-'),
+                label: accountsText.t('accountState.alertPortfolio'),
+            };
+        }
+    }
+}
+
+export function buildAccountListRows(
+    text: AccountDetailText,
+    accountsText: AccountsText,
+    accounts: readonly AccountListAccount[],
+    snapshots: readonly AccountListSnapshot[],
+    boards: AccountListBoards | null = null,
+    expectedValues: ReadonlyMap<string, null | number> = NO_EXPECTED_VALUES,
+): readonly AccountListRow[] {
+    const cushionRows = new Map(
+        boards?.cushion.rows.map((row) => [row.accountId, row]),
+    );
+    const cushionGaps = new Map(
+        boards?.cushion.unavailable.map((row) => [row.accountId, row.reason]),
+    );
+    const latest = new Map<string, AccountListSnapshot>();
+    for (const snapshot of snapshots) {
+        const current = latest.get(snapshot.accountId);
+        if (current === undefined || compareSnapshots(snapshot, current) > 0) {
+            latest.set(snapshot.accountId, snapshot);
+        }
+    }
+    return accounts.map((stored) => {
+        const account = trackedAccountOf(stored);
+        const plan = resolvePlanKey(account);
+        const issues = readIssuesOf(account, plan);
+        const latestSnapshot = latest.get(account.id) ?? null;
+        const cushion =
+            boards === null
+                ? {
+                      cents: null,
+                      missingReason:
+                          latestSnapshot === null
+                              ? null
+                              : text.t('accounts.cushionNotLoaded'),
+                  }
+                : boardCushionOf(
+                      text,
+                      accountsText,
+                      stored,
+                      cushionRows.get(account.id),
+                      cushionGaps.get(account.id),
+                  );
+        return {
+            account,
+            cushionCents: cushion.cents,
+            cushionMissingReason: cushion.missingReason,
+            expectedValueDollars: expectedValues.get(account.id) ?? null,
+            isLedgerOnly: account.tracking === AccountTracking.LedgerOnly,
+            isReadOnly: issues.length > 0,
+            latestSnapshot,
+            plan,
+            planIssue:
+                issues.length === 0
+                    ? null
+                    : issues
+                          .map((issue) =>
+                              describeAccountReadIssue(
+                                  accountsText,
+                                  account,
+                                  issue,
+                              ),
+                          )
+                          .join('; '),
+            readOnlyNotice:
+                issues.length === 0
+                    ? null
+                    : readOnlyAccountNotice(
+                          text,
+                          accountsText,
+                          account,
+                          issues,
+                      ),
+            tagsNotice:
+                account.hasCorruptTags === true
+                    ? text.t('accounts.readOnly.corruptTags')
+                    : null,
+        };
+    });
+}
+
+export function compareAccountRows(
+    { collator }: LocaleFormat,
+    left: AccountListRow,
+    right: AccountListRow,
+): number {
+    return (
+        Number(isEndedAccountRow(left.account)) -
+            Number(isEndedAccountRow(right.account)) ||
+        collator.compare(left.account.label, right.account.label) ||
+        compareText(left.account.id, right.account.id)
+    );
+}
+
+export function filterAccountRows(
+    rows: readonly AccountListRow[],
+    filters: AccountListFilters,
+): readonly AccountListRow[] {
+    return rows.filter(({ account }) =>
+        [
+            filters.includeArchived || account.archivedAt === null,
+            filters.firmKey === null ||
+                firmKeyId(firmKeyOf(account)) === firmKeyId(filters.firmKey),
+            filters.stage === null || account.stage === filters.stage,
+            filters.status === null || account.status === filters.status,
+            filters.copyGroupId === null ||
+                account.copyGroupId === filters.copyGroupId,
+            filters.tag === null || account.tags.includes(filters.tag),
+        ].every(Boolean),
+    );
+}
+
+export function hasActiveAccountFilters(filters: AccountListFilters): boolean {
+    return (
+        filters.firmKey !== null ||
+        filters.stage !== null ||
+        filters.status !== null ||
+        filters.copyGroupId !== null ||
+        filters.tag !== null ||
+        filters.includeArchived
+    );
+}
+
+export function readIssuesOf(
+    account: Pick<AccountListAccount, 'readIssues'>,
+    plan: PlanKeyResolution,
+): readonly AccountReadIssue[] {
+    const isPlanFlagged = account.readIssues.some(
+        (issue) => issue.kind === AccountReadIssueKind.UnresolvablePlan,
+    );
+    return !isPlanFlagged && plan.kind === PlanKeyResolutionKind.Unresolved
+        ? [
+              ...account.readIssues,
+              {
+                  kind: AccountReadIssueKind.UnresolvablePlan,
+                  reason: plan.reason,
+              },
+          ]
+        : account.readIssues;
+}
+
+export function readOnlyAccountNotice(
+    text: AccountDetailText,
+    accountsText: AccountsText,
+    key: LedgerOnlyPlanKey | PlanKeyInput,
+    issues: readonly AccountReadIssue[],
+): string {
+    return [
+        ...issues.map((issue) =>
+            text.t('accounts.readOnly.issue', {
+                explanation: readOnlyExplanation(text, accountsText, issue),
+                issue: describeAccountReadIssue(accountsText, key, issue),
+            }),
+        ),
+        text.t('accounts.readOnly.closing'),
+    ].join(' ');
+}
+
+function boardCushionOf(
+    text: AccountDetailText,
+    accountsText: AccountsText,
+    account: AccountListAccount,
+    row: CushionBoardRow | undefined,
+    gap: AccountStateUnavailableReason | undefined,
+): CushionFigure {
+    if (row !== undefined) {
+        return {
+            cents: row.cushionCents,
+            missingReason:
+                row.cushionCents === null
+                    ? missingCushionReason(accountsText, row.pendingPayouts)
+                    : null,
+        };
+    }
+    if (gap !== undefined) {
+        return {
+            cents: null,
+            missingReason: sentenceOf(
+                accountStateUnavailableText(accountsText, account, gap),
+            ),
+        };
+    }
+    return {
+        cents: null,
+        missingReason:
+            account.archivedAt === null
+                ? null
+                : text.t('accounts.readOnly.archivedCushion'),
+    };
+}
+
+function ownerRepairText(accountsText: AccountsText): string {
+    return accountsPartText(
+        accountsText,
+        accountsMessage('storedAccount.ownerRepair'),
+    );
+}
+
+function readOnlyExplanation(
+    text: AccountDetailText,
+    accountsText: AccountsText,
+    issue: AccountReadIssue,
+): string {
+    switch (issue.kind) {
+        case AccountReadIssueKind.CorruptPersonalRules: {
+            return text.t('accounts.readOnly.corruptPersonalRules', {
+                repair: ownerRepairText(accountsText),
+            });
+        }
+        case AccountReadIssueKind.UnresolvablePlan: {
+            return text.t(`accounts.readOnly.plan.${issue.reason}`, {
+                repair: ownerRepairText(accountsText),
+            });
+        }
+    }
+}

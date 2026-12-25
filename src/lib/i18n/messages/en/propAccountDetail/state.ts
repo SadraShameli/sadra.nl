@@ -1,210 +1,210 @@
 export const accountDetailStateMessages = {
+    afterPayout: 'After your payout of {amount}',
     alerts: {
-        loading: 'Loading the alerts',
         notChecked: {
             dayLoss:
-                'The alert for a large day loss is not checked here because your fees and bankroll deposits and withdrawals are not loaded on this page.',
+                'A large loss in a day is only checked on “Prop accounts”.',
             decisions:
-                'The alert for risk above the documented rung on a payout-ready account is not checked here because your sizing decisions are not loaded on this page.',
+                'Too much risk before a payout is only checked on “Prop accounts”.',
             withdrawableDrop:
-                'The alert for a fall in the withdrawable amount of a payout-ready account is not checked here because your account history is not loaded on this page.',
+                'Losing a payout that was ready is only checked on “Prop accounts”.',
         },
     },
-    allAccounts: 'All accounts',
-    asOf: 'As of {date}',
+    allAccounts: 'Prop accounts',
+    asOf: 'On {date}',
     bust: {
-        empty: 'No supporting evidence recorded.',
+        empty: 'Nothing recorded about this.',
         kind: {
-            structural:
-                'Structural: a rule was broken, not a drawdown reached while trading within the plan',
-            unknown: 'Unknown: not enough recorded evidence to tell',
-            'within-plan':
-                'Within plan: the documented rules were followed and the drawdown was reached anyway',
+            structural: 'A rule was broken',
+            unknown: 'Not known',
+            'within-plan': 'You followed the plan and still lost',
         },
-        title: 'Bust diagnosis',
     },
-    computingHeader: 'Computing the value and next action',
     consistency: {
+        broken: 'Consistency rule broken',
         evaluated:
-            'Best day {bestDay} of {total} total profit against {rule}{violated, select, yes {, violated} other {}}{note, select, none {} other { ({note})}}.',
-        noRule: 'This stage carries no consistency rule.',
-        notEvaluated:
-            'not evaluated: no best day is recorded yet against {rule}.',
+            'Your best day is {bestDay}, your total profit {total}. The rule: {rule}.',
+        met: 'Consistency rule met',
+        notEvaluated: 'Fill in your best day to check the rule of {rule}.',
     },
     cushion: 'Cushion',
-    dashboardName: '{plan}, dashboard name {alias}',
-    empty: {
-        description:
-            'The floor, lock and cushion are reconstructed from the latest balance.',
-        title: 'Enter a balance to see the account state',
-    },
+    dashboardName: 'Name at the firm: {alias}',
+    enterBalance: 'Enter balance',
     firmCountConsequence:
-        'The account state is not shown, because it counts the payouts the whole firm has paid or requested toward a firm-wide live trigger.',
-    floor: 'Floor',
+        'Your cushion is not shown, because the payouts at this firm are not known.',
+    floor: 'Drawdown limit',
     history: {
-        asOf: 'As of',
+        asOf: 'Date',
         balance: 'Balance',
-        balanceHistory: 'Balance history',
-        deleted: 'Snapshot deleted',
-        deleteDescription: 'This permanently removes the balance snapshot.',
-        deleteTitle: 'Delete this snapshot?',
-        empty: 'No balances recorded yet',
-        event: 'Event',
-        highestEod: 'Highest end of day',
-        latest: 'Latest balance <strong>{balance}</strong> as of {date}{highest, select, none {} other {, highest end-of-day balance {highest}}}{days, select, none {} other {, {days} trading days}}',
-        lifecycleEvents: 'Lifecycle events',
-        row: 'the snapshot of {date}',
+        balanceHistory: 'Balances',
+        deleted: 'Balance deleted.',
+        deleteDescription: 'The balance is deleted for good.',
+        deleteTitle: 'Delete the balance of {amount} on {date}?',
+        empty: 'No balances yet',
+        highestEod: 'Highest closing balance',
+        period: {
+            all: 'Everything',
+            label: 'Period',
+            stage: 'This stage',
+        },
+        row: 'the balance of {date}',
         tradingDays: 'Trading days',
-    },
-    ledgerOnlyPlan: {
-        accountSize: 'Account size',
-        note: 'This plan is not modeled, so the engine never values this account: it shows no plan rules, projections or sizing advice here. Its fees and payouts still count in every cash, firm and funnel figure. Upgrade it to a modeled plan once its plan is modeled.',
-        plan: 'Plan',
-        tracking: 'Tracking',
     },
     live: {
         approximation:
-            'Only a firm-level live model exists for this plan, so these rules are an approximation.',
+            'These are the general live rules of the firm, not those of exactly this plan.',
         contractLimit: 'Contract limit',
-        cushionPercent: 'Cushion percent',
         dailyLossLimit: 'Daily loss limit',
         drawdown: 'Drawdown',
         drawdownValue: '{amount} {kind}',
         micros: '{count} micros',
-        minimumPayout: 'Minimum payout request',
+        minimumPayout: 'Smallest payout',
         minis: '{count} minis',
-        no: 'no',
-        noRule: 'No such rule is documented for the live stage of this plan.',
-        notModeled: 'No live stage is modeled for this plan',
-        pending: 'Enter a live balance to see the live rules',
-        requiresLock: 'Requires lock for withdrawal',
-        yes: 'yes',
+        no: 'No',
+        notModeled: 'The live rules of this plan are not known.',
+        ofCushion: '{share} of the cushion',
+        payoutShare: 'Your share of a payout',
+        pending: 'Enter a live balance to see the live rules.',
+        requiresLock: 'Payout only once the drawdown is fixed',
+        riskPerTrade: 'Risk per trade',
+        yes: 'Yes',
     },
-    liveNotModeled:
-        'No live stage is modeled for this plan, so the floor and lock are not reconstructed.',
-    loading: 'Loading the account state',
-    lock: 'Lock',
-    locked: 'locked',
+    locked: 'Does not move any more',
+    moneyOnly: {
+        detail: 'The rules of this account are not known here, so there is no advice. Payouts and costs do count.',
+        title: 'You only keep track of the money',
+    },
+    nearLimit: 'Only {amount} left before you lose this account',
     noFirmAccount:
-        'The accounts list holds no account of this firm, so its payout count could not be computed.',
-    notLocked: 'not locked',
+        'No account of this firm was found, so the number of payouts is unknown.',
+    notLocked: 'Still moves up with your balance',
+    notSaved: 'Not saved',
     performance: {
         incomparable: {
             'funded-reset':
-                'A funded reset happened since the previous snapshot, so the change is not comparable.',
-            'live-not-modeled':
-                'No live stage is modeled for this plan, so the change since the previous snapshot cannot be shown.',
+                'The account was reset after the previous balance, so they cannot be compared.',
+            'live-not-modeled': 'The live rules of this plan are not known.',
             'no-previous-snapshot':
-                'There is no previous snapshot to compare against yet.',
+                'There is no earlier balance to compare with yet.',
             'stage-change':
-                'The account changed stage since the previous snapshot, so the change is not comparable.',
+                'The stage changed after the previous balance, so they cannot be compared.',
         },
-        since: '{profit} since the previous snapshot{pace, select, none {} other { ({pace} per trading day over {days})}}{payouts, select, none {} other {, including {payouts} in payouts taken out of the balance}}.',
+        since: '{profit} since the previous balance{pace, select, none {} other { ({pace} per trading day over {days})}}{payouts, select, none {} other {, with {payouts} of payouts}}.',
     },
     planPayout: {
-        button: 'Plan a payout for this account',
+        button: 'Plan a payout',
         refusal: {
             'early-withdrawal':
-                'The payout planner cannot take over this account, because it does not know the one-time early withdrawal you chose.',
+                'The payout planner does not know the early withdrawal of this account.',
             'funded-reset':
-                'The payout planner cannot take over this account, because it does not know the funded reset you chose.',
-            'not-funded':
-                'The payout planner only takes over a funded account that is not live.',
-            'payout-after-snapshot':
-                'The payout planner can take over this account after a new snapshot, because a payout left after the last one.',
+                'The payout planner does not know the funded reset of this account.',
+            'not-funded': 'The payout planner only works for funded accounts.',
             'unreadable-rules':
-                'The payout planner cannot take over this account, because its personal rules could not be read and your own cushion and limits would be missing.',
+                'Your own limits for this account cannot be read.',
         },
     },
     planRules: {
-        all: '{count, plural, one {All {count, number} plan rules} other {All {count, number} plan rules}}',
+        checkedOn: 'Checked with the firm on {date}.',
+        current: '{title}, counts now',
+        eval: 'Eval',
+        funded: 'Funded',
         name: '{firm} {plan}',
-        none: 'None',
-        optionsTaken: 'Rule options taken',
+        openItems:
+            '{count, plural, one {{count, number} thing is not certain} other {{count, number} things are not certain}}',
+        optionsTaken: 'Extra options',
         unavailable:
-            'The plan rules cannot be shown because the stored plan cannot be resolved.',
+            'The rules cannot be shown, because the plan was not found.',
+        unknown:
+            'The rules of this account are not known. Choose a plan to see them.',
     },
     refreshFailed: 'The account could not be refreshed',
     replacement: {
-        empty: 'Not part of a replacement chain',
-        measuredLag:
-            'Measured rebuy lag on this plan: {days} sessions (n = {n})',
+        measuredLag: 'Days until a new account on this plan: {days} (from {n})',
         missing: 'This account replaces an account that no longer exists.',
         rebuyLagFailed:
-            'The rebuy lag could not be measured: {reason} Fix the stored date listed in the alerts on the accounts overview.',
+            '{reason} Correct the date that is in the alerts on “Prop accounts”.',
         replacedBy: 'Replaced by <accounts></accounts>',
         replaces: 'Replaces <account>{name}</account>',
     },
+    roomNotKnown:
+        'The live rules of this plan are not known, so the limit is not known.',
     rulebookConsequence:
-        "The account state is not shown, because a live account is sized from your rulebook's live cushion percent.",
+        'Your cushion is not shown until your rulebook is loaded.',
     section: {
         alerts: 'Alerts',
         events: 'Events',
         fees: 'Fees',
-        livePreview: 'Live transition preview',
+        livePreview: 'When you go live',
         liveRules: 'Live rules',
         payouts: 'Payouts',
-        performance: 'Performance',
-        replacement: 'Replacement chain',
-        simulate: 'Simulate this account',
-        snapshots: 'Snapshot history',
-        valueAndPayout: 'Value and next payout from this state',
+        planRules: 'Plan rules',
+        replacement: 'Replaced accounts',
+        simulate: 'Start this plan from day one',
+        snapshots: 'Balances',
+        valueAndPayout: 'Value and next payout',
         violations: 'Violations',
     },
     simulate: {
-        button: 'Simulate this account',
+        button: 'Open in simulator',
         flag: {
             'eval-sizing-approximated-by-ladder':
-                'Your rulebook sizes the eval at the maximum risk, which the simulator link cannot carry. The link approximates it with the documented ladder at a fresh start.',
+                'The simulator uses the ladder instead of the largest risk from your rulebook.',
             'funded-risk-unsized':
-                'No instrument and stop are set, so the simulator runs the funded risk as a flat dollar amount without whole contracts.',
+                'Without an instrument and a stop, risks are not rounded to whole contracts.',
         },
         freshStart:
-            'Fresh start: the simulator runs this plan from day one with your rulebook, not from the current balance of this account',
-        lag: 'Rebuy lag of {days} trading days, measured from {samples} of your replacements on this plan.',
-        live: 'The simulator cannot start from a live account.',
-        rulebookFailed:
-            'Your rulebook could not be loaded, so the simulator link cannot be built: {reason}',
-        rulebookPending:
-            'Your rulebook has not loaded, so the simulator link is not ready yet.',
-        withMeasuredLag: "Open in the simulator with this plan's measured lag",
+            'The simulator starts with a new account, not with your current balance.',
+        lag: '{days} trading days until a new account, from {samples} of your own.',
+        rulebookFailed: 'Your rulebook could not be loaded: {reason}',
+        withMeasuredLag: 'Open with your own waiting days',
     },
     snapshotForm: {
-        add: 'Add snapshot',
-        added: 'Snapshot of {date} added',
-        title: 'Add a snapshot',
+        add: 'Add balance',
+        added: 'Balance of {date} added.',
+        carriedOver:
+            'The figures already filled in come from your balance of {date}. Change what is different now.',
+        edit: 'Edit balance',
+        save: 'Save',
+        saved: 'Balance of {date} saved.',
     },
     storedRecord: {
         fee: {
-            description:
-                'This permanently removes the stored fee so you can enter it again.',
-            title: 'Remove this fee?',
-            trigger: 'Remove the fee',
+            description: 'Delete the fee and add it again.',
+            title: 'Delete this fee?',
+            trigger: 'Delete fee',
         },
         payout: {
-            description:
-                'This permanently removes the stored payout so you can enter it again.',
-            title: 'Remove this payout?',
-            trigger: 'Remove the payout',
+            description: 'Delete the payout and add it again.',
+            title: 'Delete this payout?',
+            trigger: 'Delete payout',
         },
-        remove: 'Remove',
+        remove: 'Delete',
         snapshot: {
-            description:
-                'This permanently removes the stored snapshot so you can enter it again.',
-            title: 'Remove this snapshot?',
-            trigger: 'Remove the snapshot',
+            description: 'Delete the balance and add it again.',
+            title: 'Delete this balance?',
+            trigger: 'Delete balance',
         },
-        title: 'A stored record needs your attention',
+        title: 'Something in this account is wrong',
+    },
+    tab: {
+        balances: 'Balances',
+        log: 'Log',
+        money: 'Money',
+        outlook: 'Outlook',
+        rules: 'Rules',
+        today: 'Today',
     },
     unlistedFirm:
-        'This account shows it as an unlisted firm until your firms load.',
+        'Until your own firms are loaded, this one shows as “Other firm”.',
     upgrade: {
+        balancesFirst:
+            'First delete the balances of this account; a plan needs other figures with them.',
         change: 'This changes {change}.',
-        confirm: 'I confirm this change',
-        done: '{account} now follows a modeled plan',
-        intro: 'Once its firm and size are modeled, pick the plan. The account keeps its fees, payouts and events, its plan name is replaced by the plan, and its stage must be one the plan offers.',
-        submit: 'Upgrade',
-        title: 'Upgrade to a modeled plan',
+        confirm: 'Yes, change this',
+        done: '{account} now has a plan.',
+        intro: 'Choose a plan to get advice. Costs, payouts and events stay.',
+        submit: 'Choose plan',
+        title: 'Choose a plan',
     },
-    valueStrip: 'Value and next action',
+    valueStrip: 'Your account now',
 } as const;

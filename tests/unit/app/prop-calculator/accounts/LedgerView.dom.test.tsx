@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LedgerView } from '~/app/[locale]/(app)/prop-calculator/accounts/ledger/LedgerView';
+import { LedgerView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/ledger/LedgerView';
 import { Locale } from '~/lib/i18n/Locale';
 import {
     AccountStage,
@@ -10,6 +10,7 @@ import {
     AccountTracking,
     BankrollTransferKind,
     DashboardBalanceConvention,
+    FeeKind,
     PayoutStatus,
     ReportedPayoutBasis,
 } from '~/lib/prop-accounts';
@@ -29,6 +30,7 @@ import {
     rowActionLabels,
     rowActionsTrigger,
 } from '../../../components/rowActionsMenu';
+import { clickColumnHeader, columnTexts } from '../tableSorting';
 import { detailListEntries } from './detailListEntries';
 
 interface FakeQuery {
@@ -91,7 +93,7 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts/ledger',
+    usePathname: () => '/profile/prop-calculator/accounts/ledger',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -203,12 +205,35 @@ function element(scope: ParentNode, selector: string): HTMLElement {
     return found;
 }
 
+function entryTable(section: ParentNode): HTMLElement {
+    return element(section, '[data-slot="data-table"]');
+}
+
 function failed(message: string): FakeQuery {
     return {
         data: undefined,
         error: { message },
         isError: true,
         isPending: false,
+    };
+}
+
+function fee(
+    id: string,
+    amountCents: number,
+    paidOn: string,
+    note: null | string,
+) {
+    return {
+        accountId: ACCOUNT_ID,
+        amountCents,
+        createdAt: new Date('2026-09-10T12:00:00Z'),
+        id,
+        kind: FeeKind.EvalPurchase,
+        note,
+        paidOn,
+        updatedAt: new Date('2026-09-10T12:00:00Z'),
+        userId: USER_ID,
     };
 }
 
@@ -220,11 +245,57 @@ function input(scope: ParentNode): HTMLInputElement {
     return found;
 }
 
+function lagPayout(
+    id: string,
+    accountId: string,
+    approvedOn: string,
+    paidOn: string,
+) {
+    return {
+        ...paidPayout(),
+        accountId,
+        approvedOn,
+        id,
+        paidOn,
+        requestedOn: '2026-08-01',
+    };
+}
+
+function listEntries(freeEntries = 0) {
+    harness.queries.set('account.list', answer([account()]));
+    harness.queries.set(
+        'payout.list',
+        answer([{ ...paidPayout(), note: 'first withdrawal' }]),
+    );
+    harness.queries.set(
+        'fee.list',
+        answer([
+            fee('fee-1', 100_000, '2026-09-14', 'discount code'),
+            fee('fee-2', 20_000, '2026-09-13', null),
+            ...Array.from({ length: freeEntries }, (_, index) =>
+                fee(`free-${String(index)}`, 0, '2026-09-01', null),
+            ),
+        ]),
+    );
+}
+
 function openRecordDialog(scope: ParentNode, trigger: string, title: string) {
     act(() => {
         buttonLabelled(scope, trigger).click();
     });
     return element(dialogTitled(title), 'form');
+}
+
+function ownFirmAccount(id: string, externalFirmId: string) {
+    return {
+        ...account(),
+        externalFirmId,
+        firmId: null,
+        id,
+        planLabel: 'Own 50K',
+        planSerial: null,
+        tracking: AccountTracking.LedgerOnly,
+    };
 }
 
 function paidPayout() {
@@ -244,12 +315,31 @@ function paidPayout() {
     };
 }
 
+function sectionOf(scope: ParentNode, heading: string): HTMLElement {
+    const section = element(scope, heading).closest('section');
+    if (section === null) throw new Error(`no section for ${heading}`);
+    return section;
+}
+
 function selectOffering(scope: ParentNode, value: string): HTMLSelectElement {
     const select = [...scope.querySelectorAll('select')].find((candidate) =>
         [...candidate.options].some((option) => option.value === value),
     );
     if (select === undefined) throw new Error(`no select offering ${value}`);
     return select;
+}
+
+function statement(id: string, reportedPayoutCents: number) {
+    return {
+        asOf: '2026-09-05',
+        basis: ReportedPayoutBasis.Net,
+        externalFirmId: null,
+        firmId: FIRM.id,
+        id,
+        note: null,
+        reportedPayoutCents,
+        userId: USER_ID,
+    };
 }
 
 async function submitForm(title: string) {
@@ -260,6 +350,25 @@ async function submitForm(title: string) {
         );
         await new Promise((resolve) => setTimeout(resolve, 0));
     });
+}
+
+function transfer(id: string, amountCents: number) {
+    return {
+        amountCents,
+        id,
+        kind: BankrollTransferKind.Deposit,
+        note: null,
+        occurredOn: '2026-06-01',
+        userId: USER_ID,
+    };
+}
+
+function typeSearch(section: ParentNode, text: string) {
+    const search = section.querySelector<HTMLInputElement>(
+        'input[type="search"]',
+    );
+    if (search === null) throw new Error('no search box');
+    typeInto(search, text);
 }
 
 describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
@@ -319,15 +428,15 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
     });
 
     it('writes the ledger in Dutch, with Dutch amounts and labels', () => {
-        const transfer = {
-            amountCents: 500_050,
-            id: TRANSFER_ID,
-            kind: BankrollTransferKind.Deposit,
-            note: null,
-            occurredOn: '2026-05-01',
-            userId: USER_ID,
-        };
-        harness.queries.set('bankroll.list', answer([transfer]));
+        harness.queries.set(
+            'bankroll.list',
+            answer([
+                {
+                    ...transfer(TRANSFER_ID, 500_050),
+                    occurredOn: '2026-05-01',
+                },
+            ]),
+        );
         act(() => {
             root.render(withMessages(Locale.Dutch, <LedgerView />));
         });
@@ -335,7 +444,7 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         expect(container.textContent).toContain('Stortingen en opnames');
         expect(container.textContent).toContain('1 mei 2026');
         expect(container.textContent).toContain('$\u{A0}5.000,50');
-        expect(container.textContent).toContain('Overboeking toevoegen');
+        expect(container.textContent).toContain('Storting of opname toevoegen');
         expect(container.textContent).not.toContain('Deposit');
     });
 
@@ -343,17 +452,159 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         render();
         const form = openRecordDialog(
             container,
-            'Add transfer',
-            'Add a transfer',
+            'Add deposit or withdrawal',
+            'Add deposit or withdrawal',
         );
+        chooseSelectValue(form, BankrollTransferKind.Deposit);
         typeInto(input(form), '1,000.50');
-        await submitForm('Add a transfer');
+        await submitForm('Add deposit or withdrawal');
         expect(harness.mutateOf('bankroll.create')).toHaveBeenCalledWith({
             amountCents: 100_050,
             kind: BankrollTransferKind.Deposit,
             note: null,
             occurredOn: '2026-09-26',
         });
+    });
+
+    it('sorts the transfers by their amount as a number, $200 before $1,000', () => {
+        harness.queries.set(
+            'bankroll.list',
+            answer([transfer('t1', 100_000), transfer('t2', 20_000)]),
+        );
+        render();
+        const section = sectionOf(container, '#prop-bankroll-heading');
+        clickColumnHeader(section, 'Amount');
+        expect(columnTexts(section, 'Amount')).toEqual(['+$200', '+$1,000']);
+        clickColumnHeader(section, 'Amount');
+        expect(columnTexts(section, 'Amount')).toEqual(['+$1,000', '+$200']);
+    });
+
+    describe('the payouts and fees table', () => {
+        const heading = '#prop-ledger-heading';
+
+        it('lists the newest entry first and sorts the amount as a number', () => {
+            listEntries();
+            render();
+            const section = sectionOf(container, heading);
+            expect(columnTexts(entryTable(section), 'Date')).toEqual([
+                '14 Sep 2026',
+                '13 Sep 2026',
+                '12 Sep 2026',
+            ]);
+            clickColumnHeader(entryTable(section), 'Amount');
+            expect(
+                columnTexts(entryTable(section), 'Amount').map(
+                    (text) => /^[+-]?\$[\d,]+/u.exec(text)?.[0],
+                ),
+            ).toEqual(['-$1,000', '-$200', '+$500']);
+        });
+
+        it.each([
+            [PayoutStatus.Requested, '$450 expected'],
+            [PayoutStatus.Denied, null],
+            [PayoutStatus.Cancelled, null],
+        ])(
+            'never shows a %s payout as money received',
+            (status, amountText) => {
+                listEntries();
+                harness.queries.set(
+                    'payout.list',
+                    answer([
+                        {
+                            ...paidPayout(),
+                            netCents: 45_000,
+                            paidOn: null,
+                            status,
+                        },
+                    ]),
+                );
+                render();
+                const table = entryTable(sectionOf(container, heading));
+                const amount = columnTexts(table, 'Amount').find((text) =>
+                    text.includes('$500'),
+                );
+                expect(amount).not.toContain('received');
+                expect(amount?.includes('$450')).toBe(amountText !== null);
+                if (amountText !== null) expect(amount).toContain(amountText);
+                expect(amount).not.toContain('+');
+            },
+        );
+
+        it('searches the rows, the totals and the export together', () => {
+            listEntries(7);
+            render();
+            const section = sectionOf(container, heading);
+            expect(section.textContent).toContain('$1,200');
+            expect(section.textContent).toContain('Export 10 rows');
+            typeSearch(section, ' DISCOUNT ');
+            expect(columnTexts(entryTable(section), 'Note')).toEqual([
+                'discount code',
+            ]);
+            expect(section.textContent).not.toContain('$1,200');
+            expect(section.textContent).toContain('Export 1 row');
+        });
+
+        it('keeps the toolbar when nothing matches, so Reset brings every row back', () => {
+            listEntries(7);
+            render();
+            const section = sectionOf(container, heading);
+            typeSearch(section, 'nothing like this');
+            expect(section.textContent).toContain('No payouts or fees found');
+            act(() => {
+                buttonLabelled(section, 'Clear filters').click();
+            });
+            expect(columnTexts(entryTable(section), 'Date')).toHaveLength(10);
+        });
+    });
+
+    it('sorts the payout lag per firm by its days as a number', () => {
+        const slowFirm = { id: 'external-slow', name: 'Slow firm' };
+        const quickFirm = { id: 'external-quick', name: 'Quick firm' };
+        harness.queries.set('externalFirm.list', answer([slowFirm, quickFirm]));
+        harness.queries.set(
+            'account.list',
+            answer([
+                ownFirmAccount('account-slow', slowFirm.id),
+                ownFirmAccount('account-quick', quickFirm.id),
+            ]),
+        );
+        harness.queries.set(
+            'payout.list',
+            answer([
+                lagPayout('p1', 'account-slow', '2026-08-11', '2026-08-13'),
+                lagPayout('p2', 'account-quick', '2026-08-03', '2026-08-04'),
+            ]),
+        );
+        render();
+        const table = [...container.querySelectorAll('table')].find(
+            (candidate) => candidate.textContent.includes('Until paid'),
+        );
+        if (table === undefined) throw new Error('no payout lag table');
+        clickColumnHeader(table, 'Until approved');
+        expect(columnTexts(table, 'Firm')).toEqual(['Quick firm', 'Slow firm']);
+        clickColumnHeader(table, 'Until approved');
+        expect(columnTexts(table, 'Firm')).toEqual(['Slow firm', 'Quick firm']);
+        clickColumnHeader(table, 'Until paid');
+        expect(columnTexts(table, 'Firm')).toEqual(['Quick firm', 'Slow firm']);
+        clickColumnHeader(table, 'Until paid');
+        expect(columnTexts(table, 'Firm')).toEqual(['Slow firm', 'Quick firm']);
+    });
+
+    it('sorts the firm statements by the reported amount as a number', () => {
+        harness.queries.set('account.list', answer([account()]));
+        harness.queries.set(
+            'firmStatement.list',
+            answer([statement('s1', 100_000), statement('s2', 20_000)]),
+        );
+        render();
+        const section = sectionOf(container, '#prop-reconciliation-heading');
+        clickColumnHeader(section, 'Difference');
+        expect(columnTexts(section, 'In your ledger')).toHaveLength(2);
+        expect(
+            columnTexts(section, 'Difference').map(
+                (text) => /^\$[\d,]+/u.exec(text)?.[0],
+            ),
+        ).toEqual(['$200', '$1,000']);
     });
 
     it('deletes a transfer through bankroll.remove', async () => {
@@ -371,7 +622,10 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
             ]),
         );
         render();
-        chooseRowAction('the Personal withdrawal on 1 Jun 2026', 'Delete');
+        chooseRowAction('the Withdrawal on 1 Jun 2026', 'Delete');
+        expect(document.body.textContent).toContain(
+            'Delete the withdrawal of $2,000 on 1 Jun 2026?',
+        );
         expect(harness.mutateOf('bankroll.remove')).not.toHaveBeenCalled();
         confirmRowAction('Delete');
         expect(harness.mutateOf('bankroll.remove')).toHaveBeenCalledWith({
@@ -428,14 +682,14 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         render();
         const form = openRecordDialog(
             container,
-            'Add statement',
-            'Add a firm statement',
+            'Add firm total',
+            'Add firm total',
         );
         const firmValue = `modeled:${FIRM.id}`;
         chooseSelectValue(form, firmValue);
         chooseSelectValue(form, ReportedPayoutBasis.Net);
         typeInto(input(form), '2,500');
-        await submitForm('Add a firm statement');
+        await submitForm('Add firm total');
         expect(harness.mutateOf('firmStatement.create')).toHaveBeenCalledWith({
             asOf: '2026-09-26',
             basis: ReportedPayoutBasis.Net,
@@ -464,14 +718,17 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
             ]),
         );
         render();
-        chooseRowAction('the statement as of 5 Sep 2026', 'Edit');
+        chooseRowAction(
+            `the total of ${FIRM.displayName} on 5 Sep 2026`,
+            'Edit',
+        );
         expect(
-            detailListEntries(dialogTitled('Edit firm statement')),
+            detailListEntries(dialogTitled('Edit firm total')),
         ).toStrictEqual([['Firm', FIRM.displayName]]);
-        const form = element(dialogTitled('Edit firm statement'), 'form');
-        expect(input(form).value).toBe('1000');
+        const form = element(dialogTitled('Edit firm total'), 'form');
+        expect(input(form).value).toBe('1,000');
         typeInto(input(form), '1,200');
-        await submitForm('Edit firm statement');
+        await submitForm('Edit firm total');
         expect(harness.mutateOf('firmStatement.update')).toHaveBeenCalledWith({
             asOf: '2026-09-05',
             basis: ReportedPayoutBasis.Net,
@@ -505,7 +762,7 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         ).closest('section');
         if (section === null) throw new Error('no reconciliation section');
         expect(section.textContent).toContain(
-            'once your accounts and payouts load',
+            'The comparison appears once your payouts are loaded.',
         );
         expect(section.querySelector('table')).toBeNull();
     });
@@ -535,7 +792,7 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         ).closest('section');
         if (section === null) throw new Error('no reconciliation section');
         expect(section.textContent).toContain(
-            'once your accounts and payouts load',
+            'The comparison appears once your payouts are loaded.',
         );
         expect(section.querySelector('table')).toBeNull();
     });
@@ -561,8 +818,8 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
     });
 
     it.each([
-        ['bankroll.list', 'Add transfer'],
-        ['firmStatement.list', 'Add statement'],
+        ['bankroll.list', 'Add deposit or withdrawal'],
+        ['firmStatement.list', 'Add firm total'],
     ])('waits after a failed refresh of %s with %s', (list, label) => {
         harness.queries.set(list, {
             ...answer([]),
@@ -582,7 +839,7 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         harness.queries.set('externalFirm.list', failed('UNAUTHORIZED'));
         render();
         expect(container.textContent).toContain(
-            'UNAUTHORIZED. The export is paused until they load.',
+            'UNAUTHORIZED. You can export once everything is loaded.',
         );
     });
 
@@ -601,12 +858,10 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
             ]),
         );
         render();
-        const trigger = rowActionsTrigger(
-            'the Personal withdrawal on 1 Jun 2026',
-        );
+        const trigger = rowActionsTrigger('the Withdrawal on 1 Jun 2026');
         expect(trigger.querySelector('svg')).not.toBeNull();
         expect(trigger.textContent.trim()).toBe('');
-        openRowActions('the Personal withdrawal on 1 Jun 2026');
+        openRowActions('the Withdrawal on 1 Jun 2026');
         expect(rowActionLabels()).toEqual(['Edit', 'Delete']);
         expect(rowActionItem('Edit').querySelector('svg')).not.toBeNull();
     });
@@ -615,19 +870,19 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         render();
         const form = openRecordDialog(
             container,
-            'Add statement',
-            'Add a firm statement',
+            'Add firm total',
+            'Add firm total',
         );
         expect(selectOffering(form, ReportedPayoutBasis.Net).value).toBe('');
         chooseSelectValue(form, `modeled:${FIRM.id}`);
         typeInto(input(form), '2,500');
-        await submitForm('Add a firm statement');
+        await submitForm('Add firm total');
         expect(harness.mutateOf('firmStatement.create')).not.toHaveBeenCalled();
         expect(form.textContent).toContain(
-            'Choose whether the reported total is gross or net',
+            'Choose whether this amount is gross or net.',
         );
         chooseSelectValue(form, ReportedPayoutBasis.Gross);
-        await submitForm('Add a firm statement');
+        await submitForm('Add firm total');
         expect(harness.mutateOf('firmStatement.create')).toHaveBeenCalledWith(
             expect.objectContaining({ basis: ReportedPayoutBasis.Gross }),
         );
@@ -677,13 +932,70 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         if (section === null) throw new Error('no reconciliation section');
         const rows = [...section.querySelectorAll(':scope tbody tr')];
         expect(rows).toHaveLength(2);
-        expect(rows[0]?.textContent).not.toContain('Outside tolerance');
-        expect(rows[0]?.textContent).not.toContain(
-            'Down from the previous statement',
+        expect(rows[1]?.textContent).not.toContain('Too far apart');
+        expect(rows[1]?.textContent).not.toContain('Lower than before');
+        expect(rows[0]?.textContent).toContain('Too far apart');
+        expect(rows[0]?.textContent).toContain('Lower than before');
+    });
+
+    it('marks every empty or unreadable field of a firm total at once', async () => {
+        render();
+        const form = openRecordDialog(
+            container,
+            'Add firm total',
+            'Add firm total',
         );
-        expect(rows[1]?.textContent).toContain('Outside tolerance');
-        expect(rows[1]?.textContent).toContain(
-            'Down from the previous statement',
+        const date = [
+            ...form.querySelectorAll<HTMLInputElement>('input[name="asOf"]'),
+        ][0];
+        if (date === undefined) throw new Error('no date field');
+        typeInto(date, '-5');
+        await submitForm('Add firm total');
+        expect(harness.mutateOf('firmStatement.create')).not.toHaveBeenCalled();
+        expect(form.querySelectorAll('[data-slot="field-error"]')).toHaveLength(
+            4,
         );
+    });
+
+    it('chooses no type for a new deposit or withdrawal and asks for it with the amount', async () => {
+        render();
+        const form = openRecordDialog(
+            container,
+            'Add deposit or withdrawal',
+            'Add deposit or withdrawal',
+        );
+        await submitForm('Add deposit or withdrawal');
+        expect(harness.mutateOf('bankroll.create')).not.toHaveBeenCalled();
+        expect(form.textContent).toContain('Choose deposit or withdrawal.');
+        expect(form.textContent).toContain('Enter the amount.');
+    });
+
+    it('takes withdrawals off the total of the deposits', () => {
+        harness.queries.set(
+            'bankroll.list',
+            answer([
+                transfer('t1', 500_000),
+                {
+                    ...transfer('t2', 200_050),
+                    kind: BankrollTransferKind.Withdrawal,
+                },
+            ]),
+        );
+        render();
+        expect(
+            sectionOf(container, '#prop-bankroll-heading').textContent,
+        ).toContain(
+            'Together +$2,999.50: deposits +$5,000, withdrawals -$2,000.50',
+        );
+    });
+
+    it('leaves a firm without both payout dates out of the waiting times', () => {
+        harness.queries.set('account.list', answer([account()]));
+        harness.queries.set(
+            'payout.list',
+            answer([{ ...paidPayout(), approvedOn: null, paidOn: null }]),
+        );
+        render();
+        expect(container.textContent).not.toContain('How long payouts take');
     });
 });

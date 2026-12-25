@@ -1,6 +1,6 @@
 import 'server-only';
 import { TRPCError } from '@trpc/server';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, inArray, max, sql } from 'drizzle-orm';
 
 import { errorText } from '~/lib/i18n/ErrorText';
 import {
@@ -11,7 +11,7 @@ import {
     updateRoutineInputSchema,
 } from '~/lib/lifting/schemas';
 import { createTRPCRouter, protectedProcedure } from '~/server/api/trpc';
-import { liftingRoutine } from '~/server/db';
+import { liftingRoutine, liftingWorkout } from '~/server/db';
 
 export const liftingRoutineRouter = createTRPCRouter({
     create: protectedProcedure
@@ -50,9 +50,22 @@ export const liftingRoutineRouter = createTRPCRouter({
 
     list: protectedProcedure.query(async ({ ctx }) => {
         const routines = await ctx.db
-            .select()
+            .select({
+                ...getTableColumns(liftingRoutine),
+                lastStartedAt: max(liftingWorkout.startedAt).as(
+                    'last_started_at',
+                ),
+            })
             .from(liftingRoutine)
+            .leftJoin(
+                liftingWorkout,
+                and(
+                    eq(liftingWorkout.routineId, liftingRoutine.id),
+                    eq(liftingWorkout.userId, ctx.userId),
+                ),
+            )
             .where(eq(liftingRoutine.userId, ctx.userId))
+            .groupBy(liftingRoutine.id)
             .orderBy(asc(liftingRoutine.sortOrder), asc(liftingRoutine.name));
         return routines.map((routine) => ({
             ...routine,

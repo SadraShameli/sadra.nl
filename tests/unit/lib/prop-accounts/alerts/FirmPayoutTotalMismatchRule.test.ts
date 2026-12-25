@@ -69,8 +69,8 @@ describe('FirmPayoutTotalMismatchRule', () => {
             accountIds: [account.id],
             kind: AlertSubjectKind.Portfolio,
         });
-        expect(alerts[0]?.message).toContain('$800.00');
-        expect(alerts[0]?.message).toContain('$750.00');
+        expect(alerts[0]?.message).toContain('$800');
+        expect(alerts[0]?.message).toContain('$750');
     });
 
     it('fires a Warning when the reported figure went down, even within tolerance', () => {
@@ -92,6 +92,8 @@ describe('FirmPayoutTotalMismatchRule', () => {
             ],
         });
         expect(alerts).toHaveLength(1);
-        expect(alerts[0]?.message).toContain('went down');
+        expect(alerts[0]?.message).toContain(
+            'The total of the firm is lower than before',
+        );
     });
 });

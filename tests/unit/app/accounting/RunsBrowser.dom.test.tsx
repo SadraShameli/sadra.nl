@@ -3,20 +3,20 @@ import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RunsBrowser } from '~/app/[locale]/(app)/accounting/_components/RunsBrowser';
+import { RunsBrowser } from '~/app/[locale]/(dashboard)/profile/accounting/_components/RunsBrowser';
 import { formatDisplayDateTime } from '~/lib/format';
 import { routes } from '~/lib/site/routes';
 
-import { openRowActions, rowActionItem } from '../../components/rowActionsMenu';
-
 const RUN = vi.hoisted(() => ({
     accountingCredentialId: null,
+    bookingsCount: 3,
     createdAt: new Date('2026-10-01T09:30:00Z'),
     id: '00000000-0000-4000-8000-0000000000aa',
     isInterrupted: false,
     startDate: '2026-09-01',
-    status: 'completed',
-    summary: { bookingsCount: 3, totalEur: 42, unknownsCount: 0 },
+    status: 'planned',
+    totals: { inEur: 100, outEur: 58, resultEur: 42 },
+    unknownsCount: 0,
 }));
 
 vi.mock('next/link', () => ({
@@ -78,31 +78,55 @@ describe('the runs table', () => {
         vi.unstubAllGlobals();
     });
 
-    it('opens a run page from the row menu instead of an inline link icon', () => {
+    it('opens a run page from its name, without a menu', () => {
         const created = formatDisplayDateTime(RUN.createdAt);
         expect(
             container.querySelector(':scope tbody th[scope="row"]')
                 ?.textContent,
         ).toBe(created);
-        openRowActions(`run created ${created}`);
-        expect(rowActionItem('Open').getAttribute('href')).toBe(
-            routes.accounting.run(RUN.id),
+        expect(
+            container
+                .querySelector(':scope tbody th[scope="row"] a')
+                ?.getAttribute('href'),
+        ).toBe(routes.accounting.run(RUN.id));
+        expect(container.querySelector('.app-row-actions')).toBeNull();
+    });
+
+    it('shows money in, money out and the result apart', () => {
+        const row = container.querySelector(':scope tbody tr')?.textContent;
+        expect(row).toContain('€100');
+        expect(row).toContain('€58');
+        expect(row).toContain('+€42');
+        expect(row).not.toContain('€158');
+    });
+
+    it('can filter on the interrupted imports', () => {
+        const filter = container.querySelector<HTMLElement>(
+            ':scope [role="combobox"][aria-label="Status"]',
         );
+        act(() => {
+            filter?.dispatchEvent(
+                new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
+            );
+        });
+        const choices = [...document.querySelectorAll('[role="option"]')].map(
+            ({ textContent }) => textContent,
+        );
+        expect(choices).toContain('Interrupted, check it');
     });
 
     it('counts every run the server holds in the page footer', () => {
-        expect(container.textContent).toContain('1 to 1 of 31');
+        expect(container.textContent).toContain('1-1 of 31');
         const next = [...container.querySelectorAll('button')].find(
-            (button) => button.textContent === 'Next',
+            (button) => button.getAttribute('aria-label') === 'Go to next page',
         );
         expect(next?.disabled).toBe(false);
     });
 });
 
-it('renders a stable UTC timestamp and action label before hydration', () => {
+it('renders the Dutch time before hydration', () => {
     const html = renderToString(<RunsBrowser />);
-    expect(html).toContain('2026-10-01 09:30 UTC');
-    expect(html).toContain('run created 2026-10-01 09:30 UTC');
+    expect(html).toContain('1 Oct 2026, 11:30');
 });
 
 it('names an interrupted run in the list', () => {
@@ -110,5 +134,5 @@ it('names an interrupted run in the list', () => {
     Object.assign(RUN, { isInterrupted: true, status: 'posting' });
     const html = renderToString(<RunsBrowser />);
     Object.assign(RUN, { isInterrupted, status });
-    expect(html).toContain('Interrupted, may be posted');
+    expect(html).toContain('Interrupted, check it');
 });

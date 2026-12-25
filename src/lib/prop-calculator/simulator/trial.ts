@@ -18,6 +18,7 @@ import { runFundedFromState, runFundedHorizon } from './fundedPhase';
 import { NO_LIVE_TRANSFER_CASH } from './livePhase';
 import { LossStreak, newPhaseStats, TradeTotals } from './PhaseStats';
 import {
+    type EvalAttemptResult,
     type FinishTrialArguments,
     type FundedSimStart,
     type TrialOptions,
@@ -93,7 +94,11 @@ export function simulateTrial(options: TrialOptions): TrialResult {
 
     if (retryResult.terminalOutcome === null) {
         const passDay = attempt.days;
-        const evalTradesAtPass = attempt.stats.tradesTaken;
+        const {
+            losses: evalLossesAtPass,
+            netR: evalNetRAtPass,
+            wins: evalWinsAtPass,
+        } = attempt.stats.attempt;
 
         const fundedHorizon = runFundedHorizon({
             attempt,
@@ -132,6 +137,7 @@ export function simulateTrial(options: TrialOptions): TrialResult {
             closedForInactivity: fundedHorizon.closedForInactivity,
             cumulativeDays,
             daysToPass: passDay,
+            drawdownCurve: drawdownCurveOf(attempt),
             equityCurve: lastEquityCurve,
             evalCost: fromStateEvalCost(
                 plan,
@@ -140,7 +146,9 @@ export function simulateTrial(options: TrialOptions): TrialResult {
                 sunkSubscriptionDays,
             ),
             evalDays: billableEvalDays,
-            evalTradesAtPass,
+            evalLossesAtPass,
+            evalNetRAtPass,
+            evalWinsAtPass,
             failedAttemptDays,
             finalBalance: attempt.state.balance,
             firstPayoutDay,
@@ -167,6 +175,7 @@ export function simulateTrial(options: TrialOptions): TrialResult {
         closedForInactivity: attempt.closedForInactivity,
         cumulativeDays,
         daysToPass: null,
+        drawdownCurve: drawdownCurveOf(attempt),
         equityCurve: lastEquityCurve,
         evalCost: fromStateEvalCost(
             plan,
@@ -175,7 +184,9 @@ export function simulateTrial(options: TrialOptions): TrialResult {
             sunkSubscriptionDays,
         ),
         evalDays: billableEvalDays,
-        evalTradesAtPass: 0,
+        evalLossesAtPass: 0,
+        evalNetRAtPass: 0,
+        evalWinsAtPass: 0,
         failedAttemptDays,
         finalBalance: attempt.state.balance,
         firstPayoutDay: null,
@@ -195,16 +206,26 @@ export function simulateTrial(options: TrialOptions): TrialResult {
     });
 }
 
+function drawdownCurveOf({
+    equityCurve,
+    stats,
+}: Pick<EvalAttemptResult, 'equityCurve' | 'stats'>): null | number[] {
+    return equityCurve === null ? null : stats.attempt.dayCloseFalls;
+}
+
 function finishTrial(arguments_: FinishTrialArguments): TrialResult {
     const {
         attemptsUsed,
         closedForInactivity,
         cumulativeDays,
         daysToPass,
+        drawdownCurve,
         equityCurve,
         evalCost,
         evalDays,
-        evalTradesAtPass,
+        evalLossesAtPass,
+        evalNetRAtPass,
+        evalWinsAtPass,
         failedAttemptDays,
         finalBalance,
         firstPayoutDay,
@@ -230,9 +251,12 @@ function finishTrial(arguments_: FinishTrialArguments): TrialResult {
         closedForInactivity,
         daysElapsed: cumulativeDays,
         daysToPass,
+        drawdownCurve,
         equityCurve,
         evalDays,
-        evalTradesAtPass,
+        evalLossesAtPass,
+        evalNetRAtPass,
+        evalWinsAtPass,
         failedAttemptDays,
         finalBalance,
         firstPayoutDay,
@@ -363,10 +387,13 @@ function simulateFundedStartTrial(
         closedForInactivity: fundedHorizon.closedForInactivity,
         cumulativeDays: fundedHorizon.daysElapsed,
         daysToPass: 0,
+        drawdownCurve: null,
         equityCurve: null,
         evalCost: 0,
         evalDays: 0,
-        evalTradesAtPass: 0,
+        evalLossesAtPass: 0,
+        evalNetRAtPass: 0,
+        evalWinsAtPass: 0,
         failedAttemptDays: [],
         finalBalance: state.balance,
         firstPayoutDay: fundedHorizon.firstPayoutDay,

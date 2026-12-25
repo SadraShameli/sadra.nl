@@ -4,10 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Booking, ConversionResult } from '~/lib/accounting/core/types';
 
-import {
-    BookingsTable,
-    UnknownsTable,
-} from '~/app/[locale]/(app)/accounting/_components/ResultTables';
+import { BookingsTable } from '~/app/[locale]/(dashboard)/profile/accounting/_components/BookingsTable';
+import { UnknownsTable } from '~/app/[locale]/(dashboard)/profile/accounting/_components/ResultTables';
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
 import { LedgerId } from '~/lib/accounting/core/ids';
@@ -138,13 +136,13 @@ describe('the run result rows', () => {
             container.querySelector(':scope tbody th[scope="row"]')
                 ?.textContent,
         ).toBe('Anthropic Ireland');
-        chooseRowAction('Anthropic Ireland booking card-1', 'Edit');
+        chooseRowAction('Anthropic Ireland, 1 Oct 2026', 'Edit');
         dialogTitled('Edit booking');
         const counterpart = dialogField('Counterpart');
         expect(counterpart.value).toBe('Anthropic Ireland');
         typeInto(counterpart, 'Anthropic PBC');
         await submitDialog(
-            'Save changes',
+            'Save',
             () => new Promise((resolve) => setTimeout(resolve, 0)),
         );
         expect(onEdit).toHaveBeenCalledWith('card-1', {
@@ -175,7 +173,7 @@ describe('the run result rows', () => {
             'EUR, no conversion',
         );
         for (const expander of container.querySelectorAll<HTMLButtonElement>(
-            ':scope tbody tr > td:first-child button',
+            ':scope tbody tr > td:first-child button:not([data-slot="card-toggle"])',
         )) {
             act(() => {
                 expander.click();
@@ -190,7 +188,7 @@ describe('the run result rows', () => {
         expect(body).not.toContain('+fee');
     });
 
-    it('starts a rule for an unknown counterpart from its row menu', () => {
+    it('starts a rule for an unknown counterpart from the button in its row', () => {
         act(() => {
             root.render(
                 <UnknownsTable
@@ -200,8 +198,14 @@ describe('the run result rows', () => {
                 />,
             );
         });
-        chooseRowAction('UNKNOWN SHOP', 'Create rule');
-        const dialog = dialogTitled('New rule');
+        act(() => {
+            container
+                .querySelector<HTMLButtonElement>(
+                    ':scope button[aria-label="Add a rule for UNKNOWN SHOP"]',
+                )
+                ?.click();
+        });
+        const dialog = dialogTitled('Add rule');
         expect(
             dialog.querySelector<HTMLInputElement>(
                 ':scope input[placeholder="e.g. amazon"]',
@@ -214,13 +218,57 @@ describe('the run result rows', () => {
         ).toContain('In');
     });
 
-    it('offers no row menu on unknowns when no rule can be created', () => {
+    it('offers no rule button on unknowns when no rule can be created', () => {
         act(() => {
             root.render(<UnknownsTable result={RESULT} />);
         });
         expect(
-            container.querySelector(':scope button[aria-label^="Actions for"]'),
+            container.querySelector(
+                ':scope button[aria-label^="Create a rule for"]',
+            ),
         ).toBeNull();
+    });
+
+    it('changes only the ledger of a booking from its row, and not on a locked one', () => {
+        const onEdit = vi.fn();
+        const hardware = { id: LedgerId('100'), label: 'Hardware' };
+        act(() => {
+            root.render(
+                <BookingsTable
+                    bookingLocks={{ 'card-2': 'This booking is posted.' }}
+                    bookings={[
+                        BOOKING,
+                        {
+                            ...BOOKING,
+                            counterpartName: 'Posted Shop',
+                            txnId: 'card-2',
+                        },
+                    ]}
+                    credentialId="books"
+                    ledgerOptions={[SOFTWARE, hardware]}
+                    onEdit={onEdit}
+                    rules={[]}
+                />,
+            );
+        });
+        const pickers = container.querySelectorAll<HTMLButtonElement>(
+            ':scope button[aria-label^="Ledger of"]',
+        );
+        expect(
+            [...pickers].map((picker) => picker.getAttribute('aria-label')),
+        ).toEqual(['Ledger of Anthropic Ireland: Software']);
+        act(() => {
+            pickers[0]?.click();
+        });
+        const option = [
+            ...document.querySelectorAll<HTMLElement>('[role="option"]'),
+        ].find((entry) => entry.textContent === 'Hardware');
+        act(() => {
+            option?.click();
+        });
+        expect(onEdit.mock.calls).toEqual([
+            ['card-1', { counterpartLedger: hardware }],
+        ]);
     });
 
     it('keeps a locked booking from being edited and says why', () => {
@@ -249,16 +297,18 @@ describe('the run result rows', () => {
                 `:scope [aria-label="${CSS.escape(reason)}"]`,
             ),
         ).toHaveLength(1);
-        openRowActions('Anthropic Ireland booking card-1');
-        expect(isRowActionDisabled('Edit')).toBe(true);
-        closeRowActions();
-        openRowActions('Topstep booking card-2');
+        expect(
+            container.querySelector(
+                ':scope button[aria-label="Edit: Anthropic Ireland, 1 Oct 2026"]',
+            ),
+        ).toBeNull();
+        openRowActions('Topstep, 1 Oct 2026');
         expect(isRowActionDisabled('Edit')).toBe(false);
         closeRowActions();
         act(() => {
             container
                 .querySelector<HTMLButtonElement>(
-                    ':scope tbody tr > td:first-child button',
+                    ':scope tbody tr > td:first-child button:not([data-slot="card-toggle"])',
                 )
                 ?.click();
         });

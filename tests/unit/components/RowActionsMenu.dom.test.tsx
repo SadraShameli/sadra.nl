@@ -137,7 +137,7 @@ describe('the row actions menu', () => {
                 <RowActionsMenu
                     actions={[
                         linkRowAction({
-                            href: `/lifting/workouts/${recordId}`,
+                            href: `/profile/lifting/workouts/${recordId}`,
                             label: 'Open',
                         }),
                         downloadRowAction({
@@ -153,7 +153,7 @@ describe('the row actions menu', () => {
         openRowActions('Take 1');
         expect(rowActionLabels()).toEqual(['Open', 'Download']);
         expect(rowActionItem('Open').getAttribute('href')).toBe(
-            '/lifting/workouts/take-1',
+            '/profile/lifting/workouts/take-1',
         );
         expect(rowActionItem('Download').getAttribute('href')).toBe(
             '/api/recording/1',
@@ -161,6 +161,53 @@ describe('the row actions menu', () => {
         expect(rowActionItem('Download').getAttribute('download')).toBe(
             'take-1.wav',
         );
+    });
+
+    it('shows a single action as a button that names the row and still asks first', () => {
+        const onDelete = vi.fn();
+        act(() => {
+            root.render(
+                <RowActionsMenu
+                    actions={[
+                        deleteRowAction({
+                            description: 'This fee is removed for good.',
+                            onDelete,
+                            title: 'Delete this fee?',
+                        }),
+                    ]}
+                    label={FEE_LABEL}
+                />,
+            );
+        });
+        const button = container.querySelector<HTMLButtonElement>(
+            ':scope button[aria-label="Delete: Lucid Trading fee"]',
+        );
+        expect(button?.getAttribute('aria-haspopup')).toBeNull();
+        act(() => {
+            button?.click();
+        });
+        expect(onDelete).not.toHaveBeenCalled();
+        confirmRowAction('Delete');
+        expect(onDelete).toHaveBeenCalledOnce();
+    });
+
+    it('shows a single link action as a link', () => {
+        act(() => {
+            root.render(
+                <RowActionsMenu
+                    actions={[
+                        linkRowAction({
+                            href: '/profile/lifting',
+                            label: 'Open',
+                        }),
+                    ]}
+                    label="Take 1"
+                />,
+            );
+        });
+        const link = container.querySelector('a');
+        expect(link?.getAttribute('aria-label')).toBe('Open: Take 1');
+        expect(link?.textContent).toBe('Open');
     });
 
     it('shows no menu for a row with no actions', () => {

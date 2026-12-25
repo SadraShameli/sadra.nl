@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     buildStressScenarios,
     StressScenarioKind,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ruleStressScenarios';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ruleStressScenarios';
 import {
     FirmId,
     FundedNextVariant,
@@ -48,11 +48,11 @@ describe('buildStressScenarios', () => {
                 TOOLS_TEXT.t(`ruleStress.scenario.${s.kind}`),
             ),
         ).toStrictEqual([
-            'Baseline',
-            'DLL ×0.5',
-            'Payout share −20%',
-            'Safety net ×1.5',
-            'Profit target +40% (proxy)',
+            'Rules as they are',
+            'Daily loss limit halved',
+            'Your share of payouts 20% lower',
+            'Required buffer 50% higher',
+            'Profit target 40% higher (estimate)',
         ]);
     });
 

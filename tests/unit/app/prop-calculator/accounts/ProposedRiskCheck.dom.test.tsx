@@ -7,13 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type PayoutStakeView,
     ValueSectionKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
-import { PayoutReadyBanner } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/PayoutReadyBanner';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceValueModel';
+import { PayoutStake } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/PayoutCard';
 import {
     type RecordedRiskCheck,
     type RiskCheckInputs,
     type RiskCheckView,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/riskCheckModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/riskCheckModel';
 import { RuleViolationKind } from '~/lib/prop-accounts';
 import { NextTradeRiskVerdict } from '~/lib/prop-calculator/advisor';
 
@@ -31,7 +31,7 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -94,7 +94,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { ProposedRiskCheck } =
-    await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/ProposedRiskCheck');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/ProposedRiskCheck');
 
 const VIDEO_FIGURES = ['600', '350', '466'];
 
@@ -105,10 +105,9 @@ function check(overrides: Partial<RiskCheckView> = {}): RiskCheckView {
         excess: 0,
         isViolationOffered: false,
         payoutEligibleAboveRung: false,
-        placementText: null,
         stopText: null,
         verdict: NextTradeRiskVerdict.WithinPlan,
-        verdictText: 'Within your documented plan.',
+        verdictText: 'Within your rules.',
         ...overrides,
     };
 }
@@ -117,7 +116,7 @@ const ABOVE_AFTER_LOSS = check({
     excess: 125,
     isViolationOffered: true,
     verdict: NextTradeRiskVerdict.AboveDocumented,
-    verdictText: 'Above the documented rung of $250.00 by $125.00.',
+    verdictText: '$125.00 more than your rule of $250.00.',
 });
 
 function recordedOf(
@@ -125,7 +124,7 @@ function recordedOf(
     overrides: Partial<RecordedRiskCheck> = {},
 ): RecordedRiskCheck {
     return {
-        basisText: 'Judged against 0 wins and 1 loss entered above.',
+        basisText: 'With 0 wins and 1 loss today.',
         decisionId: 'decision-7',
         risk: 375,
         view,
@@ -146,7 +145,7 @@ const STAKE: PayoutStakeView = {
     },
 };
 
-describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
+describe('ProposedRiskCheck and PayoutStake (PT-67)', () => {
     let container: HTMLDivElement;
     let root: Root;
 
@@ -182,12 +181,14 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
                 <ProposedRiskCheck
                     accountId="account-a"
                     check={null}
+                    cushion={null}
                     inputMessage={null}
                     inputs={EMPTY}
                     notRunReason={null}
                     occurredOn="2026-09-27"
                     onChange={onChange}
                     recorded={null}
+                    risk={null}
                     {...props}
                 />,
             );
@@ -213,18 +214,19 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
     function button(): HTMLButtonElement | null {
         return (
             [...container.querySelectorAll('button')].find(
-                (candidate) => candidate.textContent === 'Log violation',
+                (candidate) => candidate.textContent === 'Add violation',
             ) ?? null
         );
     }
 
     function renderBanner(
-        props: Partial<React.ComponentProps<typeof PayoutReadyBanner>> = {},
+        props: Partial<React.ComponentProps<typeof PayoutStake>> = {},
     ) {
         act(() => {
             root.render(
-                <PayoutReadyBanner
-                    flag={null}
+                <PayoutStake
+                    excess={0}
+                    isLoading={false}
                     stake={{ kind: ValueSectionKind.Ready, view: STAKE }}
                     {...props}
                 />,
@@ -238,7 +240,7 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
 
             expect(
                 container.querySelector(
-                    'input[aria-label="Proposed risk ($)"]',
+                    'input[aria-label="Risk you want to take ($)"]',
                 ),
             ).not.toBeNull();
             expect(
@@ -254,7 +256,7 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
                 inputs: { losses: '1', risk: '', wins: '' },
             });
 
-            setInput('Proposed risk ($)', '300');
+            setInput('Risk you want to take ($)', '300');
 
             expect(onChange).toHaveBeenCalledWith({
                 losses: '1',
@@ -269,24 +271,6 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
             expect(container.querySelector('[role="status"]')).toBeNull();
         });
 
-        it('says the documented rung cannot be placed when the advisor flags it, and nothing otherwise (PT-36j)', () => {
-            const flagged =
-                'The documented rung cannot be placed: it is below one contract at the entered stop.';
-            renderCheck({
-                check: check({ placementText: flagged }),
-                inputs: { losses: '', risk: '200', wins: '' },
-            });
-
-            expect(container.textContent).toContain(flagged);
-
-            renderCheck({
-                check: check(),
-                inputs: { losses: '', risk: '200', wins: '' },
-            });
-
-            expect(container.textContent).not.toContain('cannot be placed');
-        });
-
         it('shows the within-plan verdict and never offers the violation log', () => {
             renderCheck({
                 check: check(),
@@ -295,7 +279,7 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
 
             expect(
                 container.querySelector('[role="status"]')?.textContent,
-            ).toContain('Within your documented plan.');
+            ).toContain('Within your rules.');
             expect(button()).toBeNull();
         });
 
@@ -307,7 +291,7 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
 
             expect(
                 container.querySelector('[role="status"]')?.textContent,
-            ).toContain('Above the documented rung of $250.00 by $125.00.');
+            ).toContain('$125.00 more than your rule of $250.00.');
         });
 
         it('never offers Log violation for a proposed risk, which has not been placed', () => {
@@ -318,7 +302,7 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
 
             expect(
                 container.querySelector('[role="status"]')?.textContent,
-            ).toContain('Above the documented rung');
+            ).toContain('more than your rule of');
             expect(button()).toBeNull();
         });
 
@@ -359,7 +343,7 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
             });
 
             expect(button()).toBeNull();
-            expect(container.textContent).toContain('Violation recorded');
+            expect(container.textContent).toContain('Violation added.');
             expect(harness.mutate).toHaveBeenCalledTimes(1);
         });
 
@@ -382,7 +366,7 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
             renderCheck({ recorded: recordedOf(ABOVE_AFTER_LOSS) });
 
             expect(button()).toBeNull();
-            expect(container.textContent).toContain('Violation recorded');
+            expect(container.textContent).toContain('Violation added.');
             expect(harness.mutate).not.toHaveBeenCalled();
         });
 
@@ -399,7 +383,7 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
             renderCheck({ recorded: recordedOf(ABOVE_AFTER_LOSS) });
 
             expect(button()).not.toBeNull();
-            expect(container.textContent).not.toContain('Violation recorded');
+            expect(container.textContent).not.toContain('Violation added.');
         });
 
         it('holds the button back while the violations are still loading, so a second write is never offered on a guess', () => {
@@ -417,7 +401,7 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
 
             expect(button()?.disabled).toBe(true);
             expect(container.textContent).toContain(
-                'Could not load the recorded violations.',
+                'Could not load your violations.',
             );
         });
 
@@ -429,13 +413,9 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
             });
 
             const text = container.textContent;
-            expect(text).toContain('Recorded actual risk $375');
-            expect(text).toContain(
-                'Judged against 0 wins and 1 loss entered above.',
-            );
-            expect(text).toContain(
-                'Above the documented rung of $250.00 by $125.00.',
-            );
+            expect(text).toContain('Your real risk was $375');
+            expect(text).toContain('With 0 wins and 1 loss today.');
+            expect(text).toContain('$125.00 more than your rule of $250.00.');
         });
 
         it('never offers Log violation for a recorded risk that is within the plan, even after a loss', () => {
@@ -479,34 +459,30 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
                     stopText: 'no loss room is left today',
                     verdict: NextTradeRiskVerdict.AboveDocumented,
                     verdictText:
-                        'The documented plan has stopped for today (no loss room is left today); this risk is above it by $100.00.',
+                        'Your rules say stop for today (no loss room is left today); this is $100.00 too much.',
                 }),
                 inputs: { losses: '2', risk: '100', wins: '' },
             });
 
             expect(
                 container.querySelector('[role="status"]')?.textContent,
-            ).toContain('has stopped for today');
+            ).toContain('Your rules say stop for today');
         });
     });
 
-    describe('PayoutReadyBanner', () => {
-        it('headlines Request payout and says the documented rungs stay unchanged', () => {
-            renderBanner();
+    it('says how much stays above the drawdown limit after a loss, and when the loss would end the account', () => {
+        renderCheck({ check: check(), cushion: 1000, risk: 250 });
+        expect(container.textContent).toContain('$750');
+        renderCheck({ check: check(), cushion: 200, risk: 250 });
+        expect(container.textContent).toContain('you lose the account');
+    });
 
-            expect(container.querySelector('h3')?.textContent).toBe(
-                'Request payout',
-            );
-            expect(container.textContent).toContain(
-                'documented rungs below are unchanged',
-            );
-        });
-
+    describe('PayoutStake', () => {
         it('states the lesson in one line', () => {
             renderBanner();
 
             expect(container.textContent).toContain(
-                'do not risk the account across several trades for a bigger payout when you can withdraw now',
+                'Take the payout first. Do not risk the account for a larger one.',
             );
         });
 
@@ -514,19 +490,16 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
             renderBanner();
 
             const text = container.textContent;
-            expect(text).toContain('EV at stake');
-            expect(text).toContain('Requesting now: $1,300 ± $9');
-            expect(text).toContain('Continuing: $1,000 ± $10');
-            expect(text).toContain('You receive $450.00 now');
+            expect(text).toContain('Ask for it now or keep trading');
+            expect(text).toContain('$1,300 ± $9');
+            expect(text).toContain('$1,000 ± $10');
         });
 
         it('shows the reduced-risk row only as the labelled what-if', () => {
             renderBanner();
 
             const text = container.textContent;
-            expect(text).toContain(
-                'what-if: your documented rung is unchanged (QV-18)',
-            );
+            expect(text).toContain('Keep trading with a risk of');
             expect(text).toContain('$900 ± $11');
         });
 
@@ -548,12 +521,14 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
         });
 
         it('turns into a flag when the proposed or recorded risk is above the documented rung', () => {
-            renderBanner({ flag: { excess: 125 } });
+            renderBanner({ excess: 125 });
 
             const flag = container.querySelector('[role="status"]');
-            expect(flag?.textContent).toContain('Flag');
-            expect(flag?.textContent).toContain('$125.00');
-            expect(flag?.textContent).toContain('above the documented rung');
+            expect(flag?.textContent).toContain('Too much risk');
+            expect(flag?.textContent).toContain('$125');
+            expect(flag?.textContent).toContain(
+                'more than your rules allow, while a payout is ready.',
+            );
         });
 
         it('states a failed stake computation instead of hiding it', () => {
@@ -565,16 +540,15 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
             });
 
             expect(container.textContent).toContain(
-                'Left out: the engine refused',
+                'Not calculated: the engine refused',
             );
         });
 
         it('shows no EV at stake without a stake computation', () => {
             renderBanner({ stake: null });
 
-            expect(container.textContent).not.toContain('EV at stake');
-            expect(container.querySelector('h3')?.textContent).toBe(
-                'Request payout',
+            expect(container.textContent).not.toContain(
+                'Ask for it now or keep trading',
             );
         });
     });
@@ -587,15 +561,18 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
                         <ProposedRiskCheck
                             accountId="account-a"
                             check={ABOVE_AFTER_LOSS}
+                            cushion={2000}
                             inputMessage={null}
                             inputs={{ losses: '1', risk: '375', wins: '' }}
                             notRunReason={null}
                             occurredOn="2026-09-27"
                             onChange={vi.fn()}
                             recorded={recordedOf(ABOVE_AFTER_LOSS)}
+                            risk={375}
                         />
-                        <PayoutReadyBanner
-                            flag={{ excess: 125 }}
+                        <PayoutStake
+                            excess={125}
+                            isLoading={false}
                             stake={{
                                 kind: ValueSectionKind.Ready,
                                 view: STAKE,

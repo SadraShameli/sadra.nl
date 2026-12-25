@@ -2,9 +2,9 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AudioLines, Download, Pencil } from 'lucide-react';
+import { AudioLines, Download, Pause, Pencil, Play } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -29,16 +29,18 @@ import {
     type LoadedQuery,
     LoadNotice,
 } from '~/components/LoadedContent';
+import { MissingValue } from '~/components/MissingValue';
 import {
     deleteRowAction,
     downloadRowAction,
     RowActionKind,
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
+import { Button } from '~/components/ui/button';
 import {
     DataTable,
     type DataTableColumn,
-    dataTableExpanderColumn,
+    DataTableColumnKind,
 } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { NoMatchesState } from '~/components/ui/empty-state';
@@ -52,23 +54,25 @@ import {
     type RecordingRenameInput,
     recordingRenameSchema,
 } from '~/lib/schemas/sensor-hub';
+import {
+    isAutomaticRecordingName,
+    recordingFileName,
+    recordingName,
+    recordingTitle,
+} from '~/lib/sensors/recordingTitle';
 import { apiRoutes } from '~/lib/site/routes';
-import { useTRPC } from '~/trpc/react';
+import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { NewItemAction } from './NewItemAction';
+import { RecordingTimeline } from './RecordingTimeline';
 import { SensorHubScopeFilters, useSensorHubScope } from './SensorHubScope';
+import { useDeviceNames, useLocationNames } from './useHubNames';
+import { useRecordingPlayer } from './useRecordingPlayer';
 
 const RECORDING_LIMIT = 200;
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 
-type RecordingRow = {
-    created_at: Date;
-    device_id: number;
-    duration_seconds: null | number;
-    file_name: string;
-    id: number;
-    location_id: number;
-};
+type RecordingRow = RouterOutputs['recording']['listAdmin'][number];
 
 export function RecordingsPanel() {
     const t = useTranslations('sensorHub');
@@ -126,29 +130,71 @@ export function RecordingsPanel() {
     const [renaming, setRenaming] = useState<null | RecordingRow>(null);
 
     const rows = recordings.data ?? [];
-    const deviceMap = useMemo(
-        () => new Map(devices.data?.map((d) => [d.id, d.name])),
-        [devices.data],
+    const deviceNames = useDeviceNames(devices.data);
+    const locationNames = useLocationNames(locations.data);
+    const onPlayError = useCallback(
+        () => toast.error(t('recordings.playFailed')),
+        [t],
     );
-    const locMap = useMemo(
-        () => new Map(locations.data?.map((l) => [l.id, l.name])),
-        [locations.data],
+    const player = useRecordingPlayer(onPlayError);
+    const { isPlaying, recordingId, toggle } = player;
+    const deviceOf = useCallback(
+        (recording: RecordingRow) =>
+            deviceNames.get(recording.device_id) ??
+            t('scope.unknownDevice', { id: String(recording.device_id) }),
+        [deviceNames, t],
     );
 
+    const titleOf = useCallback(
+        (recording: RecordingRow) =>
+            recordingTitle(format, recording, deviceOf(recording)),
+        [deviceOf, format],
+    );
     const columns = useMemo<DataTableColumn<RecordingRow>[]>(
         () => [
-            dataTableExpanderColumn<RecordingRow>(),
             {
-                accessorKey: 'file_name',
-                cell: ({ row }) => (
-                    <PrimaryCell>{row.original.file_name}</PrimaryCell>
-                ),
-                header: t('recordings.file'),
+                accessorFn: titleOf,
+                cell: ({ row: { original } }) => {
+                    const isActive = recordingId === original.id && isPlaying;
+                    const device = deviceOf(original);
+                    return (
+                        <span className="flex items-center gap-3">
+                            <Button
+                                aria-label={t(
+                                    isActive
+                                        ? 'recordings.pause'
+                                        : 'recordings.play',
+                                    { name: titleOf(original) },
+                                )}
+                                onClick={() => toggle(original.id)}
+                                size="icon-sm"
+                                type="button"
+                                variant="outline"
+                            >
+                                {isActive ? <Pause /> : <Play />}
+                            </Button>
+                            <span className="flex min-w-0 flex-col">
+                                <PrimaryCell>
+                                    {isAutomaticRecordingName(
+                                        original.file_name,
+                                    )
+                                        ? device
+                                        : recordingName(original.file_name)}
+                                </PrimaryCell>
+                                {!isAutomaticRecordingName(
+                                    original.file_name,
+                                ) && <MutedCell>{device}</MutedCell>}
+                            </span>
+                        </span>
+                    );
+                },
+                header: t('recordings.recording'),
+                id: 'recording',
                 meta: { isRowHeader: true },
             },
             {
                 accessorFn: (row) =>
-                    locMap.get(row.location_id) ??
+                    locationNames.get(row.location_id) ??
                     t('scope.unknownLocation', { id: String(row.location_id) }),
                 cell: ({ getValue }) => (
                     <MutedCell>{String(getValue())}</MutedCell>
@@ -158,29 +204,21 @@ export function RecordingsPanel() {
                 sortFn: sortByText(format),
             },
             {
-                accessorFn: (row) =>
-                    deviceMap.get(row.device_id) ??
-                    t('scope.unknownDevice', { id: String(row.device_id) }),
-                cell: ({ getValue }) => (
-                    <MutedCell>{String(getValue())}</MutedCell>
-                ),
-                header: t('recordings.device'),
-                id: 'device',
-                sortFn: sortByText(format),
-            },
-            {
                 accessorKey: 'duration_seconds',
                 cell: ({ row }) => (
                     <MutedCell>
-                        {row.original.duration_seconds == null
-                            ? '-'
-                            : DurationFormat.seconds(
-                                  format,
-                                  row.original.duration_seconds,
-                              )}
+                        {row.original.duration_seconds === null ? (
+                            <MissingValue />
+                        ) : (
+                            DurationFormat.seconds(
+                                format,
+                                row.original.duration_seconds,
+                            )
+                        )}
                     </MutedCell>
                 ),
                 header: t('recordings.duration'),
+                meta: { kind: DataTableColumnKind.Number },
             },
             {
                 accessorKey: 'created_at',
@@ -191,11 +229,12 @@ export function RecordingsPanel() {
                     />
                 ),
                 header: t('recordings.recordedAt'),
+                meta: { kind: DataTableColumnKind.Date },
             },
             rowActionsColumn<RecordingRow>({
                 actionsOf: (recording) => [
                     downloadRowAction({
-                        fileName: recording.file_name,
+                        fileName: recordingFileName(recording.file_name),
                         href: apiRoutes.recording(recording.id),
                         icon: Download,
                         label: t('recordings.download'),
@@ -210,16 +249,26 @@ export function RecordingsPanel() {
                         description: t('recordings.deleteDescription'),
                         onDelete: () => del.mutate({ id: recording.id }),
                         title: t('recordings.deleteTitle', {
-                            name: recording.file_name,
+                            name: titleOf(recording),
                         }),
                     }),
                 ],
                 isPendingOf: (recording) =>
                     del.isPending && del.variables.id === recording.id,
-                labelOf: (recording) => recording.file_name,
+                labelOf: titleOf,
             }),
         ],
-        [del, deviceMap, format, locMap, t],
+        [
+            del,
+            deviceOf,
+            format,
+            isPlaying,
+            locationNames,
+            recordingId,
+            t,
+            titleOf,
+            toggle,
+        ],
     );
 
     return (
@@ -237,7 +286,7 @@ export function RecordingsPanel() {
                         noun={t('devices.noun')}
                         query={devices}
                     />
-                    {!recordings.isLoading &&
+                    {!recordings.isPending &&
                     !scope.isActive &&
                     rows.length === 0 ? (
                         <ProfileCollectionEmpty
@@ -256,7 +305,6 @@ export function RecordingsPanel() {
                                 />
                             }
                             filterPlaceholder={t('recordings.search')}
-                            getRowCanExpand={() => true}
                             hasExternalFilters={scope.isActive}
                             headerActions={
                                 <SensorHubScopeFilters
@@ -265,26 +313,21 @@ export function RecordingsPanel() {
                                     locations={locations.data ?? []}
                                 />
                             }
-                            isFlat
-                            isLoading={recordings.isLoading}
+                            initialSorting={[{ desc: true, id: 'created_at' }]}
+                            isLoading={recordings.isPending}
                             onResetFilters={scope.reset}
-                            renderExpanded={(row) => (
-                                <div className="py-3">
-                                    <audio
-                                        aria-label={row.original.file_name}
-                                        className="w-full"
-                                        controls
-                                        preload="none"
-                                        src={apiRoutes.recording(
-                                            row.original.id,
-                                        )}
-                                    >
-                                        <track kind="captions" />
-                                    </audio>
-                                </div>
-                            )}
                             rowId={(r) => String(r.id)}
-                            showFilter
+                            rowNote={(recording) =>
+                                player.audio !== null &&
+                                recording.id === recordingId ? (
+                                    <RecordingTimeline
+                                        audio={player.audio}
+                                        durationSeconds={
+                                            recording.duration_seconds
+                                        }
+                                    />
+                                ) : undefined
+                            }
                         />
                     )}
                     <ListLimitNote
@@ -297,7 +340,7 @@ export function RecordingsPanel() {
                 {newOpen && (
                     <NewRecordingDialog
                         devices={(devices.data ?? []).map((d) => ({
-                            label: d.name,
+                            label: deviceNames.get(d.id) ?? d.name,
                             value: d.id,
                         }))}
                         devicesQuery={devices}
@@ -319,6 +362,7 @@ export function RecordingsPanel() {
                 {renaming && (
                     <RenameDialog
                         initial={renaming}
+                        listedName={deviceOf(renaming)}
                         onClose={() => setRenaming(null)}
                         onSubmit={(v) =>
                             rename.mutate(v, {
@@ -443,18 +487,25 @@ function NewRecordingDialog({
 
 function RenameDialog({
     initial,
+    listedName,
     onClose,
     onSubmit,
     pending,
 }: {
     initial: RecordingRow;
+    listedName: string;
     onClose: () => void;
     onSubmit: (v: RecordingRenameInput) => void;
     pending: boolean;
 }) {
     const t = useTranslations('sensorHub.recordings');
     const form = useForm<RecordingRenameInput>({
-        defaultValues: { file_name: initial.file_name, id: initial.id },
+        defaultValues: {
+            file_name: isAutomaticRecordingName(initial.file_name)
+                ? ''
+                : recordingName(initial.file_name),
+            id: initial.id,
+        },
         resolver: zodResolver(recordingRenameSchema),
     });
     return (
@@ -468,8 +519,9 @@ function RenameDialog({
         >
             <FormTextField
                 control={form.control}
-                label={t('fileName')}
+                label={t('name')}
                 name="file_name"
+                placeholder={listedName}
             />
         </FormDialog>
     );

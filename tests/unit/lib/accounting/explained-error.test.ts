@@ -12,9 +12,11 @@ import {
 } from '~/lib/accounting/providers/eboekhouden/errors';
 import { MoneybirdApiError } from '~/lib/accounting/providers/moneybird/errors';
 import { failureOf } from '~/lib/accounting/runs/failureOf';
-import { errorText } from '~/lib/i18n/ErrorText';
+import { withoutRawAnswers } from '~/lib/accounting/runs/withoutRawAnswers';
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import { errorTextIn } from '~/lib/i18n/errorTextIn';
 import { Locale } from '~/lib/i18n/Locale';
+import { serializeError } from '~/lib/observability/Redaction';
 
 const inDutch = errorTextIn(Locale.Dutch);
 
@@ -28,40 +30,77 @@ describe('ExplainedError', () => {
         );
 
         expect(error.message).toBe(
-            'Rise CSV is missing expected column "Amount"',
+            'The column “Amount” is missing from the CSV file of Rise.',
         );
         expect(inDutch(explanationOf(error))).toBe(
-            'In de CSV van Rise ontbreekt de kolom "Amount"',
+            'In het CSV-bestand van Rise ontbreekt de kolom “Amount”.',
         );
     });
 
-    it('passes the text of a provider on as it came', () => {
-        expect(explanationOf(new Error('Rejected credentials'))).toBe(
-            'Rejected credentials',
+    it.each([
+        [
+            'a failure without a text of its own',
+            new Error('Rejected credentials'),
+            'Er ging iets onverwachts mis. Herlaad de pagina en probeer het opnieuw.',
+        ],
+        [
+            'a provider that does not answer',
+            new TypeError('fetch failed'),
+            'Er kwam geen antwoord. Probeer het later opnieuw.',
+        ],
+    ])('never shows the words of the program: %s', (_name, error, shown) => {
+        expect(inDutch(explanationOf(error))).toBe(shown);
+    });
+
+    it('explains a failed parse in the language of the reader', () => {
+        const known = z
+            .object({ currency: currencyCodeSchema })
+            .safeParse({ currency: 'XYZ' });
+        const unknown = z.object({ id: z.number() }).safeParse({ id: 'x' });
+
+        expect(inDutch(explanationOf(known.error))).toBe(
+            'Deze valuta is niet bekend. Gebruik een code zoals EUR of USD.',
+        );
+        expect(inDutch(explanationOf(unknown.error))).toBe(
+            'De gegevens hebben een andere vorm dan verwacht en konden niet worden gelezen.',
         );
     });
 
-    it('explains a failed parse per field, in the language of the reader', () => {
-        const { error } = z
-            .object({ currency: currencyCodeSchema, sent: currencyCodeSchema })
-            .safeParse({ currency: 'XYZ', sent: 'QQQ' });
-
-        expect(errorTextIn(Locale.English)(explanationOf(error))).toBe(
-            'currency: Not a known ISO 4217 currency code; sent: Not a known ISO 4217 currency code',
-        );
-        expect(inDutch(explanationOf(error))).toBe(
-            'currency: Geen bekende ISO 4217-valutacode; sent: Geen bekende ISO 4217-valutacode',
-        );
-    });
-
-    it('frames what Moneybird answers in the language of the reader', () => {
+    it('says what to do in the language of the reader and keeps the answer for the log', () => {
         const error = new MoneybirdApiError(401, { error: 'invalid_token' });
 
-        expect(error.message).toBe(
-            'Moneybird API error (status=401): invalid_token',
-        );
         expect(inDutch(explanationOf(error))).toBe(
-            'Moneybird gaf een fout (status 401): invalid_token',
+            'Moneybird weigert de sleutel. Bewerk de koppeling en vul een nieuwe sleutel in.',
+        );
+        expect(serializeError(error)).toMatchObject({
+            cause: { message: 'invalid_token (status=401)' },
+        });
+    });
+
+    it('names a blocked ledger account', () => {
+        const error = new ApiError(
+            payloadFromResponse(400, {
+                code: 'MUTA_014',
+                title: 'The ledger account is blocked for new bookings',
+            }),
+        );
+
+        expect(inDutch(explanationOf(error))).toBe(
+            'Deze grootboekrekening is geblokkeerd in eBoekhouden. Kies een andere grootboekrekening.',
+        );
+    });
+
+    it('rewrites the raw answer that an earlier import stored', () => {
+        const stored = errorText('accounting.runLog.connectFailed', {
+            label: 'eBoekhouden',
+            reason: errorTextList(
+                ['[invalid_token] The API token is not valid (status=401)'],
+                '',
+            ),
+        });
+
+        expect(withoutRawAnswers(inDutch(stored), inDutch)).toBe(
+            'Geen verbinding met eBoekhouden, dus deze poging heeft niets geboekt. Wat al geboekt was, blijft geboekt. eBoekhouden weigert de sleutel. Bewerk de koppeling en vul een nieuwe sleutel in.',
         );
     });
 
@@ -78,9 +117,9 @@ describe('ExplainedError', () => {
                 explanationOf(new MoneybirdApiError(500, body)),
             );
 
-            expect(error).toContain('Moneybird API error (status=500)');
+            expect(error).toContain('Moneybird cannot be reached');
             expect(inDutch(keyed ?? '')).toContain(
-                'Moneybird gaf een fout (status 500)',
+                'Moneybird is nu niet bereikbaar',
             );
             expect(`${error}${keyed}`).not.toContain('hidden0value');
         },

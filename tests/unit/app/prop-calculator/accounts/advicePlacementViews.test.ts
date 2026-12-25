@@ -3,14 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
     AdviceDisplayKind,
     adviceViewModel,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
-import {
-    riskChecksOf,
-    riskCheckViewOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/riskCheckModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     type AccountState,
-    dollars,
     findFirm,
     FirmId,
     InstrumentSymbol,
@@ -24,16 +19,12 @@ import {
 import {
     DEFAULT_RULEBOOK,
     FundedSizingAdvisor,
-    NextTradeRiskVerdict,
     NO_PENDING_PAYOUT_COUNTS,
     type ReconstructedFundedOrEvalAccount,
     RungPlacement,
 } from '~/lib/prop-calculator/advisor';
-import { type NextTradeRiskCheckResult } from '~/lib/prop-calculator/advisor/actions';
 
-import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
 import { ADVICE_TEXTS } from '../../../../stubs/adviceTexts';
-import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { NO_PERSONAL_LIMITS } from './personalLimitsFixture';
 
 const MFF_PRO_ID: PlanId = {
@@ -84,21 +75,6 @@ function advisorAt(instrument: InstrumentSymbol | null): FundedSizingAdvisor {
         substate: null,
         today: '2026-09-26',
     });
-}
-
-function checkResult(
-    overrides: Partial<NextTradeRiskCheckResult> = {},
-): NextTradeRiskCheckResult {
-    return {
-        documentedRung: dollars(250),
-        documentedRungPlacement: RungPlacement.NotChecked,
-        dpRisk: null,
-        excessCents: 0,
-        payoutEligibleAboveRung: false,
-        stopReason: null,
-        verdict: NextTradeRiskVerdict.WithinPlan,
-        ...overrides,
-    };
 }
 
 function registryPlan(id: PlanId): Plan {
@@ -164,54 +140,5 @@ describe('the advice view renders the advisor flag on the daily card (PT-36j, F-
         expect(view.dailyPlanCard?.rungPlacements).toEqual(
             view.dailyPlanCard?.rungs.map(() => RungPlacement.NotChecked),
         );
-    });
-});
-
-describe('the risk check renders the advisor flag (PT-36j, F-154)', () => {
-    it('says the documented rung cannot be placed when it is below one contract', () => {
-        const view = riskCheckViewOf(
-            ACCOUNT_DETAIL_TEXT,
-            ENGINE_TEXT,
-            checkResult({
-                documentedRungPlacement: RungPlacement.BelowOneContract,
-            }),
-            0,
-        );
-
-        expect(view.placementText).toContain('cannot be placed');
-        expect(view.placementText).toContain('one contract');
-    });
-
-    it.each([RungPlacement.Placeable, RungPlacement.NotChecked])(
-        'says nothing about placement for a %s rung',
-        (placement) => {
-            const view = riskCheckViewOf(
-                ACCOUNT_DETAIL_TEXT,
-                ENGINE_TEXT,
-                checkResult({ documentedRungPlacement: placement }),
-                0,
-            );
-
-            expect(view.placementText).toBeNull();
-        },
-    );
-
-    it('takes the flag from the advisor that was given the entered stop', () => {
-        const inputs = { losses: '0', risk: '200', wins: '0' };
-        const flagged = riskChecksOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
-            advisor: advisorAt(InstrumentSymbol.NQ),
-            decisions: [],
-            inputs,
-            today: '2026-09-26',
-        });
-        const placed = riskChecksOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
-            advisor: advisorAt(InstrumentSymbol.MNQ),
-            decisions: [],
-            inputs,
-            today: '2026-09-26',
-        });
-
-        expect(flagged.proposed?.placementText).toContain('cannot be placed');
-        expect(placed.proposed?.placementText).toBeNull();
     });
 });

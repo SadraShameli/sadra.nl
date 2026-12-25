@@ -5,28 +5,28 @@ import { describe, expect, it } from 'vitest';
 import {
     CopyGroupWorkerOutcomeKind,
     simulateGroupOutcomeOf,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/copyGroupWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/copyGroupWorkerMessages';
 import {
     overviewPlanOptInsOf,
     overviewRequestsFor,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { accountStateUnavailableText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountStateReasonText';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
+import { accountStateUnavailableText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountStateReasonText';
 import {
     type CopyGroupAccount,
     copyGroupRows,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
-import { type OverviewAccountRow } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { type OverviewSnapshotRow } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
+import { type OverviewAccountRow } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { type OverviewSnapshotRow } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     COPY_GROUP_SIMULATION_SEED,
     COPY_GROUP_SIMULATION_TRIALS,
     CopyGroupSimulationPlanKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSimulationModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/copy-groups/copyGroupSimulationModel';
 import {
     copyGroupRuleTermsOf,
     type CopyGroupSizingSection,
     copyGroupSizingSectionsOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
 import {
     AccountEventKind,
     AccountReadIssueKind,
@@ -59,6 +59,7 @@ import {
     type DocumentedSizing,
     SizingAssumption,
     SizingConstraint,
+    SizingStage,
 } from '~/lib/prop-calculator/advisor';
 
 import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
@@ -228,7 +229,9 @@ describe('the copy group simulation plan', () => {
                 assumptionText(ENGINE_TEXT, assumption),
             ),
         ).toEqual([
-            expect.stringContaining('runs as if no account is ever sent live'),
+            expect.stringContaining(
+                'The chance to go live from your rulebook does not count here.',
+            ),
         ]);
         expect(
             unpriced.assumptions.map((assumption) => assumption.kind),
@@ -589,7 +592,12 @@ describe('the copy group sizing is withheld for a stale balance (PT-101)', () =>
 
         expect(section.asOf).toBe(EIGHT_DAYS_OLD);
         expect(section.staleMembers).toEqual([
-            { asOf: EIGHT_DAYS_OLD, label: 'tight', memberId: 'tight' },
+            {
+                asOf: EIGHT_DAYS_OLD,
+                label: 'tight',
+                memberId: 'tight',
+                stage: SizingStage.Funded,
+            },
         ]);
     });
 
@@ -655,7 +663,12 @@ describe('the copy group sizing is withheld for a stale eval balance (PT-101b, F
             'old',
         ]);
         expect(stale.staleMembers).toEqual([
-            { asOf: MONDAY, label: 'old', memberId: 'old' },
+            {
+                asOf: MONDAY,
+                label: 'old',
+                memberId: 'old',
+                stage: SizingStage.Eval,
+            },
         ]);
         expect(stale.asOf).toBe(MONDAY);
         expect(evalSection({ old: TUESDAY }).staleMembers).toEqual([]);
@@ -689,7 +702,7 @@ describe('the copy group rule terms (PT-101)', () => {
                     kind: DailyProfitCapKind.HardCeiling,
                 },
             }),
-        ).toContain('Daily profit ceiling: $400.00.');
+        ).toContain('Stop at a profit of $400 on a day.');
         expect(
             copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
                 ...base,
@@ -698,7 +711,7 @@ describe('the copy group rule terms (PT-101)', () => {
                     stopAfter: dollars(500),
                 },
             }),
-        ).toContain('Daily stop trigger: $500.00.');
+        ).toContain('Stop trading at $500 on a day.');
     });
 
     it('omits the daily profit cap line when the group has none', () => {
@@ -722,7 +735,7 @@ describe('the copy group rule terms (PT-101)', () => {
                 },
             }),
         ).toContain(
-            `Profit ceiling today: $200.00. ${ENGINE_TEXT.t(`advisor.sizing.constraint.${SizingConstraint.ConsistencyCap}`)}`,
+            `At most $200 profit today. ${ENGINE_TEXT.t(`advisor.sizing.constraint.${SizingConstraint.ConsistencyCap}`)}`,
         );
         expect(
             copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
@@ -752,25 +765,13 @@ describe('the copy group rule terms (PT-101)', () => {
     it.each([
         [
             { dollars: 300, kind: DayStopRuleKind.AfterTarget },
-            'Stop rule: stop after $300.00 of profit.',
+            'Stop at a profit of $300.',
         ],
-        [
-            { k: 1, kind: DayStopRuleKind.AfterKLosses },
-            'Stop rule: stop after 1 loss.',
-        ],
-        [
-            { k: 2, kind: DayStopRuleKind.AfterKLosses },
-            'Stop rule: stop after 2 losses.',
-        ],
-        [
-            { kind: DayStopRuleKind.DayGreen },
-            'Stop rule: stop once the day is green.',
-        ],
-        [
-            { kind: DayStopRuleKind.FirstWin },
-            'Stop rule: stop after the first win.',
-        ],
-        [{ kind: DayStopRuleKind.None }, 'Stop rule: none.'],
+        [{ k: 1, kind: DayStopRuleKind.AfterKLosses }, 'Stop after 1 loss.'],
+        [{ k: 2, kind: DayStopRuleKind.AfterKLosses }, 'Stop after 2 losses.'],
+        [{ kind: DayStopRuleKind.DayGreen }, 'Stop once the day is in profit.'],
+        [{ kind: DayStopRuleKind.FirstWin }, 'Stop after the first win.'],
+        [{ kind: DayStopRuleKind.None }, 'No rule to stop for the day.'],
     ] as const)('states the stop rule %j', (stopRule, text) => {
         expect(
             copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
@@ -789,7 +790,8 @@ describe('the shared account-state reason text', () => {
                 'src',
                 'app',
                 '[locale]',
-                '(app)',
+                '(dashboard)',
+                'profile',
                 'prop-calculator',
                 'accounts',
                 'copy-groups',
@@ -799,20 +801,18 @@ describe('the shared account-state reason text', () => {
         );
         expect(source).not.toContain('reconstructionReasonText');
         expect(source).not.toContain('reconstructionErrorText');
-        expect(source).not.toContain(
-            'sizing is not modeled yet for live accounts',
-        );
+        expect(source).not.toContain('not calculated for live accounts');
         expect(source).toContain('exposureUnavailableText');
     });
 
     it('gives the live and reconstruction exposure reasons from one module', async () => {
         const { exposureUnavailableText } =
-            await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/accountStateReasonText');
+            await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountStateReasonText');
         expect(
             exposureUnavailableText(ACCOUNTS_TEXT, undefined, {
                 kind: ExposureUnavailableKind.LiveNotModeled,
             }),
-        ).toBe('sizing is not modeled yet for live accounts');
+        ).toBe('not calculated for live accounts');
         const reason = {
             kind: AccountStateUnavailableKind.NoSnapshot,
         } as const;

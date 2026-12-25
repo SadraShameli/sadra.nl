@@ -12,24 +12,23 @@ import {
 
 import type * as DataTableModule from '~/components/ui/data-table';
 
-import { type CalculatorAction } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import LadderLabPanel from '~/app/[locale]/(app)/prop-calculator/_components/LadderLabPanel';
+import LadderLabPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/LadderLabPanel';
 import {
     initialLadderLabForm,
     ladderSearchInputsFor,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ladderLabRestore';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderLabRestore';
 import {
     type LadderDisplayInstrument,
     type LadderResultSlot,
     LadderSlotEvent,
     ladderSlotFor,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ladderResultSlot';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderResultSlot';
 import {
     type LadderProgress,
     LadderRunPhase,
     type LadderSearchInputs,
     type LadderSearchState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ladderSearchTypes';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderSearchTypes';
 import {
     ApexVariant,
     type DayPolicy,
@@ -42,23 +41,15 @@ import {
     RungSizing,
     type SimInputs,
 } from '~/lib/prop-calculator';
-import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { findFirm } from '~/lib/prop-calculator/firms';
 
 import { TOOLS_TEXT } from '../../../stubs/toolsText';
-import {
-    isRowActionDisabled,
-    openRowActions,
-    rowActionItem,
-    rowActionLabels,
-} from '../../components/rowActionsMenu';
 import { infoText } from './infoPopover';
 import { labelledSelect, selectedText } from './labelledControl';
 
 interface PanelHarness {
-    dispatch: Mock<(action: CalculatorAction) => void>;
     ladderSlot: LadderResultSlot | null;
-    objective: null | SizingObjective;
+    run: Mock<(inputs: LadderSearchInputs) => void>;
     runInputs: LadderSearchInputs | null;
     search: LadderSearchState | null;
     setRungSizing: Mock<(rungSizing: RungSizing) => void>;
@@ -69,9 +60,8 @@ interface PanelHarness {
 }
 
 const harness = vi.hoisted((): PanelHarness => ({
-    dispatch: vi.fn(),
     ladderSlot: null,
-    objective: null,
+    run: vi.fn(),
     runInputs: null,
     search: null,
     setRungSizing: vi.fn(),
@@ -91,30 +81,22 @@ vi.mock('~/components/ui/data-table', async (importOriginal) => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorActions: () => ({
-            dispatch: harness.dispatch,
             setRungSizing: harness.setRungSizing,
             writeLadderSlot: harness.writeLadderSlot,
         }),
-        useCalculatorInputs: () => ({
-            state: { objective: harness.objective ?? 'monthly-net' },
-        }),
         useLabSlots: () => ({ ladderSlot: harness.ladderSlot }),
-        useObjectiveChoice: () => ({
-            automaticBasis: null,
-            queryFailure: null,
-        }),
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useLadderSearch',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useLadderSearch',
     () => ({
         useLadderSearch: () => ({
             cancel: vi.fn(),
-            run: vi.fn(),
+            run: harness.run,
             runInputs: harness.runInputs,
             state: harness.search,
         }),
@@ -122,7 +104,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/charts/LadderFrontierChartView',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/charts/LadderFrontierChartView',
     () => ({ default: () => null }),
 );
 
@@ -203,6 +185,14 @@ function succeeded(): LadderSearchState {
     };
 }
 
+function useButton(scope: ParentNode, name: string): HTMLButtonElement {
+    const button = [...scope.querySelectorAll('button')].find(
+        (candidate) => candidate.getAttribute('aria-label') === name,
+    );
+    if (button === undefined) throw new Error(`no button ${name}`);
+    return button;
+}
+
 function writes(event: LadderSlotEvent): (LadderResultSlot | null)[] {
     return harness.writeLadderSlot.mock.calls
         .filter(([written]) => written === event)
@@ -228,6 +218,29 @@ describe('LadderLabPanel', () => {
         isMounted = true;
     }
 
+    function typeField(name: string, text: string) {
+        const input = container.querySelector(`#ladder-lab-${name}`);
+        act(() => {
+            Reflect.set(HTMLInputElement.prototype, 'value', text, input);
+            input?.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+    }
+
+    function fieldError(name: string): null | string {
+        return (
+            container.querySelector(`#ladder-lab-${name}-error`)?.textContent ??
+            null
+        );
+    }
+
+    function calculate() {
+        act(() => {
+            [...container.querySelectorAll('button')]
+                .find((button) => button.textContent === 'Calculate ladders')
+                ?.click();
+        });
+    }
+
     function unmount() {
         act(() => {
             root.unmount();
@@ -237,9 +250,8 @@ describe('LadderLabPanel', () => {
 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-        harness.dispatch.mockClear();
+        harness.run.mockClear();
         harness.ladderSlot = null;
-        harness.objective = SizingObjective.MonthlyNet;
         harness.runInputs = null;
         harness.search = { phase: LadderRunPhase.Idle };
         harness.setRungSizing.mockClear();
@@ -335,7 +347,7 @@ describe('LadderLabPanel', () => {
             render(baseInputsWith(rungSizing), null);
             const select = labelledSelect(
                 container,
-                TOOLS_TEXT.t('rungSizing.title'),
+                TOOLS_TEXT.t('ladderLab.field.rungSizing'),
             );
             expect(selectedText(select)).toBe(
                 TOOLS_TEXT.t(`rungSizing.label.${rungSizing}`),
@@ -357,11 +369,10 @@ describe('LadderLabPanel', () => {
         );
         render(baseInputs, null);
 
-        openRowActions('200 / 300 / 400');
-        expect(isRowActionDisabled('Apply')).toBe(false);
-        const apply = rowActionItem('Apply');
+        const use = useButton(container, 'Use this ladder: 200 / 300 / 400');
+        expect(use.disabled).toBe(false);
         act(() => {
-            apply.click();
+            use.click();
         });
 
         expect(onApply).toHaveBeenCalledExactlyOnceWith({
@@ -379,12 +390,12 @@ describe('LadderLabPanel', () => {
         [
             'Clear when the calculator runs it under its scored rung sizing',
             RungSizing.SkipIfUnaffordable,
-            'Clear',
+            'Stop using',
         ],
         [
             'Apply again when the calculator rung sizing changed after Apply',
             RungSizing.CapToCushion,
-            'Apply',
+            'Use this ladder',
         ],
     ])('offers %s on the applied row', (_name, calculatorRungSizing, label) => {
         const scoredInputs = searchInputsFor(
@@ -404,29 +415,60 @@ describe('LadderLabPanel', () => {
             stopRule: scoredInputs.stopRule,
         });
 
-        openRowActions(score.ladder.join(' / '));
-        expect(rowActionLabels()).toEqual([label]);
+        expect(
+            useButton(container, `${label}: 200 / 300 / 400`).textContent,
+        ).toBe(label);
     });
 
-    it('says Apply also sets the unaffordable rung choice for every trade, funded included', () => {
+    it('says at the field that the choice also counts for funded trades', () => {
         render(baseInputsWith(RungSizing.CapToCushion), null);
-        expect(infoText(container, 'What Apply sets')).toContain(
-            'Apply also sets the unaffordable rung choice for every trade in the simulation, eval and funded, not only for this ladder.',
+        expect(infoText(container, 'If a risk is too large')).toContain(
+            'Your choice for a risk that is too large then also counts for funded trades.',
         );
     });
 
-    it('stacks the grid and rule fields in one column on phone', () => {
+    it('gives all eight fields one row grid, in one column on the phone', () => {
         render(baseInputsWith(RungSizing.CapToCushion), null);
-        const gridFields = container
-            .querySelector('#ladder-lab-instrument')
-            ?.closest('.grid');
-        const ruleFields = container
-            .querySelector('#ladder-rung-sizing')
-            ?.closest('.grid');
-        expect(gridFields?.classList.contains('grid-cols-2')).toBe(false);
-        expect(gridFields?.classList.contains('md:grid-cols-3')).toBe(true);
-        expect(ruleFields?.classList.contains('sm:grid-cols-2')).toBe(false);
-        expect(ruleFields?.classList.contains('md:grid-cols-2')).toBe(true);
+        const row = container.querySelector('[data-slot="field-row"]');
+        expect(
+            row?.querySelectorAll(':scope > [data-slot="field"]'),
+        ).toHaveLength(8);
+        expect(row?.classList.contains('grid-cols-1')).toBe(true);
+        expect(row?.classList.contains('md:grid-cols-2')).toBe(true);
+        expect(row?.classList.contains('xl:grid-cols-4')).toBe(true);
+    });
+
+    it('marks every wrong field with its own message and does not start', () => {
+        render(baseInputsWith(RungSizing.CapToCushion), null);
+        typeField('max', '50');
+        typeField('step', '0');
+        typeField('slots', '99');
+        typeField('sims', '');
+        expect(fieldError('max')).toBe('Enter $100 or more, the lowest risk.');
+        expect(fieldError('step')).toBe('Enter a whole amount above $0.');
+        expect(fieldError('slots')).toBe('Enter a whole number from 1 to 20.');
+        expect(fieldError('sims')).toBe(
+            'Enter a whole number from 1 to 100,000.',
+        );
+        calculate();
+        expect(harness.run).not.toHaveBeenCalled();
+        expect(document.activeElement?.id).toBe('ladder-lab-max');
+
+        typeField('step', '100');
+        typeField('slots', '4');
+        typeField('sims', '100');
+        expect(fieldError('max')).toBe('Enter $100 or more, the lowest risk.');
+        typeField('max', '800');
+        calculate();
+        expect(harness.run).toHaveBeenCalledOnce();
+    });
+
+    it('refuses a grid that is too large at the number of trades', () => {
+        render(baseInputsWith(RungSizing.CapToCushion), null);
+        typeField('slots', '20');
+        expect(fieldError('slots')).toBe(
+            'That makes more than 1,000,000 ladders. Enter fewer trades.',
+        );
     });
 });
 
@@ -499,8 +541,7 @@ describe('LadderLabPanel objective and contracts at the stop (PT-63, F-V15, F-V2
 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-        harness.dispatch.mockClear();
-        harness.objective = SizingObjective.MonthlyNet;
+        harness.run.mockClear();
         harness.runInputs = null;
         harness.search = { phase: LadderRunPhase.Idle };
         container = document.createElement('div');
@@ -527,12 +568,12 @@ describe('LadderLabPanel objective and contracts at the stop (PT-63, F-V15, F-V2
         const headers = [...container.querySelectorAll('th')].map(
             (header) => header.textContent,
         );
-        expect(headers).toContain('Contracts at stop');
+        expect(headers).toContain('Contracts');
         expect(rowFor([200, 300, 400]).textContent).toContain(
             '1 / 1 / 2 contracts',
         );
         expect(rowFor([200, 300, 400]).textContent).toContain(
-            '$200 / $200 / $400 placed',
+            '$200 / $200 / $400',
         );
         expect(rowFor([150, 150]).textContent).toContain('0 / 0 contracts');
     });
@@ -548,7 +589,7 @@ describe('LadderLabPanel objective and contracts at the stop (PT-63, F-V15, F-V2
         const headers = [...container.querySelectorAll('th')].map(
             (header) => header.textContent,
         );
-        expect(headers).not.toContain('Contracts at stop');
+        expect(headers).not.toContain('Contracts');
     });
 
     it('leaves the contracts column out without an instrument', () => {
@@ -556,49 +597,78 @@ describe('LadderLabPanel objective and contracts at the stop (PT-63, F-V15, F-V2
         const headers = [...container.querySelectorAll('th')].map(
             (header) => header.textContent,
         );
-        expect(headers).not.toContain('Contracts at stop');
+        expect(headers).not.toContain('Contracts');
     });
 
-    it('stars the fastest ladder under MonthlyNet, an eval-stage proxy', () => {
+    it('labels the fastest and the cheapest ladder', () => {
         renderScored(
             baseInputsWith(RungSizing.CapToCushion),
             InstrumentSymbol.NQ,
         );
-        expect(rowFor([200, 300, 400]).textContent).toContain('★');
-        expect(rowFor([150, 150]).textContent).not.toContain('★');
-        expect(container.textContent).toContain('eval-stage proxy');
+        expect(rowFor([200, 300, 400]).textContent).toContain('Fastest');
+        expect(rowFor([200, 300, 400]).textContent).not.toContain('Cheapest');
+        expect(rowFor([150, 150]).textContent).toContain('Cheapest');
+        expect(rowFor([150, 150]).textContent).not.toContain('Fastest');
     });
 
-    it('stars the cheapest per funded ladder under CycleCash', () => {
-        harness.objective = SizingObjective.CycleCash;
+    it('leaves out the ranking choice, which changes nothing here', () => {
         renderScored(
             baseInputsWith(RungSizing.CapToCushion),
             InstrumentSymbol.NQ,
         );
-        expect(rowFor([150, 150]).textContent).toContain('★');
-        expect(rowFor([200, 300, 400]).textContent).not.toContain('★');
+        expect(
+            container.querySelector('.app-prop-calculator__objective-chip'),
+        ).toBeNull();
+        expect(container.textContent).not.toContain('Survive first');
     });
 
-    it('keeps the fastest star under RuinFirst and shows the risk sizing note', () => {
-        harness.objective = SizingObjective.RuinFirst;
-        renderScored(
-            baseInputsWith(RungSizing.CapToCushion),
+    it('puts ladders with one result in one row and applies the first', () => {
+        const same = { ...fast, ladder: [200, 300, 500] };
+        harness.ladderSlot = ladderSlotFor(
+            LadderSlotEvent.Completed,
+            {
+                phase: LadderRunPhase.Succeeded,
+                progress: progress(40),
+                result: {
+                    byCost: [same, fast],
+                    byPassRate: [same, fast],
+                    bySpeed: [same, fast],
+                    droppedAliasCount: 0,
+                    frontier: [fast],
+                    gridSize: 40,
+                    laddersScored: 40,
+                    unscorableCount: 0,
+                },
+            },
+            searchInputsFor(
+                baseInputsWith(RungSizing.CapToCushion),
+                RungSizing.CapToCushion,
+            ),
             InstrumentSymbol.NQ,
         );
-        expect(rowFor([200, 300, 400]).textContent).toContain('★');
-        expect(container.textContent).toContain(
-            "Ruin first ranks which plan to buy; risk sizing stays on monthly net, because evals risk the most the plan's limits allow",
+        act(() => {
+            root.render(
+                <LadderLabPanel
+                    activePolicy={null}
+                    baseInputs={baseInputsWith(RungSizing.CapToCushion)}
+                    onApply={onApply}
+                />,
+            );
+        });
+        isMounted = true;
+        expect(container.querySelectorAll(':scope tbody tr')).toHaveLength(1);
+        expect(rowFor([200, 300, 400]).textContent).toContain(
+            '1 other, same result',
         );
     });
 
-    it('shows cost per funded and days to funded on every row whatever the objective', () => {
-        harness.objective = SizingObjective.CycleCash;
+    it('shows cost per funded and days to funded on every row ', () => {
         renderScored(
             baseInputsWith(RungSizing.CapToCushion),
             InstrumentSymbol.NQ,
         );
         expect(rowFor([200, 300, 400]).textContent).toContain('$900');
-        expect(rowFor([200, 300, 400]).textContent).toContain('5.0');
+        expect(rowFor([200, 300, 400]).textContent).toContain('5 ± 0.5');
         expect(rowFor([150, 150]).textContent).toContain('$400');
     });
 
@@ -621,17 +691,5 @@ describe('LadderLabPanel objective and contracts at the stop (PT-63, F-V15, F-V2
         expect(harness.tableColumns.at(-1)).toBe(
             harness.tableColumns.at(afterFirst - 1),
         );
-    });
-
-    it('names the objective on a chip', () => {
-        harness.objective = SizingObjective.CycleCash;
-        renderScored(
-            baseInputsWith(RungSizing.CapToCushion),
-            InstrumentSymbol.NQ,
-        );
-        expect(
-            container.querySelector('.app-prop-calculator__objective-chip')
-                ?.textContent,
-        ).toContain('cycle cash');
     });
 });

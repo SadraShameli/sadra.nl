@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 
-const PHONE_COLUMNS_CLASS = /^(?:sm:)?grid-cols-/;
+const PHONE_COLUMNS_CLASS = /^(?:sm:)?grid-cols-(?!1$)/;
 const TABLET_TWO_COLUMNS_CLASS = 'md:grid-cols-2';
 
 export function expectDialogFieldGridsOneColumnBelowMd(): void {

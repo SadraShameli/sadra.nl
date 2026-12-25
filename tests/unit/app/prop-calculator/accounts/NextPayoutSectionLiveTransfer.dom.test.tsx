@@ -7,7 +7,7 @@ import {
     overviewOutcomeOf,
     type OverviewRequest,
     overviewRequestKey,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 import {
     dollars,
     findFirm,
@@ -16,11 +16,9 @@ import {
     TopStepVariant,
 } from '~/lib/prop-calculator';
 import {
-    AccountReconstruction,
     type AccountSnapshotInput,
     DashboardBalanceConvention,
     DEFAULT_RULEBOOK,
-    NO_PENDING_PAYOUT_COUNTS,
     type RulebookParameters,
     SizingStage,
 } from '~/lib/prop-calculator/advisor';
@@ -28,8 +26,13 @@ import {
 import { infoText } from '../infoPopover';
 import { NextPayoutSectionWithWorker } from './NextPayoutSectionWithWorker';
 
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
+
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts/x',
+    usePathname: () => '/profile/prop-calculator/accounts/x',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -67,8 +70,7 @@ const HAZARD_RULEBOOK: RulebookParameters = {
     },
 };
 
-const HAZARD_LINE =
-    'Live transfer: 30.0% per paid payout (your assumption, not a firm rule).';
+const HAZARD_LINE = 'Chance to go live after a payout: 30% (your own guess).';
 
 class FakeWorker {
     private listener: ((event: { data: unknown }) => void) | null = null;
@@ -122,22 +124,13 @@ describe('the account detail names the live-transfer hazard behind its from-stat
     let root: Root;
 
     async function renderSection(rulebook: RulebookParameters) {
-        const account = AccountReconstruction.rebuild(
-            FUNDED,
-            PLAN,
-            null,
-            NO_PENDING_PAYOUT_COUNTS,
-            DEFAULT_RULEBOOK.live.cushionPercent,
-        );
         act(() => {
             root.render(
                 <NextPayoutSectionWithWorker
-                    account={account}
                     input={FUNDED}
                     measuredRebuyLag={null}
                     plan={PLAN}
                     rulebook={rulebook}
-                    rulebookError={null}
                 />,
             );
         });
@@ -163,28 +156,19 @@ describe('the account detail names the live-transfer hazard behind its from-stat
     it('shows the hazard line under the figures from this state and in the retire comparison for an account whose firm has a hazard', async () => {
         await renderSection(HAZARD_RULEBOOK);
 
-        const list = container.querySelector(
-            'ul[aria-label="Live-transfer and payout-trigger assumptions behind the figures from this state"]',
-        );
-        expect(list).not.toBeNull();
-        expect(list?.textContent).toContain(HAZARD_LINE);
-        expect(list?.textContent).toContain('Value from this state.');
-        expect(infoText(container, 'Keep or start a fresh account')).toContain(
-            `Keeping this account. ${HAZARD_LINE}`,
+        expect(container.textContent).toContain(HAZARD_LINE);
+        expect(infoText(container, 'Keep it or start again')).toContain(
+            `This account. ${HAZARD_LINE}`,
         );
     });
 
     it('shows no live-transfer line for an account whose firm has no hazard', async () => {
         await renderSection(DEFAULT_RULEBOOK);
 
-        expect(container.textContent).toContain(
-            'Keep or start a fresh account',
-        );
+        expect(container.textContent).toContain('Keep it or start again');
         expect(container.textContent).not.toContain('Live transfer');
         expect(
-            container.querySelector(
-                'ul[aria-label="Live-transfer and payout-trigger assumptions behind the figures from this state"]',
-            ),
+            container.querySelector('ul[aria-label="How this is calculated"]'),
         ).toBeNull();
     });
 });

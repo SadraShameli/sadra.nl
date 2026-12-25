@@ -1,16 +1,18 @@
-import { act } from 'react';
+import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+    type AccountPlanDraft,
     AccountPlanIntent,
     type AccountPlanSelection,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountPlanOptions';
-import * as accountPlanOptionsModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountPlanOptions';
-import { AccountPlanPicker } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountPlanPicker';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPlanOptions';
+import { AccountPlanPicker } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountPlanPicker';
+import { planChoicesOf, PlanLossLimit, planNameOf } from '~/lib/prop-accounts';
 import {
     ALL_FIRMS,
     findFirm,
+    FirmId,
     type Plan,
     PlanAvailability,
     serializePlanId,
@@ -102,7 +104,7 @@ describe('AccountPlanPicker', () => {
             root.render(
                 <form>
                     <AccountPlanPicker
-                        errors={[]}
+                        errors={{}}
                         intent={intent}
                         onChange={vi.fn()}
                         value={value}
@@ -118,7 +120,7 @@ describe('AccountPlanPicker', () => {
             selectionOf(PURCHASABLE_SIBLING, DISCONTINUED.firm),
         );
         expect(optionValues(container)).not.toContain(
-            serializePlanId(DISCONTINUED.plan.id),
+            planNameOf(DISCONTINUED.plan.label),
         );
     });
 
@@ -128,15 +130,15 @@ describe('AccountPlanPicker', () => {
             selectionOf(DISCONTINUED.plan, DISCONTINUED.firm),
         );
         expect(optionValues(container)).toContain(
-            serializePlanId(DISCONTINUED.plan.id),
+            planNameOf(DISCONTINUED.plan.label),
         );
-        expect(container.textContent).toContain('no longer sold');
+        expect(container.textContent).toContain('No longer sold');
     });
 
     it('offers a discontinued plan with no explicit intent, keeping the existing default', () => {
         render(undefined, selectionOf(DISCONTINUED.plan, DISCONTINUED.firm));
         expect(optionValues(container)).toContain(
-            serializePlanId(DISCONTINUED.plan.id),
+            planNameOf(DISCONTINUED.plan.label),
         );
     });
 
@@ -147,72 +149,99 @@ describe('AccountPlanPicker', () => {
             AccountPlanIntent.ExistingAccount,
             selectionOf(DISCONTINUED.plan, firm),
         );
-        expect(container.textContent.includes(DISCONTINUED.plan.label)).toBe(
-            true,
+        expect(
+            container.textContent.includes(planNameOf(DISCONTINUED.plan.label)),
+        ).toBe(true);
+    });
+
+    function Picker({ firstValue }: { readonly firstValue: AccountPlanDraft }) {
+        const [value, setValue] = useState(firstValue);
+        return (
+            <form>
+                <AccountPlanPicker
+                    errors={{ plan: 'Choose a plan.' }}
+                    intent={AccountPlanIntent.NewPurchase}
+                    onChange={(next) => {
+                        chosen.push(next);
+                        setValue(next);
+                    }}
+                    value={value}
+                />
+            </form>
+        );
+    }
+
+    const chosen: AccountPlanDraft[] = [];
+
+    it('chooses no size and no plan when the firm changes', () => {
+        act(() => {
+            root.render(
+                <Picker
+                    firstValue={selectionOf(
+                        PURCHASABLE_SIBLING,
+                        DISCONTINUED.firm,
+                    )}
+                />,
+            );
+        });
+        chooseSelectValue(container, FirmId.TopStep);
+        expect(chosen.at(-1)).toMatchObject({
+            accountSize: null,
+            firmId: FirmId.TopStep,
+            planSerial: null,
+        });
+    });
+
+    it('asks for the path, the kind of payout and the loss limit one by one', () => {
+        act(() => {
+            root.render(
+                <Picker
+                    firstValue={{
+                        accountSize: 50_000,
+                        firmId: FirmId.TopStep,
+                        optIns: {
+                            takesFundedReset: false,
+                            takesOneTimeEarlyWithdrawal: false,
+                        },
+                        planSerial: null,
+                    }}
+                />,
+            );
+        });
+        expect(container.textContent).toContain('Choose a plan.');
+        chooseSelectValue(container, 'No-fee path');
+        expect(chosen.at(-1)?.planSerial).toBeNull();
+        expect(container.textContent).toContain('Choose a kind of payout.');
+        chooseSelectValue(container, 'Consistency XFA');
+        expect(chosen.at(-1)?.planSerial).toBeNull();
+        expect(container.textContent).toContain(
+            'Choose with or without a daily loss limit.',
+        );
+        chooseSelectValue(container, PlanLossLimit.With);
+        expect(chosen.at(-1)?.planSerial).toBe(
+            'topstep-50000-no-fee-consistency-dll',
+        );
+        chooseSelectValue(container, PlanLossLimit.Without);
+        expect(chosen.at(-1)?.planSerial).toBe(
+            'topstep-50000-no-fee-consistency',
         );
     });
 
-    it('never defaults to a discontinued plan after switching firms for a new purchase (PT-71e)', () => {
-        const otherFirm = ALL_FIRMS.find(
-            (firm) => firm.id !== DISCONTINUED.firm.id,
-        );
-        const [otherPlan] = otherFirm?.plans ?? [];
-        if (otherFirm === undefined || otherPlan === undefined) {
-            throw new Error('no other firm to start from');
-        }
-        const onChange = vi.fn<(next: AccountPlanSelection) => void>();
-        act(() => {
-            root.render(
-                <form>
-                    <AccountPlanPicker
-                        errors={[]}
-                        intent={AccountPlanIntent.NewPurchase}
-                        onChange={onChange}
-                        value={selectionOf(otherPlan, otherFirm)}
-                    />
-                </form>,
+    it('reaches every plan of every firm with its name, kind of payout and loss limit', () => {
+        for (const firm of ALL_FIRMS) {
+            const sizes = new Set(
+                firm.plans.map((plan) => plan.id.accountSize),
             );
-        });
-        chooseSelectValue(container, DISCONTINUED.firm.id);
-        expect(onChange).toHaveBeenCalled();
-        const [selection] = onChange.mock.calls.at(-1) ?? [];
-        expect(selection?.planSerial).not.toBe(
-            serializePlanId(DISCONTINUED.plan.id),
-        );
-        const selectedPlan = DISCONTINUED.firm.findPlanBySerial(
-            selection?.planSerial ?? '',
-        );
-        expect(selectedPlan?.availability).not.toBe(
-            PlanAvailability.Discontinued,
-        );
-    });
-
-    it('picks the firm-switch default from accountPlanOptions of the current intent, not the firm’s raw unfiltered plan list (PT-71e)', () => {
-        const spy = vi.spyOn(accountPlanOptionsModule, 'accountPlanOptions');
-        const otherFirm = ALL_FIRMS.find(
-            (firm) => firm.id !== DISCONTINUED.firm.id,
-        );
-        const [otherPlan] = otherFirm?.plans ?? [];
-        if (otherFirm === undefined || otherPlan === undefined) {
-            throw new Error('no other firm to start from');
+            for (const size of sizes) {
+                const plans = firm.plans.filter(
+                    (plan) => plan.id.accountSize === size,
+                );
+                const keys = planChoicesOf(plans).map(
+                    ({ lossLimit, name, payoutKind }) =>
+                        [name, payoutKind, lossLimit].join('|'),
+                );
+                expect(new Set(keys).size).toBe(plans.length);
+            }
         }
-        act(() => {
-            root.render(
-                <form>
-                    <AccountPlanPicker
-                        errors={[]}
-                        intent={AccountPlanIntent.NewPurchase}
-                        onChange={vi.fn()}
-                        value={selectionOf(otherPlan, otherFirm)}
-                    />
-                </form>,
-            );
-        });
-        spy.mockClear();
-        chooseSelectValue(container, DISCONTINUED.firm.id);
-        expect(spy).toHaveBeenCalledWith(
-            DISCONTINUED.firm,
-            AccountPlanIntent.NewPurchase,
-        );
     });
 });

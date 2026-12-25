@@ -9,10 +9,10 @@ import {
     type OverviewRequest,
     overviewRequestKey,
     OverviewRequestKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
-import { type OverviewEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { NextSlotView } from '~/app/[locale]/(app)/prop-calculator/accounts/next-slot/NextSlotView';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
+import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
+import { type OverviewEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { NextSlotView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/next-slot/NextSlotView';
 import {
     ALL_FIRMS,
     CumulativeAmountTrigger,
@@ -88,7 +88,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/useOverviewWorker',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/useOverviewWorker',
     () => {
         const engines = new WeakMap<
             readonly OverviewRequest[],
@@ -211,8 +211,7 @@ const HAZARD: LiveTransferHazardAssumption = {
     sentLiveShare: 0.41,
 };
 
-const HAZARD_LINE =
-    'Live transfer: 30.0% per paid payout (your assumption, not a firm rule).';
+const HAZARD_LINE = 'Chance to go live after a payout: 30% (your own guess).';
 
 function answerWithHazard(request: OverviewRequest): OverviewOutcome {
     const base = answerAll(request);
@@ -251,7 +250,7 @@ describe('NextSlotView live-transfer hazard lines (PT-73f step 4)', () => {
     function rankedLists(): HTMLElement[] {
         return [
             ...container.querySelectorAll<HTMLElement>(
-                'ul[aria-label="Live-transfer and payout-trigger assumptions behind this plan"]',
+                'ul[aria-label="When the firm moves this plan to live"]',
             ),
         ];
     }
@@ -294,10 +293,10 @@ describe('NextSlotView live-transfer hazard lines (PT-73f step 4)', () => {
         expect(lists.length).toBeGreaterThan(0);
         for (const list of lists) {
             expect(list.textContent).toContain(
-                `Documented policy. ${assumptionText(ENGINE_TEXT, HAZARD)}`,
+                `Your rules. ${assumptionText(ENGINE_TEXT, HAZARD)}`,
             );
             expect(list.textContent).toContain(
-                `Payout-size optimum. ${assumptionText(ENGINE_TEXT, HAZARD)}`,
+                `Best payout amount. ${assumptionText(ENGINE_TEXT, HAZARD)}`,
             );
             expect(list.textContent).toContain(HAZARD_LINE);
         }

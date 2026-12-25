@@ -1,20 +1,17 @@
 import Papa from 'papaparse';
 import { type z } from 'zod';
 
-import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     type AccountsText,
     EntryTextKind,
-    INT4_MAX,
-    INT4_MIN,
     isAccountDate,
     MAX_ACCOUNT_DATE_YEAR,
     MIN_ACCOUNT_DATE_YEAR,
+    MONEY_ENTRY_MESSAGE,
     parseCountText,
     parseMoneyText,
-    usdCents,
     type UsdCents,
-    usdCentsToText,
 } from '~/lib/prop-accounts/core';
 
 export const BYTE_ORDER_MARK = '\u{FEFF}';
@@ -42,6 +39,10 @@ export enum CsvTableKind {
     Parsed = 'parsed',
 }
 
+export type CsvChoiceNames<Choice extends string> = Readonly<
+    Partial<Record<Choice, readonly string[]>>
+>;
+
 export interface CsvColumns<Column extends string> {
     readonly all: readonly Column[];
     readonly required: readonly Column[];
@@ -56,9 +57,12 @@ export type CsvFailure =
     | {
           readonly columns: readonly string[];
           readonly kind:
-              | CsvFailureKind.DuplicateColumns
-              | CsvFailureKind.MissingColumns
-              | CsvFailureKind.UnknownColumns;
+              CsvFailureKind.DuplicateColumns | CsvFailureKind.MissingColumns;
+      }
+    | {
+          readonly columns: readonly string[];
+          readonly kind: CsvFailureKind.UnknownColumns;
+          readonly known: readonly string[];
       }
     | { readonly kind: CsvFailureKind.Empty };
 
@@ -125,10 +129,7 @@ const DATE_MESSAGE = errorText('propAccounts.csv.date', {
     lastYear: String(MAX_ACCOUNT_DATE_YEAR),
 });
 const FLAG_MESSAGE = errorText('propAccounts.csv.flag');
-const MONEY_MESSAGE = errorText('propAccounts.csv.money', {
-    max: usdCentsToText(usdCents(INT4_MAX)),
-    min: usdCentsToText(usdCents(INT4_MIN)),
-});
+const MONEY_MESSAGE = errorText('propAccounts.csv.money');
 const REQUIRED_MESSAGE = errorText('propAccounts.csv.required');
 
 const UTF8 = new TextEncoder();
@@ -170,35 +171,34 @@ export class CsvRowReader<Column extends string> {
         for (const issue of issues) {
             const column = columnOfPath(issue.path, columns);
             if (column !== null && this.hasIssue(column)) continue;
-            this.addIssue(
-                column,
-                CsvIssueKind.Schema,
-                column === null && issue.path.length > 0
-                    ? errorText('propAccounts.csv.atPath', {
-                          path: issue.path.map(String).join('.'),
-                          problem: errorTextList([issue.message]),
-                      })
-                    : issue.message,
-            );
+            this.addIssue(column, CsvIssueKind.Schema, issue.message);
         }
     }
 
     choice<Choice extends string>(
         column: Column,
-        choices: Readonly<Record<string, Choice>>,
+        options: readonly Choice[],
+        names?: CsvChoiceNames<Choice>,
     ): Choice | undefined {
         const cell = this.cell(column);
         if (cell === undefined) return undefined;
-        const options = Object.values(choices);
-        const match = options.find(
-            (option) => option.toLowerCase() === cell.toLowerCase(),
+        const wanted = comparableName(cell);
+        const match = options.find((option) =>
+            [option, ...(names?.[option] ?? [])].some(
+                (name) => comparableName(name) === wanted,
+            ),
         );
         if (match === undefined) {
             this.addIssue(
                 column,
                 CsvIssueKind.Cell,
                 errorText('propAccounts.csv.choice', {
-                    options: options.join(', '),
+                    options: options
+                        .map((option) => {
+                            const [name = option] = names?.[option] ?? [];
+                            return name;
+                        })
+                        .join(', '),
                 }),
             );
         }
@@ -253,7 +253,14 @@ export class CsvRowReader<Column extends string> {
         if (cell === undefined) return undefined;
         const parsed = parseMoneyText(cell);
         if (parsed.kind === EntryTextKind.Valid) return parsed.cents;
-        this.addIssue(column, CsvIssueKind.Cell, MONEY_MESSAGE);
+        this.addIssue(
+            column,
+            CsvIssueKind.Cell,
+            parsed.kind === EntryTextKind.Invalid &&
+                parsed.message !== MONEY_ENTRY_MESSAGE
+                ? parsed.message
+                : MONEY_MESSAGE,
+        );
         return undefined;
     }
 
@@ -313,6 +320,10 @@ export function buildCsvPreview<Column extends string, Value>(
     };
 }
 
+export function comparableName(name: string): string {
+    return name.toLowerCase().replaceAll(/\s/gu, '');
+}
+
 export function csvCommitPayload<Column extends string, Value>(
     preview: CsvPreview<Column, Value>,
 ): null | readonly Value[] {
@@ -341,8 +352,7 @@ export function describeCsvFailure(
 ): string {
     switch (failure.kind) {
         case CsvFailureKind.DuplicateColumns:
-        case CsvFailureKind.MissingColumns:
-        case CsvFailureKind.UnknownColumns: {
+        case CsvFailureKind.MissingColumns: {
             return text.t(`csvFailure.${failure.kind}`, {
                 columns: columnList(text, failure.columns),
             });
@@ -361,6 +371,12 @@ export function describeCsvFailure(
             return text.t(`csvFailure.${failure.kind}`, {
                 actual: failure.actual,
                 limit: failure.limit,
+            });
+        }
+        case CsvFailureKind.UnknownColumns: {
+            return text.t(`csvFailure.${failure.kind}`, {
+                columns: columnList(text, failure.columns),
+                known: failure.known.join(', '),
             });
         }
     }
@@ -483,6 +499,7 @@ function readHeader<Column extends string>(
         return failed({
             columns: unknown,
             kind: CsvFailureKind.UnknownColumns,
+            known: columns.all,
         });
     }
     const matched = names.flatMap((name) => {

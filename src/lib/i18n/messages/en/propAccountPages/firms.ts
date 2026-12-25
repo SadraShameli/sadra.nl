@@ -1,70 +1,74 @@
 export const firmsPageMessages = {
+    addAccount: 'Add account',
     cells: {
-        since: 'since {date}',
+        firstPurchase: 'First bought {date}',
+        since: 'Since {date}',
     },
     columns: {
-        active: 'Active',
+        active: 'Open accounts',
         firm: 'Firm',
-        firstPurchase: 'First purchase',
         lastActivity: 'Last activity',
-        lifetime: 'Lifetime',
+        lifetime: 'Accounts',
         movedLive: 'Moved live',
         status: 'Status',
-        transferRate: 'Live-transfer rate',
+        transferRate: 'Chance to go live',
     },
-    emptyDescription: 'A firm appears here once you add an account at it.',
+    emptyDescription: 'Firms appear here after you add your first account.',
     emptyTitle: 'No firms yet',
     form: {
         changeStatus: 'Change status',
+        chooseReason: 'Choose a reason',
         couldNotSave: 'Could not save',
-        description:
-            'Whether you are still buying accounts at this firm, and since when.',
+        description: 'Whether you still buy accounts at this firm.',
         reason: 'Reason',
         save: 'Save',
-        saved: '{status} saved',
-        sentLiveOn: 'Sent live on',
+        saved: '{status} saved.',
+        sentLiveOn: 'Moved to live on',
         since: 'Since',
         status: 'Status',
+        title: 'Status of {firm}',
     },
-    lead: 'Your firm roster with status, measured live-transfer rates and scale readiness.',
-    loadFailed: 'The firms page could not be loaded',
-    metaDescription:
-        'Your firm roster with status, measured live-transfer rates and scale readiness.',
-    metaTitle: 'Firms',
+    lead: 'Your firms, and whether you are ready for larger accounts.',
+    loadFailed: 'Your firms could not be loaded',
     missing: {
-        firstPurchase: 'No account was bought at this firm yet.',
-        lastActivity: 'No dated activity is recorded at this firm yet.',
+        lastActivity: 'Nothing has happened here yet.',
     },
-    rosterTitle: 'Firm roster',
+    rosterTitle: 'Your firms',
     scaleGate: {
-        allMet: 'Every scale-gate condition is met.',
-        thresholdsNotSet:
-            'Set your sample thresholds on the rulebook to see whether you are ready to scale.',
-        title: 'Scale gate',
-        unmet: {
-            'cohort-multiple-not-above-one':
-                'Purchase-cohort multiple is not above 1',
-            'cohort-sample-below-threshold':
-                'Ended-account sample is below your threshold',
-            'eval-attempts-below-threshold':
-                'Eval attempts are below your threshold',
-            'funded-accounts-below-threshold':
-                'Funded accounts are below your threshold',
-            'pooled-net-not-beyond-noise':
-                'Pooled net per slot is not beyond noise',
-            'trades-below-threshold': 'Journal trades are below your threshold',
+        condition: {
+            'cohort-multiple-not-above-one': 'Return of your ended accounts',
+            'cohort-sample-below-threshold': 'Ended accounts',
+            'eval-attempts-below-threshold': 'Eval attempts',
+            'funded-accounts-below-threshold': 'Funded accounts',
+            'pooled-net-not-beyond-noise': 'Profit that is more than luck',
+            'trades-below-threshold': 'Trades in your journal',
         },
+        description:
+            'Meet all six before you buy larger accounts. You set the numbers in your rulebook.',
+        met: 'Met',
+        noProfitYet: 'No funded months yet',
+        noReturnYet: 'No ended accounts yet',
+        notMet: 'Not met yet',
+        notReady: 'Not yet',
+        profit: '{profit} a month per funded account, needs more than {needed}',
+        profitWithoutMargin:
+            '{profit} a month per funded account, needs a second month',
+        progress: '{count}, at least {needed} needed',
+        ready: 'Ready',
+        return: '{multiple}, needs more than {needed}',
+        thresholdsNotSet:
+            'Fill in <link>your rulebook</link> how many results you want to see before you buy larger accounts.',
+        title: 'Ready for larger accounts?',
     },
-    statusesLoading:
-        'Your firm statuses are still loading, so saving is disabled until they load.',
     statusesOutdated:
-        'Your firm statuses may be out of date, so saving is disabled until they load again.',
-    title: 'Firms',
+        'Your firms could not be refreshed, so you cannot save now.',
     transferRate: {
-        estimate: '{rate}, n = {sampleSize}',
+        estimate: '{rate}, from {sampleSize}',
         estimateWithInterval:
-            '{rate} (95% CI {lower} to {upper}), n = {sampleSize}',
-        perFundedAccountMonth: '{estimate} per funded account-month',
-        perPaidPayout: '{estimate} per paid payout',
+            '{rate} (between {lower} and {upper}), from {sampleSize}',
+        minimum:
+            'The chance to go live is shown from {minimum} paid payouts or funded months at a firm.',
+        perFundedAccountMonth: 'Per funded month',
+        perPaidPayout: 'Per payout',
     },
 } as const;

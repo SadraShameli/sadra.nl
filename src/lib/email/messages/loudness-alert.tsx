@@ -50,12 +50,12 @@ function LoudnessAlertTemplate({
         <BaseEmail
             notificationSettingsUrl={notificationSettingsUrl()}
             preview={t('loudness.preview', {
-                threshold: format.decimal(threshold, ALL_FRACTION_DIGITS),
-                value: format.decimal(value, ALL_FRACTION_DIGITS),
+                threshold: format.number(threshold, ALL_FRACTION_DIGITS),
+                value: format.number(value, ALL_FRACTION_DIGITS),
             })}
             text={text}
         >
-            <Heading className="m-0 mb-4 font-serif text-3xl font-medium text-ink">
+            <Heading className="m-0 mb-4 font-serif text-3xl font-normal text-ink">
                 {t('loudness.title')}
             </Heading>
             <Text className="mt-0 mb-5 inline-block rounded bg-surface-high px-2.5 py-1 text-sm font-semibold text-danger">
@@ -65,13 +65,13 @@ function LoudnessAlertTemplate({
                 {t('loudness.measured')}
             </Text>
             <Text className="m-0 text-sm/snug font-semibold text-danger">
-                {format.decimal(value, ALL_FRACTION_DIGITS)}
+                {format.number(value, ALL_FRACTION_DIGITS)}
             </Text>
             <Text className="mt-4 mb-0.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
                 {t('loudness.threshold')}
             </Text>
             <Text className="m-0 text-sm/snug text-ink-soft">
-                {format.decimal(threshold, ALL_FRACTION_DIGITS)}
+                {format.number(threshold, ALL_FRACTION_DIGITS)}
             </Text>
             <Text className="mt-4 mb-0.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
                 {t('labels.device')}

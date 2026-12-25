@@ -1,123 +1,138 @@
 export const propToolsInputsMessages = {
     appliedLadder: {
-        clear: 'Clear',
-        clearLabel: 'Clear the applied eval ladder',
+        clear: 'Remove',
+        clearLabel: 'Remove the eval ladder',
         lead: {
-            applied: 'Eval ladder applied from the ladder lab:',
-            notUsedHere:
-                'Eval ladder applied from the ladder lab, but these results do not use it:',
+            applied: 'Eval ladder in use:',
+            notUsedHere: 'Your eval ladder is not used on this page:',
         },
         summary: '{rungs} per trade, {stop}',
         summaryWithLossCap:
             '{rungs} per trade, {stop}, at most {losses} losses a day',
     },
     inputs: {
-        advanced: 'Advanced settings',
+        advanced: 'More settings',
         commission: 'Commission ($)',
         commissionInfo:
-            'Round-trip commission in dollars, charged on every trade.',
-        compoundingStart: 'Compounding start ($)',
-        compoundingStartInvalid: 'Enter an amount above 0, such as 2500.50',
-        compoundingStartPlaceholder: 'optional, Enter to apply',
+            'What one trade costs in commission, in and out together.',
+        compoundingStart: 'Starting capital ($)',
+        compoundingStartInvalid: 'Enter an amount above 0.',
+        compoundingStartPlaceholder: 'For example 2,500',
         contractCapped:
-            'Capped to {amount}/trade in eval - {limit} {size, select, micro {micro} other {mini}} contract limit at a {stop}pt stop',
-        contractFits: 'Fits within the eval contract limit at a {stop}pt stop',
-        copyAccounts: 'Copy-traded accounts',
-        copyAccountsMax: 'max {max} for {firm}',
-        coupon: 'Coupon',
-        dayStopHint:
-            'Cap intraday trading: stop after first win, K losses, or a $ target.',
-        dayStopRule: 'Day-stop rule',
+            'At most {amount} per trade in the eval: {limit} {size, select, micro {micro} other {mini}} contracts with a stop of {stop} points',
+        contractFits:
+            'Fits the contract limit of the eval with a stop of {stop} points',
+        copyAccounts: 'Copied accounts',
+        copyAccountsMax: 'At most {max} with {firm}',
+        dayStopHint: 'When you stop trading for the day.',
+        dayStopRule: 'Stop for the day',
         earlyWithdrawal: 'One-time early withdrawal',
         earlyWithdrawalInfo:
-            'Once, after the payout day gate and before the buffer clears, withdraw up to {share} of the profit (at least {minimum}) while the rest stays. Counted as the first payout, so the MLL moves to start + $100 and locks, which leaves a thin cushion. Off by default.',
+            'Take out up to {share} of the profit (at least {minimum}) once, before you have built the required buffer. It counts as your first payout and leaves little cushion.',
         fundedHorizonInfo:
-            'Funded trading days simulated after a pass. Funded survival, payouts and the horizon credit in monthly net are measured over this window.',
-        fundedResetNote: '{terms} The reset discount applies. Off by default.',
-        idleDay: 'Idle-day probability',
+            'How many trading days after passing the eval are simulated.',
+        fundedResetNote: '{terms} The reset discount applies.',
+        idleDay: 'Chance of a day without a trade (%)',
         idleDayInfo:
-            'Chance any given day has zero trades. Only matters for plans with a modeled inactivity-closure rule (e.g. MFFU Rapid EOD).',
-        liveTransferHazard: 'Live-transfer hazard per paid payout',
+            'Only matters for plans that close an account when you do not trade.',
+        instrumentInfo:
+            'With an instrument and a stop, your risk stays within the contract limit of the firm.',
+        liveTransferHazard: 'Chance to go live after a payout (%)',
         liveTransferHazardInfo:
-            'The chance, after each paid payout, that the firm sends the account live, which ends its simulated payouts. It is your assumption, not a firm rule. 0 leaves transfers unpriced, as before. Only the strategy lab uses it; the results, sizing, compare and the other tools stay unpriced. In the lab, a scenario with an instrument and stop points on a plan with a verified live plan continues the account through it; otherwise the rest of a transferred account is valued at $0.',
-        maxAttempts: 'Max reset attempts',
-        maxEvalDays: 'Max eval days',
-        notTaken: 'Not taken',
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
+        maxAttempts: 'Attempts at most',
+        maxEvalDays: 'Eval days at most',
+        notTaken: 'Not used',
         payoutRequestHint:
-            'How much to withdraw per payout. Empty means withdraw everything above the retained cushion.',
-        payoutRequestPlaceholder: 'Withdraw everything',
+            'Leave empty to take out everything above the cushion you keep.',
+        payoutRequestPlaceholder: 'Take out everything',
+        planTitle: 'Firm and plan',
         rebuyLagInfo:
-            'Trading days an account slot sits empty before each eval attempt, the first included: rebuy, credential delivery, activation review. Zero is the engine default; the account page offers the lag measured from your own replacements.',
-        reset: 'Reset',
+            'Trading days between losing an account and starting the next one.',
         retainedCushionInfo:
-            "How far above the drawdown floor a simulated payout stops short. Floored at the plan's full funded drawdown ({floor}). No real trader drains cushion to the edge on every withdrawal, so a lower value is clamped up to this floor.",
-        rewardToRisk: 'Reward : Risk (RR)',
-        rewardToRiskValue: '{ratio} : 1',
-        riskOfAccount: '≈ {percent} of account',
-        riskOnSize: '≈ {amount} on ${size}K',
+            'What you leave in the account at a payout, above the drawdown limit. At least {floor}, the full funded drawdown of the plan.',
+        rewardToRisk: 'Reward to risk',
+        riskOfAccount: 'About {percent} of the account',
+        riskOnSize: 'About {amount} on ${size}K',
         riskPerTrade: 'Risk per trade (1R)',
-        riskPresets: 'Risk percent presets',
-        riskUnit: 'Risk unit',
-        seed: 'Random seed',
-        taken: 'Taken',
-        title: 'Your trading system',
+        riskPresets: 'Common risks',
+        riskUnit: 'Risk in',
+        seed: 'Random number for the simulation',
+        stopMissing: 'Enter a stop to use this instrument.',
+        taken: 'Used',
+        title: 'How you trade',
         tradesPerDay: 'Trades per day',
-        trials: 'Monte Carlo trials',
-        winrate: 'Winrate',
+        trials: 'Simulations',
+        winrate: 'Win rate',
     },
     inputsSummary: {
-        edit: 'Edit inputs',
+        done: 'Done',
+        edit: 'Change inputs',
         editDescription:
-            'Firm, plan and trading inputs shared by every tool. Changes apply to this page as you type.',
+            'All tools except the payout planner use these inputs. Changes apply right away.',
         field: {
             firm: 'Firm',
-            'funded-horizon': 'Funded horizon',
-            'opt-ins': 'Opt-ins',
+            'funded-horizon': 'Funded days',
+            'opt-ins': 'Extra options',
             plan: 'Plan',
-            'rebuy-lag': 'Rebuy lag',
+            'rebuy-lag': 'Days until rebuy',
             'reward-to-risk': 'Reward to risk',
             risk: 'Risk',
-            'rung-sizing': 'Unaffordable rung',
+            'rung-sizing': 'When a risk is too large',
             'trades-per-day': 'Trades per day',
-            winrate: 'Winrate',
+            winrate: 'Win rate',
         },
-        noOptIns: 'None',
+        invalid:
+            'A marked field does not count yet: the results keep its last valid value.',
         riskDollars: '{amount} per trade',
-        riskPercent: '{percent} of account ({amount}) per trade',
+        riskPercent: '{percent} of the account ({amount}) per trade',
         title: 'Inputs',
     },
     objective: {
+        aims: 'The star aims for “{effective}”.',
         automatic:
-            'Chosen automatically: your available bankroll {available} is below your {threshold}, {scope}. Pick another objective here to override it.',
+            'Chosen automatically: your bankroll of {available} is below your {threshold}.',
         bankrollFailed:
-            'Your bankroll could not be loaded, so the objective was not chosen from your bankroll threshold.',
-        engineOptimum:
-            'The starred row is the engine optimum for this sweep, not the documented sizing: it assumes no daily profit cap in the eval and one risk per trade for both the eval and funded phases. Ruin first and cycle cash do not change documented sizing.',
-        evalLadder:
-            'Documented sizing: eval risk follows {owner} ladder rungs; {funded}.',
+            'Your bankroll could not be loaded, so this goal was not chosen for you.',
+        evalLadder: 'In the eval you follow the ladder of {owner}; {funded}.',
         evalMaxRisk:
-            'Documented sizing: eval risk is the maximum the constraints allow in {owner}, with a daily profit cap of {multiple}x that risk; {funded}.',
-        fundedRisk: 'funded risk is a fixed {amount} per trade',
-        ruinFirstNote:
-            "Ruin first ranks which plan to buy; risk sizing stays on monthly net, because evals risk the most the plan's limits allow",
+            'In the eval you risk the most allowed by {owner} and stop for the day at a profit of {multiple}× that risk; {funded}.',
+        fundedRisk: 'funded you risk {amount} per trade',
+        hint: {
+            compare: {
+                'cycle-cash':
+                    'Plans that earn the most from eval to funded come first.',
+                'monthly-net': 'Plans that earn the most per month come first.',
+                'ruin-first':
+                    'Plans with the smallest chance of a loss come first.',
+            },
+            'documented-rules': {
+                'cycle-cash':
+                    'The star marks the risk that earns the most from eval to funded.',
+                'monthly-net':
+                    'The star marks the risk that earns the most per month.',
+                'ruin-first':
+                    'The star marks the risk that earns the most per month.',
+            },
+        },
         rulebookFailed:
-            'Your rulebook could not be loaded, so the objective was not chosen from your bankroll threshold.',
-        scopePlan:
-            "so your bankroll selected {objective}, which ranks which plan to buy; this page's sizing stays on {effective}",
-        scopeRank: 'so this page ranks by {objective}',
-        select: 'Ranking objective',
-        threshold: 'objective threshold',
-        thresholdAmount: '{amount} objective threshold',
+            'Your rulebook could not be loaded, so this goal was not chosen for you.',
+        select: 'Goal',
+        stillAims:
+            'This goal only sorts plans; the star aims for “{effective}”.',
+        threshold: 'limit for this goal',
+        thresholdAmount: 'limit of {amount}',
     },
     screenHour: {
-        accountsHint: 'Whole number, at least 1',
-        accountsPerSession: 'Accounts per session',
+        accountsHint: 'Enter a whole number of at least 1.',
+        accountsPerSession: 'Accounts at the same time',
         all: 'All',
-        hoursHint: 'A number of hours above 0',
-        hoursPerDay: 'Hours per day',
-        off: 'off',
-        showTop: 'Show top',
-        top: 'Top {count}',
-        topDisabled: 'Set hours per day and accounts per session first',
+        example: 'For example {value}',
+        hint: 'Fill in both to see what each plan earns per hour at the screen. Then you can show only the best ones.',
+        hoursHint: 'Enter a number above 0.',
+        hoursPerDay: 'Hours at the screen per day',
+        more: 'More choices',
+        showTop: 'Rows to show',
+        top: 'First {count}',
     },
 } as const;

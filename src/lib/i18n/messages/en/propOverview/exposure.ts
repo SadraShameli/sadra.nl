@@ -1,20 +1,16 @@
 export const propOverviewExposureMessages = {
-    basis: {
-        'documented-dollars': 'Documented dollars',
-    },
-    basisHeader: 'Basis',
-    combinedCushion: 'Combined cushion',
+    combinedCushion: 'Cushion together',
     copyGroup: 'Copy group',
-    emptyDescription: "Exposure compares each account's risk with its cushion.",
-    emptyTitle: 'Enter balances to see your exposure',
-    firstTradeRisk: 'First-trade risk',
+    emptyDescription: 'You see here how much you can lose in one day.',
+    emptyTitle: 'Enter balances first',
+    firstTradeRisk: 'First trade',
     groupNote:
-        'Treated as one correlated bet: {accounts} accounts copy the same trades, so up to {loss} of the {cushion} combined cushion can be lost in one day.{leftOut, plural, =0 {} one { {leftOut, number} member not included: {members}.} other { {leftOut, number} members not included: {members}.}}',
-    groupsLabel: 'Exposure per copy group',
+        'These {accounts} accounts win and lose together, so you can lose {loss} of the {cushion} cushion in one day.{leftOut, plural, =0 {} one { {leftOut, number} account not included: {members}.} other { {leftOut, number} accounts not included: {members}.}}',
+    groupsLabel: 'Per copy group',
     maxLossBasis:
-        'Maximum daily loss is the sum of the documented rungs for the day (a funded account risks its documented risk on each trade, an eval account its ladder rungs), capped by the cushion; first-trade risk is the first rung. Both are in dollars, not contracts.',
+        'The most you can lose in a day when you follow your rulebook and every trade loses.',
     notComputed:
-        'Live accounts and accounts without a usable balance snapshot are not computed and are listed below with the reason.',
+        'Live accounts and accounts without a balance are listed below.',
     shareBasis:
-        'Share of cushion at risk is the maximum daily loss divided by the cushion; a copy group divides the combined loss by the combined cushion.',
+        'The part of the cushion shows how close such a day brings you to losing the account.',
 } as const;

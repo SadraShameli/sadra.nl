@@ -182,7 +182,7 @@ function minimumBudgetLine(summary: BankrollLossRiskSummary): string {
 function noPayoutLine(exposure: BankrollRisk, trials: null | number): string {
     return exposure.noPayoutProbability === null
         ? 'n/a'
-        : `${formatSimulatedShare(exposure.noPayoutProbability, trials, 3)} (ignores payout size)`;
+        : `${formatSimulatedShare(exposure.noPayoutProbability, trials)} (ignores payout size)`;
 }
 
 function rateLine(

@@ -157,15 +157,18 @@ describe('readLadderGrid maps the grid flags onto the engine grid config', () =>
         [['--rungs', '2.5'], /--rungs must be a whole number >= 1, got "2.5"/],
         [
             ['--lo', '800', '--max', '800', '--rungs', '100000'],
-            /--rungs must be <= 20, got "100000"/,
+            /--rungs must be 20 or less, not “100000”/,
         ],
         [
             ['--lo', '800', '--max', '800', '--rungs', '9007199254740991'],
-            /--rungs must be <= 20, got "9007199254740991"/,
+            /--rungs must be 20 or less, not “9007199254740991”/,
         ],
         [['--top', '0'], /--top must be a whole number >= 1, got "0"/],
         [['--lo', '0'], /--lo must be a number > 0, got "0"/],
-        [['--max', '50', '--lo', '100'], /--max must be >= --lo, got "50"/],
+        [
+            ['--max', '50', '--lo', '100'],
+            /--max must be --lo or more, not “50”/,
+        ],
         [['--max-grid', '0'], /--max-grid must be a whole number >= 1/],
     ])('rejects %o naming the flag', (argv, message) => {
         expect(() => readLadderGrid(parseGrid(argv), 2000)).toThrow(message);
@@ -175,7 +178,7 @@ describe('readLadderGrid maps the grid flags onto the engine grid config', () =>
         expect(() =>
             readLadderGrid(parseGrid(['--lo', '10', '--step', '10']), 2000),
         ).toThrow(
-            'ladder grid has 41,478,480 ladders, above the 1,000,000 limit: raise --step, lower --rungs, narrow --lo/--max or raise --max-grid',
+            'this gives 41,478,480 ladders, and at most 1,000,000 can be compared: raise --step, lower --rungs, bring --lo and --max closer together or raise --max-grid',
         );
     });
 
@@ -198,7 +201,7 @@ describe('readLadderGrid maps the grid flags onto the engine grid config', () =>
                 ]),
                 2000,
             ),
-        ).toThrow(/above the 800,000 limit/);
+        ).toThrow(/at most 800,000 can be compared/);
     });
 });
 
@@ -734,7 +737,7 @@ describe('ladderTableRow shows each estimate with its standard error', () => {
     it('fills the cells in column order', () => {
         expect(ladderTableRow(ladderScore(), 6, 20)).toStrictEqual([
             '400 / 600',
-            '47.0%',
+            '47%',
             '0.35%',
             '8.2',
             '0.12',
@@ -882,7 +885,7 @@ describe('prop ladder --objective (PT-63, F-V15)', () => {
     it('prints MonthlyNet and the speed table first by default', async () => {
         const { exitCode, output } = await capturedLadder(smallRun);
         expect(exitCode).toBeUndefined();
-        expect(output).toContain('objective: monthly net');
+        expect(output).toContain('objective: Net per month');
         expect(output.indexOf('FASTEST TO FUNDED')).toBeGreaterThan(-1);
         expect(output.indexOf('FASTEST TO FUNDED')).toBeLessThan(
             output.indexOf('CHEAPEST PER FUNDED ACCOUNT'),
@@ -904,7 +907,7 @@ describe('prop ladder --objective (PT-63, F-V15)', () => {
             'cycle',
         ]);
         expect(exitCode).toBeUndefined();
-        expect(output).toContain('objective: cycle cash');
+        expect(output).toContain('objective: Net per cycle');
         expect(output.indexOf('CHEAPEST PER FUNDED ACCOUNT')).toBeLessThan(
             output.indexOf('FASTEST TO FUNDED'),
         );
@@ -932,8 +935,12 @@ describe('prop ladder plausibility note carries the pace (F-V22, PT-94b)', () =>
             '1',
         ]);
         expect(exitCode).toBeUndefined();
-        expect(output).toContain('Full Kelly would grow a bankroll');
-        expect(output).toContain('at 2 trades per day over 21 trading days');
+        expect(output).toContain(
+            'Kelly would grow your own money by 8.58% per trade; with 2 trades a day for 21 trading days it becomes 31.',
+        );
+        expect(output).toContain(
+            'with a win rate of 70% and 1:1 (normal is up to +0.3R, strong up to +0.35R). Kelly would grow your own money by 8.58% per trade; with 2 trades a day for 21 trading days it becomes 31.69×',
+        );
     });
 
     it('prints no note at a typical edge', async () => {

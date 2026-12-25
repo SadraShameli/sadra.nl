@@ -4,13 +4,14 @@ import { type NavigationKey } from '~/app/[locale]/(app)/_components/routeSubnav
 import {
     ACCOUNTING_NAV,
     ACCOUNTING_TITLE_KEY,
-} from '~/app/[locale]/(app)/accounting/_components/AccountingSection';
-import { LIFTING_NAV } from '~/app/[locale]/(app)/lifting/_components/liftingNav';
-import { LINKED_TOOL_CATALOG } from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
-import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountsNavItems';
-import { TRADE_CHECKLIST_NAV } from '~/app/[locale]/(app)/trade-checklist/_components/tradeChecklistNav';
+} from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingSection';
+import { LIFTING_NAV } from '~/app/[locale]/(dashboard)/profile/lifting/_components/liftingNav';
+import { LINKED_TOOL_CATALOG } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
+import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountsNavItems';
+import { TRADE_CHECKLIST_NAV } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/tradeChecklistNav';
 import { type AppRoute } from '~/lib/i18n/AppRoute';
 import {
+    type FeaturedPortfolioProject,
     featuredPortfolioProjects,
     siteTool,
     ToolTicker,
@@ -26,9 +27,24 @@ import {
 } from '~/lib/site/homeSections';
 import { routes, sameOriginRoute } from '~/lib/site/routes';
 
-export enum NavItemKind {
-    Groups = 'groups',
-    Products = 'products',
+export enum NavEntryId {
+    AboutMe = 'about-me',
+    Accounting = 'accounting',
+    Contact = 'contact',
+    DeviceOverview = 'device-overview',
+    Lifting = 'lifting',
+    MinoMarkt = 'mino-markt',
+    Privacy = 'privacy',
+    ProjectAI = 'project-ai',
+    PropAccounts = 'prop-accounts',
+    PropCalculator = 'prop-calculator',
+    Readings = 'readings',
+    Recordings = 'recordings',
+    SelectedProjects = 'selected-projects',
+    SensorHub = 'sensor-hub',
+    Terms = 'terms',
+    TradeChecklist = 'trade-checklist',
+    TradingBot = 'trading-bot',
 }
 
 export enum NavMenuId {
@@ -38,51 +54,26 @@ export enum NavMenuId {
     Tools = 'tools',
 }
 
-export enum NavProductId {
-    Accounting = 'accounting',
-    Lifting = 'lifting',
-    PropAccounts = 'prop-accounts',
-    PropCalculator = 'prop-calculator',
-    TradeChecklist = 'trade-checklist',
-}
-
-export interface NavGroup {
-    readonly href?: NavHref;
+export interface NavEntry {
+    readonly descriptionKey: NavigationKey;
+    readonly href: NavHref;
+    readonly id: NavEntryId;
     readonly labelKey: NavigationKey;
     readonly links: readonly NavLink[];
 }
-
-export type NavItem = NavGroupsMenu | NavProductsMenu;
 
 export interface NavLink {
     readonly href: NavHref;
     readonly labelKey: NavigationKey;
 }
 
-export interface NavProduct {
-    readonly descriptionKey: NavigationKey;
-    readonly href: NavHref;
-    readonly id: NavProductId;
-    readonly labelKey: NavigationKey;
-    readonly links: readonly NavLink[];
-}
-
-interface NavGroupsMenu extends NavItemBase {
-    readonly groups: readonly NavGroup[];
-    readonly kind: NavItemKind.Groups;
-}
-
-type NavHref = AppRoute | UrlObject;
-
-interface NavItemBase {
+export interface NavMenu {
+    readonly entries: readonly [NavEntry, ...NavEntry[]];
     readonly id: NavMenuId;
     readonly labelKey: NavigationKey;
 }
 
-interface NavProductsMenu extends NavItemBase {
-    readonly kind: NavItemKind.Products;
-    readonly products: readonly NavProduct[];
-}
+type NavHref = AppRoute | UrlObject;
 
 interface PathLink {
     readonly href: string;
@@ -96,11 +87,11 @@ function pathLinks(items: readonly PathLink[]): NavLink[] {
     }));
 }
 
-function siteToolProduct(
+function siteToolEntry(
     ticker: ToolTicker,
-    id: NavProductId,
+    id: NavEntryId,
     links: readonly NavLink[],
-): NavProduct {
+): NavEntry {
     const tool = siteTool(ticker);
     return {
         descriptionKey: tool.descriptionKey,
@@ -111,8 +102,8 @@ function siteToolProduct(
     };
 }
 
-const TOOLS_NAV_PRODUCTS: readonly NavProduct[] = [
-    siteToolProduct(ToolTicker.PropCalculator, NavProductId.PropCalculator, [
+const TOOLS_NAV_ENTRIES: NavMenu['entries'] = [
+    siteToolEntry(ToolTicker.PropCalculator, NavEntryId.PropCalculator, [
         ...pathLinks(
             LINKED_TOOL_CATALOG.filter((entry) => entry.featured).map(
                 ({ labelKey, route }) => ({ href: route, labelKey }),
@@ -128,112 +119,144 @@ const TOOLS_NAV_PRODUCTS: readonly NavProduct[] = [
     {
         descriptionKey: 'accounts.description',
         href: sameOriginRoute(routes.propCalculator.accounts.index, ''),
-        id: NavProductId.PropAccounts,
+        id: NavEntryId.PropAccounts,
         labelKey: 'accounts.title',
         links: pathLinks(ACCOUNTS_NAV_ITEMS),
     },
-    siteToolProduct(
+    siteToolEntry(
         ToolTicker.Checklist,
-        NavProductId.TradeChecklist,
+        NavEntryId.TradeChecklist,
         pathLinks(TRADE_CHECKLIST_NAV),
     ),
-    siteToolProduct(
+    siteToolEntry(
         ToolTicker.Lifting,
-        NavProductId.Lifting,
+        NavEntryId.Lifting,
         pathLinks(LIFTING_NAV),
     ),
 ];
 
-export const ACCOUNTING_NAV_PRODUCT: NavProduct = {
+export const ACCOUNTING_NAV_ENTRY: NavEntry = {
     descriptionKey: 'accounting.description',
     href: sameOriginRoute(routes.accounting.index, ''),
-    id: NavProductId.Accounting,
+    id: NavEntryId.Accounting,
     labelKey: ACCOUNTING_TITLE_KEY,
     links: pathLinks(ACCOUNTING_NAV),
 };
 
-export const NAV_ITEMS: readonly NavItem[] = [
+const PROJECT_ENTRY_IDS: Readonly<Record<FeaturedProjectId, NavEntryId>> = {
+    [FeaturedProjectId.MinoMarkt]: NavEntryId.MinoMarkt,
+    [FeaturedProjectId.ProjectAI]: NavEntryId.ProjectAI,
+    [FeaturedProjectId.SensorHub]: NavEntryId.SensorHub,
+    [FeaturedProjectId.TradingBot]: NavEntryId.TradingBot,
+};
+
+function projectEntry({
+    id,
+    lineKey,
+    titleKey,
+}: FeaturedPortfolioProject): NavEntry {
+    return {
+        descriptionKey: lineKey,
+        href: featuredProjectHref(id),
+        id: PROJECT_ENTRY_IDS[id],
+        labelKey: titleKey,
+        links: [],
+    };
+}
+
+const portfolioEntries = featuredPortfolioProjects
+    .filter(({ id }) => id !== FeaturedProjectId.SensorHub)
+    .map((project) => projectEntry(project));
+
+export const NAV_MENUS: readonly NavMenu[] = [
     {
+        entries: TOOLS_NAV_ENTRIES,
         id: NavMenuId.Tools,
-        kind: NavItemKind.Products,
         labelKey: 'homeSections.tools',
-        products: TOOLS_NAV_PRODUCTS,
     },
     {
-        groups: [
+        entries: [
             {
+                descriptionKey: 'menu.selectedProjectsDescription',
                 href: homeSectionHref(HomeSectionId.Portfolio),
+                id: NavEntryId.SelectedProjects,
                 labelKey: 'menu.selectedProjects',
-                links: featuredPortfolioProjects.map(({ id, titleKey }) => ({
-                    href: featuredProjectHref(id),
-                    labelKey: titleKey,
-                })),
+                links: [],
             },
+            ...portfolioEntries,
         ],
         id: NavMenuId.Portfolio,
-        kind: NavItemKind.Groups,
         labelKey: 'homeSections.portfolio',
     },
     {
-        groups: [
+        entries: [
             {
+                descriptionKey: 'menu.deviceOverviewDescription',
+                href: homeSectionHref(HomeSectionId.SensorHub),
+                id: NavEntryId.DeviceOverview,
+                labelKey: 'menu.deviceOverview',
+                links: [],
+            },
+            {
+                descriptionKey: 'menu.readingsDescription',
+                href: homeSectionHref(HomeSectionId.Readings),
+                id: NavEntryId.Readings,
+                labelKey: 'homeSections.readings',
+                links: [],
+            },
+            {
+                descriptionKey: 'menu.recordingsDescription',
+                href: homeSectionHref(HomeSectionId.Recordings),
+                id: NavEntryId.Recordings,
+                labelKey: 'homeSections.recordings',
+                links: [],
+            },
+            {
+                descriptionKey: 'projectLines.sensorHub',
                 href: featuredProjectHref(FeaturedProjectId.SensorHub),
-                labelKey: homeSection(HomeSectionId.SensorHub).labelKey,
-                links: [
-                    {
-                        href: homeSectionHref(HomeSectionId.SensorHub),
-                        labelKey: 'menu.deviceOverview',
-                    },
-                    {
-                        href: homeSectionHref(HomeSectionId.Readings),
-                        labelKey: 'homeSections.readings',
-                    },
-                    {
-                        href: homeSectionHref(HomeSectionId.Recordings),
-                        labelKey: 'homeSections.recordings',
-                    },
-                ],
+                id: NavEntryId.SensorHub,
+                labelKey: 'menu.aboutProject',
+                links: [],
             },
         ],
         id: NavMenuId.SensorHub,
-        kind: NavItemKind.Groups,
         labelKey: homeSection(HomeSectionId.SensorHub).labelKey,
     },
     {
-        groups: [
+        entries: [
             {
-                labelKey: 'homeSections.about',
-                links: [
-                    {
-                        href: homeSectionHref(HomeSectionId.About),
-                        labelKey: 'menu.aboutMe',
-                    },
-                    ...pathLinks([
-                        { href: routes.contact, labelKey: 'menu.contact' },
-                        {
-                            href: routes.legal.privacy,
-                            labelKey: 'menu.privacyPolicy',
-                        },
-                        {
-                            href: routes.legal.terms,
-                            labelKey: 'menu.termsOfUse',
-                        },
-                    ]),
-                ],
+                descriptionKey: 'menu.aboutMeDescription',
+                href: homeSectionHref(HomeSectionId.About),
+                id: NavEntryId.AboutMe,
+                labelKey: 'menu.aboutMe',
+                links: [],
+            },
+            {
+                descriptionKey: 'menu.contactDescription',
+                href: sameOriginRoute(routes.contact, ''),
+                id: NavEntryId.Contact,
+                labelKey: 'menu.contact',
+                links: [],
+            },
+            {
+                descriptionKey: 'menu.privacyPolicyDescription',
+                href: sameOriginRoute(routes.legal.privacy, ''),
+                id: NavEntryId.Privacy,
+                labelKey: 'menu.privacyPolicy',
+                links: [],
+            },
+            {
+                descriptionKey: 'menu.termsOfUseDescription',
+                href: sameOriginRoute(routes.legal.terms, ''),
+                id: NavEntryId.Terms,
+                labelKey: 'menu.termsOfUse',
+                links: [],
             },
         ],
         id: NavMenuId.About,
-        kind: NavItemKind.Groups,
         labelKey: 'homeSections.about',
     },
 ];
-
-export const RESUME_NAV_GROUP: NavGroup = {
-    labelKey: 'menu.resume',
-    links: pathLinks([
-        { href: routes.resume.index, labelKey: 'menu.resumeDocuments' },
-    ]),
-};
 
 export const HOME_SECTION_MENU: Readonly<Record<HomeSectionId, NavMenuId>> = {
     [HomeSectionId.About]: NavMenuId.About,
@@ -249,7 +272,6 @@ const PATH_MENUS: readonly (readonly [string, NavMenuId])[] = [
     [routes.tradeChecklist.index, NavMenuId.Tools],
     [routes.lifting.index, NavMenuId.Tools],
     [routes.accounting.index, NavMenuId.Tools],
-    [routes.resume.index, NavMenuId.Portfolio],
     [routes.contact, NavMenuId.About],
     [routes.legal.privacy, NavMenuId.About],
     [routes.legal.terms, NavMenuId.About],

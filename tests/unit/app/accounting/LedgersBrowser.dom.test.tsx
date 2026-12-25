@@ -2,7 +2,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LedgersBrowser } from '~/app/[locale]/(app)/accounting/_components/LedgersBrowser';
+import { LedgersBrowser } from '~/app/[locale]/(dashboard)/profile/accounting/_components/LedgersBrowser';
 import { routes } from '~/lib/site/routes';
 
 const harness = vi.hoisted(() => ({
@@ -113,6 +113,15 @@ describe('the ledgers table', () => {
         );
         expect(headers).toContain('Description');
         expect(headers).not.toContain('Group');
+    });
+
+    it('starts sorted by code', () => {
+        render();
+        expect(
+            [...container.querySelectorAll(':scope thead th')]
+                .find((cell) => cell.textContent === 'Code')
+                ?.getAttribute('aria-sort'),
+        ).toBe('ascending');
     });
 
     it('sends you to Connections when no accounting connection exists', () => {

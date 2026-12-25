@@ -169,7 +169,7 @@ const SENTINELS: Readonly<
             minimum: dollars(500.75),
             requested: dollars(250),
         },
-        '2500050075',
+        '50075250',
     ],
     [DifferenceReason.FlatRiskIgnoresState]: [
         {
@@ -178,7 +178,7 @@ const SENTINELS: Readonly<
             gapInCombinedSEs: 3.7,
             kind: DifferenceReason.FlatRiskIgnoresState,
         },
-        '25050400252505037',
+        '250504002537',
     ],
     [DifferenceReason.FreshStartApproximation]: [
         { kind: DifferenceReason.FreshStartApproximation },
@@ -220,7 +220,7 @@ const SENTINELS: Readonly<
             headlineRequest: dollars(500),
             kind: DifferenceReason.PayoutPolicyDiffers,
         },
-        '50000300050',
+        '500300050',
     ],
     [DifferenceReason.PersonalCap]: [
         { cap: dollars(120.5), kind: DifferenceReason.PersonalCap },
@@ -243,7 +243,7 @@ const SENTINELS: Readonly<
             kind: DifferenceReason.RetainedCushionBasis,
             rulebookCushion: dollars(2500.5),
         },
-        '2500504200025',
+        '250050200025',
     ],
     [DifferenceReason.StaleAdvice]: [
         { kind: DifferenceReason.StaleAdvice, snapshotDate: '2026-09-21' },
@@ -302,7 +302,9 @@ describe('every difference reason builds its text from typed numbers only (PT-10
                     planLabel: PLAN_LABEL_WITHOUT_FIGURES,
                 },
             }),
-        ).toContain('Some plan: eval phase is not DP-eligible');
+        ).toContain(
+            'the eval rules of Some plan are too complex for this calculation',
+        );
         expect(
             differenceReasonText(ENGINE_TEXT, {
                 gap: {
@@ -310,7 +312,9 @@ describe('every difference reason builds its text from typed numbers only (PT-10
                 },
                 kind: DifferenceReason.DpModelGap,
             }),
-        ).toContain('locks its funded drawdown only on the first payout');
+        ).toContain(
+            'the drawdown limit only stays put after the first payout, which makes this result a bit too low',
+        );
     });
 
     it('declares no free-text field on a reason detail beyond the named exceptions', () => {

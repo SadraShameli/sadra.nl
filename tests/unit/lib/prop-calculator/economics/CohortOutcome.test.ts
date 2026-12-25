@@ -5,6 +5,7 @@ import {
     cohortOutcome,
     type CohortOutcome,
     EconomicsReason,
+    LOSS_RISK_DRAWS,
     MAX_COHORT_SAMPLES,
 } from '~/lib/prop-calculator/economics';
 import { binomialStandardError, percentile } from '~/lib/prop-calculator/stats';
@@ -104,16 +105,32 @@ describe('cohortOutcome', () => {
         >().toEqualTypeOf<Fraction0to1>();
     });
 
-    it('refuses more than MAX_COHORT_SAMPLES draws x attempts in one call, so a caller cannot freeze the page', () => {
+    it('takes fewer draws for many attempts, so one call never freezes the page', () => {
         const attempts = 1000;
-        const draws = MAX_COHORT_SAMPLES / attempts + 1;
-        expect(cohortOutcome([1, -1], attempts, draws, 1).reason).toBe(
-            EconomicsReason.InvalidInput,
-        );
+        const allowed = MAX_COHORT_SAMPLES / attempts;
+
         expect(
-            cohortOutcome([1, -1], attempts, draws - 1, 1).reason,
-        ).toBeNull();
+            cohortOutcome([1, -1], attempts, allowed + 1, 1).value?.draws,
+        ).toBe(allowed);
+        expect(
+            cohortOutcome([1, -1], attempts, allowed - 1, 1).value?.draws,
+        ).toBe(allowed - 1);
     });
+
+    it.each([5000, 10_000])(
+        'gives a chance of a loss for %s attempts',
+        (attempts) => {
+            const cohort = cohortOutcome(
+                [900, -200],
+                attempts,
+                LOSS_RISK_DRAWS,
+                4,
+            ).value;
+
+            expect(cohort?.lossProbability.value).toBe(0);
+            expect(cohort?.meanNet).toBeGreaterThan(0);
+        },
+    );
 
     it.each([
         { attempts: 10, draws: 100, fees: undefined, nets: [] },

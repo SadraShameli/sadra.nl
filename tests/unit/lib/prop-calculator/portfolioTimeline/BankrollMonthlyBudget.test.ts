@@ -85,7 +85,7 @@ describe('a monthly budget keeps the activation of every open evaluation free', 
 
         expect(out.cumulativeSpendP90.at(-1)).toBe(0);
         expect(purchaseOutlookText(ENGINE_TEXT, out.buyingPolicy)).toBe(
-            'Nothing is bought: $100 a month does not cover the $149 activation, so a pass could never be activated.',
+            'Nothing is bought: $100 a month is less than the activation of $149.',
         );
     });
 
@@ -94,19 +94,19 @@ describe('a monthly budget keeps the activation of every open evaluation free', 
             'the month does not cover the evaluation',
             alphaZero,
             { monthlyBudget: dollars(100) },
-            /^Nothing is bought: \$100 a month does not cover the \$[\d,]+ evaluation\.$/,
+            /^Nothing is bought: \$100 a month is less than the eval of \$[\d,]+\.$/,
         ],
         [
             'the cash does not cover the evaluation and its activation',
             apex,
             { startingBankroll: dollars(600) },
-            /^Nothing is bought: the \$600 bankroll does not cover the \$680 for the evaluation and activation\.$/,
+            /^Nothing is bought: your bankroll of \$600 is less than the \$680 for the eval and its activation\.$/,
         ],
         [
             'the round budget does not cover the evaluation and its activation',
             apex,
             { roundBudget: dollars(600) },
-            /^Nothing is bought: the \$600 round budget does not cover the \$680 for the evaluation and activation\.$/,
+            /^Nothing is bought: the budget of \$600 is less than the \$680 for the eval and its activation\.$/,
         ],
     ])('buys nothing and says so when %s', (_name, plan, bankroll, text) => {
         const out = projectionOf(plan, bankroll, 20);

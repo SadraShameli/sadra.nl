@@ -63,7 +63,7 @@ function SheetContent({
             >
                 {children}
                 {showCloseButton && (
-                    <SheetClose className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
+                    <SheetClose className="absolute top-4 right-4 rounded-xs text-ink-muted transition-colors hover:text-ink disabled:pointer-events-none">
                         <XIcon className="size-4" />
                         <span className="sr-only">{t('close')}</span>
                     </SheetClose>
@@ -119,7 +119,7 @@ function SheetOverlay({
     return (
         <SheetPrimitive.Overlay
             className={cn(
-                'fixed inset-0 z-50 bg-background/70 backdrop-blur-sm data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
+                'fixed inset-0 z-50 bg-dim data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
                 className,
             )}
             data-slot="sheet-overlay"

@@ -6,6 +6,7 @@ import { Locale } from '~/lib/i18n/Locale';
 import {
     CV_LANGUAGE_CODES,
     defaultCvSections,
+    defaultSectionTitlesIn,
     ResumeFormat,
     ResumePdfKind,
 } from '~/lib/resume';
@@ -25,7 +26,7 @@ describe('ResumeFormat', () => {
         expect(englishSections.map(({ title }) => title)).toEqual([
             'Experience',
             'Projects',
-            'Technical Skills',
+            'Technical skills',
             'Languages',
             'Education',
         ]);
@@ -43,6 +44,15 @@ describe('ResumeFormat', () => {
             CvSectionKind.Languages,
             CvSectionKind.Entries,
         ]);
+    });
+
+    it('still translates a standard title saved with its old capitals', () => {
+        expect(
+            defaultSectionTitlesIn(
+                [{ title: 'Technical Skills' }, { title: 'My garden' }],
+                Locale.Dutch,
+            ),
+        ).toEqual(['Technische vaardigheden', 'My garden']);
     });
 
     it('names the first month of a year in every time zone', () => {

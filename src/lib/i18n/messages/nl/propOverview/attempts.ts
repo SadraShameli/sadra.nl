@@ -5,40 +5,36 @@ export const dutchPropOverviewAttemptsMessages: Translated<
     typeof propOverviewAttemptsMessages
 > = {
     averagePayout: 'Gemiddelde payout',
-    breakevenPassRate: 'Break-even-slagingspercentage',
+    breakevenPassRate: 'Slagingspercentage voor break-even',
     countingNote:
-        'Het aantal pogingen telt gestarte pogingen; de kosten per poging tellen alleen afgeronde pogingen, dus de twee cijfers gaan niet over dezelfde pogingen.',
-    formulasLabel: 'Gerealiseerde formule per plan',
-    fundedValue: 'Funded waarde',
-    fundedValueToCost: 'Funded waarde / kosten per poging',
+        'Het aantal pogingen telt alles wat je begon, de kosten alleen beëindigde pogingen.',
+    durationNote: 'Hoelang een poging duurt, telt niet mee.',
+    finished: 'Beëindigde pogingen',
+    finishedNote:
+        'Een beëindigde poging is een mislukte eval, of een funded account dat meetelt.',
+    fundedValue: 'Payouts per funded account',
+    fundedValueToCost: 'Payouts zodra je funded bent',
+    info: 'Wat één poging gemiddeld oplevert, payouts min kosten: die van jou naast de simulatie. Boven $ 0 is goed.',
     margin: {
         above: 'Boven break-even',
         notAbove: 'Niet boven break-even',
     },
-    marginHeader: 'Marge boven break-even',
-    modeledEv: 'Gemodelleerde EV per poging',
-    modeledEvNote:
-        'Gemodelleerde EV per poging: het netto per poging zonder credit volgens de engine; het houdt geen rekening met tijd en is niet het doel waarop wordt gerangschikt.',
-    modeledFundedValue: 'Gemodelleerde funded waarde',
-    modeledPayoutRate: 'Gemodelleerd payoutpercentage',
-    modeledPayoutsPerPaidFunded:
-        'Gemodelleerde payouts per uitbetalend funded account',
-    payoutsPerPaidFunded: 'Payouts per uitbetalend funded account',
+    marginHeader: 'Vergeleken met break-even',
+    modeledEv: 'Verwacht per poging, één account',
+    modeledFundedValue: 'Verwachte payouts per funded account',
+    modeledPayoutRate: 'Verwacht deel met een payout',
+    modeledPayoutsPerPaidFunded: 'Verwacht aantal payouts',
+    payoutsPerPaidFunded: 'Payouts per account dat uitbetaalt',
     perAttempt: '{amount} per poging',
-    realizedEv: 'Gerealiseerde EV per poging',
-    realizedEvNote:
-        'Gerealiseerde EV per poging: houdt geen rekening met tijd.',
+    realizedEv: 'Eigen resultaat per poging',
     realizedHorizon: {
         approximated:
-            'Er wordt geen enginerun vergeleken, dus een funded account telt hier als afgerond zodra het is geëindigd of minstens {days} kalenderdagen funded is (een benadering van de standaard funded horizon van de simulator, ongeveer één handelsjaar); een jonger funded account dat nog open is staat als open in de lijst en telt niet mee in de aantallen payouts, de gerealiseerde funded waarde, de payouts per uitbetalend funded account en de gemiddelde payout, terwijl het payoutpercentage een account dat al is uitbetaald meteen als afgerond telt.',
-        engine: 'Gerealiseerde cijfers gebruiken de funded horizon van de engine van {tradingDays} handelsdagen (ongeveer {calendarDays} kalenderdagen), dus elk funded account wordt over dezelfde periode vergeleken als de gemodelleerde run; een jonger funded account dat nog open is staat als open in de lijst en telt niet mee in de aantallen payouts, de gerealiseerde funded waarde, de payouts per uitbetalend funded account en de gemiddelde payout, terwijl het payoutpercentage een account dat al is uitbetaald meteen als afgerond telt.',
+            'Een funded account telt mee zodra het is beëindigd of {days} dagen oud is.',
+        engine: 'Een funded account telt mee zodra het is beëindigd of {calendarDays} dagen oud is ({tradingDays} handelsdagen), dezelfde periode als in de simulatie.',
     },
     throughput: {
-        byFirm: 'Pogingen per maand per firm',
-        emptyTitle: 'Nog geen aankoop of nieuwe poging vastgelegd',
-        mean: 'Gemiddeld {mean} pogingen per maand{perFirm, select, none {} other {, {perFirm} per actieve firm per maand}}.',
-        meanByFirm: 'Gemiddeld aantal pogingen per maand per firm',
+        emptyTitle: 'Nog geen pogingen',
         meanPerMonth: 'Gemiddeld per maand',
-        perMonth: 'Pogingen per maand',
+        total: 'Alle firms',
     },
 };

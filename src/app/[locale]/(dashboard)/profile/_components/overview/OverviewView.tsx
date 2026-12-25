@@ -1,96 +1,157 @@
 'use client';
 
-import { ListChecks, Mail, Monitor } from 'lucide-react';
+import { useMemo, useState } from 'react';
 
-import type { ProfileOverview } from '~/lib/dashboard';
-
-import { DashboardLink, DashboardPage } from '~/components/dashboard';
-import { Button } from '~/components/ui/button';
-import { Link } from '~/lib/i18n/navigation';
+import { DashboardPage } from '~/components/dashboard';
+import { PendingPage, useIsPagePending } from '~/components/PendingPage';
+import { SkeletonText } from '~/components/ui/skeleton';
+import { ToolbarSelect } from '~/components/ui/toolbar-select';
+import {
+    OverviewPeriod,
+    type ProfileOverview,
+    summarizePeriod,
+} from '~/lib/dashboard';
 import { useText } from '~/lib/i18n/useText';
-import { routes } from '~/lib/site/routes';
-import { sensorHubTabHref, SensorHubTabId } from '~/lib/site/sensorHubTab';
+import { parseEnum } from '~/lib/utilities';
 
-import { ActivitySection } from './ActivitySection';
-import { AttentionSection } from './AttentionSection';
-import { OverviewGrid } from './OverviewGrid';
-import { OverviewSkeleton } from './OverviewSkeleton';
-import { firstNameOf, greetingAt } from './overviewText';
-import { PlanFollowedSection } from './PlanFollowedSection';
-import { PrepCard } from './PrepCard';
-import { TotalsSection } from './TotalsSection';
+import { LatestTradesPanel } from './LatestTradesPanel';
+import { LiftingPanel } from './LiftingPanel';
+import { NeedsYouPanel } from './NeedsYouPanel';
+import { OverviewMeasure } from './OverviewMeasure';
+import { OverviewStats } from './OverviewStats';
+import { PeriodChartPanel } from './PeriodChartPanel';
+import { ResultCalendarPanel } from './ResultCalendarPanel';
 import { useCurrentMinute } from './useCurrentMinute';
-import { WeekSection } from './WeekSection';
+
+const PERIODS = Object.values(OverviewPeriod);
+
+const UNKNOWN_OVERVIEW: ProfileOverview = {
+    assessments: [],
+    attention: [],
+    isPlanToReview: false,
+    payouts: [],
+    prep: null,
+    program: null,
+    propAccounts: { active: 0, stages: '' },
+    record: null,
+    unitWeight: 'kg',
+    workouts: [],
+};
+
+const NO_DAY_YET = new Date(0);
 
 export function OverviewView({
-    isAdmin,
-    name,
     overview,
 }: {
-    readonly isAdmin: boolean;
-    readonly name: string;
     readonly overview: ProfileOverview;
 }) {
     const { format, t } = useText('profile.overview');
-    const now = useCurrentMinute();
-    if (now === null) return <OverviewSkeleton />;
-    const firstName = firstNameOf(name);
-    const greeting = greetingAt(now);
+    const minute = useCurrentMinute();
+    const isPending = useIsPagePending();
+    const now = isPending ? null : minute;
+    const [period, setPeriod] = useState(OverviewPeriod.Days28);
+    const summary = useMemo(
+        () => summarizePeriod(overview, period, now ?? NO_DAY_YET),
+        [now, overview, period],
+    );
+    const isLoading = now === null;
+    const hasTrades = isPending || overview.assessments.length > 0;
+    const hasWorkouts = isPending || overview.workouts.length > 0;
+    const hasAccounts =
+        isPending ||
+        overview.propAccounts.active > 0 ||
+        overview.payouts.length > 0;
+    const hasFigures = hasTrades || hasWorkouts || hasAccounts;
+    const measures = [
+        ...(hasTrades
+            ? [OverviewMeasure.Result, OverviewMeasure.PlanFollowed]
+            : []),
+        ...(hasWorkouts ? [OverviewMeasure.Workouts] : []),
+    ];
     return (
         <DashboardPage
             actions={
-                <Button asChild>
-                    <Link href={routes.tradeChecklist.index}>
-                        <ListChecks aria-hidden />
-                        {t('runChecklist')}
-                    </Link>
-                </Button>
+                hasFigures && (
+                    <ToolbarSelect
+                        label={t('period')}
+                        onValueChange={(value) =>
+                            setPeriod(
+                                parseEnum(OverviewPeriod, value) ?? period,
+                            )
+                        }
+                        options={PERIODS.map((value) => ({
+                            label: t(`periods.${value}`),
+                            value,
+                        }))}
+                        value={period}
+                    />
+                )
             }
-            description={format.weekdayDate(now)}
-            title={
-                firstName === ''
-                    ? t(`greetings.${greeting}`)
-                    : t.rich(`greetingsByName.${greeting}`, {
-                          emphasis: (chunks) => (
-                              <em className="text-camel italic">{chunks}</em>
-                          ),
-                          name: firstName,
-                      })
+            description={
+                hasFigures ? (
+                    isLoading ? (
+                        <SkeletonText className="w-72" />
+                    ) : (
+                        t('lead', { date: format.weekdayDateTitle(now) })
+                    )
+                ) : (
+                    t('welcome')
+                )
             }
+            title={t('title')}
         >
-            <OverviewGrid>
-                <PrepCard now={now} prep={overview.prep} />
-                <AttentionSection entries={overview.attention} />
-                <WeekSection
-                    assessments={overview.assessments}
-                    now={now}
-                    workouts={overview.workouts}
-                />
-                <ActivitySection
-                    entries={overview.activity}
-                    now={now}
-                    records={overview.records}
-                    unitWeight={overview.unitWeight}
-                />
-                <PlanFollowedSection
-                    assessments={overview.assessments}
-                    now={now}
-                />
-                <TotalsSection totals={overview.totals} />
-            </OverviewGrid>
-            <div className="mt-6.5 flex flex-wrap gap-x-6.5 gap-y-2.5 border-t border-line pt-4.5">
-                <DashboardLink href={routes.profile.account} icon={Monitor}>
-                    {t('activeSessions', { count: overview.totals.sessions })}
-                </DashboardLink>
-                {isAdmin && (
-                    <DashboardLink
-                        href={sensorHubTabHref(SensorHubTabId.Subscriptions)}
-                        icon={Mail}
-                    >
-                        {t('emailSubscriptions')}
-                    </DashboardLink>
+            <div className="flex flex-col gap-6">
+                {hasFigures && (
+                    <OverviewStats
+                        hasAccounts={hasAccounts}
+                        hasTrades={hasTrades}
+                        hasWorkouts={hasWorkouts}
+                        isLoading={isLoading}
+                        overview={overview}
+                        summary={summary}
+                    />
                 )}
+                {measures.length > 0 && (
+                    <PeriodChartPanel
+                        isLoading={isLoading}
+                        measures={measures}
+                        summary={summary}
+                    />
+                )}
+                <div className="grid items-start gap-6 lg:grid-cols-2">
+                    <NeedsYouPanel
+                        entries={overview.attention}
+                        isPlanToReview={overview.isPlanToReview}
+                        now={now}
+                        prep={overview.prep}
+                    />
+                    <LiftingPanel
+                        now={now}
+                        program={overview.program}
+                        record={overview.record}
+                        unitWeight={overview.unitWeight}
+                        workouts={overview.workouts}
+                    />
+                </div>
+                {hasTrades && (
+                    <ResultCalendarPanel
+                        assessments={overview.assessments}
+                        now={now}
+                    />
+                )}
+                <LatestTradesPanel
+                    assessments={overview.assessments}
+                    now={now}
+                />
             </div>
         </DashboardPage>
+    );
+}
+
+export function PendingOverview() {
+    return (
+        <PendingPage>
+            <OverviewView overview={UNKNOWN_OVERVIEW} />
+        </PendingPage>
     );
 }

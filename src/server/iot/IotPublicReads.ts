@@ -7,7 +7,6 @@ import { db } from '~/server/db';
 
 export enum IotCacheTag {
     Readings = 'iot-readings',
-    Recordings = 'iot-recordings',
     Registry = 'iot-registry',
 }
 
@@ -18,10 +17,6 @@ const IOT_REVALIDATE_PROFILE = 'max';
 
 export function markIotReadingsStale(): void {
     revalidateTag(IotCacheTag.Readings, IOT_REVALIDATE_PROFILE);
-}
-
-export function markIotRecordingsStale(): void {
-    revalidateTag(IotCacheTag.Recordings, IOT_REVALIDATE_PROFILE);
 }
 
 export async function readPublicDevice(
@@ -40,15 +35,6 @@ export async function readPublicDeviceReadings(
     cacheLife(IOT_CACHE_PROFILE);
     cacheTag(IotCacheTag.Registry, IotCacheTag.Readings);
     return publicCaller().device.getDeviceReadings(input);
-}
-
-export async function readPublicDeviceRecordings(
-    input: IotInputs['device']['getDeviceRecordings'],
-) {
-    'use cache';
-    cacheLife(IOT_CACHE_PROFILE);
-    cacheTag(IotCacheTag.Registry, IotCacheTag.Recordings);
-    return publicCaller().device.getDeviceRecordings(input);
 }
 
 export async function readPublicLocation(
@@ -76,15 +62,6 @@ export async function readPublicLocationReadings(
     cacheLife(IOT_CACHE_PROFILE);
     cacheTag(IotCacheTag.Registry, IotCacheTag.Readings);
     return publicCaller().location.getLocationReadings(input);
-}
-
-export async function readPublicLocationRecordings(
-    input: IotInputs['location']['getLocationRecordings'],
-) {
-    'use cache';
-    cacheLife(IOT_CACHE_PROFILE);
-    cacheTag(IotCacheTag.Registry, IotCacheTag.Recordings);
-    return publicCaller().location.getLocationRecordings(input);
 }
 
 export async function readPublicLocations() {

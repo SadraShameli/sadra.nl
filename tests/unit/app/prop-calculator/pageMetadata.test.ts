@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
     buildHubMetadata,
     buildToolMetadata,
-} from '~/app/[locale]/(app)/prop-calculator/_components/pageMetadata';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/pageMetadata';
 import {
     TOOL_CATALOG,
     toolCatalogEntry,
     ToolId,
-} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { ALL_FIRMS } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
 
@@ -20,8 +20,13 @@ describe('buildToolMetadata', () => {
         expect(metadata.title).toEqual(expect.stringContaining('Simulator'));
         expect(typeof metadata.description).toBe('string');
         expect(metadata.alternates?.canonical).toBe(
-            '/prop-calculator/simulator',
+            '/profile/prop-calculator/simulator',
         );
+    });
+
+    it('lets search engines in, although the dashboard around it keeps them out', async () => {
+        const metadata = await buildToolMetadata(ToolId.Simulator);
+        expect(metadata.robots).toEqual({ follow: true, index: true });
     });
 
     it('covers every tool with its own canonical route and a description naming the firm count', async () => {
@@ -70,6 +75,6 @@ describe('buildHubMetadata', () => {
         expect(metadata.alternates?.canonical).toBe(
             routes.propCalculator.index,
         );
-        expect(metadata.title).toBe('Prop Firm Calculator');
+        expect(metadata.title).toBe('Prop calculator');
     });
 });

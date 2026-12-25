@@ -6,8 +6,8 @@ import { DashboardPage } from '~/components/dashboard';
 import { SensorHubTabId } from '~/lib/site/sensorHubTab';
 
 import {
-    cancelDialog,
     dialogField,
+    discardDialog,
     typeInto,
 } from '../../components/formDialog';
 
@@ -123,11 +123,11 @@ describe('SensorHubTab', () => {
     }
 
     it.each([
-        ['', ['New location']],
-        [`tab=${SensorHubTabId.Devices}`, ['New device']],
-        [`tab=${SensorHubTabId.Sensors}`, ['New sensor']],
-        [`tab=${SensorHubTabId.Readings}`, ['New reading']],
-        [`tab=${SensorHubTabId.Recordings}`, ['New recording']],
+        ['', ['Add location']],
+        [`tab=${SensorHubTabId.Devices}`, ['Add device']],
+        [`tab=${SensorHubTabId.Sensors}`, ['Manage units', 'Add sensor']],
+        [`tab=${SensorHubTabId.Readings}`, ['Add reading']],
+        [`tab=${SensorHubTabId.Recordings}`, ['Add recording']],
         [`tab=${SensorHubTabId.Subscriptions}`, []],
     ])(
         'puts only the action of the open tab in the header at "%s"',
@@ -143,7 +143,7 @@ describe('SensorHubTab', () => {
     });
 
     it.each([
-        ['', 'Display name'],
+        ['', 'Name'],
         [`tab=${SensorHubTabId.Devices}`, 'Name'],
         [`tab=${SensorHubTabId.Sensors}`, 'Name'],
         [`tab=${SensorHubTabId.Readings}`, 'Value'],
@@ -152,14 +152,16 @@ describe('SensorHubTab', () => {
         const openForm = () => {
             act(() => {
                 container
-                    .querySelector<HTMLButtonElement>(':scope header button')
+                    .querySelector<HTMLButtonElement>(
+                        ':scope header button:last-of-type',
+                    )
                     ?.click();
             });
             return dialogField(label);
         };
         const pristine = openForm().value;
         typeInto(dialogField(label), '42');
-        cancelDialog();
+        discardDialog();
         expect(openForm().value).toBe(pristine);
     });
 });

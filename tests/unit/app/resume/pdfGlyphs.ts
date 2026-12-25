@@ -1,7 +1,7 @@
 import { create, type Font } from 'fontkit';
 import { readFileSync } from 'node:fs';
 
-import { geistFacePaths } from '~/app/(app)/resume/_pdf/fonts';
+import { geistFacePaths } from '~/app/(app)/profile/resume/_pdf/fonts';
 
 const NOTDEF_GLYPH_ID = 0;
 

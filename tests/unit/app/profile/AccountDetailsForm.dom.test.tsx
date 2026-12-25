@@ -123,6 +123,13 @@ describe('AccountDetailsForm', () => {
         typeInto(input('name'), 'Someone Else');
         expect(container.textContent).toContain('Unsaved changes');
         await click('Cancel');
+        expect(input('name').value).toBe('Someone Else');
+        await act(async () => {
+            [...document.querySelectorAll('button')]
+                .find((node) => node.textContent === 'Discard')
+                ?.click();
+            await settle();
+        });
         expect(input('name').value).toBe(CURRENT.name);
         expect(container.textContent).not.toContain('Unsaved changes');
         expect(auth.updateUser).not.toHaveBeenCalled();
@@ -176,7 +183,7 @@ describe('AccountDetailsForm', () => {
             data: null,
             error: {
                 code: AuthErrorCode.ServerUnreachable,
-                message: 'Could not reach the server. Please try again.',
+                message: 'No connection. Check your internet and try again.',
             },
         });
         typeInto(input('name'), 'Mia Renamed');
@@ -187,7 +194,7 @@ describe('AccountDetailsForm', () => {
         await click('Save');
         await eventually(() => {
             expect(toast.error).toHaveBeenCalledWith(
-                'Could not reach the server. Please try again.',
+                'No connection. Check your internet and try again.',
                 { description: 'Your password was saved.' },
             );
         });
@@ -237,7 +244,9 @@ describe('AccountDetailsForm', () => {
         typeInto(input('confirm'), PASSWORDS.next);
         await click('Save');
         await eventually(() => {
-            expect(toast.error).toHaveBeenCalledWith('Invalid password');
+            expect(toast.error).toHaveBeenCalledWith(
+                'This password is not right.',
+            );
         });
         expect(auth.updateUser).not.toHaveBeenCalled();
     });
@@ -253,7 +262,7 @@ describe('AccountDetailsForm', () => {
         await click('Save');
         await eventually(() => {
             expect(toast.error).toHaveBeenCalledWith(
-                'Could not update email.',
+                'Could not change your email address.',
                 { description: 'Your password and name were saved.' },
             );
         });
@@ -280,7 +289,7 @@ describe('AccountDetailsForm', () => {
         });
         expect(container.textContent).toContain('Weergavenaam');
         expect(container.textContent).toContain(
-            'Als je het wijzigt, worden je andere sessies uitgelogd.',
+            'Als je het wijzigt, word je op je andere apparaten uitgelogd.',
         );
         auth.changePassword.mockResolvedValueOnce({ data: null, error: {} });
         typeInto(input('current'), PASSWORDS.current);
@@ -301,7 +310,9 @@ describe('AccountDetailsForm', () => {
         typeInto(input('confirm'), PASSWORDS.current);
         await click('Save');
         await eventually(() => {
-            expect(container.textContent).toContain('Passwords do not match');
+            expect(container.textContent).toContain(
+                'The passwords are not the same',
+            );
         });
         expect(auth.changePassword).not.toHaveBeenCalled();
     });
@@ -309,7 +320,7 @@ describe('AccountDetailsForm', () => {
     it('mails a set-password link to a user without a password', async () => {
         await render(false);
         expect(container.querySelector('input[type="password"]')).toBeNull();
-        await click('Email me a set-password link');
+        await click('Email me a link to set a password');
         await eventually(() => {
             expect(auth.requestPasswordReset).toHaveBeenCalledWith({
                 email: CURRENT.email,

@@ -5,19 +5,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     ComputationCache,
     initialFor,
-} from '~/app/[locale]/(app)/prop-calculator/_components/computationCache';
-import { ComputationId } from '~/app/[locale]/(app)/prop-calculator/_components/ComputationId';
-import { planPayoutReadiness } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
-import { storedAccountText } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerStoredAccount';
-import { decodePayoutPlannerUrlState } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
-import { ComputationCacheContext } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/computationCache';
+import { ComputationId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ComputationId';
+import { planPayoutReadiness } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { storedAccountText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerStoredAccount';
+import { decodePayoutPlannerUrlState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
+import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation';
 import {
     IDLE_WORKER_TASK,
     reduceWorkerTask,
     type WorkerTaskEvent,
     WorkerTaskEventKind,
     type WorkerTaskState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/workerTaskState';
 import {
     payoutOutlookCacheKey,
     type PayoutOutlookRequest,
@@ -25,9 +25,13 @@ import {
     payoutSweepCacheKey,
     type PayoutSweepRequest,
     type PayoutSweepResult,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/payoutSweepWorkerMessages';
-import { payoutStakeViewOf } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
-import { formatWholeOrCentsCurrency } from '~/lib/format';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/payoutSweepWorkerMessages';
+import { payoutStakeViewOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceValueModel';
+import {
+    formatCurrency,
+    formatPercent,
+    formatWholeOrCentsCurrency,
+} from '~/lib/format';
 import {
     ALL_FIRMS,
     CumulativeAmountTrigger,
@@ -56,7 +60,6 @@ import {
     PayoutSizeSweepResultKind,
     type PayoutSizeSweepRow,
     type PersonalPayoutOverrideWarning,
-    personalPayoutOverrideWarningText,
     ReconstructionErrorReason,
     RetainedCushionBasis,
     type RulebookParameters,
@@ -119,7 +122,7 @@ const rulebookQueryState = vi.hoisted((): { current: RulebookQueryState } => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel',
     { spy: true },
 );
 
@@ -145,21 +148,21 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: renderNothing,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/FirmPlanPicker',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FirmPlanPicker',
     () => ({
         default: renderNothing,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useWorkerTask',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useWorkerTask',
     async () => {
         const React = await import('react');
         return {
@@ -198,10 +201,10 @@ vi.mock(
 );
 
 const { PayoutPlannerView } =
-    await import('~/app/[locale]/(app)/prop-calculator/(tools)/payout-planner/PayoutPlannerView');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/payout-planner/PayoutPlannerView');
 
 const BASE_OPTIMUM = buildBaseOptimum();
-const FIX_FIELD_TEXT = 'Fix the highlighted field to see the readiness.';
+const FIX_FIELD_TEXT = 'Correct the marked field to see the result.';
 const SKELETON = '.animate-pulse';
 const SETTLE_MS = 1000;
 const READY_QUERY = [
@@ -287,6 +290,10 @@ const PRICED_TRIGGER: CumulativePayoutTriggerAssumption = {
         url: 'https://example.test/policy',
     },
 };
+
+function bestDayLabel(): Element | null {
+    return document.querySelector('label[for="payout-planner-cycle-best-day"]');
+}
 
 function fromStateRowWithoutStandardErrors(
     row: PayoutSizeSweepRow,
@@ -525,6 +532,12 @@ describe('PayoutPlannerView (PT-31e)', () => {
         return section;
     }
 
+    function hasSection(heading: string): boolean {
+        return [...container.querySelectorAll('h2')].some(
+            (title) => title.textContent === heading,
+        );
+    }
+
     function sectionText(heading: string): string {
         return withInfoTexts(sectionOf(heading));
     }
@@ -541,7 +554,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
     function bodyRows(): HTMLTableRowElement[] {
         return [
-            ...sectionOf('Payout-size sweep').querySelectorAll(
+            ...sectionOf('Payout amounts compared').querySelectorAll(
                 ':scope tbody tr',
             ),
         ] as HTMLTableRowElement[];
@@ -558,23 +571,44 @@ describe('PayoutPlannerView (PT-31e)', () => {
         const layout = container.querySelector(
             '.app-prop-calculator__payout-planner',
         );
-        expect(layout?.classList.contains('grid-cols-[minmax(0,1fr)]')).toBe(
-            true,
-        );
+        expect(
+            layout?.firstElementChild?.classList.contains(
+                'grid-cols-[minmax(0,1fr)]',
+            ),
+        ).toBe(true);
     });
 
     it('sets the readiness beside the account inputs from lg through the shared inputs-beside-results layout', () => {
         render(<PayoutPlannerView />);
         const layout = container.querySelector(
             '.app-prop-calculator__payout-planner',
-        );
+        )?.firstElementChild;
         expect(layout?.classList.contains('app-inputs-beside-results')).toBe(
             true,
         );
         const [inputs, results] = [...(layout?.children ?? [])];
         expect(inputs?.querySelector('h2')?.textContent).toBe('Account');
-        expect(results?.querySelector('h2')?.textContent).toBe('Readiness');
+        expect(results?.querySelector('h2')?.textContent).toBe(
+            'Can you ask for a payout?',
+        );
     });
+
+    it.each([
+        { balance: 50_000, isOptional: true },
+        { balance: 53_000, isOptional: false },
+    ])(
+        'asks for the best day beside the balance only while there is profit: $balance',
+        ({ balance, isOptional }) => {
+            searchState.query = `${PayoutPlannerUrlParameter.Balance}=${balance}`;
+            render(<PayoutPlannerView />);
+
+            expect(bestDayLabel() === null).toBe(isOptional);
+            openMoreFields();
+            expect(bestDayLabel()?.textContent.includes('(optional)')).toBe(
+                isOptional,
+            );
+        },
+    );
 
     it('stacks the payouts taken and qualifying days fields on phone, with a short qualifying days label', () => {
         render(<PayoutPlannerView />);
@@ -593,9 +627,9 @@ describe('PayoutPlannerView (PT-31e)', () => {
             container.querySelector(
                 'label[for="payout-planner-qualifying-days"]',
             )?.textContent,
-        ).toBe('Qualifying days');
-        expect(infoText(container, 'Qualifying days')).toContain(
-            'since your last payout',
+        ).toBe('Payout days so far');
+        expect(infoText(container, 'Payout days so far')).toContain(
+            'Days since the last payout with enough profit to count for the next one.',
         );
     });
 
@@ -632,7 +666,18 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 winner,
             }),
         );
-        return sectionText('Payout-size sweep');
+        return sectionText('Payout amounts compared');
+    }
+
+    function openMoreFields() {
+        act(() => {
+            [...container.querySelectorAll('button')]
+                .find(
+                    ({ textContent }) =>
+                        textContent === 'More about this account',
+                )
+                ?.click();
+        });
     }
 
     function typeInto(id: string, value: string) {
@@ -671,7 +716,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             expect(container.textContent).not.toContain(FIX_FIELD_TEXT);
             expect(
-                sectionOf('Path to payout').querySelectorAll('li').length,
+                sectionOf('Your next payout').querySelectorAll('li').length,
             ).toBeGreaterThan(0);
         });
 
@@ -695,11 +740,11 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             typeInto('payout-planner-balance', '0');
 
-            expect(sectionText('Readiness')).toContain(FIX_FIELD_TEXT);
-            expect(sectionText('Path to payout')).toContain(FIX_FIELD_TEXT);
-            expect(
-                sectionOf('Path to payout').querySelectorAll('li'),
-            ).toHaveLength(0);
+            expect(sectionText('Can you ask for a payout?')).toContain(
+                FIX_FIELD_TEXT,
+            );
+            expect(hasSection('Your next payout')).toBe(false);
+            expect(occurrences(container.textContent, FIX_FIELD_TEXT)).toBe(1);
             expect(
                 inputById(container, 'payout-planner-balance').getAttribute(
                     'aria-invalid',
@@ -716,27 +761,59 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             expect(container.textContent).not.toContain(FIX_FIELD_TEXT);
             expect(
-                sectionOf('Path to payout').querySelectorAll('li').length,
+                sectionOf('Your next payout').querySelectorAll('li').length,
             ).toBeGreaterThan(0);
         });
 
-        it('replaces the sweep and its override note with the fix-the-field text for an invalid request size, and keeps the sweep for an invalid balance', () => {
+        it('hides the sweep for an invalid request size, and keeps the sweep for an invalid balance', () => {
             searchState.query = `${PayoutPlannerUrlParameter.RequestSize}=6000`;
             render(<PayoutPlannerView />);
-            finish('sweep', sweepResultWithOverride());
-            expect(sectionText('Payout-size sweep')).toContain(
-                'Your entered size: $6,000',
-            );
-
+            finish('sweep', sweepResult());
             typeInto('payout-planner-balance', '0');
-            expect(sectionText('Payout-size sweep')).toContain(
-                'Your entered size: $6,000',
-            );
+            expect(bodyRows().length).toBeGreaterThan(0);
 
             typeInto('payout-planner-request', '0');
-            expect(sectionText('Payout-size sweep')).toContain(FIX_FIELD_TEXT);
-            expect(sectionText('Payout-size sweep')).not.toContain(
-                'Your entered size',
+            expect(hasSection('Payout amounts compared')).toBe(false);
+            expect(container.textContent).toContain(
+                'Correct the 2 marked fields to see the result.',
+            );
+        });
+    });
+
+    describe('impossible values', () => {
+        it.each([
+            [
+                'payout-planner-peak',
+                '10',
+                'Enter at least your balance of $50,000.',
+            ],
+            [
+                'payout-planner-qualifying-days',
+                '999',
+                'Enter a whole number from 0 to 366.',
+            ],
+            [
+                'payout-planner-last-payout-on',
+                '2030-99-99',
+                'This date does not exist.',
+            ],
+            [
+                'payout-planner-last-payout-on',
+                '2999-01-01',
+                'This date is in the future.',
+            ],
+        ])('keeps %s of %s in view and says what is wrong', (id, text, why) => {
+            render(<PayoutPlannerView />);
+            openMoreFields();
+            typeInto(id, text);
+            const field = inputById(container, id);
+            expect(field.value).toBe(text);
+            expect(field.getAttribute('aria-invalid')).toBe('true');
+            expect(field.closest('[data-slot="field"]')?.textContent).toContain(
+                why,
+            );
+            expect(sectionText('Can you ask for a payout?')).toContain(
+                FIX_FIELD_TEXT,
             );
         });
     });
@@ -759,9 +836,9 @@ describe('PayoutPlannerView (PT-31e)', () => {
             expect(fakeWorker.sweepRequests).toHaveLength(0);
             expect(fakeWorker.outlookRequests).toHaveLength(0);
             for (const title of [
-                'Readiness',
-                'Path to payout',
-                'Payout-size sweep',
+                'Can you ask for a payout?',
+                'Your next payout',
+                'Payout amounts compared',
             ]) {
                 expect(sectionText(title)).not.toContain(LOADING_TEXT);
                 expect(isShowingLoadingSkeleton(title)).toBe(true);
@@ -776,7 +853,9 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             expect(fakeWorker.sweepRequests).toHaveLength(0);
             expect(fakeWorker.outlookRequests).toHaveLength(0);
-            expect(isShowingLoadingSkeleton('Readiness')).toBe(true);
+            expect(isShowingLoadingSkeleton('Can you ask for a payout?')).toBe(
+                true,
+            );
 
             const personal = {
                 ...DEFAULT_RULEBOOK,
@@ -804,8 +883,11 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             expect(fakeWorker.sweepRequests).toHaveLength(0);
             expect(fakeWorker.outlookRequests).toHaveLength(0);
-            expect(sectionText('Readiness')).toContain(FAILED_TEXT);
-            expect(sectionText('Payout-size sweep')).toContain(FAILED_TEXT);
+            expect(sectionText('Can you ask for a payout?')).toContain(
+                FAILED_TEXT,
+            );
+            expect(hasSection('Payout amounts compared')).toBe(false);
+            expect(occurrences(container.textContent, FAILED_TEXT)).toBe(1);
         });
 
         it('runs no worker and names the failure when the session cannot be read', () => {
@@ -819,7 +901,9 @@ describe('PayoutPlannerView (PT-31e)', () => {
             settle();
 
             expect(fakeWorker.sweepRequests).toHaveLength(0);
-            expect(sectionText('Readiness')).toContain(FAILED_TEXT);
+            expect(sectionText('Can you ask for a payout?')).toContain(
+                FAILED_TEXT,
+            );
         });
 
         it('uses the default rulebook for a signed-out user without waiting', () => {
@@ -835,22 +919,24 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             render(<PayoutPlannerView />);
 
-            const readiness = sectionOf('Readiness');
-            expect(
-                statStripValue(readiness, 'Payout request')?.textContent,
-            ).toBe('$500');
-            expect(
-                statStripValue(readiness, 'Net after the payout split on $500')
-                    ?.textContent,
-            ).toBe('$400');
-            expect(readiness.textContent).toContain(
-                "Minimum cushion kept: $2,000 (your rulebook's retained cushion)",
+            const readiness = sectionOf('Can you ask for a payout?');
+            expect(statStripValue(readiness, 'Payout')?.textContent).toBe(
+                '$500',
+            );
+            expect(statStripValue(readiness, 'You receive')?.textContent).toBe(
+                '$400',
             );
             expect(readiness.textContent).toContain(
-                'Maximum withdrawable above the cushion: $2,000',
+                'You can ask for a payout.',
             );
+            expect(readiness.textContent).toContain(
+                'Cushion that stays: $2,000 (from the rules)',
+            );
+            expect(
+                statStripValue(readiness, 'Highest possible')?.textContent,
+            ).toBe('$2,000');
             expect(withInfoTexts(readiness)).toContain(
-                'not a recommendation: draining it is the mid-size danger zone',
+                'This is a limit, not advice. Taking out everything makes it more likely that you lose the account.',
             );
         });
 
@@ -862,10 +948,10 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             render(<PayoutPlannerView />);
 
-            const readiness = sectionText('Readiness');
-            expect(readiness).toContain('Minimum cushion kept');
+            const readiness = sectionText('Can you ask for a payout?');
+            expect(readiness).toContain('Cushion that stays:');
             expect(readiness).toContain(
-                'No peak balance was entered, so the current balance is assumed to be the peak',
+                'Your current balance is used as the highest balance, because you did not enter one.',
             );
         });
 
@@ -874,8 +960,8 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             render(<PayoutPlannerView />);
 
-            expect(sectionText('Readiness')).not.toContain(
-                'No peak balance was entered',
+            expect(sectionText('Can you ask for a payout?')).not.toContain(
+                'Your current balance is used as the highest balance, because you did not enter one.',
             );
         });
 
@@ -896,10 +982,12 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             render(<PayoutPlannerView />);
 
-            const readiness = sectionText('Readiness');
-            expect(readiness).toContain('Minimum cushion kept: $500');
+            const readiness = sectionText('Can you ask for a payout?');
             expect(readiness).toContain(
-                'below the standard minimum cushion of $2,000 kept after a payout: your rulebook waives it',
+                'Cushion that stays: $500 (from the rules)',
+            );
+            expect(readiness).toContain(
+                'below the standard cushion of $2,000 after a payout. Your',
             );
             expect(readiness).not.toContain('Hard Rule');
         });
@@ -909,8 +997,8 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             render(<PayoutPlannerView />);
 
-            expect(sectionText('Readiness')).not.toContain(
-                'your rulebook waives it',
+            expect(sectionText('Can you ask for a payout?')).not.toContain(
+                '. The standard rules allow it.',
             );
         });
 
@@ -919,24 +1007,22 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             render(<PayoutPlannerView />);
 
-            const readiness = sectionOf('Readiness');
-            expect(
-                statStripValue(readiness, 'Payout request')?.textContent,
-            ).toBe('$1,000');
-            expect(readiness.textContent).toContain(
-                'firm minimum $1,000 is above your $500 request',
+            const readiness = sectionOf('Can you ask for a payout?');
+            expect(statStripValue(readiness, 'Payout')?.textContent).toBe(
+                '$1,000',
             );
             expect(readiness.textContent).toContain(
-                'Net after the payout split on $1,000',
+                'The minimum of the firm is $1,000, more than the $500 you ask for',
             );
         });
 
-        it('states the day gate wait for an account that has not met it', () => {
+        it('counts the open points once and leaves the missing days to the list', () => {
             render(<PayoutPlannerView />);
 
-            expect(sectionText('Readiness')).toContain(
-                'wait: 5 qualifying days',
-            );
+            const readiness = sectionText('Can you ask for a payout?');
+            expect(readiness).toMatch(/Not ready: \d+ open points/);
+            expect(readiness).not.toContain('payout days');
+            expect(sectionText('Your next payout')).toContain('5 days left');
         });
 
         it('does not claim that no profit or time can reach a funded-consistency block', () => {
@@ -944,20 +1030,21 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             render(<PayoutPlannerView />);
 
-            const readiness = sectionText('Readiness');
-            expect(readiness).toContain(
-                'the funded consistency rule is currently violated',
+            const readiness = sectionText('Can you ask for a payout?');
+            expect(readiness).toContain('Not ready: ');
+            expect(sectionText('Your next payout')).toContain(
+                'One day has too large a part of the profit (consistency rule)',
             );
-            expect(readiness).toContain('no closed-form estimate');
             expect(readiness).not.toContain(
-                'no further profit or time reaches this payout',
+                'This payout is no longer possible',
             );
         });
     });
 
     describe('balance at the last payout', () => {
         const FIELD = '#payout-planner-balance-at-last-payout';
-        const NEEDED = 'Enter the balance at the last payout';
+        const NEEDED =
+            'Enter the balance after the last payout. This plan counts the profit since then.';
         const LATER_PAYOUT_QUERY = [
             `${PayoutPlannerUrlParameter.Plan}=tradeify-50000-select-flex`,
             `${PayoutPlannerUrlParameter.QualifyingDays}=10`,
@@ -969,22 +1056,19 @@ describe('PayoutPlannerView (PT-31e)', () => {
             searchState.query = LATER_PAYOUT_QUERY;
             render(<PayoutPlannerView />);
             expect(container.querySelector(FIELD)).toBeNull();
-            expect(sectionText('Readiness')).toContain('Payout request');
+            expect(sectionText('Can you ask for a payout?')).toContain(
+                'Payout',
+            );
 
             typeInto('payout-planner-payouts-taken', '1');
 
             expect(container.querySelector(FIELD)).not.toBeNull();
-            const readiness = sectionText('Readiness');
+            const readiness = sectionText('Can you ask for a payout?');
             expect(readiness).toContain(NEEDED);
-            expect(readiness).not.toContain('Payout request');
+            expect(readiness).not.toContain('Payout');
             expect(readiness).not.toContain('minimum payout profit');
-            expect(readiness).not.toContain('Maximum withdrawable');
-            expect(
-                sectionOf('Path to payout').querySelectorAll('li'),
-            ).toHaveLength(0);
-            expect(sectionText('Path to payout')).toContain(
-                'Fill in the field named under Readiness',
-            );
+            expect(readiness).not.toContain('Highest possible');
+            expect(hasSection('Your next payout')).toBe(false);
         });
 
         it('gives the verdict once the balance is entered and passes it to the simulation', () => {
@@ -994,7 +1078,9 @@ describe('PayoutPlannerView (PT-31e)', () => {
             typeInto('payout-planner-balance-at-last-payout', '56000');
             settle();
 
-            expect(sectionText('Readiness')).toContain('Payout request');
+            expect(sectionText('Can you ask for a payout?')).toContain(
+                'Payout',
+            );
             expect(lastOutlookRequest().balanceAtLastPayout).toBe(56_000);
         });
 
@@ -1022,45 +1108,65 @@ describe('PayoutPlannerView (PT-31e)', () => {
             searchState.query = `${LATER_PAYOUT_QUERY}&${PayoutPlannerUrlParameter.StoredAccount}=${encodeURIComponent(stored)}`;
             render(<PayoutPlannerView />);
 
-            expect(sectionText('Account')).toContain('Drawdown floor$56,000');
-            expect(sectionText('Account')).toContain(
-                'Your retained cushion$4,000',
+            expect(sectionText('Account')).toContain('Drawdown limit$56,000');
+            expect(sectionText('Account')).toContain('Cushion you keep$4,000');
+            expect(sectionText('Can you ask for a payout?')).not.toContain(
+                'Payout',
             );
-            expect(sectionText('Readiness')).not.toContain('Payout request');
 
             const remove = [...container.querySelectorAll('button')].find(
-                (button) => button.textContent === 'Use the fields only',
+                (button) => button.textContent === 'Do not use my account',
             );
             act(() => remove?.click());
 
-            expect(sectionText('Account')).not.toContain('Drawdown floor');
-            expect(sectionText('Readiness')).toContain('Payout request');
+            expect(sectionText('Account')).not.toContain('Drawdown limit$');
+            expect(sectionText('Can you ask for a payout?')).toContain(
+                'Payout',
+            );
         });
 
         it('forgets a wrong entry once the field is gone', () => {
             searchState.query = `${LATER_PAYOUT_QUERY}&${PayoutPlannerUrlParameter.Payouts}=1`;
             render(<PayoutPlannerView />);
             typeInto('payout-planner-balance-at-last-payout', '0');
-            expect(sectionText('Readiness')).toContain(FIX_FIELD_TEXT);
+            expect(sectionText('Can you ask for a payout?')).toContain(
+                FIX_FIELD_TEXT,
+            );
 
             typeInto('payout-planner-payouts-taken', '0');
 
-            expect(sectionText('Readiness')).toContain('Payout request');
+            expect(sectionText('Can you ask for a payout?')).toContain(
+                'Payout',
+            );
         });
     });
 
     describe('payout path list', () => {
+        it('puts the open points before the met ones', () => {
+            render(<PayoutPlannerView />);
+            const states = [
+                ...sectionOf('Your next payout').querySelectorAll(
+                    ':scope li svg',
+                ),
+            ].map((icon) => icon.getAttribute('aria-label'));
+            expect(states).toContain('Open');
+            expect(states).toContain('Met');
+            expect(states.lastIndexOf('Open')).toBeLessThan(
+                states.indexOf('Met'),
+            );
+        });
+
         it('lists one line per path step of the readiness model', () => {
             searchState.query = READY_QUERY;
             render(<PayoutPlannerView />);
 
             const items = [
-                ...sectionOf('Path to payout').querySelectorAll('li'),
+                ...sectionOf('Your next payout').querySelectorAll('li'),
             ];
 
             expect(items.length).toBeGreaterThan(0);
             expect(items.map((item) => item.textContent)).toContain(
-                'cleared: the day gate since the last pass or payout is met',
+                'You have enough days.',
             );
         });
     });
@@ -1069,23 +1175,23 @@ describe('PayoutPlannerView (PT-31e)', () => {
         it('shows a skeleton while the outlook worker runs, then the projection', () => {
             render(<PayoutPlannerView />);
             expect(
-                sectionOf('Path to payout').querySelector(SKELETON),
+                sectionOf('Your next payout').querySelector(SKELETON),
             ).not.toBeNull();
 
             finish('outlook', outlookResult());
 
-            const text = sectionText('Path to payout');
+            const text = sectionText('Your next payout');
             expect(
-                sectionOf('Path to payout').querySelector(SKELETON),
+                sectionOf('Your next payout').querySelector(SKELETON),
             ).toBeNull();
-            expect(text).toContain('Expected days to the next payout');
-            expect(text).toContain('12.3 days (±0.5)');
-            expect(text).toContain('P(account lost before the next payout)');
+            expect(text).toContain('Days until the next payout');
+            expect(text).toContain('12.3 days\u{A0}±\u{A0}0.5');
+            expect(text).toContain('Chance to lose the account first');
             expect(text).not.toContain('before the first payout');
-            expect(text).toContain('25.0% (±1.0%)');
+            expect(text).toContain('25%\u{A0}±\u{A0}1%');
         });
 
-        it('says eligible now for an already-eligible projection and prints no zero days (PT-68c, F-V18)', () => {
+        it('shows no days for an already-eligible projection (PT-68c, F-V18)', () => {
             render(<PayoutPlannerView />);
             const base = outlookResult();
             finish('outlook', {
@@ -1103,14 +1209,13 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 },
             });
 
-            const text = sectionText('Path to payout');
-            expect(text).toContain('Expected days to the next payout');
-            expect(text).toContain('Eligible now');
+            const text = sectionText('Your next payout');
+            expect(text).not.toContain('Days until the next payout');
             expect(text).not.toContain('0.0 days');
-            expect(text).not.toContain('(±0.0)');
+            expect(text).not.toContain('±\u{A0}0');
         });
 
-        it('attributes an already-eligible projection to the eligibility check, with no simulated trial count and no zero loss figure', () => {
+        it('shows no simulated trial count and no zero loss figure for an already-eligible projection', () => {
             render(<PayoutPlannerView />);
             const base = outlookResult();
             finish('outlook', {
@@ -1129,23 +1234,18 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 },
             });
 
-            const text = sectionText('Path to payout');
-            expect(text).toContain("the engine's payout eligibility check");
-            expect(text).toContain('no trials were simulated');
-            expect(text).not.toContain('trials reached a payout');
-            expect(text).not.toContain(
-                'P(account lost before the next payout)',
-            );
+            const text = sectionText('Your next payout');
+            expect(text).not.toContain('simulations got a payout (');
+            expect(text).not.toContain('Chance to lose the account first');
         });
 
         it('says the projected days are the mean over the trials that paid', () => {
             render(<PayoutPlannerView />);
             finish('outlook', outlookResult());
 
-            const text = sectionText('Path to payout');
-            expect(text).toContain(
-                'Expected days to the next payout among the trials that paid',
-            );
+            const text = sectionText('Your next payout');
+            expect(text).toContain('Days until the next payout');
+            expect(text).toContain('100 of 200 simulations got a payout (50%)');
         });
 
         it('says no simulated trial reached a payout instead of printing zero days (PT-68c, F-V18)', () => {
@@ -1163,10 +1263,8 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 },
             });
 
-            const text = sectionText('Path to payout');
-            expect(text).toContain(
-                'No simulated trial reached a payout within the horizon',
-            );
+            const text = sectionText('Your next payout');
+            expect(text).toContain('No simulation got a payout in this period');
             expect(text).not.toContain('0.0 days');
         });
 
@@ -1174,11 +1272,9 @@ describe('PayoutPlannerView (PT-31e)', () => {
             render(<PayoutPlannerView />);
             finish('outlook', outlookResult());
 
-            const text = sectionText('Path to payout');
-            expect(text).toContain('12.3 days (±0.5)');
-            expect(text).toContain(
-                '100 of 200 trials reached a payout (50.0%)',
-            );
+            const text = sectionText('Your next payout');
+            expect(text).toContain('12.3 days\u{A0}±\u{A0}0.5');
+            expect(text).toContain('100 of 200 simulations got a payout (50%)');
         });
 
         it('shows the worker failure reason instead of a skeleton', () => {
@@ -1194,10 +1290,12 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 });
             });
 
-            expect(sectionText('Path to payout')).toContain(
+            expect(sectionText('Your next payout')).toContain(
                 'The background worker failed.',
             );
         });
+
+        const ASK_NOW = 'Ask for $500 now';
 
         it('shows the requested amount, the gap with its standard error and a within-noise label for the stake comparison', () => {
             searchState.query = READY_QUERY;
@@ -1205,15 +1303,16 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             finish('outlook', outlookResult(stakeComparison(1500, 1450, 80)));
 
-            const text = sectionText('Path to payout');
-            expect(text).toContain('Request now vs continue trading');
-            expect(text).toContain('Requested now: $500 (you receive $400');
-            expect(text).toContain('Request now: $1,500 (±$80)');
-            expect(text).toContain('Continue: $1,450 (±$80)');
-            expect(text).toContain(
-                'Difference (request now minus continue): $50 (±$113.14)',
+            const text = sectionText('Your next payout');
+            expect(text).toContain('Ask for it now or keep trading');
+            expect(statStripValue(container, ASK_NOW)?.textContent).toBe(
+                '$1,500\u{A0}±\u{A0}$80',
             );
-            expect(text).toContain('within simulation noise');
+            expect(statStripValue(container, 'Keep trading')?.textContent).toBe(
+                '$1,450\u{A0}±\u{A0}$80',
+            );
+            expect(text).toContain('+$50\u{A0}±\u{A0}$113');
+            expect(text).toContain('too small to say which is better');
         });
 
         it('labels a gap beyond the noise', () => {
@@ -1222,8 +1321,8 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             finish('outlook', outlookResult(stakeComparison(2500, 1000, 50)));
 
-            expect(sectionText('Path to payout')).toContain(
-                'beyond simulation noise',
+            expect(sectionText('Your next payout')).toContain(
+                'large enough to count',
             );
         });
 
@@ -1239,8 +1338,8 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 }),
             );
 
-            expect(sectionText('Path to payout')).toContain(
-                'Request now vs continue trading is not modeled for a live account.',
+            expect(sectionText('Your next payout')).toContain(
+                'Not calculated for live accounts.',
             );
         });
     });
@@ -1250,14 +1349,14 @@ describe('PayoutPlannerView (PT-31e)', () => {
             render(<PayoutPlannerView />);
             finish('sweep', sweepResult());
 
-            const text = sectionText('Payout-size sweep');
+            const text = sectionText('Payout amounts compared');
             expect(text).toContain(
-                'Simulated from a fresh account at your rulebook strategy',
+                'Calculated for a new account with the standard rules, not with the balance above.',
             );
             expect(text).toContain(
-                'does not use the balance, peak or payouts taken entered above',
+                'Calculated for a new account with the standard rules, not with the balance above.',
             );
-            expect(text).toContain('Engine optimum, not advice');
+            expect(text).toContain('This is a calculation, not advice.');
         });
 
         it('marks the documented rule row and the engine optimum row separately', () => {
@@ -1272,15 +1371,15 @@ describe('PayoutPlannerView (PT-31e)', () => {
             finish('sweep', sweepResult({ winner }));
 
             const rows = [
-                ...sectionOf('Payout-size sweep').querySelectorAll(
+                ...sectionOf('Payout amounts compared').querySelectorAll(
                     ':scope tbody tr',
                 ),
             ];
             const documentedText = rows.find((row) =>
-                row.textContent.includes('Documented rule'),
+                row.textContent.includes('Standard rule'),
             )?.textContent;
             const winnerText = rows.find((row) =>
-                row.textContent.includes('Engine optimum'),
+                row.textContent.includes('Highest net'),
             )?.textContent;
             expect(documentedText).toContain(
                 formatWholeOrCentsCurrency(documented.requestSize),
@@ -1291,7 +1390,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             expect(documentedText).not.toBe(winnerText);
         });
 
-        it('explains an engine optimum that differs from the documented rule, with both bust probabilities', () => {
+        it('explains an engine optimum that differs from the documented rule', () => {
             render(<PayoutPlannerView />);
             const documented = documentedRow();
             const other = BASE_OPTIMUM.rows.find(
@@ -1307,38 +1406,48 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 }),
             );
 
-            const text = sectionText('Payout-size sweep');
+            const text = sectionText('Payout amounts compared');
             expect(text).toContain(
-                `Engine optimum: ${formatWholeOrCentsCurrency(winner.requestSize)}`,
-            );
-            expect(text).toContain('90.0% bust probability');
-            expect(text).toContain('at the documented size');
-            expect(text).toContain(
-                'The credit-free ranking prefers a different size',
+                'Counting only what is paid out, another amount comes first.',
             );
             expect(text).toContain(
-                'has a higher bust probability than the documented rule',
+                `${formatWholeOrCentsCurrency(winner.requestSize)} gives the highest net, but also loses the account more often than the standard $500.`,
             );
         });
 
-        it('warns about the mid-size danger zone when the optimum is a mid-size request', () => {
-            render(<PayoutPlannerView />);
-            const documented = documentedRow();
-            const winner = rowWith(documented, { requestSize: 1500 });
-            finish('sweep', sweepResult({ winner }));
+        it.each([
+            [1, 'The chance to lose the account is about the same.'],
+            [6, 'also loses the account more often'],
+            [6, 'In this simulation $1,500 loses the account more often than'],
+        ])(
+            'judges a chance to lose that is %s standard errors higher by the margin: %s',
+            (errors, sentence) => {
+                const documented = documentedRow();
+                const { standardError, value } =
+                    documented.out.estimates.fundedBustProbability;
+                const winner = rowWith(documented, {
+                    bust: value + errors * standardError,
+                    requestSize: 1500,
+                });
+                render(<PayoutPlannerView />);
+                finish(
+                    'sweep',
+                    sweepResult({ rows: [documented, winner], winner }),
+                );
 
-            expect(sectionText('Payout-size sweep')).toContain(
-                'Mid-size requests ($1,000 to $2,000)',
-            );
-        });
+                expect(sectionText('Payout amounts compared')).toContain(
+                    sentence,
+                );
+            },
+        );
 
         it('does not warn when the optimum is the documented rule', () => {
             render(<PayoutPlannerView />);
             finish('sweep', sweepResult({ winner: documentedRow() }));
 
-            const text = sectionText('Payout-size sweep');
+            const text = sectionText('Payout amounts compared');
             expect(text).toContain(
-                'The engine optimum is the documented request size.',
+                'The standard payout amount gives the highest net.',
             );
             expect(text).not.toContain('Mid-size requests');
             expect(text).not.toContain('higher bust probability');
@@ -1367,18 +1476,18 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 }),
             );
 
-            const text = sectionText('Payout-size sweep');
+            const text = sectionText('Payout amounts compared');
             expect(text).toContain(
-                `firm minimum ${formatWholeOrCentsCurrency(documented.requestSize)} is above the $500 size`,
+                `The minimum of the firm is ${formatWholeOrCentsCurrency(documented.requestSize)}, more than $500`,
             );
-            expect(text).toContain('covers $500, $750');
+            expect(text).toContain('Also $500, $750');
         });
 
         it('shows the personal-override note with the safe-band warning when the entry differs from the documented size', () => {
             searchState.query = `${PayoutPlannerUrlParameter.RequestSize}=6000`;
             render(<PayoutPlannerView />);
             expect(
-                sectionOf('Payout-size sweep').querySelector(SKELETON),
+                sectionOf('Payout amounts compared').querySelector(SKELETON),
             ).not.toBeNull();
 
             finish(
@@ -1398,10 +1507,11 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 }),
             );
 
-            const text = sectionText('Payout-size sweep');
-            expect(text).toContain('Your entered size: $6,000');
-            expect(text).toContain('Outside the safe band');
-            expect(text).toContain('bust probability 60.0% against 20.0%');
+            const text = sectionText('Payout amounts compared');
+            expect(text).toContain(
+                'Your amount of $6,000 leaves little cushion',
+            );
+            expect(text).not.toContain('with payouts of $6,000');
         });
 
         it('omits the override note when the sweep has no personal override', () => {
@@ -1410,8 +1520,8 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             finish('sweep', sweepResult({ personalOverride: null }));
 
-            expect(sectionText('Payout-size sweep')).not.toContain(
-                'Your entered size',
+            expect(sectionText('Payout amounts compared')).not.toContain(
+                'Your amount of',
             );
         });
 
@@ -1428,8 +1538,8 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 }),
             );
 
-            expect(sectionText('Payout-size sweep')).not.toContain(
-                'Your entered size',
+            expect(sectionText('Payout amounts compared')).not.toContain(
+                'Your amount of',
             );
         });
 
@@ -1453,11 +1563,12 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 }),
             );
 
-            const text = sectionText('Payout-size sweep');
-            expect(text).toContain('Your entered size: $750');
-            expect(text).toContain('effective $1,000');
+            const text = sectionText('Payout amounts compared');
             expect(text).toContain(
-                'firm minimum $1,000 is above your $750 entry',
+                'Your amount of $750 is paid out as $1,000.',
+            );
+            expect(text).toContain(
+                'The minimum of the firm is $1,000, more than your $750',
             );
         });
     });
@@ -1465,7 +1576,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
     describe('standard errors in the sweep table (PT-98, F-30, F-123)', () => {
         const ESTIMATE_COLUMNS = [1, 2, 3] as const;
 
-        it('prints a plus-minus standard error in the credit-inclusive, credit-free and bust columns of every row, including the documented row and the winner', () => {
+        it('prints a plus-minus margin with every figure of every row, including the documented row and the winner', () => {
             render(<PayoutPlannerView />);
             const documented = documentedRow();
             const winner =
@@ -1477,10 +1588,10 @@ describe('PayoutPlannerView (PT-31e)', () => {
             const rows = bodyRows();
             expect(rows).toHaveLength(BASE_OPTIMUM.rows.length);
             expect(
-                rows.some((row) => row.textContent.includes('Documented rule')),
+                rows.some((row) => row.textContent.includes('Standard rule')),
             ).toBe(true);
             expect(
-                rows.some((row) => row.textContent.includes('Engine optimum')),
+                rows.some((row) => row.textContent.includes('Highest net')),
             ).toBe(true);
             for (const row of rows) {
                 for (const column of ESTIMATE_COLUMNS) {
@@ -1489,7 +1600,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             }
         });
 
-        it('prints each standard error in the unit of its column', () => {
+        it('prints each margin in the unit of its column', () => {
             render(<PayoutPlannerView />);
             finish('sweep', sweepResult());
 
@@ -1498,35 +1609,35 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 throw new Error('expected a fresh sweep row');
             }
             const row = bodyRows().find((candidate) =>
-                candidate.textContent.includes('Documented rule'),
+                candidate.textContent.includes('Standard rule'),
             );
             const { estimates } = documented.out;
             expect(row?.cells[1]?.textContent).toContain(
-                `±${formatWholeOrCentsCurrency(estimates.expectedMonthlyNet.standardError)}`,
+                `±\u{A0}${formatCurrency(estimates.expectedMonthlyNet.standardError)}`,
             );
             expect(row?.cells[2]?.textContent).toContain(
-                `±${formatWholeOrCentsCurrency(estimates.expectedMonthlyRealizedNet.standardError)}`,
+                `±\u{A0}${formatPercent(estimates.fundedBustProbability.standardError)}`,
             );
             expect(row?.cells[3]?.textContent).toContain(
-                `±${(estimates.fundedBustProbability.standardError * 100).toFixed(1)}%`,
+                `±\u{A0}${formatCurrency(estimates.expectedMonthlyRealizedNet.standardError)}`,
             );
         });
 
-        it('says in the headers that the figures carry a standard error', () => {
+        it('keeps the margin beside the figures and out of the headers', () => {
             render(<PayoutPlannerView />);
             finish('sweep', sweepResult());
 
             const headers = [
-                ...sectionOf('Payout-size sweep').querySelectorAll(
+                ...sectionOf('Payout amounts compared').querySelectorAll(
                     ':scope thead th',
                 ),
             ].map((header) => header.textContent);
             for (const column of ESTIMATE_COLUMNS) {
-                expect(headers[column]).toContain('± SE');
+                expect(headers[column]).not.toContain('±');
             }
         });
 
-        it('prints no plus-minus for a null standard error and keeps it for the others', () => {
+        it('prints no plus-minus for a null standard error', () => {
             render(<PayoutPlannerView />);
             const documented = documentedRow();
             const rows = BASE_OPTIMUM.rows.map((row) =>
@@ -1537,23 +1648,17 @@ describe('PayoutPlannerView (PT-31e)', () => {
             finish('sweep', sweepResult({ rows }));
 
             const row = bodyRows().find((candidate) =>
-                candidate.textContent.includes('Documented rule'),
+                candidate.textContent.includes('Standard rule'),
             );
-            expect(row?.cells[1]?.textContent).toContain(
-                formatWholeOrCentsCurrency(1234),
-            );
+            expect(row?.cells[1]?.textContent).toContain(formatCurrency(1234));
             expect(row?.cells[1]?.textContent).not.toContain('±');
-            expect(row?.cells[2]?.textContent).toContain(
-                formatWholeOrCentsCurrency(567),
-            );
-            expect(row?.cells[2]?.textContent).not.toContain('±');
-            expect(row?.cells[3]?.textContent).toContain('±');
+            expect(row?.cells[3]?.textContent).toBe(formatCurrency(567));
         });
     });
 
     describe('the engine optimum against the documented size carries its noise (PT-98, F-123)', () => {
         const WITHIN_NOISE_TEXT =
-            'The engine optimum is within simulation noise of the documented size: treat the two as the same size.';
+            'gives the highest net, but the standard $500 is about equally good.';
 
         it('says a winner within the noise of the documented size is the same size', () => {
             const text = renderSweepOptimum({
@@ -1573,7 +1678,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             });
 
             expect(text).not.toContain(WITHIN_NOISE_TEXT);
-            expect(text).not.toContain('within simulation noise');
+            expect(text).not.toContain('too small to say which is better');
         });
 
         it('makes no noise claim when the two sizes were not compared', () => {
@@ -1582,23 +1687,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 winnerValue: 1050,
             });
 
-            expect(text).not.toContain('within simulation noise');
-        });
-
-        it('prints the credit-inclusive label and the standard error of both figures in the optimum sentence', () => {
-            const text = renderSweepOptimum({
-                documentedStandardError: 111,
-                documentedValue: 1000,
-                winnerStandardError: 222,
-                winnerValue: 5000,
-            });
-
-            expect(text).toContain(
-                `${formatWholeOrCentsCurrency(5000)} (±${formatWholeOrCentsCurrency(222)}) a month credit-inclusive`,
-            );
-            expect(text).toContain(
-                `${formatWholeOrCentsCurrency(1000)} (±${formatWholeOrCentsCurrency(111)}) a month credit-inclusive`,
-            );
+            expect(text).not.toContain('too small to say which is better');
         });
     });
 
@@ -1658,8 +1747,9 @@ describe('PayoutPlannerView (PT-31e)', () => {
             loadRulebook(rulebookWithRequest(75_000));
 
             expect(inputById(container, REQUEST_ID).value).toBe('750');
-            expect(sectionText('Readiness')).not.toContain(FIX_FIELD_TEXT);
-            expect(sectionText('Path to payout')).not.toContain(FIX_FIELD_TEXT);
+            expect(sectionText('Can you ask for a payout?')).not.toContain(
+                FIX_FIELD_TEXT,
+            );
             expect(lastSweepRequest().personalOverrideRequest).toBe(750);
         });
 
@@ -1668,11 +1758,15 @@ describe('PayoutPlannerView (PT-31e)', () => {
             render(<PayoutPlannerView />);
             loadRulebook(rulebookWithRequest(75_000));
             typeInto(REQUEST_ID, '');
-            expect(sectionText('Readiness')).toContain(FIX_FIELD_TEXT);
+            expect(sectionText('Can you ask for a payout?')).toContain(
+                FIX_FIELD_TEXT,
+            );
             loadRulebook(rulebookWithRequest(80_000));
 
             expect(inputById(container, REQUEST_ID).value).toBe('800');
-            expect(sectionText('Readiness')).not.toContain(FIX_FIELD_TEXT);
+            expect(sectionText('Can you ask for a payout?')).not.toContain(
+                FIX_FIELD_TEXT,
+            );
             expect(lastSweepRequest().personalOverrideRequest).toBe(800);
         });
 
@@ -1702,7 +1796,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
     });
 
     describe('a snapshot that cannot be rebuilt (PT-98, F-30)', () => {
-        it('shows the reason as a notice in the readiness and the path sections instead of crashing, and runs no outlook', () => {
+        it('shows the reason as a notice in the readiness instead of crashing, and runs no outlook', () => {
             const reason = 'an EOD trailing drawdown needs the highest balance';
             vi.spyOn(AccountReconstruction, 'rebuild').mockImplementation(
                 () => {
@@ -1717,10 +1811,8 @@ describe('PayoutPlannerView (PT-31e)', () => {
             render(<PayoutPlannerView />);
             settle();
 
-            expect(sectionText('Readiness')).toContain(reason);
-            expect(sectionText('Path to payout')).toContain(
-                'Fix the snapshot above to see the path to payout.',
-            );
+            expect(sectionText('Can you ask for a payout?')).toContain(reason);
+            expect(hasSection('Your next payout')).toBe(false);
             expect(fakeWorker.outlookRequests).toHaveLength(0);
         });
     });
@@ -1745,17 +1837,18 @@ describe('PayoutPlannerView (PT-31e)', () => {
             render(<PayoutPlannerView />);
 
             const text = container.textContent;
-            expect(text).toContain('win rate 40.0%');
-            expect(text).toContain('reward-to-risk 2');
-            expect(text).toContain('2000 trials');
-            expect(text).toContain('seed 42');
+            expect(text).toContain('win rate 40%');
+            expect(text).toContain(
+                'Risk $250, take profit $500, win rate 40%, reward to risk 2:1, up to 4 trades a day, cushion $2,000, 2,000 simulations of 60 days.',
+            );
+            expect(text).toContain('2,000 simulations');
         });
 
         it('flags a blank peak balance on a trailing-drawdown plan as assuming the balance is the peak', () => {
             render(<PayoutPlannerView />);
 
             expect(container.textContent).toContain(
-                'No peak balance was entered, so the current balance is assumed to be the peak',
+                'Your current balance is used as the highest balance, because you did not enter one.',
             );
         });
 
@@ -1765,7 +1858,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             render(<PayoutPlannerView />);
 
             expect(container.textContent).not.toContain(
-                'No peak balance was entered',
+                'Your current balance is used as the highest balance, because you did not enter one.',
             );
         });
     });
@@ -1798,9 +1891,9 @@ describe('PayoutPlannerView (PT-31e)', () => {
             typeInto('payout-planner-balance', '50100');
 
             expect(
-                sectionOf('Path to payout').querySelector(SKELETON),
+                sectionOf('Your next payout').querySelector(SKELETON),
             ).not.toBeNull();
-            expect(sectionText('Path to payout')).not.toContain('12.3 days');
+            expect(sectionText('Your next payout')).not.toContain('12.3 days');
         });
 
         it('does not show the failure of the previous request for the next one', () => {
@@ -1814,17 +1907,17 @@ describe('PayoutPlannerView (PT-31e)', () => {
                     runId: instance.runId,
                 });
             });
-            expect(sectionText('Payout-size sweep')).toContain(
+            expect(sectionText('Payout amounts compared')).toContain(
                 'The background worker failed.',
             );
 
             typeInto('payout-planner-request', '750');
 
-            expect(sectionText('Payout-size sweep')).not.toContain(
+            expect(sectionText('Payout amounts compared')).not.toContain(
                 'The background worker failed.',
             );
             expect(
-                sectionOf('Payout-size sweep').querySelector(SKELETON),
+                sectionOf('Payout amounts compared').querySelector(SKELETON),
             ).not.toBeNull();
         });
     });
@@ -1867,10 +1960,8 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             expect(fakeWorker.sweepRequests).toHaveLength(sweepRuns);
             expect(fakeWorker.outlookRequests).toHaveLength(outlookRuns);
-            expect(sectionText('Payout-size sweep')).toContain(
-                'Your entered size: $6,000',
-            );
-            expect(sectionText('Path to payout')).toContain('12.3 days');
+            expect(bodyRows().length).toBeGreaterThan(0);
+            expect(sectionText('Your next payout')).toContain('12.3 days');
             expect(container.querySelector(SKELETON)).toBeNull();
         });
 
@@ -1887,11 +1978,11 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             expect(fakeWorker.sweepRequests).toHaveLength(sweepRuns + 1);
             expect(lastSweepRequest().personalOverrideRequest).toBe(750);
-            expect(sectionText('Payout-size sweep')).not.toContain(
-                'Your entered size',
+            expect(sectionText('Payout amounts compared')).not.toContain(
+                'Your amount of',
             );
             expect(
-                sectionOf('Payout-size sweep').querySelector(SKELETON),
+                sectionOf('Payout amounts compared').querySelector(SKELETON),
             ).not.toBeNull();
         });
 
@@ -1942,7 +2033,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             settle();
             finish('sweep', sweepResult());
             finish('outlook', outlookResult());
-            expect(sectionText('Path to payout')).toContain('12.3 days');
+            expect(sectionText('Your next payout')).toContain('12.3 days');
             const sweepRuns = fakeWorker.sweepRequests.length;
             const outlookRuns = fakeWorker.outlookRequests.length;
 
@@ -1961,9 +2052,9 @@ describe('PayoutPlannerView (PT-31e)', () => {
             expect(lastSweepRequest().spec.rulebook.strategy.winrate).toBe(
                 0.55,
             );
-            expect(sectionText('Path to payout')).not.toContain('12.3 days');
+            expect(sectionText('Your next payout')).not.toContain('12.3 days');
             expect(
-                sectionOf('Payout-size sweep').querySelector(SKELETON),
+                sectionOf('Payout amounts compared').querySelector(SKELETON),
             ).not.toBeNull();
         });
 
@@ -2007,8 +2098,8 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             render(<PayoutPlannerView />);
 
-            expect(sectionText('Readiness')).not.toContain(
-                'simulations send an account live',
+            expect(sectionText('Can you ask for a payout?')).not.toContain(
+                'The firm moves an account to live once it has paid you $20,000 in total (https://example.invalid/rule, 26 Sep 2026). Payouts you already had are not counted here.',
             );
         });
 
@@ -2018,8 +2109,10 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             render(<PayoutPlannerView />);
 
-            const readiness = sectionText('Readiness');
-            expect(readiness).toContain('simulations send an account live');
+            const readiness = sectionText('Can you ask for a payout?');
+            expect(readiness).toContain(
+                'The firm moves an account to live once it has paid you $20,000 in total (https://example.invalid/rule, 26 Sep 2026). Payouts you already had are not counted here.',
+            );
             expect(readiness).toContain('$20,000');
             expect(readiness).toContain('https://example.invalid/rule');
         });
@@ -2029,9 +2122,11 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             render(<PayoutPlannerView />);
 
-            const readiness = sectionText('Readiness');
-            expect(readiness).toContain('wait: 5 qualifying days');
-            expect(readiness).toContain('simulations send an account live');
+            const readiness = sectionText('Can you ask for a payout?');
+            expect(readiness).toContain('Not ready: ');
+            expect(readiness).toContain(
+                'The firm moves an account to live once it has paid you $20,000 in total (https://example.invalid/rule, 26 Sep 2026). Payouts you already had are not counted here.',
+            );
         });
     });
 
@@ -2041,12 +2136,11 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             finish('sweep', sweepResult({ liveTransfer: hazardAssumption() }));
 
-            const text = sectionText('Payout-size sweep');
+            const text = sectionText('Payout amounts compared');
             expect(text).toContain(
                 assumptionText(ENGINE_TEXT, hazardAssumption()),
             );
-            expect(text).toContain('30.0% per paid payout');
-            expect(text).toContain('your assumption, not a firm rule');
+            expect(text).toContain('Chance to go live after a payout:');
         });
 
         it('says nothing about a transfer under a sweep that priced no hazard', () => {
@@ -2054,7 +2148,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             finish('sweep', sweepResult());
 
-            expect(sectionText('Payout-size sweep')).not.toContain(
+            expect(sectionText('Payout amounts compared')).not.toContain(
                 'Live transfer',
             );
         });
@@ -2075,7 +2169,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 }),
             );
 
-            const text = sectionText('Path to payout');
+            const text = sectionText('Your next payout');
             const continueLines = liveTransferAssumptionLines(ENGINE_TEXT, {
                 ...hazardAssumption(),
                 sentLiveShare: null,
@@ -2084,7 +2178,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 expect(text).toContain(line);
             }
             expect(text).toContain(
-                `Continuing: ${liveTransferSentLiveText(ENGINE_TEXT, 0.41)}`,
+                `Keep trading: ${liveTransferSentLiveText(ENGINE_TEXT, 0.41)}`,
             );
         });
 
@@ -2111,15 +2205,15 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 }),
             );
 
-            const text = sectionText('Path to payout');
+            const text = sectionText('Your next payout');
             expect(text).toContain(
-                `Continuing: ${liveTransferSentLiveText(ENGINE_TEXT, 0.41)}`,
+                `Keep trading: ${liveTransferSentLiveText(ENGINE_TEXT, 0.41)}`,
             );
             expect(text).toContain(
-                "The request-now figure prices the requested payout's own transfer chance at this hazard.",
+                'Asking now also counts the chance that this payout moves you to live.',
             );
             expect(text).toContain(
-                `Request now: ${liveTransferSentLiveText(ENGINE_TEXT, 0.58)}`,
+                `Ask for it now: ${liveTransferSentLiveText(ENGINE_TEXT, 0.58)}`,
             );
             expect(text).not.toContain('one transfer chance fewer');
         });
@@ -2152,7 +2246,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             finish('outlook', outlookResult(priced));
 
-            const text = sectionText('Path to payout');
+            const text = sectionText('Your next payout');
             expect(text).toContain(capLine);
             expect(occurrences(text, capLine)).toBe(1);
             const bannerNotes = payoutStakeViewOf(
@@ -2185,7 +2279,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 }),
             );
 
-            expect(sectionText('Path to payout')).not.toContain(
+            expect(sectionText('Your next payout')).not.toContain(
                 'own transfer chance is priced from',
             );
         });
@@ -2196,26 +2290,26 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             finish('outlook', outlookResult(stakeComparison(1500, 1450, 80)));
 
-            const text = sectionText('Path to payout');
+            const text = sectionText('Your next payout');
             expect(text).not.toContain('continue run');
             expect(text).not.toContain('transfer chance');
         });
 
-        it('gives each sweep size its own share sent live and says the engine optimum is chosen at the hazard', () => {
+        it('gives each sweep size its own share sent live', () => {
             render(<PayoutPlannerView />);
 
             finish('sweep', sweepResult({ liveTransfer: hazardAssumption() }));
 
-            const section = sectionOf('Payout-size sweep');
+            const section = sectionOf('Payout amounts compared');
             const headers = [
                 ...section.querySelectorAll(':scope thead th'),
             ].map((header) => header.textContent);
-            expect(headers).toContain('Sent live');
+            expect(headers).toContain('Go live');
             const bodyRow =
                 section.querySelector<HTMLTableRowElement>(':scope tbody tr');
             expect(bodyRow?.cells).toHaveLength(headers.length);
             expect(withInfoTexts(section)).toContain(
-                "The engine optimum row is chosen at this hazard: a smaller request size means more paid payouts and so more transfer chances. The share of runs sent live above is the engine optimum row's.",
+                'Smaller payouts mean more payouts, and so more chances to go live.',
             );
         });
 
@@ -2224,15 +2318,12 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             finish('sweep', sweepResult());
 
-            const section = sectionOf('Payout-size sweep');
+            const section = sectionOf('Payout amounts compared');
             expect(
                 [...section.querySelectorAll('th')].map(
                     (header) => header.textContent,
                 ),
             ).not.toContain('Sent live');
-            expect(withInfoTexts(section)).not.toContain(
-                'chosen at this hazard',
-            );
         });
 
         it('names the sweep table and scopes its column and row headers', () => {
@@ -2240,9 +2331,11 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             finish('sweep', sweepResult());
 
-            const table = sectionOf('Payout-size sweep').querySelector('table');
+            const table = sectionOf('Payout amounts compared').querySelector(
+                'table',
+            );
             expect(table?.querySelector('caption')?.textContent).toBe(
-                'Payout-size sweep: simulated request sizes with their monthly net and bust probability',
+                'Net per month and chance to lose the account for each payout amount',
             );
             const headers = [
                 ...(table?.querySelectorAll(':scope thead th') ?? []),
@@ -2268,7 +2361,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             finish('outlook', outlookResult(stakeComparison(1500, 1450, 80)));
 
-            expect(sectionText('Path to payout')).not.toContain(
+            expect(sectionText('Your next payout')).not.toContain(
                 'Live transfer',
             );
         });
@@ -2283,12 +2376,12 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 sweepResult({ cumulativePayoutTrigger: PRICED_TRIGGER }),
             );
 
-            expect(sectionText('Payout-size sweep')).toContain(
+            expect(sectionText('Payout amounts compared')).toContain(
                 assumptionText(ENGINE_TEXT, PRICED_TRIGGER),
             );
         });
 
-        it('gives each sweep size its own share sent live and says the engine optimum is chosen with the trigger in force', () => {
+        it('gives each sweep size its own share sent live', () => {
             render(<PayoutPlannerView />);
 
             finish(
@@ -2296,16 +2389,16 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 sweepResult({ cumulativePayoutTrigger: PRICED_TRIGGER }),
             );
 
-            const section = sectionOf('Payout-size sweep');
+            const section = sectionOf('Payout amounts compared');
             const headers = [
                 ...section.querySelectorAll(':scope thead th'),
             ].map((header) => header.textContent);
-            expect(headers).toContain('Sent live');
+            expect(headers).toContain('Go live');
             const bodyRow =
                 section.querySelector<HTMLTableRowElement>(':scope tbody tr');
             expect(bodyRow?.cells).toHaveLength(headers.length);
             expect(withInfoTexts(section)).toContain(
-                "The engine optimum row is chosen with this trigger in force: the request size changes how fast payouts add up to the cumulative amount, so each size sends a different share of runs live. The sent-live column shows each size's share.",
+                'The amount changes how soon the firm moves an account to live.',
             );
         });
 
@@ -2314,13 +2407,12 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             finish('sweep', sweepResult());
 
-            const section = sectionOf('Payout-size sweep');
+            const section = sectionOf('Payout amounts compared');
             expect(
                 [...section.querySelectorAll('th')].map(
                     (header) => header.textContent,
                 ),
             ).not.toContain('Sent live');
-            expect(withInfoTexts(section)).not.toContain('trigger in force');
         });
 
         it('says nothing about a trigger under a sweep that priced none', () => {
@@ -2328,7 +2420,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             finish('sweep', sweepResult());
 
-            expect(sectionText('Payout-size sweep')).not.toContain(
+            expect(sectionText('Payout amounts compared')).not.toContain(
                 'confirmed trigger',
             );
         });
@@ -2342,7 +2434,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 cumulativePayoutTrigger: PRICED_TRIGGER,
             });
 
-            const text = sectionText('Path to payout');
+            const text = sectionText('Your next payout');
             expect(text).toContain(assumptionText(ENGINE_TEXT, PRICED_TRIGGER));
             expect(text).toContain(
                 TOOL_PAGES_TEXT.t(
@@ -2367,7 +2459,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 cumulativePayoutTrigger: PRICED_TRIGGER,
             });
 
-            const text = sectionText('Path to payout');
+            const text = sectionText('Your next payout');
             expect(
                 occurrences(text, assumptionText(ENGINE_TEXT, PRICED_TRIGGER)),
             ).toBe(1);
@@ -2379,7 +2471,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             finish('outlook', outlookResult(stakeComparison(1500, 1450, 80)));
 
-            expect(sectionText('Path to payout')).not.toContain(
+            expect(sectionText('Your next payout')).not.toContain(
                 'confirmed trigger',
             );
         });
@@ -2395,7 +2487,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             render(<PayoutPlannerView />);
 
-            expect(sectionText('Readiness')).toContain(
+            expect(sectionText('Can you ask for a payout?')).toContain(
                 TOOL_PAGES_TEXT.t(
                     'payoutPlanner.readiness.liveTriggersNotChecked',
                 ),
@@ -2405,41 +2497,13 @@ describe('PayoutPlannerView (PT-31e)', () => {
         it('renders the note on a blocked result', () => {
             render(<PayoutPlannerView />);
 
-            const readiness = sectionText('Readiness');
-            expect(readiness).toContain('wait: 5 qualifying days');
+            const readiness = sectionText('Can you ask for a payout?');
+            expect(readiness).toContain('Not ready: ');
             expect(readiness).toContain(
                 TOOL_PAGES_TEXT.t(
                     'payoutPlanner.readiness.liveTriggersNotChecked',
                 ),
             );
-        });
-    });
-
-    describe('the outside-the-safe-band paragraph prints the one warning text (PT-19i LOW b)', () => {
-        it('prints personalPayoutOverrideWarningText with both request sizes and the credit-inclusive monthly net', () => {
-            searchState.query = `${PayoutPlannerUrlParameter.RequestSize}=6000`;
-            render(<PayoutPlannerView />);
-            const warning = {
-                horizonDays: 252,
-                optimumBustProbability: 0.2,
-                optimumMonthlyNet: 400,
-                optimumRequestSize: 1000,
-                overrideBustProbability: 0.6,
-                overrideMonthlyNet: 300,
-                overrideRequestSize: 6000,
-                retainedCushion: 2000,
-                retainedCushionBasis: RetainedCushionBasis.RulebookSize,
-                startBasis: StartBasis.Fresh,
-                trials: 2000,
-            };
-
-            finish('sweep', sweepResultWithOverride(0.6, warning));
-
-            const text = sectionText('Payout-size sweep');
-            expect(text).toContain(
-                personalPayoutOverrideWarningText(ENGINE_TEXT, warning),
-            );
-            expect(text).toContain('credit-inclusive monthly net');
         });
     });
 });

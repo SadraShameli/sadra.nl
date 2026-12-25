@@ -5,11 +5,11 @@ import { describe, expect, it } from 'vitest';
 import {
     binomialStandardError,
     clamp,
-    histogram,
     isBeyondNoise,
     mean,
     meanStandardError,
     median,
+    medianEstimate,
     NOISE_STANDARD_ERRORS,
     noiseVerdict,
     NoiseVerdict,
@@ -71,6 +71,28 @@ describe('median', () => {
     });
 });
 
+describe('medianEstimate', () => {
+    it('gives no margin below two values', () => {
+        expect(medianEstimate([])).toEqual({ standardError: null, value: 0 });
+        expect(medianEstimate([7])).toEqual({ standardError: null, value: 7 });
+    });
+
+    it('takes the margin from the ranks around the middle', () => {
+        const values = Array.from({ length: 101 }, (_, index) => index);
+        const { standardError, value } = medianEstimate(values);
+        expect(value).toBe(50);
+        expect(standardError).toBeCloseTo(50 / Math.sqrt(101), 10);
+    });
+
+    it('sees a step just beside the middle instead of claiming no margin', () => {
+        const values = Array.from({ length: 400 }, (_, index) =>
+            index < 212 ? 900 : 1350,
+        );
+        expect(medianEstimate(values).value).toBe(900);
+        expect(medianEstimate(values).standardError).toBeGreaterThan(0);
+    });
+});
+
 describe('percentile', () => {
     it('returns 0 for empty input', () => {
         expect(percentile([], 50)).toBe(0);
@@ -101,31 +123,6 @@ describe('standardDeviation', () => {
 
     it('computes population std-dev', () => {
         expect(standardDeviation([1, 2, 3, 4, 5])).toBeCloseTo(Math.sqrt(2), 6);
-    });
-});
-
-describe('histogram', () => {
-    it('returns [] for empty input', () => {
-        expect(histogram([], 5)).toEqual([]);
-    });
-
-    it('returns [] for binCount <= 0', () => {
-        expect(histogram([1, 2, 3], 0)).toEqual([]);
-    });
-
-    it('collapses to a single bin when all values are equal', () => {
-        const bins = histogram([5, 5, 5], 5);
-        expect(bins).toHaveLength(1);
-        expect(bins[0]?.count).toBe(3);
-    });
-
-    it('produces binCount bins that cover the value range', () => {
-        const bins = histogram([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 5);
-        expect(bins).toHaveLength(5);
-        const total = bins.reduce((s, b) => s + b.count, 0);
-        expect(total).toBe(10);
-        expect(bins[0]?.binStart).toBe(0);
-        expect(bins.at(-1)?.binEnd).toBe(9);
     });
 });
 

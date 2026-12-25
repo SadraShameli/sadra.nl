@@ -2,9 +2,9 @@ import { act, type ReactNode, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ComputationCache } from '~/app/[locale]/(app)/prop-calculator/_components/computationCache';
-import { ComputationId } from '~/app/[locale]/(app)/prop-calculator/_components/ComputationId';
-import { ComputationCacheContext } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
+import { ComputationCache } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/computationCache';
+import { ComputationId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ComputationId';
+import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation';
 import {
     type AccountFromStateFigures,
     type DocumentedRunFigures,
@@ -15,15 +15,18 @@ import {
     OverviewRequestKind,
     overviewRequestsKey,
     ValueChainStepOutcomeKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { type AccountListAccount } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
+import { type AccountListAccount } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import {
     overviewSectionHref,
     OverviewSectionId,
     OverviewTab,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewSections';
-import { OverviewView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/OverviewView';
-import PropAccountsPage from '~/app/[locale]/(app)/prop-calculator/accounts/page';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewSections';
+import {
+    OverviewView,
+    PendingOverview,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/OverviewView';
+import PropAccountsPage from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/page';
 import { formatDisplayDate } from '~/lib/format';
 import {
     AccountEventKind,
@@ -59,7 +62,8 @@ import {
 import { routes } from '~/lib/site/routes';
 
 import { resolveServerTree } from '../../resolveServerTree';
-import { infoText } from '../infoPopover';
+import { infoText, withInfoTexts } from '../infoPopover';
+import { calculationNotesText } from './calculationNotes';
 import { openOverviewTab, overviewNavigation } from './overviewTabs';
 
 interface FakeQuery {
@@ -102,6 +106,11 @@ const harness = vi.hoisted(() => {
     };
 });
 
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
+
 vi.mock('next/cache', async (importOriginal) => {
     const stubs = await import('../../nextRequestStubs');
     return stubs.nextCacheWithoutCacheComponents(importOriginal);
@@ -117,7 +126,7 @@ vi.mock('next/navigation', async () => {
         redirect: (href: string) => {
             throw new Error(`unexpected redirect to ${href}`);
         },
-        usePathname: () => '/prop-calculator/accounts',
+        usePathname: () => '/profile/prop-calculator/accounts',
         useRouter: () => ({
             replace: (href: string) => {
                 navigation.replace(href);
@@ -200,48 +209,43 @@ const TAB_ORDER = [
 
 const TAB_HEADINGS: Readonly<Record<OverviewTab, readonly string[]>> = {
     [OverviewTab.Costs]: [
+        'Per month',
         'Costs',
-        'Your attempt economics',
-        'Replacement',
-        'Monthly statement',
-        'Stage funnel',
-        'Attempt throughput',
-        'Repeatability',
+        'What your attempts earn',
+        'From eval to payout',
+        'Attempts per month',
+        'Good and bad months',
     ],
     [OverviewTab.Money]: [
         'Bankroll',
-        'Exposure',
+        'Return per firm',
+        'Profit per firm',
+        'Spread over firms',
+        'What you can lose in a day',
         'Expected net',
-        'Where EV comes from',
-        'Fresh-start projection',
-        'Firms',
-        'Firm returns',
-        'Profit concentration',
-        'Diversification',
-        'Tilt vs variance',
-        'Live proximity',
+        'What your accounts are worth',
+        'Look ahead',
     ],
     [OverviewTab.Payouts]: [
-        "Next payout and value from today's state",
-        'Plan cap usage',
-        'Pooled caps',
-        'Payout sizes',
+        'Next payout',
         'Payouts per funded account',
-        'Payout timing',
+        'Size of payouts',
+        'Days until a payout',
+        'Accounts allowed',
     ],
-    [OverviewTab.Timeline]: ['Realized outcomes', 'Timeline', 'Data notes'],
+    [OverviewTab.Timeline]: ['Your own results', 'Timeline'],
     [OverviewTab.Today]: [
-        'Setup checklist',
-        'Key figures',
         'Alerts',
         'Accounts',
-        'Cushion board',
-        'Payout readiness',
-        'Rule violations',
+        'Key figures',
+        'Closest to the drawdown limit',
+        'Payouts ready',
+        'Violations',
+        'First steps',
     ],
 };
 
-const LEDGER_FREE_HEADINGS = ['Alerts', 'Accounts', 'Rule violations'];
+const LEDGER_FREE_HEADINGS = ['Alerts', 'Accounts', 'Violations'];
 
 const OTHER_TABS = TAB_ORDER.filter((tab) => tab !== OverviewTab.Today);
 
@@ -270,10 +274,8 @@ function answerEverything(accounts: readonly OverviewAccount[]) {
     harness.queries.set('bankroll.list', answer([]));
     harness.queries.set('copyGroup.list', answer([]));
     harness.queries.set('decision.list', answer([]));
-    harness.queries.set('edge.summary', answer({ summary: { sampleSize: 0 } }));
     harness.queries.set('event.list', answer(events));
     harness.queries.set('fee.list', answer(fees));
-    harness.queries.set('firmEngagement.list', answer([]));
     harness.queries.set('firmStatement.list', answer([]));
     harness.queries.set('payout.list', answer([]));
     harness.queries.set('round.list', answer([]));
@@ -580,6 +582,15 @@ describe('OverviewView', () => {
         );
     }
 
+    function loadedSectionTitles(): (string | undefined)[] {
+        return labelledSections()
+            .filter(
+                (section) =>
+                    section.closest('[data-slot="pending-page"]') === null,
+            )
+            .map((section) => headingOf(section)?.textContent);
+    }
+
     function headingsByTab(): [OverviewTab, (string | undefined)[]][] {
         return TAB_ORDER.map((tab) => {
             openOverviewTab(container, tab);
@@ -616,6 +627,7 @@ describe('OverviewView', () => {
         harness.queries.clear();
         harness.mutate.mockClear();
         overviewNavigation.reset();
+        localStorage.clear();
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
@@ -654,16 +666,16 @@ describe('OverviewView', () => {
             expect(headings.map((heading) => heading?.textContent)).toEqual(
                 TAB_HEADINGS[tab],
             );
-            texts.push(container.textContent);
+            texts.push(withInfoTexts(container));
         }
         openOverviewTab(container, OverviewTab.Today);
         expect(sectionNamed('Accounts')?.getAttribute('aria-labelledby')).toBe(
             'prop-accounts-list-heading',
         );
         expect(texts.join('\n')).toContain(
-            'Account events are loaded for the last 3 years only',
+            'Events older than 3 years are not counted.',
         );
-        expect(texts.join('\n')).toContain('Unresolvable plan');
+        expect(texts.join('\n')).toContain('Plan not found');
     });
 
     it('opens on today, gives every other tab its own address and drops the address again for today', () => {
@@ -705,9 +717,9 @@ describe('OverviewView', () => {
         answerEverything([overviewAccount('alpha')]);
         render();
         const href = [
-            ...(sectionNamed('Setup checklist')?.querySelectorAll('a') ?? []),
+            ...(sectionNamed('First steps')?.querySelectorAll('a') ?? []),
         ]
-            .find((anchor) => anchor.textContent === 'See expected net')
+            .find((anchor) => anchor.textContent === 'Show expected net')
             ?.getAttribute('href');
         expect(href).toBe(
             `${routes.propCalculator.accounts.index}?tab=money#prop-overview-expected-net`,
@@ -725,7 +737,7 @@ describe('OverviewView', () => {
         ).toBe('Expected net');
     });
 
-    it('mounts the payout timing card last on the payouts tab, after the payouts per funded account card, as a named focusable region with its rows', () => {
+    it('mounts the payout timing card on the payouts tab, after the size of the payouts, as a named focusable region with its rows', () => {
         const alpha = overviewAccount('alpha', {
             fundedOn: '2026-08-01',
             purchasedOn: '2026-06-01',
@@ -751,17 +763,16 @@ describe('OverviewView', () => {
         render();
         openOverviewTab(container, OverviewTab.Payouts);
         const titles = sectionTitles();
-        expect(titles.at(-1)).toBe('Payout timing');
-        expect(titles.indexOf('Payout timing')).toBe(
-            titles.indexOf('Payouts per funded account') + 1,
+        expect(titles.indexOf('Days until a payout')).toBe(
+            titles.indexOf('Size of payouts') + 1,
         );
         const region = sectionNamed(
-            'Payout timing',
+            'Days until a payout',
         )?.querySelector<HTMLElement>(
-            '[role="region"][aria-label="Payout timing per plan"]',
+            '[role="region"][aria-label="Days per plan"]',
         );
         expect(region?.getAttribute('tabindex')).toBe('0');
-        expect(region?.textContent).toContain('20.0 days');
+        expect(region?.textContent).toContain('20 days');
     });
 
     it('reads the firm statements and the rounds for the alerts', () => {
@@ -776,11 +787,8 @@ describe('OverviewView', () => {
         harness.queries.delete('firmStatement.list');
         render();
         const alerts = sectionNamed('Alerts');
-        expect(
-            alerts?.querySelector(
-                '[aria-busy="true"][aria-label="Loading the alerts"]',
-            ),
-        ).not.toBeNull();
+        expect(alerts?.closest('[data-slot="pending-page"]')).not.toBeNull();
+        expect(alerts?.querySelector('[data-slot="empty"]')).toBeNull();
         expect(alerts?.textContent).not.toContain('No alerts');
     });
 
@@ -792,11 +800,11 @@ describe('OverviewView', () => {
             'Your rounds could not be loaded',
         );
         expect(sectionNamed('Alerts')?.textContent).toContain(
-            'Alerts could not be checked because your rounds could not be loaded.',
+            'The alerts could not be checked: your rounds could not be loaded.',
         );
     });
 
-    it('shows the payout multiple KPI beside ROI and the firm returns and repeatability cards', () => {
+    it('shows the return on spend as a key figure, and the payouts per dollar in the table per firm', () => {
         const alpha = overviewAccount('alpha', {
             fundedOn: '2026-09-05',
             purchasedOn: '2026-06-01',
@@ -816,16 +824,17 @@ describe('OverviewView', () => {
         };
         harness.queries.set('payout.list', answer([paidPayout]));
         render();
-        expect(container.textContent).toContain('Payout multiple');
-        expect(container.textContent).toContain('2.00x');
+        expect(container.textContent).toContain('Return');
         openOverviewTab(container, OverviewTab.Money);
         const firmSection = labelledSections().find(
-            (section) => headingOf(section)?.textContent === 'Firm returns',
+            (section) => headingOf(section)?.textContent === 'Return per firm',
         );
         expect(firmSection?.textContent).toContain(firm.displayName);
+        expect(firmSection?.textContent).toContain('2×');
         openOverviewTab(container, OverviewTab.Costs);
         const repeatabilitySection = labelledSections().find(
-            (section) => headingOf(section)?.textContent === 'Repeatability',
+            (section) =>
+                headingOf(section)?.textContent === 'Good and bad months',
         );
         expect(repeatabilitySection?.textContent).not.toBe('');
     });
@@ -888,6 +897,7 @@ describe('OverviewView', () => {
                     missing
                         .filter(
                             (node) =>
+                                !node.nextElementSibling?.textContent &&
                                 node.parentElement?.querySelector(
                                     ':scope button',
                                 ) === null,
@@ -899,7 +909,7 @@ describe('OverviewView', () => {
         },
     );
 
-    it('shows injected capital once, the reinvested payouts and the grown-from sentence on the bankroll card (F-V3)', () => {
+    it('shows injected capital once, and the payouts used again on the bankroll card (F-V3)', () => {
         const alpha = overviewAccount('alpha', {
             fundedOn: '2026-09-05',
             purchasedOn: '2026-06-01',
@@ -941,25 +951,22 @@ describe('OverviewView', () => {
             (node) => node.textContent,
         );
         expect(labels).toEqual([
-            'Available bankroll',
-            'Injected capital',
-            'Reinvested payouts',
+            'Your bankroll',
+            'Put in',
+            'Payouts used again',
             'Withdrawals',
         ]);
         expect(bankroll?.textContent).toContain(
-            '1 ended attempt (copied accounts count once) is too few to tell',
+            '1 attempt that ended or had time for a payout: too few',
         );
-        expect(
-            labels.filter((label) => label === 'Injected capital'),
-        ).toHaveLength(1);
-        expect(bankroll?.textContent).toContain('Grown from $100 injected.');
+        expect(labels.filter((label) => label === 'Put in')).toHaveLength(1);
         const reinvested = [...(bankroll?.querySelectorAll('dt') ?? [])].find(
-            (node) => node.textContent === 'Reinvested payouts',
+            (node) => node.textContent === 'Payouts used again',
         );
         expect(reinvested?.nextElementSibling?.textContent).toBe('$50');
     });
 
-    it('labels the per-slot repeatability group as measured accounts only and prints the shares with their interval (F-V4, F-V10)', () => {
+    it('labels the per-slot repeatability group as measured accounts only and gives no share from too few months (F-V4, F-V10)', () => {
         const alpha = overviewAccount('alpha', {
             fundedOn: '2026-08-05',
             purchasedOn: '2026-06-01',
@@ -984,12 +991,10 @@ describe('OverviewView', () => {
         );
         render();
         openOverviewTab(container, OverviewTab.Costs);
-        const repeatability = sectionNamed('Repeatability');
+        const repeatability = sectionNamed('Good and bad months');
+        expect(repeatability?.textContent).toContain('Per funded account');
         expect(repeatability?.textContent).toContain(
-            'Per funded slot per month (measured accounts only)',
-        );
-        expect(repeatability?.textContent).toMatch(
-            /95% CI .* to .*, n = \d|n = \d, too few for a rate/,
+            'Too few results for a percentage.',
         );
         expect(repeatability?.textContent).not.toContain('NaN');
     });
@@ -1015,20 +1020,20 @@ describe('OverviewView', () => {
         harness.queries.set('payout.list', answer([paidPayout]));
         render();
         openOverviewTab(container, OverviewTab.Costs);
-        const statement = sectionNamed('Monthly statement');
+        const statement = sectionNamed('Per month');
         expect(statement?.textContent).toContain('Jun 2026');
         const cohortTab = [
-            ...(statement?.querySelectorAll('[role="tab"]') ?? []),
-        ].find((tab) => tab.textContent === 'By purchase cohort');
+            ...(statement?.querySelectorAll<HTMLElement>(
+                '[role="radio"], button',
+            ) ?? []),
+        ].find((tab) => tab.textContent === 'By month of purchase');
         if (cohortTab === undefined) {
             throw new Error('no purchase cohort tab');
         }
         act(() => {
-            cohortTab.dispatchEvent(
-                new MouseEvent('mousedown', { bubbles: true, button: 0 }),
-            );
+            cohortTab.click();
         });
-        expect(statement?.textContent).toContain('In progress');
+        expect(statement?.textContent).toContain('Still active');
         expect(statement?.textContent).toContain('Jun 2026');
     });
 
@@ -1037,7 +1042,7 @@ describe('OverviewView', () => {
         answerEverything([alpha]);
         render();
         openOverviewTab(container, OverviewTab.Costs);
-        const section = sectionNamed('Attempt throughput');
+        const section = sectionNamed('Attempts per month');
         expect(section?.textContent).toContain('Jun 2026');
         expect(section?.textContent).toContain(firm.displayName);
     });
@@ -1063,22 +1068,22 @@ describe('OverviewView', () => {
         harness.queries.set('payout.list', answer([paidPayout]));
         render();
         openOverviewTab(container, OverviewTab.Payouts);
-        const payoutSizes = sectionNamed('Payout sizes');
-        expect(payoutSizes?.textContent).not.toContain('No paid payout yet.');
-        expect(payoutSizes?.textContent).toContain('Mean');
+        const payoutSizes = sectionNamed('Size of payouts');
+        expect(payoutSizes?.textContent).not.toContain('No payouts yet.');
+        expect(payoutSizes?.textContent).toContain('Average');
         const fundedPayouts = sectionNamed('Payouts per funded account');
         expect(fundedPayouts?.textContent).not.toContain(
             'No funded account yet.',
         );
         expect(fundedPayouts?.textContent).toContain(firm.displayName);
         openOverviewTab(container, OverviewTab.Costs);
-        const attemptEconomics = sectionNamed('Your attempt economics');
+        const attemptEconomics = sectionNamed('What your attempts earn');
         expect(attemptEconomics?.textContent).not.toContain(
-            'No account with a modeled plan yet.',
+            'No account with a plan yet.',
         );
         expect(attemptEconomics?.textContent).toContain(firm.displayName);
-        expect(infoText(container, 'Your attempt economics')).toContain(
-            'Realized EV per attempt: ignores time.',
+        expect(infoText(container, 'What your attempts earn')).toContain(
+            'What one attempt brings in on average, payouts minus costs',
         );
     });
 
@@ -1158,9 +1163,11 @@ describe('OverviewView', () => {
         );
         render();
         expect(container.textContent).toContain(
-            'Bankroll loss risk above threshold',
+            'Large chance to lose your bankroll',
         );
-        expect(container.textContent).toContain('above your 30.0% threshold');
+        expect(container.textContent).toContain(
+            'With the 1 attempt you can buy, the chance to lose money is 83%, more than the 30% you accept (from 6 attempts)',
+        );
     });
 
     it('shows one readable error and no table error or skeleton when the accounts cannot be loaded', async () => {
@@ -1197,7 +1204,7 @@ describe('OverviewView', () => {
             'Your rulebook could not be loaded',
         );
         expect(container.textContent).toContain(
-            'Alerts could not be checked because your rulebook could not be loaded.',
+            'The alerts could not be checked: your rulebook could not be loaded.',
         );
         const repairLinks = [
             ...container.querySelectorAll(
@@ -1205,7 +1212,7 @@ describe('OverviewView', () => {
             ),
         ];
         expect(repairLinks).toHaveLength(1);
-        expect(repairLinks[0]?.textContent).toBe('Repair the rulebook');
+        expect(repairLinks[0]?.textContent).toBe('Open the rulebook');
         expect(headingsByTab()).toEqual(expectedHeadingsByTab());
     });
 
@@ -1257,46 +1264,38 @@ describe('OverviewView', () => {
         );
         render();
         expect(container.textContent).toContain(
-            'Your account events could not be loaded',
+            'Your events could not be loaded',
         );
         expect(container.textContent).toContain(
-            'Spend, payouts, net and the ledger cards are not shown because your account events could not be loaded.',
+            'Spend, payouts and net are not shown: your events could not be loaded.',
         );
-        expect(container.textContent).toContain('Unresolvable plan');
+        expect(container.textContent).toContain('Plan not found');
         expect(container.textContent).toContain(
-            'Alerts that depend on account history could not be checked because your account events could not be loaded.',
+            'Some alerts could not be checked: your events could not be loaded.',
         );
         expect(sectionTitles()).toEqual(LEDGER_FREE_HEADINGS);
         expect(openTabPanel()?.textContent).toContain(
-            'The ledger cards are not shown',
+            'Your ledger is not shown',
         );
         for (const tab of OTHER_TABS) {
             openOverviewTab(container, tab);
             expect(sectionTitles()).toEqual([]);
             expect(openTabPanel()?.textContent).toContain(
-                'The ledger cards are not shown',
+                'Your ledger is not shown',
             );
         }
     });
 
-    it('keeps the alerts, the accounts and the violations on today and shows the ledger placeholder on every tab while the fees load', () => {
+    it('keeps the alerts, the accounts and the violations on today and holds the ledger cards back in place on every tab while the fees load', () => {
         answerEverything([overviewAccount('alpha')]);
         harness.queries.delete('fee.list');
         render();
-        expect(sectionTitles()).toEqual(LEDGER_FREE_HEADINGS);
-        expect(
-            openTabPanel()?.querySelector(
-                '[aria-busy="true"][aria-label="Loading the ledger cards"]',
-            ),
-        ).not.toBeNull();
+        expect(sectionTitles()).toEqual(TAB_HEADINGS[OverviewTab.Today]);
+        expect(loadedSectionTitles()).toEqual(LEDGER_FREE_HEADINGS);
         for (const tab of OTHER_TABS) {
             openOverviewTab(container, tab);
-            expect(sectionTitles()).toEqual([]);
-            expect(
-                openTabPanel()?.querySelector(
-                    '[aria-busy="true"][aria-label="Loading the ledger cards"]',
-                ),
-            ).not.toBeNull();
+            expect(sectionTitles()).toEqual(TAB_HEADINGS[tab]);
+            expect(loadedSectionTitles()).toEqual([]);
         }
     });
 
@@ -1313,7 +1312,7 @@ describe('OverviewView', () => {
             'Your latest balances could not be refreshed',
         );
         expect(container.textContent).toContain(
-            'Failed to fetch. The figures below use the last loaded latest balances.',
+            'Failed to fetch. You see the last latest balances that loaded.',
         );
         expect(headingsByTab()).toEqual(expectedHeadingsByTab());
     });
@@ -1350,8 +1349,8 @@ describe('OverviewView', () => {
                         ?.textContent,
             ),
         ).toEqual([
-            'Failed to fetch. Accounts at a firm you added show it as an unlisted firm in the cards below until your firms load.',
-            'Failed to fetch. Accounts at a firm you added show it as an unlisted firm until your firms load.',
+            'Failed to fetch. Until your own firms are loaded, they show as “Other firm”.',
+            'Failed to fetch. Until your own firms are loaded, they show as “Other firm”.',
         ]);
     });
 
@@ -1373,34 +1372,56 @@ describe('OverviewView', () => {
         harness.queries.set('account.list', answer([broken]));
         render();
         expect(container.textContent).toContain(
-            'The ledger cards could not be computed: Not a calendar date: "2026-02-30".',
+            'shownYour ledger could not be added up: Not a calendar date: "2026-02-30".',
         );
-        expect(container.textContent).toContain('Invalid stored date');
+        expect(container.textContent).toContain('A date is wrong');
         expect(sectionTitles()).toContain('Alerts');
         openOverviewTab(container, OverviewTab.Costs);
         expect(sectionTitles()).not.toContain('Costs');
         expect(openTabPanel()?.textContent).toContain(
-            'The ledger cards could not be computed: Not a calendar date: "2026-02-30".',
+            'shownYour ledger could not be added up: Not a calendar date: "2026-02-30".',
         );
     });
 
-    it('shows a loading placeholder and no cards while the data is pending', async () => {
+    it('shows the title, every tab and every card with its headings while the data is pending, holding back only the values', async () => {
         await renderPage();
         expect(container.querySelectorAll('h1')).toHaveLength(1);
-        expect(
-            container
-                .querySelector('[aria-busy="true"]')
-                ?.getAttribute('aria-label'),
-        ).toBe('Loading your overview');
-        expect(
-            container.querySelectorAll('.animate-pulse').length,
-        ).toBeGreaterThan(0);
-        expect(
-            labelledSections().filter(
-                (section) => headingOf(section)?.textContent === 'Key figures',
-            ),
-        ).toHaveLength(0);
+        for (const [tab, headings] of expectedHeadingsByTab()) {
+            openOverviewTab(container, tab);
+            expect(sectionTitles()).toEqual(headings);
+            expect(loadedSectionTitles()).toEqual([]);
+            const panel = openTabPanel();
+            expect(panel?.querySelector('[data-slot="empty"]')).toBeNull();
+            expect(panel?.textContent).not.toMatch(/\bPending\b|2000|\$0/u);
+            const tables = panel?.querySelectorAll('table') ?? [];
+            expect(tables.length).toBeGreaterThan(0);
+            for (const table of tables) {
+                expect(
+                    table.querySelectorAll('th[scope="col"]').length,
+                ).toBeGreaterThan(1);
+            }
+            expect(
+                panel?.querySelectorAll('[data-slot="skeleton"]').length,
+            ).toBeGreaterThan(0);
+        }
     });
+
+    it('names the figures and the setup steps before the page has its data, without an address or a done step', () => {
+        act(() => {
+            root.render(<PendingOverview />);
+        });
+        expect(tabLabels()).toHaveLength(TAB_ORDER.length);
+        expect(sectionTitles()).toEqual(TAB_HEADINGS[OverviewTab.Today]);
+        expect(sectionNamed('Key figures')?.textContent).toContain(
+            'Average payout',
+        );
+        const setup = sectionNamed('First steps');
+        expect(setup?.textContent).toContain('Set a budget');
+        expect(setup?.textContent).not.toMatch(/\d of \d steps done/u);
+        expect(setup?.querySelectorAll('a')).toHaveLength(0);
+        expect(sectionNamed('Accounts')?.querySelector('table')).not.toBeNull();
+    });
+
     it('shows one empty state with the way to enter balances on the cushion and payout readiness boards when no account has a state yet (F-80, F-81)', () => {
         answerEverything([
             overviewAccount('alpha', {
@@ -1411,32 +1432,25 @@ describe('OverviewView', () => {
             overviewAccount('beta'),
         ]);
         render();
-        const cushion = sectionNamed('Cushion board');
-        expect(cushion?.textContent).toContain(
-            'Enter balances to see the cushion board',
-        );
-        expect(cushion?.textContent).not.toContain('it has no snapshot yet');
+        const cushion = sectionNamed('Closest to the drawdown limit');
+        expect(cushion?.textContent).toContain('Enter balances first');
+        expect(cushion?.textContent).not.toContain('it has no balance yet');
         expect(enterBalancesHref(cushion)).toBe(
             routes.propCalculator.accounts.review,
         );
-        const readiness = sectionNamed('Payout readiness');
-        expect(readiness?.textContent).toContain(
-            'Enter balances to see payout readiness',
-        );
-        expect(readiness?.textContent).not.toContain('it has no snapshot yet');
+        const readiness = sectionNamed('Payouts ready');
+        expect(readiness?.textContent).toContain('Enter balances first');
+        expect(readiness?.textContent).not.toContain('it has no balance yet');
         expect(enterBalancesHref(readiness)).toBe(
             routes.propCalculator.accounts.review,
         );
     });
 
-    it('shows the setup checklist first, says what is missing and links each fix (PT-69, F-V28)', () => {
+    it('shows the setup checklist after everything of today, says what is missing and links each fix (PT-69, F-V28)', () => {
         answerEverything([overviewAccount('alpha'), overviewAccount('beta')]);
         render();
-        const headings = labelledSections().map(
-            (section) => headingOf(section)?.textContent,
-        );
-        expect(headings[0]).toBe('Setup checklist');
-        const setup = sectionNamed('Setup checklist');
+        expect(sectionTitles().at(-1)).toBe('First steps');
+        const setup = sectionNamed('First steps');
         expect(setup?.textContent).toContain('2 of 5 steps done');
         const linkTo = (label: string): null | string =>
             [...(setup?.querySelectorAll('a') ?? [])]
@@ -1445,86 +1459,33 @@ describe('OverviewView', () => {
         expect(linkTo('Add a deposit')).toBe(
             routes.propCalculator.accounts.ledger,
         );
-        expect(setup?.textContent).toContain('Done: Firm rules verified');
+        expect(setup?.textContent).toContain('DoneRules of the firms checked');
         expect(linkTo('Enter balances')).toBe(
             routes.propCalculator.accounts.review,
         );
         expect(linkTo('alpha')).toBe(
-            routes.propCalculator.accounts.detail('alpha'),
+            `${routes.propCalculator.accounts.detail('alpha')}?tab=balances`,
         );
         expect(setup?.textContent).toContain('Missing');
     });
 
-    it('shows the firms tile with the roster counts, the scale gate and a link to the firms page (PT-69, F-V26, F-V27)', () => {
-        answerEverything([overviewAccount('alpha')]);
-        render();
-        openOverviewTab(container, OverviewTab.Money);
-        const tile = sectionNamed('Firms');
-        const figures = Object.fromEntries(
-            [...(tile?.querySelectorAll('dt') ?? [])].map((term) => [
-                term.textContent,
-                term.nextElementSibling?.textContent,
-            ]),
-        );
-        expect(figures).toMatchObject({
-            Active: '1',
-            'Firms used': '1',
-            'Sent live': '0',
-        });
-        expect(tile?.textContent).toContain('Sample thresholds not set');
-        expect(
-            [...(tile?.querySelectorAll('a') ?? [])]
-                .find((anchor) => anchor.textContent.includes('firm roster'))
-                ?.getAttribute('href'),
-        ).toBe(routes.propCalculator.accounts.firms);
-    });
-
-    it.each(['firmEngagement.list', 'edge.summary'])(
-        'shows a placeholder, never counts or a scale gate badge from empty data, while %s still loads',
-        (pendingQuery) => {
-            answerEverything([overviewAccount('alpha')]);
-            harness.queries.delete(pendingQuery);
-            render();
-            openOverviewTab(container, OverviewTab.Money);
-            const tile = sectionNamed('Firms');
-            expect(tile?.textContent).not.toContain('Firms used');
-            expect(tile?.textContent).not.toContain('Scale gate');
-            expect(tile?.querySelector('.animate-pulse')).not.toBeNull();
-        },
-    );
-
-    it('says why the firms tile counts every firm as active when the statuses cannot load', () => {
-        answerEverything([overviewAccount('alpha')]);
-        harness.queries.set('firmEngagement.list', failure('statuses down'));
-        render();
-        openOverviewTab(container, OverviewTab.Money);
-        expect(sectionNamed('Firms')?.textContent).toContain(
-            'Your firm statuses could not be loaded',
-        );
-        expect(sectionNamed('Firms')?.textContent).toContain(
-            'statuses down. Every firm counts as active until they load.',
-        );
-    });
-
-    it('shows the profit concentration card with its labels and collapses where EV comes from while the engine has no figure (PT-69, F-V26, F-V28)', () => {
+    it('says on the profit per firm card that no account is in profit, and collapses where EV comes from while the engine has no figure (PT-69, F-V26, F-V28)', () => {
         answerEverything([heldFundedAccount()]);
         render();
         openOverviewTab(container, OverviewTab.Money);
-        expect(sectionNamed('Profit concentration')?.textContent).toContain(
-            'The concentration alert is off',
+        expect(sectionNamed('Profit per firm')?.textContent).toContain(
+            'Set a limit in your rulebook to get an alert.',
         );
-        expect(sectionNamed('Profit concentration')?.textContent).toContain(
-            'Withdrawable above the retained cushion',
+        expect(sectionNamed('Profit per firm')?.textContent).toContain(
+            'No funded account in profit yet',
         );
-        const ev = sectionNamed('Where EV comes from');
-        expect(ev?.textContent).toContain('No EV figure to show yet');
+        const ev = sectionNamed('What your accounts are worth');
+        expect(ev?.textContent).toContain('Nothing to show yet');
         expect(
-            ev?.querySelector(
-                '[aria-label="Conversion EV per attempt by plan"]',
-            ),
+            ev?.querySelector('[aria-label="Value of an attempt per plan"]'),
         ).toBeNull();
-        expect(infoText(container, 'Where EV comes from')).toContain(
-            'not the ranking objective',
+        expect(infoText(container, 'What your accounts are worth')).toContain(
+            'The chance to pass the eval times the value of a new funded account, minus the cost.',
         );
     });
 
@@ -1532,9 +1493,9 @@ describe('OverviewView', () => {
         answerEverything([heldFundedAccount()]);
         render();
         const kpis = sectionNamed('Key figures')?.textContent ?? '';
-        expect(kpis).toContain('Payouts received minus spend');
-        expect(kpis).not.toContain('Worst day loss');
-        expect(kpis).not.toContain('Followed recommendations');
+        expect(kpis).toContain('Return on spend');
+        expect(kpis).not.toContain('Worst day');
+        expect(kpis).not.toContain('Advice followed');
         expect(kpis).not.toContain('n/a');
     });
 
@@ -1561,8 +1522,8 @@ describe('OverviewView', () => {
         );
         render();
         const kpis = sectionNamed('Key figures')?.textContent ?? '';
-        expect(kpis).toContain('Worst day loss');
-        expect(kpis).toContain(`On ${formatDisplayDate(TODAY)}`);
+        expect(kpis).toContain('Worst day');
+        expect(kpis).toContain(formatDisplayDate(TODAY));
     });
 
     it('does not request the one-snapshot-per-account list for the overview data', () => {
@@ -1583,7 +1544,7 @@ describe('OverviewView', () => {
         harness.queries.set('snapshot.latestForAll', answer([latest]));
         harness.queries.delete('snapshot.latestTwoForAll');
         render();
-        expect(sectionNamed('Key figures')).toBeUndefined();
+        expect(loadedSectionTitles()).not.toContain('Key figures');
         harness.queries.set(
             'snapshot.latestTwoForAll',
             answer([latest, previous]),
@@ -1591,7 +1552,7 @@ describe('OverviewView', () => {
         act(() => {
             root.render(<OverviewView userId={USER_ID} />);
         });
-        expect(sectionNamed('Key figures')).toBeDefined();
+        expect(loadedSectionTitles()).toContain('Key figures');
     });
 
     it('requests only the two-snapshot list for the whole page, so the accounts table never asks for the one-per-account list (PT-69d, F-V29)', () => {
@@ -1625,9 +1586,7 @@ describe('OverviewView', () => {
         );
         render();
         const table = sectionNamed('Accounts');
-        expect(table?.textContent).toContain(
-            `as of ${formatDisplayDate(TODAY)}`,
-        );
+        expect(table?.textContent).toContain(formatDisplayDate(TODAY));
         expect(table?.textContent).not.toContain('as of 25 Sep 2026');
     });
 
@@ -1645,7 +1604,7 @@ describe('OverviewView', () => {
         );
         render();
         expect(sectionNamed('Alerts')?.textContent).toContain(
-            'Daily account capacity exceeded',
+            'More accounts than you can trade',
         );
     });
 
@@ -1757,7 +1716,7 @@ describe('OverviewView', () => {
             isAnsweringAccountFromState = false;
         });
 
-        it('shows no setup done count while the engine is still computing the expected value, then the final count', async () => {
+        it('counts the step that is still computing as open, then as done', async () => {
             isHoldingEveryAnswer = true;
             vi.stubGlobal('Worker', FakeWorker);
             answerEverything([
@@ -1766,12 +1725,11 @@ describe('OverviewView', () => {
             ]);
             render();
             await settle();
-            const computing = sectionNamed('Setup checklist');
-            expect(computing?.textContent).not.toMatch(/\d of 5 steps done/u);
-            expect(computing?.textContent).toContain('Counting the steps done');
+            const computing = sectionNamed('First steps');
+            expect(computing?.textContent).toContain('2 of 5 steps done');
             for (const done of heldDone) done();
             await settle();
-            expect(sectionNamed('Setup checklist')?.textContent).toContain(
+            expect(sectionNamed('First steps')?.textContent).toContain(
                 '3 of 5 steps done',
             );
         });
@@ -1784,7 +1742,7 @@ describe('OverviewView', () => {
             await settle();
             openOverviewTab(container, OverviewTab.Money);
             expect(sectionNamed('Expected net')?.textContent).toContain(
-                '$1,111 (SE $9)',
+                '$1,111',
             );
             expect(created).toBe(3);
             expect(posted).toHaveLength(3);
@@ -1810,7 +1768,7 @@ describe('OverviewView', () => {
             await settle();
             openOverviewTab(container, OverviewTab.Money);
             expect(sectionNamed('Expected net')?.textContent).toContain(
-                '$1,111 (SE $9)',
+                '$1,111',
             );
         });
 
@@ -1851,7 +1809,7 @@ describe('OverviewView', () => {
             ]);
             renderWithCache(root, cache);
             expect(sectionNamed('Expected net')?.textContent).toContain(
-                '$1,111 (SE $9)',
+                '$2,222',
             );
             await settle();
             expect(posted).toHaveLength(4);
@@ -1875,11 +1833,36 @@ describe('OverviewView', () => {
             renderWithCache(root, cache);
             openOverviewTab(container, OverviewTab.Money);
             expect(sectionNamed('Expected net')?.textContent).toContain(
-                '$1,111 (SE $9)',
+                '$1,111',
             );
             await settle();
             expect(created).toBe(3);
             expect(posted).toHaveLength(3);
+        });
+
+        it('keeps the figures of last time on screen on a new visit, says so, and never counts them as a finished first step', async () => {
+            vi.stubGlobal('Worker', FakeWorker);
+            answerEverything([heldFundedAccount()]);
+            renderWithCache(root, new ComputationCache());
+            await settle();
+            openOverviewTab(container, OverviewTab.Money);
+            const expectedNet = sectionNamed('Expected net')?.textContent;
+            expect(expectedNet).toContain('$1,111');
+            act(() => {
+                root.unmount();
+            });
+            root = createRoot(container);
+            isHoldingEveryAnswer = true;
+            renderWithCache(root, new ComputationCache());
+            await settle();
+            openOverviewTab(container, OverviewTab.Money);
+            const again = sectionNamed('Expected net')?.textContent;
+            expect(again).toContain('$1,111');
+            expect(again).toContain('Updating the figures of');
+            openOverviewTab(container, OverviewTab.Today);
+            expect(sectionNamed('First steps')?.textContent).toContain(
+                'of 5 steps done',
+            );
         });
 
         it('resimulates under a different cache: no outcome survives in a module global', async () => {
@@ -1921,18 +1904,19 @@ describe('OverviewView', () => {
                 '$1,111',
             );
             openOverviewTab(container, OverviewTab.Money);
+            expect(sectionNamed('Look ahead')?.textContent).toContain(
+                'one ES contract risks more than your risk',
+            );
             expect(
-                sectionNamed('Fresh-start projection')?.textContent,
-            ).toContain('one ES contract risks more than your risk');
-            expect(sectionNamed('Exposure')?.textContent).toContain(
-                'Enter balances to see your exposure',
-            );
+                sectionNamed('What you can lose in a day')?.textContent,
+            ).toContain('Enter balances first');
             const expectedNet = sectionNamed('Expected net');
-            expect(expectedNet?.textContent).toContain('$1,111 (SE $9)');
-            expect(infoText(container, 'Expected net')).toContain(
-                '1,234 trials',
+            expect(expectedNet?.textContent).toContain('$1,111');
+            if (expectedNet === undefined) throw new Error('no expected net');
+            expect(calculationNotesText(expectedNet)).toContain(
+                '1,234 simulations',
             );
-            expect(expectedNet?.textContent).toContain(
+            expect(expectedNet.textContent).toContain(
                 'one ES contract risks more than your risk',
             );
             openOverviewTab(container, OverviewTab.Costs);
@@ -1963,10 +1947,9 @@ describe('OverviewView', () => {
             expect(accountRequest?.account?.asOf).toBe(TODAY);
             expect(accountRequest?.spec.start).toBeUndefined();
             openOverviewTab(container, OverviewTab.Payouts);
-            expect(
-                sectionNamed("Next payout and value from today's state")
-                    ?.textContent,
-            ).toContain('alpha: one ES contract risks more than your risk');
+            expect(sectionNamed('Next payout')?.textContent).toContain(
+                'one ES contract risks more than your risk',
+            );
         });
 
         it('runs each account-from-state request once per page: the overview and its account list share one worker for it (PT-68b)', async () => {
@@ -1990,7 +1973,7 @@ describe('OverviewView', () => {
                 'section[aria-labelledby="prop-accounts-list-heading"]',
             );
             expect(list?.textContent).toContain('alpha');
-            expect(list?.textContent).toContain('Eligible now');
+            expect(list?.textContent).toContain('Ready now');
             expect(list?.textContent).not.toContain('Computing');
         });
 
@@ -2035,8 +2018,8 @@ describe('OverviewView', () => {
             const list = container.querySelector(
                 'section[aria-labelledby="prop-accounts-list-heading"]',
             );
-            expect(list?.textContent).not.toContain('more than one user');
-            expect(list?.textContent).toContain('Eligible now');
+            expect(list?.textContent).not.toContain('Not calculated.');
+            expect(list?.textContent).toContain('Ready now');
         });
 
         it('still runs one account-from-state request when the plan has a measured rebuy lag, the overview and the list reading it the same way (PT-68b)', async () => {
@@ -2120,11 +2103,11 @@ describe('OverviewView', () => {
             openOverviewTab(container, OverviewTab.Money);
             const expectedNet = sectionNamed('Expected net');
             expect(expectedNet?.textContent).toContain(
-                'Web workers are not available in this browser.',
+                'This browser cannot do the calculations.',
             );
             expect(expectedNet?.textContent).not.toContain('n/a');
             expect(expectedNet?.textContent).not.toContain(
-                'Documented policy, monthly net',
+                'Your rules, net per month',
             );
         });
 

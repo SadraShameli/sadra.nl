@@ -2,14 +2,14 @@ import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AcceptRiskButton } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AcceptRiskButton';
 import { AccountStage, usdCents } from '~/lib/prop-accounts';
 import { AdviceSource } from '~/lib/prop-calculator/advisor';
 
 import { dialogTitled, findDialogTitled } from '../../../components/formDialog';
-import {
-    chooseRowAction,
-    rowActionsTrigger,
-} from '../../../components/rowActionsMenu';
+import { chooseRowAction } from '../../../components/rowActionsMenu';
+import { clickColumnHeader, columnTexts } from '../tableSorting';
+import { acceptRisk } from './advicePanels';
 
 vi.mock('sonner', () => ({
     toast: { error: vi.fn(), success: vi.fn() },
@@ -43,9 +43,11 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { DecisionLog } =
-    await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/DecisionLog');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/DecisionLog');
 
-type DecisionRow = ComponentProps<typeof DecisionLog>['decisions'][number];
+type DecisionRow = NonNullable<
+    ComponentProps<typeof DecisionLog>['decisions']
+>[number];
 
 const STEP_CENTS = 5000;
 
@@ -85,13 +87,16 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
     function render(decisions: readonly DecisionRow[]) {
         act(() => {
             root.render(
-                <DecisionLog
-                    accountId="account-a"
-                    decidedOn="2026-09-27"
-                    decisions={decisions}
-                    stepCents={STEP_CENTS}
-                    suggestion={SUGGESTION}
-                />,
+                <>
+                    <AcceptRiskButton
+                        accountId="account-a"
+                        decidedOn="2026-09-27"
+                        decisions={decisions}
+                        risk={500}
+                        suggestion={SUGGESTION}
+                    />
+                    <DecisionLog decisions={decisions} stepCents={STEP_CENTS} />
+                </>,
             );
         });
     }
@@ -99,7 +104,7 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
     function adherenceCells(): string[] {
         return [...container.querySelectorAll(':scope tbody tr')].map(
             (row) =>
-                row.querySelector(':scope td[data-label="Adherence"]')
+                row.querySelector(':scope td[data-label="Followed"]')
                     ?.textContent ?? '',
         );
     }
@@ -107,7 +112,7 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
     function acceptButton(): HTMLButtonElement {
         const button = [...container.querySelectorAll('button')].find(
             (candidate) =>
-                candidate.textContent === 'Accept size' ||
+                candidate.textContent === 'Accept $500' ||
                 candidate.textContent === 'Already accepted',
         );
         if (button === undefined) throw new Error('no accept button');
@@ -134,16 +139,41 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
     it('shows the ratio and "followed" for an actual risk within one rounding step of the accepted size', () => {
         render([decisionOf({ actualRiskCents: usdCents(47_000) })]);
 
-        expect(adherenceCells()).toEqual([
-            '94% of the accepted size, followed',
-        ]);
+        expect(adherenceCells()).toEqual(['Followed (94%)']);
     });
 
     it('shows the ratio and "not followed" for an actual risk beyond one rounding step', () => {
         render([decisionOf({ actualRiskCents: usdCents(30_000) })]);
 
-        expect(adherenceCells()).toEqual([
-            '60% of the accepted size, not followed',
+        expect(adherenceCells()).toEqual(['Not followed (60%)']);
+    });
+
+    it('sorts the risk as an amount and the adherence by its share, unrecorded decisions last', () => {
+        render([
+            decisionOf({
+                acceptedRiskCents: usdCents(100_000),
+                actualRiskCents: usdCents(100_000),
+                id: 'd1',
+            }),
+            decisionOf({ acceptedRiskCents: usdCents(50_000), id: 'd2' }),
+            decisionOf({
+                acceptedRiskCents: usdCents(20_000),
+                actualRiskCents: usdCents(5000),
+                id: 'd3',
+            }),
+        ]);
+
+        clickColumnHeader(container, 'Accepted');
+        expect(columnTexts(container, 'Accepted')).toEqual([
+            '$200',
+            '$500',
+            '$1,000',
+        ]);
+        clickColumnHeader(container, 'Followed');
+        expect(columnTexts(container, 'Accepted')).toEqual([
+            '$200',
+            '$1,000',
+            '$500',
         ]);
     });
 
@@ -155,13 +185,13 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
             }),
         ]);
 
-        expect(adherenceCells()).toEqual(['followed']);
+        expect(adherenceCells()).toEqual(['Followed']);
     });
 
     it('shows nothing for a decision whose actual risk is not recorded', () => {
         render([decisionOf()]);
 
-        expect(adherenceCells()).toEqual(['']);
+        expect(adherenceCells()).toEqual(['-Not available']);
     });
 
     it('sums the verdicts the way the weekly review counts them, leaving unrecorded decisions out', () => {
@@ -172,20 +202,20 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
         ]);
 
         expect(container.textContent).toContain(
-            'Followed 1 of 2 decisions with an actual risk recorded, within $50.00 of the accepted size',
+            '1 of 2 decisions followed, within $50 of the advice.',
         );
     });
 
     it('shows no adherence summary while no decision has an actual risk', () => {
         render([decisionOf()]);
 
-        expect(container.textContent).not.toContain('Followed');
+        expect(container.textContent).not.toContain('You followed');
     });
 
     it('enables "Accept size" for a snapshot with no accepted decision', () => {
         render([]);
 
-        expect(acceptButton().textContent).toBe('Accept size');
+        expect(acceptButton().textContent).toBe('Accept $500');
         expect(acceptButton().disabled).toBe(false);
     });
 
@@ -211,7 +241,7 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
             }),
         ]);
 
-        expect(acceptButton().textContent).toBe('Accept size');
+        expect(acceptButton().textContent).toBe('Accept $500');
         expect(acceptButton().disabled).toBe(false);
     });
 
@@ -223,11 +253,11 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
             }),
         ]);
 
-        expect(acceptButton().textContent).toBe('Accept size');
+        expect(acceptButton().textContent).toBe('Accept $500');
         expect(acceptButton().disabled).toBe(false);
     });
 
-    it('offers to record the actual risk only on a decision that has none yet', () => {
+    it('offers to fill in the real risk of a decision', () => {
         render([
             decisionOf({
                 actualRiskCents: usdCents(47_000),
@@ -237,34 +267,28 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
             decisionOf({ id: 'd2' }),
         ]);
 
-        expect(() =>
-            rowActionsTrigger('the decision of 25 Sep 2026'),
-        ).toThrow();
-        chooseRowAction('the decision of 26 Sep 2026', 'Record actual risk');
+        chooseRowAction('the decision of 26 Sep 2026', 'Fill in the real risk');
         expect(
-            findDialogTitled('Actual risk for the decision of 26 Sep 2026'),
+            findDialogTitled('Real risk for the decision of 26 Sep 2026'),
         ).not.toBeNull();
-        expect(container.textContent).toContain('Not recorded');
     });
 
-    it('keeps the record button disabled while the actual risk is empty and rejects a negative amount with a message', async () => {
+    it('rejects a negative amount with a message and saves nothing', async () => {
         render([decisionOf()]);
-        chooseRowAction('the decision of 26 Sep 2026', 'Record actual risk');
+        chooseRowAction('the decision of 26 Sep 2026', 'Fill in the real risk');
         const dialog = dialogTitled(
-            'Actual risk for the decision of 26 Sep 2026',
+            'Real risk for the decision of 26 Sep 2026',
         );
         const submit = [...dialog.querySelectorAll('button')].find(
-            (button) => button.textContent === 'Record actual',
+            (button) => button.type === 'submit',
         );
         if (submit === undefined) throw new Error('no Record actual button');
-        expect(submit.disabled).toBe(true);
         const input = dialog.querySelector('input');
         if (input === null) throw new Error('no actual risk input');
         act(() => {
             Reflect.set(HTMLInputElement.prototype, 'value', '-5', input);
             input.dispatchEvent(new Event('input', { bubbles: true }));
         });
-        expect(submit.disabled).toBe(false);
         await act(async () => {
             submit.click();
             await new Promise((resolve) => {
@@ -272,16 +296,14 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
             });
         });
 
-        expect(dialog.textContent).toContain('Enter a valid risk amount');
+        expect(dialog.textContent).toContain('Enter an amount of 0 or more');
         expect(recordActual).not.toHaveBeenCalled();
     });
 
-    it('accepts a new size once through the mutation', () => {
+    it('accepts a risk once, after the question', () => {
         render([]);
 
-        act(() => {
-            acceptButton().click();
-        });
+        acceptRisk(container);
 
         expect(mutate).toHaveBeenCalledTimes(1);
     });

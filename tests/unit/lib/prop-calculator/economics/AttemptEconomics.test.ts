@@ -20,7 +20,7 @@ import {
     fundedValueFrom,
     fundedValueToAttemptCostLabel,
     NetBasis,
-    ratioToOneText,
+    perDollarText,
     type RunAttemptEconomics,
     type RunAttemptOutputs,
 } from '~/lib/prop-calculator/economics';
@@ -79,9 +79,9 @@ describe('attemptEconomics (video 50K worked example)', () => {
         expect(
             fundedValueToAttemptCostLabel(
                 ENGINE_TEXT,
-                ratio?.value?.netToOne ?? NaN,
+                ratio?.value?.ratio ?? NaN,
             ),
-        ).toBe('funded value / attempt cost; net 9:1');
+        ).toBe('$10 for each $1 of cost');
     });
 
     it('gives the breakeven pass rate as attempt cost / funded value (0.10)', () => {
@@ -346,17 +346,17 @@ describe('attemptEconomicsOfRun (one EV-per-attempt definition, VD-28)', () => {
             9,
         );
         expect(
-            ratioToOneText(
+            perDollarText(
                 ENGINE_TEXT,
                 run.fundedValueToAttemptCost.value?.ratio ?? NaN,
             ),
-        ).toBe('5.33:1');
+        ).toBe('$5.33');
         expect(
-            ratioToOneText(
+            perDollarText(
                 ENGINE_TEXT,
                 run.fundedValueToAttemptCost.value?.netToOne ?? NaN,
             ),
-        ).toBe('4.33:1');
+        ).toBe('$4.33');
     });
 
     it('keeps the breakeven pass rate and the ratio unchanged on a run without a transfer', () => {

@@ -1,9 +1,10 @@
 import { type Metadata } from 'next';
 import { type ReactNode } from 'react';
 
-import { CoinList } from '~/app/[locale]/(app)/legal/_components/CoinList';
+import { IconList } from '~/app/[locale]/(app)/legal/_components/IconList';
 import { LegalDocument } from '~/app/[locale]/(app)/legal/_components/LegalDocument';
 import { LegalSection } from '~/app/[locale]/(app)/legal/_components/LegalSection';
+import { UnbrokenText } from '~/app/[locale]/(app)/legal/_components/UnbrokenText';
 import { Vault } from '~/components/objects';
 import { EmailLink, emailLinkLifetimeText } from '~/lib/auth/EmailLink';
 import { Link } from '~/lib/i18n/navigation';
@@ -14,7 +15,7 @@ import { SITE_NAME } from '~/lib/site/siteName';
 
 import { COLLECTED_DATA } from './collectedData';
 
-const UPDATED_ON = '2026-12-24';
+const UPDATED_ON = '2026-12-25';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { format, t } = await serverText('site.privacy');
@@ -40,7 +41,7 @@ export default async function PrivacyPage() {
             related={{ href: routes.legal.terms, label: menu.t('termsOfUse') }}
         >
             <LegalSection title={t('collect.title')}>
-                <CoinList
+                <IconList
                     items={COLLECTED_DATA.map(({ icon, id }) => ({
                         icon,
                         name: t(`collect.${id}.name`),
@@ -50,40 +51,56 @@ export default async function PrivacyPage() {
             </LegalSection>
 
             <LegalSection title={t('notCollected.title')}>
-                <p>{t('notCollected.body')}</p>
+                <p>
+                    <UnbrokenText text={t('notCollected.body')} />
+                </p>
             </LegalSection>
 
             <LegalSection title={t('storage.title')}>
-                <p>{t('storage.body')}</p>
+                <p>
+                    <UnbrokenText text={t('storage.body')} />
+                </p>
             </LegalSection>
 
             <LegalSection title={t('recipients.title')}>
-                <p>{t('recipients.body')}</p>
-                <p>{t('recipients.spotify')}</p>
+                <p>
+                    <UnbrokenText text={t('recipients.body')} />
+                </p>
+                <p>
+                    <UnbrokenText text={t('recipients.spotify')} />
+                </p>
             </LegalSection>
 
             <LegalSection title={t('retention.title')}>
                 <p>
-                    {t('retention.body', {
-                        otherLinks: emailLinkLifetimeText(
-                            format,
-                            EmailLink.PasswordReset,
-                        ),
-                        signInLink: emailLinkLifetimeText(
-                            format,
-                            EmailLink.SignIn,
-                        ),
-                    })}
+                    <UnbrokenText
+                        text={t('retention.body', {
+                            otherLinks: emailLinkLifetimeText(
+                                format,
+                                EmailLink.PasswordReset,
+                            ),
+                            signInLink: emailLinkLifetimeText(
+                                format,
+                                EmailLink.SignIn,
+                            ),
+                        })}
+                    />
                 </p>
             </LegalSection>
 
             <LegalSection title={t('rights.title')}>
-                <p>{t('rights.body')}</p>
-                <p>{t('rights.notRemoved')}</p>
+                <p>
+                    <UnbrokenText text={t('rights.body')} />
+                </p>
+                <p>
+                    <UnbrokenText text={t('rights.notRemoved')} />
+                </p>
             </LegalSection>
 
             <LegalSection title={t('dataLocation.title')}>
-                <p>{t('dataLocation.body')}</p>
+                <p>
+                    <UnbrokenText text={t('dataLocation.body')} />
+                </p>
             </LegalSection>
 
             <LegalSection title={t('contact.title')}>

@@ -839,7 +839,7 @@ export const tradingArguments = {
     'retain-cushion': {
         default: '0',
         description:
-            "Minimum cushion to leave in the account on payout. Floored at the plan's own retained-cushion floor (plan.defaultRetainedCushion(), usually its full funded-drawdown amount, but overridden per plan, for example $0 on TopStep and $2,000 on FTMO): no real trader drains cushion to the edge on every withdrawal, so a lower value, including the default, is clamped up to that floor; pass a higher value to model even more conservative withdrawal behavior",
+            "Minimum cushion to leave in the account on payout. Floored at the plan's own retained-cushion floor (plan.defaultRetainedCushion(), usually its full funded-drawdown amount, but overridden per plan, for example $0 on Topstep and $2,000 on FTMO): no real trader drains cushion to the edge on every withdrawal, so a lower value, including the default, is clamped up to that floor; pass a higher value to model even more conservative withdrawal behavior",
         type: 'string',
     },
     risk: {
@@ -861,7 +861,7 @@ export const includeCallUpArgument = {
     'include-callup': {
         default: false,
         description:
-            'Also rank plans the firm will not sell you today: call-up-only (e.g. TopStep Pro Account, LucidMaxx) or no longer sold (e.g. FundedNext FNL:003)',
+            'Also rank plans the firm will not sell you today: call-up-only (e.g. Topstep Pro Account, LucidMaxx) or no longer sold (e.g. FundedNext FNL:003)',
         type: 'boolean',
     },
 } satisfies ArgsDef;

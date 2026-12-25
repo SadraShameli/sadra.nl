@@ -1,11 +1,12 @@
 import {
     accountsMessage,
-    CentsDisplay,
     centsPart,
     datePart,
     firmKeyId,
+    FirmKeyKind,
     firmKeyOf,
     joinedParts,
+    modeledFirmName,
 } from '~/lib/prop-accounts/core';
 import { firmColumnsOf } from '~/lib/prop-accounts/metrics';
 
@@ -34,10 +35,11 @@ export class FirmPayoutTotalMismatchRule extends AlertRule {
                 .map((monitored) => monitored.account.id);
             const reportedValues = {
                 asOf: datePart(entry.asOf),
-                reported: centsPart(
-                    entry.reportedPayoutCents,
-                    CentsDisplay.Always,
-                ),
+                firm:
+                    entry.firmKey.kind === FirmKeyKind.Modeled
+                        ? modeledFirmName(entry.firmKey.firmId)
+                        : 'none',
+                reported: centsPart(entry.reportedPayoutCents),
             };
             const statement = isOutOfTolerance
                 ? accountsMessage('alerts.firmPayoutTotal.mismatch', {
@@ -46,10 +48,7 @@ export class FirmPayoutTotalMismatchRule extends AlertRule {
                           entry.grossOnlyCount > 0
                               ? entry.grossOnlyCount
                               : 'none',
-                      ledger: centsPart(
-                          entry.ledgerPaidCents,
-                          CentsDisplay.Always,
-                      ),
+                      ledger: centsPart(entry.ledgerPaidCents),
                   })
                 : accountsMessage(
                       'alerts.firmPayoutTotal.reported',

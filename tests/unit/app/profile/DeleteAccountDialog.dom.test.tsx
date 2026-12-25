@@ -46,11 +46,11 @@ const ACCOUNT_LIST_KEY = [
 
 const mounted: Mounted[] = [];
 
-function buttonNamed(within: ParentNode): HTMLButtonElement {
+function buttonNamed(within: ParentNode, name: string): HTMLButtonElement {
     const button = [...within.querySelectorAll('button')].find(
-        (node) => node.textContent.trim() === 'Delete account',
+        (node) => node.textContent.trim() === name,
     );
-    if (button === undefined) throw new TypeError('no Delete account button');
+    if (button === undefined) throw new TypeError(`no ${name} button`);
     return button;
 }
 
@@ -60,13 +60,13 @@ function cachedQueryCount(client: QueryClient): number {
 
 async function confirmDelete(): Promise<void> {
     await act(async () => {
-        buttonNamed(document.body).click();
+        buttonNamed(document.body, 'Delete account').click();
         await settle();
     });
     const dialog = document.body.querySelector('[role="alertdialog"]');
     if (dialog === null) throw new TypeError('no confirmation dialog');
     await act(async () => {
-        buttonNamed(dialog).click();
+        buttonNamed(dialog, 'Send confirmation email').click();
         await settle();
     });
 }
@@ -145,7 +145,7 @@ describe('DeleteAccountDialog', () => {
             error: {
                 code: AuthErrorCode.SessionExpired,
                 message:
-                    'Session expired. Re-authenticate to perform this action.',
+                    'You are not logged in any more. Log in again to do this.',
             },
         });
         const assign = stubLocationAssign();
@@ -156,7 +156,7 @@ describe('DeleteAccountDialog', () => {
         expect(assign).not.toHaveBeenCalled();
         expect(cachedQueryCount(client)).toBe(2);
         expect(toast.error).toHaveBeenCalledWith(
-            'Session expired. Re-authenticate to perform this action.',
+            'You are not logged in any more. Log in again to do this.',
         );
     });
 });

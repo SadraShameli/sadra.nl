@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SampleBadge } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/SampleBadge';
+import { SampleBadge } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/SampleBadge';
 import { SampleLevel } from '~/lib/prop-accounts/core';
 
 describe('SampleBadge', () => {
@@ -35,21 +35,21 @@ describe('SampleBadge', () => {
         act(() => {
             root.render(<SampleBadge level={SampleLevel.Low} />);
         });
-        expect(container.textContent).toBe('Low sample');
+        expect(container.textContent).toBe('Few results');
     });
 
     it('labels an adequate sample', () => {
         act(() => {
             root.render(<SampleBadge level={SampleLevel.Adequate} />);
         });
-        expect(container.textContent).toBe('Adequate sample');
+        expect(container.textContent).toBe('Enough results');
     });
 
     it('labels no sample at n = 0', () => {
         act(() => {
             root.render(<SampleBadge level={SampleLevel.None} />);
         });
-        expect(container.textContent).toBe('No sample');
+        expect(container.textContent).toBe('No results');
     });
 
     it('stays phrasing content, so it can sit inside a sentence', () => {

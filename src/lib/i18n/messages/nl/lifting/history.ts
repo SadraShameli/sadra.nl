@@ -4,16 +4,18 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchLiftingHistoryMessages: Translated<
     typeof liftingHistoryMessages
 > = {
-    allStatuses: 'Alle statussen',
     anyDuration: 'Elke duur',
-    emptyDescription: 'Trainingen die je logt verschijnen hier.',
-    emptyTitle: 'Nog geen trainingen',
-    noun: 'trainingen',
-    statusCells: {
-        completed: 'voltooid',
-        inProgress: 'bezig',
+    edit: {
+        bodyweight: 'Lichaamsgewicht ({unit})',
+        name: 'Naam',
+        notes: 'Notities',
+        saved: 'Training opgeslagen.',
+        title: 'Training bewerken',
     },
-    statuses: { completed: 'Voltooid', inProgress: 'Bezig' },
+    emptyDescription: 'Trainingen die je logt, verschijnen hier.',
+    emptyTitle: 'Nog geen trainingen',
+    inProgress: 'Bezig',
+    noun: 'trainingen',
+    search: 'Trainingen zoeken',
     workout: 'Training',
-    workoutDate: 'Datum van de training',
 };

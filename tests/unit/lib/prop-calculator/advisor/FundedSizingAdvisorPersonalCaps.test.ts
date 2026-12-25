@@ -198,7 +198,7 @@ describe('the funded sweep candidates stop at the personal max risk per trade (P
         const loose = advisorWith({ maxRiskPerTrade: dollars(900) });
 
         expect(personalCapReasons(capped)).toEqual([reason]);
-        expect(differenceReasonText(ENGINE_TEXT, reason)).toContain('$250.00');
+        expect(differenceReasonText(ENGINE_TEXT, reason)).toContain('$250');
         expect(personalCapReasons(loose)).toEqual([]);
         expect(personalCapReasons(advisorWith({}))).toEqual([]);
     });
@@ -217,9 +217,9 @@ describe('the funded sweep candidates stop at the personal max risk per trade (P
             .filter((row) => row.kind === EngineOptimumRowKind.Placed)
             .map((row) => labelText(row.label));
         expect(labels).toEqual(
-            expect.arrayContaining(['flat $150', 'flat $200', 'flat $250']),
+            expect.arrayContaining(['Fixed $150', 'Fixed $200', 'Fixed $250']),
         );
-        expect(labels).not.toContain('flat $300');
+        expect(labels).not.toContain('Fixed $300');
         expect(labels).not.toContain('flat $500');
     });
 });
@@ -298,7 +298,7 @@ describe('the funded sweep stays ordered and bounded at the personal max risk (P
                 cap: dollars(150),
                 kind: DifferenceReason.PersonalCap,
             }),
-        ).toBe('Capped by your personal max risk per trade of $150.00.');
+        ).toBe('Your own limit is $150 per trade.');
     });
 
     it('builds the sweep base at the capped funded risk, the one the engine places', () => {

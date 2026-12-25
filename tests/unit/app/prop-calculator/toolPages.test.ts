@@ -1,19 +1,12 @@
 import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { hubCardHref } from '~/app/[locale]/(app)/prop-calculator/_components/HubToolCards';
-import {
-    PanelSkeleton,
-    PanelSkeletonSize,
-} from '~/app/[locale]/(app)/prop-calculator/_components/PanelSkeleton';
+import { hubCardHref } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/HubToolCards';
 import {
     toolCatalogEntry,
     ToolId,
-} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
-import { sectionMessages } from '~/lib/i18n/messages/en/propToolPages/tools';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { propToolsMessages } from '~/lib/i18n/messages/en/propTools';
 import { indexableRoutes, routes } from '~/lib/site/routes';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
@@ -31,14 +24,20 @@ const CALCULATOR_ROOT = path.join(
     'src',
     'app',
     '[locale]',
-    '(app)',
+    '(dashboard)',
+    'profile',
     'prop-calculator',
 );
 const COMPONENTS_ROOT = path.join(CALCULATOR_ROOT, '_components');
 const HUB_PAGE_PATH = path.join(CALCULATOR_ROOT, 'page.tsx');
 const HUB_CARDS_PATH = path.join(COMPONENTS_ROOT, 'HubToolCards.tsx');
 const PROVIDER_PATH = path.join(COMPONENTS_ROOT, 'CalculatorProvider.tsx');
-const RETIRED_MODULES = ['CalculatorShell', 'SectionNav'];
+const RETIRED_MODULES = [
+    'CalculatorShell',
+    'PanelSkeleton',
+    'SectionNav',
+    'ToolsSkeleton',
+];
 const RETIRED_SUBNAV_SLOT = 'navbar-subnav-slot';
 const SRC_ROOT = path.join(process.cwd(), 'src');
 const TOOLS_LAYOUT_PATH = path.join(CALCULATOR_ROOT, '(tools)', 'layout.tsx');
@@ -57,30 +56,22 @@ const USE_FUNDED_SWEEP_PATH = path.join(
 );
 const NOTICE_COMPONENT = 'AppliedEvalLadderNotice';
 const NOTICE_PATH = path.join(COMPONENTS_ROOT, `${NOTICE_COMPONENT}.tsx`);
-const NOTICE_LEAD = 'Eval ladder applied from the ladder lab';
+const NOTICE_LEAD = 'Eval ladder in use:';
 const NOT_USED_HERE_SCOPE = 'EvalLadderScope.NotUsedHere';
 const DROPS_EVAL_DAY_POLICY = 'evalDayPolicy: undefined';
 
 const LADDER_LAB_PANEL_PATH = path.join(COMPONENTS_ROOT, 'LadderLabPanel.tsx');
-const LADDER_LAB_POPOVER_OPENER = 'function LadderLabInfo() {';
+const RUNG_SIZING_INFO_OPENER = 'function RungSizingInfo() {';
 const DAY_STOP_LABELS = [
-    'Stop after K losses',
-    'Stop after $ target',
-    'Stop when day is green',
-    'Stop after first win',
-    'No stop',
-    'Stop when green',
-    'Stop on win',
-    'Take all',
-    'stops once the day is green',
+    'After a number of losses',
+    'At a profit in $',
+    'When the day is in profit',
+    'After the first win',
+    'stops once the day is in profit',
     'stops after the first win',
     'no day stop',
 ];
-const RUNG_SIZING_LABELS = [
-    'Cap to cushion',
-    'Skip trade',
-    'Unaffordable rung',
-];
+const RUNG_SIZING_LABELS = ['Make it smaller', 'Skip the trade'];
 const RUNG_SIZING_VALUES = ['capToCushion', 'skipIfUnaffordable'];
 const EVAL_DAY_POLICY_PAGES = [
     'simulator',
@@ -119,7 +110,7 @@ const PAGES: readonly ToolPageSpec[] = [
         folder: 'simulator',
         hidesPendingResult: false,
         innerSections: [],
-        panels: ['ResultsPanel', 'PercentileBar', 'ChartPanel'],
+        panels: ['ResultsPanel', 'ChartPanel'],
         route: routes.propCalculator.simulator,
         toolId: ToolId.Simulator,
         toolIdMember: 'Simulator',
@@ -221,7 +212,6 @@ const ALL_TOOL_PANELS = [
     'FirmComparisonTable',
     'LadderLabPanel',
     'OptimalRiskTable',
-    'PercentileBar',
     'PlanComparisonTable',
     'PortfolioPanel',
     'ResiliencePanel',
@@ -233,34 +223,16 @@ const ALL_TOOL_PANELS = [
     'TailRiskPanel',
 ];
 
-const HEAVY_PANELS = new Set([
-    'CashFlowPanel',
-    'ChartPanel',
-    'DrawdownDurationPanel',
-    'FirmComparisonTable',
-    'LadderLabPanel',
-    'OptimalRiskTable',
-    'PlanComparisonTable',
-    'PortfolioPanel',
-    'ResiliencePanel',
-    'ResultsPanel',
-    'RuleStressTestPanel',
-    'SensitivityHeatmap',
-    'StrategyAnalysis',
-    'StrategyLabPanel',
-    'TailRiskPanel',
-]);
-
 const PINNED_PANEL_PROPS: Readonly<Record<string, readonly string[]>> = {
     CashFlowPanel: [
         'baseInputs={simInputs}firmDisplayName={state.firm.displayName}maxAccounts={state.firm.maxFundedAccounts(state.plan)}',
     ],
     ChartPanel: [
-        'chartType={chartType}maxEvalDays={state.maxEvalDays}onChartTypeChange={setChartType}result={result}totalTrials={state.trials}',
+        'accountSize={state.plan.accountSize}chartType={chartType}evalDayCap={state.plan.evalDayCap(state.maxEvalDays)}hasEval={!state.plan.isInstantFunded}isOutdated={isOutdated}onChartTypeChange={setChartType}result={result}totalTrials={state.trials}',
     ],
-    DrawdownDurationPanel: ['result={result}'],
+    DrawdownDurationPanel: ['result={current}'],
     FirmComparisonTable: [
-        'activeFirmId={state.firm.id}bankrollCents={bankrollCents}baseInputs={simInputs}firms={firms}isBankrollPending={isBankrollPending}objective={state.objective}planOptIns={planOptIns}screenHourFilters={screenHourFilters}targetAccountSize={state.plan.accountSize}',
+        'activeFirmId={state.firm.id}firms={firms}request={request}targetAccountSize={state.plan.accountSize}',
     ],
     LadderLabPanel: [
         'activePolicy={state.evalDayPolicy}baseInputs={simInputs}onApply={setEvalDayPolicy}',
@@ -268,36 +240,31 @@ const PINNED_PANEL_PROPS: Readonly<Record<string, readonly string[]>> = {
     OptimalRiskTable: [
         'bankroll={roundBudgetCents===null?null:dollars(roundBudgetCents/CENTS_PER_DOLLAR)}baseInputs={simInputs}currentRiskPercent={state.sizingMode===SizingMode.Percent?state.riskPercent:riskDollarsToPercent(state.riskDollars,state.plan.accountSize)}plan={state.plan}',
     ],
-    PercentileBar: [
-        "description={kpiDescription(toolText,'finalBalance')}formatValue={format.compactCurrency}label={t('finalBalance')}p5={result.finalBalanceP5}p25={result.finalBalanceP25}p50={result.finalBalanceP50}p75={result.finalBalanceP75}p95={result.finalBalanceP95}referenceLine={{label:t('startingBalance'),value:state.plan.accountSize}}",
-        "description={kpiDescription(toolText,'daysToPass')}emptyState={result.daysToPassValues.length===0?(<EmptyStatedescription={toolsText.t('missingReason.noPassDays')}icon={CalendarClock}size={EmptyStateSize.Compact}title={t('noPasses')}/>):undefined}formatValue={format.days}label={t('daysToPass')}p5={result.daysToPassP5}p25={result.daysToPassP25}p50={result.daysToPassP50}p75={result.daysToPassP75}p95={result.daysToPassP95}",
-    ],
     PlanComparisonTable: [
-        'activePlan={state.plan}bankrollCents={bankrollCents}baseInputs={simInputs}firm={state.firm}isBankrollPending={isBankrollPending}objective={state.objective}planOptIns={planOptIns}screenHourFilters={screenHourFilters}',
+        'activePlan={state.plan}firm={state.firm}request={request}',
     ],
     PortfolioPanel: [
         'baseInputs={simInputs}currentFirm={state.firm}currentPlan={state.plan}firms={firms}onPortfolioChange={setPortfolio}planOptIns={planOptIns}portfolio={state.portfolio}',
     ],
-    ResiliencePanel: ['baseInputs={simInputs}result={result}'],
+    ResiliencePanel: ['baseInputs={simInputs}result={current}'],
     ResultsPanel: [
-        'fundedHorizonDays={state.fundedHorizonDays}isPending={isPending}onPin={()=>pinScenario(result)}onUnpin={unpinScenario}pinned={pinned?.result??null}plan={state.plan}result={result}',
+        'fundedHorizonDays={state.fundedHorizonDays}isOutdated={isOutdated}isPending={isPending}maxAttempts={state.maxAttempts}onPin={()=>{if(result!==null)pinScenario(state,result);}}onUnpin={unpinScenario}pinned={pinned}plan={state.plan}result={result}',
     ],
     RuleStressTestPanel: ['baseInputs={simInputs}'],
     SensitivityHeatmap: [
         'baseInputs={simInputs}currentRR={state.rrRatio}currentWinrate={state.winrate}',
     ],
-    StrategyAnalysis: ['baseInputs={simInputs}result={result}'],
+    StrategyAnalysis: ['baseInputs={simInputs}result={current}'],
     StrategyLabPanel: [
         'activationDiscountPercent={state.activationDiscountPercent}commissionPerRoundTrip={state.commissionPerRoundTrip}evalDiscountPercent={state.evalDiscountPercent}fundedHorizonDays={state.fundedHorizonDays}labLink={state.labLink}linkActivationDiscount={state.linkActivationDiscount}liveTransferHazard={state.liveTransferHazard}maxEvalDays={state.maxEvalDays}minRetainedCushion={simInputs.minRetainedCushion}monthlySubscriptionDiscountPercent={state.monthlySubscriptionDiscountPercent}onAdd={addLabScenario}onRemove={removeLabScenario}onReset={resetLabScenarios}onUpdate={updateLabScenario}payoutRequestSize={simInputs.payoutRequestSize}plan={simInputs.plan}resetDiscountPercent={state.resetDiscountPercent}rungSizing={simInputs.rungSizing}scenarios={state.labScenarios}seed={state.seed}',
     ],
-    TailRiskPanel: ['result={result}'],
+    TailRiskPanel: ['plan={state.plan}result={current}'],
 };
+
+const SIM_INPUTS_ATTRIBUTE = /=\{simInputs\}|request=\{request\}/;
 
 const RESOLVED_IMPORTS = new Map<string, null | string>();
 const STATIC_IMPORTS = new Map<string, string[]>();
-
-const PANEL_SKELETON_IMPORT =
-    /^import \{[^}]*\bPanelSkeleton\b[^}]*\} from '~\/app\/\[locale\]\/\(app\)\/prop-calculator\/_components\/PanelSkeleton';$/m;
 
 function actionHandlers(props: string): string[] {
     return props
@@ -443,6 +410,15 @@ function openingTagEnd(source: string, start: number): number {
     return source.length;
 }
 
+function pageParts(spec: ToolPageSpec): string[] {
+    return [
+        viewSource(spec),
+        ...spec.panels.map((panel) =>
+            readSource('_components', `${panel}.tsx`),
+        ),
+    ];
+}
+
 function pageSource(spec: ToolPageSpec): string {
     return readSource('(tools)', spec.folder, 'page.tsx');
 }
@@ -453,14 +429,9 @@ function pageSpec(toolId: ToolId): ToolPageSpec {
     return spec;
 }
 
-function panelSkeletonClasses(size?: PanelSkeletonSize): string[] {
-    const markup = renderToStaticMarkup(createElement(PanelSkeleton, { size }));
-    return (/class="([^"]*)"/u.exec(markup)?.[1] ?? '').split(' ');
-}
-
 function popoverBody(): string {
     const source = sourceText(LADDER_LAB_PANEL_PATH);
-    const start = source.indexOf(LADDER_LAB_POPOVER_OPENER);
+    const start = source.indexOf(RUNG_SIZING_INFO_OPENER);
     const end = source.indexOf('\n}\n', start);
     return source.slice(start, end).replaceAll(/\s+/g, ' ');
 }
@@ -530,47 +501,32 @@ const SECTION_ROUTES: Readonly<Record<ToolSectionId, string>> = {
     [ToolSectionId.Strategy]: routes.propCalculator.analysis,
     [ToolSectionId.StrategyLab]: routes.propCalculator.strategyLab,
     [ToolSectionId.TailRisk]: routes.propCalculator.analysis,
+    [ToolSectionId.Value]: routes.propCalculator.simulator,
 };
 
-function resultGuard(spec: ToolPageSpec): string {
-    return spec.hidesPendingResult
-        ? 'result === null || isPending ?'
-        : 'result === null ?';
+function sectionAttributes(spec: ToolPageSpec): string[] {
+    return pageParts(spec).flatMap((source) => [
+        ...jsxAttributes(source, 'ToolSection'),
+        ...jsxAttributes(source, 'FoldedToolSection'),
+    ]);
 }
 
-function sectionAttributes(source: string): string[] {
-    return jsxAttributes(source, 'ToolSection');
-}
-
-function sectionIds(source: string): string[] {
-    return jsxAttributes(source, 'ToolSection').map((attributes) => {
-        const match = /id=\{ToolSectionId\.(\w+)\}/.exec(attributes);
-        if (match === null)
-            throw new Error('ToolSection without a ToolSectionId');
-        const member = match[1] as keyof typeof ToolSectionId;
-        return ToolSectionId[member];
-    });
+function sectionIds(spec: ToolPageSpec): string[] {
+    return pageParts(spec).flatMap((source) =>
+        source
+            .matchAll(/\bid=\{ToolSectionId\.(\w+)\}/g)
+            .map((match) => {
+                const member = match[1] as keyof typeof ToolSectionId;
+                return ToolSectionId[member];
+            })
+            .toArray(),
+    );
 }
 
 function sectionsOnRoute(route: string): string[] {
     return Object.values(ToolSectionId).filter(
         (section) => SECTION_ROUTES[section] === route,
     );
-}
-
-function sectionTitle(view: string, attributes: string): string {
-    const group =
-        /const t = useTranslations\('propToolPages\.section\.(\w+)'\);/.exec(
-            view,
-        )?.[1] ?? '';
-    const key = /title=\{t\('(\w+)'\)\}/.exec(attributes)?.[1] ?? '';
-    const titles = new Map(
-        Object.entries(sectionMessages).map(([name, messages]) => [
-            name,
-            new Map(Object.entries(messages)),
-        ]),
-    );
-    return titles.get(group)?.get(key) ?? '';
 }
 
 function simInputsPanels(view: string): string[] {
@@ -580,15 +536,10 @@ function simInputsPanels(view: string): string[] {
     return [...tags]
         .filter((tag) =>
             jsxAttributes(view, tag).some((attributes) =>
-                attributes.includes('={simInputs}'),
+                SIM_INPUTS_ATTRIBUTE.test(attributes),
             ),
         )
         .toSorted(byText);
-}
-
-function skeletonIndex(source: string, from: number): number {
-    const match = /<\w*Skeleton[\s/>]/.exec(source.slice(from));
-    return match === null ? -1 : from + match.index;
 }
 
 function sourceFiles(root: string): readonly string[] {
@@ -663,15 +614,15 @@ describe.each(PAGES)('the $folder tool page', (spec) => {
     it('starts with ToolPageHeading for its tool, so the <h1> and the toolbar come first', () => {
         const view = viewSource(spec);
         expect(firstJsxTagAfterReturn(view)).toBe('ToolPageHeading');
-        expect(view).toContain(
-            `<ToolPageHeading toolId={ToolId.${spec.toolIdMember}} />`,
+        expect(jsxAttributes(view, 'ToolPageHeading')).toHaveLength(1);
+        expect(jsxAttributes(view, 'ToolPageHeading')[0]).toContain(
+            `toolId={ToolId.${spec.toolIdMember}}`,
         );
         expect(view).not.toMatch(/<h1[\s>]/);
     });
 
-    it('wraps exactly the sections that belong to its route, each once, in a ToolSection with a title', () => {
-        const view = viewSource(spec);
-        const ids = sectionIds(view);
+    it('wraps exactly the sections that belong to its route, each once, in a section with that id', () => {
+        const ids = sectionIds(spec);
         expect(ids.toSorted(byText)).toEqual(
             sectionsOnRoute(spec.route)
                 .filter(
@@ -681,13 +632,10 @@ describe.each(PAGES)('the $folder tool page', (spec) => {
                 .toSorted(byText),
         );
         expect(new Set(ids).size).toBe(ids.length);
-        for (const attributes of sectionAttributes(view)) {
-            expect(sectionTitle(view, attributes)).toMatch(/\S/);
-        }
     });
 
     it('shows each section <h2> on a multi-section page and hides it only on a single-section page (PD-7)', () => {
-        const sections = sectionAttributes(viewSource(spec));
+        const sections = sectionAttributes(spec);
         const srOnly = sections.filter((attributes) =>
             /\bsrOnlyHeading\b/.test(attributes),
         );
@@ -736,18 +684,11 @@ describe.each(PAGES)('the $folder tool page', (spec) => {
         }
     });
 
-    it('loads heavy panels through next/dynamic with a Skeleton fallback', () => {
+    it('imports its panels directly, so that a card never waits for its frame', () => {
         const view = viewSource(spec);
-        expect(view).toContain("import dynamic from 'next/dynamic';");
-        const heavyPanels = spec.panels.filter((p) => HEAVY_PANELS.has(p));
-        for (const panel of heavyPanels) {
-            expect(view).toMatch(
-                new RegExp(
-                    String.raw`const ${panel} = dynamic\(\s*\(\) =>\s*import\(\s*'~/app/\[locale\]/\(app\)/prop-calculator/_components/${panel}',?\s*\),\s*\{\s*loading: \(\) => <\w*Skeleton`,
-                ),
-            );
-            expect(view).not.toMatch(new RegExp(`^import ${panel} from`, 'm'));
-        }
+        expect(view).not.toContain('next/dynamic');
+        expect(view).not.toMatch(/\blazy\(/);
+        expect(view).not.toMatch(/Skeleton/);
     });
 
     it('passes each panel the same props as the post-wave-19 shell', () => {
@@ -765,48 +706,12 @@ describe.each(PAGES)('the $folder tool page', (spec) => {
         );
     });
 
-    it('renders a Skeleton for every result-consuming panel until the result exists', () => {
-        const view = viewSource(spec);
-        const guard = resultGuard(spec);
-        const guards = view.split(guard).slice(1);
-        const consumers = spec.panels.filter((panel) =>
-            (PINNED_PANEL_PROPS[panel] ?? []).some((props) =>
-                props.includes('result'),
+    it(`${spec.hidesPendingResult ? 'holds back' : 'keeps showing'} the last result while the base result is out of date`, () => {
+        expect(
+            viewSource(spec).includes(
+                'const current = isPending ? null : result;',
             ),
-        );
-        if (consumers.length === 0) {
-            expect(guards).toHaveLength(0);
-            return;
-        }
-        expect(guards.length).toBeGreaterThan(0);
-        for (const panel of consumers) {
-            const at = view.indexOf(`<${panel}`);
-            const guardAt = view.lastIndexOf(guard, at);
-            const skeletonAt = skeletonIndex(view, guardAt);
-            expect(guardAt).toBeGreaterThan(-1);
-            expect(skeletonAt).toBeGreaterThan(guardAt);
-            expect(skeletonAt).toBeLessThan(at);
-        }
-    });
-
-    it(`${spec.hidesPendingResult ? 'hides' : 'does not hide'} result panels while the base result is out of date`, () => {
-        const view = viewSource(spec);
-        expect(view.includes('result === null || isPending ?')).toBe(
-            spec.hidesPendingResult,
-        );
-        if (!spec.hidesPendingResult) return;
-        expect(view).toContain(
-            'const { error, isPending, result } = useBaseResult();',
-        );
-        expect(view).not.toMatch(/result === null \?/);
-    });
-
-    it('uses the shared PanelSkeleton and writes no skeleton markup of its own', () => {
-        const view = viewSource(spec);
-        expect(view).toMatch(PANEL_SKELETON_IMPORT);
-        expect(view).not.toMatch(/function PanelSkeleton/);
-        expect(view).not.toMatch(/<Skeleton[\s/>]/);
-        expect(view).not.toContain("from '~/components/ui/skeleton'");
+        ).toBe(spec.hidesPendingResult);
     });
 
     it('shows the inputs summary with the edit dialog exactly when the catalog says it uses the calculator inputs and the page does not own the form', () => {
@@ -828,7 +733,7 @@ describe('the simulator page', () => {
     });
 
     it('has no Strategy, Tail Risk or Portfolio section', () => {
-        const ids = sectionIds(viewSource(spec));
+        const ids = sectionIds(spec);
         expect(ids).not.toContain(ToolSectionId.Strategy);
         expect(ids).not.toContain(ToolSectionId.TailRisk);
         expect(ids).not.toContain(ToolSectionId.Portfolio);
@@ -838,7 +743,7 @@ describe('the simulator page', () => {
 describe('every section of the eight tool pages', () => {
     it('lives on exactly one of them', () => {
         const all = PAGES.flatMap((spec) => [
-            ...sectionIds(viewSource(spec)),
+            ...sectionIds(spec),
             ...spec.innerSections,
         ]);
         expect(new Set(all).size).toBe(all.length);
@@ -875,7 +780,13 @@ describe('the position-size tool page (PT-25a)', () => {
 
     it('starts with ToolPageHeading for position size, sharing its own query', () => {
         const source = view();
-        expect(firstJsxTagAfterReturn(source)).toBe('ToolPageHeading');
+        const tool = source.indexOf('function PositionSizeTool(');
+        expect(tool).toBeGreaterThan(-1);
+        expect(source.slice(0, tool)).toContain('<PositionSizeTool ');
+        expect(firstJsxTagAfterReturn(source.slice(tool))).toBe(
+            'ToolPageHeading',
+        );
+        expect(jsxAttributes(source, 'ToolPageHeading')).toHaveLength(1);
         const heading = normalizedProps(
             jsxAttributes(source, 'ToolPageHeading')[0] ?? '',
         );
@@ -889,7 +800,7 @@ describe('the position-size tool page (PT-25a)', () => {
     it('decodes its initial state from the query with its own codec', () => {
         const source = view();
         expect(source).toContain('decodePositionSize(');
-        expect(source).toContain('useSearchParams()');
+        expect(source).toContain('<ToolSearch>');
     });
 
     it('uses its own inputs, never the calculator inputs or the base result', () => {
@@ -1035,17 +946,17 @@ describe('the ladder worker (F-21)', () => {
         ]);
     });
 
-    it('is loaded by the tools layout only through the ladder lab page', () => {
+    it('is reached only through the ladder lab page', () => {
         expect(
             staticImportersOf(path.join(COMPONENTS_ROOT, 'LadderLabPanel.tsx')),
-        ).toEqual([]);
+        ).toEqual([path.join('(tools)', 'ladder-lab', 'LadderLabView.tsx')]);
         expect(importClosure([TOOLS_LAYOUT_PATH], false)).not.toContain(
             LADDER_SEARCH_PATH,
         );
     });
 
     it.each(PAGES.filter((spec) => spec !== ladderPage))(
-        'never reaches the $folder page, even through its lazy panels',
+        'never reaches the $folder page, even through its lazy charts',
         (spec) => {
             expect(
                 importClosure([TOOLS_LAYOUT_PATH, viewPath(spec)], true),
@@ -1053,12 +964,9 @@ describe('the ladder worker (F-21)', () => {
         },
     );
 
-    it('reaches the ladder lab page only through its lazy panel', () => {
+    it('reaches the ladder lab page through its panel', () => {
         expect(
             importClosure([TOOLS_LAYOUT_PATH, viewPath(ladderPage)], false),
-        ).not.toContain(LADDER_SEARCH_PATH);
-        expect(
-            importClosure([TOOLS_LAYOUT_PATH, viewPath(ladderPage)], true),
         ).toContain(LADDER_SEARCH_PATH);
     });
 });
@@ -1211,12 +1119,10 @@ describe('the stop-rule and rung-sizing labels', () => {
     );
 });
 
-describe('the ladder lab InfoPopover', () => {
+describe('the ladder lab info at the choice for a risk that is too large', () => {
     it('finds the popover', () => {
         expect(
-            sourceText(LADDER_LAB_PANEL_PATH).indexOf(
-                LADDER_LAB_POPOVER_OPENER,
-            ),
+            sourceText(LADDER_LAB_PANEL_PATH).indexOf(RUNG_SIZING_INFO_OPENER),
         ).toBeGreaterThan(-1);
     });
 
@@ -1228,20 +1134,22 @@ describe('the ladder lab InfoPopover', () => {
     });
 
     it('no longer claims every rung is capped to the cushion', () => {
-        expect(popoverBody()).not.toContain('Each rung is capped');
+        expect(popoverBody()).not.toContain(
+            'Each risk stays within the contract limit for',
+        );
         expect(propToolsMessages.ladderLab.info).not.toContain(
-            'Each rung is capped',
+            'Each risk stays within the contract limit for',
         );
     });
 });
 
 describe('the hub page (F-8)', () => {
-    it('exports the hub metadata and renders its own <main> with one <h1>', () => {
+    it('exports the hub metadata, leaves <main> to the dashboard and has one <h1>', () => {
         const page = sourceText(HUB_PAGE_PATH);
         expect(page).toContain(metadataFunction('buildHubMetadata()'));
-        expect(page.match(/<main[\s>]/g)).toHaveLength(1);
+        expect(page).not.toMatch(/<main[\s>]/);
         expect(tagCount(page, PAGE_HEADING_TAG)).toBe(1);
-        expect(page).toContain('<HubToolCards />');
+        expect(page).toContain('<HubBody />');
     });
 
     it('never mounts the calculator provider or the ladder search', () => {
@@ -1318,26 +1226,5 @@ describe('the retired shell (F-22)', () => {
             .filter((file) => sourceText(file).includes(RETIRED_SUBNAV_SLOT))
             .map((file) => path.relative(SRC_ROOT, file));
         expect(slotReferences).toEqual([]);
-    });
-});
-
-describe('PanelSkeleton', () => {
-    it.each([
-        [PanelSkeletonSize.Panel, 'h-96'],
-        [PanelSkeletonSize.Aside, 'min-h-96'],
-        [PanelSkeletonSize.Bar, 'h-40'],
-    ])(
-        'renders the %s placeholder at %s, full width and rounded',
-        (size, height) => {
-            expect(panelSkeletonClasses(size)).toEqual(
-                expect.arrayContaining([height, 'w-full', 'rounded-xl']),
-            );
-        },
-    );
-
-    it('defaults to the panel size', () => {
-        const classes = panelSkeletonClasses();
-        expect(classes).toContain('h-96');
-        expect(classes).not.toContain('min-h-96');
     });
 });

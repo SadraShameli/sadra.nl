@@ -4,7 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FeesSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/FeesSection';
+import { FeesSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/FeesSection';
 import {
     FeeKind,
     feePrefillCents,
@@ -12,6 +12,8 @@ import {
     usdCents,
 } from '~/lib/prop-accounts';
 import { ALL_FIRMS, type Plan } from '~/lib/prop-calculator';
+
+import { clickColumnHeader, columnTexts } from '../tableSorting';
 
 const ACCOUNT_ID = 'a1111111-1111-4111-8111-111111111111';
 
@@ -40,7 +42,7 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -92,6 +94,12 @@ function feeRow(
     };
 }
 
+function headingsOf(container: ParentNode): readonly string[] {
+    return [...container.querySelectorAll(':scope thead th')].map(
+        ({ textContent }) => textContent,
+    );
+}
+
 describe('the fee row shows its price verdict (PT-91, F-V32)', () => {
     let container: HTMLDivElement;
     let root: Root;
@@ -135,34 +143,68 @@ describe('the fee row shows its price verdict (PT-91, F-V32)', () => {
         vi.unstubAllGlobals();
     });
 
-    it('prints Discounted with the signed difference for a fee below the list price', () => {
+    it('prints the signed difference for a fee below the list price', () => {
         render(PLAN, [
             feeRow('f1', FeeKind.EvalPurchase, LIST_CENTS - 1000, '2026-09-01'),
         ]);
         const text = differenceCell(0);
-        expect(text).toContain('Discounted');
         expect(text).toContain(formatUsdCents(usdCents(-1000)));
         expect(formatUsdCents(usdCents(-1000))).toContain('-');
     });
 
-    it('prints At list and Above list for the other two verdicts', () => {
+    it('says when a fee is the list price, and prints what is paid above it', () => {
         render(PLAN, [
-            feeRow('f1', FeeKind.EvalPurchase, LIST_CENTS, '2026-09-01'),
-            feeRow('f2', FeeKind.EvalPurchase, LIST_CENTS + 1500, '2026-09-02'),
+            feeRow('f1', FeeKind.EvalPurchase, LIST_CENTS, '2026-09-02'),
+            feeRow('f2', FeeKind.EvalPurchase, LIST_CENTS + 1500, '2026-09-01'),
         ]);
-        expect(differenceCell(0)).toContain('At list');
-        expect(differenceCell(0)).not.toContain('Discounted');
-        expect(differenceCell(1)).toContain('Above list');
+        expect(differenceCell(0)).toContain('List price');
         expect(differenceCell(1)).toContain(formatUsdCents(usdCents(1500)));
     });
 
-    it('prints No list price for a kind the plan does not price and for an account without a plan', () => {
+    it('shows a refund as money back, without a list price to compare it with', () => {
+        render(PLAN, [
+            feeRow('f1', FeeKind.EvalPurchase, 42_000, '2026-09-02'),
+            feeRow('f2', FeeKind.Refund, 10_000, '2026-09-01'),
+        ]);
+        expect(columnTexts(container, 'Amount')).toEqual(['-$420', '$100']);
+        expect(differenceCell(1)).toContain('No list price');
+    });
+
+    it('sorts the fees by amount and by difference as numbers, a fee without a list price last', () => {
+        render(PLAN, [
+            feeRow('f1', FeeKind.EvalPurchase, 100_000, '2026-09-03'),
+            feeRow('f2', FeeKind.EvalPurchase, 20_000, '2026-09-02'),
+            feeRow('f3', FeeKind.Other, 50_000, '2026-09-01'),
+        ]);
+        clickColumnHeader(container, 'Amount');
+        expect(columnTexts(container, 'Amount')).toEqual([
+            '-$1,000',
+            '-$500',
+            '-$200',
+        ]);
+        clickColumnHeader(container, 'Difference');
+        expect(columnTexts(container, 'Amount')).toEqual([
+            '-$200',
+            '-$1,000',
+            '-$500',
+        ]);
+        clickColumnHeader(container, 'Difference');
+        expect(columnTexts(container, 'Amount')).toEqual([
+            '-$1,000',
+            '-$200',
+            '-$500',
+        ]);
+    });
+
+    it('leaves out the columns that say nothing on any row', () => {
         render(PLAN, [feeRow('f1', FeeKind.Other, 500, '2026-09-01')]);
-        expect(differenceCell(0)).toContain('No list price');
+        expect(headingsOf(container)).not.toContain('Difference');
+        expect(headingsOf(container)).not.toContain('List price');
         render(null, [
             feeRow('f2', FeeKind.EvalPurchase, LIST_CENTS, '2026-09-01'),
         ]);
-        expect(differenceCell(0)).toContain('No list price');
+        expect(headingsOf(container)).not.toContain('Difference');
+        expect(headingsOf(container)).not.toContain('Note');
     });
 });
 
@@ -171,7 +213,7 @@ describe('the list price of a fee is computed in one place (PT-91, F-V32)', () =
     const metrics = path.join(src, 'lib/prop-accounts/metrics');
     const feesSection = path.join(
         src,
-        'app/[locale]/(app)/prop-calculator/accounts/_components/detail/FeesSection.tsx',
+        'app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/FeesSection.tsx',
     );
 
     it('finds feePrefillCents among the fee and reconciliation metrics files only in FeeReconciliation.ts', () => {

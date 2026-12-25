@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest';
 
 import {
     firmColumnsFromSelectValue,
-    firmSelectOptions,
     nextRoundCardModelOf,
     NextRoundRecommendation,
     nextRoundResultSummaryOf,
+    roundNameFor,
     roundsPageModel,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/rounds/roundsModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rounds/roundsModel';
 import { NOT_APPLICABLE } from '~/lib/format';
 import {
     AccountEventKind,
@@ -25,7 +25,7 @@ import {
     ScaleGateStatus,
     ScaleGateUnmetCondition,
 } from '~/lib/prop-accounts/bankroll';
-import { findFirm, FirmId, fraction } from '~/lib/prop-calculator';
+import { FirmId, fraction } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK, RebuyLagBasis } from '~/lib/prop-calculator/advisor';
 import {
     type BankrollTimelineResult,
@@ -67,44 +67,6 @@ const THRESHOLDS = {
 };
 
 const HOLA = { id: '5d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6', name: 'Hola Prime' };
-const ATLAS = {
-    id: '7c2d9e4f-3a1b-4c5d-8e6f-9a0b1c2d3e4f',
-    name: 'Atlas Prop',
-};
-
-describe('firmSelectOptions', () => {
-    it('lists every modeled firm and sorts external firms by name', () => {
-        const options = firmSelectOptions([HOLA, ATLAS]);
-        const evalFirm = findFirm(EVAL_PLAN.firm.id);
-        if (evalFirm === undefined) throw new Error('no eval firm');
-        expect(options).toContainEqual({
-            label: evalFirm.displayName,
-            value: firmKeyId({
-                firmId: evalFirm.id,
-                kind: FirmKeyKind.Modeled,
-            }),
-        });
-        const ownValues = options.filter((option) =>
-            option.value.startsWith(`${FirmKeyKind.External}:`),
-        );
-        expect(ownValues).toEqual([
-            {
-                label: ATLAS.name,
-                value: firmKeyId({
-                    externalFirmId: ATLAS.id,
-                    kind: FirmKeyKind.External,
-                }),
-            },
-            {
-                label: HOLA.name,
-                value: firmKeyId({
-                    externalFirmId: HOLA.id,
-                    kind: FirmKeyKind.External,
-                }),
-            },
-        ]);
-    });
-});
 
 describe('firmColumnsFromSelectValue', () => {
     it('round-trips a modeled firm value', () => {
@@ -230,13 +192,27 @@ describe('roundsPageModel', () => {
             model.rounds.find((row) => row.label === label);
         expect(rowOf('Closed push')).toMatchObject({
             cycleDays: '41 days',
-            inProgressText: 'none',
+            openMemberCount: 0,
             payoutsCents: '$300',
+            sortValues: {
+                cycleDays: 41,
+                netCents: 20_000,
+                payoutsCents: 30_000,
+                realizedMultiple: 3,
+                spentCents: 10_000,
+                toDateMultiple: 3,
+            },
         });
         expect(rowOf('Open push')).toMatchObject({
             cycleDays: NOT_APPLICABLE,
-            inProgressText: '1 in progress',
+            openMemberCount: 1,
             payoutsCents: '$0',
+            sortValues: {
+                cycleDays: null,
+                likeThisEndsNetNegative: null,
+                payoutsCents: 0,
+                toDateMultiple: null,
+            },
         });
     });
 
@@ -284,10 +260,16 @@ describe('roundsPageModel', () => {
         expect(model.perFirm[0]).toMatchObject({
             closedRounds: '3',
             firm: EVAL_PLAN.firm.displayName,
-            max: '2.00x',
-            min: '0.50x',
+            mean: '1.5×',
             rounds: '3',
-            sharePositive: 'n = 3, too few for a rate',
+            sharePositive: 'only 3 results',
+            sortValues: {
+                closedRounds: 3,
+                mean: 1.5,
+                rounds: 3,
+                sharePositive: null,
+            },
+            spread: '0.5× to 2×',
         });
     });
 
@@ -347,11 +329,16 @@ describe('roundsPageModel', () => {
         );
         expect(model.perFirm[0]).toMatchObject({
             closedRounds: '1',
-            max: '2.00x',
-            mean: '2.00x',
-            min: '2.00x',
+            mean: '2×',
             rounds: '3',
-            sharePositive: 'n = 1, too few for a rate',
+            sharePositive: 'only 1 result',
+            sortValues: {
+                closedRounds: 1,
+                mean: 2,
+                rounds: 3,
+                sharePositive: null,
+            },
+            spread: null,
         });
     });
 
@@ -421,10 +408,14 @@ describe('roundsPageModel', () => {
         );
         const [row] = model.rounds;
         if (row === undefined) throw new Error('expected the round to appear');
-        expect(row.likeThisEndsNetNegativeModeled).toMatch(
-            /^\d\d\.\d% \(bootstrap estimate over 1 attempt, 500 resamples\)$/,
+        expect(row.chanceBasis).toBe('1 attempt, quick estimate 50%');
+        expect(model.chanceMissingReason).toBeNull();
+        expect(row.chance).toBe(
+            ROUNDS_TEXT.format.simulatedShare(
+                row.sortValues.likeThisEndsNetNegative ?? NaN,
+                500,
+            ),
         );
-        expect(row.likeThisEndsNetNegativeClosedForm).toBe('50.0%');
     });
 
     it('says one ended attempt is too few for a P(round net negative)', () => {
@@ -456,13 +447,11 @@ describe('roundsPageModel', () => {
         );
         const [row] = model.rounds;
         if (row === undefined) throw new Error('expected the round to appear');
-        expect(row.likeThisEndsNetNegativeModeled).toBe(
-            '1 ended attempt (copied accounts count once) is too few to tell whether there is an edge',
-        );
-        expect(row.likeThisEndsNetNegativeClosedForm).toBe(NOT_APPLICABLE);
-        expect(model.perFirm[0]?.sharePositive).toBe(
-            'n = 1, too few for a rate',
-        );
+        expect(model.chanceMissingReason).toBe('1 ended attempt is too few');
+        expect(row.chance).toBe(NOT_APPLICABLE);
+        expect(row.chanceBasis).toBeNull();
+        expect(row.sortValues.likeThisEndsNetNegative).toBeNull();
+        expect(model.perFirm[0]?.sharePositive).toBe('only 1 result');
     });
 
     it('suggests a round for accounts purchased close together at the same firm and not yet in a round', () => {
@@ -494,6 +483,17 @@ describe('roundsPageModel', () => {
             latestPurchase: '2026-06-05',
             memberCount: 2,
         });
+    });
+
+    it('names a suggested round after its firm and month, and after the day when that name is taken', () => {
+        const suggestion = { earliestPurchase: '2026-10-19', firm: 'Topstep' };
+        const { format } = ROUNDS_TEXT;
+        expect(roundNameFor(format, suggestion, new Set())).toBe(
+            'Topstep, Oct 2026',
+        );
+        expect(
+            roundNameFor(format, suggestion, new Set(['Topstep, Oct 2026'])),
+        ).toBe('Topstep, 19 Oct 2026');
     });
 
     it('does not suggest a round for a single ungrouped account', () => {
@@ -680,9 +680,11 @@ describe('nextRoundCardModelOf', () => {
             const { policy } = model.request.variant;
             expect(policy.rebuyLagDays).toBe(3);
             expect(policy.rebuyLagBasis).toBe(RebuyLagBasis.Measured);
-            expect(model.rebuyLagNote).toContain('3.0 sessions');
             expect(model.rebuyLagNote).toContain(
-                'measured from 1 of your replacements',
+                'Days until a new account: 3, from 1 of your own.',
+            );
+            expect(model.rebuyLagNote).toContain(
+                'Days until a new account: 3, from 1 of your own.',
             );
         });
 
@@ -711,7 +713,9 @@ describe('nextRoundCardModelOf', () => {
             const { policy } = model.request.variant;
             expect(policy.rebuyLagDays).toBe(0);
             expect(policy.rebuyLagBasis).toBe(RebuyLagBasis.AssumedZero);
-            expect(model.rebuyLagNote).toContain('assumed zero');
+            expect(model.rebuyLagNote).toContain(
+                'A lost account is replaced the same day, because you have not replaced one on this plan yet.',
+            );
         });
     });
 
@@ -762,7 +766,7 @@ describe('nextRoundCardModelOf', () => {
             roundId: closedRound.id,
         });
         const ledgerOnlyMember = account(EVAL_PLAN, {
-            label: 'My own tracked account',
+            label: 'My own tracked-account',
             planLabel: 'My own tracked plan',
             planSerial: null,
             purchasedOn: '2026-06-03',
@@ -792,7 +796,7 @@ describe('nextRoundCardModelOf', () => {
         });
         if (model === null) throw new Error('expected a next-round card model');
         expect(model.request.optionA.startingBankroll).toBeCloseTo(100);
-        expect(model.leftOutLabels).toEqual(['My own tracked account']);
+        expect(model.leftOutLabels).toEqual(['My own tracked-account']);
     });
 
     it('uses the measured round cycle for the day budget once the sample of closed rounds is adequate', () => {
@@ -902,7 +906,9 @@ describe('nextRoundResultSummaryOf', () => {
             },
         });
         expect(summary.optionA.scaleGateNote).toBeNull();
-        expect(summary.optionB.scaleGateNote).toBe('scale gate not met');
+        expect(summary.optionB.scaleGateNote).toBe(
+            'Not ready for larger accounts',
+        );
         expect(summary.recommended).toBe(NextRoundRecommendation.OptionA);
     });
 
@@ -947,7 +953,7 @@ describe('nextRoundResultSummaryOf', () => {
                 unmetConditions: [],
             },
         });
-        expect(summary.optionB.scaleGateNote).toBe('thresholds not set');
+        expect(summary.optionB.scaleGateNote).toBe('Not filled in');
     });
 
     it('reports P(round net negative) and path ruin as percentages, and recommends the option with the higher expected monthly net', () => {
@@ -963,8 +969,8 @@ describe('nextRoundResultSummaryOf', () => {
             optionBResult: bankrollTimelineResult({ finalNetP50: 10 }),
             scaleGate: { status: ScaleGateStatus.Ready, unmetConditions: [] },
         });
-        expect(summary.optionA.pRoundNetNegative).toBe('20.0%');
-        expect(summary.optionA.pathRuin).toBe('10.0%');
+        expect(summary.optionA.pRoundNetNegative).toBe('20%');
+        expect(summary.optionA.pathRuin).toBe('10%');
         expect(summary.optionA.scaleGateNote).toBeNull();
         expect(summary.optionB.scaleGateNote).toBeNull();
         expect(summary.recommended).toBe(NextRoundRecommendation.OptionA);
@@ -1010,17 +1016,18 @@ describe('the rounds model in Dutch', () => {
         expect(model.rounds[0]).toMatchObject({
             budgetText: '$\u{A0}100 van $\u{A0}1.000',
             cycleDays: '41 dagen',
-            inProgressText: 'geen',
             label: 'Q1 push',
-            realizedMultiple: '3,50x',
+            openMemberCount: 0,
+            realizedMultiple: '3,5×',
             status: RoundStatus.Closed,
             statusLabel: 'Gesloten',
         });
         expect(model.perFirm[0]?.sharePositive).toBe(
-            '100,0% (95%-BI 20,7% tot 100,0%, n = 1)',
+            '100% van 1 (tussen 21% en 100%)',
         );
+        expect(model.perFirm[0]?.sortValues.sharePositive).toBe(1);
         expect(modelWith(null).perFirm[0]?.sharePositive).toBe(
-            'n = 1, te weinig voor een percentage',
+            'maar 1 resultaat',
         );
     });
 });
@@ -1029,17 +1036,17 @@ describe('roundsModel duplication guards (PT-62e)', () => {
     const roundsModelSource = readFileSync(
         path.join(
             process.cwd(),
-            'src/app/[locale]/(app)/prop-calculator/accounts/rounds/roundsModel.ts',
+            'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rounds/roundsModel.ts',
         ),
         'utf8',
     );
 
     it('reads the shared default eval and funded day constants, not its own copy', () => {
         expect(roundsModelSource).toMatch(
-            /import\s*{[^}]*DEFAULT_FUNDED_HORIZON_DAYS[^}]*}\s*from\s*'~\/app\/\[locale\]\/\(app\)\/prop-calculator\/_components\/calculatorReducer'/,
+            /import\s*{[^}]*DEFAULT_FUNDED_HORIZON_DAYS[^}]*}\s*from\s*'~\/app\/\[locale\]\/\(dashboard\)\/profile\/prop-calculator\/_components\/calculatorReducer'/,
         );
         expect(roundsModelSource).toMatch(
-            /import\s*{[^}]*DEFAULT_MAX_EVAL_DAYS[^}]*}\s*from\s*'~\/app\/\[locale\]\/\(app\)\/prop-calculator\/_components\/calculatorReducer'/,
+            /import\s*{[^}]*DEFAULT_MAX_EVAL_DAYS[^}]*}\s*from\s*'~\/app\/\[locale\]\/\(dashboard\)\/profile\/prop-calculator\/_components\/calculatorReducer'/,
         );
         expect(roundsModelSource).not.toMatch(/=\s*60;/);
     });

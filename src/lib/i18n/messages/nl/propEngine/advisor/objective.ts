@@ -5,19 +5,20 @@ export const dutchPropEngineAdvisorObjectiveMessages: Translated<
     typeof propEngineAdvisorObjectiveMessages
 > = {
     label: {
-        'cycle-cash': 'cash per cyclus',
-        'monthly-net': 'netto per maand',
-        'ruin-first': 'ruin first',
+        'cycle-cash': 'Netto per cyclus',
+        'monthly-net': 'Netto per maand',
+        'ruin-first': 'Eerst overleven',
     },
     ruinFirstNotApplicable:
-        'RuinFirst rangschikt alleen de plannen om hierna te kopen: evals riskeren het meeste dat de beperkingen toelaten, voor snelheid tot funded in plaats van slagingspercentage, en funded risico is een vast bedrag dat niet door een doel wordt gekozen. Sizing sorteren op ruin first zou voorzichtige eval-sizing aanraden, dus evalrungs, funded risico en gedocumenteerde regels blijven sorteren op MonthlyNet.',
+        'Deze tabel is gesorteerd op netto per maand, omdat je doel hier geen invloed heeft.',
     text: {
         'cycle-cash':
-            'Sorteert op verwachte cash per cyclus van eval tot funded, een benadering voor de evalfase.',
-        'monthly-net': 'Sorteert op verwacht netto per maand.',
+            'Zet plannen bovenaan die van eval tot funded het meest opleveren.',
+        'monthly-net':
+            'Zet plannen bovenaan die per maand het meest opleveren.',
         'ruin-first':
-            'Rangschikt alleen de plannen om te kopen; het bepaalt nooit evalrungs of funded risico.',
+            'Sorteert alleen de plannen om te kopen, nooit je risico per trade. Plannen die per poging geld opleveren staan vooraan, de kleinste kans op verlies bovenaan. De andere plannen volgen op netto per maand.',
         'speed-to-funded':
-            'Sorteert op snelheid tot funded, niet op verwacht netto per maand.',
+            'Zet de snelste weg naar een funded account bovenaan.',
     },
 };

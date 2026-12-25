@@ -65,23 +65,8 @@ const NO_DOLLAR_CAP = planWhere(
 );
 const CAP_CENTS = 10_000_000;
 const NEXT_NET_CENTS = 80_000;
-const OUTCOME =
-    "the engine treats the cap as a hard stop, and profit beyond it can be forfeited (check the firm's rules for this plan)";
-const POOLED_OUTCOME =
-    "profit beyond the cap can be forfeited (check the firm's rules for this plan), and the calculator's projections apply the cap to one account at a time, so they do not stop at this pooled total";
-const POOLING =
-    'the firm states this cap per user; this alert assumes that means your accounts on this plan only, since the source does not say whether other plans at the firm count, so it pools your funded, moved-live and archived accounts on this plan; other plans and ledger-only accounts are not counted, and an account at a size the calculator does not model can only be tracked as ledger-only';
-const PER_USER = `${POOLED_OUTCOME}; ${POOLING}`;
-const PER_ACCOUNT =
-    'the cap applies to each account on its own, so no other account is counted';
-const UNCONFIRMED_SCOPE =
-    "the firm's source does not say whether this cap applies per account or per user, so this alert counts this account only, and your other accounts on this plan may count toward the cap too";
-const WARNING_ONLY =
-    'payouts the alert cannot confirm can raise this warning but never a critical alert';
 const MOVED_LIVE =
-    'the payouts of 1 account that moved live, which may include live payouts the cap does not count, because the alert does not know when each account moved live';
-const UNRESOLVED =
-    'the payouts of 1 account on this plan whose stored plan could not be resolved';
+    'all payouts of 1 account that went live, also those after going live';
 const ARCHIVED_AT = new Date('2026-09-01T00:00:00Z');
 const rule = new LifetimeDollarCapRule();
 
@@ -210,7 +195,7 @@ describe('LifetimeDollarCapRule', () => {
         expect(alerts[0]?.kind).toBe(AlertKind.LifetimeDollarCapNear);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toBe(
-            `$99,200 of the plan's $100,000 lifetime payout cap received on this account, $800 left; the next payout would reach the cap: your rulebook request of $500, raised to the plan's $1,000 minimum, pays $800 after the split (the default threshold is one next payout); ${PER_USER}`,
+            '$800 left of the $100,000 this plan pays out in total. You received $99,200 on this account; the next payout reaches it: $500 becomes the minimum of $1,000, of which you receive $800; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
         );
         expect(alerts[0]?.disclosures).toEqual([]);
     });
@@ -223,7 +208,7 @@ describe('LifetimeDollarCapRule', () => {
         const alerts = alertsAt({ snapshotCents: 9_600_000 }, { rulebook });
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toBe(
-            `$96,000 of the plan's $100,000 lifetime payout cap received on this account, $4,000 left; the next payout would reach the cap: your rulebook request of $5,000 pays $4,000 after the split (the default threshold is one next payout); ${PER_USER}`,
+            '$4,000 left of the $100,000 this plan pays out in total. You received $96,000 on this account; the next payout reaches it: from $5,000 you receive $4,000; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
         );
     });
 
@@ -246,7 +231,9 @@ describe('LifetimeDollarCapRule', () => {
         expect(alertsOnPlan(plan, 3, CAP_CENTS - 90_001)).toEqual([]);
         const alerts = alertsOnPlan(plan, 3, CAP_CENTS - 90_000);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
-        expect(alerts[0]?.message).toContain('pays $900 after the split');
+        expect(alerts[0]?.message).toContain(
+            'the next payout reaches it: $500 becomes the minimum of $1,000, of which you receive $900',
+        );
         expect(alertsOnPlan(plan, 2, CAP_CENTS - 90_000)).toEqual([]);
     });
 
@@ -263,7 +250,7 @@ describe('LifetimeDollarCapRule', () => {
         expect(critical).toHaveLength(1);
         expect(critical[0]?.severity).toBe(AlertSeverity.Critical);
         expect(critical[0]?.message).toBe(
-            `$100,000 of the plan's $100,000 lifetime payout cap received on this account; no further payout fits under the cap; ${PER_USER}`,
+            'You have reached the limit: $100,000 of the $100,000 this plan pays out on this account; no other payout fits; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
         );
         expect(
             alertsAt({ snapshotCents: CAP_CENTS + 123_456 })[0]?.severity,
@@ -275,7 +262,7 @@ describe('LifetimeDollarCapRule', () => {
             ledgerCents: [5_000_000, 4_920_000],
         });
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
-        expect(alerts[0]?.message).toContain('$99,200 of');
+        expect(alerts[0]?.message).toContain('$99,200');
         expect(alertsAt({ ledgerCents: [5_000_000, 4_919_999] })).toEqual([]);
     });
 
@@ -321,7 +308,7 @@ describe('LifetimeDollarCapRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toBe(
-            `$100,000 of the plan's $100,000 lifetime payout cap received on this account, counting 1 paid payout at gross because no net amount is recorded, so the cap may already be reached; ${WARNING_ONLY}; ${PER_USER}`,
+            'You may have reached the limit: $100,000 of $100,000 on this account, with 1 payout counted gross; this is not certain; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
         );
         expect(alerts[0]?.disclosures).toEqual([
             AlertDisclosure.GrossUsedForMissingNet,
@@ -359,7 +346,7 @@ describe('LifetimeDollarCapRule', () => {
         });
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toBe(
-            `$95,600 of the plan's $100,000 lifetime payout cap received on this account, plus $3,600 requested and not yet paid, $800 left; the next payout would reach the cap: your rulebook request of $500, raised to the plan's $1,000 minimum, pays $800 after the split (the default threshold is one next payout); ${PER_USER}`,
+            '$800 left of the $100,000 this plan pays out in total. You received $95,600 on this account and asked for $3,600; the next payout reaches it: $500 becomes the minimum of $1,000, of which you receive $800; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
         );
         const overCap = alertsOf(rule, {
             accounts: [account],
@@ -388,13 +375,13 @@ describe('LifetimeDollarCapRule', () => {
             snapshots,
         });
         expect(grossRequest[0]?.message).toContain(
-            'plus $4,500 requested and not yet paid',
+            '$0 left of the $100,000 this plan pays out in total. You received $95,600 on this account and asked for $4,500',
         );
         expect(grossRequest[0]?.disclosures).toEqual([
             AlertDisclosure.GrossUsedForMissingNet,
         ]);
         expect(overCap[0]?.message).toContain(
-            'plus $6,000 requested and not yet paid, $0 left; the requested payouts reach the cap; profit beyond the cap',
+            'the payouts you asked for reach the limit',
         );
     });
 
@@ -415,7 +402,7 @@ describe('LifetimeDollarCapRule', () => {
             AlertSeverity.Critical,
         ]);
         expect(alerts[0]?.message).toBe(
-            `$110,000 of the plan's $100,000 lifetime payout cap received across your 3 accounts on this plan; no further payout fits under the cap; ${PER_USER}`,
+            'You have reached the limit: $110,000 of the $100,000 this plan pays out on your 3 accounts; no other payout fits; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
         );
     });
 
@@ -441,7 +428,7 @@ describe('LifetimeDollarCapRule', () => {
         expect(alerts[0]?.subject).toMatchObject({ accountId: active.id });
         expect(alerts[0]?.severity).toBe(AlertSeverity.Critical);
         expect(alerts[0]?.message).toBe(
-            `$100,000 of the plan's $100,000 lifetime payout cap received across your 2 accounts on this plan; no further payout fits under the cap; ${PER_USER}`,
+            'You have reached the limit: $100,000 of the $100,000 this plan pays out on your 2 accounts; no other payout fits; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
         );
     });
 
@@ -465,7 +452,7 @@ describe('LifetimeDollarCapRule', () => {
         expect(alerts[0]?.subject).toMatchObject({ accountId: active.id });
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toBe(
-            `$100,000 of the plan's $100,000 lifetime payout cap received across your 3 accounts on this plan, counting the payouts of 2 accounts that moved live, which may include live payouts the cap does not count, because the alert does not know when each account moved live, so the cap may already be reached; ${WARNING_ONLY}; ${PER_USER}`,
+            'You may have reached the limit: $100,000 of $100,000 on your 3 accounts with this plan, with all payouts of 2 accounts that went live, also those after going live; this is not certain; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
         );
         expect(alerts[0]?.disclosures).toEqual([]);
         const certain = alertsOf(rule, {
@@ -477,7 +464,7 @@ describe('LifetimeDollarCapRule', () => {
         });
         expect(certain[0]?.severity).toBe(AlertSeverity.Critical);
         expect(certain[0]?.message).toBe(
-            `$100,000 of the plan's $100,000 lifetime payout cap received across your 2 accounts on this plan, not counting the payouts of 1 account that moved live; no further payout fits under the cap; ${PER_USER}`,
+            'You have reached the limit: $100,000 of the $100,000 this plan pays out on your 2 accounts, without the payouts of 1 account that went live; no other payout fits; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
         );
     });
 
@@ -493,7 +480,7 @@ describe('LifetimeDollarCapRule', () => {
         });
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toBe(
-            `$99,200 of the plan's $100,000 lifetime payout cap received across your 2 accounts on this plan, counting ${MOVED_LIVE}, $800 left; the next payout would reach the cap: your rulebook request of $500, raised to the plan's $1,000 minimum, pays $800 after the split (the default threshold is one next payout); ${PER_USER}`,
+            '$800 left of the $100,000 this plan pays out in total. You received $99,200 on 2 accounts, with all payouts of 1 account that went live, also those after going live; the next payout reaches it: $500 becomes the minimum of $1,000, of which you receive $800; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
         );
         const requestedOnly = alertsOf(rule, {
             accounts: [active, movedLive],
@@ -508,7 +495,7 @@ describe('LifetimeDollarCapRule', () => {
             ],
         });
         expect(requestedOnly[0]?.message).toContain(
-            `plus $3,600 requested and not yet paid, counting ${MOVED_LIVE}, $800 left`,
+            `and asked for $3,600, with ${MOVED_LIVE}`,
         );
     });
 
@@ -522,7 +509,7 @@ describe('LifetimeDollarCapRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toBe(
-            `$100,000 of the plan's $100,000 lifetime payout cap received across your 2 accounts on this plan, counting ${MOVED_LIVE}, so the cap may already be reached; ${WARNING_ONLY}; ${PER_USER}`,
+            'You may have reached the limit: $100,000 of $100,000 on your 2 accounts with this plan, with all payouts of 1 account that went live, also those after going live; this is not certain; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
         );
     });
 
@@ -541,7 +528,7 @@ describe('LifetimeDollarCapRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Critical);
         expect(alerts[0]?.message).toBe(
-            `$100,000 of the plan's $100,000 lifetime payout cap received across your 2 accounts on this plan; no further payout fits under the cap; ${PER_USER}; not counting $30,000 paid on 1 account after moving live, since the cap only counts sim-funded payouts`,
+            'You have reached the limit: $100,000 of the $100,000 this plan pays out on your 2 accounts; no other payout fits; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together; not counted: $30,000 from 1 live account',
         );
     });
 
@@ -566,7 +553,7 @@ describe('LifetimeDollarCapRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Critical);
         expect(alerts[0]?.message).toBe(
-            `$100,000 of the plan's $100,000 lifetime payout cap received across your 2 accounts on this plan; no further payout fits under the cap; ${PER_USER}; not counting $30,000 paid on 1 account after moving live, since the cap only counts sim-funded payouts`,
+            'You have reached the limit: $100,000 of the $100,000 this plan pays out on your 2 accounts; no other payout fits; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together; not counted: $30,000 from 1 live account',
         );
     });
 
@@ -591,7 +578,7 @@ describe('LifetimeDollarCapRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Critical);
         expect(alerts[0]?.message).toBe(
-            `$100,000 of the plan's $100,000 lifetime payout cap received across your 2 accounts on this plan; no further payout fits under the cap; ${PER_USER}; not counting $30,000 paid on 1 account after moving live, since the cap only counts sim-funded payouts`,
+            'You have reached the limit: $100,000 of the $100,000 this plan pays out on your 2 accounts; no other payout fits; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together; not counted: $30,000 from 1 live account',
         );
     });
 
@@ -616,7 +603,7 @@ describe('LifetimeDollarCapRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Critical);
         expect(alerts[0]?.message).toBe(
-            `$100,000 of the plan's $100,000 lifetime payout cap received across your 2 accounts on this plan; no further payout fits under the cap; ${PER_USER}; not counting $30,000 paid on 1 account after moving live, since the cap only counts sim-funded payouts`,
+            'You have reached the limit: $100,000 of the $100,000 this plan pays out on your 2 accounts; no other payout fits; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together; not counted: $30,000 from 1 live account',
         );
     });
 
@@ -643,7 +630,7 @@ describe('LifetimeDollarCapRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toBe(
-            `$105,000 of the plan's $100,000 lifetime payout cap received across your 2 accounts on this plan, counting ${UNRESOLVED}, so the cap may already be reached; ${WARNING_ONLY}; ${PER_USER}`,
+            'You may have reached the limit: $105,000 of $100,000 on your 2 accounts with this plan, with the payouts of 1 account with an unknown plan; this is not certain; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
         );
     });
 
@@ -661,7 +648,7 @@ describe('LifetimeDollarCapRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toContain(
-            'so the cap may already be reached',
+            'You may have reached the limit: $130,000 of $100,000 on your 2 accounts with this plan, with',
         );
         expect(alerts[0]?.message).not.toContain(
             'no further payout fits under the cap',
@@ -684,7 +671,7 @@ describe('LifetimeDollarCapRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toBe(
-            `$3,600 requested on 1 archived account on this plan was never marked paid or denied; mark it paid or denied to keep the lifetime cap total accurate; ${PER_USER}`,
+            '$3,600 is still open on 1 archived account. Mark it as paid or denied; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
         );
     });
 
@@ -716,7 +703,7 @@ describe('LifetimeDollarCapRule', () => {
             expect(alerts[0]?.subject).toMatchObject({ accountId: active.id });
             expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
             expect(alerts[0]?.message).toBe(
-                `$105,000 of the plan's $100,000 lifetime payout cap received across your 2 accounts on this plan, counting ${UNRESOLVED}, so the cap may already be reached; ${WARNING_ONLY}; ${PER_USER}`,
+                'You may have reached the limit: $105,000 of $100,000 on your 2 accounts with this plan, with the payouts of 1 account with an unknown plan; this is not certain; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
             );
         }
         const certain = alertsOf(rule, {
@@ -728,7 +715,7 @@ describe('LifetimeDollarCapRule', () => {
         });
         expect(certain[0]?.severity).toBe(AlertSeverity.Critical);
         expect(certain[0]?.message).toBe(
-            `$100,000 of the plan's $100,000 lifetime payout cap received across your 2 accounts on this plan, not counting ${UNRESOLVED}; no further payout fits under the cap; ${PER_USER}`,
+            'You have reached the limit: $100,000 of the $100,000 this plan pays out on your 2 accounts, without the payouts of 1 account with an unknown plan; no other payout fits; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
         );
     });
 
@@ -745,7 +732,7 @@ describe('LifetimeDollarCapRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Warning);
         expect(alerts[0]?.message).toBe(
-            `$105,000 of the plan's $100,000 lifetime payout cap received across your 2 accounts on this plan, counting 1 paid payout with an invalid stored date, so the cap may already be reached; ${WARNING_ONLY}; ${PER_USER}`,
+            'You may have reached the limit: $105,000 of $100,000 on your 2 accounts with this plan, with 1 payout with a wrong date; this is not certain; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
         );
     });
 
@@ -783,7 +770,7 @@ describe('LifetimeDollarCapRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.severity).toBe(AlertSeverity.Critical);
         expect(alerts[0]?.message).toBe(
-            `$100,000 of the plan's $100,000 lifetime payout cap received on this account; no further payout fits under the cap; ${PER_USER}; not counting 1 account at this firm whose plan could not be identified; not counting 1 archived account whose stored data could not be read; not counting $30,000 paid on 1 ledger-only account at this firm that may belong to this plan`,
+            'You have reached the limit: $100,000 of the $100,000 this plan pays out on this account; no other payout fits; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together; not counted: 1 account with an unknown plan; not counted: 1 archived account that cannot be read; not counted: $30,000 from 1 account without a plan',
         );
     });
 
@@ -803,14 +790,14 @@ describe('LifetimeDollarCapRule', () => {
         expect(belowCap).toHaveLength(1);
         expect(belowCap[0]?.severity).toBe(AlertSeverity.Warning);
         expect(belowCap[0]?.message).toBe(
-            `$3,600 requested on 1 archived account on this plan was never marked paid or denied; mark it paid or denied to keep the lifetime cap total accurate; ${PER_USER}`,
+            '$3,600 is still open on 1 archived account. Mark it as paid or denied; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together',
         );
         const atCap = alertsOf(rule, {
             accounts: [active, archived],
             payouts: [received(active, CAP_CENTS), staleRequest],
         });
         expect(atCap[0]?.message).toBe(
-            `$100,000 of the plan's $100,000 lifetime payout cap received across your 2 accounts on this plan; no further payout fits under the cap; ${PER_USER}; not counting $3,600 requested on 1 archived account and never marked paid or denied`,
+            'You have reached the limit: $100,000 of the $100,000 this plan pays out on your 2 accounts; no other payout fits; you may lose profit above it, and the calculator counts it per account; the limit counts for all your accounts with this plan together; not counted: $3,600 requested on 1 archived account',
         );
     });
 
@@ -837,7 +824,7 @@ describe('LifetimeDollarCapRule', () => {
             payouts: [received(first, CAP_CENTS)],
         });
         expect(atCap[0]?.message).toBe(
-            `$100,000 of the plan's $100,000 lifetime payout cap received on this account; no further payout fits under the cap; ${OUTCOME}; ${UNCONFIRMED_SCOPE}`,
+            'You have reached the limit: $100,000 of the $100,000 this plan pays out on this account; no other payout fits; you may lose profit above it; the firm does not say whether the limit counts per account or for all your accounts',
         );
     });
 
@@ -875,7 +862,7 @@ describe('LifetimeDollarCapRule', () => {
         expect(atCap).toHaveLength(1);
         expect(atCap[0]?.subject).toMatchObject({ accountId: first.id });
         expect(atCap[0]?.message).toBe(
-            `$100,000 of the plan's $100,000 lifetime payout cap received on this account; no further payout fits under the cap; ${OUTCOME}; ${PER_ACCOUNT}`,
+            'You have reached the limit: $100,000 of the $100,000 this plan pays out on this account; no other payout fits; you may lose profit above it; the limit counts for each account',
         );
     });
 

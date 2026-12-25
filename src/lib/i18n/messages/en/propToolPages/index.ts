@@ -1,4 +1,4 @@
-import { bankrollMessages } from './bankroll';
+import { bankrollMessages, numberRuleMessages } from './bankroll';
 import { chartMessages } from './charts';
 import { descriptionMessages } from './descriptions';
 import { economicsMessages } from './economics';
@@ -6,6 +6,7 @@ import { fundedOptimizerMessages } from './fundedOptimizer';
 import { liveMessages } from './live';
 import { payoutGateMessages, payoutPlannerMessages } from './payoutPlanner';
 import { positionSizeMessages } from './positionSize';
+import { rulesMessages } from './rules';
 import {
     hubMessages,
     metadataMessages,
@@ -28,9 +29,11 @@ export const propToolPagesMessages = {
     hub: hubMessages,
     live: liveMessages,
     metadata: metadataMessages,
+    numberRule: numberRuleMessages,
     payoutGate: payoutGateMessages,
     payoutPlanner: payoutPlannerMessages,
     positionSize: positionSizeMessages,
+    rules: rulesMessages,
     section: sectionMessages,
     toolBlurbs: toolBlurbMessages,
     value: valueMessages,

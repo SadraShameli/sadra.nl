@@ -10,12 +10,13 @@ export const dutchProfileAccountMessages: Translated<
         'Er is een goedkeuringslink naar je huidige adres gestuurd. Keur de wijziging daar goed en bevestig daarna het nieuwe adres.',
     confirmPassword: 'Nieuw wachtwoord bevestigen',
     currentPassword: 'Huidig wachtwoord',
-    dangerZone: 'Gevarenzone',
     deletion: {
         description: 'Verwijder je account en al je gegevens definitief.',
         dialogDescription:
-            'We mailen je een link om te bevestigen. Als je die opent, worden je account en alle bijbehorende gegevens definitief verwijderd. Dit kun je niet ongedaan maken.',
+            'Je krijgt een link per mail om te bevestigen. Als je die opent, worden je account en al je gegevens definitief verwijderd.',
+        dialogTitle: 'Je account verwijderen?',
         failed: 'Je account kon niet worden verwijderd.',
+        sendLink: 'Bevestigingsmail versturen',
         title: 'Account verwijderen',
     },
     displayName: 'Weergavenaam',
@@ -23,7 +24,7 @@ export const dutchProfileAccountMessages: Translated<
     email: 'E-mail',
     emailFailed: 'Je e-mailadres kon niet worden gewijzigd.',
     emailHint:
-        'Een nieuw e-mailadres moet je goedkeuren vanaf je huidige adres.',
+        'Wijzig je je e-mailadres, dan krijg je eerst een mail op je huidige adres om dat te bevestigen.',
     emailPlaceholder: 'jij@voorbeeld.nl',
     emailUnchanged: 'Dit is al je e-mailadres.',
     failures: {
@@ -40,11 +41,10 @@ export const dutchProfileAccountMessages: Translated<
     parts: { email: 'e-mailadres', name: 'naam', password: 'wachtwoord' },
     password: 'Wachtwoord',
     passwordFailed: 'Je wachtwoord kon niet worden gewijzigd.',
-    passwordHint: 'Als je het wijzigt, worden je andere sessies uitgelogd.',
+    passwordHint:
+        'Als je het wijzigt, word je op je andere apparaten uitgelogd.',
     profile: 'Profiel',
     saved: 'Profiel opgeslagen.',
-    sessions: 'Actieve sessies',
-    sessionsHint: 'Elk apparaat dat op je account is ingelogd.',
     setPassword: 'Mail me een link om een wachtwoord in te stellen',
     setPasswordFailed: 'De e-mail kon niet worden verstuurd.',
     setPasswordSent:

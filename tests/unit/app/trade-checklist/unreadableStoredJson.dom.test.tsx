@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 
-import { chooseRowAction } from '../../components/rowActionsMenu';
 import { type FakeRow, readTable } from '../../server/fakeDatabase';
 import { resolveServerTree } from '../resolveServerTree';
 import { assessment } from './assessmentFixture';
@@ -27,7 +26,7 @@ vi.mock('framer-motion', async () => {
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('next/navigation', () => ({
     unstable_rethrow: vi.fn(),
-    usePathname: () => '/trade-checklist',
+    usePathname: () => '/profile/trade-checklist',
     useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -50,15 +49,15 @@ vi.mock('~/server/db', async () => {
 });
 
 const { default: AnalyticsPage } =
-    await import('~/app/[locale]/(app)/trade-checklist/analytics/page');
+    await import('~/app/[locale]/(dashboard)/profile/trade-checklist/analytics/page');
 const { default: CalendarPage } =
-    await import('~/app/[locale]/(app)/trade-checklist/calendar/page');
+    await import('~/app/[locale]/(dashboard)/profile/trade-checklist/calendar/page');
 const { default: JournalPage } =
-    await import('~/app/[locale]/(app)/trade-checklist/journal/page');
+    await import('~/app/[locale]/(dashboard)/profile/trade-checklist/journal/page');
 const { default: ChecklistPage } =
-    await import('~/app/[locale]/(app)/trade-checklist/page');
+    await import('~/app/[locale]/(dashboard)/profile/trade-checklist/page');
 const { default: PrepPage } =
-    await import('~/app/[locale]/(app)/trade-checklist/prep/page');
+    await import('~/app/[locale]/(dashboard)/profile/trade-checklist/prep/page');
 
 function assessmentRow(id: string, overrides: FakeRow = {}): FakeRow {
     const row = assessment();
@@ -182,15 +181,13 @@ describe('trade checklist pages with one unreadable stored row', () => {
 
         it('is listed in the journal and opens with a notice', async () => {
             await render(JournalPage());
-            expect(container.textContent).toContain('2 of 2 assessments');
-            const menus = container.querySelectorAll(
-                ':scope tbody [aria-haspopup="menu"]',
+            const rows = container.querySelectorAll<HTMLElement>(
+                ':scope tbody [data-row-open]',
             );
-            expect(menus).toHaveLength(2);
-            const label = menus[1]
-                ?.getAttribute('aria-label')
-                ?.replace(/^Actions for /, '');
-            chooseRowAction(label ?? '', 'View');
+            expect(rows).toHaveLength(2);
+            act(() => {
+                rows[1]?.click();
+            });
             const dialog = document.querySelector('[role="dialog"]');
             expect(dialog?.textContent).toContain(DETAILS_UNREADABLE);
             expect(dialog?.textContent).not.toContain('Not scored');
@@ -200,7 +197,7 @@ describe('trade checklist pages with one unreadable stored row', () => {
             await render(AnalyticsPage());
             expect(container.textContent).toContain('50%');
             expect(container.textContent).toContain(
-                'The stored details of 1 assessment could not be read in full',
+                'Some details of 1 trade could not be read',
             );
         });
 
@@ -218,32 +215,35 @@ describe('trade checklist pages with one unreadable stored row', () => {
             ).toContain(DETAILS_UNREADABLE);
             expect(
                 document.querySelector('[role="dialog"]')?.textContent,
-            ).toContain('Edit outcome');
+            ).toContain('Edit result');
         });
     });
 
     it('opens the calendar on the month in the time zone of the plan', async () => {
         vi.setSystemTime(new Date('2026-10-01T02:00:00Z'));
+        fake.assessments = [assessmentRow('graded')];
         await render(
             CalendarPage({
                 params: Promise.resolve({ locale: 'en' }),
                 searchParams: Promise.resolve({}),
             }),
         );
-        expect(container.textContent).toContain('Sep 2026');
+        expect(container.textContent).toContain('September 2026');
     });
 
     it('says when older assessments are left out of the recent list', async () => {
-        fake.assessments = Array.from({ length: 50 }, (_, index) =>
-            assessmentRow(`row-${index}`),
+        fake.assessments = Array.from({ length: 5 }, (_, index) =>
+            assessmentRow(`row-${index}`, { total: 71 }),
         );
         await render(ChecklistPage());
-        expect(container.textContent).toContain(
-            'Only the newest 50 assessments are listed.',
-        );
-        fake.assessments = fake.assessments.slice(1);
+        expect(container.textContent).toContain('Newest 5 of 71');
+        fake.assessments = fake.assessments.map((row) => ({
+            ...row,
+            total: 5,
+        }));
         await render(ChecklistPage());
-        expect(container.textContent).not.toContain('are listed.');
+        expect(container.textContent).toContain('5 trades');
+        expect(container.textContent).not.toContain('Newest');
     });
 
     it('opens the checklist with a plan whose settings are incomplete and says so', async () => {
@@ -252,7 +252,7 @@ describe('trade checklist pages with one unreadable stored row', () => {
         await render(ChecklistPage());
         expect(container.textContent).toContain('Funded');
         expect(container.textContent).toContain(
-            'The default time windows are used instead',
+            'The standard time windows are used instead.',
         );
     });
 

@@ -77,7 +77,7 @@ export const readingsPageProperties = z.object({
 
 export interface ReadingsPeriod {
     readonly count: number;
-    readonly unit: 'day' | 'hour' | 'month' | 'year';
+    readonly unit: 'day' | 'hour' | 'month' | 'week' | 'year';
 }
 
 export const recordingsPageProperties = z.object({

@@ -17,7 +17,11 @@ import {
     ruleCappedWithdrawable,
 } from '~/lib/prop-calculator/advisor';
 
-import { AccountStateKind, type AccountStateResult } from './AccountStates';
+import {
+    AccountStateKind,
+    type AccountStateResult,
+    AccountStateUnavailableKind,
+} from './AccountStates';
 
 export interface ConcentrationAccount {
     readonly accountId: string;
@@ -32,6 +36,7 @@ export interface ConcentrationAccount {
 }
 
 export interface FirmConcentration {
+    readonly accountsWithoutBalance: number;
     readonly firmId: StoredFirmId;
     readonly fundedAccounts: number;
     readonly inProfitAccountIds: readonly string[];
@@ -171,7 +176,9 @@ function draftOf(
     const payouts = members.flatMap((member) => member.paidPayouts);
     const sinceOn = latestOf(members.map((member) => member.movedLiveOn));
     const windowStart = addIsoDays(options.today, -options.recentDays);
+    const withoutBalance = active.filter(({ state }) => hasNoBalance(state));
     return {
+        accountsWithoutBalance: withoutBalance.length,
         firmId,
         fundedAccounts: funded.length,
         inProfitAccountIds: inProfit.map(({ member }) => member.accountId),
@@ -196,7 +203,9 @@ function draftOf(
             ({ member }) => member.isPersonalCushionUnknown,
         ).length,
         unreadableAccounts: active.filter(
-            (member) => member.state.kind !== AccountStateKind.Reconstructed,
+            ({ state }) =>
+                state.kind !== AccountStateKind.Reconstructed &&
+                !hasNoBalance(state),
         ).length,
         withdrawableCents: sumUsdCents(
             inProfit.map(({ figures }) => figures.withdrawableCents),
@@ -226,6 +235,13 @@ function fundedReconstructedOf(
     if (state.kind !== AccountStateKind.Reconstructed) return null;
     const { reconstructed } = state.latest;
     return reconstructed.kind === TradingPhase.Funded ? reconstructed : null;
+}
+
+function hasNoBalance(state: AccountStateResult): boolean {
+    return (
+        state.kind === AccountStateKind.Unavailable &&
+        state.reason.kind === AccountStateUnavailableKind.NoSnapshot
+    );
 }
 
 function isOnOrAfter(paidOn: null | string, start: string): boolean {

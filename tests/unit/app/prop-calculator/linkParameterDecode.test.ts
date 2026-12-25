@@ -4,7 +4,7 @@ import {
     type CalculatorAction,
     CalculatorActionType,
     calculatorReducer,
-} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     type CalculatorState,
     type LabLinkOutcome,
@@ -12,12 +12,12 @@ import {
     type LabScenario,
     LinkParameter,
     type PortfolioEntry,
-} from '~/app/[locale]/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
     decodeLabLink,
     decodeState,
     encodeState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import {
     CorrelationMode,
     type DayPolicy,
@@ -146,57 +146,57 @@ describe('decodeState refuses a shared portfolio entry it cannot use, with a rea
         [
             'an unknown instrument',
             { instrument: 'XYZ', stopPoints: 10 },
-            'portfolio entry 2: instrument must be empty or one of ES, MNQ, NQ',
+            'account group 2: the instrument must be empty or one of ES, MNQ, NQ',
         ],
         [
             'stop points of zero',
             { instrument: InstrumentSymbol.NQ, stopPoints: 0 },
-            'portfolio entry 2: stop points must be empty or between 0.25 and 10,000 points',
+            'account group 2: the stop must be empty or between 0.25 and 10,000 points',
         ],
         [
             'stop points above the bound',
             { instrument: InstrumentSymbol.NQ, stopPoints: 10_001 },
-            'portfolio entry 2: stop points must be empty or between 0.25 and 10,000 points',
+            'account group 2: the stop must be empty or between 0.25 and 10,000 points',
         ],
         [
             'a negative monthly subscription discount',
             { monthlySubscriptionDiscountPercent: -10 },
-            'portfolio entry 2: monthly subscription discount must be between 0% and 100%',
+            'account group 2: the discount on the monthly fee must be between 0% and 100%',
         ],
         [
             'a non-numeric reset discount',
             { resetDiscountPercent: 'half' },
-            'portfolio entry 2: reset fee discount must be between 0% and 100%',
+            'account group 2: the discount on the reset fee must be between 0% and 100%',
         ],
         [
             'a negative eval discount',
             { evalDiscountPercent: -1 },
-            'portfolio entry 2: eval fee discount must be between 0% and 100%',
+            'account group 2: the discount on the eval fee must be between 0% and 100%',
         ],
         [
             'an activation discount over 100%',
             { activationDiscountPercent: 150 },
-            'portfolio entry 2: activation fee discount must be between 0% and 100%',
+            'account group 2: the discount on the activation fee must be between 0% and 100%',
         ],
         [
             'an instrument without stop points',
             { instrument: InstrumentSymbol.NQ, stopPoints: null },
-            'portfolio entry 2: instrument and stop points must both be set or both be empty',
+            'account group 2: fill in both the instrument and the stop, or leave both empty',
         ],
         [
             'stop points without an instrument',
             { instrument: null, stopPoints: 10 },
-            'portfolio entry 2: instrument and stop points must both be set or both be empty',
+            'account group 2: fill in both the instrument and the stop, or leave both empty',
         ],
         [
             'a firm the calculator does not know',
             { firmId: 'not-a-firm' },
-            'portfolio entry 2: firm is not one the calculator knows',
+            'account group 2: the firm is not known',
         ],
         [
             'a plan the firm does not offer',
             { planId: 'apex-50000-nope' },
-            'portfolio entry 2: plan is not one Apex Trader Funding offers',
+            'account group 2: Apex Trader Funding does not offer this plan',
         ],
     ])(
         'refuses a portfolio with %s and keeps the current portfolio',
@@ -210,7 +210,7 @@ describe('decodeState refuses a shared portfolio entry it cannot use, with a rea
     it('refuses a portfolio parameter that is not a list, and one that is not readable', () => {
         const notAList = decodeWithPortfolioPayload({ entries: [] });
         expect(rejection(notAList, LinkParameter.Portfolio)).toBe(
-            'the portfolio parameter is not a list of portfolio entries',
+            'the list of accounts cannot be read',
         );
         const unreadable = decodeState(
             sharedLink({ pf: 'not-json!' }),
@@ -218,7 +218,7 @@ describe('decodeState refuses a shared portfolio entry it cannot use, with a rea
             namedCalculatorState(),
         );
         expect(rejection(unreadable, LinkParameter.Portfolio)).toBe(
-            'the portfolio parameter is not readable base64 JSON',
+            'the list of accounts in the link cannot be read',
         );
     });
 
@@ -288,7 +288,7 @@ describe('a shared lab scenario sets its instrument and stop points together (PT
                 ? englishOf(decoded.issue)
                 : null,
         ).toBe(
-            'scenario 2: instrument and stop points must both be set or both be empty',
+            'scenario 2: fill in both the instrument and the stop, or leave both empty',
         );
     });
 });
@@ -299,31 +299,31 @@ describe('decodeState reports an unreadable ds, dp or pf parameter instead of dr
             'day stop',
             LinkParameter.DayStop,
             'not-json!',
-            'the day stop rule parameter is not readable base64 JSON',
+            'the day stop in the link cannot be read',
         ],
         [
             'day stop',
             LinkParameter.DayStop,
             blob({ k: 0, kind: DayStopRuleKind.AfterKLosses }),
-            'the day stop rule is not one the calculator knows',
+            'the day stop is not known',
         ],
         [
             'eval ladder',
             LinkParameter.EvalDayPolicy,
             'not-json!',
-            'the eval ladder parameter is not readable base64 JSON',
+            'the eval ladder in the link cannot be read',
         ],
         [
             'eval ladder',
             LinkParameter.EvalDayPolicy,
             blob({ ...sharedPolicy, ladder: [0, 400] }),
-            'the eval ladder is not one the calculator can use',
+            'the eval ladder does not fit this plan',
         ],
         [
             'portfolio',
             LinkParameter.Portfolio,
             'not-json!',
-            'the portfolio parameter is not readable base64 JSON',
+            'the list of accounts in the link cannot be read',
         ],
     ])(
         'reports a bad %s parameter and still loads the rest of the link',
@@ -384,7 +384,7 @@ describe('decodeState reports an unreadable ds, dp or pf parameter instead of dr
         });
         expect(loaded.dayStop).toEqual(sharedDayStop);
         expect(rejection(loaded, LinkParameter.DayStop)).toBe(
-            'the day stop rule is not one the calculator knows',
+            'the day stop is not known',
         );
     });
 

@@ -181,7 +181,7 @@ describe('every figure that prices a confirmed cumulative trigger carries the ty
             }
             expect(
                 assumptionText(ENGINE_TEXT, cumulativePayoutTrigger),
-            ).toContain('The simulation sends an account live');
+            ).toContain('An account goes live once it has paid out');
         });
 
         it('says nothing when no trigger is confirmed', () => {

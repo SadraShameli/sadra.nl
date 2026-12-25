@@ -15,15 +15,15 @@ import { ENGINE_TEXT } from '../../../../stubs/engineText';
 const SOURCE_ROOT = path.join(process.cwd(), 'src');
 
 const SCANNED_FOLDERS = [
-    path.join('app', '[locale]', '(app)', 'prop-calculator'),
+    path.join('app', '[locale]', '(dashboard)', 'profile', 'prop-calculator'),
     'cli',
     path.join('lib', 'prop-calculator'),
     path.join('lib', 'i18n', 'messages', 'en'),
 ];
 
 const HEADER_COPIES = [
-    /[a-z]+:\s*'(?:funded policy|horizon credit|monthly ex-credit|survivors)'/iu,
-    /'horizon credit',\s*'monthly net'/u,
+    /[a-z]+:\s*'(?:Still open at the end|Lost when funded)'/iu,
+    /'Still open at the end',\s*'Net per month'/u,
 ];
 
 async function filesMatching(patterns: readonly RegExp[]): Promise<string[]> {
@@ -92,7 +92,7 @@ async function printedCliHeader(): Promise<string> {
     const header = written
         .join('')
         .split('\n')
-        .find((line) => line.includes('funded policy'));
+        .find((line) => line.includes('Risk per trade'));
     if (header === undefined) throw new Error('no table header was printed');
     return header;
 }
@@ -104,13 +104,13 @@ afterEach(() => {
 describe('FUNDED_ROW_HEADERS is the one header list of the funded sweep table (F-27 (8))', () => {
     it('names the seven columns fundedRowCells fills, in the printed order', () => {
         expect(fundedRowHeaders(ENGINE_TEXT)).toStrictEqual([
-            'funded policy',
-            'per-cycle net',
-            'horizon credit',
-            'monthly net',
-            'monthly ex-credit',
-            'bust when funded',
-            'survivors',
+            'Risk per trade',
+            'Net per cycle',
+            'Still open at the end',
+            'Net per month',
+            'Net without open payouts',
+            'Lost when funded',
+            'Chance to stay funded',
         ]);
         const plan = findFirm(FirmId.Mffu)?.plans[0];
         if (plan === undefined) throw new Error('expected an MFFU plan');

@@ -23,6 +23,8 @@ import {
     type StageTexture,
 } from '~/lib/site/stage/StageCanvas';
 import { circlePath, extrude } from '~/lib/site/stage/StageGeometry';
+import { metal } from '~/lib/site/stage/StageMaterials';
+import { ColorMode } from '~/lib/theme';
 
 import { block } from './Block';
 import { createDevBoard } from './DevBoard';
@@ -54,11 +56,11 @@ const SCREEN_SCREWS = [
 ] as const;
 const SCREEN_CENTER = [-0.45, -0.02] as const;
 const BUTTONS = [
-    { color: '#7d5526', y: 0.27 },
-    { color: '#e4d6bd', y: -0.27 },
+    { color: '#5d5d5d', y: 0.27 },
+    { color: '#d7d7d7', y: -0.27 },
 ] as const;
 const BUTTON_X = 0.32;
-const LIGHTS = ['#c9832a', '#dba047', '#f2d08f'] as const;
+const LIGHTS = ['#929292', '#ababab', '#d4d4d4'] as const;
 const LIGHT_X = 0.72;
 const LIGHT_PITCH = 0.2;
 const LENS_RADIUS = 0.052;
@@ -71,6 +73,15 @@ const MICROPHONE_PLACE = [-0.28, -0.42, 0] as const;
 const LEAD_GAP = 0.022;
 const LEAD_LENGTHS = [0.27, 0.2] as const;
 
+const BODY_COLORS: Readonly<Record<ColorMode, string>> = {
+    [ColorMode.Dark]: '#505050',
+    [ColorMode.Light]: '#0a0a0a',
+};
+const CARBON_SHADES: Readonly<Record<ColorMode, number>> = {
+    [ColorMode.Dark]: 1.9,
+    [ColorMode.Light]: 1,
+};
+
 export enum SensorUnitBuild {
     Openable = 'openable',
     Sealed = 'sealed',
@@ -79,11 +90,19 @@ export enum SensorUnitBuild {
 export class SensorUnit {
     private readonly boards: ExplodedLayer | null;
     private readonly materials = new SensorMaterials();
-    private readonly body = this.materials.metal('#0b0a09', 0.1, 0.55);
+    private readonly body = metal(BODY_COLORS[ColorMode.Light], 0.1, 0.55);
     private readonly layers: readonly ExplodedLayer[];
     private readonly lights: readonly MeshPhysicalMaterial[];
     private readonly silkscreen: Silkscreen;
     private readonly weave = createCarbonWeave();
+    private readonly carbon = new MeshPhysicalMaterial({
+        clearcoat: 1,
+        clearcoatRoughness: 0.06,
+        map: this.weave,
+        metalness: 0.35,
+        roughness: 0.42,
+        roughnessMap: this.weave,
+    });
     readonly group = new MovingPart();
 
     constructor(display: SensorDisplay, font: string, build: SensorUnitBuild) {
@@ -158,7 +177,7 @@ export class SensorUnit {
             [0, 0, -BODY_HEIGHT / 2 + 0.03],
             this.body,
         );
-        const vent = new MeshBasicMaterial({ color: 0x03_03_02 });
+        const vent = new MeshBasicMaterial({ color: 0x03_03_03 });
         const vents = Array.from({ length: 7 }, (_, index) => {
             const slot = new Mesh(
                 new RoundedBoxGeometry(0.05, 0.02, 0.34, 2, 0.01),
@@ -204,17 +223,9 @@ export class SensorUnit {
                 circlePath(LIGHT_X, (1 - index) * LIGHT_PITCH, 0.06),
             ),
         );
-        const carbon = new MeshPhysicalMaterial({
-            clearcoat: 1,
-            clearcoatRoughness: 0.06,
-            map: this.weave,
-            metalness: 0.35,
-            roughness: 0.42,
-            roughnessMap: this.weave,
-        });
         const plate = new Mesh(
             extrude(outline, { bevel: 0.01, depth: 0.06 }),
-            carbon,
+            this.carbon,
         );
         plate.castShadow = true;
         plate.receiveShadow = true;
@@ -276,6 +287,11 @@ export class SensorUnit {
         return layer;
     }
 
+    applyMode(mode: ColorMode): void {
+        this.body.color.set(BODY_COLORS[mode]);
+        this.carbon.color.setScalar(CARBON_SHADES[mode]);
+    }
+
     dispose(): void {
         this.silkscreen.dispose();
         this.weave.dispose();
@@ -316,10 +332,10 @@ function createCarbonWeave(): StageTexture {
                       (column + 1) * cell,
                       0,
                   );
-            const peak = isWarp ? '#3d3932' : '#1d1a17';
-            gradient.addColorStop(0, '#0c0b09');
+            const peak = isWarp ? '#393939' : '#1a1a1a';
+            gradient.addColorStop(0, '#0b0b0b');
             gradient.addColorStop(0.5, peak);
-            gradient.addColorStop(1, '#0c0b09');
+            gradient.addColorStop(1, '#0b0b0b');
             context.fillStyle = gradient;
             context.fillRect(column * cell, row * cell, cell, cell);
         }

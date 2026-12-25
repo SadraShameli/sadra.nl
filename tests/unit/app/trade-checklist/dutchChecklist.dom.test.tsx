@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import { AnalysisReport } from '~/app/[locale]/(app)/trade-checklist/_components/AnalysisReport';
-import { WizardStepper } from '~/app/[locale]/(app)/trade-checklist/_components/WizardStepper';
+import { AnalysisReport } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AnalysisReport';
+import { WizardStepper } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/WizardStepper';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
 import { outcomeTally } from '~/lib/trading/analytics';
@@ -32,28 +32,31 @@ describe('the trade checklist in Dutch', () => {
             renderToStaticMarkup(
                 withMessages(
                     Locale.Dutch,
-                    <AnalysisReport
-                        answers={row.answers}
-                        comparable={outcomeTally([])}
-                        history={[]}
-                        onRestart={vi.fn()}
-                        onSaved={vi.fn()}
-                        plan={{
-                            config: row.planSnapshot,
-                            id: 'plan',
-                            name: 'Plan',
-                        }}
-                        result={row.result}
-                        savedId={null}
-                    />,
+                    <NavigationBlockerProvider>
+                        <AnalysisReport
+                            answers={row.answers}
+                            comparable={outcomeTally([])}
+                            history={[]}
+                            onChangeAnswers={vi.fn()}
+                            onRestart={vi.fn()}
+                            onSaved={vi.fn()}
+                            plan={{
+                                config: row.planSnapshot,
+                                id: 'plan',
+                                name: 'Plan',
+                            }}
+                            result={row.result}
+                            savedId={null}
+                        />
+                    </NavigationBlockerProvider>,
                 ),
             ),
         );
-        expect(text).toContain('Aanbevolen risico');
-        expect(text).toContain('Entry op een Fair Value Gap.');
-        expect(text).toContain('Geen duidelijke draw on liquidity.');
-        expect(text).toContain('3,0R netto');
-        expect(text).not.toContain('Entering on a Fair Value Gap.');
+        expect(text).toContain('Normaal risico: $\u{A0}100');
+        expect(text).toContain('Tijdvak gekozen, nog trades over');
+        expect(text).not.toContain('prijsgat');
+        expect(text).toContain('Geen koersdoel gekozen.');
+        expect(text).toContain('3R netto');
         expect(text).not.toContain('assessment-text:');
     });
 
@@ -81,8 +84,8 @@ describe('the trade checklist in Dutch', () => {
             ),
         );
         expect(text).toContain('Stap 1 van 9');
-        expect(text).toContain('Voor de start: mentale staat');
-        expect(text).toContain('Ergens door afgeleid?');
+        expect(text).toContain('Hoe zit je erbij?');
+        expect(text).toContain('Leidt iets me af?');
         expect(text).toContain('Volgende');
     });
 });

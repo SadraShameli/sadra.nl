@@ -16,10 +16,10 @@ import {
     CalculatorProvider,
     useBaseResult,
     useCalculatorInputs,
-} from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { encodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
-import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { encodeState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
+import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { simulate } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
 
@@ -74,7 +74,8 @@ const BASE_RESULT_READERS = [
     path.join(
         'app',
         '[locale]',
-        '(app)',
+        '(dashboard)',
+        'profile',
         'prop-calculator',
         '(tools)',
         'analysis',
@@ -83,7 +84,8 @@ const BASE_RESULT_READERS = [
     path.join(
         'app',
         '[locale]',
-        '(app)',
+        '(dashboard)',
+        'profile',
         'prop-calculator',
         '(tools)',
         'simulator',
@@ -92,7 +94,8 @@ const BASE_RESULT_READERS = [
     path.join(
         'app',
         '[locale]',
-        '(app)',
+        '(dashboard)',
+        'profile',
         'prop-calculator',
         '_components',
         'bankroll',

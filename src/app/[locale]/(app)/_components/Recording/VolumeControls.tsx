@@ -49,7 +49,7 @@ export function VolumeControls({
                     aria-label={t('autoPlay')}
                     aria-pressed={isAutoPlay}
                     className={cn(
-                        'app-recording__autoplay size-11 p-0 text-ink-muted hover:bg-surface-high hover:text-ink',
+                        'app-recording__autoplay size-11 p-0 lg:size-9 text-ink-muted hover:bg-surface-high hover:text-ink',
                         isAutoPlay && RECORDER_TOGGLE_ON_CLASS,
                     )}
                     data-state={isAutoPlay ? 'on' : 'off'}
@@ -63,7 +63,7 @@ export function VolumeControls({
 
                 <Button
                     aria-label={t('volume')}
-                    className="app-recording__mute size-11 p-0 text-ink-muted hover:bg-surface-high hover:text-ink"
+                    className="app-recording__mute size-11 p-0 text-ink-muted hover:bg-surface-high hover:text-ink lg:size-9"
                     data-state={volume === 0 ? 'muted' : 'on'}
                     disabled={!hasRecordings}
                     onClick={onMute}
@@ -82,10 +82,7 @@ export function VolumeControls({
                 <Slider
                     aria-label={t('volumeLevel')}
                     aria-valuetext={format.percent(volume, 0)}
-                    className={cn(
-                        'app-recording__volume-slider',
-                        'w-24 sm:w-28',
-                    )}
+                    className={cn('app-recording__volume-slider', 'w-24')}
                     defaultValue={[1]}
                     disabled={!hasRecordings}
                     max={1}

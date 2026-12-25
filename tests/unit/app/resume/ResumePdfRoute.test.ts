@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { GET } from '~/app/(app)/resume/[name]/pdf/route';
+import { GET } from '~/app/(app)/profile/resume/[name]/pdf/route';
 
 vi.mock('~/environment', () => ({ environment: { NODE_ENV: 'test' } }));
 vi.mock('~/server/db', async () => {
@@ -18,7 +18,9 @@ describe('the resume PDF route', () => {
         'answers a malformed ?%s with a 404, not an error',
         async (query) => {
             const response = GET(
-                new Request(`https://sadra.nl/resume/sadra/pdf?${query}`),
+                new Request(
+                    `https://sadra.nl/profile/resume/sadra/pdf?${query}`,
+                ),
                 { params: Promise.resolve({ name: 'sadra' }) },
             );
 

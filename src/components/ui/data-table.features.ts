@@ -82,21 +82,60 @@ export type DataTableAlign =
 
 export const DATA_TABLE_ALIGN_CLASS_NAME: Record<DataTableAlign, string> = {
     [DataTableAlign.Center]: 'text-center',
-    [DataTableAlign.End]: 'text-right tabular-nums',
+    [DataTableAlign.End]: 'text-right tabular-nums last:pr-5',
     [DataTableAlign.Start]: 'text-left',
 };
+
+export enum DataTableKind {
+    Comparison = 'comparison',
+    Records = 'records',
+    Sequence = 'sequence',
+}
 
 export const DataTableNarrowLayout = {
     Cards: 'cards',
     Scroll: 'scroll',
 } as const;
 
+export enum DataTableCardPriority {
+    Detail = 'detail',
+    Main = 'main',
+}
+
+export enum DataTableColumnKind {
+    Date = 'date',
+    Number = 'number',
+}
+
+export enum DataTableSubject {
+    Balances = 'balances',
+    Decisions = 'decisions',
+    Entries = 'entries',
+    Fees = 'fees',
+    Firms = 'firms',
+    Payouts = 'payouts',
+    Plans = 'plans',
+    Risks = 'risks',
+    Rounds = 'rounds',
+    Rows = 'rows',
+    RuleBreaks = 'ruleBreaks',
+    Subscriptions = 'subscriptions',
+    Totals = 'totals',
+    Transfers = 'transfers',
+}
+
 export type DataTableColumnMeta = {
     align?: DataTableAlign;
+    cardPriority?: DataTableCardPriority;
+    isHeaderHidden?: boolean;
     isHiddenInCards?: boolean;
+    isLongText?: boolean;
     isRowActions?: boolean;
     isRowHeader?: boolean;
+    isShortened?: boolean;
+    kind?: DataTableColumnKind;
     label?: string;
+    pending?: (rowIndex: number) => ReactNode;
 };
 
 export type DataTableNarrowLayout =
@@ -146,6 +185,7 @@ export type DataTableServerPagination = {
     hasNextPage: boolean;
     isPending?: boolean;
     onPageIndexChange: (pageIndex: number) => void;
+    onPageSizeChange?: (pageSize: number) => void;
     pageIndex: number;
     pageSize: number;
     totalCount?: number;
@@ -153,6 +193,15 @@ export type DataTableServerPagination = {
 
 export type DataTableSlot<TData extends RowData> =
     ((table: DataTableInstance<TData>) => ReactNode) | ReactNode;
+
+export function columnNameOf<TData extends RowData>(
+    column: DataTableColumn<TData>,
+): string | undefined {
+    const name =
+        column.meta?.label ??
+        (typeof column.header === 'string' ? column.header : undefined);
+    return name === '' ? undefined : name;
+}
 
 export function hasActiveTableFilter<TData extends RowData>(
     table: DataTableCore<TData>,

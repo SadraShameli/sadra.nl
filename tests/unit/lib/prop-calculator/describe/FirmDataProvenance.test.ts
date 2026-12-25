@@ -53,59 +53,15 @@ describe('firmDataProvenance: per-firm verification date and open items (PT-45, 
         ).toBe(false);
     });
 
-    it('lists the Alpha Futures audit questions U30 and U31', () => {
-        const items = openItemTexts(FirmId.AlphaFutures);
-        expect(items.some((item) => item.startsWith('U30'))).toBe(true);
-        expect(items.some((item) => item.startsWith('U31'))).toBe(true);
-    });
-
-    it('lists the TopStep audit questions U32 and U33 and the audit item N-53', () => {
-        const items = openItemTexts(FirmId.TopStep);
-        expect(items.some((item) => item.startsWith('U32'))).toBe(true);
-        expect(items.some((item) => item.startsWith('U33'))).toBe(true);
-        expect(items.some((item) => item.startsWith('N-53'))).toBe(true);
-    });
-
-    it('lists the FundedNext audit question U29 and the E8 audit item N-40', () => {
-        const fundedNext = openItemTexts(FirmId.FundedNext);
-        const e8 = openItemTexts(FirmId.E8Futures);
-        expect(fundedNext.some((item) => item.startsWith('U29'))).toBe(true);
-        expect(e8.some((item) => item.startsWith('N-40'))).toBe(true);
-    });
-
-    it.each([
-        [FirmId.Apex, 'apextraderfunding.com'],
-        [FirmId.Mffu, 'Simulated Trader Agreement'],
-        [FirmId.Lucid, 'Lucid Trader Agreement'],
-        [FirmId.FtmoFutures, 'configurator'],
-    ])(
-        'names the open paste request that blocks a modeled %s figure',
-        (firmId, needle) => {
-            const items = openItemTexts(firmId);
-            expect(items.some((item) => item.includes(needle))).toBe(true);
-        },
-    );
-
-    it('ends every open item with the parenthesised source it comes from', () => {
+    it('words every open item for a reader, without ticket numbers or file names', () => {
         for (const firmId of Object.values(FirmId)) {
             for (const item of openItemTexts(firmId)) {
-                expect(item, firmId).toMatch(
-                    /\([^()]*(\.md|audit tracker|PLAN\.md)[^()]*\)$/u,
+                expect(item, firmId).toMatch(/\.$/u);
+                expect(item, firmId).not.toMatch(
+                    /\b[UN]-?\d+\b|\.md\b|audit|PLAN/u,
                 );
             }
         }
-    });
-
-    it('lists the Tradeify audit questions U12 and U27 and the Lightning consistency ladder conflict', () => {
-        const items = openItemTexts(FirmId.Tradeify);
-        expect(items.some((item) => item.startsWith('U12'))).toBe(true);
-        expect(items.some((item) => item.startsWith('U27'))).toBe(true);
-        expect(
-            items.some(
-                (item) =>
-                    item.includes('Lightning') && item.includes('20/25/30%'),
-            ),
-        ).toBe(true);
     });
 
     it('keeps every open item non-empty and unique within its firm', () => {

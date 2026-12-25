@@ -51,23 +51,23 @@ const BARS: readonly PriceBar[] = [
 ];
 
 const RISING_GLOW: readonly GradientStop[] = [
-    [0, '#120a04'],
-    [0.5, '#5e3a17'],
-    [1, '#f0b566'],
+    [0, '#0c0c0c'],
+    [0.5, '#424242'],
+    [1, '#c0c0c0'],
 ];
 const FALLING_GLOW: readonly GradientStop[] = [
     [0, '#000000'],
-    [0.6, '#1c0d06'],
-    [1, '#6b3012'],
+    [0.6, '#111111'],
+    [1, '#414141'],
 ];
 
 export class CandleSkyline {
     private readonly candles: readonly Group[];
-    private readonly falling = lacquer('#1a1411', 0.35, FALLING_GLOW);
+    private readonly falling = lacquer('#151515', 0.35, FALLING_GLOW);
     private readonly live = new MovingPart();
     private readonly pools: InstancedMesh;
     private readonly poolLight = createPoolMaterial();
-    private readonly rising = lacquer('#d3ab72', 1, RISING_GLOW);
+    private readonly rising = lacquer('#b1b1b1', 1, RISING_GLOW);
     readonly group = new MovingPart();
 
     constructor() {
@@ -116,7 +116,7 @@ export class CandleSkyline {
         const isNight = palette.mode === ColorMode.Dark;
         this.rising.emissiveIntensity = isNight ? 0.6 : 0.06;
         this.falling.emissiveIntensity = isNight ? 0.45 : 0;
-        this.rising.color.set(isNight ? '#d3ab72' : '#b98a4e');
+        this.rising.color.set(isNight ? '#b1b1b1' : '#939393');
         this.pools.visible = isNight;
         for (const candle of this.candles)
             candle.traverse((part) => {
@@ -149,9 +149,9 @@ function createPoolMaterial(): MeshBasicMaterial {
     const context = context2d(canvas);
     const half = MAP_SIZE / 2;
     const glow = context.createRadialGradient(half, half, 0, half, half, half);
-    glow.addColorStop(0, 'rgb(255 170 90 / 0.16)');
-    glow.addColorStop(0.45, 'rgb(255 150 70 / 0.05)');
-    glow.addColorStop(1, 'rgb(255 140 60 / 0)');
+    glow.addColorStop(0, 'rgb(189 189 189 / 0.16)');
+    glow.addColorStop(0.45, 'rgb(176 176 176 / 0.05)');
+    glow.addColorStop(1, 'rgb(170 170 170 / 0)');
     context.fillStyle = glow;
     context.fillRect(0, 0, MAP_SIZE, MAP_SIZE);
     const map = new CanvasTexture(canvas);

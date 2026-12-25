@@ -4,18 +4,23 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchSensorHubErrorMessages: Translated<
     typeof sensorHubErrorMessages
 > = {
-    deviceNotFound: 'Apparaat niet gevonden',
-    deviceNotFoundById: 'Apparaat {id} niet gevonden',
+    deviceNotFound: 'Dit apparaat is niet gevonden. Herlaad de pagina.',
+    deviceNotFoundById: 'Apparaat {id} is niet gevonden.',
     endBeforeStart: 'De einddatum mag niet voor de startdatum liggen',
-    locationNotFound: 'Locatie niet gevonden',
+    locationNotFound: 'Deze locatie is niet gevonden. Herlaad de pagina.',
+    pickDevice: 'Kies een apparaat.',
+    pickFile: 'Kies een bestand.',
+    pickLocation: 'Kies een locatie.',
+    pickSensor: 'Kies een sensor.',
+    pickUnit: 'Kies een eenheid.',
     rangeTooLong:
-        'De periode is te lang voor metingen {granularity, select, day {per dag} hour {per uur} month {per maand} raw {in ruwe vorm} other {per week}}',
-    sensorNotOnDevice: 'Sensor-id {id} is niet ingesteld voor {device}',
-    unitExists: 'Eenheid "{unit}" bestaat al',
+        'Deze periode is te lang voor metingen per {granularity, select, day {dag} hour {uur} month {maand} raw {moment} other {week}}. Kies een kortere.',
+    sensorNotOnDevice: 'Sensor {id} is niet ingesteld voor {device}',
+    unitExists: 'De eenheid “{unit}” bestaat al',
     unitInUse:
-        'Eenheid "{unit}" wordt gebruikt door {count, plural, one {# sensor} other {# sensoren}}',
-    unitNotFound: 'Eenheid niet gevonden',
-    unitUnknown: 'Onbekende eenheid "{unit}"',
+        'De eenheid “{unit}” wordt gebruikt door {count, plural, one {# sensor} other {# sensoren}} en blijft dus staan',
+    unitNotFound: 'Deze eenheid is niet gevonden. Herlaad de pagina.',
+    unitUnknown: 'De eenheid “{unit}” is niet bekend',
     wavUnreadable:
-        'De WAV-header kan niet worden gelezen; het bestand is mogelijk beschadigd of geen PCM-WAV.',
+        'Deze opname kan niet worden gelezen. Het bestand is beschadigd of geen WAV-bestand.',
 };

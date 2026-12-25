@@ -2,11 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useTransition } from 'react';
-import { toast } from 'sonner';
 
 import { Button } from '~/components/ui/button';
 import GithubIcon from '~/components/ui/icons/github';
 import GoogleIcon from '~/components/ui/icons/google';
+import { Spinner } from '~/components/ui/spinner';
 import { authClient } from '~/lib/auth/client';
 import { currentCallbackUrl } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
@@ -21,15 +21,22 @@ const PROVIDER_VIEW: Readonly<
     [OAuthProvider.Google]: { icon: <GoogleIcon />, name: 'Google' },
 };
 
+interface OAuthAttempt {
+    readonly onFailure: (failure: string) => void;
+    readonly onStart: () => void;
+}
+
 export function OAuthButtons({
     providers,
-}: {
+    ...attempt
+}: OAuthAttempt & {
     readonly providers: readonly OAuthProvider[];
 }) {
     return providers.length === 0 ? null : (
         <div className="app-auth__providers">
             {providers.map((provider) => (
                 <OAuthButton
+                    {...attempt}
                     isAlone={providers.length === 1}
                     key={provider}
                     provider={provider}
@@ -39,10 +46,21 @@ export function OAuthButtons({
     );
 }
 
+async function isLeavingFor(provider: OAuthProvider): Promise<boolean> {
+    const result = await authClient.signIn.social({
+        callbackURL: currentCallbackUrl(),
+        errorCallbackURL: withCurrentCallbackUrl(routes.auth.error),
+        provider,
+    });
+    return !result.error;
+}
+
 function OAuthButton({
     isAlone,
+    onFailure,
+    onStart,
     provider,
-}: {
+}: OAuthAttempt & {
     readonly isAlone: boolean;
     readonly provider: OAuthProvider;
 }) {
@@ -52,15 +70,16 @@ function OAuthButton({
     return (
         <Button
             disabled={isPending}
-            onClick={() =>
+            onClick={() => {
+                onStart();
                 startTransition(async () => {
-                    await signInWith(provider, t('failed'));
-                })
-            }
+                    if (!(await isLeavingFor(provider))) onFailure(t('failed'));
+                });
+            }}
             type="button"
             variant="outline"
         >
-            {icon}
+            {isPending ? <Spinner aria-hidden /> : icon}
             {isPending ? (
                 t('redirecting')
             ) : (
@@ -77,16 +96,4 @@ function OAuthButton({
             )}
         </Button>
     );
-}
-
-async function signInWith(
-    provider: OAuthProvider,
-    failure: string,
-): Promise<void> {
-    const result = await authClient.signIn.social({
-        callbackURL: currentCallbackUrl(),
-        errorCallbackURL: withCurrentCallbackUrl(routes.auth.error),
-        provider,
-    });
-    if (result.error) toast.error(failure);
 }

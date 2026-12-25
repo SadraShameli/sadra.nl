@@ -1,58 +1,61 @@
-import { act } from 'react';
+import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SimulatorView } from '~/app/[locale]/(app)/prop-calculator/(tools)/simulator/SimulatorView';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { accountPrefillHref } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountPrefill';
+import { SimulatorView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/simulator/SimulatorView';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { accountPrefillHref } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPrefill';
 import { NO_PLAN_OPT_INS, type PlanOptIns } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
 
 interface SimulatorHarness {
+    isVisitor: boolean;
     planOptIns: PlanOptIns;
 }
 
 const harness = vi.hoisted((): SimulatorHarness => ({
+    isVisitor: false,
     planOptIns: { takesFundedReset: false, takesOneTimeEarlyWithdrawal: false },
 }));
 
 vi.mock('next/dynamic', () => ({ default: () => renderNothing }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
-        ToolPageHeading: () => null,
+        ToolPageHeading: ({ extraAction }: { extraAction?: ReactNode }) =>
+            extraAction,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorInputsForm',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorInputsForm',
     () => ({
         CalculatorInputsForm: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/PercentileBar',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ChartPanel',
     () => ({
         default: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/value/ValueChainCard',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/ValueChainCard',
     () => ({
         ValueChainCard: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/value/FundedValueCard',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/FundedValueCard',
     () => ({ FundedValueCard: () => null }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useBaseResult: () => ({ error: null, isPending: false, result: null }),
         useCalculatorActions: () => ({}),
@@ -66,7 +69,11 @@ vi.mock(
 );
 
 vi.mock('~/lib/auth/client', () => ({
-    useSession: () => ({ data: null, error: null, isPending: false }),
+    useSession: () => ({
+        data: harness.isVisitor ? null : { user: { id: 'user-1' } },
+        error: null,
+        isPending: false,
+    }),
 }));
 
 vi.mock('~/trpc/react', async () => {
@@ -92,7 +99,7 @@ describe('the simulator Save as account link', () => {
 
     function link(): HTMLAnchorElement | undefined {
         return [...container.querySelectorAll('a')].find((anchor) =>
-            anchor.textContent.includes('Save as account'),
+            anchor.textContent.includes('Add as account'),
         );
     }
 
@@ -104,6 +111,7 @@ describe('the simulator Save as account link', () => {
 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        harness.isVisitor = false;
         harness.planOptIns = NO_PLAN_OPT_INS;
         container = document.createElement('div');
         document.body.append(container);
@@ -123,7 +131,7 @@ describe('the simulator Save as account link', () => {
         const state = defaultCalculatorState();
         const anchor = link();
         expect(anchor).toBeDefined();
-        expect(anchor?.textContent.trim()).toBe('Save as account');
+        expect(anchor?.textContent.trim()).toBe('Add as account');
         expect(anchor?.getAttribute('href')).toBe(
             accountPrefillHref(state.firm.id, state.plan, NO_PLAN_OPT_INS),
         );
@@ -132,6 +140,14 @@ describe('the simulator Save as account link', () => {
                 ?.getAttribute('href')
                 ?.startsWith(routes.propCalculator.accounts.new),
         ).toBe(true);
+    });
+
+    it('tells a visitor to log in before it sends them to the login page', () => {
+        harness.isVisitor = true;
+        render();
+        expect(container.querySelector('a')?.textContent.trim()).toBe(
+            'Log in to add as account',
+        );
     });
 
     it('carries the plan opt-ins the page is calculating with', () => {

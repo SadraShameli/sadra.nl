@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { Locale } from '~/lib/i18n/Locale';
+import { localeFormat } from '~/lib/i18n/LocaleFormat';
 import { parseEnum } from '~/lib/utilities';
 
 export enum DpGateMetric {
@@ -143,6 +145,8 @@ const CALENDAR_WEEK_SENTENCE =
 
 const figureSchema = z.coerce.number();
 
+const { currency, number } = localeFormat(Locale.English);
+
 export function readCalendarWeekSessions(stored: string): null | number {
     const captures = CALENDAR_WEEK_SENTENCE.exec(stored)?.groups;
     return captures === undefined ? null : figureOf(captures.sessions);
@@ -162,6 +166,53 @@ export function readDpIneligibility(stored: string): DpIneligibility | null {
         if (planLabel !== undefined) return { kind, planLabel };
     }
     return null;
+}
+
+export function writtenCalendarWeek(sessions: number): string {
+    return `closes its funded phase for an empty ${String(sessions)}-session calendar week`;
+}
+
+export function writtenDpGateResult(result: DpGateResult): string {
+    switch (result.kind) {
+        case DpGateResultKind.BelowFlat: {
+            return `${number(result.ratio)}x best flat (${result.metric})`;
+        }
+        case DpGateResultKind.BelowFlatAmounts: {
+            return `${currency(result.dp)} against a best flat of ${currency(result.flat)} (${result.metric})`;
+        }
+        case DpGateResultKind.Cushion: {
+            return `DP retained cushion ${currency(result.dp)} against the flat baseline ${currency(result.flat)}`;
+        }
+        case DpGateResultKind.ExitCode: {
+            return `exit ${String(result.code)}`;
+        }
+        case DpGateResultKind.Iterations: {
+            return `${String(result.count)} of ${String(result.minimum)} iterations`;
+        }
+        case DpGateResultKind.SolveCapReached: {
+            return 'solve-cap-reached';
+        }
+        case DpGateResultKind.UnconvergedLevels: {
+            return `${String(result.count)} unconverged funded ${result.count === 1 ? 'level' : 'levels'}`;
+        }
+    }
+}
+
+export function writtenDpIneligibility({
+    kind,
+    planLabel,
+}: DpIneligibility): string {
+    switch (kind) {
+        case DpIneligibleKind.EvalPhase: {
+            return `${planLabel}: eval phase is not DP-eligible`;
+        }
+        case DpIneligibleKind.FundedPhase: {
+            return `${planLabel}: funded phase is not DP-eligible`;
+        }
+        case DpIneligibleKind.InstantFunded: {
+            return `${planLabel} is instant-funded, so there is no eval phase`;
+        }
+    }
 }
 
 function figureOf(text: string | undefined): number {

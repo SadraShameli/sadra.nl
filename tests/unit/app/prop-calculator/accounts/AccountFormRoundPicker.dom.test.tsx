@@ -14,7 +14,7 @@ import {
 import {
     AccountCreator,
     AccountEditor,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountForm';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountForm';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     AccountStage,
@@ -31,6 +31,7 @@ import {
     type TradingFirm,
 } from '~/lib/prop-calculator';
 
+import { chooseStage } from '../../../../stubs/planChoice';
 import { typeInto } from '../../../components/formDialog';
 
 interface FakeQuery {
@@ -100,7 +101,7 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -179,7 +180,7 @@ function element(scope: ParentNode, selector: string): HTMLElement {
 
 function fieldScope(scope: ParentNode): HTMLElement {
     const label = [...scope.querySelectorAll('label')].find(
-        (candidate) => candidate.textContent.trim() === 'Round',
+        (candidate) => candidate.textContent.trim() === 'Round (optional)',
     );
     if (label === undefined) throw new Error('no field labelled Round');
     const item = label.closest<HTMLElement>('[data-slot="field"]');
@@ -291,6 +292,7 @@ describe('the account form round picker (PT-58a3)', () => {
         document.body.append(container);
         root = createRoot(container);
         renderCreator();
+        chooseStage(container, AccountStage.Eval);
         typeInto(input(container, 'input[name="label"]'), 'Alpha One');
     });
 
@@ -394,13 +396,13 @@ describe('the account form round picker (PT-58a3)', () => {
             .mutateAsyncOf('propAccounts.account.create')
             .mockRejectedValueOnce(
                 new Error(
-                    'Round "Q1 push" has already spent $1,000 of its $1,000 budget; set overrideRoundBudget to add another account anyway',
+                    'Round "Q1 push" has already spent $1,000 of its $1,000 budget; turn on "Allow more than the budget" to add another account',
                 ),
             );
         await submitForm(container);
         expect(toast.error).toHaveBeenCalledWith(
             expect.stringContaining(
-                'set overrideRoundBudget to add another account anyway',
+                'budget; turn on "Allow more than the budget" to add another account',
             ),
         );
         act(() => {

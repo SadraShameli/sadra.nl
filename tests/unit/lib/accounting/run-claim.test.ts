@@ -186,7 +186,7 @@ describe('finishPosting', () => {
         await accountingRunRepo.finishPosting(RUN, USER, {}, failureOf(reason));
 
         const params = updates()[0]?.params;
-        expect(params).toContain('the time limit of one run was reached');
+        expect(params).toContain('The time for one attempt was over.');
         expect(params).toContain(JSON.stringify({ errorText: reason }));
     });
 
@@ -207,7 +207,7 @@ describe('runs.get', () => {
         const run = await caller().accounting.runs.get({ id: RUN_ID });
 
         expect(inEnglish(run.bookingLocks['txn-a'] ?? '')).toContain(
-            'interrupted',
+            'stopped while it was posting',
         );
         expect(run).toMatchObject({
             errorMessage: expect.stringContaining('may be posted') as string,

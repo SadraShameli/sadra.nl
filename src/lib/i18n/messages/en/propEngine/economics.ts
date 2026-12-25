@@ -1,78 +1,72 @@
 export const propEngineEconomicsMessages = {
     attemptEv: {
         formula:
-            'pass {pass} × funded value {fundedValue} − attempt cost {attemptCost} = {result}',
+            '{pass} chance to pass the eval × {fundedValue} of payouts − {attemptCost} of cost = {result}',
         formulaWithLiveTransfer:
-            'pass {pass} × funded value {fundedValue} + live transfer cash per attempt {liveTransferCash} − attempt cost {attemptCost} = {result}',
-        fundedValueToCost: 'funded value / attempt cost; net {ratio}',
+            '{pass} chance to pass the eval × {fundedValue} of payouts + {liveTransferCash} from live − {attemptCost} of cost = {result}',
+        fundedValueToCost: '{ratio} for each $1 of cost',
     },
     disclosure: {
-        'deterministic-illustration':
-            'not a forecast: all payouts inside the cycle, constant multiple, no caps, no variance',
-        'discrete-sawtooth':
-            'the loss probability is a sawtooth in the attempt count; the minimum holds for every count from it up to the cap',
+        'deterministic-illustration': 'an example, not a forecast',
+        'discrete-sawtooth': 'the least number of attempts that is safe enough',
         'kelly-not-prop-sizing':
-            'growth optimum for an irreplaceable bankroll; not the prop eval or funded sizing rule',
-        'near-fresh-eval-approximation':
-            'approximation, valid near a fresh eval',
-        'no-payout-ignores-payout-size':
-            'P(no payout from N attempts); ignores payout size',
-        'one-payout-per-paying-account': 'one payout per paying account',
-        'one-value-per-paying-attempt':
-            'one value per paying attempt; cross-check only',
+            'Kelly is for your own money, not for prop accounts',
+        'near-fresh-eval-approximation': 'an estimate, best for a new eval',
+        'no-payout-ignores-payout-size': 'does not look at the size of payouts',
+        'one-payout-per-paying-account': 'one payout per account',
+        'one-value-per-paying-attempt': 'only to compare with',
         'random-walk-approximation':
-            'random-walk approximation with a fixed drawdown floor at the starting balance minus the drawdown, so a trailing or end-of-day drawdown is not modelled and the value is optimistic for it; it uses a flat risk per trade with no eval ladder, commissions or contract rounding, and a trade taken with less than one risk of cushion left still wins the full reward, where the simulation by default caps that trade to the remaining cushion, so the value is also optimistic when the drawdown is not a whole multiple of the risk or the reward:risk is not a whole number; it ignores the consistency rule, daily loss limit, daily profit cap, day-stop rule, trades per day and contract limits; the simulated pass rate and trades per pass stay authoritative',
-        'rebuy-lag-not-priced':
-            'the wait before a rebought eval starts is not priced in',
+            'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
+        'rebuy-lag-not-priced': 'the days until a new eval are not counted',
     },
     edgePlausibility: {
-        becomes: '{compounded}, so {start} becomes {end}',
+        becomes: '{compounded}, so {start} would become {end}',
         compounded:
-            'at {trades} trades per day over {days} trading days that compounds to {multiple}x',
+            'with {trades, select, 1 {1 trade} other {{trades} trades}} a day for {days} trading days it becomes {multiple}×',
         compoundedMoreThan:
-            'at {trades} trades per day over {days} trading days that compounds to more than {multiple}x',
+            'with {trades, select, 1 {1 trade} other {{trades} trades}} a day for {days} trading days it becomes more than {multiple}×',
         compoundedTooLarge:
-            'at {trades} trades per day over {days} trading days that compounds to a multiple too large to show',
+            'with {trades, select, 1 {1 trade} other {{trades} trades}} a day for {days} trading days it becomes too large to show',
         expectancy:
-            '{level}: {expectancy}R per trade at {winrate}% and 1:{rr} (typical up to +{typical}R, strong up to +{strong}R).',
-        kelly: 'Full Kelly would grow a bankroll {growth} per trade (information, not sizing; Kelly is not prop-firm sizing).',
+            '{level}: {expectancy}R per trade with a win rate of {winrate}% and {rr}:1 (normal is up to +{typical}R, strong up to +{strong}R).',
+        kelly: 'Kelly would grow your own money by {growth} per trade.',
         kellyWithPace:
-            'Full Kelly would grow a bankroll {growth} per trade; {pace} (information, not sizing; Kelly is not prop-firm sizing).',
+            'Kelly would grow your own money by {growth} per trade; {pace}.',
         level: {
-            implausible: 'Implausible edge',
-            'no-edge': 'No edge',
-            strong: 'Strong edge',
-            typical: 'Typical edge',
+            implausible: 'Too good to be true',
+            'no-edge': 'You lose money',
+            strong: 'Strong',
+            typical: 'Normal',
         },
-        secondSource:
-            "The trading skill's own numbers put this edge at {expectancy}.",
+        secondSource: 'With the standard rules it would be {expectancy}.',
     },
     reason: {
-        'above-cap': 'no attempt count up to the cap meets the loss target',
-        'invalid-input': 'an input is missing, negative or out of range',
-        'no-funded-value': 'the funded account has no positive expected value',
-        'no-payout-chance': 'the chance of a payout is zero',
-        'no-positive-edge': 'the expected net result is not positive',
-        'threshold-not-set': 'no loss target is set',
-        'too-few-attempts': 'too few ended attempts to measure it',
-        unreachable: 'the target cannot be reached with these inputs',
-        'zero-attempt-cost':
-            'the attempt costs nothing, so there is no cost to compare with',
+        'above-cap':
+            'no number of attempts keeps the chance of a loss low enough',
+        'invalid-input': 'a figure is missing or not possible',
+        'no-funded-value': 'a funded account earns nothing',
+        'no-payout-chance': 'there is no chance of a payout',
+        'no-positive-edge': 'you lose money on average',
+        'threshold-not-set':
+            'you did not fill in which chance of a loss you accept',
+        'too-few-attempts': 'too few attempts have ended',
+        unreachable: 'this is not possible with these inputs',
+        'zero-attempt-cost': 'the attempt costs nothing',
     },
     reasonWithLimits: {
         unsupportedRatio:
-            'the exact walk only represents a reward:risk that is a fraction with a denominator of at most {denominator}, which covers every value with at most two decimals; round it to one decimal, such as 1.3 instead of 1.333, which also keeps the walk small enough to solve',
+            'use a reward to risk with one decimal, such as 1.3 instead of 1.333',
         walkGridTooLarge:
-            'the reward:risk has too many decimals, or the target and drawdown span too many steps of the risk per trade, for the walk to solve exactly within its limits of {steps} solver steps and {cells} stored values; a reward:risk with fewer decimals, such as 2.4 instead of 2.37, shrinks the walk, and the simulated pass rate stays authoritative',
+            'this takes too long to calculate; use a reward to risk with fewer decimals, such as 2.4 instead of 2.37',
     },
     ruinFirstFallback: {
         'needs-bankroll':
-            'Ruin first needs a known bankroll to price the chance a batch of attempts ends below zero, so this table ranks by monthly net until one is set',
+            'Fill in your bankroll to use “Survive first”. Until then the table is sorted by net per month.',
         'no-attempt':
-            'Your bankroll affords no attempt of any plan in this table, so ruin first fell back to monthly net',
+            'Your bankroll is too small for one attempt, so the table is sorted by net per month.',
         'no-positive-ev':
-            'No plan in this table has EV per attempt above zero, so ruin first ranks none and the rows stay on monthly net',
+            'No plan here earns money per attempt, so they stand in order of net per month.',
         unpriced:
-            'Your bankroll affords more attempts than a batch can be simulated for, so ruin first could not price the chance a batch ends below zero and fell back to monthly net',
+            'Your bankroll buys too many attempts to calculate, so the table is sorted by net per month.',
     },
 } as const;

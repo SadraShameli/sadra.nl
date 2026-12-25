@@ -82,7 +82,10 @@ export function runEvalAttempt(options: EvalAttemptOptions): EvalAttemptResult {
         const { busted, closedForInactivity: idleClosure } = runDay(dayOptions);
         days += 1;
         recordBestDay(state);
-        if (equityCurve) equityCurve.push(state.balance);
+        if (equityCurve) {
+            equityCurve.push(state.balance);
+            stats.recordDayClose(state.balance);
+        }
 
         if (busted) {
             isClosedForInactivity = idleClosure;
@@ -98,7 +101,12 @@ export function runEvalAttempt(options: EvalAttemptOptions): EvalAttemptResult {
             break;
         }
         state = nextPhase.initialState();
-        stats = newPhaseStats(state.startingBalance, totals, streak);
+        stats = newPhaseStats(
+            state.startingBalance,
+            totals,
+            streak,
+            stats.attempt,
+        );
         dayOptions = { ...dayOptions, plan: nextPhase, state, stats };
     }
 

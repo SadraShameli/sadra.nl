@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     RulebookSource,
     rulebookSourceNotice,
-} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/rulebookSource';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
 import { TOOL_PAGES_TEXT } from '../../../../stubs/toolPagesText';
@@ -58,7 +58,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorInputs: () => ({
             simInputs: {},
@@ -68,54 +68,54 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary',
     () => ({
         InputsSummary: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/SetupCard',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/SetupCard',
     () => ({
         SetupCard: () => null,
     }),
 );
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/ProjectionCard',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/ProjectionCard',
     () => ({ ProjectionCard: () => null }),
 );
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/TwoStrategiesCard',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/TwoStrategiesCard',
     () => ({ TwoStrategiesCard: () => null }),
 );
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/BatchCard',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/BatchCard',
     () => ({
         BatchCard: () => null,
     }),
 );
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/SameEvCard',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/SameEvCard',
     () => ({
         SameEvCard: () => null,
     }),
 );
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/LeversCard',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/LeversCard',
     () => ({
         LeversCard: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useToolsRequest',
     () => ({
         useToolsRequest: () => ({
             cancel: vi.fn(),
@@ -126,9 +126,9 @@ vi.mock(
 );
 
 const { BankrollView } =
-    await import('~/app/[locale]/(app)/prop-calculator/(tools)/bankroll/BankrollView');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/bankroll/BankrollView');
 const { default: TakeProfitWhatIf } =
-    await import('~/app/[locale]/(app)/prop-calculator/_components/TakeProfitWhatIf');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/TakeProfitWhatIf');
 
 const FAILED_TEXT = rulebookSourceNotice(
     TOOL_PAGES_TEXT,
@@ -177,9 +177,15 @@ describe('the bankroll page says which rulebook it used (PT-63e, F-V24)', () => 
 
     it('has the notice texts to look for', () => {
         expect(FAILED_TEXT).toContain('could not be loaded');
-        expect(LOADING_TEXT).toContain('Loading your rulebook');
-        expect(SESSION_FAILED_TEXT).toContain('sign-in could not be checked');
-        expect(SESSION_PENDING_TEXT).toContain('Checking your sign-in');
+        expect(LOADING_TEXT).toContain(
+            'Your rulebook is loading. The standard rules are used until then.',
+        );
+        expect(SESSION_FAILED_TEXT).toContain(
+            'Your login could not be checked, so the standard rules are used.',
+        );
+        expect(SESSION_PENDING_TEXT).toContain(
+            'Checking your login. The standard rules are used until then.',
+        );
     });
 
     describe.each([{ name: 'BankrollView', View: BankrollView }])(
@@ -231,7 +237,9 @@ describe('the bankroll page says which rulebook it used (PT-63e, F-V24)', () => 
 
             it('says nothing for a signed-out visitor', () => {
                 const text = render();
-                expect(text).not.toContain('Loading your rulebook');
+                expect(text).not.toContain(
+                    'Your rulebook is loading. The standard rules are used until then.',
+                );
                 expect(text).not.toContain('could not be loaded');
                 expect(container.querySelector('[role="alert"]')).toBeNull();
                 expect(container.querySelector('[role="status"]')).toBeNull();
@@ -241,7 +249,9 @@ describe('the bankroll page says which rulebook it used (PT-63e, F-V24)', () => 
                 harness.userId = 'user-1';
                 harness.data = DEFAULT_RULEBOOK;
                 const text = render();
-                expect(text).not.toContain('Loading your rulebook');
+                expect(text).not.toContain(
+                    'Your rulebook is loading. The standard rules are used until then.',
+                );
                 expect(text).not.toContain('could not be loaded');
             });
         },

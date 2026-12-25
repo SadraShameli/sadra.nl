@@ -34,7 +34,11 @@ import { deleteRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { Button } from '~/components/ui/button';
 import { Checkbox } from '~/components/ui/checkbox';
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableColumnKind,
+} from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { NoMatchesState } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
@@ -42,12 +46,13 @@ import {
     type ReadingCreateAdminInput,
     readingCreateAdminSchema,
 } from '~/lib/schemas/sensor-hub';
+import { useSensorText } from '~/lib/sensors/useSensorText';
+import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
 
 import { NewItemAction } from './NewItemAction';
 import { SensorHubScopeFilters, useSensorHubScope } from './SensorHubScope';
-
-const RAW_READING_FRACTION_DIGITS = 10;
+import { useDeviceNames } from './useHubNames';
 
 type SensorMapping = { device_id: number; sensor_id: number };
 type SensorOption = { id: number; name: string; unit: null | string };
@@ -64,6 +69,7 @@ export function ReadingsPanel() {
         value: number;
     };
     const { format, t } = useText('sensorHub');
+    const sensorText = useSensorText();
     const api = useTRPC();
     const queryClient = useQueryClient();
     const locations = useQuery(api.location.listAdmin.queryOptions());
@@ -117,6 +123,8 @@ export function ReadingsPanel() {
             },
         }),
     );
+    const deleteSelected = () =>
+        delBulk.mutate({ ids: selected.map(({ id }) => id) });
     const [newOpen, setNewOpen] = useState(false);
 
     const rows = readings.data ?? [];
@@ -124,19 +132,12 @@ export function ReadingsPanel() {
         () => new Map(sensors.data?.map((s) => [s.id, s])),
         [sensors.data],
     );
-    const deviceMap = useMemo(
-        () => new Map(devices.data?.map((d) => [d.id, d.name])),
-        [devices.data],
-    );
+    const deviceNames = useDeviceNames(devices.data);
 
     const columns = useMemo<DataTableColumn<ReadingRow>[]>(() => {
         const valueWithUnit = (reading: ReadingRow): string => {
             const unit = sensorMap.get(reading.sensor_id)?.unit;
-            const value = format.decimal(
-                reading.value,
-                RAW_READING_FRACTION_DIGITS,
-            );
-            return unit ? `${value} ${unit}` : value;
+            return sensorText.valueOf(reading.value, unit);
         };
         const describeReading = (reading: ReadingRow): string =>
             t('readings.summary', {
@@ -171,13 +172,27 @@ export function ReadingsPanel() {
                     />
                 ),
                 id: 'select',
+                meta: { isHiddenInCards: true },
             },
             {
-                accessorFn: (row) =>
-                    sensorMap.get(row.sensor_id)?.name ??
-                    t('scope.unknownSensor', { id: String(row.sensor_id) }),
-                cell: ({ getValue }) => (
-                    <PrimaryCell>{String(getValue())}</PrimaryCell>
+                accessorFn: (row) => {
+                    const name = sensorMap.get(row.sensor_id)?.name;
+                    return name === undefined
+                        ? t('scope.unknownSensor', {
+                              id: String(row.sensor_id),
+                          })
+                        : sensorText.nameOf(name);
+                },
+                cell: ({ getValue, row }) => (
+                    <span className="flex items-center gap-3">
+                        <Checkbox
+                            aria-label={t('readings.selectRow')}
+                            checked={row.getIsSelected()}
+                            className="relative hidden size-5 before:absolute before:-inset-2.5 table-cards:block"
+                            onCheckedChange={(v) => row.toggleSelected(!!v)}
+                        />
+                        <PrimaryCell>{String(getValue())}</PrimaryCell>
+                    </span>
                 ),
                 header: t('readings.sensor'),
                 id: 'sensor',
@@ -186,7 +201,7 @@ export function ReadingsPanel() {
             },
             {
                 accessorFn: (row) =>
-                    deviceMap.get(row.device_id) ??
+                    deviceNames.get(row.device_id) ??
                     t('scope.unknownDevice', { id: String(row.device_id) }),
                 cell: ({ getValue }) => (
                     <MutedCell>{String(getValue())}</MutedCell>
@@ -201,6 +216,7 @@ export function ReadingsPanel() {
                     <MutedCell>{valueWithUnit(row.original)}</MutedCell>
                 ),
                 header: t('readings.value'),
+                meta: { kind: DataTableColumnKind.Number },
             },
             {
                 accessorKey: 'created_at',
@@ -211,13 +227,16 @@ export function ReadingsPanel() {
                     />
                 ),
                 header: t('readings.recordedAt'),
+                meta: { kind: DataTableColumnKind.Date },
             },
             rowActionsColumn<ReadingRow>({
                 actionsOf: (reading) => [
                     deleteRowAction({
-                        description: `${describeReading(reading)}.`,
+                        description: t('readings.deleteManyDescription'),
                         onDelete: () => del.mutate({ id: reading.id }),
-                        title: t('readings.deleteTitle'),
+                        title: t('readings.deleteTitle', {
+                            reading: describeReading(reading),
+                        }),
                     }),
                 ],
                 isPendingOf: (reading) =>
@@ -225,7 +244,7 @@ export function ReadingsPanel() {
                 labelOf: describeReading,
             }),
         ];
-    }, [del, deviceMap, format, sensorMap, t]);
+    }, [del, deviceNames, format, sensorMap, sensorText, t]);
 
     return (
         <Dialog onOpenChange={setNewOpen} open={newOpen}>
@@ -246,7 +265,7 @@ export function ReadingsPanel() {
                     noun={t('sensors.noun')}
                     query={sensors}
                 />
-                {!readings.isLoading && !scope.isActive && rows.length === 0 ? (
+                {!readings.isPending && !scope.isActive && rows.length === 0 ? (
                     <ProfileCollectionEmpty
                         description={t('readings.emptyDescription')}
                         icon={Activity}
@@ -272,38 +291,12 @@ export function ReadingsPanel() {
                                 sensors={sensors.data ?? []}
                             />
                         }
-                        isFlat
-                        isLoading={readings.isLoading}
+                        initialSorting={[{ desc: true, id: 'created_at' }]}
+                        isLoading={readings.isPending}
                         onResetFilters={scope.reset}
                         onRowSelectionChange={setSelected}
                         rowId={(r) => String(r.id)}
                         rowSelection
-                        showFilter
-                        toolbarEnd={
-                            selected.length > 0 ? (
-                                <ConfirmDialog
-                                    confirmLabel={t('readings.deleteConfirm')}
-                                    description={t(
-                                        'readings.deleteManyDescription',
-                                    )}
-                                    onConfirm={() =>
-                                        delBulk.mutate({
-                                            ids: selected.map((r) => r.id),
-                                        })
-                                    }
-                                    title={t('readings.deleteManyTitle', {
-                                        count: selected.length,
-                                    })}
-                                >
-                                    <Button size="sm" variant="destructive">
-                                        <Trash2 className="size-4" />
-                                        {t('readings.deleteMany', {
-                                            count: String(selected.length),
-                                        })}
-                                    </Button>
-                                </ConfirmDialog>
-                            ) : undefined
-                        }
                     />
                 )}
                 <ListLimitNote
@@ -312,11 +305,20 @@ export function ReadingsPanel() {
                     limit={READING_LIMIT}
                     noun="readings"
                 />
+                {selected.length > 0 && (
+                    <div className="sticky bottom-0 z-20 -mx-(--card-gutter) mt-3 flex justify-end border-t border-line bg-ground px-(--card-gutter) py-3">
+                        <DeleteSelectedButton
+                            className="max-md:w-full"
+                            count={selected.length}
+                            onConfirm={deleteSelected}
+                        />
+                    </div>
+                )}
             </LoadedContent>
             {newOpen && (
                 <NewReadingDialog
                     devices={(devices.data ?? []).map((d) => ({
-                        label: d.name,
+                        label: deviceNames.get(d.id) ?? d.name,
                         value: d.id,
                     }))}
                     devicesQuery={devices}
@@ -331,13 +333,42 @@ export function ReadingsPanel() {
                     pending={readingCreateMutation.isPending}
                     sensors={(sensors.data ?? []).map((s) => ({
                         id: s.id,
-                        name: s.name,
-                        unit: s.unit,
+                        name: sensorText.nameOf(s.name),
+                        unit: sensorText.unitOf(s.unit),
                     }))}
                     sensorsQuery={sensors}
                 />
             )}
         </Dialog>
+    );
+}
+
+function DeleteSelectedButton({
+    className,
+    count,
+    onConfirm,
+}: {
+    readonly className?: string;
+    readonly count: number;
+    readonly onConfirm: () => void;
+}) {
+    const { format, t } = useText('sensorHub.readings');
+    return (
+        <ConfirmDialog
+            confirmLabel={t('deleteConfirm')}
+            description={t('deleteManyDescription')}
+            onConfirm={onConfirm}
+            title={t('deleteManyTitle', { count })}
+        >
+            <Button
+                aria-label={t('deleteMany', { count })}
+                className={cn('tabular-nums', className)}
+                variant="destructive"
+            >
+                <Trash2 />
+                {t('deleteSelected', { count: format.count(count) })}
+            </Button>
+        </ConfirmDialog>
     );
 }
 
@@ -362,10 +393,10 @@ function NewReadingDialog({
     sensors: SensorOption[];
     sensorsQuery: LoadedQuery;
 }) {
-    const { t } = useText('sensorHub.readings');
+    const { format, t } = useText('sensorHub.readings');
     const hub = useTranslations('sensorHub');
     const form = useForm<ReadingCreateAdminInput>({
-        defaultValues: { deviceId: 0, sensorId: 0, value: 0 },
+        defaultValues: { deviceId: 0, sensorId: 0, value: NaN },
         resolver: zodResolver(readingCreateAdminSchema),
     });
     const sensorId = useWatch({ control: form.control, name: 'sensorId' });
@@ -399,6 +430,7 @@ function NewReadingDialog({
                 label={t('device')}
                 name="deviceId"
                 onValueChange={(id) => {
+                    form.clearErrors('sensorId');
                     if (!sensorIdsOf(id).has(form.getValues('sensorId')))
                         form.setValue('sensorId', 0);
                 }}
@@ -425,6 +457,7 @@ function NewReadingDialog({
                         : t('value')
                 }
                 name="value"
+                placeholder={format.number(21.5)}
             />
         </FormDialog>
     );

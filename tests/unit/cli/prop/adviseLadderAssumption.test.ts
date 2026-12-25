@@ -153,7 +153,9 @@ describe('prop advise lists the widened ladder step as an assumption (PT-24d, F-
 
         const lines = adviceReportLines(advisor.assemble(results));
 
-        const assumption = lines.find((line) => line.includes('coarser'));
+        const assumption = lines.find((line) =>
+            line.includes('Fewer ladders are compared'),
+        );
         expect(assumption).toBeDefined();
         expect(assumption).toContain(`$${request.grid.step}`);
     }, 10_000);
@@ -166,8 +168,10 @@ describe('prop advise lists the widened ladder step as an assumption (PT-24d, F-
             requests: [],
         });
 
-        const assumption = lines.find((line) => line.includes('coarser'));
-        expect(assumption).toContain('The grid step is $140.');
+        const assumption = lines.find((line) =>
+            line.includes('Fewer ladders are compared'),
+        );
+        expect(assumption).toContain('The risks differ by $140.');
     });
 
     it('a refused ladder still lists the widened step beside the refusal', () => {
@@ -187,11 +191,13 @@ describe('prop advise lists the widened ladder step as an assumption (PT-24d, F-
 
         expect(
             lines.some((line) =>
-                line.includes('ladder search not run: grid too large'),
+                line.includes('Not calculated: too many ladders ('),
             ),
         ).toBe(true);
-        const widened = lines.find((line) => line.includes('coarser'));
-        expect(widened).toContain('The grid step is $140.');
+        const widened = lines.find((line) =>
+            line.includes('Fewer ladders are compared'),
+        );
+        expect(widened).toContain('The risks differ by $140.');
         expect(widened).not.toContain('searched');
     });
 });
@@ -212,7 +218,9 @@ describe('the stale reasons are named in words, never as raw enum values (PT-24d
 
         expect(hasRawStalenessValue(report.reason)).toBe(false);
         expect(report.reason).toContain('plan rules changed');
-        expect(report.reason).not.toContain("enter today's balance");
+        expect(report.reason).not.toContain(
+            '. Enter today’s balance to get advice for this',
+        );
     });
 
     it('both reasons together name both in words and ask for a balance because the snapshot is one of them', () => {
@@ -265,7 +273,9 @@ describe('stale advice shows no engine optimum beside its stale line (PT-24d rev
                 /ladders scored|ladder grid|ladder search not run/.test(line),
             ),
         ).toBe(false);
-        expect(lines.some((line) => line.includes('coarser'))).toBe(false);
+        expect(
+            lines.some((line) => line.includes('Fewer ladders are compared')),
+        ).toBe(false);
     });
 
     it('a stale advisor runs no engine optimum at all', () => {
@@ -324,7 +334,7 @@ describe('prop advise prints the ledger-recorded ladder of an eval plan with its
 
         expect(line).toContain('[800, 200, 100, 800]');
         expect(line).toContain('days to funded 8.5');
-        expect(line).toContain('pass rate 40.8%');
+        expect(line).toContain('pass rate 41%');
         expect(line).toContain('cost/funded $1,535');
         expect(line).toContain(LEDGER_FILE);
         expect(line).toContain('row "apex eod"');

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LightAssessment } from '~/lib/trading/analytics';
 
-import { KpiStrip } from '~/app/[locale]/(app)/trade-checklist/_components/analytics/KpiStrip';
+import { KpiStrip } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/analytics/KpiStrip';
 
 import { MISSING_REASON_BUTTON_SELECTOR } from '../../prop-calculator/missingValue';
 import {
@@ -71,24 +71,23 @@ describe('the checklist KPI strip', () => {
     it('counts a win recorded without an R value as an outcome, the same as the streak does', () => {
         render([graded('a', 'win', null)]);
         expect(statStripCaption(container, 'Trades graded')?.textContent).toBe(
-            '1 outcome, 0 with R',
+            '1 result, 0 with R',
         );
         expect(statStripValue(container, 'Win rate')?.textContent).toBe('100%');
-        expect(statStripCaption(container, 'Win rate')?.textContent).toBe(
-            'n=1',
-        );
         expect(statStripValue(container, 'Current streak')?.textContent).toBe(
-            '1',
+            '1 win',
         );
     });
 
     it('says an R value is missing for the R figures when outcomes were recorded without one', () => {
         render(['a', 'b', 'c'].map((id) => graded(id, 'win', null)));
         expect(statStripCaption(container, 'Trades graded')?.textContent).toBe(
-            '3 outcomes, 0 with R',
+            '3 results, 0 with R',
         );
-        expect(missingReasonOf('Expectancy')).toContain('with an R value');
-        expect(missingReasonOf('Cumulative R')).toContain('with an R value');
+        expect(missingReasonOf('Average per trade')).toContain(
+            'with an R value',
+        );
+        expect(missingReasonOf('Total R')).toContain('with an R value');
     });
 
     it('takes the win rate over every outcome and the R figures over the outcomes with R', () => {
@@ -102,20 +101,27 @@ describe('the checklist KPI strip', () => {
             '4',
         );
         expect(statStripCaption(container, 'Trades graded')?.textContent).toBe(
-            '2 outcomes, 1 with R',
+            '2 results, 1 with R',
         );
         expect(statStripValue(container, 'Win rate')?.textContent).toBe('50%');
-        expect(statStripCaption(container, 'Expectancy')?.textContent).toBe(
-            'avg R over 1 outcome with R',
-        );
-        expect(statStripValue(container, 'Expectancy')?.textContent).toBe(
-            '+2.00R',
-        );
+        expect(
+            statStripValue(container, 'Average per trade')?.textContent,
+        ).toBe('+2R');
+    });
+
+    it('says the number of results once when all of them have an R value', () => {
+        render([graded('a', 'win', 2), graded('b', 'loss', -1)]);
+        expect(container.textContent.match(/2 results/gu)).toHaveLength(1);
+        expect(container.textContent).not.toContain('with R');
     });
 
     it('shows a value and its sign in the default ink, with no colour per sign', () => {
         render([graded('a', 'loss', -1), graded('b', 'loss', -1)]);
-        for (const label of ['Cumulative R', 'Expectancy', 'Current streak']) {
+        for (const label of [
+            'Total R',
+            'Average per trade',
+            'Current streak',
+        ]) {
             const value = statStripValue(container, label);
             expect(value?.textContent, label).toMatch(/^(-|2)/);
             expect(value?.getHTML(), label).not.toMatch(

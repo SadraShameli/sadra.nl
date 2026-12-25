@@ -296,7 +296,7 @@ describe('EvalMaxRiskRule (Hard Rules 3 and 4, opt-in)', () => {
         expect(
             inEnglish(() => new EvalMaxRiskRule(maxRiskRulebook(3, 2))),
         ).toThrow(
-            /The daily cap multiple \(2\) must be at least the reward to risk \(3\)/,
+            /The most profit per day \(2× the risk\) must be at least the reward to risk \(3:1\)/,
         );
     });
 

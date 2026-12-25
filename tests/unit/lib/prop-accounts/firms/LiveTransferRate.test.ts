@@ -265,35 +265,35 @@ describe('liveTransferRate', () => {
                 LiveTransferRateUnavailable.MoreTransfersThanPayouts,
                 firm,
             ),
-        ).toBe('2 transfers against 1 paid payout');
+        ).toBe('2 accounts went live after 1 payout');
         expect(
             liveTransferUnavailableText(
                 ACCOUNTS_TEXT,
                 LiveTransferRateUnavailable.NoPaidPayouts,
                 firm,
             ),
-        ).toBe('no paid payouts yet');
+        ).toBe('no payouts yet');
         expect(
             liveTransferUnavailableText(
                 ACCOUNTS_TEXT,
                 LiveTransferRateUnavailable.NoFundedMonths,
                 firm,
             ),
-        ).toBe('no funded account-months yet');
+        ).toBe('no funded months yet');
         expect(
             liveTransferUnavailableText(
                 ACCOUNTS_TEXT,
                 LiveTransferRateUnavailable.MoreTransfersThanPayouts,
                 { ...firm, movedLiveCount: 1, paidPayoutCount: 0 },
             ),
-        ).toBe('1 transfer against 0 paid payouts');
+        ).toBe('1 account went live after 0 payouts');
         expect(
             liveTransferUnavailableText(
                 ACCOUNTS_TEXT,
                 LiveTransferRateUnavailable.MoreTransfersThanFundedMonths,
                 { ...firm, fundedAccountMonths: 1, movedLiveCount: 2 },
             ),
-        ).toBe('2 transfers against 1 funded account-month');
+        ).toBe('2 accounts went live in 1 funded month');
     });
 
     it('is empty for an empty ledger', () => {

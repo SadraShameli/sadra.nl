@@ -1,20 +1,20 @@
 import { expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     buildLiveToolModel,
     LiveToolStatus,
-} from '~/app/[locale]/(app)/prop-calculator/_components/live/liveToolModel';
-import { buildStressScenarios } from '~/app/[locale]/(app)/prop-calculator/_components/ruleStressScenarios';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/live/liveToolModel';
+import { buildStressScenarios } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ruleStressScenarios';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import {
     packInputs,
     unpackInputs,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/simulationInputs';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/simulationInputs';
 import {
     answerSimulation,
     simulationJobs,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/simulationJobs';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/simulationJobs';
 import { errorText } from '~/lib/i18n/ErrorText';
 import {
     ALL_FIRMS,
@@ -203,6 +203,7 @@ it('rebuilds live inputs with the original payout policy', () => {
             seed: 1,
             stopPoints: 10,
             tradesPerDay: 4,
+            trials: 100,
             winrate: 0.4,
         };
         const model = buildLiveToolModel(inputs, DEFAULT_RULEBOOK);

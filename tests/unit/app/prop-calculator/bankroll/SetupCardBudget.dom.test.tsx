@@ -2,12 +2,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type BankrollUrlState } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollUrlState';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { dollars, fraction } from '~/lib/prop-calculator';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import { type SimOutputs } from '~/lib/prop-calculator/simulator';
 
 import { statStripValue } from '../statStripValue';
+import { CardWithFields } from './CardWithFields';
 
 interface Harness {
     availableCents: null | number;
@@ -65,7 +64,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useBaseResult: () => ({
             error: harness.baseError,
@@ -82,7 +81,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useToolsRequest',
     () => ({
         useToolsRequest: () => ({
             cancel: vi.fn(),
@@ -93,7 +92,7 @@ vi.mock(
 );
 
 const { SetupCard } =
-    await import('~/app/[locale]/(app)/prop-calculator/_components/bankroll/SetupCard');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/SetupCard');
 
 const TWO_POINT_NETS = [900, -100, -100, -100, -100];
 const NEGATIVE_EDGE_NETS = [100, -100, -100, -100, -100];
@@ -112,20 +111,6 @@ function simOutputs(netValues: readonly number[]): SimOutputs {
         expectedNetPerAttempt: 100,
         netValues,
     } as unknown as SimOutputs;
-}
-
-function stateOf(overrides: Partial<BankrollUrlState>): BankrollUrlState {
-    return {
-        budget: null,
-        capacity: null,
-        horizonDays: null,
-        lossThreshold: null,
-        monthlyBudget: null,
-        payoutLagDays: null,
-        reinvestFraction: null,
-        start: null,
-        ...overrides,
-    };
 }
 
 describe('SetupCard budget check (PT-81 steps 1 and 4)', () => {
@@ -150,9 +135,9 @@ describe('SetupCard budget check (PT-81 steps 1 and 4)', () => {
         vi.unstubAllGlobals();
     });
 
-    function render(state: BankrollUrlState): void {
+    function render(query = ''): void {
         act(() => {
-            root.render(<SetupCard onChange={vi.fn()} state={state} />);
+            root.render(<CardWithFields card={SetupCard} query={query} />);
         });
     }
 
@@ -170,22 +155,17 @@ describe('SetupCard budget check (PT-81 steps 1 and 4)', () => {
 
     function budgetStatus(): Element | undefined {
         return [...container.querySelectorAll('[role="status"]')].find(
-            (element) => element.textContent.startsWith('you need at least'),
+            (element) => element.textContent.startsWith('You need at least'),
         );
     }
 
     it('tells a user below the threshold budget how much they need, with the attempts and a status icon in the default ink', () => {
-        render(
-            stateOf({
-                budget: dollars(500),
-                lossThreshold: fraction(0.05),
-            }),
-        );
+        render('bkb=500&bkt=0.05');
         const sentence = statuses().find((text) =>
-            text.startsWith('you need at least'),
+            text.startsWith('You need at least'),
         );
         expect(sentence).toBe(
-            'you need at least $4,300 (43 attempts) at this plan for your threshold',
+            'You need at least $4,300 (43 attempts) for the chance of a loss you accept',
         );
         expect(budgetStatus()?.querySelector('svg')).not.toBeNull();
         expect(budgetStatus()?.outerHTML).not.toMatch(
@@ -194,90 +174,74 @@ describe('SetupCard budget check (PT-81 steps 1 and 4)', () => {
     });
 
     it('repeats the figure the minimum budget card shows', () => {
-        render(
-            stateOf({
-                budget: dollars(500),
-                lossThreshold: fraction(0.05),
-            }),
-        );
+        render('bkb=500&bkt=0.05');
         const cardValue =
-            statStripValue(container, 'Minimum budget for your threshold')
-                ?.textContent ?? '';
+            statStripValue(container, 'Bankroll you need')?.textContent ?? '';
         const match = /^(\$[\d,]+) \((\d+) attempts\)$/.exec(cardValue);
         expect(match).not.toBeNull();
         expect(statuses()).toContain(
-            `you need at least ${match?.[1] ?? ''} (${match?.[2] ?? ''} attempts) at this plan for your threshold`,
+            `You need at least ${match?.[1] ?? ''} (${match?.[2] ?? ''} attempts) for the chance of a loss you accept`,
         );
     });
 
     it('shows nothing when the budget is at or above the minimum', () => {
-        render(
-            stateOf({
-                budget: dollars(1_000_000),
-                lossThreshold: fraction(0.05),
-            }),
-        );
+        render('bkb=1000000&bkt=0.05');
         expect(alerts()).toEqual([]);
         expect(budgetStatus()).toBeUndefined();
         expect(container.textContent).not.toContain('you need at least');
     });
 
     it('keeps the existing texts without a threshold', () => {
-        render(stateOf({ budget: dollars(500) }));
+        render('bkb=500');
         expect(alerts()).toEqual([]);
-        expect(container.textContent).toContain('Threshold not set');
+        expect(
+            statStripValue(container, 'Bankroll you need')?.textContent,
+        ).toContain('Not available');
     });
 
     it('keeps the existing no-edge text with no positive edge', () => {
         harness.result = simOutputs(NEGATIVE_EDGE_NETS);
-        render(
-            stateOf({
-                budget: dollars(500),
-                lossThreshold: fraction(0.05),
-            }),
-        );
+        render('bkb=500&bkt=0.05');
         expect(alerts()).toEqual([]);
-        expect(container.textContent).toContain(
-            'No positive edge: no budget makes this safe.',
-        );
+        expect(container.textContent).toContain('You lose money on average.');
     });
 
     it('notes that the figures treat each trial as one attempt when max attempts is 3', () => {
         harness.maxAttempts = 3;
-        render(stateOf({}));
+        render();
         expect(container.textContent).toContain(
-            "The calculator's max attempts is 3, but the figures below treat each trial as one attempt. Set it to 1 for per-attempt pricing.",
+            'Your inputs allow 3 attempts, but these figures count one attempt at a time.',
         );
     });
 
     it('shows no such note when max attempts is 1', () => {
-        render(stateOf({}));
+        render();
         expect(container.textContent).not.toContain('max attempts is');
     });
 
     function availableBankrollButton(): HTMLButtonElement | undefined {
         return [...container.querySelectorAll('button')].find((button) =>
-            button.textContent.startsWith('Use your available bankroll'),
+            button.textContent.startsWith('Use $'),
         );
     }
 
     it('offers the available bankroll as the budget when it is positive', () => {
         harness.availableCents = 250_000;
-        render(stateOf({}));
-        expect(availableBankrollButton()?.textContent).toBe(
-            'Use your available bankroll ($2,500)',
-        );
+        render();
+        expect(availableBankrollButton()?.textContent).toBe('Use $2,500');
     });
 
     it('does not offer a negative or zero available bankroll as the budget', () => {
         harness.availableCents = -132_300;
-        render(stateOf({}));
+        render();
         expect(availableBankrollButton()).toBeUndefined();
 
         harness.availableCents = 0;
-        render(stateOf({}));
+        render();
         expect(availableBankrollButton()).toBeUndefined();
     });
+
+    const LOSS_LABEL = 'Chance of a loss after 5 attempts';
 
     function isSkeleton(label: string): boolean {
         return (
@@ -289,13 +253,13 @@ describe('SetupCard budget check (PT-81 steps 1 and 4)', () => {
 
     it('shows only the batch figure as a skeleton while the batch prices, and the figures already known, never n/a', () => {
         harness.workerState = { phase: 'running' };
-        render(stateOf({ budget: dollars(500) }));
-        expect(isSkeleton('P(batch net < 0)')).toBe(true);
-        expect(isSkeleton('Attempts affordable')).toBe(false);
+        render('bkb=500');
+        expect(isSkeleton(LOSS_LABEL)).toBe(true);
+        expect(isSkeleton('Attempts you can buy')).toBe(false);
         expect(
-            statStripValue(container, 'Attempts affordable')?.textContent,
+            statStripValue(container, 'Attempts you can buy')?.textContent,
         ).toBe('5');
-        expect(isSkeleton('P(no payout from 5 attempts)')).toBe(false);
+        expect(isSkeleton('Chance of no payout in 5 attempts')).toBe(false);
         expect(isSkeleton('Attempt cost')).toBe(false);
         expect(statStripValue(container, 'Attempt cost')?.textContent).toBe(
             '$100',
@@ -304,27 +268,29 @@ describe('SetupCard budget check (PT-81 steps 1 and 4)', () => {
     });
 
     it('shows the budget figures as skeletons before the batch request is dispatched', () => {
-        render(stateOf({ budget: dollars(500) }));
-        expect(isSkeleton('P(batch net < 0)')).toBe(true);
+        render('bkb=500');
+        expect(isSkeleton(LOSS_LABEL)).toBe(true);
         expect(container.textContent).not.toContain('n/a');
     });
 
     it('shows the budget figures, not skeletons, once the batch request has failed', () => {
         harness.workerState = { phase: 'failed', reason: 'worker failed' };
-        render(stateOf({ budget: dollars(500) }));
-        expect(isSkeleton('Attempts affordable')).toBe(false);
+        render('bkb=500');
+        expect(isSkeleton('Attempts you can buy')).toBe(false);
         expect(
-            statStripValue(container, 'Attempts affordable')?.textContent,
+            statStripValue(container, 'Attempts you can buy')?.textContent,
         ).toBe('5');
         expect(alerts()).toEqual(['worker failed']);
     });
 
-    it('shows the per-attempt figures as skeletons while the base simulation runs', () => {
+    it('holds the place of the usual outcome note while the base simulation runs', () => {
         harness.result = null;
-        render(stateOf({ budget: dollars(500) }));
-        expect(isSkeleton('Attempt cost')).toBe(true);
-        expect(isSkeleton('P(attempt pays)')).toBe(true);
-        expect(isSkeleton('Minimum budget for your threshold')).toBe(true);
+        render('bkb=500');
+        expect(
+            container.querySelector(
+                ':scope .app-status-row [data-slot="skeleton"][aria-hidden="true"]',
+            )?.textContent,
+        ).toBe('You lose money on average.');
         expect(container.textContent).not.toContain('n/a');
         expect(container.textContent).not.toContain('$0');
     });
@@ -332,18 +298,18 @@ describe('SetupCard budget check (PT-81 steps 1 and 4)', () => {
     it('shows no skeleton once the base simulation has failed', () => {
         harness.result = null;
         harness.baseError = 'the simulation failed';
-        render(stateOf({ budget: dollars(500) }));
+        render('bkb=500');
         expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
         expect(statStripValue(container, 'Attempt cost')).toBeUndefined();
     });
 
     it('asks for a budget instead of showing n/a budget figures without one', () => {
-        render(stateOf({}));
+        render();
         expect(container.textContent).toContain(
-            'Enter a budget to price the batch it buys.',
+            'Enter your bankroll to see what you can do with it.',
         );
         expect(
-            statStripValue(container, 'Attempts affordable'),
+            statStripValue(container, 'Attempts you can buy'),
         ).toBeUndefined();
         expect(statStripValue(container, 'Attempt cost')?.textContent).toBe(
             '$100',

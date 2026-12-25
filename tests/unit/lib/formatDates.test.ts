@@ -31,10 +31,10 @@ describe('display date formatting', () => {
 
     it('collapses a range inside one year', () => {
         expect(formatDisplayDateRange('2026-07-20', '2026-10-18')).toBe(
-            '20 Jul – 18 Oct 2026',
+            '20 Jul to 18 Oct 2026',
         );
         expect(formatDisplayDateRange('2025-12-20', '2026-01-18')).toBe(
-            '20 Dec 2025 – 18 Jan 2026',
+            '20 Dec 2025 to 18 Jan 2026',
         );
         expect(formatDisplayDateRange('2026-10-18', '2026-10-18')).toBe(
             '18 Oct 2026',

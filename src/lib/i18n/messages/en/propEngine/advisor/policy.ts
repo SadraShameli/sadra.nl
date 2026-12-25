@@ -1,22 +1,20 @@
 export const propEngineAdvisorPolicyMessages = {
     disclosure: {
         'commission-covered-target':
-            'With a commission above zero, a simulated evaluation trade capped by the target left is sized so that its win also pays the commission of every trade placed that day plus a cent of rounding, so the net profit reaches the target; this trade can be a few dollars above the commission-free documented rung.',
+            'The last trade of an eval is a bit larger, so that it also pays the commission.',
         'day-start-context':
-            'Each simulated day sizes from the cushion, daily loss room and target left at the day start, then follows the rule through that day; an intraday-trailing floor that moves during the day is not re-read until the next day.',
+            'Your risk is calculated once at the start of each day.',
         'post-target-smallest-placeable-risk':
-            'Once the evaluation target is reached but the pass is still waiting on days or consistency, the simulation places one trade a day at the smallest placeable risk: one contract of the engine instrument at its stop, or $1 without one.',
+            'Once the target is reached, you take the smallest possible trade a day until you pass.',
     },
     timelineGap: {
         'cumulative-payout-trigger':
-            "The portfolio timeline does not simulate the firm's confirmed cumulative payout trigger, so it never sends an account live once its payouts reach that amount; the account value runs do price it.",
+            'Going live after a total of payouts does not count here.',
         'funded-rr-differs-from-strategy-rr':
-            'The portfolio timeline has one reward-to-risk ratio for both the eval and the funded phase; a funded rr different from the rulebook strategy rr is not honoured, so the timeline reuses the strategy rr for the funded phase too.',
+            'Funded trades use the same reward to risk as the eval here.',
         'intraday-path-steps-per-r':
-            "The portfolio timeline has no intraday path-walk granularity input, so an intraday-trailing plan's engine policy path steps are not honoured here.",
-        'live-account-money':
-            'After a paid payout sends an account live, the portfolio timeline counts nothing from the live account and starts a new evaluation in its place; the account value runs price the live account where it is modeled.',
-        'rebuy-lag-days':
-            'The portfolio timeline has no rebuy lag input, so a measured rebuy lag from the engine policy is not honoured here.',
+            'Drawdown during a trade is counted less precisely here.',
+        'live-account-money': 'Money from a live account does not count here.',
+        'rebuy-lag-days': 'A lost account is replaced the same day here.',
     },
 } as const;

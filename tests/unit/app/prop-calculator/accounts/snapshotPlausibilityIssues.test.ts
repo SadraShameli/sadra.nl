@@ -5,7 +5,7 @@ import {
     SNAPSHOT_FORM_FIELDS,
     type SnapshotPlausibilityContext,
     snapshotPlausibilityIssues,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/snapshotPlausibilityIssues';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/snapshotPlausibilityIssues';
 import {
     AccountStage,
     compareText,
@@ -123,7 +123,28 @@ describe('SNAPSHOT_FORM_FIELDS', () => {
 });
 
 describe('placeSnapshotPlausibilityIssues', () => {
-    it('puts field issues on their form field, joins two on one field and sends account-level issues to the banner', () => {
+    it('explains a highest balance below the balance with that one sentence', () => {
+        const { fieldIssues } = snapshotPlausibilityIssues(
+            contextFor(DashboardBalanceConvention.Nominal),
+            snapshotOf({
+                balanceCents: 51_000,
+                highestEodBalanceCents: 40_000,
+            }),
+        );
+        expect(
+            fieldIssues.map(({ field, message }) => [
+                field,
+                englishErrorText(message),
+            ]),
+        ).toEqual([
+            [
+                SnapshotField.HighestEodBalance,
+                'The highest balance at the end of a day cannot be lower than your balance ($51,000). Enter the highest one you ever had.',
+            ],
+        ]);
+    });
+
+    it('puts field issues on their form field, shows one per field and sends account-level issues to the banner', () => {
         expect(
             placeSnapshotPlausibilityIssues([
                 {
@@ -149,7 +170,7 @@ describe('placeSnapshotPlausibilityIssues', () => {
             fieldIssues: [
                 {
                     field: SnapshotField.DashboardFloor,
-                    message: 'Floor below start. Cushion too wide.',
+                    message: 'Floor below start.',
                 },
             ],
             fieldWarnings: [],
@@ -221,7 +242,7 @@ describe('snapshotPlausibilityIssues', () => {
         );
         expect(englishErrorText(balance?.message ?? '')).toContain('$2,400');
         expect(englishErrorText(balance?.message ?? '')).toContain(
-            'set the dashboard convention to $0-based',
+            'Choose “Starts at $0”',
         );
         expect(result.formIssues).toEqual([]);
     });
@@ -240,7 +261,7 @@ describe('snapshotPlausibilityIssues', () => {
         );
         expect(englishErrorText(balance?.message ?? '')).toContain('$52,400');
         expect(englishErrorText(balance?.message ?? '')).toContain(
-            'set the dashboard convention to nominal',
+            'Choose “Starts at the account size”',
         );
     });
 

@@ -4,70 +4,65 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchTradeChecklistAnalyticsMessages: Translated<
     typeof tradeChecklistAnalyticsMessages
 > = {
-    acrossWithR: 'over {outcomes} met R',
-    averageOutcome: 'Gem. resultaat in R',
-    averageOverR: 'gem. R over {outcomes} met R',
+    averageOutcome: 'Gemiddeld resultaat (R)',
+    averageOverR: 'Gemiddelde R over {outcomes}',
     calibrationEmptyDescription:
-        'Leg resultaten met een R-waarde vast om te zien of het cijfer A echt beter presteert dan B.',
-    calibrationTitle:
-        'Kalibratie van je cijfers (gem. resultaat in R per cijfer)',
+        'Leg resultaten met R vast om te zien of A-trades het beter doen dan B-trades.',
+    calibrationTitle: 'Gemiddeld resultaat per beoordeling (R)',
     cohortCaption:
-        '{count, plural, one {# trade} other {# trades}} · {averageR} gem.',
+        '{count, plural, one {# trade} other {# trades}} · gemiddeld {averageR}',
     cohortsMissing:
-        'Er zijn minstens 3 vastgelegde resultaten per groep nodig (plan gevolgd en afgeweken).',
+        'Hiervoor zijn minstens 3 resultaten nodig waarbij je het plan volgde en 3 waarbij je afweek.',
     cohortsMissingDetail:
-        'Gebruik het onderdeel “Details van de uitvoering” als je resultaten vastlegt.',
+        'Beantwoord “Heb je het plan gevolgd?” als je een resultaat vastlegt.',
     component: 'Onderdeel',
     correlationEmptyDescription:
-        'Beoordeel meer setups en leg de resultaten vast om dit onderdeel te vergelijken.',
+        'Leg meer resultaten vast om dit onderdeel te vergelijken.',
     correlationEmptyTitle: 'Nog niet genoeg resultaten',
-    correlationFilter: 'Onderdeel voor de correlatie',
     correlationInfo:
-        'Gegroepeerd op het % van het maximum dat het onderdeel haalde. Hogere groepen horen een hogere gem. R op te leveren als het onderdeel edge heeft.',
-    correlationTitle: 'Correlatie met de score per onderdeel',
+        'Trades zijn gegroepeerd op hun score voor dit onderdeel. Als het onderdeel ertoe doet, hebben hogere scores een beter gemiddeld resultaat.',
+    correlationTitle: 'Resultaat per score van elk onderdeel',
     cumulativeEmptyDescription:
-        'Leg resultaten met een R-waarde vast om de equity curve te zien.',
+        'Leg resultaten met R vast om te zien hoe ze optellen.',
     cumulativeEmptyTitle: 'Nog geen resultaten in R',
-    cumulativeR: 'Cumulatieve R',
-    cumulativeTitle: 'Cumulatieve R door de tijd',
-    currentStreak: 'Huidige reeks',
+    cumulativeR: 'Totale R',
+    cumulativeTitle: 'Totaal resultaat in de tijd (R)',
     deviated: 'Afgeweken',
-    deviationDetail: '{count, number} · WR {winRate}',
+    deviation: 'Afwijking',
     deviationsEmptyDescription:
-        'Afwijkingen die je aangeeft bij het vastleggen van resultaten verschijnen hier.',
+        'Afwijkingen die je bij een resultaat vastlegt, verschijnen hier.',
     deviationsEmptyTitle: 'Nog geen afwijkingen',
     deviationsTitle: 'Meest voorkomende afwijkingen',
-    distributionEmptyDescription:
-        'Leg resultaten vast om de verdeling te zien.',
-    distributionTitle: 'Verdeling van de resultaten',
+    distributionTitle: 'Winst, verlies en break-even',
     emptyDescription:
-        'Beoordeel setups en leg resultaten vast om hier de analyse te zien.',
-    executionTitle: 'Invloed van de uitvoering',
-    expectancy: 'Expectancy',
-    filters: 'Analysefilters',
+        'Beoordeel setups en leg de resultaten vast om ze hier te zien.',
+    executionTitle: 'Het plan volgen',
+    expectancy: 'Gemiddeld per trade',
     followedPlan: 'Plan gevolgd',
-    followedVersusDeviated: 'Plan gevolgd of afgeweken',
-    lossStreak: 'verliesreeks',
-    noOutcomesReason:
-        'Hiervoor is minstens één resultaat met winst, verlies of breakeven nodig.',
+    followedVersusDeviated: 'Plan gevolgd of niet',
+    noAssessmentsWithPlan: 'Nog geen trades met dit plan',
+    noOutcomesDescription:
+        'Open een trade in het journal en leg het resultaat vast.',
+    noOutcomesWithPlan: 'Nog geen resultaten met dit plan',
     noOutcomesYet: 'Nog geen resultaten',
-    noRReason:
-        'Hiervoor is minstens één resultaat met winst, verlies of breakeven nodig waarbij een R-waarde is vastgelegd.',
-    noStreak: 'geen reeks',
+    noRReason: 'Hiervoor is minstens één resultaat met een R-waarde nodig.',
+    openJournal: 'Journal openen',
     outcomeCount: '{count, plural, one {# resultaat} other {# resultaten}}',
     outcomesWithR: '{outcomes}, {withR, number} met R',
-    sampleSize: 'n={count, number}',
+    shareOfPoints: 'Deel van de behaalde punten',
+    showAllDeviations: 'Alle {count, number} tonen',
+    trades: 'Trades',
     tradesGraded: 'Beoordeelde trades',
     unreadableDetail:
-        'Hun resultaten tellen gewoon mee. Waar een detail ontbreekt, staat de beoordeling niet in de grafieken voor macrovensters, onderdelen en afwijkingen.',
+        'Hun resultaten tellen mee, maar ze ontbreken in de grafieken per tijdvak, onderdeel en afwijking.',
     unreadableTitle:
-        'De opgeslagen details van {count, plural, one {# beoordeling} other {# beoordelingen}} zijn niet volledig te lezen',
+        'Sommige details van {count, plural, one {# trade} other {# trades}} zijn niet te lezen',
     windowsEmptyDescription:
-        'Neem trades binnen macrovensters en leg de resultaten vast om de prestaties per venster te zien.',
-    windowsEmptyTitle: 'Nog geen resultaten per venster',
-    windowsTitle: 'Prestaties per macrovenster',
-    winRateByGradeEmptyDescription:
-        'Leg resultaten met winst, verlies of breakeven vast om het winstpercentage per cijfer te zien.',
-    winRateByGradeTitle: 'Winstpercentage per cijfer',
-    winStreak: 'winstreeks',
+        'Leg resultaten vast van trades binnen je handelstijden om de tijdvakken te vergelijken.',
+    windowsEmptyTitle: 'Nog geen resultaten per tijdvak',
+    windowsTitle: 'Winstpercentage per tijdvak',
+    winRateByGradeTitle: 'Winstpercentage per beoordeling',
+    winRateShort: 'Winst%',
+    winRateValue: '{winRate} winst',
+    withTradeCount: '{name} (aantal trades)',
 };

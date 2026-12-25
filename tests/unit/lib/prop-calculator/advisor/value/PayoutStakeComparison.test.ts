@@ -126,6 +126,27 @@ describe('payoutStakeComparison (F-V19, PT-65b step 7)', () => {
         );
     });
 
+    it('asks for the amount it is given and keeps the documented amount for later payouts', () => {
+        const plan = rapidEodPlan();
+        const spec = specFor(plan);
+        const account = fundedAccount(plan, { balance: 53_500 });
+
+        const documented = payoutStakeComparison(account, spec);
+        const typed = payoutStakeComparison(account, spec, {
+            requestNowDollars: 1500,
+        });
+        if (!('requestNow' in documented) || !('requestNow' in typed)) {
+            throw new Error('expected a result');
+        }
+
+        expect(typed.requestedAmount).toBe(1500);
+        expect(documented.requestedAmount).not.toBe(1500);
+        expect(typed.requestNow.creditInclusive.value).not.toBe(
+            documented.requestNow.creditInclusive.value,
+        );
+        expect(typed.continueNow).toStrictEqual(documented.continueNow);
+    });
+
     it('carries the payout-stake discriminant, so callers switch on kind and never probe for a field', () => {
         const plan = rapidEodPlan();
         const spec = specFor(plan);

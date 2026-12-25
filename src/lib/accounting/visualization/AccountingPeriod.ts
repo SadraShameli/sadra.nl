@@ -85,6 +85,15 @@ export function accountingPeriodRanges(
     return splitRange(range, grouping).ranges;
 }
 
+export function accountingRangeWithin(
+    range: AccountingDateRange,
+    bounds: AccountingDateRange,
+): AccountingDateRange {
+    const from = range.from > bounds.from ? range.from : bounds.from;
+    const to = range.to < bounds.to ? range.to : bounds.to;
+    return from <= to ? { from, to } : range;
+}
+
 export function defaultAccountingGrouping(
     range: AccountingDateRange,
 ): AccountingGrouping {

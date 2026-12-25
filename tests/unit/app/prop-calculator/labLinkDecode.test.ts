@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
     LabLinkStatus,
     type LabScenario,
-} from '~/app/[locale]/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
     decodeLabLink,
     decodeState,
     encodeState,
     type LabLinkDecode,
-} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import { CorrelationMode, DayStopRuleKind } from '~/lib/prop-calculator';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 
@@ -87,100 +87,96 @@ describe('decodeLabLink says whether a shared link carried lab scenarios and whe
         [
             'a win rate above the bound',
             [{ ...sharedScenario, winrate: 1.5 }],
-            'scenario 1: win rate must be between 5% and 95%',
+            'scenario 1: the win rate must be between 5% and 95%',
         ],
         [
             'zero risk per trade',
             [{ ...sharedScenario, riskPerTrade: 0 }],
-            'scenario 1: risk per trade must be between $1 and $1,000,000',
+            'scenario 1: the risk per trade must be between $1 and $1,000,000',
         ],
         [
             'a risk per trade below one dollar',
             [{ ...sharedScenario, riskPerTrade: 0.5 }],
-            'scenario 1: risk per trade must be between $1 and $1,000,000',
+            'scenario 1: the risk per trade must be between $1 and $1,000,000',
         ],
         [
             'a risk per trade above the ceiling',
             [{ ...sharedScenario, riskPerTrade: 1_000_001 }],
-            'scenario 1: risk per trade must be between $1 and $1,000,000',
+            'scenario 1: the risk per trade must be between $1 and $1,000,000',
         ],
         [
             'more groups than accounts',
             [{ ...sharedScenario, accounts: 1, groups: 2 }],
-            'scenario 1: groups must be a whole number from 1 up to the number of accounts',
+            'scenario 1: the number of groups must be a whole number from 1 up to the number of accounts',
         ],
         [
             'trades per day above the bound in the second scenario',
             [sharedScenario, { ...sharedScenario, tradesPerDay: 51 }],
-            'scenario 2: trades per day must be a whole number from 1 to 50',
+            'scenario 2: the trades per day must be a whole number from 1 to 50',
         ],
         [
             'a reward to risk below the bound',
             [{ ...sharedScenario, rrRatio: 0.1 }],
-            'scenario 1: reward to risk must be between 0.5 and 10',
+            'scenario 1: the reward to risk must be between 0.5:1 and 10:1',
         ],
         [
             'a fractional account count',
             [{ ...sharedScenario, accounts: 2.5 }],
-            'scenario 1: accounts must be a whole number from 1 to 20',
+            'scenario 1: the number of accounts must be a whole number from 1 to 20',
         ],
         [
             'more accounts than the lab editor allows',
             [{ ...sharedScenario, accounts: 21 }],
-            'scenario 1: accounts must be a whole number from 1 to 20',
+            'scenario 1: the number of accounts must be a whole number from 1 to 20',
         ],
         [
             'a million accounts',
             [{ ...sharedScenario, accounts: 1_000_000 }],
-            'scenario 1: accounts must be a whole number from 1 to 20',
+            'scenario 1: the number of accounts must be a whole number from 1 to 20',
         ],
-        [
-            'an empty scenario list',
-            [],
-            'the lab parameter must hold 1 to 20 scenarios',
-        ],
+        ['an empty scenario list', [], 'there must be 1 to 20 scenarios'],
         [
             'more scenarios than the lab holds',
             Array.from({ length: 21 }, (_, index) => ({
                 ...sharedScenario,
                 id: String(index),
             })),
-            'the lab parameter must hold 1 to 20 scenarios',
+            'there must be 1 to 20 scenarios',
         ],
         [
             'an unknown instrument',
             [{ ...sharedScenario, instrument: 'XYZ', stopPoints: 8 }],
-            'scenario 1: instrument must be empty or one of ES, MNQ, NQ',
+            'scenario 1: the instrument must be empty or one of ES, MNQ, NQ',
         ],
         [
             'a stop above the bound',
             [{ ...sharedScenario, instrument: 'MNQ', stopPoints: 20_000 }],
-            'scenario 1: stop points must be empty or between 0.25 and 10,000 points',
+            'scenario 1: the stop must be empty or between 0.25 and 10,000 points',
         ],
         [
             'an unknown account mode',
             [{ ...sharedScenario, correlation: 'mirrored' }],
-            'scenario 1: account mode is not one the lab knows',
+            'scenario 1: the way accounts trade together is not known',
         ],
         [
             'an unknown day-stop rule',
             [{ ...sharedScenario, dayStop: { kind: 'never' } }],
-            'scenario 1: day-stop rule is not one the lab knows',
+            'scenario 1: the day stop is not known',
         ],
         [
             'a missing name',
             [{ ...sharedScenario, label: undefined }],
-            'scenario 1: name must be text',
+            'scenario 1: the name is missing',
         ],
         [
             'a scenario that is not an object',
             [sharedScenario, 7],
-            'scenario 2 is not a lab scenario',
+            'scenario 2 cannot be read',
         ],
         [
             'a non-array payload',
             { scenarios: [sharedScenario] },
-            'the lab parameter is not a list of scenarios',
+            'the list of scenarios cannot be read',
         ],
     ])(
         'rejects %s, keeps the fallback and names the first failing field in plain words',
@@ -203,7 +199,7 @@ describe('decodeLabLink says whether a shared link carried lab scenarios and whe
         expect(decoded.status).toBe(LabLinkStatus.Rejected);
         expect(decoded.scenarios).toBe(fallback);
         expect(rejectionIssue(decoded)).toBe(
-            'the lab parameter is not readable base64 JSON',
+            'the list of scenarios in the link cannot be read',
         );
     });
 

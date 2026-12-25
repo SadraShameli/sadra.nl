@@ -10,7 +10,7 @@ import {
 
 export const DEFAULT_GRANULARITY: Granularity = 'hour';
 
-export const SENSOR_READING_FRACTION_DIGITS = 3;
+export const DEFAULT_PERIOD: ReadingsPeriod = { count: 24, unit: 'hour' };
 
 export function earliestReadingDay(now: Date): Date {
     return startOfDay(
@@ -19,10 +19,10 @@ export function earliestReadingDay(now: Date): Date {
 }
 
 export function readingsPeriodText(
-    { format, t }: TextContext<'sensorHub.series'>,
+    { t }: Pick<TextContext<'sensorHub.series'>, 't'>,
     { count, unit }: ReadingsPeriod,
 ): string {
-    return t(`periods.${unit}`, { count: format.decimal(count, 1) });
+    return t(`periods.${unit}`, { count });
 }
 
 export function readingsWindowOf(range: DateRange | undefined): {

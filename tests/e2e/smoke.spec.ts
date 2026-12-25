@@ -19,7 +19,7 @@ test('sitemap route exposes static paths', async ({ request }) => {
     expect(response.status()).toBe(200);
     const body = await response.text();
     expect(body).not.toContain('/portfolio');
-    expect(body).toContain('/prop-calculator');
+    expect(body).toContain('/profile/prop-calculator');
 });
 
 test('health endpoint reports ok', async ({ request }) => {

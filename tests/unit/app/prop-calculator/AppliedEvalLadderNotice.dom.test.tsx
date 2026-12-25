@@ -13,14 +13,14 @@ import {
 import {
     AppliedEvalLadderNotice,
     EvalLadderScope,
-} from '~/app/[locale]/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { InputsSummary } from '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/AppliedEvalLadderNotice';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { InputsSummary } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary';
 import {
     describeAppliedEvalLadder,
     describeNonDefaultRungSizing,
-} from '~/app/[locale]/(app)/prop-calculator/_components/inputsSummaryRows';
-import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/inputsSummaryRows';
+import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
     type DayPolicy,
     DayStopRuleKind,
@@ -45,7 +45,7 @@ const harness = vi.hoisted((): NoticeHarness => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorActions: () => ({
             setEvalDayPolicy: harness.setEvalDayPolicy,
@@ -56,15 +56,14 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/EditInputsDialog',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/EditInputsDialog',
     () => ({
         EditInputsDialog: () => null,
     }),
 );
 
-const APPLIED_LEAD = 'Eval ladder applied from the ladder lab:';
-const NOT_USED_LEAD =
-    'Eval ladder applied from the ladder lab, but these results do not use it:';
+const APPLIED_LEAD = 'Eval ladder in use:';
+const NOT_USED_LEAD = 'Your eval ladder is not used on this page:';
 
 const LADDER: DayPolicy = {
     ladder: [250, 500],
@@ -96,7 +95,7 @@ describe('AppliedEvalLadderNotice', () => {
 
     function clearButton(): HTMLButtonElement | null {
         return container.querySelector(
-            'button[aria-label="Clear the applied eval ladder"]',
+            'button[aria-label="Remove the eval ladder"]',
         );
     }
 
@@ -127,7 +126,7 @@ describe('AppliedEvalLadderNotice', () => {
         const state = stateWith(LADDER);
         render(state);
         const text = container.textContent;
-        const lead = 'Eval ladder applied from the ladder lab:';
+        const lead = 'Eval ladder in use:';
         const ladder = describeAppliedEvalLadder(TOOLS_TEXT, state) ?? '';
         expect(ladder.length).toBeGreaterThan(0);
         expect(text).toContain(lead);
@@ -137,7 +136,7 @@ describe('AppliedEvalLadderNotice', () => {
     it('adds the unaffordable rung choice when it is not the default', () => {
         render(stateWith(LADDER, RungSizing.SkipIfUnaffordable));
         expect(container.textContent).toContain(
-            `Unaffordable rung: ${describeNonDefaultRungSizing(TOOLS_TEXT, RungSizing.SkipIfUnaffordable) ?? ''}`,
+            `When the next risk is too large: ${describeNonDefaultRungSizing(TOOLS_TEXT, RungSizing.SkipIfUnaffordable) ?? ''}`,
         );
     });
 
@@ -150,7 +149,7 @@ describe('AppliedEvalLadderNotice', () => {
         render(stateWith(LADDER, RungSizing.SkipIfUnaffordable));
         const clear = clearButton();
         expect(clear).not.toBeNull();
-        expect(clear?.textContent).toBe('Clear');
+        expect(clear?.textContent).toBe('Remove');
         expect(clear?.type).toBe('button');
         act(() => {
             clear?.click();
@@ -220,13 +219,11 @@ describe('AppliedEvalLadderNotice', () => {
         const notice = container.querySelector(
             '.app-prop-calculator__applied-eval-ladder',
         );
-        const rows = [
-            ...(container
-                .querySelector('dl')
-                ?.querySelectorAll(':scope > div') ?? []),
-        ].map((row) => row.textContent);
+        const rows = [...container.querySelectorAll('li')].map(
+            (row) => row.textContent,
+        );
         expect(rungSizing.length).toBeGreaterThan(0);
-        expect(rows).toContain(`Unaffordable rung${rungSizing}`);
+        expect(rows).toContain(`When a risk is too large ${rungSizing}`);
         expect(notice?.textContent).toContain(NOT_USED_LEAD);
         expect(notice?.textContent).not.toContain(rungSizing);
     });

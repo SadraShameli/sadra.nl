@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     lifetimeCapPoolingGapOf,
     simulateLabScenario,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorker';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorker';
 import {
     type LabRunInputs,
     type LabScenarioInputs,
     type LabScenarioResult,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import {
     CorrelationMode,
     DayStopRuleKind,
@@ -44,7 +44,7 @@ describe('lifetimeCapPoolingGapOf (PT-12h, F-110 REV-5)', () => {
                 plan: mffProPlan.label,
             }),
         ).toBe(
-            "$50K · Pro's $100,000 lifetime cap is per user; this projection pools it across your accounts, so combined payouts here never exceed $100,000.",
+            '$50K · Pro pays out at most $100,000 to you in total, over all your accounts.',
         );
     });
 

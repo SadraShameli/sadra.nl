@@ -20,7 +20,7 @@ const AIR_PRESSURE = {
     lowest: 1010,
     period: { count: 24, unit: 'hour' },
     readings: [{ at: Date.parse('2026-05-15T10:00:00Z'), value: 1012.19 }],
-    sensor: { name: 'Air Pressure', unit: 'hPa' },
+    sensor: { id: 1, name: 'Air Pressure', unit: 'hPa' },
 };
 
 const readingsInputs = vi.hoisted((): unknown[] => []);
@@ -72,7 +72,7 @@ describe('ReadingSection', () => {
         const container = document.createElement('div');
         container.innerHTML = renderToString(<ReadingSection />);
         const tab = container.querySelector('[role="tab"]');
-        expect(tab?.textContent).toBe('Air Pressure');
+        expect(tab?.textContent).toBe('Air pressure');
         const controlledId = tab?.getAttribute('aria-controls');
         if (!controlledId)
             throw new Error('The sensor tab has no controlled panel');
@@ -86,10 +86,10 @@ describe('ReadingSection', () => {
     it('renders the sensor tabs and stat tiles on the first render, so nothing blanks out while effects catch up', () => {
         const html = renderToString(<ReadingSection />);
 
-        expect(html).toContain('Air Pressure');
+        expect(html).toContain('Air pressure');
         expect(html).toContain('Latest');
-        expect(html).toContain('24h high');
-        expect(html).toContain('1012.19');
+        expect(html).toContain('High, 24\u{A0}h');
+        expect(html).toContain('1,012.2');
     });
 
     it('reads in Dutch with Dutch figures', () => {
@@ -98,8 +98,9 @@ describe('ReadingSection', () => {
         );
 
         expect(html).toContain('Laatste');
-        expect(html).toContain('Hoogste in 24 u');
-        expect(html).toContain('1012,19');
+        expect(html).toContain('Hoogste, 24\u{A0}u');
+        expect(html).toContain('Gemiddelde per uur');
+        expect(html).toContain('1.012,2');
     });
 
     it('asks for readings only once a location is known, never with a missing location', () => {
@@ -110,12 +111,15 @@ describe('ReadingSection', () => {
         expect(readingsInputs[0]).toMatchObject({ location_id: LOCATION.id });
     });
 
-    it('holds the full panel height with a skeleton until readings arrive, even while the query waits', () => {
+    it('keeps the figure labels and holds back only the values until readings arrive', () => {
         readingsState.hasData = false;
 
         const html = renderToString(<ReadingSection />);
 
         expect(html).toContain('aria-label="Loading readings"');
-        expect(html).not.toContain('Latest');
+        expect(html).toContain('Latest');
+        expect(html).toContain('High, 24\u{A0}h');
+        expect(html).toContain('data-slot="skeleton"');
+        expect(html).not.toContain('data-slot="empty"');
     });
 });

@@ -2,7 +2,9 @@ import { createHash } from 'node:crypto';
 
 import type { Booking } from '~/lib/accounting/core/types';
 
-const PART_SEPARATOR = ' | ';
+import { PART_SEPARATOR } from '~/lib/accounting/core/BookingDescription';
+
+const NOTE_SEPARATOR = ' + ';
 const DESCRIPTION_MAX_LENGTH = 255;
 const SHORT_MAX_LENGTH = 50;
 const DIGEST_LENGTH = 12;
@@ -15,9 +17,7 @@ export interface ReferencedMutation {
 }
 
 export function bookingDescription(booking: Booking): string {
-    return [booking.txnId, ...describedParts(booking)]
-        .join(PART_SEPARATOR)
-        .slice(0, DESCRIPTION_MAX_LENGTH);
+    return describedWithin(booking.txnId, booking, DESCRIPTION_MAX_LENGTH);
 }
 
 export function bookingKey({ txnId }: Booking): string {
@@ -47,9 +47,7 @@ export function isMutationOf(
 export function shortBookingDescription(booking: Booking): string {
     const key = bookingKey(booking);
     return key.length + PART_SEPARATOR.length < SHORT_MAX_LENGTH
-        ? [key, ...describedParts(booking)]
-              .join(PART_SEPARATOR)
-              .slice(0, SHORT_MAX_LENGTH)
+        ? describedWithin(key, booking, SHORT_MAX_LENGTH)
         : key;
 }
 
@@ -57,10 +55,32 @@ export function shortPaymentReference({ txnId }: Booking): string {
     return txnId.slice(0, SHORT_MAX_LENGTH);
 }
 
-function describedParts(booking: Booking): string[] {
-    return [
-        booking.counterpartName,
-        booking.bank.label,
-        booking.notes.join(' + '),
+function cutAtWord(text: string, limit: number): string {
+    if (text.length <= limit) return text;
+    const wordEnd = text.lastIndexOf(' ', limit);
+    return text.slice(0, wordEnd > 0 ? wordEnd : limit);
+}
+
+function describedWithin(
+    key: string,
+    { bank, counterpartName, notes }: Booking,
+    limit: number,
+): string {
+    const start = `${key}${PART_SEPARATOR}`;
+    if (start.length >= limit) return key.slice(0, limit);
+    const name = cutAtWord(counterpartName, limit - start.length);
+    let description = `${start}${name}`;
+    if (name !== counterpartName) return description;
+    const additions = [
+        `${PART_SEPARATOR}${bank.label}`,
+        ...notes.map(
+            (note, index) =>
+                `${index === 0 ? PART_SEPARATOR : NOTE_SEPARATOR}${note}`,
+        ),
     ];
+    for (const addition of additions) {
+        if (description.length + addition.length > limit) break;
+        description += addition;
+    }
+    return description;
 }

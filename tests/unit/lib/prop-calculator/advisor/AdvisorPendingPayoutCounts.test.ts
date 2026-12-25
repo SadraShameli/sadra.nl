@@ -48,7 +48,7 @@ const ROOT = path.resolve(import.meta.dirname, '../../../../..');
 const SCANNED_SOURCE_DIRECTORIES = [
     'src/lib/prop-accounts',
     'src/lib/prop-calculator/advisor',
-    'src/app/[locale]/(app)/prop-calculator',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator',
 ] as const;
 
 const MFF_PRO_ID: PlanId = {
@@ -420,7 +420,7 @@ describe('the reconstruction takes the pending counts it is given (PT-36m, F-145
             DEFAULT_RULEBOOK.live.cushionPercent,
         );
         if (rebuilt.kind !== TradingPhase.Funded) {
-            throw new Error('expected a funded account');
+            throw new Error('expected a funded-account');
         }
         expect(rebuilt.pendingPayoutCount).toBe(0);
         expect(rebuilt.otherAccountsPendingPayoutCount).toBe(0);
@@ -438,7 +438,7 @@ describe('the reconstruction takes the pending counts it is given (PT-36m, F-145
             DEFAULT_RULEBOOK.live.cushionPercent,
         );
         if (rebuilt.kind !== TradingPhase.Funded) {
-            throw new Error('expected a funded account');
+            throw new Error('expected a funded-account');
         }
         expect(rebuilt.pendingPayoutCount).toBe(3);
         expect(rebuilt.otherAccountsPendingPayoutCount).toBe(2);
@@ -457,7 +457,7 @@ describe('the reconstruction takes the pending counts it is given (PT-36m, F-145
             DEFAULT_RULEBOOK.live.cushionPercent,
         );
         if (rebuilt.kind !== TradingPhase.Eval) {
-            throw new Error('expected an eval account');
+            throw new Error('expected an eval-account');
         }
         expect(rebuilt.pendingPayoutCount).toBe(0);
         expect(rebuilt.otherAccountsPendingPayoutCount).toBe(0);

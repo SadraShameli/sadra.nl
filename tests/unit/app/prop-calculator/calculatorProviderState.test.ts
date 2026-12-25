@@ -5,27 +5,27 @@ import {
     CalculatorActionType,
     calculatorReducer,
     defaultCalculatorState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { simInputsCacheKey } from '~/app/[locale]/(app)/prop-calculator/_components/simInputsCacheKey';
-import { tradingInputBounds } from '~/app/[locale]/(app)/prop-calculator/_components/tradingInputBounds';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { simInputsCacheKey } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/simInputsCacheKey';
+import { tradingInputBounds } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/tradingInputBounds';
 import {
     type CalculatorState,
     SizingMode,
-} from '~/app/[locale]/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
     decodeState,
     encodeState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import {
     baseSimulationKey,
     shouldRunBaseSimulation,
-} from '~/app/[locale]/(app)/prop-calculator/_components/useBaseSimulation';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useBaseSimulation';
 import {
     buildSimInputs,
     createCalculatorActions,
     initialStateFromSearch,
     pinScenario,
-} from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import {
     ALL_FIRMS,
     FirmId,
@@ -148,12 +148,17 @@ describe('buildSimInputs', () => {
 });
 
 describe('pinScenario', () => {
-    it('stores exactly the result it is given', () => {
+    it('stores exactly the result it is given, with the firm and plan it belongs to', () => {
+        const state = sharedState();
         const result = simulate({
-            ...buildSimInputs(sharedState()),
+            ...buildSimInputs(state),
             trials: 100,
         });
-        expect(pinScenario(result).result).toBe(result);
+        expect(pinScenario(state, result)).toEqual({
+            firm: state.firm,
+            plan: state.plan,
+            result,
+        });
     });
 });
 

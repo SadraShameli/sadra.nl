@@ -5,14 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Locale } from '~/lib/i18n/Locale';
 
 import { withPageMessages } from '../../../stubs/withMessages';
-import {
-    chooseRowAction,
-    clickRowAction,
-    openRowActions,
-    rowActionLabels,
-} from '../../components/rowActionsMenu';
 
-const LOUDNESS_ALERT = 'Loudness threshold exceeded';
+const LOUDNESS_ALERT = 'Louder than the limit';
 
 const harness = vi.hoisted(() => ({
     saved: [] as unknown[],
@@ -50,7 +44,7 @@ vi.mock('~/trpc/react', async () => {
 const { SubscriptionsPanel } =
     await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/SubscriptionsPanel');
 
-describe('SubscriptionsPanel row menu', () => {
+describe('SubscriptionsPanel', () => {
     let container: HTMLDivElement;
     let root: Root;
 
@@ -73,12 +67,21 @@ describe('SubscriptionsPanel row menu', () => {
         vi.unstubAllGlobals();
     });
 
-    it('shows each subscription as text and keeps switches out of the table', () => {
-        expect(container.querySelector('[role="switch"]')).toBeNull();
-        const loudnessRow = [
-            ...container.querySelectorAll(':scope tbody tr'),
-        ].find((row) => row.textContent.includes(LOUDNESS_ALERT));
-        expect(loudnessRow?.textContent).toContain('On');
+    function switchOf(event: string): HTMLButtonElement {
+        const match = container.querySelector<HTMLButtonElement>(
+            `[role="switch"][aria-label="${CSS.escape(`Email for “${event}”`)}"]`,
+        );
+        if (match === null) throw new Error(`no switch for ${event}`);
+        return match;
+    }
+
+    it('shows in the row whether an event sends email', () => {
+        expect(switchOf(LOUDNESS_ALERT).getAttribute('aria-checked')).toBe(
+            'true',
+        );
+        expect(switchOf('New device').getAttribute('aria-checked')).toBe(
+            'false',
+        );
     });
 
     it('reads in Dutch on the Dutch site', () => {
@@ -92,22 +95,15 @@ describe('SubscriptionsPanel row menu', () => {
             );
         });
         expect(container.textContent).toContain('Gebeurtenis');
-        expect(container.textContent).toContain('Geluidsdrempel overschreden');
+        expect(container.textContent).toContain('Harder dan de geluidsgrens');
         expect(container.textContent).not.toContain(LOUDNESS_ALERT);
     });
 
-    it('subscribes to an event from its row menu', () => {
-        openRowActions('New device registered');
-        expect(rowActionLabels()).toEqual(['Subscribe']);
-        clickRowAction('Subscribe');
+    it('switches the email of an event on and off with one click', () => {
+        act(() => switchOf('New device').click());
+        act(() => switchOf(LOUDNESS_ALERT).click());
         expect(harness.saved).toEqual([
             { enabled: true, eventType: 'device_created' },
-        ]);
-    });
-
-    it('unsubscribes from an event that already emails', () => {
-        chooseRowAction(LOUDNESS_ALERT, 'Unsubscribe');
-        expect(harness.saved).toEqual([
             { enabled: false, eventType: 'loudness_alert' },
         ]);
     });

@@ -20,12 +20,14 @@ describe('callbackUrlSchema (open redirect hardening)', () => {
     });
 
     it('rejects a backslash anywhere in the path', () => {
-        expect(isAccepted(String.raw`/prop-calculator\..\evil`)).toBe(false);
+        expect(isAccepted(String.raw`/profile/prop-calculator\..\evil`)).toBe(
+            false,
+        );
     });
 
     it('rejects a tab, which browsers strip before resolving the URL', () => {
         expect(isAccepted('/\t/evil.com')).toBe(false);
-        expect(isAccepted('/prop-calculator\t')).toBe(false);
+        expect(isAccepted('/profile/prop-calculator\t')).toBe(false);
     });
 
     it('rejects newlines, carriage returns and other control characters', () => {
@@ -37,24 +39,26 @@ describe('callbackUrlSchema (open redirect hardening)', () => {
     });
 
     it('accepts a same-origin path with a query', () => {
-        expect(isAccepted('/prop-calculator/accounts/new?firm=apex')).toBe(
-            true,
-        );
+        expect(
+            isAccepted('/profile/prop-calculator/accounts/new?firm=apex'),
+        ).toBe(true);
         expect(
             isAccepted(
-                '/prop-calculator/accounts/new?firm=apex&plan=apex-50000-eod',
+                '/profile/prop-calculator/accounts/new?firm=apex&plan=apex-50000-eod',
             ),
         ).toBe(true);
     });
 
     it('accepts percent-encoded characters in the query', () => {
-        expect(isAccepted('/prop-calculator/simulator?note=a%20b')).toBe(true);
+        expect(
+            isAccepted('/profile/prop-calculator/simulator?note=a%20b'),
+        ).toBe(true);
     });
 
     it('still accepts the plain same-origin paths used today', () => {
         expect(isAccepted('/')).toBe(true);
         expect(isAccepted('/profile')).toBe(true);
-        expect(isAccepted('/trade-checklist/journal')).toBe(true);
+        expect(isAccepted('/profile/trade-checklist/journal')).toBe(true);
     });
 
     it('rejects a backslash callbackUrl in the login input', () => {

@@ -64,9 +64,8 @@ afterEach(async () => {
 });
 
 it('asks for a message in Dutch and explains what is missing', async () => {
-    await renderDutch(await ContactPage());
-    expect(title()).toBe('Neem contact op.');
-    expect(pageText()).toContain('Of vind me op');
+    await renderDutch(<ContactPage />);
+    expect(title()).toBe('Contact');
     expect(document.querySelector('input')?.placeholder).toBe('Je naam');
     await submitForm();
     expect(pageText()).toContain('Vul je naam in');
@@ -74,17 +73,19 @@ it('asks for a message in Dutch and explains what is missing', async () => {
 
 it('translates the whole privacy policy', async () => {
     await renderDutch(await PrivacyPage());
-    expect(title()).toBe('Ons privacybeleid.');
+    expect(title()).toBe('Privacybeleid');
     expect(document.querySelectorAll('.legal-list > li')).toHaveLength(11);
-    expect(pageText()).toContain('Laatst bijgewerkt: 24 dec. 2026');
+    expect(pageText()).toContain('Laatst bijgewerkt: 25 dec 2026');
     expect(pageText()).toContain('Een inloglink werkt 5 minuten;');
-    expect(pageText()).toContain('Neon en wordt gehost in de EU (Frankfurt)');
+    expect(pageText()).toContain(
+        'De site draait op Vercel. De database staat bij Neon in de EU (Frankfurt).',
+    );
     expect(pageText()).not.toMatch(/\b(?:the|your|and|with)\b/iu);
 });
 
 it('translates the terms and their link to the policy', async () => {
     await renderDutch(await TermsPage());
-    expect(title()).toBe('Onze voorwaarden.');
+    expect(title()).toBe('Gebruiksvoorwaarden');
     expect(document.querySelector('nav a')?.textContent).toBe('Privacybeleid');
 });
 
@@ -94,8 +95,8 @@ it('draws the points of the compass in Dutch', async () => {
 });
 
 it.each([
-    [SectionErrorScope.Dashboard, 'Je profiel kon niet laden.', 'deze pagina'],
-    [SectionErrorScope.Panel, 'Je profiel: laden mislukt.', 'dit onderdeel'],
+    [SectionErrorScope.Dashboard, 'Je profiel: laden mislukt', 'deze pagina'],
+    [SectionErrorScope.Panel, 'Je profiel: laden mislukt', 'dit onderdeel'],
 ])('explains a failure in the %s scope', async (scope, heading, part) => {
     const retry = vi.fn();
     await renderDutch(

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    activeSubnavGroup,
     subnavHref,
     SubnavMatch,
 } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
-import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountsNavItems';
+import { dashboardLocation } from '~/app/[locale]/(dashboard)/_components/navigationItems';
+import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountsNavItems';
 import { compareText } from '~/lib/prop-accounts';
 import { routes } from '~/lib/site/routes';
 
@@ -22,7 +22,10 @@ const STATIC_ACCOUNT_ROUTES: readonly string[] = Object.values(accounts).filter(
 );
 
 function currentItems(pathname: string): readonly string[] {
-    return currentSubnavLabels(pathname, ACCOUNTS_NAV_ITEMS);
+    const location = dashboardLocation(pathname);
+    return location?.page === null && location.item.href === accounts.index
+        ? [location.item.label]
+        : currentSubnavLabels(pathname);
 }
 
 function navPageHrefs(): string[] {
@@ -52,7 +55,7 @@ describe('ACCOUNTS_NAV_ITEMS', () => {
             [
                 'Planning',
                 [
-                    ['Next slot', accounts.nextSlot],
+                    ['Next account', accounts.nextSlot],
                     ['Rounds', accounts.rounds],
                     ['Copy groups', accounts.copyGroups],
                     ['Edge', accounts.edge],
@@ -152,18 +155,22 @@ describe('the current accounts nav item', () => {
         expect(currentItems(accounts.review)).toEqual(['Weekly review']);
     });
 
-    it('is the group on each page it groups', () => {
-        expect(currentItems(accounts.nextSlot)).toEqual(['Planning']);
-        expect(currentItems(accounts.edge)).toEqual(['Planning']);
-        expect(currentItems(accounts.rulebook)).toEqual(['Setup']);
-        expect(currentItems(accounts.import)).toEqual(['Setup']);
+    it('is the page itself inside a group', () => {
+        expect(currentItems(accounts.nextSlot)).toEqual(['Next account']);
+        expect(currentItems(accounts.edge)).toEqual(['Edge']);
+        expect(currentItems(accounts.rulebook)).toEqual(['Rulebook']);
+        expect(currentItems(accounts.import)).toEqual(['Import']);
     });
 
-    it('is the overview on the add account page, an account detail and its edit page', () => {
-        expect(currentItems(accounts.index)).toEqual(['Overview']);
-        expect(currentItems(accounts.new)).toEqual(['Overview']);
-        expect(currentItems(accounts.detail(ACCOUNT_ID))).toEqual(['Overview']);
-        expect(currentItems(accounts.edit(ACCOUNT_ID))).toEqual(['Overview']);
+    it('is the tool itself on the add account page, an account detail and its edit page', () => {
+        expect(currentItems(accounts.index)).toEqual(['propAccounts']);
+        expect(currentItems(accounts.new)).toEqual(['propAccounts']);
+        expect(currentItems(accounts.detail(ACCOUNT_ID))).toEqual([
+            'propAccounts',
+        ]);
+        expect(currentItems(accounts.edit(ACCOUNT_ID))).toEqual([
+            'propAccounts',
+        ]);
     });
 
     it('is exactly one item on every accounts route', () => {
@@ -177,25 +184,10 @@ describe('the current accounts nav item', () => {
         }
     });
 
-    it('is none outside the accounts area', () => {
-        expect(currentItems(routes.propCalculator.simulator)).toEqual([]);
-        expect(currentItems('/prop-calculator/accountsx')).toEqual([]);
-    });
-});
-
-describe('the accounts group tabs', () => {
-    it('show only on a grouped page', () => {
-        expect(
-            activeSubnavGroup(accounts.rounds, ACCOUNTS_NAV_ITEMS)?.labelKey,
-        ).toBe('accounts.planning');
-        expect(
-            activeSubnavGroup(accounts.firms, ACCOUNTS_NAV_ITEMS)?.labelKey,
-        ).toBe('accounts.setup');
-        expect(
-            activeSubnavGroup(accounts.index, ACCOUNTS_NAV_ITEMS),
-        ).toBeUndefined();
-        expect(
-            activeSubnavGroup(accounts.edit(ACCOUNT_ID), ACCOUNTS_NAV_ITEMS),
-        ).toBeUndefined();
+    it('is no accounts page outside the accounts area', () => {
+        expect(currentItems(routes.propCalculator.simulator)).toEqual([
+            'Simulator',
+        ]);
+        expect(currentItems('/profile/prop-calculator/accountsx')).toEqual([]);
     });
 });

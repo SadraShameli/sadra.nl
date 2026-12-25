@@ -1,9 +1,15 @@
 import { ZodError } from 'zod';
 
-import { type ErrorTextList, errorTextList } from '~/lib/i18n/ErrorText';
+import {
+    errorText,
+    type ErrorTextList,
+    errorTextList,
+    isErrorText,
+} from '~/lib/i18n/ErrorText';
 import { errorTextIn } from '~/lib/i18n/errorTextIn';
 import { Locale } from '~/lib/i18n/Locale';
-import { withoutSecrets } from '~/lib/observability/Redaction';
+
+const FETCH_FAILED = 'fetch failed';
 
 export const englishErrorText = errorTextIn(Locale.English);
 
@@ -20,20 +26,23 @@ export class ExplainedError extends Error {
 export function explanationOf(error: unknown): string {
     return error instanceof ExplainedError
         ? error.explanation
-        : withoutSecrets(plainTextOf(error));
+        : plainExplanationOf(error);
 }
 
 export function reasonOf(error: unknown): ErrorTextList {
     return errorTextList([explanationOf(error)], '');
 }
 
-function plainTextOf(error: unknown): string {
+function plainExplanationOf(error: unknown): string {
     if (error instanceof ZodError) {
-        return error.issues
-            .map(({ message, path }) =>
-                path.length === 0 ? message : `${path.join('.')}: ${message}`,
-            )
-            .join('; ');
+        const explained = error.issues.find(({ message }) =>
+            isErrorText(message),
+        );
+        return explained?.message ?? errorText('accounting.dataUnreadable');
     }
-    return error instanceof Error ? error.message : String(error);
+    return errorText(
+        error instanceof TypeError && error.message === FETCH_FAILED
+            ? 'accounting.noAnswer'
+            : 'accounting.unexpected',
+    );
 }

@@ -56,7 +56,7 @@ type Step = readonly [AccountEventKind, string];
 function only(portfolio: PortfolioLedger): LedgerAccount {
     const [first] = portfolio.accounts;
     if (first === undefined || portfolio.accounts.length !== 1) {
-        throw new Error('expected exactly one account');
+        throw new Error('expected exactly one-account');
     }
     return first;
 }

@@ -7,7 +7,6 @@ import { type EmphasisHeading } from '~/lib/site/content';
 export enum ObjectCardSize {
     Compact = 'compact',
     Slim = 'slim',
-    Stage = 'stage',
     Wide = 'wide',
 }
 
@@ -36,9 +35,7 @@ export function ObjectCard({
             data-refusal={refusalTurn(refusals)}
             data-size={size}
         >
-            <div className="object-card__edge">
-                <div className="object-card__object">{object}</div>
-            </div>
+            <div className="object-card__object">{object}</div>
             <header className="object-card__header">
                 {eyebrow === undefined ? null : (
                     <p className="object-card__eyebrow">{eyebrow}</p>

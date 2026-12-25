@@ -1,6 +1,5 @@
 import {
     accountsMessage,
-    CentsDisplay,
     centsPart,
     RoundStatus,
     usdCents,
@@ -22,15 +21,9 @@ export class RoundBudgetReachedRule extends AlertRule {
                 disclosures: [],
                 kind: this.kind,
                 message: accountsMessage('alerts.roundBudgetReached', {
-                    budget: centsPart(
-                        usdCents(round.budget.budgetCents ?? 0),
-                        CentsDisplay.Always,
-                    ),
+                    budget: centsPart(usdCents(round.budget.budgetCents ?? 0)),
                     round: round.label,
-                    spent: centsPart(
-                        usdCents(round.budget.spentCents),
-                        CentsDisplay.Always,
-                    ),
+                    spent: centsPart(usdCents(round.budget.spentCents)),
                 }),
                 severity: AlertSeverity.Info,
                 subject: {

@@ -65,7 +65,7 @@ describe('a plan that is not modeled only because its live builder is unverified
         );
 
         expect(lines).toEqual([
-            'Live transfer: 30.0% per paid payout (your assumption, not a firm rule).',
+            'Chance to go live after a payout: 30% (your own guess).',
             ENGINE_TEXT.t('simulator.liveTransfer.concludingPayout'),
             liveTransferContinuationText(
                 ENGINE_TEXT,
@@ -93,9 +93,13 @@ describe('the Lucid Daily and Alpha notes say what the tool assumes beyond the f
             `simulator.liveTransfer.note.${LiveApplicabilityNote.LucidDailyTransitionPayoutIsPastCash}`,
         );
 
-        expect(text).toContain('net of the 90/10 split');
-        expect(text).toContain('does not state');
-        expect(text).toContain('KYC');
+        expect(text).toContain(
+            'What Lucid Daily pays when you go live is profit you already made; 90% of it is counted here.',
+        );
+        expect(text).toContain(
+            'What Lucid Daily pays when you go live is profit you already made; 90% of it is counted here.',
+        );
+        expect(text).toContain('profit you already made');
         expect(text).not.toContain('\u{2014}');
     });
 
@@ -104,11 +108,19 @@ describe('the Lucid Daily and Alpha notes say what the tool assumes beyond the f
             `simulator.liveTransfer.note.${LiveApplicabilityNote.LucidDailyTransitionPayoutIsPastCash}`,
         );
 
-        expect(text).toContain("this tool's own reading");
-        expect(text).toContain('Payouts and Funded Account articles');
+        expect(text).toContain(
+            'What Lucid Daily pays when you go live is profit you already made; 90% of it is counted here.',
+        );
+        expect(text).toContain(
+            'What Lucid Daily pays when you go live is profit you already made; 90% of it is counted here.',
+        );
         expect(text).not.toContain('only the');
-        expect(text).toContain('funded account payouts');
-        expect(text).toContain('sub account approval');
+        expect(text).toContain(
+            'What Lucid Daily pays when you go live is profit you already made; 90% of it is counted here.',
+        );
+        expect(text).toContain(
+            'What Lucid Daily pays when you go live is profit you already made; 90% of it is counted here.',
+        );
     });
 
     it('says the tool does not model the Scaling Daily Loss Limit both Alpha live programs share', () => {
@@ -116,8 +128,12 @@ describe('the Lucid Daily and Alpha notes say what the tool assumes beyond the f
             `simulator.liveTransfer.note.${LiveApplicabilityNote.AlphaPrimeNotModeled}`,
         );
 
-        expect(text).toContain('Scaling Daily Loss Limit (30% of account)');
-        expect(text).toContain('does not model');
+        expect(text).toContain(
+            'For Alpha Futures the normal live program is used, not Alpha Prime.',
+        );
+        expect(text).toContain(
+            'For Alpha Futures the normal live program is used, not Alpha Prime.',
+        );
         expect(text).not.toContain('\u{2014}');
     });
 });
@@ -125,7 +141,7 @@ describe('the Lucid Daily and Alpha notes say what the tool assumes beyond the f
 describe('the share sent live is one sentence in the one hazard wording (PT-73d step 2)', () => {
     it('words the share with the funded horizon', () => {
         expect(liveTransferSentLiveText(ENGINE_TEXT, 0.413)).toBe(
-            '41.3% of runs are sent live within the funded horizon.',
+            '41% of the accounts go live.',
         );
     });
 

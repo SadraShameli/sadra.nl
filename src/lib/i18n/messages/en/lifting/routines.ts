@@ -1,12 +1,17 @@
 export const liftingRoutinesMessages = {
-    deleteDescription:
-        '“{name}” will be permanently removed. Past workouts created from this routine are kept.',
-    deleteTitle: 'Delete routine?',
+    add: 'Add routine',
+    added: 'Routine added.',
+    deleted: 'Routine deleted.',
+    deleteDescription: 'Workouts you did with this routine stay.',
+    deleteTitle: 'Delete “{name}”?',
+    edit: 'Edit routine',
     emptyDescription:
-        'Open a past workout and choose Save as routine for one-tap starts.',
+        'Add one yourself, or finish a workout and choose “Save as routine” there.',
     emptyTitle: 'No routines yet',
-    exerciseCount: '{count, plural, one {# exercise} other {# exercises}}',
-    openHistory: 'Open history',
-    start: 'Start',
-    unreadable: 'The exercises of this routine could not be read',
+    lastDone: 'Last done on {date}',
+    name: 'Name',
+    namePlaceholder: 'Upper body A',
+    neverDone: 'Not done yet',
+    saved: 'Routine saved.',
+    unreadable: 'The exercises of this routine could not be read.',
 } as const;

@@ -156,6 +156,43 @@ describe('device token exposure', () => {
         expect(JSON.stringify(rows)).not.toContain(TOKEN_HASH);
     });
 
+    it('admin device.listAdmin tells when a device last sent something', async () => {
+        const signalFor = async (last_sent_at: null | string) => {
+            const { database, queries } = createFakeDatabase((query) =>
+                query.text.includes('from "sadranl_device"')
+                    ? [{ ...DEVICE_ROW, last_sent_at }]
+                    : [],
+            );
+            const [row] = await createCallerFactory(
+                createTRPCRouter({ device: deviceRouter }),
+            )({
+                db: database,
+                headers: new Headers(),
+                session: ADMIN as never,
+            }).device.listAdmin();
+            expect(queries[0]?.text).toContain(
+                '"sadranl_reading"."device_id" = "sadranl_device"."id"',
+            );
+            expect(queries[0]?.text).toContain(
+                '"sadranl_recording"."device_id" = "sadranl_device"."id"',
+            );
+            return row;
+        };
+        await expect(signalFor(null)).resolves.toMatchObject({
+            last_sent_at: null,
+            signal: 'never',
+        });
+        await expect(
+            signalFor('2026-01-05 10:00:00+00'),
+        ).resolves.toMatchObject({
+            last_sent_at: new Date('2026-01-05T10:00:00Z'),
+            signal: 'offline',
+        });
+        await expect(
+            signalFor(new Date().toISOString()),
+        ).resolves.toMatchObject({ signal: 'online' });
+    });
+
     it('admin device.listAdmin reports has_token false when no token was issued', async () => {
         const { database } = createFakeDatabase((query) =>
             query.text.includes('from "sadranl_device"')

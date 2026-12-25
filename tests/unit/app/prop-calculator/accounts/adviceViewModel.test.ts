@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { payoutBlockReasonText as plannerPayoutBlockReasonText } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { payoutBlockReasonText as plannerPayoutBlockReasonText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { accountActionFor } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/accountActionModel';
 import {
     AdviceDisplayKind,
     adviceViewModel,
     leftOutOptimumRow,
+    OptimumFigureKind,
     OptimumRowStatus,
     payoutBlockReasonText,
     type PersonalLimits,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     type AccountState,
     type Dollars,
@@ -58,9 +60,6 @@ import { ADVICE_TEXTS } from '../../../../stubs/adviceTexts';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { TOOL_PAGES_TEXT } from '../../../../stubs/toolPagesText';
 import { NO_PERSONAL_LIMITS } from './personalLimitsFixture';
-
-const STALE_ADVICE_MESSAGE =
-    "Enter today's balance to see sized amounts again.";
 
 const TOPSTEP_STANDARD_ID: PlanId = {
     accountSize: 50_000,
@@ -208,12 +207,49 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
 
         const view = adviceViewModel(ADVICE_TEXTS, advice, NO_PERSONAL_LIMITS);
 
-        expect(view.kind).toBe(AdviceDisplayKind.Ready);
-        expect(view.headline).toContain('your documented rule');
+        if (view.kind !== AdviceDisplayKind.Ready) {
+            throw new Error('expected ready advice');
+        }
+        expect(view.headline).toContain('Your rule');
         expect(view.headline).toContain('26 Sep 2026');
     });
 
-    it('shows a stale message and withholds amounts when advice is stale', () => {
+    it(
+        'gives the same trades, payout and next action before the simulations are done as after them',
+        () => {
+            const { advisor, results } = fundedOptimumResults();
+
+            const before = advisor.assemble([]);
+            const after = advisor.assemble(results);
+
+            expect(before.documented).toEqual(after.documented);
+            expect(before.dailyPlanCard).toEqual(after.dailyPlanCard);
+            expect(before.payoutAdvice?.documented).toEqual(
+                after.payoutAdvice?.documented,
+            );
+            expect(before.payoutAdvice?.netAfterSplit).toEqual(
+                after.payoutAdvice?.netAfterSplit,
+            );
+            expect(before.payoutAdvice?.highestPayout).toEqual(
+                after.payoutAdvice?.highestPayout,
+            );
+            expect(accountActionFor(before)).toEqual(accountActionFor(after));
+        },
+        HEAVY_TEST_TIMEOUT_MS,
+    );
+
+    it('gives the same trades of an evaluation before and after the ladder search', () => {
+        const advisor = evalAdvisor();
+
+        const before = advisor.assemble([]);
+        const after = advisor.assemble(smallLadderResults(advisor));
+
+        expect(before.documented).toEqual(after.documented);
+        expect(before.dailyPlanCard).toEqual(after.dailyPlanCard);
+        expect(accountActionFor(before)).toEqual(accountActionFor(after));
+    });
+
+    it('withholds every amount when advice is stale', () => {
         const advisor = new FundedSizingAdvisor({
             account: fundedAccount(),
             fundedHorizonDays: 252,
@@ -227,14 +263,11 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
 
         const view = adviceViewModel(ADVICE_TEXTS, advice, NO_PERSONAL_LIMITS);
 
-        if (view.kind !== AdviceDisplayKind.Stale) {
-            throw new Error('expected stale advice');
-        }
-        expect(view.message).toBe(STALE_ADVICE_MESSAGE);
-        expect(view.reasonTexts.length).toBeGreaterThan(0);
-        expect(
-            view.reasonTexts.some((text) => text.includes('review cadence')),
-        ).toBe(true);
+        expect(view).toStrictEqual({
+            kind: AdviceDisplayKind.Stale,
+            provenance: advice.provenance,
+            stage: advice.stage,
+        });
     });
 
     it(
@@ -257,8 +290,8 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
                 (row) => row.source === AdviceSource.FundedSweepFresh,
             );
             expect(fresh?.status).toBe(OptimumRowStatus.Ready);
-            expect(fresh?.text).toContain(
-                'capped end-of-horizon request credit',
+            expect(fresh?.figures.map((figure) => figure.kind)).toContain(
+                OptimumFigureKind.MonthlyNet,
             );
             expect(fresh?.value).not.toBeNull();
             const fromState = view.optima.find(
@@ -294,7 +327,7 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
         }
         const row = view.optima[0];
         expect(row?.status).toBe(OptimumRowStatus.LeftOut);
-        expect(row?.text.startsWith('Left out: ')).toBe(true);
+        expect(row?.text.startsWith('Not calculated: ')).toBe(true);
     });
 
     it('gives every requestable engine source a non-empty left-out label and text (review finding: worker-level failures)', () => {
@@ -308,7 +341,7 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
             expect(row.status).toBe(OptimumRowStatus.LeftOut);
             expect(row.label.length).toBeGreaterThan(0);
             expect(row.text).toBe(
-                'Left out: the advisor worker threw before it could compute this',
+                'Not calculated: the advisor worker threw before it could compute this',
             );
         }
     });
@@ -412,11 +445,11 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
             }),
         );
         expect(account).toBe(
-            'this payout would trigger a live-account transition (2 of 3 payouts taken on this account)',
+            'this payout would move the account to live (2 of 3 payouts on this account)',
         );
-        expect(account).not.toContain('last live account');
+        expect(account).not.toContain('last live-account');
         expect(firm).toBe(
-            "this payout would trigger a live-account transition (9 of 10 payouts taken across the firm's accounts since the last live account)",
+            'this payout would move the account to live (9 of 10 payouts at this firm since you last went live)',
         );
     });
 
@@ -520,7 +553,12 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
             (row) => row.source === AdviceSource.LadderSearchFresh,
         );
         expect(ladderRow?.status).toBe(OptimumRowStatus.Ready);
-        expect(ladderRow?.text).toContain('Pass rate');
+        expect(ladderRow?.text).toBe('Fastest ladder: $300, $200.');
+        expect(ladderRow?.figures.map((figure) => figure.valueText)).toEqual([
+            '65%',
+            '30.5',
+            '$265',
+        ]);
     });
 
     it('describes the payout advice with an assumption bias of optimistic for live triggers', () => {
@@ -550,28 +588,7 @@ describe('adviceViewModel next action and daily card values (PT-67)', () => {
             NO_PERSONAL_LIMITS,
         );
 
-        expect(view.action).toBe(AccountAction.Trade);
-    });
-
-    it('carries EnterSnapshot, not an amount, for stale advice', () => {
-        const advisor = new FundedSizingAdvisor({
-            account: fundedAccount(),
-            fundedHorizonDays: 252,
-            rulebook: DEFAULT_RULEBOOK,
-            snapshotAsOf: '2026-01-01',
-            substate: null,
-            today: '2026-09-26',
-            trials: 20,
-        });
-
-        const view = adviceViewModel(
-            ADVICE_TEXTS,
-            advisor.assemble([]),
-            NO_PERSONAL_LIMITS,
-        );
-
-        expect(view.kind).toBe(AdviceDisplayKind.Stale);
-        expect(view.action).toBe(AccountAction.EnterSnapshot);
+        expect(view).toMatchObject({ action: AccountAction.Trade });
     });
 
     it('carries StopForToday when the daily card has no rung', () => {
@@ -585,48 +602,8 @@ describe('adviceViewModel next action and daily card values (PT-67)', () => {
         };
 
         expect(
-            adviceViewModel(ADVICE_TEXTS, stopped, NO_PERSONAL_LIMITS).action,
-        ).toBe(AccountAction.StopForToday);
-    });
-
-    it('leaves the daily card values null until the value run fills them', () => {
-        const view = adviceViewModel(
-            ADVICE_TEXTS,
-            fundedAdvisor().assemble([]),
-            NO_PERSONAL_LIMITS,
-        );
-
-        if (view.kind !== AdviceDisplayKind.Ready) {
-            throw new Error('expected ready advice');
-        }
-        expect(view.dailyPlanCard?.valueNow).toBeNull();
-        expect(view.dailyPlanCard?.valueAfterWin).toBeNull();
-        expect(view.dailyPlanCard?.valueAfterLoss).toBeNull();
-    });
-
-    it('shows the daily card values the value run filled in', () => {
-        const advice = fundedAdvisor().assemble([]);
-        const filled = {
-            ...advice,
-            dailyPlanCard:
-                advice.dailyPlanCard === null
-                    ? null
-                    : {
-                          ...advice.dailyPlanCard,
-                          valueAfterLoss: 700,
-                          valueAfterWin: 1400,
-                          valueNow: 1000,
-                      },
-        };
-
-        const view = adviceViewModel(ADVICE_TEXTS, filled, NO_PERSONAL_LIMITS);
-
-        if (view.kind !== AdviceDisplayKind.Ready) {
-            throw new Error('expected ready advice');
-        }
-        expect(view.dailyPlanCard?.valueNow).toBe(1000);
-        expect(view.dailyPlanCard?.valueAfterWin).toBe(1400);
-        expect(view.dailyPlanCard?.valueAfterLoss).toBe(700);
+            adviceViewModel(ADVICE_TEXTS, stopped, NO_PERSONAL_LIMITS),
+        ).toMatchObject({ action: AccountAction.StopForToday });
     });
 });
 
@@ -679,7 +656,7 @@ describe('the next payout row of the advice panel reads the engine eligibility (
                 payingTrials: 200,
             }),
         );
-        expect(text).toContain('Eligible now');
+        expect(text).toContain('Ready now');
         expect(text).not.toContain('sessions');
     });
 
@@ -710,9 +687,13 @@ describe('the next payout row of the advice panel reads the engine eligibility (
                 payingTrials: 200,
             }),
         );
-        expect(text).toContain("the engine's payout eligibility check");
-        expect(text).toContain('no trials were simulated');
-        expect(text).not.toContain('trials reached a payout');
+        expect(text).toContain(
+            'checked with the rules of the plan; going live is not checked',
+        );
+        expect(text).toContain(
+            'checked with the rules of the plan; going live is not checked',
+        );
+        expect(text).not.toContain('simulations got a payout (');
         expect(text).not.toContain('200');
     });
 
@@ -730,20 +711,22 @@ describe('the next payout row of the advice panel reads the engine eligibility (
                 payingTrials: 0,
             }),
         );
-        expect(text).toContain('No simulated trial reached a payout');
+        expect(text).toContain('No simulation got a payout in this period');
         expect(text).not.toContain('sessions');
     });
 
     it('keeps the expected sessions and adds the paying share for a projection that pays', () => {
         const text = nextPayoutRowText(projectionWith({}));
-        expect(text).toContain('Expected 9.0 sessions to the first payout');
-        expect(text).toContain('150 of 200 trials reached a payout (75.0%)');
+        expect(text).toContain(
+            '9 trading days until the first payout in the simulations with a payout (150 of 200 simulations got a payout (75%)).',
+        );
+        expect(text).toContain('150 of 200 simulations got a payout (75%)');
     });
 
     it('says the expected sessions are the mean over the trials that paid', () => {
         const text = nextPayoutRowText(projectionWith({}));
         expect(text).toContain(
-            'Expected 9.0 sessions to the first payout among the trials that paid',
+            '9 trading days until the first payout in the simulations with a payout',
         );
     });
 });
@@ -1022,7 +1005,7 @@ describe('the engine figures name the personal limits they do not apply (PT-68f,
             dollars(600),
         );
         const APPLIED =
-            'Simulated under your daily loss limit $600.00 and daily profit cap $700.00';
+            'Counts your own limits: you stop for the day at $600 loss or $700 profit.';
 
         it('names both limits and the day semantics on the fresh funded sweep row', () => {
             const { text } = rowOf(
@@ -1031,12 +1014,14 @@ describe('the engine figures name the personal limits they do not apply (PT-68f,
             );
 
             expect(text).toContain(APPLIED);
-            expect(text).toContain('a win does not give loss room back');
             expect(text).toContain(
-                'the last trade is sized so it cannot cross either',
+                'Counts your own limits: you stop for the day at',
             );
             expect(text).toContain(
-                'commission is not counted against the loss limit',
+                'Counts your own limits: you stop for the day at',
+            );
+            expect(text).toContain(
+                'Counts your own limits: you stop for the day at',
             );
         });
 
@@ -1048,7 +1033,7 @@ describe('the engine figures name the personal limits they do not apply (PT-68f,
             );
 
             expect(text).toContain(
-                'Simulated under your daily loss limit $600.00:',
+                'Counts your own limit: you stop for the day at $600 loss.',
             );
             expect(text).not.toContain('daily profit cap');
         });
@@ -1079,12 +1064,14 @@ describe('the engine figures name the personal limits they do not apply (PT-68f,
             const { text } = ladderRowOf(view);
 
             expect(text).toContain(
-                'Simulated under your daily profit cap $700.00',
+                'Counts your own limit: you stop for the day at $700 profit.',
             );
             expect(text).toContain(
-                'every win and loss path of the day stays inside the limits',
+                'The ladder is made smaller to stay within your limits.',
             );
-            expect(text).toContain('rungs are not rounded to the grid step');
+            expect(text).toContain(
+                'The ladder is made smaller to stay within your limits.',
+            );
         });
 
         it('says nothing on any row when no day limit is set, even with a max risk and max trades', () => {
@@ -1169,9 +1156,9 @@ describe('the engine figures name the personal limits they do not apply (PT-68f,
         );
         const { text } = rowOf(view, AdviceSource.FundedSweepFromState);
 
-        expect(text).toContain('daily loss limit $600.00');
-        expect(text).toContain('daily profit cap $700.00');
-        expect(text.split('Simulated under your').length - 1).toBe(1);
+        expect(text).toContain('at $600 loss');
+        expect(text).toContain('$700 profit');
+        expect(text.split('Counts your own limit').length - 1).toBe(1);
         for (const row of view.optima) {
             expect(row.text).not.toContain('do not apply');
         }

@@ -56,7 +56,7 @@ export function PhotoStrip({
                                         className="photo-strip__image"
                                         draggable={false}
                                         placeholder="blur"
-                                        sizes="(min-width: 768px) 60vw, 125vw"
+                                        sizes="(min-width: 768px) 50vw, 105vw"
                                         src={photo.image}
                                     />
                                 </div>
@@ -64,9 +64,11 @@ export function PhotoStrip({
                                     <span className="type-display-caption text-ink">
                                         {t(`photos.${photo.id}.caption`)}
                                     </span>
-                                    <span className="type-micro tracking-[0.18em] text-ink-muted">
-                                        {t(`photos.${photo.id}.tag`)}
-                                    </span>
+                                    {photo.placeKey === undefined ? null : (
+                                        <span className="type-micro tracking-[0.18em] text-ink-muted">
+                                            {t(photo.placeKey)}
+                                        </span>
+                                    )}
                                 </figcaption>
                             </figure>
                         </li>

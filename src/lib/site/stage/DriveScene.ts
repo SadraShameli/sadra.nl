@@ -138,12 +138,12 @@ export class DriveScene extends StageScene {
     private readonly ground: Mesh;
     private isBare = false;
     private isTall = false;
-    private readonly key = new DirectionalLight(0xff_f3_e2, 3);
+    private readonly key = new DirectionalLight(0xf4_f4_f4, 3);
     private readonly lights: GroundLights;
     private readonly materials = new DriveMaterials();
     private readonly parking: readonly number[];
     private readonly tallStart: number;
-    private readonly rim = new PointLight(0xff_e2_bd, 30, 0, 2);
+    private readonly rim = new PointLight(0xe6_e6_e6, 30, 0, 2);
     private readonly road = new Road(ROAD);
     private readonly robot: Robot;
     private readonly shade = new ShadowMaterial();
@@ -299,6 +299,7 @@ export class DriveScene extends StageScene {
         const isNight = palette.mode === ColorMode.Dark;
         this.materials.apply(palette);
         this.road.applyPalette(palette);
+        this.unit.applyMode(palette.mode);
         this.skyline.applyPalette(palette);
         this.title.applyPalette(palette);
         this.lights.applyPalette(palette);
@@ -345,7 +346,7 @@ export class DriveScene extends StageScene {
         const presence = this.timeline.titleAt(frame.progress);
         if (presence === TitlePresence.Readable) this.title.play();
         if (presence === TitlePresence.Away) this.title.arm();
-        this.title.advance(frame.deltaSeconds);
+        this.title.advance(frame.passedSeconds);
         this.title.fade(
             this.isBare ? 0 : 1 - this.timeline.scrim(frame.progress),
         );

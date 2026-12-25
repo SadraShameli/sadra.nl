@@ -63,8 +63,8 @@ const DEVIATING_RULEBOOK: RulebookParameters = {
     },
 };
 
-const CUSTOM_HEADLINE = `your custom rule (differs from ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule2}`)})`;
-const DOCUMENTED_HEADLINE = 'your documented rule';
+const CUSTOM_HEADLINE = `Your own rule (differs in ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule2}`)})`;
+const DOCUMENTED_HEADLINE = 'Your rule';
 
 function evalAccount(): ReconstructedFundedOrEvalAccount {
     const at = state({
@@ -190,7 +190,7 @@ describe('the advice headline names the rule it was sized on (PT-104, F-144)', (
     );
 
     it.each(ADVICE_OF)(
-        'a %s advice under the default rulebook is headlined as the documented rule',
+        'a %s advice under the standard rules is headlined as the documented rule',
         (_stage, adviceOf) => {
             expect(headlineOf(adviceOf(DEFAULT_RULEBOOK))).toBe(
                 DOCUMENTED_HEADLINE,

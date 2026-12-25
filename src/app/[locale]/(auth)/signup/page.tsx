@@ -6,13 +6,9 @@ import {
     type AuthSearchParams,
     RedirectWhenSignedIn,
 } from '~/app/[locale]/(auth)/_components/RedirectWhenSignedIn';
-import { ObjectCardNotice } from '~/components/ObjectCardNotice';
 import { serverText } from '~/lib/i18n/serverText';
-import { signupSearchSchema } from '~/lib/schemas/url';
 
 import { SignupForm } from './SignupForm';
-
-const EMAIL_TAKEN = 'taken';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await serverText('auth.signup');
@@ -29,29 +25,7 @@ export default function SignupPage({
             <Suspense fallback={null}>
                 <RedirectWhenSignedIn searchParams={searchParams} />
             </Suspense>
-            <SignupForm
-                notice={
-                    <Suspense fallback={null}>
-                        <SignupNotice searchParams={searchParams} />
-                    </Suspense>
-                }
-                providers={configuredOAuthProviders()}
-            />
+            <SignupForm providers={configuredOAuthProviders()} />
         </>
-    );
-}
-
-async function SignupNotice({
-    searchParams,
-}: {
-    searchParams: AuthSearchParams;
-}) {
-    const { error } = signupSearchSchema.parse(await searchParams);
-    if (!error) return null;
-    const { t } = await serverText('auth.signup');
-    return (
-        <ObjectCardNotice>
-            {t(error === EMAIL_TAKEN ? 'taken' : 'fallback')}
-        </ObjectCardNotice>
     );
 }

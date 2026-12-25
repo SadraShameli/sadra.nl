@@ -270,26 +270,34 @@ describe('prop advise flags a funded rung below one contract at the entered stop
 
         expect(rungLines.length).toBeGreaterThan(0);
         for (const line of rungLines) {
-            expect(line).toContain('cannot be placed');
+            expect(line).toContain(
+                'is too small for one contract at this stop',
+            );
         }
     });
 
     it('says nothing when one contract fits inside the rung', () => {
         const lines = reportLinesFor([...FUNDED_APEX_EOD, ...MNQ_AT_20_POINTS]);
 
-        expect(lines.join('\n')).not.toContain('cannot be placed');
+        expect(lines.join('\n')).not.toContain(
+            'is too small for one contract at this stop',
+        );
     });
 
     it('says nothing while no stop is entered', () => {
         const lines = reportLinesFor(FUNDED_APEX_EOD);
 
-        expect(lines.join('\n')).not.toContain('cannot be placed');
+        expect(lines.join('\n')).not.toContain(
+            'is too small for one contract at this stop',
+        );
     });
 
     it('never flags an evaluation rung', () => {
         const lines = reportLinesFor([...EVAL_APEX_EOD, ...NQ_AT_20_POINTS]);
 
-        expect(lines.join('\n')).not.toContain('cannot be placed');
+        expect(lines.join('\n')).not.toContain(
+            'is too small for one contract at this stop',
+        );
     });
 
     it('carries the typed flag and the words on the next-trade risk check', () => {
@@ -306,7 +314,7 @@ describe('prop advise flags a funded rung below one contract at the entered stop
             'below-one-contract',
         );
         expect(nextTradeRiskReportLines(report).join('\n')).toContain(
-            'cannot be placed',
+            'is too small for one contract at this stop',
         );
     });
 
@@ -336,7 +344,7 @@ describe('prop advise flags a funded rung below one contract at the entered stop
         });
 
         expect(nextTradeRiskReportLines(report).join('\n')).not.toContain(
-            'cannot be placed',
+            'is too small for one contract at this stop',
         );
         expect(InstrumentSymbol.MNQ).toBe(options.positionSizing?.instrument);
     });

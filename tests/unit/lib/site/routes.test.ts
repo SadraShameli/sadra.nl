@@ -64,11 +64,6 @@ describe('page access', () => {
     it('matches server guards to protected pages, including dynamic routes', () => {
         for (const [route, file] of pages) {
             const source = readFileSync(file, 'utf8');
-            if (route === '/lifting/settings') {
-                expect(source).toContain('href: routes.lifting.settings');
-                expect(isPrivatePath(routes.lifting.settings)).toBe(true);
-                continue;
-            }
             const isGuarded =
                 /\b(?:requireAdminUser|requireRootUser|requireSessionUser|openAccountPage)\s*\(/u.test(
                     source,
@@ -82,73 +77,97 @@ describe('routes', () => {
     it('declares stable string constants at every leaf', () => {
         expect(routes.home).toBe('/');
         expect(routes.auth.login).toBe('/login');
-        expect(routes.tradeChecklist.journal).toBe('/trade-checklist/journal');
+        expect(routes.tradeChecklist.journal).toBe(
+            '/profile/trade-checklist/journal',
+        );
         expect(routes.legal.privacy).toBe('/legal/privacy');
     });
 });
 
 describe('routes.propCalculator', () => {
     it('pins the hub and every tool route', () => {
-        expect(routes.propCalculator.index).toBe('/prop-calculator');
+        expect(routes.propCalculator.index).toBe('/profile/prop-calculator');
         expect(routes.propCalculator.simulator).toBe(
-            '/prop-calculator/simulator',
+            '/profile/prop-calculator/simulator',
         );
         expect(routes.propCalculator.analysis).toBe(
-            '/prop-calculator/analysis',
+            '/profile/prop-calculator/analysis',
         );
-        expect(routes.propCalculator.sizing).toBe('/prop-calculator/sizing');
-        expect(routes.propCalculator.compare).toBe('/prop-calculator/compare');
+        expect(routes.propCalculator.sizing).toBe(
+            '/profile/prop-calculator/sizing',
+        );
+        expect(routes.propCalculator.compare).toBe(
+            '/profile/prop-calculator/compare',
+        );
         expect(routes.propCalculator.cashFlow).toBe(
-            '/prop-calculator/cash-flow',
+            '/profile/prop-calculator/cash-flow',
         );
         expect(routes.propCalculator.ladderLab).toBe(
-            '/prop-calculator/ladder-lab',
+            '/profile/prop-calculator/ladder-lab',
         );
         expect(routes.propCalculator.strategyLab).toBe(
-            '/prop-calculator/strategy-lab',
+            '/profile/prop-calculator/strategy-lab',
         );
-        expect(routes.propCalculator.planner).toBe('/prop-calculator/planner');
+        expect(routes.propCalculator.planner).toBe(
+            '/profile/prop-calculator/planner',
+        );
         expect(routes.propCalculator.positionSize).toBe(
-            '/prop-calculator/position-size',
+            '/profile/prop-calculator/position-size',
         );
         expect(routes.propCalculator.fundedOptimizer).toBe(
-            '/prop-calculator/funded-optimizer',
+            '/profile/prop-calculator/funded-optimizer',
         );
         expect(routes.propCalculator.bankroll).toBe(
-            '/prop-calculator/bankroll',
+            '/profile/prop-calculator/bankroll',
         );
-        expect(routes.propCalculator.live).toBe('/prop-calculator/live');
-        expect(routes.propCalculator.rules).toBe('/prop-calculator/rules');
+        expect(routes.propCalculator.live).toBe(
+            '/profile/prop-calculator/live',
+        );
+        expect(routes.propCalculator.rules).toBe(
+            '/profile/prop-calculator/rules',
+        );
         expect(routes.propCalculator.payoutPlanner).toBe(
-            '/prop-calculator/payout-planner',
+            '/profile/prop-calculator/payout-planner',
         );
     });
 
     it('pins every accounts route', () => {
         const { accounts } = routes.propCalculator;
-        expect(accounts.index).toBe('/prop-calculator/accounts');
-        expect(accounts.new).toBe('/prop-calculator/accounts/new');
+        expect(accounts.index).toBe('/profile/prop-calculator/accounts');
+        expect(accounts.new).toBe('/profile/prop-calculator/accounts/new');
         expect(accounts.detail('abc-123')).toBe(
-            '/prop-calculator/accounts/abc-123',
+            '/profile/prop-calculator/accounts/abc-123',
         );
         expect(accounts.edit('abc-123')).toBe(
-            '/prop-calculator/accounts/abc-123/edit',
+            '/profile/prop-calculator/accounts/abc-123/edit',
         );
-        expect(accounts.review).toBe('/prop-calculator/accounts/review');
-        expect(accounts.ledger).toBe('/prop-calculator/accounts/ledger');
-        expect(accounts.import).toBe('/prop-calculator/accounts/import');
-        expect(accounts.rulebook).toBe('/prop-calculator/accounts/rulebook');
+        expect(accounts.review).toBe(
+            '/profile/prop-calculator/accounts/review',
+        );
+        expect(accounts.ledger).toBe(
+            '/profile/prop-calculator/accounts/ledger',
+        );
+        expect(accounts.import).toBe(
+            '/profile/prop-calculator/accounts/import',
+        );
+        expect(accounts.rulebook).toBe(
+            '/profile/prop-calculator/accounts/rulebook',
+        );
         expect(accounts.copyGroups).toBe(
-            '/prop-calculator/accounts/copy-groups',
+            '/profile/prop-calculator/accounts/copy-groups',
         );
-        expect(accounts.nextSlot).toBe('/prop-calculator/accounts/next-slot');
-        expect(accounts.edge).toBe('/prop-calculator/accounts/edge');
-        expect(accounts.rounds).toBe('/prop-calculator/accounts/rounds');
-        expect(accounts.firms).toBe('/prop-calculator/accounts/firms');
+        expect(accounts.nextSlot).toBe(
+            '/profile/prop-calculator/accounts/next-slot',
+        );
+        expect(accounts.edge).toBe('/profile/prop-calculator/accounts/edge');
+        expect(accounts.rounds).toBe(
+            '/profile/prop-calculator/accounts/rounds',
+        );
+        expect(accounts.firms).toBe('/profile/prop-calculator/accounts/firms');
     });
 
     it('keeps the hub, not the whole object, in the indexable list', () => {
-        expect(indexableRoutes).toContain('/prop-calculator');
+        expect(indexableRoutes).toContain('/profile/prop-calculator');
         expect(
             indexableRoutes.every((route) => typeof route === 'string'),
         ).toBe(true);
@@ -226,7 +245,6 @@ describe('disallowedCrawlPaths', () => {
         expect(disallowedCrawlPaths).toContain('/api/');
         expect(disallowedCrawlPaths).toContain(routes.profile.index);
         expect(disallowedCrawlPaths).toContain(routes.auth.error);
-        expect(disallowedCrawlPaths).toContain(routes.tradeChecklist.index);
     });
 });
 

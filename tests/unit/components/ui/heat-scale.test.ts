@@ -14,6 +14,16 @@ function camelStrengths(pattern: RegExp): number[] {
     });
 }
 
+const day = () =>
+    camelStrengths(
+        /(?:^|\s)bg-\[color-mix\(in_oklab,var\(--camel\)_(\d+)%,var\(--card\)\)\]/,
+    );
+
+const night = () =>
+    camelStrengths(
+        /dark:bg-\[color-mix\(in_oklab,var\(--camel\)_(\d+)%,var\(--card\)\)\]/,
+    );
+
 describe('HeatScale: the sizing heatmap tile strength', () => {
     it('never lowers the tile strength as the value rises across a grid that spans a loss and a profit', () => {
         const scale = HeatScale.spanning([-480, 120, 1250, -35, 900]);
@@ -59,13 +69,7 @@ describe('HeatScale: the sizing heatmap tile strength', () => {
     });
 
     it('mixes more camel into each step than the one below it, in Day and in Night', () => {
-        const day = camelStrengths(
-            /(?:^|\s)bg-\[color-mix\(in_oklab,var\(--camel\)_(\d+)%,var\(--card\)\)\]/,
-        );
-        const night = camelStrengths(
-            /dark:bg-\[color-mix\(in_oklab,var\(--camel\)_(\d+)%,var\(--card\)\)\]/,
-        );
-        for (const strengths of [day, night]) {
+        for (const strengths of [day(), night()]) {
             for (let index = 1; index < strengths.length; index++) {
                 expect(strengths[index]).toBeGreaterThan(
                     strengths[index - 1] ?? Infinity,
@@ -85,4 +89,32 @@ describe('HeatScale: the sizing heatmap tile strength', () => {
         expect(scale.tileClassName(0)).toBe(HEAT_STEP_CLASSES[0]);
         expect(scale.tileClassName(100)).toBe(HEAT_STEP_CLASSES[LAST_STEP]);
     });
+
+    it.each([
+        { camel: 0, card: 1, inks: [0, 1], name: 'Day', strengths: day },
+        {
+            camel: 0.7835,
+            card: 0,
+            inks: [0.956, 0.0086],
+            name: 'Night',
+            strengths: night,
+        },
+    ])(
+        'keeps the text readable on every step in $name',
+        ({ camel, card, inks, strengths }) => {
+            for (const [index, strength] of strengths().entries()) {
+                const share = strength / 100;
+                const tile =
+                    (Math.cbrt(card) * (1 - share) +
+                        Math.cbrt(camel) * share) **
+                    3;
+                const isOnCamel =
+                    HEAT_STEP_CLASSES[index]?.includes('text-on-camel');
+                const ink = inks[isOnCamel ? 1 : 0] ?? 0;
+                const contrast =
+                    (Math.max(tile, ink) + 0.05) / (Math.min(tile, ink) + 0.05);
+                expect(contrast).toBeGreaterThanOrEqual(6.5);
+            }
+        },
+    );
 });

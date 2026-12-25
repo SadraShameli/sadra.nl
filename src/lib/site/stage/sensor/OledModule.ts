@@ -43,14 +43,14 @@ export function createOledModule(
             outline.holes.push(circlePath(x, y, 0.036));
     const board = new Mesh(
         extrude(outline, { bevel: 0.004, depth: THICKNESS }),
-        materials.metal('#17120e', 0.1, 0.36),
+        materials.metal('#131313', 0.1, 0.36),
     );
     board.castShadow = true;
     board.receiveShadow = true;
     const glass = new Mesh(
         new BoxGeometry(GLASS.width, GLASS.height, GLASS.depth),
         new MeshPhysicalMaterial({
-            color: '#060504',
+            color: '#050505',
             roughness: 0.3,
             specularIntensity: 0.15,
         }),
@@ -75,14 +75,14 @@ export function createOledModule(
             0.05,
             0.012,
             [0, -GLASS.height / 2 - 0.02, TOP + 0.006],
-            materials.metal('#6b3d14', 0.2, 0.35),
+            materials.metal('#484848', 0.2, 0.35),
         ),
         block(
             PIN_PITCH * PIN_NAMES.length,
             0.06,
             0.06,
             [0, PIN_Y, -TOP - 0.03],
-            materials.metal('#09090a', 0.05, 0.5),
+            materials.metal('#090909', 0.05, 0.5),
         ),
         ...pins,
         silkscreen.face({

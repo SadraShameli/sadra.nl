@@ -2,23 +2,17 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseToolsWorkerModule from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
+import type * as UseToolsWorkerModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 
-import { AnalysisView } from '~/app/[locale]/(app)/prop-calculator/(tools)/analysis/AnalysisView';
-import { SimulatorView } from '~/app/[locale]/(app)/prop-calculator/(tools)/simulator/SimulatorView';
-import { CalculatorProvider } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
-import { PropCalculatorSubnav } from '~/app/[locale]/(app)/prop-calculator/_components/PropCalculatorSubnav';
-import {
-    LINKED_TOOL_CATALOG,
-    toolsByGroup,
-} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
-import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import { AnalysisView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/analysis/AnalysisView';
+import { SimulatorView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/simulator/SimulatorView';
+import { CalculatorProvider } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
+import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { Locale } from '~/lib/i18n/Locale';
 import { SIM_INPUTS_REFUSAL_PREFIX, simulate } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
 
 import { withMessages } from '../../../stubs/withMessages';
-import { basePath, hasToolPage } from './toolPageFiles';
 
 const navigation = vi.hoisted(() => ({
     pathname: '/',
@@ -39,28 +33,28 @@ vi.mock(import('~/lib/prop-calculator'), async (importOriginal) => {
 vi.mock('next/dynamic', () => ({ default: () => renderNothing }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: renderNothing,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary',
     () => ({
         InputsSummary: renderNothing,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorInputsForm',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorInputsForm',
     () => ({
         CalculatorInputsForm: ({ aside }: { aside: ReactNode }) => aside,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker',
     async (importOriginal) => {
         const actual = await importOriginal<typeof UseToolsWorkerModule>();
         return {
@@ -94,6 +88,8 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
+const BASE_RESULT_PLACEHOLDER =
+    '.app-prop-calculator__section-simulator .animate-pulse, .app-prop-calculator__section-charts .animate-pulse';
 const NOTICE = '.app-prop-calculator__simulation-failure';
 const ENGINE_FAILURES = [
     [
@@ -174,12 +170,12 @@ describe('CalculatorProvider mount', () => {
             await settle(SIM_DEBOUNCE_MS + 1);
             expect(simulate).toHaveBeenCalled();
             expect(notices()).toEqual([shown, shown]);
-            expect(document.querySelector('.animate-pulse')).toBeNull();
+            expect(document.querySelector(BASE_RESULT_PLACEHOLDER)).toBeNull();
         },
     );
 
     it.each(ENGINE_FAILURES)(
-        'the analysis page shows the exact text of %s in every base result section (PT-11g)',
+        'the analysis page shows the exact text of %s once for the run and once for the stress test (PT-11g)',
         async (_, thrown, shown) => {
             vi.mocked(simulate).mockImplementation(() => {
                 throw new Error(thrown);
@@ -189,7 +185,7 @@ describe('CalculatorProvider mount', () => {
             await settle(SIM_DEBOUNCE_MS + 1);
             await settle(SIM_DEBOUNCE_MS + 1);
             expect(simulate).toHaveBeenCalled();
-            expect(notices()).toEqual([shown, shown, shown, shown]);
+            expect(notices()).toEqual([shown, shown]);
         },
     );
 
@@ -217,23 +213,6 @@ describe('CalculatorProvider mount', () => {
         expect(window.location.search).toContain('firm=');
         expect(window.location.pathname).toBe(
             `/nl${routes.propCalculator.simulator}`,
-        );
-    });
-
-    it('links the tools subnav only to tool pages that exist', async () => {
-        visit(routes.propCalculator.simulator);
-        render(<PropCalculatorSubnav children={null} />);
-        await settle();
-
-        const hrefs = [...container.querySelectorAll(':scope nav a')].map(
-            (link) => basePath(link.getAttribute('href') ?? ''),
-        );
-        expect(hrefs.length).toBeGreaterThan(0);
-        expect(hrefs.filter((href) => !hasToolPage(href))).toEqual([]);
-        expect(hrefs).toEqual(
-            toolsByGroup(LINKED_TOOL_CATALOG).map(
-                (group) => group.tools[0].route,
-            ),
         );
     });
 });

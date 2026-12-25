@@ -16,20 +16,20 @@ import type {
     BankrollPlanVariantInputs,
     ToolsWorkerRequest,
     ToolsWorkerResult,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 
-import { RulebookSource } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
-import { type ObjectiveChoice } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
+import { RulebookSource } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/rulebookSource';
+import { type ObjectiveChoice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
 import {
     type CalculatorAction,
     defaultCalculatorState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import CopySplitSection from '~/app/[locale]/(app)/prop-calculator/_components/CopySplitSection';
-import { ToolsWorkerPhase } from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import CopySplitSection from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CopySplitSection';
+import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 import {
     ToolsRequestKind,
     ToolsResponseKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { Locale } from '~/lib/i18n/Locale';
 import { DayStopRuleKind, FirmId } from '~/lib/prop-calculator';
 import {
@@ -125,7 +125,7 @@ const VARIANT: BankrollPlanVariantInputs = {
 };
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorActions: () => ({ dispatch: harness.dispatch }),
         useCalculatorInputs: () => ({
@@ -140,7 +140,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useBankrollVariant',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useBankrollVariant',
     () => ({
         useBankrollVariant: () => ({
             rulebook: harness.rulebook ?? DEFAULT_RULEBOOK,
@@ -152,7 +152,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useToolsRequest',
     () => ({
         useToolsRequest: (
             requestKey: null | string,
@@ -178,7 +178,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation',
     () => ({ useDebouncedValue: <T,>(value: T) => value }),
 );
 
@@ -270,7 +270,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
     }
 
     function fundedRiskInput(): HTMLInputElement | null {
-        return labelledInput('Funded risk');
+        return labelledInput('Funded risk ($)');
     }
 
     function describedAlert(input: HTMLInputElement | null): string {
@@ -330,10 +330,10 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         act(() => {
             root.render(withMessages(Locale.Dutch, <CopySplitSection />));
         });
-        const splits = labelledInput('Splits');
+        const splits = labelledInput('Aantallen accounts');
         expect(splits?.value).toBe('1; 2; 5; 10');
         expect(fundedRiskInput()).toBeNull();
-        const fundedRisk = labelledInput('Funded risico');
+        const fundedRisk = labelledInput('Funded risico ($)');
         expect(fundedRisk?.value).toBe('312,5');
         typeInto(labelledInput('Totaal risico'), '2.500');
         typeInto(splits, '1, 2; 4');
@@ -379,9 +379,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         expect(request.variant.base.fundedRiskPerTrade).toBe(800);
         typeInto(fundedRiskInput(), 'abc');
         expect(harness.requestKey).toBeNull();
-        expect(container.textContent).toContain(
-            'funded risk must be a positive dollar amount',
-        );
+        expect(container.textContent).toContain('Enter an amount above 0.');
     });
 
     it('sends the signed-in rulebook funded sizing to the worker and shows no stopgap warning', () => {
@@ -420,8 +418,10 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         render();
         const text = container.textContent;
         expect(text).not.toContain('Chosen automatically');
-        expect(text).toContain('which plan to buy');
-        expect(text).toContain('objective: monthly net');
+        expect(text).toContain(
+            'This table is sorted by net per month, because your goal has no effect here.',
+        );
+        expect(text).toContain('sorted by net per month');
         expect(text).not.toMatch(/page ranks by ruin first/i);
     });
 
@@ -464,7 +464,9 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
             (entry) =>
                 entry.textContent.includes('Your rulebook could not be loaded'),
         );
-        expect(alert?.textContent).toContain('default rulebook');
+        expect(alert?.textContent).toContain(
+            'Your rulebook could not be loaded, so the standard rules are used.',
+        );
     });
 
     it('says the rulebook is still loading and runs on the default rulebook meanwhile', () => {
@@ -478,19 +480,23 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         expect(request.funded.source).toBe(
             CopySplitFundedSource.DefaultRulebook,
         );
-        expect(container.textContent).toContain('Loading your rulebook');
+        expect(container.textContent).toContain(
+            'Your rulebook is loading. The standard rules are used until then.',
+        );
     });
 
     it('says nothing about a rulebook load for a signed-out visitor', () => {
         render();
         expect(container.textContent).not.toContain('could not be loaded');
-        expect(container.textContent).not.toContain('Loading your rulebook');
+        expect(container.textContent).not.toContain(
+            'Your rulebook is loading. The standard rules are used until then.',
+        );
     });
 
     it('ties each invalid input to its alert and marks only the failing input invalid', () => {
         render();
         const total = labelledInput('Total risk');
-        const splits = labelledInput('Splits');
+        const splits = labelledInput('Numbers of accounts');
         const funded = fundedRiskInput();
         expect(total?.getAttribute('aria-invalid')).toBeNull();
         expect(splits?.getAttribute('aria-invalid')).toBeNull();
@@ -499,24 +505,22 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         expect(splits?.getAttribute('aria-invalid')).toBe('true');
         expect(total?.getAttribute('aria-invalid')).toBeNull();
         expect(describedAlert(splits)).toContain(
-            'a split appears more than once',
+            'Enter each number only once.',
         );
         typeInto(total, 'abc');
         expect(total?.getAttribute('aria-invalid')).toBe('true');
-        expect(describedAlert(total)).toContain(
-            'total risk must be a positive dollar amount',
-        );
+        expect(describedAlert(total)).toContain('Enter an amount above 0.');
         typeInto(fundedRiskInput(), 'abc');
         expect(fundedRiskInput()?.getAttribute('aria-invalid')).toBe('true');
         expect(describedAlert(fundedRiskInput())).toContain(
-            'funded risk must be a positive dollar amount',
+            'Enter an amount above 0.',
         );
     });
 
     it('sends no request while the inputs are invalid and says why', () => {
         render();
         const label = [...container.querySelectorAll('label')].find((entry) =>
-            entry.textContent.startsWith('Splits'),
+            entry.textContent.startsWith('Numbers of accounts'),
         );
         const splits = container.querySelector<HTMLInputElement>(
             `input[id="${CSS.escape(label?.htmlFor ?? '')}"]`,
@@ -531,20 +535,20 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
             splits.dispatchEvent(new Event('input', { bubbles: true }));
         });
         expect(harness.requestKey).toBeNull();
-        expect(container.textContent).toContain(
-            'a split appears more than once',
-        );
+        expect(container.textContent).toContain('Enter each number only once.');
     });
 
-    it('names the objective in the header and shows the whole-group figures per split', () => {
+    it('asks the question of the block in its title and shows the whole-group figures per split', () => {
         harness.result = succeeded();
         render();
         const text = container.textContent;
-        expect(text).toContain('Split vs concentrate, objective: monthly net');
+        expect(text).toContain('One large account or several small ones?');
         expect(text).toContain('2 accounts at $1,000');
-        expect(text).toContain('$300 (SE $15)');
-        expect(text).toContain('$150 (SE $20)');
-        expect(text).toContain('150 trials per split');
+        expect(text).toContain('$300\u{A0}±\u{A0}$15');
+        expect(text).toContain('$150\u{A0}±\u{A0}$20');
+        expect(text).toContain(
+            '150 simulations per row, with the usual payout size',
+        );
         expect(text).toContain('below one NQ contract');
     });
 
@@ -552,8 +556,10 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         harness.result = succeeded();
         render();
         const text = withInfoTexts(container);
-        expect(text).toContain('funded risk $250 per account');
-        expect(text).toContain('identical trades');
+        expect(text).toContain('When funded you risk $250 on every account.');
+        expect(text).toContain(
+            'All accounts take the same trades, so they win and lose together.',
+        );
     });
 
     it('marks a row within noise and explains the mark', () => {
@@ -563,12 +569,14 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         const single = rows.find((row) =>
             row.textContent.startsWith('1 account at $2,000'),
         );
-        expect(single?.textContent).toContain('within noise');
+        expect(single?.textContent).toContain('Can be chance');
         const two = rows.find((row) =>
             row.textContent.startsWith('2 accounts at $1,000'),
         );
-        expect(two?.textContent).not.toContain('within noise');
-        expect(withInfoTexts(container)).toContain('combined standard errors');
+        expect(two?.textContent).not.toContain('Can be chance');
+        expect(container.textContent).toContain(
+            'For rows marked “can be chance”, the difference with the best row is too small to be sure of.',
+        );
     });
 
     it('says it is computing while the worker runs, in a status region', () => {
@@ -577,19 +585,24 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         expect(hasComputingIndicator(container)).toBe(true);
     });
 
-    it('shows no computing status when idle', () => {
+    it('shows the table frame and the computing status before the worker starts, and no status once done', () => {
         render();
-        expect(container.querySelector('[role="status"]')).toBeNull();
+        expect(hasComputingIndicator(container)).toBe(true);
+        expect(container.querySelector('thead')).not.toBeNull();
+        harness.result = succeeded();
+        render();
+        expect(hasComputingIndicator(container)).toBe(false);
     });
 
-    it('drops the Contracts column when no split places contracts, instead of a column of n/a', () => {
+    it('has no Contracts and no Margin column: both stand under the name of the row', () => {
         harness.result = succeeded();
         render();
         const headers = [...container.querySelectorAll(':scope thead th')].map(
             (header) => header.textContent.trim(),
         );
         expect(headers).not.toContain('Contracts');
-        expect(headers).toContain('Noise');
+        expect(headers).not.toContain('Margin');
+        expect(headers).toContain('Average cost');
         expect(container.textContent).not.toContain('n/a');
     });
 
@@ -605,12 +618,12 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         ).toBeGreaterThan(0);
     });
 
-    it('hides a stale result and header while the inputs are invalid', () => {
+    it('keeps the last table in place, dimmed and named as such, while the inputs are invalid', () => {
         harness.result = succeeded();
         render();
         expect(container.textContent).toContain('2 accounts at $1,000');
         const label = [...container.querySelectorAll('label')].find((entry) =>
-            entry.textContent.startsWith('Splits'),
+            entry.textContent.startsWith('Numbers of accounts'),
         );
         const splits = container.querySelector<HTMLInputElement>(
             `input[id="${CSS.escape(label?.htmlFor ?? '')}"]`,
@@ -624,11 +637,16 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
             descriptor?.set?.call(splits, '2,2');
             splits.dispatchEvent(new Event('input', { bubbles: true }));
         });
+        expect(container.textContent).toContain('Enter each number only once.');
+        expect(container.textContent).toContain('2 accounts at $1,000');
         expect(container.textContent).toContain(
-            'a split appears more than once',
+            'These are the last figures; correct the marked field to update them.',
         );
-        expect(container.textContent).not.toContain('2 accounts at $1,000');
-        expect(container.textContent).not.toContain('trials per split');
+        expect(
+            container
+                .querySelector('[data-slot="data-table"]')
+                ?.classList.contains('opacity-50'),
+        ).toBe(true);
     });
 
     it('shows the fallback note when RuinFirst was requested', () => {
@@ -641,7 +659,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         expect(container.textContent).toContain(
             ENGINE_TEXT.t('advisor.objective.ruinFirstNotApplicable'),
         );
-        expect(container.textContent).toContain('objective: monthly net');
+        expect(container.textContent).toContain('sorted by net per month');
     });
 
     it('has no objective picker of its own, so the page-level picker is the only one', () => {
@@ -649,7 +667,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         render();
         expect(hasObjectiveSelect(container)).toBe(false);
         expect(withInfoTexts(container)).toContain(
-            'ranking objective chosen at the top of this page',
+            'Is it better to take the same total risk on one account or to divide it over several copied accounts?',
         );
     });
 
@@ -658,18 +676,26 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         const labels = [...container.querySelectorAll('label')].map(
             (label) => label.textContent,
         );
-        expect(labels).toEqual(['Total risk ($)', 'Splits', 'Funded risk ($)']);
+        expect(labels).toEqual([
+            'Total risk ($)',
+            'Numbers of accounts',
+            'Funded risk ($)',
+        ]);
         const grid = labelledInput('Total risk')?.closest('.grid');
-        expect(labelledInput('Splits')?.closest('.grid')).toBe(grid);
-        expect(labelledInput('Funded risk')?.closest('.grid')).toBe(grid);
+        expect(labelledInput('Numbers of accounts')?.closest('.grid')).toBe(
+            grid,
+        );
+        expect(labelledInput('Funded risk ($)')?.closest('.grid')).toBe(grid);
         expect(grid?.classList.contains('sm:grid-cols-3')).toBe(false);
         expect(grid?.classList.contains('md:grid-cols-3')).toBe(true);
-        expect(infoText(container, 'Splits')).toContain('1, 2, 5, 10');
+        expect(infoText(container, 'Numbers of accounts')).toContain(
+            '1, 2, 5, 10',
+        );
         expect(infoText(container, 'Total risk ($)')).toContain(
-            'across the whole group',
+            'Risk per trade of all accounts together. It is divided equally over them.',
         );
         expect(infoText(container, 'Funded risk ($)')).toContain(
-            'not divided by the split',
+            'Risk per funded trade on each account. It is not divided over the accounts.',
         );
     });
 
@@ -677,7 +703,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         const source = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/[locale]/(app)/prop-calculator/_components/CopySplitSection.tsx',
+                'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/CopySplitSection.tsx',
             ),
             'utf8',
         );

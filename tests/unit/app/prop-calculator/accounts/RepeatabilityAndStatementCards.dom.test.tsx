@@ -13,18 +13,18 @@ vi.mock('recharts', async (importOriginal) => {
     };
 });
 
-import { MonthlyPayoutChart } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/MonthlyPayoutChart';
+import { MonthlyPayoutChart } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/MonthlyPayoutChart';
 import {
     type RepeatabilityCardModel,
     type StatementCardModel,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { RepeatabilityCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/RepeatabilityCard';
-import { StatementCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/StatementCard';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { RepeatabilityCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/RepeatabilityCard';
+import { StatementCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/StatementCard';
 
 import { infoText } from '../infoPopover';
 
 const STATEMENT: StatementCardModel = {
-    caveat: 'calendar months mix purchase cohorts',
+    caveat: 'A month mixes accounts you bought at different times.',
     chart: [
         { month: '2026-06', payouts: 900, spend: 350 },
         { month: '2026-07', payouts: 1200, spend: 400 },
@@ -67,7 +67,7 @@ const STATEMENT: StatementCardModel = {
 
 const REPEATABILITY: RepeatabilityCardModel = {
     basisNote:
-        'Mean, standard deviation, worst, best and share positive are net per month. The share at or above target compares payouts per month with your monthly payout target.',
+        'All figures are net per month, only the goal compares your payouts.',
     overall: {
         best: '$800.00',
         count: '1',
@@ -99,7 +99,7 @@ describe('StatementCard and RepeatabilityCard', () => {
         vi.unstubAllGlobals();
     });
 
-    it('pins the payout count, growth and trailing three-month multiple columns of the statement table', () => {
+    it('shows the newest month first, with the result before the details, and keeps the rest behind the columns button', () => {
         act(() => {
             root.render(<StatementCard model={STATEMENT} />);
         });
@@ -109,42 +109,30 @@ describe('StatementCard and RepeatabilityCard', () => {
                     (cell) => cell.textContent,
                 ),
         );
-        expect(rows[0]).toEqual([
-            'Month',
-            'Spend',
-            'Payouts received',
-            'Payout count',
-            'Net',
-            'Cumulative net',
-            'Multiple',
-            'Trailing 3-month multiple',
-            'Growth',
-            'Meets target',
+        expect(rows).toEqual([
+            [
+                'Month',
+                'Net',
+                'Spend',
+                'Payouts received',
+                'Return',
+                'Goal reached',
+            ],
+            [
+                'Jul 2026(not over yet)',
+                '$800.00',
+                '$400.00',
+                '$1,200.00',
+                '3.00x',
+                'Not yet',
+            ],
+            ['Jun 2026', '$550.00', '$350.00', '$900.00', '2.57x', 'Yes'],
         ]);
-        expect(rows[1]).toEqual([
-            'Jun 2026',
-            '$350.00',
-            '$900.00',
-            '1',
-            '$550.00',
-            '$550.00',
-            '2.57x',
-            '2.57x',
-            '–Not available',
-            'Yes',
-        ]);
-        expect(rows[2]).toEqual([
-            'Jul 2026(partial)',
-            '$400.00',
-            '$1,200.00',
-            '2',
-            '$800.00',
-            '$1,350.00',
-            '3.00x',
-            '2.80x',
-            '33.3%',
-            'No',
-        ]);
+        expect(
+            [...container.querySelectorAll('button')].map(
+                (button) => button.textContent,
+            ),
+        ).toContain('Columns');
     });
 
     it('draws the monthly payout target as a reference line at the target dollars', () => {
@@ -180,17 +168,19 @@ describe('StatementCard and RepeatabilityCard', () => {
         act(() => {
             root.render(<RepeatabilityCard model={REPEATABILITY} />);
         });
-        const info = infoText(container, 'Repeatability');
-        expect(info).toContain('share positive are net per month');
+        const info = infoText(container, 'Good and bad months');
         expect(info).toContain(
-            'The share at or above target compares payouts per month',
+            'All figures are net per month, only the goal compares your payouts.',
         );
-        const terms = [...container.querySelectorAll('dt')].map(
+        expect(info).toContain(
+            'All figures are net per month, only the goal compares your payouts.',
+        );
+        const terms = [...container.querySelectorAll(':scope tbody th')].map(
             (term) => term.textContent,
         );
-        expect(terms).toContain('Mean (net per month)');
-        expect(terms).toContain('Share at or above target (payouts per month)');
-        expect(terms).not.toContain('Standard deviation (net per month)');
+        expect(terms).toContain('Average of the full months');
+        expect(terms).toContain('Months that reached the goal');
+        expect(terms).not.toContain('Difference between months');
         expect(container.textContent).not.toContain('n/a');
     });
 

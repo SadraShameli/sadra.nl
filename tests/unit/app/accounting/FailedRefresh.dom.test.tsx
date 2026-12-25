@@ -2,11 +2,11 @@ import { act, type ComponentType } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LedgersBrowser } from '~/app/[locale]/(app)/accounting/_components/LedgersBrowser';
-import { MutationsBrowser } from '~/app/[locale]/(app)/accounting/_components/MutationsBrowser';
-import { RunsBrowser } from '~/app/[locale]/(app)/accounting/_components/RunsBrowser';
-import { TransactionsBrowser } from '~/app/[locale]/(app)/accounting/_components/TransactionsBrowser';
-import { AccountingVisualizations } from '~/app/[locale]/(app)/accounting/visualizations/_components/AccountingVisualizations';
+import { LedgersBrowser } from '~/app/[locale]/(dashboard)/profile/accounting/_components/LedgersBrowser';
+import { MutationsBrowser } from '~/app/[locale]/(dashboard)/profile/accounting/_components/MutationsBrowser';
+import { RunsBrowser } from '~/app/[locale]/(dashboard)/profile/accounting/_components/RunsBrowser';
+import { TransactionsBrowser } from '~/app/[locale]/(dashboard)/profile/accounting/_components/TransactionsBrowser';
+import { AccountingVisualizations } from '~/app/[locale]/(dashboard)/profile/accounting/visualizations/_components/AccountingVisualizations';
 
 const harness = vi.hoisted(() => {
     const state = { hasData: true };
@@ -83,15 +83,13 @@ vi.mock('~/trpc/react', async () => {
                         items: [
                             {
                                 accountingCredentialId: null,
+                                bookingsCount: 3,
                                 createdAt: new Date('2026-10-01T09:30:00Z'),
                                 id: 'run-1',
                                 startDate: '2026-09-01',
-                                status: 'completed',
-                                summary: {
-                                    bookingsCount: 3,
-                                    totalEur: 42,
-                                    unknownsCount: 0,
-                                },
+                                status: 'posted',
+                                totals: { inEur: 42, outEur: 0, resultEur: 42 },
+                                unknownsCount: 0,
                             },
                         ],
                         totalCount: 1,
@@ -151,31 +149,31 @@ const VIEWS: readonly {
     readonly View: ComponentType;
 }[] = [
     {
-        failure: 'Could not fetch ledgers',
+        failure: 'Could not load the ledger accounts.',
         loaded: 'Wise EUR',
         stale: 'The ledger accounts could not be refreshed',
         View: LedgersBrowser,
     },
     {
-        failure: 'Could not fetch mutations',
-        loaded: '901',
-        stale: 'The mutations could not be refreshed',
+        failure: 'Could not load the entries.',
+        loaded: 'Hosting October',
+        stale: 'The entries could not be refreshed',
         View: MutationsBrowser,
     },
     {
-        failure: 'Could not fetch runs',
-        loaded: '1 to 1 of 1',
-        stale: 'The runs could not be refreshed',
+        failure: 'Could not load the imports.',
+        loaded: '+€42',
+        stale: 'The imports could not be refreshed',
         View: RunsBrowser,
     },
     {
-        failure: 'Could not fetch transactions',
+        failure: 'Could not load the transactions.',
         loaded: 'Anthropic',
         stale: 'The transactions could not be refreshed',
         View: TransactionsBrowser,
     },
     {
-        failure: 'Could not load the mutation history.',
+        failure: 'Could not load the entry history.',
         loaded: 'Bookings',
         stale: 'The accounting data could not be refreshed',
         View: AccountingVisualizations,

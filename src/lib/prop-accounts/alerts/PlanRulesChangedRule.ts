@@ -23,9 +23,7 @@ export class PlanRulesChangedRule extends AccountAlertRule {
             : this.alertFor(
                   monitored,
                   AlertSeverity.Warning,
-                  accountsMessage('alerts.planRulesChanged', {
-                      account: monitored.account.label,
-                  }),
+                  accountsMessage('alerts.planRulesChanged'),
               );
     }
 }

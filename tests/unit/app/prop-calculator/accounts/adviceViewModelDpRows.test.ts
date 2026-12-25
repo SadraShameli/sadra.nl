@@ -5,7 +5,7 @@ import {
     type DpAdviceRecordInput,
     dpAdviceRowViewsOf,
     DpSamplesViewKind,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     dollars,
     FundedDpModelGapKind,
@@ -108,7 +108,7 @@ describe('dpAdviceRowViewsOf', () => {
         const row = onlyRow(record());
         expect(row.isValidated).toBe(false);
         expect(row.validationText).toBe(
-            'Not validated: no gate run is recorded for this plan. Treat these figures as an unvalidated estimate, never as the sizing rule.',
+            'Not checked: this plan has not been checked. Follow your own rules, not these figures.',
         );
     });
 
@@ -116,11 +116,11 @@ describe('dpAdviceRowViewsOf', () => {
         const row = onlyRow(
             record({
                 gateFailure: DpGateFailureCode.BelowBestFlat,
-                gateResult: '0.99x best flat (credit-free)',
+                gateResult: '0.99× the best fixed risk (credit-free)',
             }),
         );
         expect(row.validationText).toBe(
-            'Not validated: the gate run is below the best flat policy: 0.99x best flat (credit-free). Treat these figures as an unvalidated estimate, never as the sizing rule.',
+            'Not checked: a fixed risk does better: 0.99× the best fixed risk (credit-free). Follow your own rules, not these figures.',
         );
         expect(row.validationText).not.toContain(
             'no recorded gate run had passed',
@@ -135,14 +135,14 @@ describe('dpAdviceRowViewsOf', () => {
             }),
         );
         expect(row.validationText).toBe(
-            'Not validated: the gate run solve did not converge: solve-cap-reached. Treat these figures as an unvalidated estimate, never as the sizing rule.',
+            'Not checked: the check was not finished: stopped too early. Follow your own rules, not these figures.',
         );
     });
 
     it('says a row stored before the gate result was kept has no stored gate result, instead of guessing one', () => {
         const row = onlyRow(record({ gateFailure: null, gateResult: null }));
         expect(row.validationText).toBe(
-            'Not validated: the gate result was not stored with this row. Treat these figures as an unvalidated estimate, never as the sizing rule.',
+            'Not checked: the check was not saved. Follow your own rules, not these figures.',
         );
     });
 
@@ -156,7 +156,7 @@ describe('dpAdviceRowViewsOf', () => {
             }),
         );
         expect(row.validationText).toBe(
-            'Not validated: the plan is not DP-eligible, so no gate run applies. Treat these figures as an unvalidated estimate, never as the sizing rule.',
+            'Not checked: the rules of this plan are too complex, so there is nothing to check. Follow your own rules, not these figures.',
         );
     });
 
@@ -169,20 +169,18 @@ describe('dpAdviceRowViewsOf', () => {
         );
         expect(row.isValidated).toBe(true);
         expect(row.validationText).toBe(
-            'Validated by engine-results/2026-10-05-dp-gate.md#row-3.',
+            'Checked (engine-results/2026-10-05-dp-gate.md#row-3).',
         );
     });
 
     it('says a validated row has no citation instead of inventing one', () => {
         const row = onlyRow(record({ validated: true, validationRef: null }));
-        expect(row.validationText).toBe(
-            'Validated by a recorded gate run (no citation was stored).',
-        );
+        expect(row.validationText).toBe('Checked.');
     });
 
     it('shows eligibility from the typed fields and the stored reason for an ineligible row', () => {
         expect(onlyRow(record()).eligibilityText).toBe(
-            'Eligible for the DP solve.',
+            'This can be calculated for the plan.',
         );
         const ineligible = onlyRow(
             record({
@@ -197,11 +195,11 @@ describe('dpAdviceRowViewsOf', () => {
             }),
         );
         expect(ineligible.eligibilityText).toBe(
-            'Not eligible for the DP solve: Plan is instant-funded, so there is no eval phase for the DP to solve. Use a fixed funded-phase policy sweep instead (cli prop optimize funded).',
+            'This cannot be calculated for the plan: Plan has no eval',
         );
         expect(ineligible.samples).toEqual({
             kind: DpSamplesViewKind.Unavailable,
-            text: 'DP risk is not shown: the plan is not DP-eligible.',
+            text: 'Not shown: the rules of this plan are too complex.',
         });
     });
 
@@ -211,23 +209,23 @@ describe('dpAdviceRowViewsOf', () => {
             kind: DpSamplesViewKind.Sampled,
             lines: [
                 {
-                    cushionText: '$2,000.00',
-                    label: 'At your state',
+                    cushionText: '$2,000',
+                    label: 'Now',
                     riskTexts: [
-                        'Trade 1: $450.00 intended, $400.00 placed',
-                        'Trade 2: $250.00 intended, $200.00 placed',
+                        'Trade 1: $450, in whole contracts $400',
+                        'Trade 2: $250, in whole contracts $200',
                     ],
                 },
                 {
-                    cushionText: '$3,000.00',
-                    label: '1 documented rung up',
-                    riskTexts: ['Trade 1: $625.00 intended, $600.00 placed'],
+                    cushionText: '$3,000',
+                    label: 'After 1 win',
+                    riskTexts: ['Trade 1: $625, in whole contracts $600'],
                 },
             ],
-            stageText: 'Funded risk per trade, after each loss in order',
+            stageText: 'Risk per funded trade, after each loss',
         });
         expect(row.assumptionTexts).toEqual([
-            'Placed risk is whole contracts at the instrument and stop the solve assumed. Neither is stored with this row, so it does not follow the instrument and stop entered above.',
+            'Calculated with another instrument and stop than you entered above.',
         ]);
     });
 
@@ -239,7 +237,7 @@ describe('dpAdviceRowViewsOf', () => {
             }),
         );
         expect(row.assumptionTexts).toEqual([
-            'Placed risk is whole contracts of MNQ with a 12.5-point stop, the instrument and stop the solve assumed. It does not follow the instrument and stop entered above.',
+            'Calculated with MNQ and a stop of 12.5 points, not with what you entered above.',
         ]);
     });
 
@@ -256,7 +254,7 @@ describe('dpAdviceRowViewsOf', () => {
             }),
         );
         expect(row.assumptionTexts).toEqual([
-            'Placed risk is whole contracts of ES with a 4-point stop, the instrument and stop the solve assumed. It does not follow the instrument and stop entered above.',
+            'Calculated with ES and a stop of 4 points, not with what you entered above.',
         ]);
     });
 
@@ -283,12 +281,12 @@ describe('dpAdviceRowViewsOf', () => {
             kind: DpSamplesViewKind.Sampled,
             lines: [
                 {
-                    cushionText: '$1,500.00',
-                    label: '2 documented rungs down',
-                    riskTexts: ['Trade 1: $333.00'],
+                    cushionText: '$1,500',
+                    label: 'After 2 losses',
+                    riskTexts: ['Trade 1: $333'],
                 },
             ],
-            stageText: 'Eval risk per trade, after each loss in order',
+            stageText: 'Risk per eval trade, after each loss',
         });
         expect(row.assumptionTexts).toEqual([]);
     });
@@ -296,29 +294,32 @@ describe('dpAdviceRowViewsOf', () => {
     it.each([
         [
             DpSamplesUnavailableReason.EvalDayPastHorizon,
-            'the account is past the DP eval horizon',
+            'the eval is longer than was calculated',
         ],
         [
             DpSamplesUnavailableReason.EvalElapsedDaysMissing,
-            'the snapshot has no elapsed eval days to place the state on the DP day axis',
+            'fill in how many days the eval has taken',
         ],
         [
             DpSamplesUnavailableReason.EvalRowsSuppressed,
-            'eval rows are only shown for a validated plan',
+            'this plan has not been checked',
         ],
         [
             DpSamplesUnavailableReason.EvalStateUnreached,
-            'the DP never reaches this eval state',
+            'your balance is not in the calculation',
         ],
         [
             DpSamplesUnavailableReason.FundedCycleCountsInvalid,
-            'the rebuilt funded cycle has an invalid count',
+            'the days since your last payout cannot be right',
         ],
         [
             DpSamplesUnavailableReason.FundedLevelUnreachable,
-            'the rebuilt funded state is at a level this plan can never reach',
+            'your number of payouts is not possible with this plan',
         ],
-        [DpSamplesUnavailableReason.NotEligible, 'the plan is not DP-eligible'],
+        [
+            DpSamplesUnavailableReason.NotEligible,
+            'the rules of this plan are too complex',
+        ],
     ])('explains unavailable samples (%s)', (reason, text) => {
         const row = onlyRow(
             record({
@@ -331,29 +332,29 @@ describe('dpAdviceRowViewsOf', () => {
         );
         expect(row.samples).toEqual({
             kind: DpSamplesViewKind.Unavailable,
-            text: `DP risk is not shown: ${text}.`,
+            text: `Not shown: ${text}.`,
         });
     });
 
     it.each([
         [
             { kind: DpAdviceGap.StateAtGridTop },
-            'Your state sits at the top of the DP grid, so its risk is clamped there.',
+            'your balance is higher than was calculated',
         ],
         [
             { kind: DpAdviceGap.DayStopRuleNotModeled },
-            'The documented day stop rule is not modeled by the funded DP.',
+            'your rule to stop for the day does not count',
         ],
         [
             { kind: DpAdviceGap.ContinuousRiskAssumed },
-            'Risk was solved in continuous dollars (no instrument and stop), so it is not placed in whole contracts.',
+            'risks are not rounded to whole contracts',
         ],
         [
             {
                 kind: DpAdviceGap.ConsistencyGridTruncates,
                 lockedTopCents: 450_000,
             },
-            'The consistency rule stops the DP cushion grid at $4,500.00, which truncates any state above it.',
+            'balances with more than $4,500 above the drawdown limit count as $4,500',
         ],
         [
             {
@@ -361,7 +362,7 @@ describe('dpAdviceRowViewsOf', () => {
                 kind: DpAdviceGap.EvalGridMisaligned,
                 stepCents: 10_000,
             },
-            'The eval drawdown $2,500.50 is not a whole multiple of the $100.00 cushion step; informational only.',
+            'the eval drawdown of $2,500.50 does not divide evenly by $100',
         ],
     ] as const)('words gap %j from its typed fields', (gap, text) => {
         expect(onlyRow(record({ gaps: [gap] })).gapTexts).toEqual([text]);
@@ -413,9 +414,9 @@ describe('dpAdviceRowViewsOf', () => {
         );
         expect(stale.isStale).toBe(true);
         expect(stale.staleTexts).toEqual([
-            'A newer balance snapshot exists, so this solve is for an earlier state.',
-            "The plan's rules changed since this solve.",
-            'The DP solver changed since this solve.',
+            'You entered a newer balance after this.',
+            'The rules of the plan changed after this.',
+            'The way it is calculated changed after this.',
         ]);
     });
 
@@ -454,29 +455,29 @@ describe('dpAdviceRowViewsOf', () => {
             }),
         );
         expect(validated.valueTexts).toEqual([
-            'Your state: value $2,500.00 (rate-adjusted $1,234.00)',
-            'After a win at $400.00: value $2,700.00',
-            'After a loss at $400.00: value $2,150.00',
-            'Candidate risk $550.00: value $2,600.00',
+            'Your state: value $2,500 (rate-adjusted $1,234)',
+            'After a win at $400: value $2,700',
+            'After a loss at $400: value $2,150',
+            'Candidate risk $550: value $2,600',
         ]);
         expect(validated.valueNote).toBeNull();
         const unvalidated = onlyRow(record({ valueSamples }));
         expect(unvalidated.valueTexts).toEqual([]);
         expect(unvalidated.valueNote).toBe(
-            'Value figures are stored with this row but are shown only once the DP is validated.',
+            'Values are shown once this is checked.',
         );
         expect(onlyRow(record()).valueNote).toBeNull();
     });
 
     it('says a row stored without a solve was not solved', () => {
         expect(onlyRow(record({ runtimeMs: 0 })).provenanceText).toBe(
-            'Recorded 2 Oct 2026 without a solve, solver 1, config a1b2c3d4e5f6, objective monthly net',
+            'Saved on 2 Oct 2026 without a result (Net per month; 1, a1b2c3d4e5f6)',
         );
     });
 
     it('describes the solve from stored fields only', () => {
         expect(onlyRow(record()).provenanceText).toBe(
-            'Solved 2 Oct 2026 in 12.3s, solver 1, config a1b2c3d4e5f6, objective monthly net',
+            'Calculated on 2 Oct 2026 in 12.3 s (Net per month; 1, a1b2c3d4e5f6)',
         );
     });
 
@@ -519,7 +520,7 @@ describe('dpAdviceRowViewsOf', () => {
         expect(rows).toHaveLength(DP_ADVICE_ROWS_SHOWN);
         expect(hiddenCount).toBe(2);
         expect(hiddenText).toBe(
-            '2 more DP solves with other settings are not shown.',
+            '2 calculations with other settings not shown.',
         );
         expect(
             dpAdviceRowViewsOf(
@@ -527,7 +528,7 @@ describe('dpAdviceRowViewsOf', () => {
                 ENGINE_TEXT,
                 many.slice(0, DP_ADVICE_ROWS_SHOWN + 1),
             ).hiddenText,
-        ).toBe('1 more DP solve with other settings is not shown.');
+        ).toBe('1 calculation with other settings not shown.');
         expect(rows[0]?.id).toBe(`row-${String(DP_ADVICE_ROWS_SHOWN + 1)}`);
     });
 

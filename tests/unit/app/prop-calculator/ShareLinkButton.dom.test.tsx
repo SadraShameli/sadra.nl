@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import ShareLinkButton from '~/app/[locale]/(app)/prop-calculator/_components/ShareLinkButton';
+import ShareLinkButton from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ShareLinkButton';
 
 const COPIED_RESET_MS = 1500;
 

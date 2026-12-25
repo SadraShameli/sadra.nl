@@ -11,11 +11,11 @@ const TEXTURE_SIZE = 64;
 
 export class HeadphoneMaterials {
     private readonly pores = createPores();
-    readonly copper = metal('#b5793f', 1, 0.3);
-    readonly dark = metal('#1d1a17', 0.75, 0.38);
-    readonly foam = metal('#3a3530', 0, 0.92);
-    readonly membrane = metal('#5a4a38', 0.1, 0.6);
-    readonly steel = metal('#c9c1b4', 1, 0.24);
+    readonly copper = metal('#868686', 1, 0.3);
+    readonly dark = metal('#1a1a1a', 0.75, 0.38);
+    readonly foam = metal('#363636', 0, 0.92);
+    readonly membrane = metal('#4d4d4d', 0.1, 0.6);
+    readonly steel = metal('#c2c2c2', 1, 0.24);
 
     constructor() {
         this.foam.bumpMap = this.pores;

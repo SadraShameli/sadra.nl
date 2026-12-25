@@ -8,7 +8,7 @@ import {
     type ResumeDocumentRowActions,
     type ResumeDocumentVersion,
     ResumePdfParameter,
-} from '~/app/[locale]/(app)/resume/_components/ResumeDocumentList';
+} from '~/app/[locale]/(dashboard)/profile/resume/_components/ResumeDocumentList';
 import { type RowAction } from '~/components/RowActionsMenu';
 import { Locale } from '~/lib/i18n/Locale';
 
@@ -122,6 +122,33 @@ describe('ResumeDocumentList', () => {
         });
         document.body.replaceChildren();
         vi.unstubAllGlobals();
+    });
+
+    it('holds a line for the title and a menu button in every row while loading', () => {
+        act(() =>
+            root.render(
+                <ResumeDocumentList
+                    emptyTitle="No cover letters yet"
+                    isAddingLanguage={false}
+                    isLoading
+                    items={[]}
+                    locale={Locale.English}
+                    onAddLanguage={onAddLanguage}
+                    parameter={ResumePdfParameter.CoverLetter}
+                    resumeName={RESUME_NAME}
+                />,
+            ),
+        );
+        const rows = container.querySelectorAll('[role="listitem"]');
+        expect(rows.length).toBeGreaterThan(0);
+        for (const row of rows) {
+            expect(row.querySelectorAll('button')).toHaveLength(1);
+            expect(
+                row.querySelector(
+                    ':scope [data-slot="item-title"] > [data-slot="skeleton"]',
+                ),
+            ).toBeNull();
+        }
     });
 
     it('shows one row per document in the language of the site', async () => {

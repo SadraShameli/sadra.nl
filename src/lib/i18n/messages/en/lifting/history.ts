@@ -1,14 +1,16 @@
 export const liftingHistoryMessages = {
-    allStatuses: 'All statuses',
     anyDuration: 'Any duration',
-    emptyDescription: 'Workouts you log show up here.',
-    emptyTitle: 'No workouts yet',
-    noun: 'workouts',
-    statusCells: {
-        completed: 'completed',
-        inProgress: 'in-progress',
+    edit: {
+        bodyweight: 'Bodyweight ({unit})',
+        name: 'Name',
+        notes: 'Notes',
+        saved: 'Workout saved.',
+        title: 'Edit workout',
     },
-    statuses: { completed: 'Completed', inProgress: 'In progress' },
+    emptyDescription: 'Workouts you log appear here.',
+    emptyTitle: 'No workouts yet',
+    inProgress: 'In progress',
+    noun: 'workouts',
+    search: 'Search workouts',
     workout: 'Workout',
-    workoutDate: 'Workout date',
 } as const;

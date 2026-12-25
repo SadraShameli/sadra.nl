@@ -1,12 +1,26 @@
 import 'server-only';
 import { TRPCError } from '@trpc/server';
-import { and, desc, eq, gte, inArray, isNull, lt, max, sql } from 'drizzle-orm';
+import {
+    and,
+    count,
+    desc,
+    eq,
+    gte,
+    inArray,
+    isNotNull,
+    isNull,
+    lt,
+    lte,
+    max,
+    sql,
+} from 'drizzle-orm';
 
 import type { RoutineBlock } from '~/lib/lifting/types';
 
 import { errorText } from '~/lib/i18n/ErrorText';
 import { rangeEnd } from '~/lib/lifting/date-range';
 import {
+    endWorkoutInputSchema,
     exerciseToWorkoutInputSchema,
     idActionSchema,
     listWorkoutsInputSchema,
@@ -36,6 +50,14 @@ interface RoutineExercise {
     readonly isCustom: boolean;
     readonly slug: string;
 }
+
+interface WorkoutTotals {
+    readonly recordCount: number;
+    readonly setCount: number;
+    readonly volumeKg: number;
+}
+
+const NO_TOTALS: WorkoutTotals = { recordCount: 0, setCount: 0, volumeKg: 0 };
 
 export const liftingWorkoutRouter = createTRPCRouter({
     addExercise: protectedProcedure
@@ -197,19 +219,24 @@ export const liftingWorkoutRouter = createTRPCRouter({
         }),
 
     end: protectedProcedure
-        .input(idActionSchema)
+        .input(endWorkoutInputSchema)
         .mutation(async ({ ctx, input }) => {
             const now = new Date();
-            await ctx.db
+            const endedAt = input.endedAt ?? now;
+            if (endedAt > now) throw invalidEndError();
+            const [ended] = await ctx.db
                 .update(liftingWorkout)
-                .set({ endedAt: now, updatedAt: now })
+                .set({ endedAt, updatedAt: now })
                 .where(
                     and(
                         eq(liftingWorkout.id, input.id),
                         eq(liftingWorkout.userId, ctx.userId),
+                        lte(liftingWorkout.startedAt, endedAt),
                     ),
-                );
-            return { endedAt: now };
+                )
+                .returning({ id: liftingWorkout.id });
+            if (ended === undefined) throw invalidEndError();
+            return { endedAt };
         }),
 
     get: protectedProcedure
@@ -266,13 +293,21 @@ export const liftingWorkoutRouter = createTRPCRouter({
                     ? [lt(liftingWorkout.startedAt, rangeEnd(input.to))]
                     : []),
             ];
-            return ctx.db
+            const workouts = await ctx.db
                 .select()
                 .from(liftingWorkout)
                 .where(and(...filters))
                 .orderBy(desc(liftingWorkout.startedAt))
                 .limit(input.limit)
                 .offset(input.offset);
+            const totals = await loadWorkoutTotals(
+                ctx.db,
+                workouts.map(({ id }) => id),
+            );
+            return workouts.map((workout) => ({
+                ...workout,
+                ...(totals.get(workout.id) ?? NO_TOTALS),
+            }));
         }),
 
     removeExercise: protectedProcedure
@@ -431,6 +466,13 @@ export const liftingWorkoutRouter = createTRPCRouter({
         }),
 });
 
+function invalidEndError(): TRPCError {
+    return new TRPCError({
+        code: 'BAD_REQUEST',
+        message: errorText('lifting.workoutEndInvalid'),
+    });
+}
+
 async function loadRoutineExerciseIds(
     database: typeof db,
     userId: string,
@@ -466,6 +508,39 @@ async function loadRoutineExerciseIds(
             added.push({ exerciseId, order: index + 1 });
     }
     return added;
+}
+
+async function loadWorkoutTotals(
+    database: typeof db,
+    workoutIds: readonly string[],
+): Promise<ReadonlyMap<string, WorkoutTotals>> {
+    if (workoutIds.length === 0) return new Map();
+    const rows = await database
+        .select({
+            recordCount:
+                sql<number>`count(*) filter (where ${liftingSet.isPr})`.mapWith(
+                    Number,
+                ),
+            setCount: count(),
+            volumeKg:
+                sql<number>`coalesce(sum(${liftingSet.weightKg}::double precision * ${liftingSet.reps}), 0)`.mapWith(
+                    Number,
+                ),
+            workoutId: liftingWorkoutExercise.workoutId,
+        })
+        .from(liftingSet)
+        .innerJoin(
+            liftingWorkoutExercise,
+            eq(liftingWorkoutExercise.id, liftingSet.workoutExerciseId),
+        )
+        .where(
+            and(
+                inArray(liftingWorkoutExercise.workoutId, [...workoutIds]),
+                isNotNull(liftingSet.completedAt),
+            ),
+        )
+        .groupBy(liftingWorkoutExercise.workoutId);
+    return new Map(rows.map(({ workoutId, ...totals }) => [workoutId, totals]));
 }
 
 function routineExerciseId(

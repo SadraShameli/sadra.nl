@@ -20,8 +20,8 @@ import { type TurntableMaterials } from './TurntableMaterials';
 
 const LABEL_SIZE = 1024;
 const HALF = LABEL_SIZE / 2;
-const PAPER = '#c8ab80';
-const ENGRAVING = '#3b2a1b';
+const PAPER = '#afafaf';
+const ENGRAVING = '#2d2d2d';
 const PETALS = 16;
 const PETAL = { length: 440, width: 200 } as const;
 const RIM = 474;
@@ -106,7 +106,7 @@ function engraveLabel(): StageTexture {
     drawCircle(context, HUB);
     context.fill();
     context.stroke();
-    context.fillStyle = '#171310';
+    context.fillStyle = '#141414';
     drawCircle(context, SPINDLE);
     context.fill();
     const texture = new CanvasTexture(canvas);

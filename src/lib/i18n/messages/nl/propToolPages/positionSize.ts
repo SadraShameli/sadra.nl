@@ -5,79 +5,76 @@ export const dutchPositionSizeMessages: Translated<
     typeof positionSizeMessages
 > = {
     input: {
-        fundedStartTier: 'Start van funded',
+        fundedStartTier: 'Start',
         fundedTier: 'Vanaf {profit} winst',
         instrument: 'Instrument',
-        instrumentOption: '{symbol}: {name} ({value} per punt)',
-        optional: 'Optioneel, laat leeg om over te slaan',
         phase: 'Fase',
-        retryFee: 'Kosten van een nieuwe poging ($)',
-        retryFeeInvalid:
-            'Vul voor een nieuwe poging een bedrag van $\u{A0}0 of meer in.',
+        retryFee: 'Kosten nieuwe poging ($)',
+        retryFeeInvalid: 'Vul een bedrag van 0 of meer in.',
         risk: 'Risico per trade ($)',
-        riskInvalid: 'Vul een risico boven $\u{A0}0 in.',
-        room: 'Ruimte die vandaag over is (cushion of daily loss limit)',
-        roomInvalid:
-            'Vul een ruimte van $\u{A0}0 of meer in, of laat het leeg.',
-        stop: 'Stop van vandaag (punten)',
+        riskInvalid: 'Vul een bedrag boven 0 in.',
+        room: 'Ruimte ($)',
+        roomInfo:
+            'Wat je vandaag nog mag verliezen voordat een limiet je stopt.',
+        roomInvalid: 'Vul een bedrag van 0 of meer in, of laat het leeg.',
+        stop: 'Stop (punten)',
         stopInvalid: 'Vul een stop in van {min} tot {max} punten.',
-        tier: 'Niveau van de funded contractlimiet',
+        tier: 'Contractlimiet bij',
         title: 'Trade',
-        unit: 'Risico tonen als',
+        unit: 'Risico tonen in',
     },
     note: {
         atRiskIfBusted:
-            'Op het spel als het account verloren gaat: {fee} (kosten van een nieuwe poging), uitgaande van een verse eval; kosten die je al hebt betaald, worden er nooit bij opgeteld.',
+            'Als je het account verliest, kost een nieuwe poging {fee}.',
         belowOneContract:
-            'Er past geen heel {symbol}-contract: één contract bij een stop van {stop} punten riskeert {contractRisk}, meer dan jouw {risk}. De evalsimulatie rekent nog steeds met {risk} per trade, omdat evalrisico wordt begrensd door de contractlimiet en niet wordt afgerond op hele contracten, maar een echte order heeft minstens één contract nodig: verhoog het risico, neem een krappere stop of gebruik een micro.',
+            'Eén {symbol}-contract met een stop van {stop} punten riskeert {contractRisk}, meer dan je {risk}. Neem een stop dichterbij, een microcontract of meer risico.',
         cappedOffTick:
-            'De {phase, select, eval {eval-contractlimiet} other {funded contractlimiet}} is {cap} {symbol}: bij je stop van {stop} punten zouden er {fitting} passen. {risk} op {cap} contracten komt uit op een stop van {exactStop} punten, naast de tick van {tick} punten: verschuif de entry naar een stop van {tickStop} punten, dat riskeert {tickRisk}. Een ruimere stop op {cap} contracten riskeert meer dan je hebt ingevuld.',
+            'De limiet {phase, select, eval {in de eval} other {funded}} is {cap} {symbol}, terwijl er {fitting} passen bij een stop van {stop} punten. Voor {risk} zou de stop {exactStop} punten zijn; de dichtstbijzijnde stap van {tick} is {tickStop} punten en riskeert {tickRisk}.',
         cappedOnTick:
-            'De {phase, select, eval {eval-contractlimiet} other {funded contractlimiet}} is {cap} {symbol}: bij je stop van {stop} punten zouden er {fitting} passen. Verschuif de entry naar een stop van {tickStop} punten om {tickRisk} op {cap} contracten te zetten. Een ruimere stop op {cap} contracten riskeert meer dan je hebt ingevuld.',
+            'De limiet {phase, select, eval {in de eval} other {funded}} is {cap} {symbol}, terwijl er {fitting} passen bij een stop van {stop} punten. Met een stop van {tickStop} punten riskeer je {tickRisk}.',
         exactStop:
-            'De exacte stop voor {risk} op {contracts} {symbol} is {exactStop} punten, naast de tick van {tick} punten: naar beneden afgerond op {tickStop} punten riskeert dat {tickRisk}, nooit meer dan je hebt ingevuld.',
+            'Voor {risk} op {contracts} {symbol} is de stop {exactStop} punten. De dichtstbijzijnde stap van {tick} is {tickStop} punten en riskeert {tickRisk}.',
+        limitedByRoom:
+            'Je mag vandaag nog {room} verliezen, dus de positie is berekend voor {room} en niet voor je {risk}.',
     },
     phase: { eval: 'Eval', funded: 'Funded' },
     sibling: {
-        exceedsBudget:
-            'Dat zou het volledige drawdown-budget van je plan overschrijden, niet de cushion of daily loss limit die vandaag over is: een reëel risico dat je alles verliest door één verkeerd aangeklikt symbool.',
-        exceedsPlannedRisk:
-            'Dat riskeert meer dan je met deze trade van plan was.',
-        exceedsRoom:
-            'Dat zou de ruimte overschrijden die vandaag over is (je cushion of daily loss limit): een reëel risico dat je alles verliest door één verkeerd aangeklikt symbool.',
-        risk: 'Hetzelfde aantal contracten ({contracts}) op {symbol} zou {risk} riskeren.',
+        exceedsBudget: 'Dat is meer dan de hele drawdown van je plan.',
+        exceedsPlannedRisk: 'Dat is meer dan je wilt riskeren.',
+        exceedsRoom: 'Dat is meer dan je vandaag nog mag verliezen.',
+        risk: 'Let op het symbool: {contracts} op {symbol} zou {risk} riskeren.',
     },
     status: {
         belowOneContractEval:
-            'Er past geen heel {symbol}-contract: één contract riskeert {contractRisk}.',
+            'Er past geen heel {symbol}-contract. Eén contract riskeert {contractRisk}.',
         belowOneContractRefused:
-            'Er past geen heel {symbol}-contract: één contract riskeert {contractRisk}, en de funded simulatie weigert dit risico.',
+            'Er past geen heel {symbol}-contract. Eén contract riskeert {contractRisk}.',
         capped: '{contracts} {symbol}, begrensd door de {phase, select, eval {eval-contractlimiet} other {funded contractlimiet}}{hasStop, select, yes {; de stop voor het exacte risico is {stop} punten, met {stopRisk} risico} other {}}.',
+        noRoomToday:
+            'Je mag vandaag nog {room} verliezen, minder dan de {contractRisk} van één {symbol}-contract. Neem deze trade niet.',
         placed: '{contracts} {symbol}{hasLeftover, select, yes {, {leftover} over} other {}}{hasStop, select, yes {; de stop voor het exacte risico is {stop} punten, met {stopRisk} risico} other {}}.',
     },
     summary: {
         contracts: 'Contracten',
         contractsCaption:
-            'bij een stop van {stop} punten; één contract riskeert {contractRisk}',
-        evNeedsAccount:
-            'EV op het spel heeft een account nodig; zie de accountpagina’s.',
+            'Bij een stop van {stop} punten; één contract riskeert {contractRisk}',
         exactStop: 'Stop voor het exacte risico',
-        exactStopCaption: 'riskeert {risk} op {contracts} {symbol}',
-        feeEquivalent: 'Equivalent in kosten: {disclosure}.',
-        leftover: 'Rest',
-        leftoverCaption: '{amount} geplaatst bij je stop',
+        exactStopCaption: 'Riskeert {risk} op {contracts} {symbol}',
+        feeEquivalent: 'In kosten van een nieuwe poging: {disclosure}.',
+        leftover: 'Niet gebruikt',
+        leftoverCaption: 'Je riskeert {amount} met deze stop',
         limit: '{phase, select, eval {Eval-contractlimiet} other {Funded contractlimiet}}',
-        limitBinds: 'de contractlimiet is bepalend: zie de stop',
-        limitCaption:
-            'vanaf een stop van {stop} ptn is de limiet niet meer bepalend',
-        noLimit: 'niet gemodelleerd voor dit plan en deze fase',
-        noWholeContract: 'er past geen heel contract',
-        points: '{points} ptn',
-        risk: 'Risico, getoond als',
+        limitBinds: 'De contractlimiet houdt je tegen',
+        limitCaption: 'Speelt alleen bij een stop onder {stop} punten',
+        noLimit: 'Geen limiet bekend',
+        nothingLeft: 'De hele {amount} is gebruikt',
+        noWholeContract: 'Er past geen heel contract',
+        points: '{points} punten',
+        risk: 'Risico',
         title: 'Positie',
     },
     unavailable: {
-        lead: 'Verbeter het gemarkeerde veld om de positie te zien.',
+        lead: 'Verbeter de gemarkeerde velden om de positie te zien.',
         title: 'Nog geen positie',
     },
 };

@@ -42,10 +42,10 @@ import { labelText } from '../../../../stubs/fundedCandidateLabels';
 
 const stopRule = { kind: DayStopRuleKind.DayGreen } as const;
 
-const CAP_SUFFIX = 'by the funded contract limit at the start tier';
+const CAP_SUFFIX = 'at the start';
 
 const PLACEMENT_NOTE_AT_MNQ_TEN =
-    'flat, percent and ladder rows are placed in whole MNQ contracts at a 10 point stop; a flat or ladder label shows the placement at the funded contract limit at the start tier (a tiered plan can place more later), and the affordable room can cut it further';
+    'Risks are rounded down to whole MNQ contracts with a stop of 10 points';
 
 function apexEodPlan(): Plan {
     const plan = findFirm(FirmId.Apex)?.findPlan({
@@ -162,12 +162,12 @@ describe('buildFundedCandidates with the default families', () => {
     it('gives the six plain flat rows with no stop and leaves the default percent rows out silently', () => {
         const build = builtFor({});
         expect(labelsFor({})).toStrictEqual([
-            'flat $150',
-            'flat $200',
-            'flat $250',
-            'flat $300',
-            'flat $400',
-            'flat $500',
+            'Fixed $150',
+            'Fixed $200',
+            'Fixed $250',
+            'Fixed $300',
+            'Fixed $400',
+            'Fixed $500',
         ]);
         expect(build.flatsBelowOneContract).toStrictEqual([]);
         expect(build.placedFlats).toStrictEqual([150, 200, 250, 300, 400, 500]);
@@ -175,16 +175,16 @@ describe('buildFundedCandidates with the default families', () => {
 
     it('gives the placed flat rows then the four percent rows at an MNQ 10 point stop', () => {
         expect(labelsFor({ positionSizing: mnqAtTen })).toStrictEqual([
-            'flat $150 (7 MNQ = $140)',
-            'flat $200 (10 MNQ = $200)',
-            'flat $250 (12 MNQ = $240)',
-            'flat $300 (15 MNQ = $300)',
-            'flat $400 (20 MNQ = $400)',
-            'flat $500 (25 MNQ = $500)',
-            '5% cushion',
-            '7.5% cushion',
-            '10% cushion',
-            '15% cushion',
+            'Fixed $150 (7 MNQ = $140)',
+            'Fixed $200 (10 MNQ = $200)',
+            'Fixed $250 (12 MNQ = $240)',
+            'Fixed $300 (15 MNQ = $300)',
+            'Fixed $400 (20 MNQ = $400)',
+            'Fixed $500 (25 MNQ = $500)',
+            '5% of the cushion',
+            '7.5% of the cushion',
+            '10% of the cushion',
+            '15% of the cushion',
         ]);
     });
 });
@@ -200,11 +200,11 @@ describe('buildFundedCandidates rows and overrides', () => {
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
         ).toStrictEqual([
-            'flat $150 (7 MNQ = $140)',
-            'flat $200 (10 MNQ = $200)',
-            '5% cushion',
-            '10% cushion',
-            'ladder 400/600 (20/30 MNQ = $400/$600)',
+            'Fixed $150 (7 MNQ = $140)',
+            'Fixed $200 (10 MNQ = $200)',
+            '5% of the cushion',
+            '10% of the cushion',
+            'Ladder 400/600 (20/30 MNQ = $400/$600)',
         ]);
         expect(
             candidates.map((candidate) => candidate.overrides),
@@ -241,7 +241,7 @@ describe('buildFundedCandidates rows and overrides', () => {
                 positionSizing: nqAtTen,
             }).candidates;
             expect(candidate && labelText(candidate.label)).toBe(
-                `${pct}% cushion`,
+                `${pct}% of the cushion`,
             );
             expect(candidate?.overrides.fundedCushionPercent).toBe(
                 fraction(pct / 100),
@@ -257,7 +257,7 @@ describe('buildFundedCandidates rows and overrides', () => {
         });
         expect(
             candidates.map((candidate) => labelText(candidate.label)),
-        ).toStrictEqual(['flat $150', 'ladder 400/600']);
+        ).toStrictEqual(['Fixed $150', 'Ladder 400/600']);
         expect(candidates[1]?.overrides.fundedDayPolicy).toStrictEqual({
             ladder: [400, 600],
             maxLossesPerDay: null,
@@ -274,7 +274,10 @@ describe('buildFundedCandidates rows and overrides', () => {
         });
         expect(
             build.candidates.map((candidate) => labelText(candidate.label)),
-        ).toStrictEqual(['flat $250 (1 NQ = $200)', 'flat $500 (2 NQ = $400)']);
+        ).toStrictEqual([
+            'Fixed $250 (1 NQ = $200)',
+            'Fixed $500 (2 NQ = $400)',
+        ]);
         expect(build.flatsBelowOneContract).toStrictEqual([150]);
         expect(build.placedFlats).toStrictEqual([250, 500]);
     });
@@ -288,8 +291,8 @@ describe('buildFundedCandidates rows and overrides', () => {
                 positionSizing: sizingAt(InstrumentSymbol.MNQ, 12.3),
             }),
         ).toStrictEqual([
-            'flat $80 (3 MNQ = $73.80)',
-            'ladder 80/50 (3/2 MNQ = $73.80/$49.20)',
+            'Fixed $80 (3 MNQ = $73.80)',
+            'Ladder 80/50 (3/2 MNQ = $73.80/$49.20)',
         ]);
     });
 
@@ -313,10 +316,10 @@ describe('buildFundedCandidates labels at the funded start-tier contract cap (N-
                 positionSizing: mnqAtTen,
             }),
         ).toStrictEqual([
-            'flat $80 (4 MNQ = $80)',
-            `flat $150 (7 MNQ = $140, capped at 5 MNQ = $100 ${CAP_SUFFIX})`,
-            `flat $1000 (50 MNQ = $1,000, capped at 5 MNQ = $100 ${CAP_SUFFIX})`,
-            `ladder 80/150 (4/7 MNQ = $80/$140, capped at 4/5 MNQ = $80/$100 ${CAP_SUFFIX})`,
+            'Fixed $80 (4 MNQ = $80)',
+            `Fixed $150 (7 MNQ = $140, at most 5 MNQ = $100 ${CAP_SUFFIX})`,
+            `Fixed $1,000 (50 MNQ = $1,000, at most 5 MNQ = $100 ${CAP_SUFFIX})`,
+            `Ladder 80/150 (4/7 MNQ = $80/$140, at most 4/5 MNQ = $80/$100 ${CAP_SUFFIX})`,
         ]);
     });
 
@@ -329,9 +332,9 @@ describe('buildFundedCandidates labels at the funded start-tier contract cap (N-
                 positionSizing: mnqAtTen,
             }),
         ).toStrictEqual([
-            'flat $80 (4 MNQ = $80)',
-            'flat $150 (7 MNQ = $140)',
-            'flat $1000 (50 MNQ = $1,000)',
+            'Fixed $80 (4 MNQ = $80)',
+            'Fixed $150 (7 MNQ = $140)',
+            'Fixed $1,000 (50 MNQ = $1,000)',
         ]);
     });
 
@@ -349,7 +352,7 @@ describe('buildFundedCandidates labels at the funded start-tier contract cap (N-
                 plan: null,
                 positionSizing: mnqAtTen,
             }),
-        ).toStrictEqual(['flat $1000 (50 MNQ = $1,000)']);
+        ).toStrictEqual(['Fixed $1,000 (50 MNQ = $1,000)']);
     });
 });
 
@@ -364,7 +367,7 @@ describe('buildFundedCandidates refusals (typed, never thrown)', () => {
     it('accepts an explicit percent list once a stop is given', () => {
         expect(
             labelsFor({ flat: [], percent: [10], positionSizing: mnqAtTen }),
-        ).toStrictEqual(['10% cushion']);
+        ).toStrictEqual(['10% of the cushion']);
     });
 
     it('refuses empty families as NoCandidates', () => {
@@ -407,7 +410,7 @@ describe('buildFundedCandidates refusals (typed, never thrown)', () => {
                 percent: [],
                 positionSizing: esAtOnePointOne,
             }),
-        ).toStrictEqual(['ladder 55/110 (1/2 ES = $55/$110)']);
+        ).toStrictEqual(['Ladder 55/110 (1/2 ES = $55/$110)']);
         expect(
             refusalFor({
                 flat: [],
@@ -490,7 +493,7 @@ describe('buildFundedCandidates agrees with simInputsSizingIssue (WP40 parity)',
 describe('funded candidate text', () => {
     it('builds the below-one-contract clause once', () => {
         expect(belowOneContractClause(ENGINE_TEXT, nqAtTen)).toBe(
-            "below one NQ contract's risk at a 10 point stop ($200)",
+            'less than one NQ contract with a stop of 10 points ($200)',
         );
     });
 
@@ -510,7 +513,9 @@ describe('funded candidate text', () => {
                     ENGINE_TEXT,
                     sizingAt(symbol, stopPoints),
                 ),
-            ).toContain(`point stop (${minimum})`);
+            ).toContain(
+                `with a stop of ${String(stopPoints)} points (${minimum})`,
+            );
         },
     );
 
@@ -521,14 +526,14 @@ describe('funded candidate text', () => {
             percent: [],
             positionSizing: sizingAt(InstrumentSymbol.ES, 1.0001),
         });
-        expect(label).toMatch(/^ladder 50\.01\/200 \(1\//);
+        expect(label).toMatch(/^Ladder 50\.01\/200 \(1\//);
     });
 
     it('words the flat note like the CLI and gives null when nothing is left out or there is no stop', () => {
         expect(
             flatsBelowOneContractNote(ENGINE_TEXT, [150, 199.99], nqAtTen),
         ).toBe(
-            "flat $150, $199.99 left out: below one NQ contract's risk at a 10 point stop ($200), and funded flat risk is rounded down to whole contracts, never up",
+            '$150, $199.99 left out: less than one NQ contract with a stop of 10 points ($200)',
         );
         expect(flatsBelowOneContractNote(ENGINE_TEXT, [], nqAtTen)).toBeNull();
         expect(flatsBelowOneContractNote(ENGINE_TEXT, [150], null)).toBeNull();
@@ -542,7 +547,7 @@ describe('funded candidate text', () => {
                 esAtOnePointOne,
             ),
         ).toBe(
-            "$54.99 below one ES contract's risk at a 1.1 point stop ($55), and funded ladder rungs are rounded down to whole contracts, never up. Raise the rung, or use a micro instrument or a tighter stop.",
+            '$54.99 less than one ES contract with a stop of 1.1 points ($55). Take more risk, a micro contract or a closer stop.',
         );
     });
 
@@ -567,9 +572,9 @@ describe('funded candidate text', () => {
         expect(
             fundedPlacementNotes(ENGINE_TEXT, build, mnqAtTen, plan),
         ).toStrictEqual([
-            "flat $10 left out: below one MNQ contract's risk at a 10 point stop ($20), and funded flat risk is rounded down to whole contracts, never up",
+            '$10 left out: less than one MNQ contract with a stop of 10 points ($20)',
             PLACEMENT_NOTE_AT_MNQ_TEN,
-            'flat $150 and $1,000 place the same 5 MNQ = $100, so their rows are one policy',
+            '$150 and $1,000 are all 5 MNQ = $100, so they count as one',
         ]);
     });
 

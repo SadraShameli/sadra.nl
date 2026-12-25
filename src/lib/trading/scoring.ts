@@ -148,9 +148,6 @@ export function scoreAssessment(
     if (answers.finals.overExtended) {
         weaknesses.push(assessmentText('overExtended'));
     }
-    if (answers.mental.hesitation) {
-        weaknesses.push(assessmentText('hesitation'));
-    }
 
     const grade = gradeFromScore(score);
     const { recommendation, sizeMultiplier } = recommendationFromGrade(grade);
@@ -166,6 +163,12 @@ export function scoreAssessment(
         suggestedSizeMultiplier: sizeMultiplier,
         weaknesses,
     };
+}
+
+function biasNoteKey({ daily, weekly }: Answers['bias']) {
+    if (daily === 'unclear') return 'biasUnclearNote';
+    if (weekly === daily) return 'biasAlignedNote';
+    return weekly === 'unclear' ? 'biasDailyNote' : 'biasOppositeNote';
 }
 
 function emptyComponentScores(): Record<WeightCategory, ComponentScore> {
@@ -296,9 +299,7 @@ function scoreBias(
             earned: Math.min(earned, max),
             label: 'HTF bias',
             max,
-            note: assessmentText(
-                isHtfAligned ? 'biasAlignedNote' : 'biasPartialNote',
-            ),
+            note: assessmentText(biasNoteKey(answers)),
         },
         strengths,
         weaknesses,
@@ -327,7 +328,15 @@ function scoreContext(
     }
 
     return {
-        score: { earned, label: 'Session context', max, note: '' },
+        score: {
+            earned,
+            label: 'Session context',
+            max,
+            note: assessmentText('contextNote', {
+                hours: answers.windowId ? 'inside' : 'outside',
+                trades: answers.windowQuotaUsed ? 'used' : 'left',
+            }),
+        },
         strengths,
         weaknesses,
     };
@@ -341,36 +350,63 @@ function scoreDol(
     const weaknesses: string[] = [];
     let earned = 0;
 
-    if (answers.type === 'None') {
-        weaknesses.push(assessmentText('dolMissing'));
-    } else {
+    const hasTarget = answers.type !== 'None';
+    if (hasTarget) {
         earned += max * 0.4;
         strengths.push(assessmentText('dolClear', { liquidity: answers.type }));
+    } else {
+        weaknesses.push(assessmentText('dolMissing'));
     }
 
     if (answers.singular) {
         earned += max * 0.4;
-    } else {
+    } else if (hasTarget) {
         weaknesses.push(assessmentText('dolNotSingular'));
     }
 
-    if (answers.distanceR >= 1.5 && answers.distanceR <= 5) {
-        earned += max * 0.2;
-        strengths.push(
-            assessmentText('dolRoom', { distance: answers.distanceR }),
-        );
-    } else if (answers.distanceR < 1.5 && answers.distanceR > 0) {
-        weaknesses.push(
-            assessmentText('dolNear', { distance: answers.distanceR }),
-        );
-    } else if (answers.distanceR > 5) {
-        weaknesses.push(
-            assessmentText('dolFar', { distance: answers.distanceR }),
-        );
+    const room = targetRoom(answers.distanceR);
+    if (room === 'enough') earned += max * 0.2;
+    switch (hasTarget ? room : 'none') {
+        case 'enough': {
+            strengths.push(
+                assessmentText('dolRoom', { distance: answers.distanceR }),
+            );
+
+            break;
+        }
+        case 'far': {
+            weaknesses.push(
+                assessmentText('dolFar', { distance: answers.distanceR }),
+            );
+
+            break;
+        }
+        case 'near': {
+            weaknesses.push(
+                assessmentText('dolNear', { distance: answers.distanceR }),
+            );
+
+            break;
+        }
+        case 'none': {
+            break;
+        }
+        // No default
     }
 
     return {
-        score: { earned, label: 'Draw on liquidity', max, note: '' },
+        score: {
+            earned,
+            label: 'Draw on liquidity',
+            max,
+            note: hasTarget
+                ? assessmentText('dolNote', {
+                      clarity: answers.singular ? 'single' : 'several',
+                      room,
+                      target: 'chosen',
+                  })
+                : assessmentText('dolNoneNote'),
+        },
         strengths,
         weaknesses,
     };
@@ -390,12 +426,7 @@ function scoreEntry(
     const improvements: string[] = [];
     let earned = 0;
 
-    if (answers.onFvg) {
-        earned += max * 0.4;
-        strengths.push(assessmentText('fvgEntry'));
-    } else {
-        weaknesses.push(assessmentText('fvgMissing'));
-    }
+    if (answers.onFvg) earned += max * 0.4;
 
     const count = answers.confluences.length;
     earned += max * 0.6 * Math.min(1, count / 3);
@@ -560,7 +591,16 @@ function scoreState(
     }
 
     return {
-        score: { earned, label: 'Market state', max, note: '' },
+        score: {
+            earned,
+            label: 'Market state',
+            max,
+            note: assessmentText('stateNote', {
+                fit: isCoherent ? 'fits' : 'differs',
+                move: answers.displacement,
+                sweep: answers.opposingSweep ? 'taken' : 'missing',
+            }),
+        },
         strengths,
         weaknesses,
     };
@@ -616,4 +656,10 @@ function scoreStopLoss(
         strengths,
         weaknesses,
     };
+}
+
+function targetRoom(distanceR: number): 'enough' | 'far' | 'near' | 'none' {
+    if (distanceR <= 0) return 'none';
+    if (distanceR < 1.5) return 'near';
+    return distanceR > 5 ? 'far' : 'enough';
 }

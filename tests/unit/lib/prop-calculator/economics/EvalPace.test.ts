@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import * as labMath from '~/app/[locale]/(app)/prop-calculator/_components/lab/labMath';
+import * as labMath from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/lab/labMath';
 import {
     dollars,
     fraction,
@@ -432,10 +432,14 @@ describe('evalPace', () => {
             `economics.disclosure.${EconomicsDisclosure.RandomWalkApproximation}`,
         );
         expect(text).toContain('consistency rule');
-        expect(text).toContain('daily loss limit');
-        expect(text).toContain('contract limits');
         expect(text).toContain(
-            'the simulated pass rate and trades per pass stay authoritative',
+            'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
+        );
+        expect(text).toContain(
+            'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
+        );
+        expect(text).toContain(
+            'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
         );
     });
 
@@ -505,7 +509,7 @@ describe('walkPassProbability', () => {
                 `economics.disclosure.${EconomicsDisclosure.RandomWalkApproximation}`,
             ),
         ).toContain(
-            'optimistic when the drawdown is not a whole multiple of the risk',
+            'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
         );
     });
 

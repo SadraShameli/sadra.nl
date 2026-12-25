@@ -11,7 +11,7 @@ import {
     type SectionErrorProperties,
 } from '~/components/SectionError';
 import { SiteThemeProvider } from '~/components/SiteThemeProvider';
-import { bodoniModa, hankenGrotesk, jetBrainsMono } from '~/fonts';
+import { geist, geistMono, newsreader } from '~/fonts';
 import { documentLocale } from '~/lib/i18n/documentLocale';
 import { DEFAULT_LOCALE, type Locale } from '~/lib/i18n/Locale';
 import { shellMessagesIn } from '~/lib/i18n/messages/shell';
@@ -27,9 +27,9 @@ export default function GlobalError(properties: SectionErrorProperties) {
         <html
             className={cn(
                 'antialiased',
-                bodoniModa.variable,
-                hankenGrotesk.variable,
-                jetBrainsMono.variable,
+                newsreader.variable,
+                geist.variable,
+                geistMono.variable,
             )}
             lang={locale}
             suppressHydrationWarning

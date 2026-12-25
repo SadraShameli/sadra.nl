@@ -2,9 +2,9 @@ import { act, type Context, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import PropCalculatorToolsLayout from '~/app/[locale]/(app)/prop-calculator/(tools)/layout';
-import { readRecentTools } from '~/app/[locale]/(app)/prop-calculator/_components/hub/recentTools';
-import { ToolId } from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+import PropCalculatorToolsLayout from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/layout';
+import { readRecentTools } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/hub/recentTools';
+import { ToolId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { Locale } from '~/lib/i18n/Locale';
 import { routes } from '~/lib/site/routes';
 
@@ -17,7 +17,7 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     async () => {
         const { createContext } = await import('react');
         const context = createContext(false);
@@ -26,6 +26,7 @@ vi.mock(
             CalculatorProvider: ({ children }: { children: ReactNode }) => (
                 <context.Provider value>{children}</context.Provider>
             ),
+            useCalculatorInputs: () => ({ debouncedQuery: '' }),
         };
     },
 );
@@ -48,15 +49,7 @@ vi.mock('~/lib/auth/client', () => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/PropCalculatorSubnav',
-    () => ({
-        PropCalculatorSubnav: ({ children }: { children: ReactNode }) =>
-            children,
-    }),
-);
-
-vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/LinkParameterNotice',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/LinkParameterNotice',
     () => ({
         LinkParameterNotice: () => null,
     }),
@@ -102,8 +95,9 @@ describe('prop calculator tools layout', () => {
         expect(harness.pathnameReads.length).toBeGreaterThan(0);
         expect(harness.pathnameReads.every(Boolean)).toBe(true);
         expect(
-            container.querySelector(':scope main .tool-page-under-test')
-                ?.textContent,
+            container.querySelector(
+                ':scope .app-prop-calculator .tool-page-under-test',
+            )?.textContent,
         ).toBe('tool page');
     });
 

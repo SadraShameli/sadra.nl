@@ -12,6 +12,13 @@ export const KG_PER_LB = 0.45359237;
 export const CM_PER_IN = 2.54;
 export const M_PER_MI = 1609.344;
 
+const WHOLE_WEIGHT_FROM = 1000;
+const TYPED_WEIGHT_DIGITS = 2;
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_HOUR = 3600;
+const CLOCK_PATTERN = /^(?:(\d+):)?(\d+):([0-5]\d)$/u;
+const MINUTES_PATTERN = /^\d+$/u;
+
 const UNIT_LENGTHS: ReadonlySet<MeasurementUnit> = new Set(UNIT_LENGTH_VALUES);
 const UNIT_WEIGHTS: ReadonlySet<MeasurementUnit> = new Set(UNIT_WEIGHT_VALUES);
 
@@ -21,6 +28,36 @@ export class IncompatibleMeasurementUnitsError extends Error {
         this.name = 'IncompatibleMeasurementUnitsError';
     }
 }
+
+export const ClockDuration = {
+    read(text: string): null | number {
+        const typed = text.trim();
+        if (MINUTES_PATTERN.test(typed))
+            return Number(typed) * SECONDS_PER_MINUTE;
+        const match = CLOCK_PATTERN.exec(typed);
+        if (match === null) return null;
+        const [, hours = '0', minutes = '0', seconds = '0'] = match;
+        return (
+            Number(hours) * SECONDS_PER_HOUR +
+            Number(minutes) * SECONDS_PER_MINUTE +
+            Number(seconds)
+        );
+    },
+
+    write(totalSeconds: number): string {
+        const hours = Math.floor(totalSeconds / SECONDS_PER_HOUR);
+        const minutes = Math.floor(
+            (totalSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE,
+        );
+        const seconds = String(totalSeconds % SECONDS_PER_MINUTE).padStart(
+            2,
+            '0',
+        );
+        return hours === 0
+            ? `${minutes}:${seconds}`
+            : `${hours}:${String(minutes).padStart(2, '0')}:${seconds}`;
+    },
+};
 
 export const DistanceUnit = {
     fromDisplay(value: number, unit: UnitDistance): number {
@@ -38,36 +75,36 @@ export const DurationFormat = {
     },
 
     ms(format: LocaleFormat, milliseconds: number): string {
-        if (!Number.isFinite(milliseconds)) return '0ms';
+        if (!Number.isFinite(milliseconds)) return '0 ms';
         const safe = Math.max(0, milliseconds);
-        if (safe < 1000) return `${Math.round(safe)}ms`;
+        if (safe < 1000) return `${Math.round(safe)} ms`;
         const seconds = safe / 1000;
         return seconds < 60
-            ? `${format.decimal(seconds, 1, 1)}s`
+            ? `${format.number(seconds, 1)} s`
             : DurationFormat.seconds(format, seconds);
     },
 
     seconds({ hourUnit }: LocaleFormat, totalSeconds: number): string {
-        if (!Number.isFinite(totalSeconds)) return '0s';
+        if (!Number.isFinite(totalSeconds)) return '0 s';
         const safe = Math.max(0, Math.round(totalSeconds));
         if (safe >= 3600) {
             const h = Math.floor(safe / 3600);
             const m = Math.floor((safe % 3600) / 60);
-            return m === 0 ? `${h}${hourUnit}` : `${h}${hourUnit} ${m}m`;
+            return m === 0 ? `${h} ${hourUnit}` : `${h} ${hourUnit} ${m} min`;
         }
         if (safe >= 60) {
             const m = Math.floor(safe / 60);
             const s = safe % 60;
-            return s === 0 ? `${m}m` : `${m}m ${s}s`;
+            return s === 0 ? `${m} min` : `${m} min ${s} s`;
         }
-        return `${safe}s`;
+        return `${safe} s`;
     },
 };
 
 export const LengthUnit = {
     format(format: LocaleFormat, valueCm: number, unit: UnitLength): string {
         const display = LengthUnit.toDisplay(valueCm, unit);
-        return `${format.decimal(Math.round(display * 10) / 10)} ${unit}`;
+        return `${format.number(display, 1)} ${unit}`;
     },
 
     fromDisplay(value: number, unit: UnitLength): number {
@@ -110,23 +147,18 @@ export const MeasurementUnitConversion = {
     },
 };
 
-export const TonnageFormat = {
-    format(format: LocaleFormat, tonnageKg: number, unit: UnitWeight): string {
-        const display = WeightUnit.toDisplay(tonnageKg, unit);
-        return display >= 1000
-            ? `${format.decimal(display / 1000, 1, 1)}k ${unit}`
-            : `${Math.round(display)} ${unit}`;
-    },
-};
-
 export const WeightUnit = {
+    asTyped(valueKg: number, unit: UnitWeight): number {
+        const display = WeightUnit.toDisplay(valueKg, unit);
+        return WeightUnit.fromDisplay(
+            Number(display.toFixed(TYPED_WEIGHT_DIGITS)),
+            unit,
+        );
+    },
+
     format(format: LocaleFormat, valueKg: number, unit: UnitWeight): string {
         const display = WeightUnit.toDisplay(valueKg, unit);
-        const rounded =
-            Math.abs(display) < 100
-                ? Math.round(display * 10) / 10
-                : Math.round(display);
-        return `${format.decimal(rounded)} ${unit}`;
+        return `${format.number(display, Math.abs(display) < WHOLE_WEIGHT_FROM ? 1 : 0)} ${unit}`;
     },
 
     fromDisplay(value: number, unit: UnitWeight): number {

@@ -1,72 +1,50 @@
 export const accountDetailFromStateMessages = {
     chain: {
-        failed: 'Value chain: {reason}',
-        pending: 'Placing the account in the value chain of its plan...',
-        position:
-            'Credit-free, this account is worth more than {above, select, none {none of the steps} other {{above}}} and no more than {below, select, none {none of the steps} other {{below}}}.',
-        title: 'Position in the value chain of the plan',
-        unavailable: 'Not available: {step}: {reason}',
+        account: 'This account',
+        title: 'Compared with a new account',
+        unavailable: '{step}: not calculated: {reason}',
     },
-    computing: 'Computing the figures from this state',
-    notModeled:
-        'The plan of this account is not modeled by the engine, so no figures from this state can be computed.',
-    pathTitle: 'Path to the next payout',
+    notModeled: 'This plan cannot be calculated.',
     personalRules: {
-        note: 'These figures simulate your personal payout request, retained cushion, max risk per trade, max trades per day, daily loss limit and daily profit cap.',
-        simulated: 'Simulated with your personal rules.',
-        title: 'Personal rules',
+        note: 'Your own limits for this account are counted.',
     },
     retire: {
         basis: {
-            'average-reward-dp':
-                'a fresh account of the same plan at its average-reward slot rate',
-            simulator:
-                'a fresh account of the same plan, simulated under the same policy',
+            'average-reward-dp': 'a new account on the same plan',
+            simulator: 'a new account on the same plan',
         },
-        comparedWith:
-            'Compared with {basis}. Information only. This comparison never changes the next action on this account.',
-        cost: 'Cost of switching',
-        days: '{days} days',
-        daysLeft: 'Days left to earn',
-        failed: 'Retire comparison: {reason}',
-        fresh: 'A fresh account',
-        freshAfterCost: 'A fresh account, after its cost',
-        hazardLabel:
-            'Live-transfer and payout-trigger assumptions behind the retire comparison',
-        keeping: 'Keeping this account',
+        comparedWith: 'Compared with {basis}. This is information, not advice.',
+        cost: 'Cost of a new account',
+        days: '{days, select, 1 {1 day} other {{days} days}}',
+        daysLeft: 'Days counted',
+        fresh: 'A new account',
+        freshAfterCost: 'A new account, after its cost',
+        keeping: 'This account',
         notComparable: {
-            hazard: 'Not comparable at this hazard: the fresh-account rate prices no live-transfer hazard',
+            hazard: 'Cannot be compared: a new account does not count the chance to go live',
             hazardAndTrigger:
-                'Not comparable at this hazard and trigger: the fresh-account rate prices no live-transfer hazard and no cumulative payout trigger',
+                'Cannot be compared: a new account does not count going live',
             trigger:
-                'Not comparable at this trigger: the fresh-account rate prices no cumulative payout trigger',
+                'Cannot be compared: a new account does not count going live after a total of payouts',
         },
-        pending: 'Comparing with a fresh account of the same plan...',
-        perDay: '{amount} per day',
-        perDayWithError: '{amount} per day (SE {standardError})',
+        perDay: 'per day',
+        perDayWithError: 'per day, ± {standardError}',
         reason: {
-            'no-remaining-horizon':
-                'No horizon is left to earn from this account.',
+            'no-remaining-horizon': 'There are no days left to count.',
             'not-capacity-bound':
-                'A fresh account looks ahead, but account-slot scarcity is not tracked yet, so this comparison does not recommend switching.',
-            'switch-behind':
-                'A fresh account of the same plan is behind keeping this one.',
-            unknown:
-                'The difference cannot be judged because a standard error is missing.',
-            'within-noise': 'The difference is within the simulation noise.',
+                'A new account may be better, but you can also have both.',
+            'switch-behind': 'A new one earns less.',
+            unknown: 'It is not known which one is better.',
+            'within-noise': 'Both are about equally good.',
         },
         slotRateHazardFree:
-            'The fresh-account rate is the average-reward DP slot rate, which prices no live-transfer hazard, while the keep rate prices yours.',
+            'The figure for a new account does not count the chance to go live.',
         slotRateTriggerFree:
-            'The fresh-account rate is the average-reward DP slot rate, which prices no cumulative payout trigger, while the keep rate prices the firm confirmed one.',
-        title: 'Keep or start a fresh account',
+            'The figure for a new account does not count going live after a total of payouts.',
+        title: 'Keep it or start again',
         verdict: {
             keep: 'Keep this account',
-            'switch-beats-keep': 'A fresh account would beat keeping this one',
+            'switch-beats-keep': 'A new account would earn more',
         },
     },
-    rulebookFailed:
-        'Your rulebook could not be loaded, so the figures from this state cannot be computed: {reason}',
-    rulebookPending:
-        'Your rulebook has not loaded, so the figures from this state cannot be computed yet.',
 } as const;

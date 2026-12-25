@@ -2,15 +2,15 @@ import { act, lazy, Suspense } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as DebouncedSimulationModule from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
+import type * as DebouncedSimulationModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation';
 
 import {
     RulebookSource,
     rulebookSourceNotice,
-} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/rulebookSource';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
 import { TOOL_PAGES_TEXT } from '../../../../stubs/toolPagesText';
@@ -77,7 +77,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorActions: () => ({
             dispatch: vi.fn(),
@@ -95,7 +95,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation',
     async (importOriginal) => ({
         ...(await importOriginal<typeof DebouncedSimulationModule>()),
         useDebouncedComputation: () => ({
@@ -107,7 +107,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useToolsRequest',
     () => ({
         useToolsRequest: () => ({
             cancel: vi.fn(),
@@ -118,28 +118,28 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary',
     () => ({
         InputsSummary: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/SensitivityHeatmap',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SensitivityHeatmap',
     () => ({
         default: () => null,
     }),
 );
 
 const { SizingView } =
-    await import('~/app/[locale]/(app)/prop-calculator/(tools)/sizing/SizingView');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/sizing/SizingView');
 
 const FAILED_TEXT = rulebookSourceNotice(
     TOOL_PAGES_TEXT,
@@ -180,7 +180,9 @@ describe('the whole sizing page says which rulebook it used exactly once (PT-63e
                         '.app-prop-calculator__optimal-risk',
                     ),
                 ).not.toBeNull();
-                expect(container.textContent).toContain('Take-profit what-if');
+                expect(container.textContent).toContain(
+                    'Try another take profit',
+                );
             },
             { interval: 20, timeout: 8000 },
         );
@@ -208,12 +210,23 @@ describe('the whole sizing page says which rulebook it used exactly once (PT-63e
         vi.unstubAllGlobals();
     });
 
+    function ownStatuses(): string[] {
+        return [...container.querySelectorAll('[role="status"]')]
+            .filter(
+                (status) =>
+                    status.closest('.app-prop-calculator__objective-select') ===
+                    null,
+            )
+            .map((status) => status.textContent)
+            .filter((text) => text !== 'Computing');
+    }
+
     it('mounts the real optimal risk table and the take-profit card', async () => {
         await renderPage();
         expect(
             container.querySelector('.app-prop-calculator__optimal-risk'),
         ).not.toBeNull();
-        expect(container.textContent).toContain('Take-profit what-if');
+        expect(container.textContent).toContain('Try another take profit');
     });
 
     it('prints one alert when the signed-in rulebook query failed', async () => {
@@ -228,14 +241,14 @@ describe('the whole sizing page says which rulebook it used exactly once (PT-63e
         harness.userId = 'user-1';
         const text = await renderPage();
         expect(occurrences(text, LOADING_TEXT ?? '')).toBe(1);
-        expect(container.querySelectorAll('[role="status"]')).toHaveLength(1);
+        expect(ownStatuses()).toHaveLength(1);
     });
 
     it('prints one status while the session is pending', async () => {
         harness.sessionPending = true;
         const text = await renderPage();
         expect(occurrences(text, SESSION_PENDING_TEXT ?? '')).toBe(1);
-        expect(container.querySelectorAll('[role="status"]')).toHaveLength(1);
+        expect(ownStatuses()).toHaveLength(1);
     });
 
     it('prints one alert when the session request failed', async () => {
@@ -249,7 +262,7 @@ describe('the whole sizing page says which rulebook it used exactly once (PT-63e
         const signedOut = await renderPage();
         expect(signedOut).not.toContain('rulebook is used');
         expect(container.querySelector('[role="alert"]')).toBeNull();
-        expect(container.querySelector('[role="status"]')).toBeNull();
+        expect(ownStatuses()).toEqual([]);
         act(() => {
             root.unmount();
         });
@@ -259,6 +272,6 @@ describe('the whole sizing page says which rulebook it used exactly once (PT-63e
         const loaded = await renderPage();
         expect(loaded).not.toContain('rulebook is used');
         expect(container.querySelector('[role="alert"]')).toBeNull();
-        expect(container.querySelector('[role="status"]')).toBeNull();
+        expect(ownStatuses()).toEqual([]);
     });
 });

@@ -168,7 +168,9 @@ describe('the portfolio timeline prices the live-transfer hazard and says what i
         const text = ENGINE_TEXT.t(
             `advisor.policy.timelineGap.${DocumentedPolicyTimelineGap.LiveAccountMoney}`,
         );
-        expect(text).toContain('counts nothing');
+        expect(text).toContain(
+            'Money from a live account does not count here.',
+        );
         expect(text).not.toContain('\u{2014}');
     });
 });

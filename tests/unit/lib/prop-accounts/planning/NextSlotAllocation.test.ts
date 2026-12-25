@@ -807,7 +807,9 @@ describe('nextSlotAllocation live triggers', () => {
         expect(row.reasons.map((reason) => reason.reason)).toEqual([
             NextSlotExclusionReason.LiveTriggerUnverified,
         ]);
-        expect(row.reasons[0]?.detail).toContain('live trigger unverified');
+        expect(row.reasons[0]?.detail).toContain(
+            'it is not known when Apex Trader Funding moves an account to live, so payouts can stop earlier',
+        );
     });
 
     it('treats a trigger whose source is not confirmed as unverified', () => {
@@ -992,7 +994,7 @@ describe('nextSlotAllocation exclusions', () => {
         expect(row.kind).toBe(NextSlotListingKind.Refused);
         expect(row.reasons).toEqual([
             {
-                detail: 'not rankable: the stop is below one tick',
+                detail: 'not in the list: the stop is below one tick',
                 reason: NextSlotExclusionReason.NotRankable,
             },
         ]);
@@ -1087,7 +1089,7 @@ describe('nextSlotAllocation exclusions', () => {
         expect(rankedRow(allocation, EVAL_PLAN).allocatableSlots).toBe(0);
         expect(
             allocation.disclosures.some((text) =>
-                text.includes('1 ledger-only account'),
+                text.includes('1 account without a plan'),
             ),
         ).toBe(true);
         expect(
@@ -1101,7 +1103,9 @@ describe('nextSlotAllocation exclusions', () => {
 });
 
 function disclosureOf(allocation: WrittenAllocation): string | undefined {
-    return allocation.disclosures.find((text) => text.includes('ledger-only'));
+    return allocation.disclosures.find((text) =>
+        text.includes('without a plan'),
+    );
 }
 
 function ledgerOnlyAccount(overrides: Parameters<typeof account>[1] = {}) {
@@ -1142,7 +1146,7 @@ describe('nextSlotAllocation ledger-only disclosure (PT-84, F-V27)', () => {
         expect(allocation.ledgerOnlyAccounts).toBe(1);
         expect(allocation.capacity?.activeUnits).toBe(1);
         expect(disclosureOf(allocation)).toContain(
-            '1 ledger-only account counts in your capacity',
+            '1 account without a plan counts for the accounts you trade a day',
         );
     });
 
@@ -1164,9 +1168,7 @@ describe('nextSlotAllocation ledger-only disclosure (PT-84, F-V27)', () => {
         expect(allocation.capacity).toBeNull();
         expect(allocation.ledgerOnlyAccounts).toBe(2);
         const text = disclosureOf(allocation) ?? '';
-        expect(text).toContain('2 ledger-only accounts');
-        expect(text).toContain('slots in use');
-        expect(text).not.toContain('capacity');
+        expect(text).toBe('2 accounts without a plan are not counted.');
     });
 });
 
@@ -1594,7 +1596,9 @@ describe('nextSlotAllocation sizing basis and time efficiency', () => {
             NextSlotSizingBasis.Unsized,
         );
         expect(
-            allocation.disclosures.some((text) => text.includes('unsized')),
+            allocation.disclosures.some((text) =>
+                text.includes('not rounded to whole contracts'),
+            ),
         ).toBe(true);
     });
 
@@ -1847,13 +1851,10 @@ describe('nextSlotAllocation slots to fill', () => {
             allocate({ candidates: [candidateOf(EVAL_PLAN)] }),
         );
         expect(allocation.disclosures).toContainEqual(
-            containing('upper bound'),
-        );
-        expect(allocation.disclosures).toContainEqual(
-            containing('across firms'),
+            containing('is a maximum'),
         );
         expect(allocate({ candidates: [] }).disclosures).not.toContainEqual(
-            containing('upper bound'),
+            containing('is a maximum'),
         );
     });
 });
@@ -2037,10 +2038,7 @@ describe('nextSlotAllocation payout-size optimum risk', () => {
             allocate({ candidates: [candidateOf(EVAL_PLAN)] }),
         );
         expect(allocation.disclosures).toContainEqual(
-            containing('chance of losing the funded account'),
-        );
-        expect(allocation.disclosures).toContainEqual(
-            containing('share of all simulated attempts'),
+            containing('can also lose more accounts'),
         );
     });
 });
@@ -2128,7 +2126,9 @@ describe('nextSlotAllocation live trigger verdict', () => {
                 reason: NextSlotExclusionReason.LiveTriggerDiscretionary,
             }),
         ]);
-        expect(row.reasons[0]?.detail).toContain('discretion');
+        expect(row.reasons[0]?.detail).toContain(
+            'can move an account to live at any time, so payouts can stop earlier',
+        );
     });
 });
 

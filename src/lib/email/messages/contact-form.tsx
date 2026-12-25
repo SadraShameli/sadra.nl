@@ -56,7 +56,7 @@ function ContactFormTemplate({
 }: ContactFormTemplateProperties) {
     return (
         <BaseEmail preview={`Contact from ${name}`} text={OWNER_TEXT}>
-            <Heading className="m-0 mb-4 font-serif text-3xl font-medium text-ink">
+            <Heading className="m-0 mb-4 font-serif text-3xl font-normal text-ink">
                 New message
             </Heading>
             <Text className="mt-4 mb-0.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">

@@ -2,7 +2,7 @@ import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DefaultTradingPlanSetup } from '~/app/[locale]/(app)/trade-checklist/_components/DefaultTradingPlanSetup';
+import { DefaultTradingPlanSetup } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/DefaultTradingPlanSetup';
 
 const actions = vi.hoisted(() => ({
     createDefaultTradingPlan: vi.fn(() => Promise.resolve()),
@@ -44,7 +44,9 @@ describe('DefaultTradingPlanSetup', () => {
         await act(async () => {
             root.render(
                 <StrictMode>
-                    <DefaultTradingPlanSetup />
+                    <DefaultTradingPlanSetup>
+                        <p>Checklist</p>
+                    </DefaultTradingPlanSetup>
                 </StrictMode>,
             );
             await Promise.resolve();
@@ -52,13 +54,21 @@ describe('DefaultTradingPlanSetup', () => {
         expect(actions.createDefaultTradingPlan).toHaveBeenCalledOnce();
     });
 
-    it('tells the user the plan is being set up while it waits', () => {
+    it('keeps the loading screen and only tells that the plan is being set up', () => {
         const { container, root } = mount();
         act(() => {
-            root.render(<DefaultTradingPlanSetup />);
+            root.render(
+                <DefaultTradingPlanSetup>
+                    <p>Checklist</p>
+                </DefaultTradingPlanSetup>,
+            );
         });
+        expect(container.textContent).toContain('Checklist');
+        expect(container.querySelector('[role="status"]')?.classList).toContain(
+            'sr-only',
+        );
         expect(container.querySelector('[role="status"]')?.textContent).toBe(
-            'Setting up your default trading plan.',
+            'Adding your first trading plan.',
         );
     });
 });

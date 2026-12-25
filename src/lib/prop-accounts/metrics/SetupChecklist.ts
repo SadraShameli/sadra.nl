@@ -4,6 +4,7 @@ import {
     AccountTracking,
     BankrollTransferKind,
     FeeKind,
+    feePrefillDefaultKind,
     firmKeyName,
     firmKeyOf,
     isAccountDate,
@@ -67,6 +68,7 @@ export type SetupMissingItem =
           readonly firm: null | string;
           readonly kind: SetupMissingKind.Account;
           readonly label: string;
+          readonly missingFee: FeeKind | null;
           readonly note: null | string;
           readonly plan: null | string;
           readonly purchasedOn: string;
@@ -169,7 +171,9 @@ function costsStep(inputs: SetupChecklistInputs): SetupStepResult {
         );
     }
     const missing = active.flatMap((entry): SetupMissingItem[] =>
-        hasPurchaseFee(entry) ? [] : [missingAccountOf(entry, null)],
+        hasPurchaseFee(entry)
+            ? []
+            : [missingAccountOf(entry, { missingFee: purchaseFeeOf(entry) })],
     );
     return missing.length === 0
         ? stepResult(SetupStep.CostsEntered, SetupStepStatus.Done)
@@ -250,29 +254,43 @@ function firmRulesStep(inputs: SetupChecklistInputs): SetupStepResult {
 function hasPurchaseFee(entry: LedgerAccount): boolean {
     const wanted =
         entry.plan === null
-            ? [FeeKind.Activation, FeeKind.EvalPurchase]
-            : [
-                  entry.plan.plan.isInstantFunded
-                      ? FeeKind.Activation
-                      : FeeKind.EvalPurchase,
-              ];
+            ? [FeeKind.Activation, FeeKind.EvalPurchase, FeeKind.Subscription]
+            : purchaseFeesOf(purchaseFeeOf(entry));
     return entry.fees.some((fee) => wanted.includes(fee.kind));
 }
 
 function missingAccountOf(
     entry: LedgerAccount,
-    note: null | string,
+    {
+        missingFee = null,
+        note = null,
+    }: { readonly missingFee?: FeeKind | null; readonly note?: null | string },
 ): SetupMissingItem {
     return {
         accountId: entry.row.id,
         firm: firmKeyName(firmKeyOf(entry.row), []),
         kind: SetupMissingKind.Account,
         label: entry.row.label,
+        missingFee,
         note,
         plan: entry.plan?.plan.label ?? entry.row.planLabel,
         purchasedOn: entry.row.purchasedOn,
         stage: entry.row.stage,
     };
+}
+
+function purchaseFeeOf(entry: LedgerAccount): FeeKind {
+    const plan = entry.plan?.plan;
+    if (plan === undefined) return FeeKind.EvalPurchase;
+    return plan.isInstantFunded
+        ? FeeKind.Activation
+        : feePrefillDefaultKind(plan);
+}
+
+function purchaseFeesOf(listed: FeeKind): readonly FeeKind[] {
+    return listed === FeeKind.Subscription
+        ? [FeeKind.Subscription, FeeKind.EvalPurchase]
+        : [listed];
 }
 
 function stagesStep(inputs: SetupChecklistInputs): SetupStepResult {
@@ -287,7 +305,7 @@ function stagesStep(inputs: SetupChecklistInputs): SetupStepResult {
     }
     const missing = active.flatMap((entry): SetupMissingItem[] => {
         const note = inputs.staleSnapshotNotes.get(entry.row.id);
-        return note === undefined ? [] : [missingAccountOf(entry, note)];
+        return note === undefined ? [] : [missingAccountOf(entry, { note })];
     });
     return missing.length === 0
         ? stepResult(SetupStep.StagesCaptured, SetupStepStatus.Done)

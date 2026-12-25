@@ -116,8 +116,8 @@ describe('the shell in Dutch', () => {
                 (item) => item.textContent,
             ),
         ).toEqual([
-            'Ongeldig e-mailadres of wachtwoord',
-            'Te veel verzoeken. Probeer het later opnieuw.',
+            'Het e-mailadres of het wachtwoord klopt niet.',
+            'Te veel pogingen. Probeer het later opnieuw.',
             'fallback',
         ]);
     });

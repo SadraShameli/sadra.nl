@@ -129,7 +129,6 @@ export interface RankedCopySplitRows {
     readonly rows: readonly CopySplitRow[];
 }
 
-export const COPY_SPLIT_MIN_TRIALS = 50;
 export const COPY_SPLIT_NOISE_SIGMAS = 2;
 export const DEFAULT_COPY_SPLIT_FUNDED: CopySplitFundedSizing = {
     parameters: DEFAULT_RULEBOOK.funded,
@@ -176,7 +175,7 @@ export function copySplitBasisLines(
         t('advisor.copySplit.strategy', {
             days: format.exact(basis.fundedHorizonDays),
             rr: format.exact(basis.rr),
-            winrate: format.fixed(basis.winrate * 100, 0),
+            winrate: format.number(basis.winrate * 100, 0),
         }),
         fundedRiskLine(text, basis),
         t('advisor.copySplit.fundedStrategy', {
@@ -208,7 +207,6 @@ export function copySplitCandidates(
     funded: CopySplitFundedSizing = DEFAULT_COPY_SPLIT_FUNDED,
 ): CopySplitCandidate[] {
     assertValidSplits(totalRisk, splits);
-    const trials = copySplitTrials(base.trials, splits);
     const positionSizing = resolvePositionSizing(
         base.instrument,
         base.stopPoints,
@@ -220,20 +218,8 @@ export function copySplitCandidates(
             positionSizing,
             splitCount,
             totalRisk / splitCount,
-            trials,
             funded,
         ),
-    );
-}
-
-export function copySplitTrials(
-    trialBudget: number,
-    splits: readonly number[],
-): number {
-    const accounts = splits.reduce((sum, split) => sum + split, 0);
-    return Math.max(
-        COPY_SPLIT_MIN_TRIALS,
-        Math.floor(trialBudget / Math.max(1, accounts)),
     );
 }
 
@@ -287,7 +273,7 @@ export function runCopySplit(
     return {
         ...rankCopySplitRows(rows, objective),
         basis: copySplitBasis(base, policy, funded),
-        trialsPerSplit: copySplitTrials(base.trials, splits),
+        trialsPerSplit: base.trials,
     };
 }
 
@@ -337,7 +323,6 @@ function candidateFor(
     positionSizing: null | PositionSizingConfig,
     splitCount: number,
     riskPerAccount: number,
-    trials: number,
     funded: CopySplitFundedSizing,
 ): CopySplitCandidate {
     const refusal = belowOneContractReason(riskPerAccount, positionSizing);
@@ -350,7 +335,6 @@ function candidateFor(
         ...splitDayStops(base, splitCount, riskPerAccount, funded.parameters),
         fundedRiskPerTrade: fundedRiskPerAccount(base, funded.parameters),
         riskPerTrade: riskPerAccount,
-        trials,
     });
     const sizingIssue = simInputsSizingIssue(inputs);
     if (sizingIssue !== null) {

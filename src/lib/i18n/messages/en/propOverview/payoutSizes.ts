@@ -1,33 +1,37 @@
 export const propOverviewPayoutSizesMessages = {
     balance: {
-        'above-cushion': 'Above the retained cushion',
-        'low-balance': 'Low balance at payout',
-        'no-snapshot': 'No snapshot on or before the payout',
+        'above-cushion': 'Enough left',
+        'low-balance': 'Little left',
+        'no-snapshot': 'Balance not known',
     },
-    balanceHeader: 'Balance at payout',
-    bucketWidth: 'Bucket width {width}',
+    balanceHeader: 'Left after the payout',
     byAccountSize: 'By account size',
-    byBalance: 'By balance at payout',
+    byBalance: 'By what was left',
     byFirm: 'By firm',
-    byStage: 'By stage at payout',
-    count: 'Count',
-    emptyTitle: 'No paid payout yet',
+    byStage: 'By stage',
+    copiesMerged:
+        'Payouts of copied accounts count once, at their average, because they are the same trades. So the average is not the total divided by the number of payouts.',
+    count: 'Number',
+    counted:
+        '{count, plural, one {{count, number} payout} other {{count, number} payouts}}{copies, select, merged {, copies counted once} other {}}',
+    countWithCopies: '{count} ({different} without copies)',
+    emptyTitle: 'No payouts yet',
     grossOnly:
-        '{count, plural, one {{count, number} payout has} other {{count, number} payouts have}} no net amount, so its gross is counted.',
+        '{count, plural, one {{count, number} payout is} other {{count, number} payouts are}} counted gross.',
     lowBalance:
-        '{count, plural, one {{count, number} payout left} other {{count, number} payouts left}} the account close to its retained cushion at the time it was paid.',
+        '{count, plural, one {{count, number} payout} other {{count, number} payouts}} left little in the account.',
     lowBalanceBasis:
-        'Low-balance monitoring compares each payout to the latest snapshot on or before the payout date, not the balance on the day the payout was paid, so a payout made long after its last earlier snapshot can be misclassified. A payout that left the account after that snapshot (on its approval date, or its request date when no approval is recorded) is first taken off its balance at the gross amount; the floor is the one in the snapshot.',
+        'This uses the last balance before each payout, so it can be wrong when that balance is old.',
     lowBalanceUnavailable:
-        'Low-balance monitoring against the retained cushion is not wired to a stored account balance yet, so no payout is ever flagged here; a clean result is not verified.',
-    mean: 'Mean',
-    meanPayout: 'Mean payout',
-    median: 'Median',
-    medianPayout: 'Median payout',
-    netPayout: 'Net payout',
-    p10: 'p10',
-    p90: 'p90',
+        'Not checked yet whether enough was left in the account.',
+    mean: 'Average',
+    meanRange:
+        'Your long-term average payout is most likely between {lower} and {upper} (95% confidence).',
+    median: 'Middle',
+    netPayout: 'Payout',
+    p10: 'Low (1 in 10 is lower)',
+    p90: 'High (1 in 10 is higher)',
     quantiles:
-        'The median, p10 and p90 are sample quantiles over {count, plural, one {{count, number} payout} other {{count, number} payouts}}; unlike the mean above, they carry no confidence interval.',
-    stageHeader: 'Stage at payout',
+        'Based on {count, plural, one {{count, number} payout} other {{count, number} payouts}}.',
+    stageHeader: 'Stage',
 } as const;

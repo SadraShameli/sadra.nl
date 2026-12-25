@@ -1,11 +1,11 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AccountCreator } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountForm';
+import { AccountCreator } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountForm';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
+import { AccountStage } from '~/lib/prop-accounts';
 import {
     findFirm,
     FirmId,
@@ -13,6 +13,7 @@ import {
     serializePlanId,
 } from '~/lib/prop-calculator';
 
+import { chooseStage } from '../../../../stubs/planChoice';
 import { withMessages } from '../../../../stubs/withMessages';
 import { typeInto } from '../../../components/formDialog';
 
@@ -21,7 +22,7 @@ const ACCOUNT_ID = '11111111-1111-4111-8111-111111111111';
 const create = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/nl/prop-calculator/accounts/new',
+    usePathname: () => '/nl/profile/prop-calculator/accounts/new',
     useRouter: () => ({ push: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -98,8 +99,8 @@ describe('the account form in Dutch', () => {
     it('labels its fields and personal rules in Dutch', () => {
         const text = container.textContent;
         expect(text).toContain('Firm en plan');
-        expect(text).toContain('Saldo op het dashboard');
-        expect(text).toContain('Maximaal risico per trade');
+        expect(text).toContain('Hoe je firm het saldo toont');
+        expect(text).toContain('Risico per trade, hoogstens');
         expect(text).toContain('(optioneel)');
         expect(text).toContain('Account toevoegen');
     });
@@ -114,11 +115,11 @@ describe('the account form in Dutch', () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
         expect(container.textContent).toContain(
-            'Vul een label in om dit account te herkennen, zoals “Apex 50K 1”.',
+            'Vul een naam voor dit account in, zoals “Apex 50K 1”.',
         );
         expect(container.textContent).not.toContain('error-text:');
-        expect(toast.error).toHaveBeenCalledWith(
-            'Herstel de gemarkeerde velden voordat je opslaat',
+        expect(container.textContent).toMatch(
+            /veld(?:en)? klop(?:t|pen) nog niet/u,
         );
         expect(create).not.toHaveBeenCalled();
     });
@@ -141,12 +142,12 @@ describe('the account form in Dutch', () => {
     }
 
     it.each([
-        ['personal-rule-maxRiskPerTradeCents', '1.450,50'],
-        ['personal-rule-maxRiskPerTradeCents', '450.50'],
-        ['snapshot-balanceCents', '50.450,50'],
-    ])('accepts in %s the Dutch amount %s', async (id, typed) => {
+        ['personal-rule-maxRiskPerTradeCents', '1.450,50', '1.450,50'],
+        ['personal-rule-maxRiskPerTradeCents', '450.50', '450,50'],
+        ['snapshot-balanceCents', '50450,50', '50.450,50'],
+    ])('accepts in %s the Dutch amount %s', async (id, typed, shown) => {
         typeInto(field(id), typed);
-        expect(field(id).value).toBe(typed);
+        expect(field(id).value).toBe(shown);
         await submit();
         expect(field(id).getAttribute('aria-invalid')).toBe('false');
     });
@@ -155,7 +156,7 @@ describe('the account form in Dutch', () => {
         [
             'personal-rule-maxRiskPerTradeCents',
             '1,2,3',
-            'Vul een dollarbedrag met maximaal 2 decimalen in',
+            'Vul een bedrag met hoogstens 2 decimalen in',
         ],
         [
             'personal-rule-maxRiskPerTradeCents',
@@ -194,6 +195,7 @@ describe('the account form in Dutch', () => {
             'input[name="label"]',
         );
         if (label === null) throw new Error('no label field');
+        chooseStage(container, AccountStage.Eval);
         typeInto(label, 'Topstep 50K 1');
         typeInto(field('personal-rule-maxRiskPerTradeCents'), '1.450,50');
         typeInto(field('snapshot-balanceCents'), '50.450,50');

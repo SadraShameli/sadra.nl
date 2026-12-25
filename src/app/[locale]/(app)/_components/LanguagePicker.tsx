@@ -38,11 +38,7 @@ export function LanguagePicker({ className }: { readonly className?: string }) {
                     />
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent
-                align="end"
-                className="rounded-xl"
-                sideOffset={12}
-            >
+            <DropdownMenuContent align="end" sideOffset={12}>
                 <DropdownMenuRadioGroup value={locale}>
                     {LOCALES.map((option) => (
                         <DropdownMenuRadioItem

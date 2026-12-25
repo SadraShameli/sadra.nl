@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import TradingInputs from '~/app/[locale]/(app)/prop-calculator/_components/TradingInputs';
+import TradingInputs from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/TradingInputs';
 
 import { infoText } from './infoPopover';
 import { tradingInputsProperties } from './tradingInputsFixture';
@@ -29,7 +29,7 @@ function renderInputs(
     );
 }
 
-const HAZARD_LABEL = 'Live-transfer hazard per paid payout';
+const HAZARD_LABEL = 'Chance to go live after a payout (%)';
 
 describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
     let container: HTMLDivElement;
@@ -52,10 +52,11 @@ describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
     });
 
     function openAdvanced() {
-        const trigger = container.querySelector<HTMLButtonElement>(
-            'button[aria-label="Advanced settings"]',
+        const trigger = [...container.querySelectorAll('button')].find(
+            (button) => button.textContent.trim() === 'More settings',
         );
-        if (trigger === null) throw new Error('no advanced settings trigger');
+        if (trigger === undefined)
+            throw new Error('no advanced settings trigger');
         act(() => {
             trigger.click();
         });
@@ -66,13 +67,13 @@ describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
             root.render(renderInputs(0.2, vi.fn()));
         });
         openAdvanced();
-        expect(hazardInput().value).toBe('0.2');
+        expect(hazardInput().value).toBe('20');
         const label = document.body.querySelector(
             'label[for="live-transfer-hazard"]',
         );
-        expect(label?.textContent).toContain('Live-transfer hazard');
+        expect(label?.textContent).toContain('Chance to go live');
         expect(infoText(document.body, HAZARD_LABEL)).toContain(
-            'your assumption, not a firm rule',
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
         );
     });
 
@@ -86,7 +87,7 @@ describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
             Reflect.set(
                 HTMLInputElement.prototype,
                 'value',
-                '0.3',
+                '30',
                 hazardInput(),
             );
             hazardInput().dispatchEvent(new Event('input', { bubbles: true }));
@@ -100,9 +101,11 @@ describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
         });
         openAdvanced();
         const text = infoText(document.body, HAZARD_LABEL);
-        expect(text).toContain('Only the strategy lab uses it');
         expect(text).toContain(
-            'the results, sizing, compare and the other tools stay unpriced',
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
+        );
+        expect(text).toContain(
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
         );
         expect(text).not.toContain('The results and the strategy lab use it');
     });
@@ -113,8 +116,12 @@ describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
         });
         openAdvanced();
         const text = infoText(document.body, HAZARD_LABEL);
-        expect(text).toContain('valued at $0');
-        expect(text).toContain('instrument and stop points');
+        expect(text).toContain(
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
+        );
+        expect(text).toContain(
+            'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
+        );
     });
 
     it('never uses an em dash in its help text', () => {

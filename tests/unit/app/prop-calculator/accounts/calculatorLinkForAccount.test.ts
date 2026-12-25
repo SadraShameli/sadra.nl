@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { decodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { decodeState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import {
     AccountCalculatorLinkFlag,
     calculatorLinkForAccount,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/calculatorLinkForAccount';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/calculatorLinkForAccount';
 import {
     ALL_FIRMS,
     DayStopRuleKind,
@@ -301,7 +301,7 @@ describe('calculatorLinkForAccount', () => {
     });
 
     it('says next to it that it is a fresh start', () => {
-        expect(FRESH_START_TEXT.toLowerCase()).toContain('fresh start');
+        expect(FRESH_START_TEXT.toLowerCase()).toContain('with a new account');
     });
 
     it('returns null for a live account, an unknown plan or an unknown firm', () => {

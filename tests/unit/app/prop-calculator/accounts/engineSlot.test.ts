@@ -14,7 +14,7 @@ import {
     overviewRequestsFor,
     overviewValueChainRequestsFor,
     type OverviewWorkerResult,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
 import {
     EngineSlotKind,
     engineSlotOf,
@@ -22,7 +22,7 @@ import {
     type SlotEngine,
     slotEngineFromGroups,
     uniformSlotEngine,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
 import {
     FirmId,
     NO_PLAN_OPT_INS,
@@ -201,7 +201,7 @@ describe('groupFailureOf has no fallback (PT-113)', () => {
     it('reads only the required group failures, with no undefined branch', () => {
         const source = readFileSync(
             path.resolve(
-                'src/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot.ts',
+                'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot.ts',
             ),
             'utf8',
         );

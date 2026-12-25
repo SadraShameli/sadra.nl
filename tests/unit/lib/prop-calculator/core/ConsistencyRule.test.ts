@@ -167,17 +167,18 @@ describe('ConsistencyRule.shareLabel shows the boundary and the net-losing cycle
         },
         {
             boundary: ConsistencyBoundary.Inclusive,
-            expected: '40% (inclusive)',
+            expected: '40% (exactly this share is too much)',
             nonPositiveProfit: ConsistencyNonPositiveProfit.Passes,
         },
         {
             boundary: ConsistencyBoundary.Exclusive,
-            expected: '40% (fails on a net-losing cycle)',
+            expected: '40% (no payout after a loss)',
             nonPositiveProfit: ConsistencyNonPositiveProfit.Violates,
         },
         {
             boundary: ConsistencyBoundary.Inclusive,
-            expected: '40% (inclusive, fails on a net-losing cycle)',
+            expected:
+                '40% (exactly this share is too much, no payout after a loss)',
             nonPositiveProfit: ConsistencyNonPositiveProfit.Violates,
         },
     ])(
@@ -198,7 +199,7 @@ describe('ConsistencyRule.shareLabel shows the boundary and the net-losing cycle
             ConsistencyBoundary.Inclusive,
         );
         expect(rule.shareLabel(ENGINE_TEXT)).toBe(
-            '50% (inclusive, raises the goal above 2x the best day on violation)',
+            '50% (exactly this share is too much, if broken, the target becomes more than twice your best day)',
         );
     });
 

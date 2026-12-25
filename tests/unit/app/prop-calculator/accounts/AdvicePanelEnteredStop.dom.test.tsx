@@ -2,9 +2,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseAccountAdviceModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice';
+import type * as UseAccountAdviceModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/useAccountAdvice';
 
-import { advisorWorkerCacheKey } from '~/app/[locale]/(app)/prop-calculator/_workers/advisorWorkerMessages';
+import { advisorWorkerCacheKey } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/advisorWorkerMessages';
 import {
     AccountEventKind,
     AccountStage,
@@ -27,7 +27,7 @@ import {
     type SizingAdvisor,
 } from '~/lib/prop-calculator/advisor';
 
-import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { findPanel, panelOf } from './advicePanels';
 
 const USER_ID = 'user-a';
 const ACCOUNT_ID = 'account-a';
@@ -98,25 +98,22 @@ const adviceBox = vi.hoisted(() => ({
     loading: false,
 }));
 
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
+
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate',
     () => ({
         useTodayIsoDate: () => '2026-09-28',
     }),
 );
 
-vi.mock('~/lib/auth/client', () => ({
-    useSession: () => ({
-        data: { user: { id: 'user-a' } },
-        error: null,
-        isPending: false,
-    }),
-}));
-
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -163,7 +160,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/useAccountAdvice',
     async (importOriginal) => {
         const actual = await importOriginal<typeof UseAccountAdviceModule>();
         return {
@@ -172,10 +169,10 @@ vi.mock(
                 advisor: { assemble: (results: []) => unknown };
             }) => {
                 adviceBox.inputs.push(input);
-                if (adviceBox.loading) return { phase: 'loading' };
                 return {
                     advice: input.advisor.assemble([]),
                     failedOptima: [],
+                    optima: { phase: adviceBox.loading ? 'loading' : 'ready' },
                     phase: 'ready',
                     values: { phase: 'idle' },
                 };
@@ -184,8 +181,7 @@ vi.mock(
     },
 );
 
-const { AdvicePanel } =
-    await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/AdvicePanel');
+const { AdvicePanel } = await import('./AdvicePanel');
 
 function account(overrides: Record<string, unknown> = {}) {
     return {
@@ -359,7 +355,9 @@ describe('the advice panel passes the entered instrument and stop to the advisor
         expect(new Set(placements)).toEqual(
             new Set([RungPlacement.NotChecked]),
         );
-        expect(container.textContent).not.toContain('cannot be placed');
+        expect(container.textContent).not.toContain(
+            ': too small for one contract at this stop, which risks',
+        );
     });
 
     it('builds the advisor with the entered stop, so the card carries the advisor flag and the one-contract risk', () => {
@@ -373,8 +371,9 @@ describe('the advice panel passes the entered instrument and stop to the advisor
             new Set([RungPlacement.BelowOneContract]),
         );
         const text = container.textContent;
-        expect(text).toContain('cannot be placed');
-        expect(text).toContain('where one contract risks $400.00');
+        expect(text).toContain(
+            'No whole NQ contract fits. One contract risks $400.',
+        );
     });
 
     it('flags nothing when one contract at the entered stop fits inside the rung', () => {
@@ -385,19 +384,21 @@ describe('the advice panel passes the entered instrument and stop to the advisor
 
         const placements = placementsOf(lastInput());
         expect(new Set(placements)).toEqual(new Set([RungPlacement.Placeable]));
-        expect(container.textContent).not.toContain('cannot be placed');
+        expect(container.textContent).not.toContain(
+            ': too small for one contract at this stop, which risks',
+        );
     });
 
-    it('carries the advisor flag into the risk check', () => {
+    it('says once that no contract fits, also with a risk to check', () => {
         render();
 
         setField('#daily-card-stop', '20');
         setField('#risk-check-risk', '250');
         settle();
 
-        expect(container.textContent).toContain(
-            `The documented rung ${ENGINE_TEXT.t('advisor.engine.belowOneContract')}.`,
-        );
+        const text = container.textContent;
+        expect(text.split('One contract risks $400')).toHaveLength(2);
+        expect(text).not.toContain('too small for one contract');
     });
 
     it('rebuilds the advisor only after the stop settles, once for the final stop', () => {
@@ -483,53 +484,27 @@ describe('the advice panel passes the entered instrument and stop to the advisor
         expect(document.activeElement).toBe(field);
     });
 
-    it('keeps the last advice on screen with a recomputing notice and no accepted size while the engine job runs for the new stop', () => {
+    it('keeps the trades for today on screen while the simulations run for the new stop', () => {
         render();
         setField('#daily-card-stop', '20');
         settle();
-        expect(container.textContent).toContain('Today');
+        expect(findPanel(container, 'Your trades for today')).not.toBeNull();
 
         adviceBox.loading = true;
         setField('#daily-card-stop', '5');
         settle();
 
-        const text = container.textContent;
-        expect(text).toContain('Recomputing the advice');
-        expect(text).toContain('Accepting a size is off until it finishes');
-        expect(text).toContain("Today's plan");
-        expect(text).toContain('Trade');
         expect(
-            container.querySelector('[aria-label="Computing the advice"]'),
+            panelOf(container, 'Your trades for today').textContent,
+        ).toContain('$250');
+        expect(
+            panelOf(container, 'Best choices in the simulation').getAttribute(
+                'aria-busy',
+            ),
+        ).toBe('true');
+        expect(
+            container.querySelector('[data-slot="pending-page"]'),
         ).toBeNull();
-    });
-
-    it('shows the skeleton, not stale advice, when no advice has been computed yet', () => {
-        adviceBox.loading = true;
-
-        render();
-
-        expect(
-            container.querySelector('[aria-label="Computing the advice"]'),
-        ).not.toBeNull();
-        expect(container.textContent).not.toContain('Recomputing');
-    });
-
-    it('drops the recomputing notice once the new advice arrives', () => {
-        render();
-        setField('#daily-card-stop', '20');
-        settle();
-        adviceBox.loading = true;
-        setField('#daily-card-stop', '5');
-        settle();
-        expect(container.textContent).toContain('Recomputing the advice');
-
-        adviceBox.loading = false;
-        setField('#daily-card-stop', '6');
-        settle();
-
-        expect(container.textContent).not.toContain('Recomputing');
-        const placements = new Set(placementsOf(lastInput()));
-        expect(placements).toEqual(new Set([RungPlacement.Placeable]));
     });
 
     it('shows the inline contracts status only once the typed stop is the settled stop', () => {
@@ -597,7 +572,7 @@ describe('an evaluation account is told its placement is not checked (PT-36k rev
         const placements = new Set(placementsOf(lastInput()));
         expect(placements).toEqual(new Set([RungPlacement.NotChecked]));
         expect(container.textContent).toContain(
-            'Placement at the entered stop is not checked for evaluation accounts',
+            'For evals it is not checked whether a trade is large enough for one contract.',
         );
     });
 });

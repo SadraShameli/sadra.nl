@@ -5,9 +5,11 @@ export const RUN_SORT_KEYS = [
     'accountingCredentialId',
     'bookingsCount',
     'createdAt',
+    'inEur',
+    'outEur',
+    'resultEur',
     'startDate',
     'status',
-    'totalEur',
     'unknownsCount',
 ] as const;
 
@@ -19,11 +21,17 @@ export const RUN_STATUSES = [
     'failed',
 ] as const;
 
+export const INTERRUPTED_STATUS = 'interrupted';
+
+export const RUN_LIST_STATUSES = [...RUN_STATUSES, INTERRUPTED_STATUS] as const;
+
 export const SORT_DIRECTIONS = ['asc', 'desc'] as const;
 export interface RunFailure {
     error: string;
     errorText?: string;
 }
+
+export type RunListStatus = (typeof RUN_LIST_STATUSES)[number];
 
 export interface RunOutcome extends Partial<RunFailure> {
     externalId?: ExternalId;

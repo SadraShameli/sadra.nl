@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     DEFAULT_ENTRY_INSTRUMENT,
     InstrumentStopEntry,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/InstrumentStopEntry';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/InstrumentStopEntry';
 import { Locale } from '~/lib/i18n/Locale';
 import { InstrumentSymbol } from '~/lib/prop-calculator';
 
@@ -193,11 +193,8 @@ describe('InstrumentStopEntry', () => {
 
     it('marks an unreadable stop in both languages and clears the mark when it is emptied', () => {
         for (const [locale, message] of [
-            [Locale.Dutch, 'Vul een stopafstand van 0,25 tot 10.000 punten in'],
-            [
-                Locale.English,
-                'Enter a stop distance from 0.25 to 10,000 points',
-            ],
+            [Locale.Dutch, 'Vul een stop van 0,25 tot 10.000 punten in.'],
+            [Locale.English, 'Enter a stop from 0.25 to 10,000 points.'],
         ] as const) {
             act(() => {
                 root.render(

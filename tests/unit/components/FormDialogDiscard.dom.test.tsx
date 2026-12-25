@@ -69,6 +69,13 @@ const WAYS_OUT: readonly [string, () => Promise<void>][] = [
                 dialogButton('Close').click();
             }),
     ],
+    [
+        'Cancel',
+        () =>
+            settle(() => {
+                dialogButton('Cancel').click();
+            }),
+    ],
 ];
 
 function answer(label: string): Promise<void> {

@@ -1,7 +1,7 @@
 import {
-    Circle,
     CircleCheck,
     CircleX,
+    Info,
     type LucideIcon,
     TriangleAlert,
 } from 'lucide-react';
@@ -19,7 +19,7 @@ export enum StatusTone {
 
 const STATUS_ICON: Readonly<Record<StatusTone, LucideIcon>> = {
     [StatusTone.Fail]: CircleX,
-    [StatusTone.Neutral]: Circle,
+    [StatusTone.Neutral]: Info,
     [StatusTone.Pass]: CircleCheck,
     [StatusTone.Warn]: TriangleAlert,
 };
@@ -55,8 +55,20 @@ export function StatusRow({
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-ink">
                     <Icon aria-hidden className="size-4.5" />
                 </span>
-                <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
-                    <p className="m-0 text-sm font-medium text-foreground">
+                <div
+                    className={cn(
+                        'flex min-w-0 flex-1 flex-col gap-0.5',
+                        actions !== undefined && 'basis-48',
+                    )}
+                >
+                    <p
+                        className={cn(
+                            'm-0 text-sm text-pretty text-foreground',
+                            (tone !== StatusTone.Neutral ||
+                                detail !== undefined) &&
+                                'font-medium',
+                        )}
+                    >
                         {typeof title === 'string' ? (
                             <ErrorTextLine text={title} />
                         ) : (
@@ -64,7 +76,7 @@ export function StatusRow({
                         )}
                     </p>
                     {detail !== undefined && (
-                        <p className="m-0 text-xs text-muted-foreground">
+                        <p className="m-0 text-xs text-pretty text-muted-foreground">
                             {typeof detail === 'string' ? (
                                 <ErrorTextLine text={detail} />
                             ) : (
@@ -74,7 +86,7 @@ export function StatusRow({
                     )}
                 </div>
                 {value !== undefined && (
-                    <span className="font-mono text-lg text-foreground tabular-nums">
+                    <span className="text-lg font-semibold text-foreground tabular-nums">
                         {value}
                     </span>
                 )}

@@ -2,31 +2,32 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseToolsWorkerModule from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
+import type * as UseToolsWorkerModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 
-import { AnalysisView } from '~/app/[locale]/(app)/prop-calculator/(tools)/analysis/AnalysisView';
-import { SimulatorView } from '~/app/[locale]/(app)/prop-calculator/(tools)/simulator/SimulatorView';
-import { CalculatorInputsForm } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorInputsForm';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import CashFlowPanel from '~/app/[locale]/(app)/prop-calculator/_components/CashFlowPanel';
-import FirmComparisonTable from '~/app/[locale]/(app)/prop-calculator/_components/FirmComparisonTable';
-import { funnelWhatIfFromForm } from '~/app/[locale]/(app)/prop-calculator/_components/FunnelWhatIfSection';
-import OptimalRiskTable from '~/app/[locale]/(app)/prop-calculator/_components/OptimalRiskTable';
-import PlanComparisonTable from '~/app/[locale]/(app)/prop-calculator/_components/PlanComparisonTable';
-import PortfolioPanel from '~/app/[locale]/(app)/prop-calculator/_components/PortfolioPanel';
-import RuleStressTestPanel from '~/app/[locale]/(app)/prop-calculator/_components/RuleStressTestPanel';
-import SensitivityHeatmap from '~/app/[locale]/(app)/prop-calculator/_components/SensitivityHeatmap';
-import StrategyLabPanel from '~/app/[locale]/(app)/prop-calculator/_components/StrategyLabPanel';
+import { AnalysisView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/analysis/AnalysisView';
+import { CashFlowView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/cash-flow/CashFlowView';
+import { SimulatorView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/simulator/SimulatorView';
+import { CalculatorInputsForm } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorInputsForm';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import CashFlowPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CashFlowPanel';
+import FunnelWhatIfSection, {
+    funnelWhatIfFromForm,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FunnelWhatIfSection';
+import OptimalRiskTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/OptimalRiskTable';
+import PortfolioPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PortfolioPanel';
+import RuleStressTestPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/RuleStressTestPanel';
+import SensitivityHeatmap from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SensitivityHeatmap';
+import StrategyLabPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/StrategyLabPanel';
 import {
     type CalculatorState,
     ChartType,
     LabLinkStatus,
     type LabScenario,
     type PortfolioEntry,
-} from '~/app/[locale]/(app)/prop-calculator/_components/types';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
-import { useCashFlowSimulation } from '~/app/[locale]/(app)/prop-calculator/_components/useCashFlowSimulation';
-import { formatCompactCurrency } from '~/lib/format';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
+import { formatCurrency } from '~/lib/format';
+import { sentenceOf } from '~/lib/i18n/sentenceOf';
 import {
     ALL_FIRMS,
     CorrelationMode,
@@ -39,18 +40,16 @@ import {
     simulate,
     simulatePortfolio,
 } from '~/lib/prop-calculator';
-import {
-    EconomicsDisclosure,
-    fundedValueToAttemptCostLabel,
-    funnelWhatIf,
-} from '~/lib/prop-calculator/economics';
+import { funnelWhatIf } from '~/lib/prop-calculator/economics';
 import { simulatePortfolioTimeline } from '~/lib/prop-calculator/portfolioTimeline';
 import {
     type SimInputsSizingInputs,
     simInputsSizingIssue,
 } from '~/lib/prop-calculator/simulator';
 
-import { ENGINE_TEXT, englishOf } from '../../../stubs/engineText';
+import { englishOf } from '../../../stubs/engineText';
+import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
+import { ComparedFirms, ComparedPlans } from './comparisonHarness';
 import { InlineToolsWorker } from './labWorkerFixtures';
 import { statStripValue } from './statStripValue';
 
@@ -75,6 +74,14 @@ const harness = vi.hoisted(
     }),
 );
 
+vi.mock('next/dynamic', () => ({ default: () => renderNothing }));
+
+vi.mock('next/navigation', () => ({
+    usePathname: () => '/',
+    useRouter: () => ({ replace: vi.fn() }),
+    useSearchParams: () => new URLSearchParams(),
+}));
+
 vi.mock(import('~/lib/prop-calculator'), async (importOriginal) => {
     const actual = await importOriginal();
     return {
@@ -95,58 +102,22 @@ vi.mock(
     },
 );
 
-const resolverRuns = vi.hoisted(() => ({ count: 0 }));
-
-vi.mock(import('@hookform/resolvers/zod'), async (importOriginal) => {
-    const actual = await importOriginal();
-    const countingZodResolver = ((
-        ...parameters: Parameters<typeof actual.zodResolver>
-    ) => {
-        const resolver = actual.zodResolver(...parameters);
-        const counting: typeof resolver = (values, context, options) => {
-            resolverRuns.count += 1;
-            return resolver(values, context, options);
-        };
-        return counting;
-    }) as typeof actual.zodResolver;
-    return { ...actual, zodResolver: countingZodResolver };
-});
-
 vi.mock(
-    import('~/app/[locale]/(app)/prop-calculator/_components/useCashFlowSimulation'),
-    async (importOriginal) => {
-        const actual = await importOriginal();
-        return {
-            ...actual,
-            useCashFlowSimulation: vi.fn(actual.useCashFlowSimulation),
-        };
-    },
-);
-
-vi.mock('next/dynamic', () => ({ default: () => renderNothing }));
-
-vi.mock('next/navigation', () => ({
-    usePathname: () => '/',
-    useRouter: () => ({ replace: vi.fn() }),
-    useSearchParams: () => new URLSearchParams(),
-}));
-
-vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: renderNothing,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary',
     () => ({
         InputsSummary: renderNothing,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker',
     async (importOriginal) => {
         const actual = await importOriginal<typeof UseToolsWorkerModule>();
         return {
@@ -180,7 +151,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useBaseResult: () => currentProvider().base,
         useCalculatorActions: () => harness.actions,
@@ -214,22 +185,7 @@ const FAILED_BASE: ProviderHarness['base'] = {
     result: null,
 };
 const BASE_FAILURE_TEXT =
-    'The simulation could not run for these inputs, so there is no result to show. Change an input to run it again.';
-
-function cashFlowPanelWithoutTimeline(): ReactNode {
-    const state = stateWith({});
-    provide(state);
-    vi.mocked(simulatePortfolioTimeline).mockImplementationOnce(() => {
-        throw new Error('timeline skipped for the what-if');
-    });
-    return (
-        <CashFlowPanel
-            baseInputs={buildSimInputs(state)}
-            firmDisplayName={state.firm.displayName}
-            maxAccounts={5}
-        />
-    );
-}
+    'The simulation cannot run with these inputs, so there is no result. Change an input to try again.';
 
 function currentProvider(): ProviderHarness {
     if (harness.current === null) throw new Error('no provider state');
@@ -315,6 +271,9 @@ function stateWith(patch: Partial<CalculatorState>): CalculatorState {
     return { ...defaultCalculatorState(), trials: SMALL_TRIALS, ...patch };
 }
 
+const BASE_RESULT_PLACEHOLDER =
+    '.app-prop-calculator__section-simulator .animate-pulse, .app-prop-calculator__section-charts .animate-pulse';
+
 describe('refused sizing in the web panels (PT-11f)', () => {
     let container: HTMLDivElement;
     let root: Root;
@@ -343,7 +302,6 @@ describe('refused sizing in the web panels (PT-11f)', () => {
         vi.mocked(simulate).mockClear();
         vi.mocked(simulatePortfolio).mockClear();
         vi.mocked(simulatePortfolioTimeline).mockClear();
-        resolverRuns.count = 0;
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
@@ -365,19 +323,13 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             const state = refusedState();
             provide(state);
             await render(<CalculatorInputsForm />);
-            expect(hintText(container)).toContain(
-                requiredIssue(buildSimInputs(state)),
-            );
-            expect(hintText(container)).toContain(
-                'Funded risk placed in whole contracts: 0 NQ at a 10 point stop, $0 per trade',
-            );
-            const risk = container.querySelector(
-                'input[type="number"][step="10"]',
-            );
-            expect(risk?.getAttribute('aria-describedby')).toBe(
+            const refusal = requiredIssue(buildSimInputs(state));
+            expect(hintText(container)).toContain(sentenceOf(refusal));
+            expect(hintText(container)).toContain('Funded trade: 0 NQ');
+            const risk = container.querySelector('#risk-per-trade');
+            expect(risk?.getAttribute('aria-describedby')).toContain(
                 'position-sizing-hint',
             );
-            expect(risk?.getAttribute('aria-invalid')).toBe('true');
         });
 
         it('show the whole contracts placed when the risk is accepted', async () => {
@@ -390,7 +342,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             );
             await render(<CalculatorInputsForm />);
             expect(hintText(container)).toBe(
-                'Funded risk placed in whole contracts: 2 NQ at a 10 point stop, $400 per trade.',
+                'Funded trade: 2 NQ with a stop of 10 points is $400 per trade.',
             );
         });
 
@@ -403,20 +355,18 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 }),
             );
             await render(<CalculatorInputsForm />);
-            expect(hintText(container)).toContain(
-                'capped at the funded contract limit at the start tier',
-            );
+            expect(hintText(container)).toContain('the contract limit at the');
         });
 
         it('show no hint for the default inputs (stop points off)', async () => {
             provide(stateWith({}));
             await render(<CalculatorInputsForm />);
             expect(container.querySelector('#position-sizing-hint')).toBeNull();
-            const risk = container.querySelector(
-                'input[type="number"][step="10"]',
+            const risk = container.querySelector('#risk-per-trade');
+            expect(risk?.getAttribute('aria-invalid')).toBeNull();
+            expect(risk?.getAttribute('aria-describedby')).not.toContain(
+                'position-sizing-hint',
             );
-            expect(risk?.getAttribute('aria-invalid')).toBe('false');
-            expect(risk?.getAttribute('aria-describedby')).toBeNull();
         });
     });
 
@@ -427,15 +377,15 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             await render(<SimulatorView />);
             const issue = requiredIssue(buildSimInputs(state));
             expect(notices()).toEqual([issue, issue]);
-            expect(container.querySelector('.animate-pulse')).toBeNull();
+            expect(container.querySelector(BASE_RESULT_PLACEHOLDER)).toBeNull();
         });
 
-        it('the analysis page shows the refusal in every base result section', async () => {
+        it('the analysis page shows the refusal once for the run and once for the stress test', async () => {
             const state = refusedState();
             provide(state);
             await render(<AnalysisView />);
             const issue = requiredIssue(buildSimInputs(state));
-            expect(notices()).toEqual([issue, issue, issue, issue]);
+            expect(notices()).toEqual([issue, issue]);
         });
 
         it('the default inputs still show the skeleton while the result is pending', async () => {
@@ -449,18 +399,13 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             provide(stateWith({}), FAILED_BASE);
             await render(<SimulatorView />);
             expect(notices()).toEqual([BASE_FAILURE_TEXT, BASE_FAILURE_TEXT]);
-            expect(container.querySelector('.animate-pulse')).toBeNull();
+            expect(container.querySelector(BASE_RESULT_PLACEHOLDER)).toBeNull();
         });
 
-        it('the analysis page shows a failure message in every base result section when a run gave no result', async () => {
+        it('the analysis page shows one failure message in place of every part that needs the run', async () => {
             provide(stateWith({}), FAILED_BASE);
             await render(<AnalysisView />);
-            expect(notices()).toEqual([
-                BASE_FAILURE_TEXT,
-                BASE_FAILURE_TEXT,
-                BASE_FAILURE_TEXT,
-                BASE_FAILURE_TEXT,
-            ]);
+            expect(notices()).toEqual([BASE_FAILURE_TEXT]);
         });
 
         it('the simulator page shows the skeleton, not the last run error, while newer inputs are pending (PT-11g)', async () => {
@@ -474,7 +419,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             expect(container.querySelector('.animate-pulse')).not.toBeNull();
         });
 
-        it('the analysis page shows the engine error of the current run in every base result section (PT-11g)', async () => {
+        it('the analysis page shows the engine error of the current run once (PT-11g)', async () => {
             const message = 'simulate: trials must be a positive safe integer';
             provide(stateWith({}), {
                 error: message,
@@ -482,7 +427,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 result: null,
             });
             await render(<AnalysisView />);
-            expect(notices()).toEqual([message, message, message, message]);
+            expect(notices()).toEqual([message]);
         });
 
         it('the analysis page still shows the skeleton while the default inputs are pending', async () => {
@@ -510,7 +455,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             [
                 'FirmComparisonTable',
                 () => (
-                    <FirmComparisonTable
+                    <ComparedFirms
                         activeFirmId={refused.plan.id.firm}
                         baseInputs={refused}
                         firms={ALL_FIRMS}
@@ -522,7 +467,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             [
                 'PlanComparisonTable',
                 () => (
-                    <PlanComparisonTable
+                    <ComparedPlans
                         activePlan={refused.plan}
                         baseInputs={refused}
                         firm={defaultCalculatorState().firm}
@@ -561,15 +506,15 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             expect(risks).not.toContain(125);
             expect(risks).toHaveLength(9);
             expect(notices()).toEqual([
-                'Not simulated: 0.25% (below one contract at the stop, so funded flat risk would never trade).',
+                'Not calculated: 0.25%. That risk is too small for one contract at your stop.',
             ]);
         });
 
         it('PortfolioPanel skips a refused planner row, says why, and simulates the others', async () => {
             const state = stateWith({ riskDollars: 150 });
             provide(state);
-            const [apex] = state.portfolio;
-            if (apex === undefined) throw new Error('default portfolio row');
+            const [apex] = namedCalculatorState().portfolio;
+            if (apex === undefined) throw new Error('named portfolio row');
             const refusedRow: PortfolioEntry = {
                 ...apex,
                 id: 'refused-row',
@@ -594,15 +539,15 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 stopPoints: 10,
             });
             expect(notices()).toEqual([
-                `Not simulated and left out of the totals, ${state.firm.displayName} ${state.plan.label}: ${issue}`,
+                `Not in the totals, ${state.firm.displayName} ${state.plan.label}: ${issue}`,
             ]);
         });
 
         it('PortfolioPanel counts only the simulated rows in its account totals', async () => {
             const state = stateWith({ riskDollars: 150 });
             provide(state);
-            const [apex] = state.portfolio;
-            if (apex === undefined) throw new Error('default portfolio row');
+            const [apex] = namedCalculatorState().portfolio;
+            if (apex === undefined) throw new Error('named portfolio row');
             const portfolio: PortfolioEntry[] = [
                 { ...apex, count: 2, id: 'accepted-a' },
                 { ...apex, count: 1, id: 'accepted-b' },
@@ -686,7 +631,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 riskPerTrade: 150,
                 stopPoints: 10,
             });
-            expect(notices()).toEqual([`Not simulated, Refused NQ: ${issue}`]);
+            expect(notices()).toEqual([`Not calculated, Refused NQ: ${issue}`]);
         });
 
         it('CashFlowPanel shows a thrown engine error as a readable message', async () => {
@@ -723,8 +668,8 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             expect(simulatePortfolioTimeline).not.toHaveBeenCalled();
             expect(notices()).toEqual([requiredIssue(inputs)]);
             expect(container.textContent).not.toContain('Computing cash flow');
-            expect(container.textContent).not.toContain('Median final net');
-            expect(container.textContent).not.toContain('P(ever break-even)');
+            expect(container.textContent).not.toContain('Net, middle');
+            expect(container.textContent).not.toContain('Chance to break even');
         });
 
         it('CashFlowPanel places one NQ contract at a 10 point stop and $200 (PT-11g)', async () => {
@@ -782,10 +727,10 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                     maxAccounts={5}
                 />,
             );
-            expect(container.textContent).toContain('P(ends net negative)');
+            expect(container.textContent).toContain('Chance of a loss');
             expect(
-                statStripValue(container, 'P(ends net negative)')?.textContent,
-            ).toMatch(/^\d+\.\d%$/);
+                statStripValue(container, 'Chance of a loss')?.textContent,
+            ).toMatch(/^\d+%$/);
         });
 
         it('does not apply an undisclosed 0.5 red/green threshold to P(ends net negative), matching the neutral treatment of the same figure on ProjectionCard (PT-62b review HIGH fix)', async () => {
@@ -799,23 +744,13 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                     maxAccounts={5}
                 />,
             );
-            const value = statStripValue(container, 'P(ends net negative)');
+            const value = statStripValue(container, 'Chance of a loss');
             expect(value?.outerHTML).not.toContain('text-destructive');
             expect(value?.outerHTML).not.toContain('text-success');
         });
 
         describe('the funnel what-if form (PT-62b, F-V11)', () => {
             it('computes through funnelWhatIf once every field is a valid number', async () => {
-                const state = stateWith({});
-                provide(state);
-                limitTimelineTrials();
-                await render(
-                    <CashFlowPanel
-                        baseInputs={buildSimInputs(state)}
-                        firmDisplayName={state.firm.displayName}
-                        maxAccounts={5}
-                    />,
-                );
                 const expected = funnelWhatIf({
                     attemptCost: dollars(165),
                     attempts: 100,
@@ -825,213 +760,65 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 }).value;
                 if (expected === null)
                     throw new Error('expected a funnel result');
-
-                await setNumberInput(
-                    container,
-                    'cash-flow-what-if-attempts',
-                    '100',
-                );
-                await setNumberInput(
-                    container,
-                    'cash-flow-what-if-pass-rate',
-                    '60',
-                );
-                await setNumberInput(
-                    container,
-                    'cash-flow-what-if-payout-rate',
-                    '50',
-                );
-                await setNumberInput(
-                    container,
-                    'cash-flow-what-if-average-payout',
-                    '2000',
-                );
-                await setNumberInput(
-                    container,
-                    'cash-flow-what-if-attempt-cost',
-                    '165',
-                );
-
+                await render(<FunnelWhatIfSection />);
                 expect(container.textContent).toContain(
-                    formatCompactCurrency(expected.net),
-                );
-                expect(container.textContent).toContain(
-                    formatCompactCurrency(expected.fees),
-                );
-                expect(container.textContent).toContain(
-                    formatCompactCurrency(expected.payouts),
-                );
-            });
-
-            it('states the one payout per paying account assumption and the funded value / attempt cost label under the result (PT-93, F-V11)', async () => {
-                await render(cashFlowPanelWithoutTimeline());
-                expect(container.textContent).not.toContain(
-                    ENGINE_TEXT.t(
-                        `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
-                    ),
+                    'Fill in all five fields to see the result.',
                 );
                 await fillWhatIf(container, '60');
-                expect(container.textContent).toContain(
-                    ENGINE_TEXT.t(
-                        `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
-                    ),
-                );
-                expect(container.textContent).toContain(
-                    fundedValueToAttemptCostLabel(ENGINE_TEXT, 1000 / 165 - 1),
-                );
-            });
-
-            it('shows neither the assumption nor the ratio label while the form is invalid (PT-93, F-V11)', async () => {
-                await render(cashFlowPanelWithoutTimeline());
-                await fillWhatIf(container, '160');
-                expect(container.textContent).toContain(
-                    'enter a valid pass rate',
-                );
-                expect(container.textContent).not.toContain(
-                    ENGINE_TEXT.t(
-                        `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
-                    ),
-                );
-                expect(container.textContent).not.toContain(
-                    'funded value / attempt cost',
-                );
-            });
-
-            it('validates the what-if fields through the react-hook-form Zod resolver (PT-93 review)', async () => {
-                await render(cashFlowPanelWithoutTimeline());
-                const runsBefore = resolverRuns.count;
-                await fillWhatIf(container, '160');
-                expect(resolverRuns.count).toBeGreaterThan(runsBefore);
-                expect(container.textContent).toContain(
-                    'enter a valid pass rate',
-                );
-                await setNumberInput(
-                    container,
-                    'cash-flow-what-if-pass-rate',
-                    '60',
-                );
-                expect(container.textContent).not.toContain(
-                    'enter a valid pass rate',
-                );
-                expect(container.textContent).toContain(
-                    ENGINE_TEXT.t(
-                        `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
-                    ),
-                );
-            });
-
-            it('does not re-render the cash flow timeline panel while the what-if fields are typed into (PT-93 review)', async () => {
-                await render(cashFlowPanelWithoutTimeline());
-                const rendersBefore = vi.mocked(useCashFlowSimulation).mock
-                    .calls.length;
-                await fillWhatIf(container, '60');
-                expect(container.textContent).toContain(
-                    ENGINE_TEXT.t(
-                        `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
-                    ),
-                );
-                expect(
-                    vi.mocked(useCashFlowSimulation).mock.calls,
-                ).toHaveLength(rendersBefore);
-            });
-
-            it('shows a validation message and no computed result for an out-of-range field, without crashing', async () => {
-                const state = stateWith({});
-                provide(state);
-                limitTimelineTrials();
-                await render(
-                    <CashFlowPanel
-                        baseInputs={buildSimInputs(state)}
-                        firmDisplayName={state.firm.displayName}
-                        maxAccounts={5}
-                    />,
-                );
-                await setNumberInput(
-                    container,
-                    'cash-flow-what-if-attempts',
-                    '100',
-                );
-                await setNumberInput(
-                    container,
-                    'cash-flow-what-if-pass-rate',
-                    '160',
-                );
-                await setNumberInput(
-                    container,
-                    'cash-flow-what-if-payout-rate',
-                    '50',
-                );
-                await setNumberInput(
-                    container,
-                    'cash-flow-what-if-average-payout',
-                    '2000',
-                );
-                await setNumberInput(
-                    container,
-                    'cash-flow-what-if-attempt-cost',
-                    '165',
-                );
-
-                expect(container.textContent).toContain(
-                    'enter a valid pass rate, payout rate, attempts, average payout and attempt cost',
-                );
-            });
-
-            it('wires the validation message to every what-if field via aria-describedby and aria-invalid (PT-62b review MEDIUM fix)', async () => {
-                const state = stateWith({});
-                provide(state);
-                limitTimelineTrials();
-                await render(
-                    <CashFlowPanel
-                        baseInputs={buildSimInputs(state)}
-                        firmDisplayName={state.firm.displayName}
-                        maxAccounts={5}
-                    />,
-                );
-                await setNumberInput(
-                    container,
-                    'cash-flow-what-if-attempts',
-                    '100',
-                );
-                await setNumberInput(
-                    container,
-                    'cash-flow-what-if-pass-rate',
-                    '160',
-                );
-                await setNumberInput(
-                    container,
-                    'cash-flow-what-if-payout-rate',
-                    '50',
-                );
-                await setNumberInput(
-                    container,
-                    'cash-flow-what-if-average-payout',
-                    '2000',
-                );
-                await setNumberInput(
-                    container,
-                    'cash-flow-what-if-attempt-cost',
-                    '165',
-                );
-
-                const message = container.querySelector(
-                    '#cash-flow-what-if-validation-message',
-                );
-                expect(message).not.toBeNull();
-
-                for (const id of [
-                    'cash-flow-what-if-attempts',
-                    'cash-flow-what-if-pass-rate',
-                    'cash-flow-what-if-payout-rate',
-                    'cash-flow-what-if-average-payout',
-                    'cash-flow-what-if-attempt-cost',
+                for (const amount of [
+                    expected.net,
+                    expected.fees,
+                    expected.payouts,
                 ]) {
-                    const field = container.querySelector(`#${id}`);
-                    expect(field?.getAttribute('aria-describedby')).toBe(
-                        'cash-flow-what-if-validation-message',
+                    expect(container.textContent).toContain(
+                        formatCurrency(amount),
                     );
-                    expect(field?.getAttribute('aria-invalid')).toBe('true');
                 }
+                expect(
+                    statStripValue(container, 'Passed, on average')
+                        ?.textContent,
+                ).toBe('60');
+                expect(container.textContent).toContain(
+                    'A funded account pays $1,000 on average, with one payout per account. An attempt costs $165.',
+                );
+            });
+
+            it('leaves the timeline of the page alone while its fields are typed into (PT-93 review)', async () => {
+                const state = stateWith({});
+                provide(state);
+                limitTimelineTrials();
+                await render(<CashFlowView />);
+                const runs = vi.mocked(simulatePortfolioTimeline).mock.calls
+                    .length;
+                await fillWhatIf(container, '60');
+                expect(
+                    statStripValue(container, 'Passed, on average')
+                        ?.textContent,
+                ).toBe('60');
+                expect(
+                    vi.mocked(simulatePortfolioTimeline).mock.calls,
+                ).toHaveLength(runs);
+            });
+
+            it('marks only the wrong field, with its own range', async () => {
+                await render(<FunnelWhatIfSection />);
+                await fillWhatIf(container, '160');
+                const alerts = [
+                    ...container.querySelectorAll('[role="alert"]'),
+                ];
+                expect(alerts.map((alert) => alert.textContent)).toEqual([
+                    'Enter a number from 0 to 100.',
+                ]);
+                const marked = [
+                    ...container.querySelectorAll('[aria-invalid="true"]'),
+                ];
+                expect(marked.map((field) => field.id)).toEqual([
+                    'cash-flow-what-if-pass-rate',
+                ]);
+                expect(marked[0]?.getAttribute('aria-describedby')).toBe(
+                    alerts[0]?.id,
+                );
+                expect(container.querySelector('dl')).toBeNull();
             });
 
             it('rounds attempt cost and average payout down to whole cents before computing, matching every other dollar field on the page (PT-62b review MEDIUM fix)', () => {

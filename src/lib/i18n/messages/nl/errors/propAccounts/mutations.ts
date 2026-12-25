@@ -15,68 +15,68 @@ export const dutchAccountMutationErrorMessages: Translated<
     typeof accountMutationErrorMessages
 > = {
     alreadyModeled:
-        'Account "{account}" is al gemodelleerd; wijzig het plan op de bewerkpagina',
+        '“{account}” heeft al een plan. Wijzig het op de bewerkpagina',
     fundedAfterLifecycle:
-        'De funded datum {fundedOn} ligt na de eerste vastgelegde gebeurtenis op {eventOn}, waarvoor de evaluatie al gehaald moet zijn; kies een funded datum op of voor die dag, of leg eerst vast dat de evaluatie is gehaald',
+        'De datum waarop het account funded werd ({fundedOn}) ligt na de eerste gebeurtenis op {eventOn}. Kies een eerdere datum, of leg eerst vast dat je de eval hebt gehaald',
     implausibleLiveStart:
-        'Account "{account}" heeft een startsaldo voor live dat niet in het plan is gedocumenteerd: {problems}{others, select, none {} other { (en nog {others} met een live start buiten het gedocumenteerde bereik)}}',
+        'Het beginsaldo van live account “{account}” past niet bij het plan: {problems}{others, select, none {} other { (nog {others} accounts hebben dit ook)}}',
     ledgerOnlyCopyGroup:
-        '{named, select, no {Dit kasboekaccount} other {Kasboekaccount "{account}"}} kan niet bij een copy group, omdat een copy group de sizing van gemodelleerde accounts samen bepaalt. Zet het eerst om naar een gemodelleerd plan, zodra het plan is gemodelleerd.',
+        'Van {named, select, no {dit account} other {“{account}”}} houd je alleen het geld bij, dus het kan niet bij een copy group. Kies eerst een plan voor het account.',
     ledgerOnlyKept:
-        'Account "{account}" is een kasboekaccount; zet het om naar een gemodelleerd plan in plaats van het plan te bewerken',
+        '“{account}” heeft nog geen plan. Kies eerst een plan voor het account',
     ledgerOnlyPlanRules:
-        '{named, select, no {Dit kasboekaccount} other {Kasboekaccount "{account}"}} kan geen wijziging krijgen waarvoor planregels nodig zijn. Zet het eerst om naar een gemodelleerd plan, zodra het plan is gemodelleerd.',
+        'Van {named, select, no {dit account} other {“{account}”}} houd je alleen het geld bij, dus deze wijziging kan niet. Kies eerst een plan voor het account.',
     ledgerOnlySnapshot:
-        '{named, select, no {Dit kasboekaccount} other {Kasboekaccount "{account}"}} accepteert in een snapshot alleen {fields}; de andere velden zijn voor planregels die het account niet heeft. Zet het eerst om naar een gemodelleerd plan, zodra het plan is gemodelleerd.',
+        'Van {named, select, no {dit account} other {“{account}”}} houd je alleen het geld bij, dus bij een saldo horen alleen {fields}. Kies eerst een plan voor het account om meer in te vullen.',
     mixedCopyGroup:
-        'Copy group "{group}" zou deze fases mengen: {stages}. {memberStages, select, none {} other {De fase van de huidige leden is {memberStages}. }}{joining, plural, one {De fase van het nieuwe account is} other {De fase van de nieuwe accounts is}} {joiningStages}. Alle leden van een groep moeten in dezelfde fase zitten, ook inactieve en gearchiveerde leden.',
+        'Alle accounts van copy group “{group}” moeten in dezelfde fase zitten, ook gesloten en gearchiveerde. Dit zou {stages} mengen: {memberStages, select, none {} other {de groep is {memberStages}, }}{joining, plural, one {het nieuwe account is} other {de nieuwe accounts zijn}} {joiningStages}.',
     modeledKept:
-        'Account "{account}" is gemodelleerd en kan geen kasboekaccount worden',
+        '“{account}” heeft een plan, dus je kunt er niet alleen het geld van bijhouden',
     purchaseAfterEvent:
-        'De aankoopdatum {purchasedOn} ligt na de eerste vastgelegde gebeurtenis op {earliestOn}; kies een aankoopdatum op of voor die dag',
+        'De datum waarop je het account kocht ({purchasedOn}) ligt na de eerste gebeurtenis op {earliestOn}. Kies een eerdere datum',
     purchaseAfterViolation:
-        'De aankoopdatum {purchasedOn} ligt na de eerste vastgelegde regelovertreding op {earliestOn}; kies een aankoopdatum op of voor die dag',
+        'De datum waarop je het account kocht ({purchasedOn}) ligt na de eerste regelovertreding op {earliestOn}. Kies een eerdere datum',
     repeatedImportLabel:
-        'Twee rijen hebben hetzelfde label "{label}"; elk actief account heeft een eigen label nodig',
+        'Twee regels hebben dezelfde naam “{label}”. Geef elk actief account een eigen naam',
     stageMismatch:
-        'De fase van account "{account}" is nu {stage}, maar deze beslissing is gemaakt voor {decisionStage}; laad het account opnieuw en bepaal de sizing nog een keer',
+        '“{account}” is nu {stage}, maar dit risico is gekozen voor {decisionStage}. Herlaad de pagina en kies het risico opnieuw',
     upgradeChanges:
-        '"{account}" omzetten naar {plan} wijzigt {changes}; bevestig de wijziging om door te gaan',
+        '“{account}” wijzigen naar {plan} wijzigt ook {changes}. Bevestig dit om door te gaan',
 };
 
 export const dutchDatabaseErrorMessages: Translated<
     typeof databaseErrorMessages
 > = {
     accountLabelTaken:
-        'Er is al een actief account met dit label; kies een ander label of archiveer het andere account',
+        'Je hebt al een actief account met deze naam. Kies een andere naam of archiveer het andere account',
     approvedBeforeRequested:
         'Een payout kan niet zijn goedgekeurd voordat die is aangevraagd',
-    copyGroupNameTaken: 'Er is al een copy group met deze naam',
-    duplicate: 'Dit item bestaat al',
+    copyGroupNameTaken: 'Je hebt al een copy group met deze naam',
+    duplicate: 'Dit is al opgeslagen',
     firmNameTaken: 'Een van je firms heeft deze naam al',
-    firmStatusTaken: 'Deze firm heeft al een status; wijzig die',
+    firmStatusTaken: 'Deze firm heeft al een status. Wijzig die',
     paidBeforeApproved:
         'Een payout kan niet zijn uitbetaald voordat die is goedgekeurd',
     reference:
-        'De wijziging verwijst naar een item dat niet meer bestaat, of naar een item waar andere gegevens nog naar verwijzen',
-    roundLabelTaken: 'Er is al een ronde met dit label',
-    scenarioNameTaken: 'Er is al een opgeslagen scenario met deze naam',
-    textTooLong: 'Een tekst is langer dan de database accepteert',
+        'Iets waar dit bij hoort bestaat niet meer, of andere gegevens gebruiken dit nog. Herlaad de pagina',
+    roundLabelTaken: 'Je hebt al een ronde met deze naam',
+    scenarioNameTaken: 'Je hebt al een scenario met deze naam',
+    textTooLong: 'Een tekst is te lang. Maak hem korter',
     valueOutOfRange:
-        'Een waarde valt buiten wat de database accepteert (controle {constraint}); datums moeten echte dagen van 2000 tot en met 2100 zijn en bedragen binnen het bereik',
+        'Een datum of een bedrag kan niet. Gebruik datums van 2000 tot en met 2100 en kleinere bedragen',
 };
 
 export const dutchEventErrorMessages: Translated<typeof eventErrorMessages> = {
     beforeFunded:
-        'De datum {eventOn} van de gebeurtenis ligt voor de funded datum {fundedOn}, waarop het account de evaluatie haalde; kies een datum op of na die dag, of pas eerst de funded datum aan',
+        'Deze gebeurtenis ({eventOn}) ligt voor de dag waarop het account funded werd ({fundedOn}). Kies een latere datum, of wijzig de datum waarop het account funded werd',
     beforeLatest:
-        'De datum {eventOn} van de gebeurtenis ligt voor de laatst vastgelegde gebeurtenis op {latestOn}; leg gebeurtenissen vast op volgorde van datum',
+        'Deze gebeurtenis ({eventOn}) ligt voor de laatste ({latestOn}). Leg gebeurtenissen vast op volgorde van datum',
     beforePurchase:
-        'De datum {eventOn} van de gebeurtenis ligt voor de aankoopdatum {purchasedOn}; pas eerst de aankoopdatum aan',
+        'Deze gebeurtenis ({eventOn}) ligt voor de dag waarop je het account kocht ({purchasedOn}). Wijzig eerst die datum',
     notSuspended:
-        'Account "{account}" ({id}) is niet een van de accounts die de firm volgens het geverifieerde beleid opschort als een account live gaat',
+        'Deze firm schort “{account}” niet op als een account live gaat',
     suspensionLeftOut:
-        'Account "{account}" ({id}) is een van de accounts die de firm volgens het geverifieerde beleid opschort als een account live gaat; bevestig dit account ook, of leg de overgang naar live niet vast',
+        'Deze firm schort ook “{account}” op als een account live gaat. Bevestig dat account ook',
 };
 
 export const dutchNotOwnedErrorMessages: Translated<
@@ -86,7 +86,7 @@ export const dutchNotOwnedErrorMessages: Translated<
         'Een account dat je hebt bevestigd is niet een van jouw accounts',
     copyGroup: 'De gekozen copy group is niet een van jouw copy groups',
     decision:
-        'De sizingbeslissing bij deze overtreding is niet een van jouw beslissingen',
+        'De risicobeslissing bij deze overtreding is niet een van jouw beslissingen',
     firm: 'De gekozen firm is niet een van jouw firms',
     replacedAccount:
         'Het account dat door dit account wordt vervangen is niet een van jouw accounts',
@@ -99,51 +99,51 @@ export const dutchRateLimitErrorMessages: Translated<
     typeof rateLimitErrorMessages
 > = {
     changes:
-        'Te veel wijzigingen in korte tijd; wacht een minuut en probeer het opnieuw',
+        'Te veel wijzigingen in korte tijd. Wacht een minuut en probeer het opnieuw',
     requests:
-        'Te veel verzoeken in korte tijd; wacht een minuut en probeer het opnieuw',
+        'Te veel verzoeken in korte tijd. Wacht een minuut en probeer het opnieuw',
 };
 
 export const dutchRoundErrorMessages: Translated<typeof roundErrorMessages> = {
-    alreadyClosed: 'Ronde "{round}" is al gesloten op {closedOn}',
+    alreadyClosed: 'Ronde “{round}” is al gesloten op {closedOn}',
     budgetSpent:
-        'Ronde "{round}" heeft al {spent, number, ::currency/USD unit-width-narrow .00} van het budget van {budget, number, ::currency/USD unit-width-narrow .00} uitgegeven; zet overrideRoundBudget aan om toch nog een account toe te voegen',
-    closed: 'Ronde "{round}" is gesloten; open een nieuwe ronde of kies een andere',
+        'Ronde “{round}” heeft al {spent, number, ::currency/USD unit-width-narrow .00} van het budget van {budget, number, ::currency/USD unit-width-narrow .00} uitgegeven. Zet “Meer dan het budget van de ronde toestaan” aan om nog een account toe te voegen',
+    closed: 'Ronde “{round}” is gesloten. Open een nieuwe ronde of kies een andere',
     closesBeforeOpening:
-        'Ronde "{round}" zou op {closedOn} sluiten, voordat die op {openedOn} opent; kies datums op volgorde',
+        'Ronde “{round}” zou op {closedOn} sluiten, voordat die op {openedOn} opent. Kies een latere einddatum',
     firmInUse:
-        'Firm "{firm}" wordt nog gebruikt door een account, een ronde, een firmstatus of een overzicht van de firm; verplaats of verwijder die eerst',
-    inUse: 'Ronde "{round}" heeft nog accounts; verplaats ze eerst naar een andere ronde of haal ze uit de ronde',
+        '“{firm}” wordt nog gebruikt door een account, een ronde, een status of een totaal van de firm. Wijzig of verwijder die eerst',
 };
 
 export const dutchSnapshotErrorMessages: Translated<
     typeof snapshotErrorMessages
 > = {
     accountFix:
-        '{problem} Dit staat ingesteld op het account, dus bewerk het account om het op te lossen; een snapshot kan het niet wijzigen.',
+        '{problem} Je kunt dit wijzigen op de bewerkpagina van het account.',
     alreadyStored:
-        'Er is al een snapshot opgeslagen voor "{account}" op {asOf}; verwijder die eerst of gebruik een andere datum',
+        '“{account}” heeft al een saldo op {asOf}. Wijzig dat of kies een andere datum',
     eitherField:
-        'Vul {field, select, dashboardFloorCents {de drawdown-ondergrens op het dashboard of het hoogste saldo tijdens een dag} other {het hoogste saldo tijdens een dag of de drawdown-ondergrens op het dashboard}} in: de ondergrens van dit plan loopt daarin mee',
+        'Vul {field, select, dashboardFloorCents {de drawdownlimiet die de firm toont of het hoogste saldo tijdens een dag} other {het hoogste saldo tijdens een dag of de drawdownlimiet die de firm toont}} in: de limiet van dit plan beweegt daarmee mee',
     fieldEither: '{first} of {second}',
-    fieldRequired: '{field} is verplicht',
+    fieldRequired:
+        '{field, select, asOf {Kies een datum.} balanceAtLastPayoutCents {Vul het saldo na de laatste payout in.} balanceCents {Vul het saldo in.} cumulativePayoutCents {Vul het totaal van de ontvangen payouts in.} cycleBestDayProfitCents {Vul de winst van je beste dag sinds de laatste payout in.} dashboardFloorCents {Vul de drawdownlimiet in die de firm toont.} evalBestDayProfitCents {Vul de winst van je beste dag in de eval in.} floorAtLastPayoutCents {Vul de drawdownlimiet na de laatste payout in.} highestEodBalanceCents {Vul het hoogste saldo aan het einde van een dag in.} highestIntradayBalanceCents {Vul het hoogste saldo tijdens een dag in.} lastPayoutOn {Kies de datum van de laatste payout.} lastTradedOn {Kies de datum van de laatste trade.} payoutsTaken {Vul het aantal payouts in.} qualifyingDaysSinceLastPayout {Vul het aantal payoutdagen sinds de laatste payout in.} tradingDays {Vul het aantal handelsdagen in.} other {Vul dit veld in.}}',
     implausible:
-        'De snapshot voor "{account}" op {asOf} past niet bij het account in de fase {stage}: {problems}{others, select, none {} other { (en nog {others} onwaarschijnlijke snapshots)}}{remedy, select, upgrade {; verwijder die snapshot voordat je het account omzet en voer een nieuwe in zodra het account het plan volgt} other {}}',
+        'Het saldo van “{account}” op {asOf} past niet bij het account ({stage}). {problems}{others, select, none {} other { Dit geldt ook voor nog {others} saldo’s.}}{remedy, select, upgrade { Verwijder dat saldo eerst, en vul een nieuw saldo in nadat je het plan hebt gekozen.} other {}}',
     missingFields:
-        'De snapshot voor "{account}" op {asOf} mist wat het plan in de fase {stage} vereist: {fields}{others, select, none {} other { (en nog {others} snapshots met ontbrekende velden)}}{remedy, select, upgrade {; verwijder die snapshot voordat je het account omzet en voer een nieuwe in zodra het account het plan volgt} other {}}',
+        'Het saldo van “{account}” op {asOf} is niet compleet ({stage}). Er ontbreekt: {fields}.{others, select, none {} other { Bij nog {others} saldo’s ontbreekt ook iets.}}{remedy, select, upgrade { Verwijder dat saldo eerst, en vul een nieuw saldo in nadat je het plan hebt gekozen.} other {}}',
 };
 
 export const dutchViolationErrorMessages: Translated<
     typeof violationErrorMessages
 > = {
     beforeDecision:
-        'De datum {violationOn} van de overtreding ligt voor de gekoppelde sizingbeslissing van {decidedOn}; kies een datum op of na die dag, of koppel geen beslissing',
+        'Deze overtreding ({violationOn}) ligt voor de risicobeslissing van {decidedOn}. Kies een latere datum, of koppel geen beslissing',
     beforePurchase:
-        'De datum {violationOn} van de overtreding ligt voor de aankoop van het account op {purchasedOn}; kies een datum op of na die dag',
+        'Deze overtreding ({violationOn}) ligt voor de dag waarop je het account kocht ({purchasedOn}). Kies een latere datum',
     duplicate:
-        'Voor deze sizingbeslissing is al een andere overtreding van dit type vastgelegd ({kind}); bewerk die, of kies een ander type of een andere beslissing',
+        'Deze overtreding is al vastgelegd bij deze risicobeslissing ({kind}). Wijzig die, of kies een andere soort of beslissing',
     inFuture:
-        'De datum {violationOn} van de overtreding ligt in de toekomst; leg een overtreding vast zodra die is gebeurd',
+        'De datum {violationOn} ligt in de toekomst. Kies vandaag of een eerdere dag',
     otherAccount:
-        'De gekoppelde sizingbeslissing hoort bij een ander account; koppel een beslissing van dit account, of geen',
+        'Deze risicobeslissing hoort bij een ander account. Kies een beslissing van dit account, of geen',
 };

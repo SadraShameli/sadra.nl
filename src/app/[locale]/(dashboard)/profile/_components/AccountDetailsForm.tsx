@@ -2,23 +2,26 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { useId, useState, useTransition } from 'react';
+import { type ComponentProps, useId, useState, useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { ProfileFormFooter } from '~/app/[locale]/(dashboard)/profile/_components/ProfileFormFooter';
-import { SettingsSection } from '~/components/dashboard';
 import { FormPasswordField } from '~/components/FormFields';
 import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
+import { PanelSubheading } from '~/components/PanelSubheading';
+import { useIsPagePending } from '~/components/PendingPage';
+import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import {
     Field,
     FieldDescription,
     FieldError,
-    FieldGroup,
     FieldLabel,
+    FieldRow,
 } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { accountNameFor } from '~/lib/auth/accountName';
 import { authClient } from '~/lib/auth/client';
 import { useAuthErrorText } from '~/lib/auth/useAuthErrorText';
@@ -186,10 +189,11 @@ export function AccountDetailsForm({
         <form
             className="app-profile__account-form"
             method="post"
+            noValidate
             onSubmit={form.handleSubmit(save)}
         >
-            <SettingsSection description={t('emailHint')} title={t('profile')}>
-                <FieldGroup className="grid gap-4.5 md:grid-cols-2">
+            <ToolPanel description={t('emailHint')} title={t('profile')}>
+                <FieldRow>
                     <Controller
                         control={form.control}
                         name="name"
@@ -198,7 +202,7 @@ export function AccountDetailsForm({
                                 <FieldLabel htmlFor={`${formId}-name`}>
                                     {t('displayName')}
                                 </FieldLabel>
-                                <Input
+                                <AccountInput
                                     aria-invalid={fieldState.invalid}
                                     autoComplete="name"
                                     id={`${formId}-name`}
@@ -217,7 +221,7 @@ export function AccountDetailsForm({
                                 <FieldLabel htmlFor={`${formId}-email`}>
                                     {t('email')}
                                 </FieldLabel>
-                                <Input
+                                <AccountInput
                                     aria-invalid={fieldState.invalid}
                                     autoComplete="email"
                                     id={`${formId}-email`}
@@ -229,37 +233,37 @@ export function AccountDetailsForm({
                             </Field>
                         )}
                     />
-                </FieldGroup>
-            </SettingsSection>
-            <SettingsSection
-                description={hasPassword ? t('passwordHint') : undefined}
-                title={t('password')}
-            >
-                <div className="flex flex-col gap-4.5">
+                </FieldRow>
+                <div className="flex flex-col gap-4 border-t border-line pt-5">
+                    <div>
+                        <PanelSubheading>{t('password')}</PanelSubheading>
+                        {hasPassword && (
+                            <p className="m-0 mt-1 text-sm text-ink-muted">
+                                {t('passwordHint')}
+                            </p>
+                        )}
+                    </div>
                     {hasPassword ? (
-                        <FieldGroup className="grid gap-4.5 md:grid-cols-3">
+                        <FieldRow columns={3}>
                             <FormPasswordField
                                 autoComplete="current-password"
                                 control={form.control}
                                 label={t('currentPassword')}
                                 name="current"
-                                placeholder="••••••••"
                             />
                             <FormPasswordField
                                 autoComplete="new-password"
                                 control={form.control}
                                 label={t('newPassword')}
                                 name="password"
-                                placeholder="••••••••"
                             />
                             <FormPasswordField
                                 autoComplete="new-password"
                                 control={form.control}
                                 label={t('confirmPassword')}
                                 name="confirm"
-                                placeholder="••••••••"
                             />
-                        </FieldGroup>
+                        </FieldRow>
                     ) : (
                         <FieldDescription>
                             {email ? (
@@ -280,13 +284,32 @@ export function AccountDetailsForm({
                             )}
                         </FieldDescription>
                     )}
+                </div>
+                <div className="border-t border-line pt-5">
                     <ProfileFormFooter
                         isDirty={form.formState.isDirty}
                         isPending={pending}
                         onCancel={() => form.reset()}
                     />
                 </div>
-            </SettingsSection>
+            </ToolPanel>
         </form>
+    );
+}
+
+function AccountInput({ placeholder, ...properties }: ComponentProps<'input'>) {
+    const isPending = useIsPagePending();
+    return (
+        <div className="relative">
+            <Input
+                {...properties}
+                placeholder={isPending ? undefined : placeholder}
+            />
+            {isPending && (
+                <span className="absolute inset-y-0 left-3 flex items-center">
+                    <SkeletonText className="w-32" />
+                </span>
+            )}
+        </div>
     );
 }

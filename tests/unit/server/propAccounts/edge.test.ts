@@ -127,7 +127,7 @@ describe('propAccounts.edge.summary', () => {
         const shape = errorShapeOf(await rejectionOf(caller.edge.summary({})));
         expect(shape.data.code).toBe('TOO_MANY_REQUESTS');
         expect(shape.message).toBe(
-            'Too many requests in a short time; wait a minute and try again',
+            'Too many requests in a short time. Wait a minute and try again',
         );
         expect(queries).toHaveLength(0);
     });

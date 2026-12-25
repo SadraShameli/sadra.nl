@@ -5,9 +5,9 @@ export const dutchPropOverviewReplacementMessages: Translated<
     typeof propOverviewReplacementMessages
 > = {
     attemptsPerFunded: 'Pogingen per funded account',
-    lagAssumed: '0 sessies (aangenomen: nog geen vervanging gemeten)',
-    lagDefault: 'Standaard gebruikte wachttijd bij opnieuw kopen',
-    lagHeader: 'Wachttijd bij opnieuw kopen',
-    lagMeasured: '{days} sessies (gemeten, n = {n})',
-    unmeasured: 'Niet gemeten vervangingen',
+    basis: 'Totdat je een account hebt vervangen, gaan berekeningen ervan uit dat je dezelfde dag opnieuw koopt.',
+    lagAssumed: 'Dezelfde dag (je hebt er nog geen vervangen)',
+    lagHeader: 'Dagen tot nieuwe koop',
+    lagMeasured: '{days} handelsdagen (uit {n})',
+    unmeasured: 'Vervangingen zonder datum',
 };

@@ -25,12 +25,15 @@ export function DataTableFacetSelect<TData extends RowData>({
     const { collator } = useLocaleFormat();
     if (!column) return null;
 
-    const options = [...column.getFacetedUniqueValues()]
-        .filter(
-            (entry): entry is [string, number] => typeof entry[0] === 'string',
-        )
-        .map(([value, count]) => ({
-            count,
+    const chosen = column.getFilterValue() as string | undefined;
+    const options = [
+        ...new Set([
+            ...column.getFacetedUniqueValues().keys(),
+            ...(chosen === undefined ? [] : [chosen]),
+        ]),
+    ]
+        .filter((value): value is string => typeof value === 'string')
+        .map((value) => ({
             label: format ? format(value) : value,
             value,
         }))
@@ -42,7 +45,7 @@ export function DataTableFacetSelect<TData extends RowData>({
             onValueChange={(next) => column.setFilterValue(next)}
             options={options}
             placeholder={placeholder}
-            value={column.getFilterValue() as string | undefined}
+            value={chosen}
         />
     );
 }

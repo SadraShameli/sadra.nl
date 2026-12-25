@@ -11,21 +11,21 @@ import {
     LadderRowActionKind,
     ladderSearchInputsFor,
     settledSlotEvent,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ladderLabRestore';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderLabRestore';
 import {
     type LadderLabForm,
     type LadderResultSlot,
     LadderSlotEvent,
     ladderSlotFor,
     restoreForm,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ladderResultSlot';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderResultSlot';
 import {
     type LadderProgress,
     LadderRunPhase,
     type LadderSearchInputs,
     type LadderSearchRun,
     type LadderSearchState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/ladderSearchTypes';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ladderSearchTypes';
 import {
     ApexVariant,
     type CouponDiscounts,
@@ -302,7 +302,9 @@ describe('labViewForSlot', () => {
             }),
             LadderLabViewKind.InputsChanged,
         );
-        expect(view.notice).toContain('Inputs changed since this run');
+        expect(view.notice).toContain(
+            'Your inputs changed. Calculate again before you use a ladder.',
+        );
         expect(view.result).toBe(run);
         expect(view.form).toEqual(restoreForm(slot));
     });
@@ -327,7 +329,7 @@ describe('labViewForSlot', () => {
             labViewForSlot(TOOLS_TEXT, slot, searchInputs),
             LadderLabViewKind.Cancelled,
         );
-        expect(view.notice).toContain('Search cancelled by navigation');
+        expect(view.notice).toContain('Stopped because you left the page');
         expect(view.notice).toContain('40 of 120');
         expect(view.progress).toEqual(progress);
         expect(view.form).toEqual(restoreForm(slot));
@@ -339,7 +341,7 @@ describe('labViewForSlot', () => {
             labViewForSlot(TOOLS_TEXT, slot, searchInputs),
             LadderLabViewKind.Cancelled,
         );
-        expect(view.notice).toContain('Search cancelled');
+        expect(view.notice).toContain('Stopped after');
         expect(view.notice).not.toContain('navigation');
     });
 

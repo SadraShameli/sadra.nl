@@ -9,7 +9,7 @@ import {
     previousReconstructionOf,
     StateCardKind,
     stateCardOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/detailState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/detailState';
 import {
     type FirmPayoutCount,
     firmPayoutCountOf,
@@ -233,7 +233,7 @@ describe('stateCardOf', () => {
         }
         expect(view.issues.length).toBeGreaterThan(0);
         expect(englishErrorText(view.issues[0]?.message ?? '')).toContain(
-            'highest end-of-day balance',
+            'highest balance at the end of a day',
         );
     });
 
@@ -276,7 +276,9 @@ describe('stateCardOf', () => {
         expect(view.reason).toBe(
             ReconstructionErrorReason.IntradayPeakRequired,
         );
-        expect(englishErrorText(view.message)).toContain('intraday');
+        expect(englishErrorText(view.message)).toContain(
+            'highest balance during a day',
+        );
     });
 });
 
@@ -583,10 +585,10 @@ describe('assumptionKindText for the reconstruction assumptions', () => {
                 ENGINE_TEXT,
                 AssumptionKind.LiveModelApproximation,
             ),
-        ).toContain('approximation');
+        ).toContain('The live rules are the general ones of the firm.');
         expect(
             assumptionKindText(ENGINE_TEXT, AssumptionKind.LiveNotModeled),
-        ).toContain('No live stage');
+        ).toContain('The live rules of this plan are not known.');
     });
 });
 

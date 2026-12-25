@@ -2,20 +2,28 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import DrawdownDurationPanel from '~/app/[locale]/(app)/prop-calculator/_components/DrawdownDurationPanel';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import DrawdownDurationPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/DrawdownDurationPanel';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { type SimOutputs, simulate } from '~/lib/prop-calculator';
 
 import { statStripCaption } from './statStripValue';
 
-const UNDERWATER_LABEL = 'Time underwater';
-const RECOVERY_LABEL = 'Avg recovery time';
-const V_SHAPE_LABEL = 'V-shape episodes';
+const UNDERWATER_LABEL = 'Days below the top';
+const RECOVERY_LABEL = 'Average recovery';
+const V_SHAPE_LABEL = 'Up faster than down';
 
-const UNDERWATER_DEFINITION = 'avg % of days below peak';
-const RECOVERY_DEFINITION = 'from trough to new peak';
-const V_SHAPE_DEFINITION = 'fast recovery (< 40% of dur.)';
+const UNDERWATER_DEFINITION = 'Average share of all days';
+const RECOVERY_DEFINITION = 'From the low to a new top';
+const V_SHAPE_DEFINITION = 'The way back took under 40% of the days';
+
+function fallsOf(curve: readonly number[]): number[] {
+    let top = -Infinity;
+    return curve.map((value) => {
+        top = Math.max(top, value);
+        return value - top;
+    });
+}
 
 function risingFrom(start: number, length: number): number[] {
     return Array.from({ length }, (_, index) => start + index);
@@ -47,7 +55,7 @@ const MIXED_CURVE = [
 
 const NEVER_RECOVERED_CURVE = [100, 90, 80, 70];
 
-describe('DrawdownDurationPanel grades time underwater, recovery time and V-shape share in words, not colour (wave 7 review)', () => {
+describe('DrawdownDurationPanel grades time underwater and recovery time in words, and leaves the V-shape share ungraded, not colour (wave 7 review)', () => {
     let container: HTMLDivElement;
     let root: Root;
     const base = simulate(
@@ -72,7 +80,7 @@ describe('DrawdownDurationPanel grades time underwater, recovery time and V-shap
     function render(curve: readonly number[]): void {
         const result: SimOutputs = {
             ...base,
-            sampleEquityCurves: [[...curve]],
+            sampleDrawdownCurves: [fallsOf(curve)],
         };
         act(() => {
             root.render(<DrawdownDurationPanel result={result} />);
@@ -83,43 +91,39 @@ describe('DrawdownDurationPanel grades time underwater, recovery time and V-shap
         return statStripCaption(container, label)?.textContent;
     }
 
-    it('calls a long, slow, deep drawdown prolonged, slow and mostly slow', () => {
+    it('calls a long, slow, deep drawdown prolonged and slow', () => {
         render(SLOW_DEEP_CURVE);
         expect(captionOf(UNDERWATER_LABEL)).toBe(
-            `${UNDERWATER_DEFINITION} · prolonged`,
+            `${UNDERWATER_DEFINITION} · Long`,
         );
-        expect(captionOf(RECOVERY_LABEL)).toBe(`${RECOVERY_DEFINITION} · slow`);
-        expect(captionOf(V_SHAPE_LABEL)).toBe(
-            `${V_SHAPE_DEFINITION} · mostly slow`,
-        );
+        expect(captionOf(RECOVERY_LABEL)).toBe(`${RECOVERY_DEFINITION} · Slow`);
+        expect(captionOf(V_SHAPE_LABEL)).toBe(V_SHAPE_DEFINITION);
     });
 
-    it('calls a short dip that snaps back brief, fast and mostly fast', () => {
+    it('calls a short dip that snaps back brief and fast', () => {
         render(QUICK_V_CURVE);
         expect(captionOf(UNDERWATER_LABEL)).toBe(
-            `${UNDERWATER_DEFINITION} · brief`,
+            `${UNDERWATER_DEFINITION} · Short`,
         );
-        expect(captionOf(RECOVERY_LABEL)).toBe(`${RECOVERY_DEFINITION} · fast`);
-        expect(captionOf(V_SHAPE_LABEL)).toBe(
-            `${V_SHAPE_DEFINITION} · mostly fast`,
-        );
+        expect(captionOf(RECOVERY_LABEL)).toBe(`${RECOVERY_DEFINITION} · Fast`);
+        expect(captionOf(V_SHAPE_LABEL)).toBe(V_SHAPE_DEFINITION);
     });
 
-    it('calls one quick and one slow recovery moderate and mixed', () => {
+    it('calls one quick and one slow recovery moderate', () => {
         render(MIXED_CURVE);
         expect(captionOf(UNDERWATER_LABEL)).toBe(
-            `${UNDERWATER_DEFINITION} · moderate`,
+            `${UNDERWATER_DEFINITION} · Moderate`,
         );
         expect(captionOf(RECOVERY_LABEL)).toBe(
-            `${RECOVERY_DEFINITION} · moderate`,
+            `${RECOVERY_DEFINITION} · Moderate`,
         );
-        expect(captionOf(V_SHAPE_LABEL)).toBe(`${V_SHAPE_DEFINITION} · mixed`);
+        expect(captionOf(V_SHAPE_LABEL)).toBe(V_SHAPE_DEFINITION);
     });
 
     it('grades no recovery when no drawdown ever recovered, leaving only the definitions', () => {
         render(NEVER_RECOVERED_CURVE);
         expect(captionOf(UNDERWATER_LABEL)).toBe(
-            `${UNDERWATER_DEFINITION} · prolonged`,
+            `${UNDERWATER_DEFINITION} · Long`,
         );
         expect(captionOf(RECOVERY_LABEL)).toBe(RECOVERY_DEFINITION);
         expect(captionOf(V_SHAPE_LABEL)).toBe(V_SHAPE_DEFINITION);

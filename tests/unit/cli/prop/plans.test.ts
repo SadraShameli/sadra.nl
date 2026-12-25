@@ -133,7 +133,7 @@ describe('planHeadline call-up tag (D3)', () => {
                 variant: TopStepVariant.ProAccount,
             }),
         );
-        expect(headline.endsWith('[call-up only]')).toBe(true);
+        expect(headline.endsWith('[By invitation]')).toBe(true);
     });
 
     it('does not tag a purchasable XFA plan', () => {
@@ -164,13 +164,13 @@ describe('planRuleLines renders the shared describe library (PT-31a)', () => {
 describe('planRuleLines: payout caps (R1-44)', () => {
     it('shows the FTMO Growth 50% of total profit cap next to its $2,500 request cap', () => {
         expect(linesFor(ftmoGrowth)).toContain(
-            '    payout cap 50% of total profit, max $2,500 per request',
+            '    largest payout 50% of all profit, at most $2,500 per payout',
         );
     });
 
     it('shows the FTMO Pro 100% of total profit cap next to its $5,000 request cap', () => {
         expect(linesFor(ftmoPro)).toContain(
-            '    payout cap 100% of total profit, max $5,000 per request',
+            '    largest payout 100% of all profit, at most $5,000 per payout',
         );
     });
 
@@ -178,7 +178,7 @@ describe('planRuleLines: payout caps (R1-44)', () => {
         for (const planId of [selectFlex, topStepXfa]) {
             expect(
                 linesFor(planId).some((line) =>
-                    line.includes('50% of total profit'),
+                    line.includes('50% of all profit'),
                 ),
             ).toBe(true);
         }
@@ -186,37 +186,37 @@ describe('planRuleLines: payout caps (R1-44)', () => {
 
     it('shows the E8 Signature cap steps by payout number', () => {
         expect(linesFor(signatureE8)).toContain(
-            '    payout cap by payout: from payout 1, max $1,250 per request; from payout 3, max $2,000 per request',
+            '    largest payout from payout 1: at most $1,250 per payout; from payout 3: at most $2,000 per payout',
         );
     });
 
     it('shows the FundedNext Legacy cap lifting at exactly 30 benchmark days', () => {
         expect(linesFor(legacy)).toContain(
-            '    payout cap by qualifying days: from qualifying day 0, 50% of total profit, max $6,000 per request; from qualifying day 30, uncapped',
+            '    largest payout from payout day 0: 50% of all profit, at most $6,000 per payout; from payout day 30: no limit',
         );
     });
 
     it('shows the Alpha Futures Standard Qualified consistency rule as inclusive and failing on a net-losing cycle', () => {
         const ruleLine = linesFor(alphaStandard).find((line) =>
-            line.includes('consistency eval'),
+            line.includes('consistency rule eval'),
         );
 
         expect(ruleLine).toContain(
-            '| funded 40% (inclusive, fails on a net-losing cycle)',
+            '| funded 40% (exactly this share is too much, no payout after a loss)',
         );
     });
 
     it('keeps a plain exclusive consistency rule as a bare percentage', () => {
         const ruleLine = linesFor(topStepXfa).find((line) =>
-            line.includes('consistency eval'),
+            line.includes('consistency rule eval'),
         );
 
-        expect(ruleLine).toContain('consistency eval 55%');
+        expect(ruleLine).toContain('consistency rule eval 55%');
     });
 
     it('shows the Alpha Futures 50% of account profit cap', () => {
         expect(linesFor(alphaStandard)).toContain(
-            '    payout cap 50% of total profit, max $3,000 per request',
+            '    largest payout 50% of all profit, at most $3,000 per payout',
         );
     });
 
@@ -242,17 +242,17 @@ describe('planRuleLines: eval and funded drawdown (R1-45)', () => {
     it('shows the TPT eval EOD drawdown and the funded intraday drawdown', () => {
         const lines = linesFor(tpt);
         expect(lines[0]).toContain(
-            'eval drawdown $2,000 EOD trailing, locks at +$2,000 to breakeven',
+            'eval drawdown $2,000, moves up at the end of the day; once you are up $2,000, it stays at break-even',
         );
         expect(lines).toContain(
-            '    funded drawdown $2,000 intraday trailing, locks at +$2,000 to breakeven',
+            '    funded drawdown $2,000, moves up during the day; once you are up $2,000, it stays at break-even',
         );
     });
 
     it('shows one drawdown line for FTMO Growth, whose drawdown is the same in both stages', () => {
         const lines = linesFor(ftmoGrowth);
         expect(lines[0]).toContain(
-            'drawdown $2,000 EOD trailing, locks at +$2,000 to breakeven',
+            'drawdown $2,000, moves up at the end of the day; once you are up $2,000, it stays at break-even',
         );
         expect(lines[0]).not.toContain('eval drawdown');
         expect(lines.some((line) => line.includes('funded drawdown'))).toBe(
@@ -263,17 +263,17 @@ describe('planRuleLines: eval and funded drawdown (R1-45)', () => {
     it('shows the E8 Zero lock-free Challenge and the funded lock that also fires on the 1st payout', () => {
         const lines = linesFor(zeroMaxE8);
         expect(lines[0]).toContain(
-            'eval drawdown $1,500 EOD trailing, no lock',
+            'eval drawdown $1,500, moves up at the end of the day, keeps moving',
         );
         expect(lines).toContain(
-            '    funded drawdown $1,500 EOD trailing, locks at +$1,500 to breakeven or on 1st payout',
+            '    funded drawdown $1,500, moves up at the end of the day; once you are up $1,500, it stays at break-even (or from the first payout)',
         );
     });
 
     it('shows the Apex EOD eval lock floor above breakeven and a separate funded line', () => {
         const lines = linesFor(apexEod);
         expect(lines[0]).toContain(
-            'eval drawdown $2,000 EOD trailing, locks at +$5,000 to +$3,000',
+            'eval drawdown $2,000, moves up at the end of the day; once you are up $5,000, it stays at $3,000 above the start',
         );
         expect(
             lines.some((line) => line.startsWith('    funded drawdown ')),
@@ -283,23 +283,23 @@ describe('planRuleLines: eval and funded drawdown (R1-45)', () => {
     it('shows the MFF Pro eval profit lock and the funded lock that fires on the first payout (R1-51)', () => {
         const lines = linesFor(mffPro);
         expect(lines[0]).toContain(
-            'eval drawdown $2,000 EOD trailing, locks at +$2,100 to +$100',
+            'eval drawdown $2,000, moves up at the end of the day; once you are up $2,100, it stays at $100 above the start',
         );
         expect(lines).toContain(
-            '    funded drawdown $2,000 EOD trailing, locks on first payout to +$100',
+            '    funded drawdown $2,000, moves up at the end of the day; after the first payout it stays at $100 above the start',
         );
     });
 
     it('shows the TopStep XFA floor reset on each payout', () => {
         expect(linesFor(topStepXfa)).toContain(
-            '    funded drawdown $2,000 EOD trailing, locks at +$2,000 to breakeven, floor reset to breakeven on each payout',
+            '    funded drawdown $2,000, moves up at the end of the day; once you are up $2,000, it stays at break-even, back to break-even after each payout',
         );
     });
 
     it('shows one drawdown segment for the instant-funded TopStep Pro Account', () => {
         const lines = linesFor(topStepPro);
         expect(lines[0]).toContain(
-            'drawdown $2,000 EOD trailing, locks at +$2,000 to breakeven',
+            'drawdown $2,000, moves up at the end of the day; once you are up $2,000, it stays at break-even',
         );
         expect(lines.join('\n')).not.toContain('eval drawdown');
         expect(lines.join('\n')).not.toContain('funded drawdown');
@@ -308,10 +308,10 @@ describe('planRuleLines: eval and funded drawdown (R1-45)', () => {
     it('shows the Alpha Futures Advanced $1,750 Evaluation and $2,000 Qualified drawdowns', () => {
         const lines = linesFor(alphaAdvanced);
         expect(lines[0]).toContain(
-            'eval drawdown $1,750 EOD trailing, locks at +$1,750 to breakeven',
+            'eval drawdown $1,750, moves up at the end of the day; once you are up $1,750, it stays at break-even',
         );
         expect(lines).toContain(
-            '    funded drawdown $2,000 EOD trailing, locks at +$2,000 to breakeven',
+            '    funded drawdown $2,000, moves up at the end of the day; once you are up $2,000, it stays at break-even',
         );
     });
 
@@ -341,7 +341,7 @@ describe('planRuleLines: contract caps', () => {
     it('shows the E8 Signature funded micro cap as well as the minis', () => {
         expect(
             linesFor(signatureE8).some((line) =>
-                line.includes('funded 4 mini / 40 micro'),
+                line.includes('funded 4 mini or 40 micro'),
             ),
         ).toBe(true);
     });
@@ -350,7 +350,7 @@ describe('planRuleLines: contract caps', () => {
         expect(
             linesFor(zeroMaxE8).some((line) =>
                 line.includes(
-                    'funded up to 5 mini (tiered) / up to 50 micro (tiered)',
+                    'funded Up to 5 mini or 50 micro, more with profit',
                 ),
             ),
         ).toBe(true);
@@ -374,7 +374,7 @@ describe('planRuleLines: contract caps', () => {
         expect(
             lines.some((line) =>
                 line.includes(
-                    'contracts 4 mini / 40 micro | funded unpublished',
+                    'contracts 4 mini or 40 micro | funded Not published',
                 ),
             ),
         ).toBe(true);
@@ -395,7 +395,7 @@ describe('describePayoutSplit (R1-31)', () => {
             splitStep(4, 0.9),
         ]);
         expect(describePayoutSplit(ENGINE_TEXT, split)).toBe(
-            '70% (payouts 1 to 2), 80% (payouts 3 to 4), 90% (payout 5 onward)',
+            '70% (payouts 1 to 2), 80% (payouts 3 to 4), 90% (from payout 5)',
         );
     });
 
@@ -405,24 +405,24 @@ describe('describePayoutSplit (R1-31)', () => {
             splitStep(1, 0.9),
         ]);
         expect(describePayoutSplit(ENGINE_TEXT, split)).toBe(
-            '50% (payout 1), 90% (payout 2 onward)',
+            '50% (payout 1), 90% (from payout 2)',
         );
     });
 
     it('prints the Alpha Futures split and minimum request in the payout line', () => {
         const payoutLine = linesFor(alphaStandard).find((line) =>
-            line.startsWith('    payout split'),
+            line.startsWith('    your share'),
         );
         expect(payoutLine).toContain(
-            'payout split 70% (payouts 1 to 2), 80% (payouts 3 to 4), 90% (payout 5 onward)',
+            'your share 70% (payouts 1 to 2), 80% (payouts 3 to 4), 90% (from payout 5)',
         );
-        expect(payoutLine).toContain('first $0 | min request $500');
+        expect(payoutLine).toContain('first $0 | smallest payout $500');
     });
 });
 
 function payoutLineOf(planId: PlanId): string {
     const line = linesFor(planId).find((candidate) =>
-        candidate.startsWith('    payout split'),
+        candidate.startsWith('    your share'),
     );
     if (line === undefined) throw new Error('no payout line');
     return line;
@@ -431,7 +431,7 @@ function payoutLineOf(planId: PlanId): string {
 describe('planRuleLines: per-cycle payout profit gate (N-42)', () => {
     it("shows FundedNext Legacy's $500 per-cycle gate next to its $500 first-payout gate (N-93)", () => {
         expect(payoutLineOf(legacy)).toContain(
-            'first $500 | since last payout at least $500, waived on the first payout | min request $250',
+            'first $500 | since last payout At least $500, not for the first payout | smallest payout $250',
         );
     });
 
@@ -441,7 +441,7 @@ describe('planRuleLines: per-cycle payout profit gate (N-42)', () => {
         });
 
         expect(planRuleLines(centGate).join('\n')).toContain(
-            'since last payout above $0, waived on the first payout',
+            'since last payout More than $0, not for the first payout',
         );
     });
 
@@ -450,7 +450,7 @@ describe('planRuleLines: per-cycle payout profit gate (N-42)', () => {
     });
 });
 
-describe('planRuleLines: payout day gate in its own unit (N-7)', () => {
+describe('planRuleLines: payout days in its own unit (N-7)', () => {
     it('prints MFF Pro as calendar days from the first trade, without a qualifying-day qualifier', () => {
         const line = payoutLineOf({
             accountSize: 50_000,
@@ -459,16 +459,16 @@ describe('planRuleLines: payout day gate in its own unit (N-7)', () => {
         });
 
         expect(line).toContain(
-            'day gate 14 calendar days from first trade, restarting at each payout',
+            'days 14 calendar days from first trade, restarting at each payout',
         );
         expect(line).not.toContain('qualifying days');
-        expect(line).not.toContain('any day counts');
-        expect(line).not.toContain('winning day');
+        expect(line).not.toContain('Any day counts');
+        expect(line).not.toContain('profit or more');
     });
 
     it('keeps the qualifying-day qualifier for a qualifying-day gate', () => {
         expect(payoutLineOf(legacy)).toContain(
-            'day gate 5 qualifying days | winning day of $200 or more',
+            'days 5 payout days | A day with $200 profit or more',
         );
     });
 });

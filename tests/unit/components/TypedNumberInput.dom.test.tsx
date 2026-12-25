@@ -1,5 +1,5 @@
 import { globSync, readFileSync } from 'node:fs';
-import { act, useState } from 'react';
+import { act, useEffect, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,9 +12,29 @@ import { typeInto } from './formDialog';
 const INPUT_TAG = /<Input\b(?:(?!\/>)[\s\S])*\/>/gu;
 const NUMBER_KEYBOARD = /inputMode="(?:decimal|numeric)"|inputMode=\{/u;
 const LOCALIZED_ELSEWHERE = new Set([
-    'src/app/[locale]/(app)/prop-calculator/_components/LadderLabPanel.tsx',
-    'src/components/ui/iso-date-picker.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/CheckedField.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/LadderLabPanel.tsx',
+    'src/components/TypedNumberInput.tsx',
 ]);
+
+function FocusedAmount({
+    onChange,
+}: {
+    readonly onChange: (value: string) => void;
+}) {
+    const input = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+        input.current?.focus();
+    }, []);
+    return (
+        <TypedNumberInput
+            isGrouped
+            onChange={onChange}
+            ref={input}
+            value="1200"
+        />
+    );
+}
 
 function Harness({ onValue }: { readonly onValue: (value: string) => void }) {
     const [value, setValue] = useState('1.125');
@@ -110,6 +130,43 @@ describe('TypedNumberInput', () => {
         }
         setFromOutside();
         expect(input.value).toBe('2.375');
+    });
+
+    it('keeps a grouped amount selected when the keyboard enters the field', () => {
+        act(() => {
+            root.render(
+                withMessages(
+                    Locale.Dutch,
+                    <TypedNumberInput
+                        isGrouped
+                        onChange={onValue}
+                        value="1200"
+                    />,
+                ),
+            );
+        });
+        const input = container.querySelector('input');
+        if (input === null) throw new Error('no input');
+        expect(input.value).toBe('1.200');
+        act(() => {
+            input.focus();
+        });
+        expect(input.value).toBe('1200');
+        expect([input.selectionStart, input.selectionEnd]).toEqual([0, 4]);
+    });
+
+    it('selects a grouped amount that gets focus from an effect', () => {
+        act(() => {
+            root.render(
+                withMessages(
+                    Locale.English,
+                    <FocusedAmount onChange={onValue} />,
+                ),
+            );
+        });
+        const input = container.querySelector('input');
+        expect(input?.value).toBe('1200');
+        expect([input?.selectionStart, input?.selectionEnd]).toEqual([0, 4]);
     });
 
     it('is used by every free-text number field', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import { contactInputSchema } from '~/lib/schemas/contact';
 
 describe('contactInputSchema', () => {
@@ -17,6 +18,20 @@ describe('contactInputSchema', () => {
         expect(
             contactInputSchema.safeParse({ ...base, name: '' }).success,
         ).toBe(false);
+    });
+
+    it.each([
+        ['email', 'contact.emailRequired'],
+        ['message', 'contact.messageRequired'],
+        ['name', 'contact.nameRequired'],
+    ] as const)('says that an empty %s is still empty', (field, message) => {
+        const { error } = contactInputSchema.safeParse({
+            ...base,
+            [field]: '  ',
+        });
+        expect(error?.issues.map((issue) => issue.message)).toEqual([
+            errorText(message),
+        ]);
     });
 
     it('rejects an oversized name', () => {

@@ -5,84 +5,82 @@ export const dutchPropEngineAdvisorAssumptionMessages: Translated<
     typeof propEngineAdvisorAssumptionMessages
 > = {
     cumulativePayoutTrigger:
-        'De simulatie stuurt een account live zodra de ontvangen payouts, geteld na de winstverdeling, samen {amount} zijn, de bevestigde trigger van de firm (bron: {url}, opgehaald {fetchedOn}, citaat: "{quote}"). De payout die het bedrag bereikt wordt nog betaald. {continuation} De gedocumenteerde payout-aanvraag is niet tegen deze trigger gecontroleerd.',
+        'Een account gaat live zodra het {amount} heeft uitbetaald ({url}, {fetchedOn}: “{quote}”). {continuation}',
     kind: {
         'calendar-anchor-missing':
-            'Er is geen datum van een trade of payout bij de firm vastgelegd, dus de dageneis voor de payout begint bij nul.',
+            'Er is nog geen datum van een trade of payout, dus de dagen tot een payout beginnen bij nul.',
         'calendar-week-progress-defaulted':
-            'Niet vastgelegd is hoeveel sessies van de huidige kalenderweek voorbij zijn en of er in een daarvan is gehandeld, dus de wekelijkse handelseis begint met een verse week.',
+            'Het is niet bekend of je deze week hebt gehandeld, dus de week begint bij nul.',
         'contract-cap-instrument-assumed':
-            'De contractlimiet is geschat op het standaardinstrument van het plan.',
+            'De contractlimiet is een schatting, omdat je geen instrument koos.',
         'cumulative-payout-defaulted':
-            'Er zijn payouts opgenomen maar er is geen totaalbedrag aan payouts ingevuld, dus het ontvangen totaal telt als nul, wat kan onderschatten hoe dicht het account bij een limiet of trigger op het totaal zit.',
+            'Je hebt je payouts in totaal niet ingevuld, dus ze tellen als nul.',
         'cumulative-qualifying-days-assumed':
-            'Kwalificerende dagen sinds de laatste payout zijn direct ingevuld, niet afgeleid uit tradedatums.',
+            'De payoutdagen zijn zoals je ze hebt ingevuld.',
         'cycle-best-day-profit-assumed-worst-case':
-            'Er is geen beste dag van de cyclus ingevuld, dus het slechtste geval (de winst van vandaag sinds de laatste payout) is aangenomen.',
+            'Je hebt je beste dag niet ingevuld, dus alle winst telt als één dag.',
         'dashboard-floor-mismatch':
-            'De ingevulde ondergrens van het dashboard was hoger dan de gereconstrueerde ondergrens, dus de hogere, veiligere ondergrens is gebruikt.',
+            'Je firm toont een hogere drawdownlimiet dan de regels, dus de hogere wordt gebruikt.',
         'elapsed-days-approximated-from-trading-days':
-            'Verstreken dagen zijn benaderd uit handelsdagen, niet uit de echte startdatum van de poging.',
+            'De dagen sinds je begon zijn een schatting op basis van je handelsdagen.',
         'eval-best-day-profit-defaulted':
-            'Voor deze evaluatie is geen winst van de beste dag ingevuld, dus die telt als nul en de consistency-regel lijkt gehaald.',
+            'Je hebt je beste dag in de eval niet ingevuld, dus de consistentieregel is niet gecontroleerd.',
         'firm-payout-count-not-checked':
-            'Het payoutoverzicht van de firm kon niet worden gelezen, dus aangevraagde payouts op je andere accounts bij deze firm tellen als geen, wat kan overschatten hoe ver de firm van een live-trigger af is.',
+            'De payouts van je andere accounts bij deze firm tellen niet mee.',
         'funded-resets-from-events':
-            'Het aantal funded resets is zoals vastgelegd of ingevuld, niet afgeleid uit een volledige geschiedenis.',
-        'gross-only-payouts':
-            'Minstens één betaalde payout heeft geen nettobedrag, dus het brutobedrag telt als ontvangen.',
+            'Het aantal resets is zoals je het hebt vastgelegd.',
+        'gross-only-payouts': 'Een payout zonder nettobedrag telt bruto mee.',
         'ladder-step-widened':
-            'Het ladderraster gebruikt een grovere risicostap dan de standaard zodat het binnen de maximale grootte blijft.',
+            'Er worden minder ladders vergeleken om het snel te houden.',
         'last-payout-balance-assumed-current':
-            'Er is geen saldo bij de laatste payout ingevuld, dus het huidige saldo is aangenomen.',
+            'Je hebt het saldo na je laatste payout niet ingevuld, dus je huidige saldo wordt gebruikt.',
         'live-model-approximation':
-            'Voor dit plan bestaat alleen een livemodel op firmniveau, dus de liveregels zijn een benadering.',
-        'live-not-modeled': 'Voor dit plan is geen livefase gemodelleerd.',
+            'De liveregels zijn de algemene van de firm.',
+        'live-not-modeled': 'De liveregels van dit plan zijn niet bekend.',
         'live-start-balance-defaulted':
-            'Er is geen bruikbaar live-startsaldo ingevuld, dus de standaardstart van het liveplan is gebruikt en de winst per niveau kan onjuist zijn.',
+            'Je hebt het livesaldo aan het begin niet ingevuld, dus het gebruikelijke wordt gebruikt.',
         'live-transfer-hazard-not-priced':
-            'Je hebt een overgangskans naar live ingevuld voor een firm in deze simulatie, maar die draait alsof er nooit een account live gaat, dus de cijfers bewegen niet mee met die kans.',
+            'De kans om live te gaan uit je regelboek telt hier niet mee.',
         'live-triggers-not-checked':
-            'Live-triggers op de limiet van payouts in totaal zijn nog niet gecontroleerd, dus de enginecijfers hier zijn optimistisch.',
-        'no-holiday-calendar':
-            'Dageneisen in kalenderdagen gebruiken alleen weekdagen; feestdagen zijn niet uitgesloten.',
+            'Er is niet gecontroleerd wanneer de firm een account live zet, dus de cijfers kunnen te hoog zijn.',
+        'no-holiday-calendar': 'Feestdagen tellen als handelsdagen.',
         'payouts-taken-defaulted':
-            'Er is geen aantal payouts ingevuld, dus er is aangenomen dat er geen payout is opgenomen.',
+            'Je hebt je aantal payouts niet ingevuld, dus dat telt als nul.',
         'peak-order-assumed':
-            'Zonder ondergrens bij de laatste payout is de voorzichtige volgorde met de hogere ondergrens aangenomen.',
+            'Je hebt de drawdownlimiet na je laatste payout niet ingevuld, dus de strengste wordt gebruikt.',
         'peak-profit-approximated':
-            'De hoogst bereikte winst is niet volledig ingevuld, dus het winstniveau voor limieten die daarop schalen is benaderd uit de ingevulde saldo’s en kan lager zijn dan het echte.',
+            'Je hoogste winst is een schatting op basis van je saldo’s.',
         'peak-replaced-by-dashboard-floor':
-            'Er is geen hoogste saldo ingevuld, dus de ingevulde ondergrens van het dashboard vervangt de gereconstrueerde ondergrens en er is aangenomen dat de drawdown nog niet vastzit.',
+            'Je hebt je hoogste saldo niet ingevuld, dus de drawdownlimiet van de firm wordt gebruikt.',
         'pending-payout-assumed-in-balance':
-            'Een payout-aanvraag met een datum op of voor de snapshot is verondersteld in het saldo te zitten, dus die wordt niet nog eens afgetrokken, en een aanvraag die de firm nog niet heeft afgeschreven zou overschatten hoe klaar het account is. Hetzelfde geldt voor een payout die op de datum van de snapshot zelf is afgeschreven.',
+            'Een payout op of voor de datum van je saldo gaat er niet nog een keer af.',
         'pending-payout-deducted':
-            'Een payout die het account na de snapshot heeft verlaten, is van het saldo afgetrokken.',
+            'Een payout na je saldo is ervan afgetrokken.',
         'percent-candidates-left-out':
-            'Kandidaten met een percentage van de cushion zijn weggelaten zonder stopafstand.',
+            'Risico’s die met je buffer meebewegen hebben een stop nodig, dus die zijn weggelaten.',
         'position-sizing-unspecified':
-            'Position sizing (instrument en stop) is niet opgegeven, dus de sizing is fractioneel en niet afgerond op hele contracten of beperkt door de contractlimiet.',
+            'Zonder instrument en stop worden risico’s niet op hele contracten afgerond.',
         'qualifying-days-defaulted':
-            'Er zijn geen kwalificerende dagen sinds de laatste payout ingevuld, dus er tellen er geen mee voor de dageneis voor de payout.',
+            'Je hebt je payoutdagen niet ingevuld, dus die tellen als nul.',
         'rebuy-lag-assumed':
-            'De wachttijd bij opnieuw kopen is aangenomen op nul dagen, niet gemeten.',
+            'Een verloren account wordt dezelfde dag vervangen.',
         'topstep-lfa-progress-defaulted':
-            'De LFA-voortgang van TopStep is een standaardwaarde, niet opgeslagen.',
+            'Je voortgang in het live account van Topstep is hier niet bekend.',
         'topstep-live-reserve-defaulted':
-            'De voortgang van de livereserve van TopStep is een standaardwaarde, niet opgeslagen.',
+            'Je livereserve bij Topstep is hier niet bekend.',
         'trading-days-defaulted':
-            'Voor deze evaluatie is geen aantal handelsdagen ingevuld, dus er tellen er geen mee voor het minimale aantal handelsdagen.',
+            'Je hebt je handelsdagen niet ingevuld, dus die tellen als nul.',
     },
     labelled: '{label}. {assumption}',
-    ladderGridStep: '{widened} De rasterstap is {step}.',
+    ladderGridStep: '{widened} De risico’s verschillen steeds {step}.',
     sizing: {
         'live-day-policy-undocumented':
-            'Het dagbeleid in de livefase is niet gedocumenteerd door de skill; het is benaderd.',
-        'no-commission': 'Commissie is aangenomen op nul.',
-        'no-profit-ceiling': 'Voor deze rung geldt geen winstplafond.',
+            'Je regelboek zegt niet wanneer je met een live account voor de dag stopt.',
+        'no-commission': 'Commissie telt niet mee.',
+        'no-profit-ceiling': 'Er is geen winst om bij te stoppen.',
         'rungs-assume-earlier-losses':
-            'Latere rungs gaan ervan uit dat elke eerdere rung verloor.',
+            'Elke volgende trade telt de eerdere als verloren.',
         'wins-add-no-loss-room':
-            'Aangenomen is dat winst geen extra verliesruimte toevoegt.',
+            'Winst geeft je geen extra ruimte om te verliezen.',
     },
 };

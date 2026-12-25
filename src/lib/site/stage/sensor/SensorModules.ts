@@ -29,15 +29,15 @@ export function createClimateSensor(
 ): Group {
     const sensor = new Group();
     const { length, width } = CLIMATE;
-    const chip = materials.metal('#0b0a0c', 0.1, 0.4);
-    const ceramic = materials.metal('#a58a67', 0.1, 0.5);
+    const chip = materials.metal('#0a0a0a', 0.1, 0.4);
+    const ceramic = materials.metal('#8e8e8e', 0.1, 0.5);
     sensor.add(
         block(
             length,
             width,
             THICKNESS,
             [0, 0, 0],
-            materials.metal('#4a3524', 0.1, 0.36),
+            materials.metal('#393939', 0.1, 0.36),
         ),
         block(0.12, 0.12, 0.036, [0.06, 0, TOP + 0.018], materials.steel),
         block(0.05, 0.08, 0.026, [0.06, 0.16, TOP + 0.013], chip),
@@ -91,11 +91,11 @@ export function createMicrophone(
             THICKNESS,
             64,
         ).rotateX(Math.PI / 2),
-        materials.metal('#2a1d14', 0.1, 0.36),
+        materials.metal('#202020', 0.1, 0.36),
     );
     board.castShadow = true;
     board.receiveShadow = true;
-    const ceramic = materials.metal('#a58a67', 0.1, 0.5);
+    const ceramic = materials.metal('#8e8e8e', 0.1, 0.5);
     microphone.add(
         board,
         block(0.13, 0.17, 0.042, [0, 0, TOP + 0.021], materials.steel),
@@ -142,14 +142,14 @@ function paintPad(context: StageContext, x: number, y: number): void {
     context.beginPath();
     context.arc(x, y, PAD_RADIUS, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = '#0a0908';
+    context.fillStyle = '#090909';
     context.beginPath();
     context.arc(x, y, PAD_RADIUS * 0.5, 0, Math.PI * 2);
     context.fill();
 }
 
 function paintSensorPort({ context }: SilkscreenArea): void {
-    context.fillStyle = '#0a0908';
+    context.fillStyle = '#090909';
     context.beginPath();
     context.arc(0.024, -0.024, 0.011, 0, Math.PI * 2);
     context.fill();

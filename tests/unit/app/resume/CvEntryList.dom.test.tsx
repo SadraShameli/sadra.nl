@@ -3,8 +3,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { useForm } from 'react-hook-form';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CvEntryList } from '~/app/[locale]/(app)/resume/_components/cvEditor/CvEntryList';
-import { EMPTY_CV_ENTRY } from '~/app/[locale]/(app)/resume/_components/cvEditor/cvPaths';
+import { CvEntryList } from '~/app/[locale]/(dashboard)/profile/resume/_components/cvEditor/CvEntryList';
+import { EMPTY_CV_ENTRY } from '~/app/[locale]/(dashboard)/profile/resume/_components/cvEditor/cvPaths';
 import { Locale } from '~/lib/i18n/Locale';
 import { schemaResolver } from '~/lib/schemaResolver';
 import {

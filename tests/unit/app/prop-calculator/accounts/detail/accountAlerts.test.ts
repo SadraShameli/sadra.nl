@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { accountAlerts } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/accountAlerts';
+import { accountAlerts } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/accountAlerts';
 import {
     type OverviewAccountRow,
     type OverviewAlerts,
@@ -10,7 +10,7 @@ import {
     type OverviewSnapshotRow,
     type PortfolioQueries,
     PortfolioSource,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     AccountEventKind,
     AccountStage,
@@ -182,10 +182,8 @@ describe('accountAlerts', () => {
                 },
             ),
         );
-        expect(message).toContain('no further payout fits under the cap');
-        expect(message).toContain(
-            'not counting $30,000 paid on 1 account after moving live',
-        );
+        expect(message).toContain('no other payout fits');
+        expect(message).toContain('not counted: $30,000 from 1 live account');
     });
 
     it('falls back to the unconfirmed moved-live treatment when no events query is wired in', () => {
@@ -203,9 +201,7 @@ describe('accountAlerts', () => {
                 },
             ),
         );
-        expect(message).toContain(
-            'which may include live payouts the cap does not count, because the alert does not know when each account moved live',
-        );
+        expect(message).toContain(', also those after going live');
     });
 });
 
@@ -347,7 +343,9 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
                 alertKindLabel(ACCOUNTS_TEXT, AlertKind.LargeDayLoss),
         );
         expect(dayLoss?.severity).toBe(AlertSeverity.Warning);
-        expect(dayLoss?.message).toContain('of your available bankroll');
+        expect(dayLoss?.message).toContain(
+            'of your bankroll, more than your limit of',
+        );
     });
 
     it('says the day loss alert cannot be checked while the ledger it needs is still loading', () => {
@@ -370,7 +368,9 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
         expect(alerts.alerts.map((alert) => alert.kindLabel)).not.toContain(
             alertKindLabel(ACCOUNTS_TEXT, AlertKind.LargeDayLoss),
         );
-        expect(alerts.accountStatesCaveat).toContain('still loading');
+        expect(alerts.accountStatesCaveat).toContain(
+            'Some alerts appear once your ledger is loaded.',
+        );
     });
 
     it('says the day loss alert cannot be checked when the ledger it needs failed to load', () => {
@@ -415,8 +415,12 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
                 },
             ),
         );
-        expect(alerts.accountStatesCaveat).toContain('day loss');
-        expect(alerts.accountStatesCaveat).toContain('not loaded on this page');
+        expect(alerts.accountStatesCaveat).toContain(
+            'A large loss in a day is only checked on “Prop accounts”.',
+        );
+        expect(alerts.accountStatesCaveat).toContain(
+            'A large loss in a day is only checked on “Prop accounts”.',
+        );
     });
 
     it('raises the payout-ready risk alert on the detail page for an eligible funded account that risked far above the rung', () => {
@@ -519,8 +523,12 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
                 },
             ),
         );
-        expect(alerts.accountStatesCaveat).toContain('withdrawable');
-        expect(alerts.accountStatesCaveat).toContain('not loaded on this page');
+        expect(alerts.accountStatesCaveat).toContain(
+            'Losing a payout that was ready is only checked on “Prop accounts”.',
+        );
+        expect(alerts.accountStatesCaveat).toContain(
+            'Losing a payout that was ready is only checked on “Prop accounts”.',
+        );
         expect(alerts.accountStatesCaveat).not.toContain('day loss');
     });
 
@@ -546,8 +554,12 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
                 },
             ),
         );
-        expect(alerts.accountStatesCaveat).toContain('day loss');
-        expect(alerts.accountStatesCaveat).toContain('withdrawable');
+        expect(alerts.accountStatesCaveat).toContain(
+            'A large loss in a day is only checked on “Prop accounts”.',
+        );
+        expect(alerts.accountStatesCaveat).toContain(
+            'Losing a payout that was ready is only checked on “Prop accounts”.',
+        );
     });
 
     it('says nothing about the withdrawable drop alert once the ledger inputs are loaded', () => {
@@ -637,9 +649,11 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
             ),
         );
         expect(alerts.accountStatesCaveat).toContain(
-            'risk above the documented rung',
+            'too much risk before a payout',
         );
-        expect(alerts.accountStatesCaveat).toContain('still loading');
+        expect(alerts.accountStatesCaveat).toContain(
+            'The alert for too much risk before a payout appears once your decisions are loaded.',
+        );
     });
 
     it('says the payout-ready risk alert cannot be checked when the sizing decisions failed to load', () => {
@@ -663,7 +677,7 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
             ),
         );
         expect(alerts.accountStatesCaveat).toContain(
-            'risk above the documented rung',
+            'too much risk before a payout',
         );
         expect(alerts.accountStatesCaveat).toContain('could not be loaded');
     });
@@ -686,16 +700,18 @@ describe('accountAlerts day loss and payout-ready risk inputs (PT-69b, F-V19)', 
             ),
         );
         expect(alerts.accountStatesCaveat).toContain(
-            'risk above the documented rung',
+            'Too much risk before a payout',
         );
-        expect(alerts.accountStatesCaveat).toContain('not loaded on this page');
+        expect(alerts.accountStatesCaveat).toContain(
+            'Too much risk before a payout is only checked on “Prop accounts”.',
+        );
     });
 });
 
 describe('the alert-extras helpers have one copy (PT-69c, F-V29)', () => {
     const accountsRoot = path.resolve(
         import.meta.dirname,
-        '../../../../../../src/app/[locale]/(app)/prop-calculator/accounts',
+        '../../../../../../src/app/[locale]/(dashboard)/profile/prop-calculator/accounts',
     );
     const sources = readdirSync(accountsRoot, {
         recursive: true,

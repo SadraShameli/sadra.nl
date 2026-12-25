@@ -33,7 +33,7 @@ describe('the projection texts in Dutch', () => {
                 winrate: 0.435,
             }),
         ).toBe(
-            'Gaat uit van een winstpercentage van 43,5%, een reward:risk van 2,5:1 in de evaluatie en 2:1 in funded, $\u{A0}1.000, daarna $\u{A0}500 risico per trade in de evaluatie en een risico dat de resterende ruimte volgt in funded, hoogstens 2 trades per dag in de evaluatie en 1 in funded, over 63 handelsdagen.',
+            'Met een winstpercentage van 43,5%, een opbrengst/risico van 2,5:1 in de eval en 2:1 als je funded bent, $\u{A0}1.000, daarna $\u{A0}500 risico per trade in de eval en een risico dat met je buffer meebeweegt als je funded bent en hoogstens 2 trades per dag in de eval en 1 als je funded bent, 63 handelsdagen lang.',
         );
     });
 
@@ -52,19 +52,25 @@ describe('the projection texts in Dutch', () => {
             waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
         } as const;
         const text = bankrollPolicyText(DUTCH_ENGINE_TEXT, policy);
-        expect(text).toContain('binnen 3, de capaciteit die je hebt ingesteld');
-        expect(text).toContain('5 sessies wacht');
-        expect(text).toContain('een kans van 10,0%');
+        expect(text).toContain(
+            'Je hebt hoogstens 3 tegelijk, evals meegerekend, en koopt een nieuw account als je ook de activatie kunt betalen.',
+        );
+        expect(text).toContain(
+            'Na het halen van de eval verlies je het account als het 5 handelsdagen niet wordt gebruikt.',
+        );
+        expect(text).toContain(
+            'Na elke payout is de kans om live te gaan 10%. Geld van live accounts telt niet mee.',
+        );
         expect(purchaseOutlookText(DUTCH_ENGINE_TEXT, policy)).toBe(
-            'Er wordt niets gekocht: $\u{A0}100 per maand dekt de activatie van $\u{A0}149 niet, dus een geslaagde evaluatie kan nooit worden geactiveerd.',
+            'Er wordt niets gekocht: $\u{A0}100 per maand is minder dan de activatie van $\u{A0}149.',
         );
     });
 
     it('write a share no trial showed as a bound', () => {
         const { simulatedShare } = localeFormat(Locale.Dutch);
-        expect(simulatedShare(0, 2000)).toBe('onder 0,15%');
-        expect(simulatedShare(1, 2000)).toBe('boven 99,85%');
-        expect(simulatedShare(0.4, 2000)).toBe('40,0%');
+        expect(simulatedShare(0, 2000)).toBe('<1%');
+        expect(simulatedShare(1, 2000)).toBe('>99%');
+        expect(simulatedShare(0.4, 2000)).toBe('40%');
         expect(simulatedShare(0, 0)).toBe('n.v.t.');
     });
 
@@ -77,8 +83,6 @@ describe('the projection texts in Dutch', () => {
             note === null
                 ? null
                 : accountsPartText(DUTCH_ACCOUNTS_TEXT, note.message),
-        ).toBe(
-            '2 beëindigde pogingen (gekopieerde accounts tellen één keer) zijn minder dan je minimum van 5, te weinig om te zeggen of er een edge is',
-        );
+        ).toBe('2 van de 5 benodigde beëindigde pogingen');
     });
 });

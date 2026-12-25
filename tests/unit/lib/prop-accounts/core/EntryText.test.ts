@@ -53,7 +53,7 @@ describe('parseMoneyText', () => {
             const result = parseMoneyText(text);
             expect(result.kind).toBe(EntryTextKind.Invalid);
             if (result.kind !== EntryTextKind.Invalid) return;
-            expect(englishErrorText(result.message)).toContain('out of range');
+            expect(englishErrorText(result.message)).toContain('too large');
         },
     );
 
@@ -67,7 +67,7 @@ describe('parseMoneyText', () => {
 
     it('keeps the entry message wording of the form', () => {
         expect(englishErrorText(MONEY_ENTRY_MESSAGE)).toBe(
-            'Enter a dollar amount with at most 2 decimals',
+            'Enter an amount with at most 2 decimals, like 51200.50',
         );
     });
 });

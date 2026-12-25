@@ -450,11 +450,11 @@ describe('prop advise --dp from snapshot flags (PT-30c step 14)', () => {
 
         expect(run.stderr).toBe('');
         expect(run.exitCode).toBeUndefined();
-        const headline = run.stdout.indexOf('your documented rule');
+        const headline = run.stdout.indexOf('Your rule');
         const dp = run.stdout.indexOf('DP advice');
         expect(headline).toBeGreaterThanOrEqual(0);
         expect(dp).toBeGreaterThan(headline);
-        expect(run.stdout).toContain('not validated');
+        expect(run.stdout).toContain('Not checked (');
         expect(run.stdout).toContain(
             differenceReasonText(ENGINE_TEXT, {
                 cause: DpNotValidatedCause.NoGateRun,
@@ -527,7 +527,9 @@ describe('prop advise --dp from snapshot flags (PT-30c step 14)', () => {
             '2',
         ]);
 
-        expect(run.stdout).toContain('continuous dollars');
+        expect(run.stdout).toContain(
+            'risks are not rounded to whole contracts',
+        );
         expect(run.stdout).not.toMatch(/\(placed \$/);
         expect(solverCalls()[0]?.fundedGrid?.positionSizing).toBeNull();
     });
@@ -545,7 +547,9 @@ describe('prop advise --dp from snapshot flags (PT-30c step 14)', () => {
         const [call] = solverCalls();
         expect(call?.fundedGrid?.positionSizing).not.toBeNull();
         expect(call?.evalGrid?.positionSizing).not.toBeNull();
-        expect(run.stdout).not.toContain('continuous dollars');
+        expect(run.stdout).not.toContain(
+            'risks are not rounded to whole contracts',
+        );
         expect(run.stdout).toMatch(/\(placed \$/);
     });
 
@@ -562,7 +566,7 @@ describe('prop advise --dp from snapshot flags (PT-30c step 14)', () => {
         expect(run.stdout).toContain(
             'eval DP rows are shown only for a validated plan',
         );
-        expect(run.stdout).toContain('no gate run is recorded for this plan');
+        expect(run.stdout).toContain('this plan has not been checked');
     });
 
     it('refuses a solve that did not converge: no samples are shown and the exit code is 1', async () => {
@@ -756,7 +760,7 @@ describe('prop advise --dp --store (PT-30c step 14, the DB write path)', () => {
         );
 
         expect(run.exitCode).toBe(1);
-        expect(run.stderr).toContain('Account not found');
+        expect(run.stderr).toContain('This account was not found');
         expect(solverCalls()).toHaveLength(0);
         expect(insertsInto(run.queries, TABLES.dpAdvice)).toHaveLength(0);
         expect(propSelects(run.queries).length).toBeGreaterThan(0);
@@ -805,7 +809,7 @@ describe('prop advise --dp --store (PT-30c step 14, the DB write path)', () => {
             '0.99x best flat (credit-free)',
         );
         expect(run.stdout).toContain(
-            'the gate run is below the best flat policy: 0.99x best flat (credit-free)',
+            'a fixed risk does better: 0.99× the best fixed risk (paid out)',
         );
     });
 
@@ -837,7 +841,7 @@ describe('prop advise --dp --store (PT-30c step 14, the DB write path)', () => {
         if (insert === undefined) throw new Error('no insert');
         expect(insertedValue(insert, 'eligible')).toBe(false);
         expect(String(insertedValue(insert, 'ineligible_reason'))).toContain(
-            'instant-funded',
+            'is instant-funded',
         );
         expect(insertedValue(insert, 'runtime_ms')).toBe(0);
     });
@@ -927,7 +931,7 @@ describe('prop advise --dp --store --all (PT-30c step 14)', () => {
             inserts.map((insert) => insertedValue(insert, 'account_id')),
         ).toEqual([IDS.account]);
         expect(run.stdout).toContain(
-            'Its saved caps and limits cannot be read',
+            'Your own limits cannot be read, so there is no advice.',
         );
     });
 
@@ -1009,21 +1013,19 @@ describe('prop advise --dp --values --candidates (PT-30c, F-V17)', () => {
 
         expect(run.stderr).toBe('');
         expect(run.exitCode).toBeUndefined();
+        expect(run.stdout).toContain('DP values (funded, solved rate $1 a day');
         expect(run.stdout).toContain(
-            'DP values (funded, solved rate $1.00 a day',
+            'Your state: $1,200 cash, $1,200 net of the rate',
         );
         expect(run.stdout).toContain(
-            'Your state: $1,200.00 cash, $1,200.00 net of the rate',
+            'after a win $1,650 cash, $1,650 net of the rate; after a loss $900 cash, $900 net of the rate',
         );
         expect(run.stdout).toContain(
-            'after a win $1,650.00 cash, $1,650.00 net of the rate; after a loss $900.00 cash, $900.00 net of the rate',
+            'New eval: $300 cash, $300 net of the rate',
         );
-        expect(run.stdout).toContain(
-            'Eval start: $300.00 cash, $300.00 net of the rate',
-        );
-        expect(run.stdout).toContain('Fresh funded:');
-        expect(run.stdout).toContain('First payout eligible:');
-        expect(run.stdout).toContain('Post first payout:');
+        expect(run.stdout).toContain('New funded account:');
+        expect(run.stdout).toContain('First payout ready:');
+        expect(run.stdout).toContain('After the first payout:');
         expect(run.stdout).not.toContain('Candidate risk');
     });
 
@@ -1039,7 +1041,7 @@ describe('prop advise --dp --values --candidates (PT-30c, F-V17)', () => {
 
         expect(run.stderr).toBe('');
         expect(run.stdout).toContain(
-            'Candidate risk $400.00: after a win $1,650.00 cash',
+            'Candidate risk $400: after a win $1,650 cash',
         );
     });
 

@@ -5,56 +5,55 @@ export const dutchPropOverviewFunnelMessages: Translated<
     typeof propOverviewFunnelMessages
 > = {
     bustSplit: {
-        failed: 'De verdeling naar oorzaak van verloren accounts kon niet worden berekend omdat het laden van je {sources} is mislukt; verloren accounts staan als niet van toepassing en worden niet als binnen het plan aangenomen.',
+        failed: 'Waarom accounts verloren gingen, staat hier niet: je {sources} zijn niet geladen.',
         pending:
-            'De verdeling naar oorzaak van verloren accounts wordt nog niet getoond omdat je regelovertredingen en sizingbeslissingen nog laden; verloren accounts staan als niet van toepassing en worden niet als binnen het plan aangenomen.',
-        ready: 'Elk verloren account wordt beoordeeld met dezelfde regel als op de accountpagina: Structureel als de vastgelegde oorzaak een regelovertreding is, als er in de periode van de poging een overtreding is vastgelegd, of als een beslissing meer risico laat zien dan was geaccepteerd; Binnen plan vraagt minstens één sizingbeslissing in die periode waarbij het risico is opgevolgd en Maximale drawdown als oorzaak, en een beslissing zonder vastgelegd werkelijk risico telt als opgevolgd; elk ander verloren account is Onbekend.',
+            'Waarom accounts verloren gingen, verschijnt zodra alles geladen is.',
+        ready: '“Regel overtreden” betekent dat een regel is overtreden of dat je te veel risico nam. “Plan gevolgd” betekent dat je je eraan hield en toch verloor.',
     },
-    dollarsTitle:
-        'Dollars per fase (kosten van de accounts die deze fase bereikten)',
-    gap: '{stage}: {perAttempt} per poging, {perMonth} per maand tegenover de engine.',
+    copies: 'Tussen haakjes: gekopieerde accounts één keer geteld.',
+    dollarsTitle: 'Geld per fase',
+    gap: '{stage}: {perAttempt} per poging, {perMonth} per maand vergeleken met de simulatie.',
     gapNoiseUnknown:
-        '{stage}: {perAttempt} per poging, {perMonth} per maand tegenover de engine; ruis onbekend, voor dit cijfer ontbreekt een standaardfout.',
+        '{stage}: {perAttempt} per poging, {perMonth} per maand vergeleken met de simulatie. Dit kan toeval zijn.',
     gapNotTested:
-        '{stage}: {perAttempt} per poging, {perMonth} per maand tegenover de engine; niet getoetst op ruis.',
+        '{stage}: {perAttempt} per poging, {perMonth} per maand vergeleken met de simulatie. Dit kan toeval zijn.',
+    info: 'Hoe ver je accounts bij elke firm komen. Hoe meer er een payout halen, hoe beter.',
     invalid:
-        'De funneldiagnose kon niet worden berekend: een gemodelleerd of gerealiseerd cijfer valt buiten zijn geldige bereik, zoals een percentage boven 100 procent of een negatief bedrag.',
-    issuesLabel: 'Problemen in de funneldiagnose per plan',
+        'Dit kon niet worden berekend: een van de cijfers kan niet kloppen.',
+    issuesLabel: 'Niet berekend',
     ledgerOnly:
-        '{count, plural, one {{count, number} kasboekaccount telt} other {{count, number} kasboekaccounts tellen}} mee op basis van de opgeslagen fase en de uitbetaalde payouts; of {count, plural, one {het een evaluatie heeft} other {ze een evaluatie hebben}} gehaald is niet bekend.',
+        '{count, plural, one {{count, number} account zonder plan telt} other {{count, number} accounts zonder plan tellen}} mee met de huidige fase en payouts.',
     majorityVote:
-        'Accounts die samen in één copy group zijn gekocht tellen één keer: de groep telt alleen als geslaagd als meer dan de helft van de accounts slaagde, en een gelijke stand telt als mislukt.',
-    netPayouts: 'Netto payouts',
-    noWeakness:
-        'Geen fase wijkt buiten de ruis af van de engine, dus er wordt geen zwakke plek genoemd; een fase zonder standaardfout aan beide kanten wordt niet gerangschikt.',
+        'Accounts die samen in één copy group zijn gekocht tellen één keer, als gehaald wanneer meer dan de helft dat deed.',
+    netPayouts: 'Ontvangen payouts',
+    notReached: 'Geen account kwam zo ver.',
+    noWeakness: 'Geen enkele fase is duidelijk slechter dan verwacht.',
     noWeaknessUntested:
-        'Geen fase wijkt buiten de ruis af van de engine, dus er wordt geen zwakke plek genoemd; een fase zonder standaardfout aan beide kanten wordt niet gerangschikt. Het grootste verschil zit in {stages}, wat niet op ruis kan worden getoetst.',
-    pending:
-        'De rangschikking van zwakke plekken wacht op de enginekaarten: er is nog geen gemodelleerde run met deze gerealiseerde cijfers vergeleken.',
+        'Geen enkele fase is duidelijk slechter dan verwacht. Het grootste verschil zit in {stages}, maar dat kan toeval zijn.',
+    pending: 'Je zwakste fase verschijnt zodra de simulatie klaar is.',
     stage: {
         firstPayout: 'Eerste payout',
         funded: 'Funded',
-        movedLive: 'Live gezet',
-        passed: 'Geslaagd',
+        movedLive: 'Live gegaan',
+        passed: 'Gehaald',
         purchased: 'Gekocht',
     },
-    structuralBusts: 'Structureel verloren',
-    unknownBusts: 'Verloren, oorzaak onbekend',
-    untestedLabel: 'Niet getoetste fases per plan',
+    structuralBusts: 'Verloren, regel overtreden',
+    unknownBusts: 'Verloren, reden onbekend',
+    untestedLabel: 'Kan toeval zijn',
     weakness: {
-        largest:
-            'Zwakste plek tegenover de engine buiten de ruis: {plan}, {gap}',
+        largest: 'Je zwakste fase: {plan}, {gap}',
         largestUntested:
-            'Zwakste plek tegenover de engine buiten de ruis: {plan}, {gap} Een groter verschil in {stages} kan niet op ruis worden getoetst.',
-        line: 'Zwakste plek, {plan}: {gap}',
+            'Je zwakste fase: {plan}, {gap} Het verschil in {stages} is groter, maar dat kan toeval zijn.',
+        line: 'Zwakste fase, {plan}: {gap}',
     },
-    weaknessLabel: 'Zwakste plek per plan',
+    weaknessLabel: 'Zwakste fase per plan',
     weaknessStage: {
         'attempt-cost': 'Kosten per poging',
         'average-payout': 'Gemiddelde payout',
         'pass-rate': 'Slagingspercentage',
-        'payout-rate': 'Payoutpercentage',
-        'payouts-per-paid-funded': 'Payouts per uitbetalend funded account',
+        'payout-rate': 'Accounts met een payout',
+        'payouts-per-paid-funded': 'Payouts per account dat uitbetaalt',
     },
-    withinPlanBusts: 'Verloren binnen plan',
+    withinPlanBusts: 'Verloren, plan gevolgd',
 };

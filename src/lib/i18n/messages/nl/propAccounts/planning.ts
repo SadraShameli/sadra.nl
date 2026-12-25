@@ -3,37 +3,36 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchNextSlotMessages: Translated<typeof nextSlotMessages> = {
     capScopeUnverified:
-        'het bereik van de accountlimiet van {firm} is niet geverifieerd, dus de vrije plekken zijn niet betrouwbaar',
-    cooldown:
-        '{firm} zit in de geverifieerde cooldown na een verloren live account, dus nieuwe aankopen zijn geblokkeerd',
+        'het is niet bekend hoeveel accounts {firm} in totaal toestaat',
+    cooldown: 'je moet bij {firm} wachten omdat je een live account verloor',
     disclosure: {
         batchLoss:
-            'Het verliesrisico van de batch trekt het aantal payouts per funded account uit de gesimuleerde spreiding, maar rekent elke payout tegen de gemiddelde payoutgrootte. Het houdt dus geen rekening met de spreiding in payoutgrootte en is optimistisch.',
+            'De kans om je bankroll te verliezen gebruikt de gemiddelde payout, dus die is iets te laag.',
         ledgerOnly:
-            '{count, plural, one {{count, number} kasboekaccount zit} other {{count, number} kasboekaccounts zitten}} niet in de gebruikte plekken.',
+            '{count, plural, one {{count, number} account zonder plan telt} other {{count, number} accounts zonder plan tellen}} niet mee.',
         ledgerOnlyInCapacity:
-            '{count, plural, one {{count, number} kasboekaccount telt mee in je capaciteit omdat het nog beheerd moet worden} other {{count, number} kasboekaccounts tellen mee in je capaciteit omdat ze nog beheerd moeten worden}}, maar niet in de gebruikte plekken.',
+            '{count, plural, one {{count, number} account zonder plan telt} other {{count, number} accounts zonder plan tellen}} mee voor de accounts die je per dag handelt, niet voor de limiet van de firm.',
         noBankroll:
-            'Er zijn geen stortingen in je bankroll vastgelegd, dus betaalbaarheid en het verliesrisico van de batch worden niet toegepast.',
+            'Je hebt geen bankroll ingevuld, dus die telt hier niet mee.',
         optimumBust:
-            'De optimale payoutgrootte maximaliseert het verwachte nettobedrag per maand en kan een grote kans geven dat je het funded account verliest. Bekijk eerst het percentage verloren funded accounts, een aandeel van alle gesimuleerde pogingen inclusief de pogingen die de evaluatie nooit halen, voordat je de aanvraaggrootte gebruikt.',
+            'Het payoutbedrag met het hoogste netto kan ook meer accounts kosten. Bekijk ze allebei.',
         slotsUpperBound:
-            'Het aantal te vullen plekken is een bovengrens: plekken worden gevuld vanaf de top van de ranglijst en alleen funded accounts tellen mee, dus lopende evaluaties die slagen nemen ook funded plekken in. Door aankopen over firms te spreiden ben je minder kwetsbaar voor regelwijzigingen, bans en vertraagde payouts bij één firm.',
+            'Accounts om te kopen is een maximum: evals die je nog hebt, kunnen ook funded worden.',
         unsized:
-            'De gedocumenteerde runs gebruiken geen instrument of stop. Ze zijn dus zonder position sizing berekend (geen afronding op hele contracten en geen contractlimiet) en optimistisch.',
+            'Zonder instrument en stop worden risico’s niet op hele contracten afgerond.',
     },
     engineFailed: 'de berekening is mislukt: {reason}',
     enginePending: 'de berekening loopt nog',
-    firmPaused: 'je hebt {firm} op {since} als Gepauzeerd gemarkeerd',
-    firmRetired: 'je hebt {firm} op {since} als Gestopt gemarkeerd',
+    firmPaused: 'je hebt {firm} op {since} gepauzeerd',
+    firmRetired: 'je bent op {since} met {firm} gestopt',
     liveExclusivity:
-        'er is een live account actief bij {firm} en de geverifieerde regel van de firm blokkeert de aankoop van nieuwe evaluaties',
+        'je bent live bij {firm}, dus je kunt daar geen evals kopen',
     liveTriggerDiscretionary:
-        '{firm} mag een account naar eigen inzicht live zetten, dus payouts kunnen op elk moment stoppen en de cijfers zijn optimistisch',
+        '{firm} kan een account op elk moment live zetten, dus payouts kunnen eerder stoppen',
     liveTriggerUnverified:
-        'live-trigger niet geverifieerd: de voorwaarden waaronder {firm} een account live zet zijn niet bevestigd, dus payouts kunnen eerder stoppen dan gemodelleerd en de cijfers zijn optimistisch',
-    noFreeSlot: 'geen vrije funded plek: {used} van {cap} in gebruik',
-    notRankable: 'kan niet worden gerangschikt: {reason}',
+        'het is niet bekend wanneer {firm} een account live zet, dus payouts kunnen eerder stoppen',
+    noFreeSlot: 'je hebt al {used} van {cap} funded accounts',
+    notRankable: 'niet in de lijst: {reason}',
     unaffordable:
-        'de kosten van een poging ({cost}) liggen boven je beschikbare bankroll ({available})',
+        'één poging kost {cost}, meer dan je bankroll van {available}',
 };

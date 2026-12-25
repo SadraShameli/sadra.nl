@@ -144,7 +144,7 @@ describe("LucidPro first-payout gate (N-83, support.lucidtrading.com 12890092 Lu
         ['Pro', pro],
         ['ProNoDll', proNoDll],
     ])(
-        '%s still blocks the first payout on the 40 percent funded consistency rule when a 3000 dollar best day is 43 percent of 7000 dollars of cycle profit',
+        '%s still blocks the first payout on the 40 percent funded consistency rule when a 3000 dollar best day is 43 percent of 7000 dollars of the profit since the last payout',
         (_, plan) => {
             expect(evaluateFirstPayout(plan, 0, 3000)).toEqual({
                 gate: PayoutGate.FundedConsistency,

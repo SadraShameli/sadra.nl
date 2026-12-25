@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { planChangeOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerFields';
 import {
     decodePayoutPlannerUrlState,
     defaultPayoutPlannerUrlState,
@@ -11,8 +12,8 @@ import {
     parsePayoutPlannerDate,
     parsePayoutPlannerOptionalDollars,
     type PayoutPlannerUrlState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
-import { encodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
+import { encodeState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import {
     ALL_FIRMS,
     dollars,
@@ -96,6 +97,42 @@ describe('encodePayoutPlannerUrlState and decodePayoutPlannerUrlState', () => {
         const state = richState();
         expect(roundTrip(state)).toEqual(state);
         expect(roundTrip(state).plan).toBe(state.plan);
+    });
+
+    it('starts a link without a balance at the size of its plan', () => {
+        const plan = ALL_PLANS.find(
+            ({ accountSize }) =>
+                accountSize !== defaultCalculatorState().plan.accountSize,
+        );
+        if (plan === undefined) throw new Error('no plan of another size');
+        const { balance } = decodePayoutPlannerUrlState(
+            new URLSearchParams({
+                [PayoutPlannerUrlParameter.Plan]: serializePlanId(plan.id),
+            }),
+        );
+        expect(balance).toBe(plan.accountSize);
+    });
+
+    it('sets the balance to the size of another plan and lets go of amounts of the old account', () => {
+        const state = richState();
+        const other = ALL_PLANS.find(
+            ({ accountSize }) => accountSize !== state.plan.accountSize,
+        );
+        const equal = ALL_PLANS.find(
+            (plan) =>
+                plan !== state.plan &&
+                plan.accountSize === state.plan.accountSize,
+        );
+        if (other === undefined || equal === undefined)
+            throw new Error('no other plan');
+        expect(planChangeOf(state, other)).toEqual({
+            balance: other.accountSize,
+            balanceAtLastPayout: null,
+            floorAtLastPayout: null,
+            peak: null,
+            plan: other,
+        });
+        expect(planChangeOf(state, equal)).toEqual({ plan: equal });
     });
 
     it('round-trips the default state', () => {

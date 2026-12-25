@@ -972,13 +972,15 @@ describe('snapshotInputFrom: a request the balance may not show is counted and d
                 kind: AssumptionKind.PendingPayoutAssumedInBalance,
             }),
         ).toContain(
-            'A payout request dated on or before the snapshot is assumed to be in the balance',
+            'A payout on or before the date of your balance is not taken off again.',
         );
         expect(
             assumptionText(ENGINE_TEXT, {
                 bias: AssumptionBias.Optimistic,
                 kind: AssumptionKind.PendingPayoutAssumedInBalance,
             }),
-        ).toContain('a payout taken off on the snapshot date itself');
+        ).toContain(
+            'A payout on or before the date of your balance is not taken off again.',
+        );
     });
 });

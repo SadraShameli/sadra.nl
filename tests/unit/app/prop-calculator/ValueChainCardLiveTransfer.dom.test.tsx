@@ -2,14 +2,14 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseToolsWorkerModule from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
+import type * as UseToolsWorkerModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 
 import {
     type ValueCardsInput,
     ValueCardsInputKind,
     type ValueCardsSpec,
-} from '~/app/[locale]/(app)/prop-calculator/_components/value/valueCardsModel';
-import { ToolsResponseKind } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/valueCardsModel';
+import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { findFirm, FirmId, serializePlanId } from '~/lib/prop-calculator';
 import {
     AssumptionBias,
@@ -42,7 +42,7 @@ const toolsWorkerBox = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker',
     async (importOriginal) => {
         const React = await import('react');
         const actual = await importOriginal<typeof UseToolsWorkerModule>();
@@ -76,9 +76,9 @@ vi.mock(
 );
 
 const { ValueChainCard } =
-    await import('~/app/[locale]/(app)/prop-calculator/_components/value/ValueChainCard');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/ValueChainCard');
 const { ToolsWorkerPhase: RealToolsWorkerPhase } =
-    await import('~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker');
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker');
 
 function fakeCards(): ValueCardsSpec {
     const firm = findFirm(FirmId.Mffu);
@@ -135,17 +135,9 @@ const PRICED_TRIGGER: CumulativePayoutTriggerAssumption = {
     },
 };
 
-const FUNDED_TRIGGER_LIST =
-    'ul[aria-label="Cumulative payout trigger behind the Fresh funded value"]';
-const EVAL_TRIGGER_LIST =
-    'ul[aria-label="Cumulative payout trigger behind the Eval start value"]';
-
-const FUNDED_STEP_LIST =
-    'ul[aria-label="Live-transfer and payout-trigger assumptions behind the Fresh funded value"]';
-const POST_PAYOUT_STEP_LIST =
-    'ul[aria-label="Live-transfer and payout-trigger assumptions behind the Post first payout value"]';
-const EVAL_STEP_LIST =
-    'ul[aria-label="Live-transfer and payout-trigger assumptions behind the Eval start value"]';
+const FUNDED_STEP_LIST = 'ul[aria-label="New funded account"]';
+const POST_PAYOUT_STEP_LIST = 'ul[aria-label="After the first payout"]';
+const EVAL_STEP_LIST = 'ul[aria-label="New eval"]';
 
 function chainSteps(
     hazardSteps: readonly ValueChainStepKind[],
@@ -206,7 +198,7 @@ describe('ValueChainCard prints the live-transfer hazard behind each step (PT-73
     });
 
     function valueChainInfo(): HTMLElement {
-        return infoContent(container, 'Value chain');
+        return infoContent(container, 'Value per step');
     }
 
     function succeedWith(
@@ -214,7 +206,12 @@ describe('ValueChainCard prints the live-transfer hazard behind each step (PT-73
         triggerSteps: readonly ValueChainStepKind[] = [],
     ) {
         act(() => {
-            root.render(<ValueChainCard cards={ready(fakeCards())} />);
+            root.render(
+                <ValueChainCard
+                    cards={ready(fakeCards())}
+                    fundedHorizonDays={60}
+                />,
+            );
         });
         const instance = toolsWorkerBox.instances[0];
         const [request] = instance?.runSpy.mock.calls[0] as [{ runId: number }];
@@ -245,9 +242,9 @@ describe('ValueChainCard prints the live-transfer hazard behind each step (PT-73
             expect(list).not.toBeNull();
             const text = list?.textContent ?? '';
             expect(text).toContain(
-                'Live transfer: 30.0% per paid payout (your assumption, not a firm rule).',
+                'Chance to go live after a payout: 30% (your own guess).',
             );
-            expect(text).toContain('41.0% of runs are sent live');
+            expect(text).toContain('41% of the accounts go live');
             expect(text).toContain(
                 ENGINE_TEXT.t('simulator.liveTransfer.unfollowedSettings'),
             );
@@ -266,7 +263,7 @@ describe('ValueChainCard prints the live-transfer hazard behind each step (PT-73
     it('prints no live-transfer line when no step priced a hazard', () => {
         succeedWith([]);
 
-        expect(container.textContent).toContain('Fresh funded');
+        expect(container.textContent).toContain('New funded account');
         expect(container.textContent).not.toContain('Live transfer');
         expect(valueChainInfo().textContent).not.toContain('Live transfer');
     });
@@ -275,18 +272,19 @@ describe('ValueChainCard prints the live-transfer hazard behind each step (PT-73
         succeedWith([], [ValueChainStepKind.FreshFunded]);
 
         const info = valueChainInfo();
-        const list = info.querySelector(FUNDED_TRIGGER_LIST);
+        const list = info.querySelector(FUNDED_STEP_LIST);
         expect(list).not.toBeNull();
         expect(list?.textContent).toContain(
             assumptionText(ENGINE_TEXT, PRICED_TRIGGER),
         );
-        expect(info.querySelector(EVAL_TRIGGER_LIST)).toBeNull();
-        expect(info.querySelector(FUNDED_STEP_LIST)).toBeNull();
+        expect(info.querySelector(EVAL_STEP_LIST)).toBeNull();
     });
 
     it('prints no trigger line when no step priced a trigger', () => {
         succeedWith([ValueChainStepKind.FreshFunded]);
 
-        expect(valueChainInfo().querySelector(FUNDED_TRIGGER_LIST)).toBeNull();
+        expect(valueChainInfo().textContent).not.toContain(
+            assumptionText(ENGINE_TEXT, PRICED_TRIGGER),
+        );
     });
 });

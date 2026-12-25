@@ -2,21 +2,18 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ExposureCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/ExposureCard';
+import { ExposureCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/ExposureCard';
 import {
     type ExposureCardModel,
     type ReadinessBoardCardModel,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { ReadinessBoardCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/ReadinessBoardCard';
-
-import { withInfoTexts } from '../infoPopover';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { ReadinessBoardCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/ReadinessBoardCard';
 
 type UnavailableRow = ExposureCardModel['unavailable'][number];
 
-const LEDGER_ONLY_REASON =
-    'it is a ledger-only account with no state to reconstruct';
+const LEDGER_ONLY_REASON = 'you only keep track of the money here';
 
-const NO_SNAPSHOT_REASON = 'it has no snapshot yet';
+const NO_SNAPSHOT_REASON = 'it has no balance yet';
 
 function exposure(unavailable: readonly UnavailableRow[]): ExposureCardModel {
     return {
@@ -41,6 +38,7 @@ function readiness(
 ): ReadinessBoardCardModel {
     return {
         disclosure: 'Eligible means the documented request can be made now.',
+        liveAccounts: [],
         notFundedCount: 0,
         rows: [],
         unavailable,
@@ -75,13 +73,12 @@ describe('board cards whose every account is unavailable', () => {
         vi.unstubAllGlobals();
     });
 
-    function bodyRows(): readonly Element[] {
-        return [...container.querySelectorAll(':scope tbody tr')];
-    }
-
-    function rowText(index: number): string {
-        const row = bodyRows()[index];
-        return row === undefined ? '' : withInfoTexts(row);
+    function leftOut(): readonly string[] {
+        return [
+            ...container.querySelectorAll(
+                ':scope [aria-label="Not in this table"] li',
+            ),
+        ].map((item) => item.textContent);
     }
 
     it('lists each account without an exposure with its reason when a balance would not fix it', () => {
@@ -93,20 +90,17 @@ describe('board cards whose every account is unavailable', () => {
             );
         });
         expect(container.textContent).not.toContain('Enter balances');
-        expect(bodyRows()).toHaveLength(2);
-        expect(rowText(0)).toContain(
-            'It is a ledger-only account with no state to reconstruct.',
-        );
-        expect(rowText(1)).toContain('It has no snapshot yet.');
+        expect(leftOut()).toEqual([
+            'Hola: You only keep track of the money here.',
+            'Alpha: It has no balance yet.',
+        ]);
     });
 
     it('asks for balances on the exposure card when every account only lacks a snapshot', () => {
         act(() => {
             root.render(<ExposureCard model={exposure([unsnapshotted()])} />);
         });
-        expect(container.textContent).toContain(
-            'Enter balances to see your exposure',
-        );
+        expect(container.textContent).toContain('Enter balances first');
         expect(container.querySelector('table')).toBeNull();
     });
 
@@ -117,10 +111,24 @@ describe('board cards whose every account is unavailable', () => {
             );
         });
         expect(container.textContent).not.toContain('Enter balances');
-        expect(bodyRows()).toHaveLength(1);
-        expect(rowText(0)).toContain('Hola');
-        expect(rowText(0)).toContain(
-            'It is a ledger-only account with no state to reconstruct.',
+        expect(leftOut()).toEqual([
+            'Hola: You only keep track of the money here.',
+        ]);
+    });
+
+    it('says that a live account is not in the payout table', () => {
+        act(() => {
+            root.render(
+                <ReadinessBoardCard
+                    model={{
+                        ...readiness([ledgerOnly()]),
+                        liveAccounts: ['Bravo'],
+                    }}
+                />,
+            );
+        });
+        expect(container.textContent).toContain(
+            'Bravo is live and not in this table. You get an alert when it can pay out.',
         );
     });
 
@@ -130,16 +138,12 @@ describe('board cards whose every account is unavailable', () => {
                 <ReadinessBoardCard model={readiness([unsnapshotted()])} />,
             );
         });
-        expect(container.textContent).toContain(
-            'Enter balances to see payout readiness',
-        );
+        expect(container.textContent).toContain('Enter balances first');
         expect(container.querySelector('table')).toBeNull();
         act(() => {
             root.render(<ReadinessBoardCard model={readiness([])} />);
         });
-        expect(container.textContent).toContain(
-            'No funded account to check yet',
-        );
+        expect(container.textContent).toContain('No funded accounts yet');
         expect(container.textContent).not.toContain('Enter balances');
     });
 });

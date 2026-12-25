@@ -5,17 +5,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     CalculatorActionType,
     calculatorReducer,
-} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import StrategyLabPanel from '~/app/[locale]/(app)/prop-calculator/_components/StrategyLabPanel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import StrategyLabPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/StrategyLabPanel';
 import {
     type CalculatorState,
     type LabLinkOutcome,
     LabLinkStatus,
-} from '~/app/[locale]/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
     decodeState,
     encodeState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import { InstrumentSymbol } from '~/lib/prop-calculator';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 
@@ -31,7 +31,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const ISSUE = 'scenario 2: trades per day must be a whole number from 1 to 50';
-const NOTICE = 'lab scenarios in this link or saved scenario were rejected';
+const NOTICE = 'The scenarios in this link could not be used (';
 
 function loadSavedScenario(
     params: string,
@@ -111,7 +111,7 @@ describe('StrategyLabPanel says when the lab scenarios of a link or saved scenar
         render({ issue: ISSUE, status: LabLinkStatus.Rejected });
         const notice = alerts().find((text) => text.includes(NOTICE));
         expect(notice).toContain(ISSUE);
-        expect(notice).toMatch(/scenarios shown did not come from it/);
+        expect(notice).toMatch(/You see your own scenarios\.$/);
     });
 
     it('does not blame a shared link when a saved scenario with a stop the lab now refuses is loaded', () => {
@@ -134,7 +134,7 @@ describe('StrategyLabPanel says when the lab scenarios of a link or saved scenar
         render(loaded.labLink, loaded);
         const notice = alerts().find((text) => text.includes(NOTICE));
         expect(notice).toContain(
-            'scenario 1: stop points must be empty or between 0.25 and 10,000 points',
+            'scenario 1: the stop must be empty or between 0.25 and 10,000 points',
         );
         expect(notice).not.toMatch(/shared link/);
     });

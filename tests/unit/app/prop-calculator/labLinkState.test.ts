@@ -5,19 +5,19 @@ import {
     CalculatorActionType,
     calculatorReducer,
     nextLabScenario,
-} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     type CalculatorState,
     type LabLinkOutcome,
     LabLinkStatus,
     type LabScenario,
     LinkParameter,
-} from '~/app/[locale]/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
     decodeState,
     encodeState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
-import { initialStateFromSearch } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
+import { initialStateFromSearch } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
     ApexVariant,
@@ -186,7 +186,7 @@ describe('CalculatorState carries the shared lab link outcome (PT-53f)', () => {
 
     it('decodeState keeps a rejection and its plain-language reason', () => {
         expect(englishOf(REJECTED.issue)).toBe(
-            'scenario 1: win rate must be between 5% and 95%',
+            'scenario 1: the win rate must be between 5% and 95%',
         );
         const state = decodeState(
             sharedLink([{ ...sharedScenario, winrate: 2 }]),

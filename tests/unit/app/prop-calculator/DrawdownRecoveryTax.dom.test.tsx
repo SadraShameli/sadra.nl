@@ -2,9 +2,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import DrawdownDurationPanel from '~/app/[locale]/(app)/prop-calculator/_components/DrawdownDurationPanel';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import DrawdownDurationPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/DrawdownDurationPanel';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { simulate } from '~/lib/prop-calculator/simulator/engine';
 
 describe('the recovery tax table', () => {
@@ -40,7 +40,7 @@ describe('the recovery tax table', () => {
         expect(firstRow?.textContent.match(/5\.3%/g)).toHaveLength(1);
     });
 
-    it('writes a grade word under the gain each drawdown needs, in place of the old colours', () => {
+    it('shows only the gain in each row, under the heading that says what it is', () => {
         act(() => {
             root.render(
                 <DrawdownDurationPanel
@@ -53,19 +53,13 @@ describe('the recovery tax table', () => {
                 ':scope .app-prop-calculator__recovery-tax-table tbody tr td',
             ),
         ];
-        expect(
-            gainCells.map((cell) =>
-                [...(cell.querySelector('span')?.children ?? [])].map(
-                    (line) => line.textContent,
-                ),
-            ),
-        ).toStrictEqual([
-            ['5.3% gain required', 'light'],
-            ['11.1% gain required', 'light'],
-            ['17.6% gain required', 'moderate'],
-            ['25.0% gain required', 'heavy'],
-            ['33.3% gain required', 'heavy'],
-            ['49.3% gain required', 'heavy'],
+        expect(gainCells.map((cell) => cell.textContent)).toStrictEqual([
+            '5.3%',
+            '11%',
+            '18%',
+            '25%',
+            '33%',
+            '49%',
         ]);
     });
 });

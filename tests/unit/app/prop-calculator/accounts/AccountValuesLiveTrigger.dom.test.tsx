@@ -7,8 +7,8 @@ import type * as PropAccounts from '~/lib/prop-accounts';
 import {
     type OverviewRequest,
     OverviewRequestKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { useAccountValuesWithEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/useAccountValues';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
+import { useAccountValuesWithEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/useAccountValues';
 import {
     AccountEventKind,
     AccountStage,
@@ -68,13 +68,13 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate',
     () => ({
         useTodayIsoDate: () => '2026-09-28',
     }),
@@ -100,10 +100,10 @@ const workerBox = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/useOverviewWorker',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/useOverviewWorker',
     async () => {
         const { uniformSlotEngine } =
-            await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot');
+            await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot');
         return {
             useOverviewWorker: (requests: readonly OverviewRequest[]) => {
                 workerBox.requests = requests;
@@ -412,7 +412,7 @@ describe('the account list passes the firm payout count to the advice and the bo
         withPolicy(() => {
             render(<AccountsTable userId={USER_ID} />);
         });
-        expect(rowOf().textContent).toContain('Request payout');
+        expect(rowOf().textContent).toContain('Ask for a payout');
         withPolicy(() => {
             render(<BoardProbe />);
         });
@@ -426,7 +426,7 @@ describe('the account list passes the firm payout count to the advice and the bo
         withPolicy(() => {
             render(<AccountsTable userId={USER_ID} />);
         });
-        expect(rowOf().textContent).not.toContain('Request payout');
+        expect(rowOf().textContent).not.toContain('Ask for a payout');
         withPolicy(() => {
             render(<BoardProbe />);
         });
@@ -444,7 +444,7 @@ describe('the account list passes the firm payout count to the advice and the bo
         withPolicy(() => {
             render(<AccountsTable userId={USER_ID} />);
         });
-        expect(rowOf().textContent).not.toContain('Request payout');
+        expect(rowOf().textContent).not.toContain('Ask for a payout');
         withPolicy(() => {
             render(<BoardProbe />);
         });
@@ -462,7 +462,7 @@ describe('the account list passes the firm payout count to the advice and the bo
         withPolicy(() => {
             render(<AccountsTable userId={USER_ID} />);
         });
-        expect(rowOf().textContent).toContain('Request payout');
+        expect(rowOf().textContent).toContain('Ask for a payout');
     });
 
     it('counts the sibling requested payouts on the one-account detail figures too (PT-36l)', () => {
@@ -472,7 +472,7 @@ describe('the account list passes the firm payout count to the advice and the bo
                 <AccountDetailValuesProbe accountId="alpha" userId={USER_ID} />,
             );
         });
-        expect(container.textContent).not.toContain('Request payout');
+        expect(container.textContent).not.toContain('Ask for a payout');
     });
 
     it('offers the request on the one-account detail figures while the count is low (PT-36l)', () => {
@@ -482,7 +482,7 @@ describe('the account list passes the firm payout count to the advice and the bo
                 <AccountDetailValuesProbe accountId="alpha" userId={USER_ID} />,
             );
         });
-        expect(container.textContent).toContain('Request payout');
+        expect(container.textContent).toContain('Ask for a payout');
     });
 
     it('leaves a suspended account out of the payout readiness board', () => {
@@ -495,11 +495,9 @@ describe('the account list passes the firm payout count to the advice and the bo
         twoAccounts(3, AccountStatus.Suspended);
         render(<AccountDetailValuesProbe accountId="alpha" userId={USER_ID} />);
         const { textContent: text } = container;
-        expect(text).toContain(
-            'Suspended: no sizing until the account is Active again',
-        );
-        expect(text).not.toContain('Not modeled for this account');
-        expect(text).not.toContain('Request payout');
+        expect(text).toContain('No advice while suspended');
+        expect(text).not.toContain('No adviceYou');
+        expect(text).not.toContain('Ask for a payout');
     });
 
     describe('the engine requests carry the real pending counts (PT-36p, F-145)', () => {
@@ -573,11 +571,9 @@ describe('the account list passes the firm payout count to the advice and the bo
 
         it('says the account is not valued because its firm payout count is unknown', () => {
             twoAccounts(2, undefined, 2);
-            render(
-                <AccountDetailValuesProbe accountId="alpha" userId={USER_ID} />,
-            );
+            render(<AccountsTable userId={USER_ID} />);
             expect(withInfoTexts(container)).toContain(
-                'The firm payout count is unknown',
+                'Not calculated, because the payouts at this firm are not known.',
             );
         });
     });

@@ -461,6 +461,21 @@ export function grossStateOf(
         : state;
 }
 
+export function highestPayoutNow(
+    plan: Plan,
+    tracker: FundedCycleTracker,
+    state: AccountState,
+    retainedCushion: number,
+): Dollars {
+    const room = ruleCappedWithdrawable(plan, tracker, state, retainedCushion);
+    const largest = tracker.largestPayout({
+        minRetainedCushion: retainedCushion,
+        plan,
+        state,
+    });
+    return largest === null ? room : dollars(Math.min(room, largest));
+}
+
 export function retainedCushionForStage(
     rulebook: RulebookParameters,
     context: PayoutRuleContext,

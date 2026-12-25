@@ -13,7 +13,7 @@ import {
 import {
     AccountCreator,
     AccountEditor,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountForm';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountForm';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     AccountStage,
@@ -29,6 +29,7 @@ import {
     type TradingFirm,
 } from '~/lib/prop-calculator';
 
+import { chooseStage } from '../../../../stubs/planChoice';
 import { typeInto } from '../../../components/formDialog';
 
 interface FakeQuery {
@@ -98,7 +99,7 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -154,12 +155,13 @@ function element(scope: ParentNode, selector: string): HTMLElement {
 
 function fieldScope(scope: ParentNode): HTMLElement {
     const label = [...scope.querySelectorAll('label')].find(
-        (candidate) => candidate.textContent.trim() === 'Replaces account',
+        (candidate) =>
+            candidate.textContent.trim() === 'Replaces account (optional)',
     );
     if (label === undefined)
-        throw new Error('no field labelled Replaces account');
+        throw new Error('no field labelled Replaces-account');
     const item = label.closest<HTMLElement>('[data-slot="field"]');
-    if (item === null) throw new Error('no form item for Replaces account');
+    if (item === null) throw new Error('no form item for Replaces-account');
     return item;
 }
 
@@ -169,8 +171,12 @@ function labelInput(scope: ParentNode): HTMLInputElement {
     return found;
 }
 
-function listedAccount(id: string, label: string) {
-    return storedAccount({ id, label });
+function listedAccount(
+    id: string,
+    label: string,
+    status = AccountStatus.Active,
+) {
+    return storedAccount({ id, label, status });
 }
 
 function mountForm(element: ReactNode) {
@@ -180,8 +186,8 @@ function mountForm(element: ReactNode) {
         'propAccounts.account.list',
         query([
             listedAccount(ACCOUNT_ID, 'Alpha One'),
-            listedAccount(BUSTED_ID, 'Busted Two'),
-            listedAccount(CLOSED_ID, 'Closed Three'),
+            listedAccount(BUSTED_ID, 'Busted Two', AccountStatus.Busted),
+            listedAccount(CLOSED_ID, 'Closed Three', AccountStatus.Closed),
         ]),
     );
     harness.queries.set('propAccounts.copyGroup.list', query([]));
@@ -293,20 +299,16 @@ describe('the account form replaces field on a new account (F-68)', () => {
                 includeSnapshot.click();
             });
         }
+        chooseStage(container, AccountStage.Eval);
     });
 
     afterAll(() => {
         unmountForm(root);
     });
 
-    it('offers none and every other account, and sends null while none is chosen', async () => {
+    it('offers none and the lost and closed accounts, and sends null while none is chosen', async () => {
         const field = fieldScope(container);
-        expect(offeredValues(field)).toEqual([
-            'none',
-            ACCOUNT_ID,
-            BUSTED_ID,
-            CLOSED_ID,
-        ]);
+        expect(offeredValues(field)).toEqual(['none', BUSTED_ID, CLOSED_ID]);
         expect(optionOf(field, BUSTED_ID).textContent).toBe('Busted Two');
 
         await submitForm(container);
@@ -345,7 +347,7 @@ describe('an edited account that could not be refreshed', () => {
         );
         const save = () =>
             [...container.querySelectorAll('button')].find(
-                (button) => button.textContent === 'Save changes',
+                (button) => button.textContent === 'Save',
             );
         const label = container.querySelector<HTMLInputElement>(
             ':scope input[name="label"]',
@@ -354,7 +356,7 @@ describe('an edited account that could not be refreshed', () => {
         typeInto(label, 'Renamed eval');
         expect(save()?.disabled).toBe(false);
         const loaded = harness.queries.get('propAccounts.account.get');
-        if (loaded === undefined) throw new Error('no loaded account');
+        if (loaded === undefined) throw new Error('no loaded-account');
         harness.queries.set('propAccounts.account.get', {
             ...loaded,
             error: new Error('down'),

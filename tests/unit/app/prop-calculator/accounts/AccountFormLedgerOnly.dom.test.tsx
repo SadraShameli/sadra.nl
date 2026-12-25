@@ -13,9 +13,9 @@ import {
 import {
     AccountCreator,
     AccountEditor,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountForm';
-import { accountStatusLabel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
-import { AccountDetailView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/AccountDetailView';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountForm';
+import { accountStatusLabel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
+import { AccountDetailView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/AccountDetailView';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     AccountReadIssueKind,
@@ -41,6 +41,7 @@ import {
 
 import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
 import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { choosePlan, chooseStage } from '../../../../stubs/planChoice';
 import { typeInto } from '../../../components/formDialog';
 import {
     closeRowActions,
@@ -116,8 +117,18 @@ const harness = vi.hoisted(() => {
     };
 });
 
+vi.mock(
+    '~/components/PageTabs',
+    () => import('../../../../stubs/openPageTabs'),
+);
+
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
+
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/accounts',
+    usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
@@ -141,7 +152,6 @@ const UNMODELED_SIZE = 150_000;
 const LEDGER_ID = '0b6f3c1e-1d2a-4c3b-9e8f-7a6b5c4d3e2f';
 const HOLA = { id: '5d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6', name: 'Hola Prime' };
 const COPY_GROUP_ID = '7c2d9e4f-3a1b-4c5d-8e6f-9a0b1c2d3e4f';
-const EVENTS_SECTION_NOTE = 'Events section on the account page';
 const DETAIL_QUERIES = [
     'propAccounts.account.list',
     'propAccounts.snapshot.listForAccount',
@@ -184,6 +194,13 @@ function chooseSelectValue(scope: ParentNode, value: string) {
             'value',
         )?.set?.call(select, value);
         select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+}
+
+async function clickUpgrade() {
+    await act(async () => {
+        element(document, '#account-upgrade').click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
     });
 }
 
@@ -307,6 +324,7 @@ describe('the account form in ledger-only mode', () => {
         document.body.append(container);
         root = createRoot(container);
         renderCreator();
+        chooseStage(container, AccountStage.Funded);
         typeInto(input(container, 'input[name="label"]'), 'Big one');
     });
 
@@ -318,28 +336,41 @@ describe('the account form in ledger-only mode', () => {
         vi.unstubAllGlobals();
     });
 
-    it('keeps unmodeled sizes disabled until the toggle switches to ledger-only fields', () => {
+    function pickListedFirm() {
+        chooseSelectValue(
+            container,
+            firmKeyId({ firmId: FIFTY_K.firm.id, kind: FirmKeyKind.Modeled }),
+        );
+    }
+
+    it('asks for firm, plan and size once, with the earlier choice forgotten', () => {
         expect(optionOf(container, '150000').disabled).toBe(true);
         expect(container.querySelector('input[name="planLabel"]')).toBeNull();
         toggleLedgerOnly();
+        expect(container.querySelector('#account-size')).toBeNull();
+        expect(container.querySelector('#account-plan')).toBeNull();
+        expect(container.querySelector('#account-new-firm')).toBeNull();
+        expect(input(container, 'input[name="planLabel"]').value).toBe('');
+        expect(input(container, 'input[name="ledgerSize"]').value).toBe('');
+        expect(container.textContent).toContain(
+            'You only keep track of money here; there is no advice.',
+        );
+        expect(container.textContent).not.toContain('Your own limits');
+    });
+
+    it('marks an empty firm, plan and size at once and counts them', async () => {
+        toggleLedgerOnly();
+        skipSnapshot();
+        await submitForm(container);
         expect(
-            element(container, '#account-ledger-only').getAttribute(
-                'aria-checked',
+            harness.mutateAsyncOf('propAccounts.account.create'),
+        ).not.toHaveBeenCalled();
+        expect(container.textContent).toContain('3 fields need your attention');
+        expect(
+            input(container, 'input[name="ledgerSize"]').getAttribute(
+                'aria-invalid',
             ),
         ).toBe('true');
-        expect(optionOf(container, '150000').disabled).toBe(false);
-        expect(
-            container.querySelector('input[name="planLabel"]'),
-        ).not.toBeNull();
-        expect(
-            container.querySelector('input[name="ledgerSize"]'),
-        ).not.toBeNull();
-        expect(
-            container.querySelector('#account-include-snapshot'),
-        ).not.toBeNull();
-        expect(container.textContent).toContain(
-            'The engine never values a ledger-only account',
-        );
     });
 
     it('offers the listed firms and your own firms in one firm picker', () => {
@@ -359,13 +390,9 @@ describe('the account form in ledger-only mode', () => {
 
     it('saves a ledger-only account at a listed firm with a size the engine does not model', async () => {
         toggleLedgerOnly();
-        chooseSelectValue(container, '150000');
-        expect(input(container, 'input[name="ledgerSize"]').value).toBe(
-            '150000',
-        );
-        const planLabel = input(container, 'input[name="planLabel"]');
-        expect(planLabel.value).toContain('$150K');
-        typeInto(planLabel, 'Rapid 150K');
+        pickListedFirm();
+        typeInto(input(container, 'input[name="ledgerSize"]'), '150,000');
+        typeInto(input(container, 'input[name="planLabel"]'), 'Rapid 150K');
         skipSnapshot();
         await submitForm(container);
         const create = harness.mutateAsyncOf('propAccounts.account.create');
@@ -407,6 +434,7 @@ describe('the account form in ledger-only mode', () => {
 
     it('adds a firm of your own from the picker and selects it', async () => {
         toggleLedgerOnly();
+        chooseSelectValue(container, 'new');
         typeInto(input(container, '#account-new-firm'), 'Funded Seat');
         await act(async () => {
             element(container, '#account-new-firm-add').click();
@@ -443,6 +471,8 @@ describe('the account form in ledger-only mode', () => {
             ),
         ).toBe(false);
         typeInto(input(container, 'input[name="label"]'), 'Big one');
+        pickListedFirm();
+        typeInto(input(container, 'input[name="ledgerSize"]'), '150,000');
         typeInto(input(container, 'input[name="planLabel"]'), 'Rapid 150K');
         skipSnapshot();
         await submitForm(container);
@@ -456,9 +486,69 @@ describe('the account form in ledger-only mode', () => {
         );
     });
 
+    it('marks the name of another firm that was not added yet', async () => {
+        toggleLedgerOnly();
+        chooseSelectValue(container, 'new');
+        skipSnapshot();
+        await submitForm(container);
+        expect(
+            input(container, '#account-new-firm').getAttribute('aria-invalid'),
+        ).toBe('true');
+        expect(container.textContent).toContain(
+            'Enter the name of the firm and add it.',
+        );
+        expect(
+            element(container, '#account-ledger-firm').getAttribute(
+                'aria-invalid',
+            ),
+        ).not.toBe('true');
+        expect(container.textContent).toContain('Enter the name of the plan.');
+    });
+
+    it('offers only copy groups in the stage of the account', () => {
+        harness.queries.set(
+            'propAccounts.copyGroup.list',
+            query([{ id: COPY_GROUP_ID, name: 'Apex copy' }]),
+        );
+        harness.queries.set(
+            'propAccounts.account.list',
+            query([
+                storedLedgerOnly({
+                    copyGroupId: COPY_GROUP_ID,
+                    stage: AccountStage.Eval,
+                }),
+            ]),
+        );
+        renderCreator();
+        const isOffered = () =>
+            [...container.querySelectorAll('option')].some(
+                (option) => option.value === COPY_GROUP_ID,
+            );
+        chooseStage(container, AccountStage.Live);
+        expect(isOffered()).toBe(false);
+        chooseStage(container, AccountStage.Eval);
+        expect(isOffered()).toBe(true);
+        chooseSelectValue(container, COPY_GROUP_ID);
+        chooseStage(container, AccountStage.Funded);
+        expect(isOffered()).toBe(false);
+    });
+
+    it('goes back to the chosen stage after a plan without that stage', () => {
+        const instant = ALL_FIRMS.flatMap((firm) => firm.plans).find(
+            (plan) => plan.isInstantFunded,
+        );
+        if (instant === undefined) throw new Error('no plan without an eval');
+        const stage = () => element(container, '[id$="-stage"]').textContent;
+        chooseStage(container, AccountStage.Eval);
+        choosePlan(container, instant);
+        expect(stage()).toContain('Choose a stage');
+        choosePlan(container, FIFTY_K.plan);
+        expect(stage()).toContain('Eval');
+    });
+
     it('restores a modeled plan of its own size when the toggle is turned off again', async () => {
         toggleLedgerOnly();
-        chooseSelectValue(container, '150000');
+        typeInto(input(container, 'input[name="ledgerSize"]'), '150,000');
         toggleLedgerOnly();
         expect(
             element(container, '#account-ledger-only').getAttribute(
@@ -477,11 +567,6 @@ describe('the account form in ledger-only mode', () => {
         expect(
             FIFTY_K.firm.findPlanBySerial(saved.planSerial)?.id.accountSize,
         ).toBe(saved.accountSize);
-    });
-
-    it('says where to record a bust, a closure or the end of the account', () => {
-        toggleLedgerOnly();
-        expect(container.textContent).toContain(EVENTS_SECTION_NOTE);
     });
 
     it('refuses a size that is not a whole dollar amount and saves nothing', async () => {
@@ -512,7 +597,7 @@ describe('the account form in ledger-only mode', () => {
             'Your firms could not be loaded',
         );
         expect(container.textContent).toContain(
-            'Failed to fetch. You can still add an account at a listed firm; a firm you added will not show in the picker until this loads.',
+            'Failed to fetch. Your own firms appear once they are loaded.',
         );
         expect(container.querySelector('form')).not.toBeNull();
     });
@@ -538,7 +623,7 @@ describe('a stored ledger-only account', () => {
         vi.unstubAllGlobals();
     });
 
-    it('edits in ledger-only mode without letting the toggle switch it to modeled', async () => {
+    it('edits in ledger-only mode, without a switch to give it a plan', async () => {
         harness.queries.set(
             'propAccounts.account.get',
             query(storedLedgerOnly()),
@@ -552,9 +637,7 @@ describe('a stored ledger-only account', () => {
                 </NavigationBlockerProvider>,
             );
         });
-        const toggle = element(container, '#account-ledger-only');
-        expect(toggle.getAttribute('aria-checked')).toBe('true');
-        expect(toggle.hasAttribute('disabled')).toBe(true);
+        expect(container.querySelector('#account-ledger-only')).toBeNull();
         expect(input(container, 'input[name="planLabel"]').value).toBe(
             'Rapid 150K',
         );
@@ -592,10 +675,12 @@ describe('a stored ledger-only account', () => {
                 </NavigationBlockerProvider>,
             );
         });
-        expect(container.textContent).toContain('This account is read-only');
+        expect(container.textContent).toContain(
+            'You can only look at this account',
+        );
         expect(container.querySelector('form')).toBeNull();
         expect(detailListEntries(container)).toStrictEqual([
-            ['Label', 'Big one'],
+            ['Name', 'Big one'],
             ['Firm', FIFTY_K.firm.displayName],
             ['Plan', 'Rapid 150K'],
             ['Stage', accountStageLabel(ACCOUNTS_TEXT, AccountStage.Funded)],
@@ -603,8 +688,8 @@ describe('a stored ledger-only account', () => {
                 'Status',
                 accountStatusLabel(ACCOUNT_DETAIL_TEXT, AccountStatus.Active),
             ],
-            ['Purchased on', '3 Aug 2026'],
-            ['Live start balance', '$152,500'],
+            ['Bought on', '3 Aug 2026'],
+            ['Live balance at the start', '$152,500'],
         ]);
     });
 
@@ -661,7 +746,7 @@ describe('a stored ledger-only account', () => {
         const rows = [...container.querySelectorAll(':scope tbody tr')];
         expect(rows).toHaveLength(2);
         for (const row of rows) {
-            expect(row.textContent).toContain('Ledger only');
+            expect(row.textContent).toContain('Money only');
             openRowActions(row.querySelector('a')?.textContent ?? '');
             const edit = rowActionItem('Edit');
             expect(edit.tagName).toBe('A');
@@ -677,17 +762,18 @@ describe('a stored ledger-only account', () => {
 
     it('shows the plan label and a not modeled note instead of the engine plan rules on the detail page', () => {
         renderDetail(storedLedgerOnly());
-        expect(container.textContent).toContain(EVENTS_SECTION_NOTE);
+        expect(container.textContent).toContain('Rapid 150K');
+        expect(container.textContent).toContain('Money only');
         const rules = element(
             container,
             'section[aria-labelledby="prop-account-rules-heading"]',
         );
-        expect(rules.textContent).toContain('Rapid 150K');
-        expect(rules.textContent).toContain('Ledger only');
-        expect(rules.textContent).toContain('not modeled');
+        expect(rules.textContent).toContain(
+            'The rules of this account are not known.',
+        );
         expect(rules.textContent).not.toContain('Profit target');
         expect(container.textContent).not.toContain(
-            'This account is read-only',
+            'You can only look at this account',
         );
         expect(element(container, 'h1').textContent).toBe('Big one');
     });
@@ -696,7 +782,8 @@ describe('a stored ledger-only account', () => {
         renderDetail(
             storedLedgerOnly({ accountSize: FIFTY_K.plan.id.accountSize }),
         );
-        chooseSelectValue(container, serializePlanId(FIFTY_K.plan.id));
+        openUpgrade();
+        choosePlan(document, FIFTY_K.plan);
         await clickUpgrade();
         expect(
             harness.mutateAsyncOf('propAccounts.account.upgradeToModeled'),
@@ -710,39 +797,29 @@ describe('a stored ledger-only account', () => {
         });
     });
 
-    it('starts the upgrade on a plan of the stored size at the stored firm', async () => {
-        const size: number = FIFTY_K.plan.id.accountSize;
-        const firstOfSize = FIFTY_K.firm.plans.find(
-            (plan) => plan.id.accountSize === size,
+    it('starts the upgrade without a plan, so no plan is saved that nobody chose', () => {
+        renderDetail(
+            storedLedgerOnly({ accountSize: FIFTY_K.plan.id.accountSize }),
         );
-        renderDetail(storedLedgerOnly({ accountSize: size }));
-        expect(container.querySelector('#account-upgrade-confirm')).toBeNull();
-        await clickUpgrade();
+        openUpgrade();
         expect(
-            harness.mutateAsyncOf('propAccounts.account.upgradeToModeled'),
-        ).toHaveBeenCalledWith(
-            expect.objectContaining({
-                accountSize: size,
-                confirmSizeOrFirmChange: false,
-                firmId: FIFTY_K.firm.id,
-                planSerial:
-                    firstOfSize === undefined
-                        ? undefined
-                        : serializePlanId(firstOfSize.id),
-            }),
-        );
+            element(document, '#account-upgrade').hasAttribute('disabled'),
+        ).toBe(true);
+        expect(document.querySelector('#account-upgrade-confirm')).toBeNull();
     });
 
     it('asks for an explicit confirmation before an upgrade changes the stored size', async () => {
         renderDetail(storedLedgerOnly({ accountSize: UNMODELED_SIZE }));
-        expect(container.textContent).toContain(
+        openUpgrade();
+        choosePlan(document, FIFTY_K.plan);
+        expect(document.body.textContent).toContain(
             'This changes the account size from $150,000 to',
         );
         expect(
-            element(container, '#account-upgrade').hasAttribute('disabled'),
+            element(document, '#account-upgrade').hasAttribute('disabled'),
         ).toBe(true);
         act(() => {
-            element(container, '#account-upgrade-confirm').click();
+            element(document, '#account-upgrade-confirm').click();
         });
         await clickUpgrade();
         expect(
@@ -758,12 +835,16 @@ describe('a stored ledger-only account', () => {
 
     it('names a move to another listed firm in the words the server uses, and waits for a confirmation', () => {
         const other = ALL_FIRMS.find((firm) => firm.id !== FIFTY_K.firm.id);
-        if (other === undefined) throw new Error('only one firm listed');
+        const [otherPlan] = other?.plans ?? [];
+        if (other === undefined || otherPlan === undefined) {
+            throw new Error('only one firm listed');
+        }
         renderDetail(
             storedLedgerOnly({ accountSize: FIFTY_K.plan.id.accountSize }),
         );
-        chooseSelectValue(container, other.id);
-        expect(container.textContent).toContain(
+        openUpgrade();
+        choosePlan(document, otherPlan);
+        expect(document.body.textContent).toContain(
             `This changes ${upgradeChangeText(
                 ACCOUNTS_TEXT,
                 {
@@ -778,7 +859,7 @@ describe('a stored ledger-only account', () => {
             )}.`,
         );
         expect(
-            element(container, '#account-upgrade').hasAttribute('disabled'),
+            element(document, '#account-upgrade').hasAttribute('disabled'),
         ).toBe(true);
     });
 
@@ -791,15 +872,16 @@ describe('a stored ledger-only account', () => {
                 firmId: null,
             }),
         );
-        chooseSelectValue(container, FIFTY_K.firm.id);
-        expect(container.textContent).toContain(
+        openUpgrade();
+        choosePlan(document, FIFTY_K.plan);
+        expect(document.body.textContent).toContain(
             `This changes the firm from ${HOLA.name} to ${FIFTY_K.firm.displayName}.`,
         );
         expect(
-            element(container, '#account-upgrade').hasAttribute('disabled'),
+            element(document, '#account-upgrade').hasAttribute('disabled'),
         ).toBe(true);
         act(() => {
-            element(container, '#account-upgrade-confirm').click();
+            element(document, '#account-upgrade-confirm').click();
         });
         await clickUpgrade();
         expect(
@@ -817,38 +899,41 @@ describe('a stored ledger-only account', () => {
         renderDetail(
             storedLedgerOnly({ accountSize: FIFTY_K.plan.id.accountSize }),
         );
-        const status = element(
-            container,
-            '[role="status"]#account-upgrade-changes',
-        );
-        expect(status.textContent).toBe('');
+        openUpgrade();
         expect(
-            element(container, '#account-upgrade').getAttribute(
+            element(document, '#account-upgrade').getAttribute(
                 'aria-describedby',
             ),
         ).toBeNull();
         const other = ALL_FIRMS.find((firm) => firm.id !== FIFTY_K.firm.id);
-        if (other === undefined) throw new Error('only one firm listed');
-        chooseSelectValue(container, other.id);
+        const [otherPlan] = other?.plans ?? [];
+        if (other === undefined || otherPlan === undefined) {
+            throw new Error('only one firm listed');
+        }
+        choosePlan(document, otherPlan);
         expect(
-            element(container, '#account-upgrade-changes').textContent,
+            element(document, '[role="status"]#account-upgrade-changes')
+                .textContent,
         ).toContain('This changes the firm from');
         expect(
-            element(container, '#account-upgrade-confirm').getAttribute(
+            element(document, '#account-upgrade-confirm').getAttribute(
                 'aria-describedby',
             ),
         ).toBe('account-upgrade-changes');
         expect(
-            element(container, '#account-upgrade').getAttribute(
+            element(document, '#account-upgrade').getAttribute(
                 'aria-describedby',
             ),
         ).toBe('account-upgrade-changes');
     });
 
-    async function clickUpgrade() {
-        await act(async () => {
-            element(container, '#account-upgrade').click();
-            await new Promise((resolve) => setTimeout(resolve, 0));
+    function openUpgrade() {
+        const button = [...container.querySelectorAll('button')].find(
+            ({ textContent }) => textContent === 'Choose a plan',
+        );
+        if (button === undefined) throw new Error('no button for a plan');
+        act(() => {
+            button.click();
         });
     }
 

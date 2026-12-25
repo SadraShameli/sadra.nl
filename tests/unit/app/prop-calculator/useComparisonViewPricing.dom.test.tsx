@@ -24,16 +24,16 @@ vi.mock('~/components/ui/info-popover', () => ({
 }));
 
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/prop-calculator/compare',
+    usePathname: () => '/profile/prop-calculator/compare',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     async () => {
         const { defaultCalculatorState } =
-            await import('~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer');
+            await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer');
         return {
             useCalculatorActions: () => ({ applyState: vi.fn() }),
             useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
@@ -41,19 +41,21 @@ vi.mock(
     },
 );
 
-import {
-    type ComparisonViewRequest,
-    useComparisonView,
-} from '~/app/[locale]/(app)/prop-calculator/_components/FirmComparisonTable';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorSimInputs';
 import {
     BatchLossCache,
     type PricedComparisonRow,
-    type RankedComparison,
-} from '~/app/[locale]/(app)/prop-calculator/_components/objectiveRanking';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/objectiveRanking';
+import {
+    type ComparisonRequest,
+    useComparisonView,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useComparisonView';
 import {
     dollars,
     findFirm,
     FirmId,
+    NO_PLAN_OPT_INS,
     type PlanId,
     simulate,
     TopStepVariant,
@@ -107,25 +109,37 @@ function fixtureRows(): Row[] {
 describe('useComparisonView prices a row once, however the ranking is recomputed', () => {
     let container: HTMLDivElement;
     let root: Root;
-    let ranked: null | RankedComparison<Row> = null;
+    let shownRows: readonly Row[] = [];
     const rows = fixtureRows();
-    const ruinRequest: ComparisonViewRequest = {
+    const ruinRequest: ComparisonRequest = {
         bankrollCents: RUIN_FIXTURE_BANKROLL_CENTS,
+        baseInputs: { ...buildSimInputs(defaultCalculatorState()), seed: 5 },
         isBankrollPending: false,
         objective: SizingObjective.RuinFirst,
-        seed: 5,
+        planOptIns: NO_PLAN_OPT_INS,
+        screenHourFilters: {
+            accountsPerSessionInput: '',
+            hoursPerDayInput: '',
+            onAccountsPerSessionChange: vi.fn(),
+            onHoursPerDayChange: vi.fn(),
+            onTopLimitChange: vi.fn(),
+            topLimitInput: 'all',
+        },
     };
 
     function Probe(properties: {
-        request: ComparisonViewRequest;
+        request: ComparisonRequest;
         rows: readonly Row[];
     }) {
-        ranked = useComparisonView(properties.rows, properties.request).ranked;
+        ({ shownRows } = useComparisonView(
+            properties.rows,
+            properties.request,
+        ));
         return null;
     }
 
     function render(
-        request: ComparisonViewRequest,
+        request: ComparisonRequest,
         shown: readonly Row[] = rows,
     ): void {
         act(() => {
@@ -136,7 +150,7 @@ describe('useComparisonView prices a row once, however the ranking is recomputed
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         pricing.calls = 0;
-        ranked = null;
+        shownRows = [];
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
@@ -151,7 +165,7 @@ describe('useComparisonView prices a row once, however the ranking is recomputed
 
     it('prices each positive EV row once on the first ruin first ranking', () => {
         render(ruinRequest);
-        expect(ranked?.effective).toBe(SizingObjective.RuinFirst);
+        expect(shownRows).toHaveLength(rows.length);
         expect(pricing.calls).toBe(POSITIVE_EV_ROWS);
     });
 
@@ -160,7 +174,7 @@ describe('useComparisonView prices a row once, however the ranking is recomputed
         render({ ...ruinRequest, objective: SizingObjective.MonthlyNet });
         render({ ...ruinRequest, objective: SizingObjective.CycleCash });
         render(ruinRequest);
-        expect(ranked?.effective).toBe(SizingObjective.RuinFirst);
+        expect(shownRows).toHaveLength(rows.length);
         expect(pricing.calls).toBe(POSITIVE_EV_ROWS);
     });
 
@@ -188,7 +202,10 @@ describe('useComparisonView prices a row once, however the ranking is recomputed
 
     it('re-prices every row when the seed changes', () => {
         render(ruinRequest);
-        render({ ...ruinRequest, seed: ruinRequest.seed + 1 });
+        render({
+            ...ruinRequest,
+            baseInputs: { ...ruinRequest.baseInputs, seed: 6 },
+        });
         expect(pricing.calls).toBe(POSITIVE_EV_ROWS * 2);
     });
 

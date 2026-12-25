@@ -4,7 +4,7 @@ import {
     type AccountListAccount,
     buildAccountListRows,
     readIssuesOf,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import {
     AccountReadIssueKind,
     AccountStage,
@@ -84,7 +84,7 @@ describe('a corrupt stored tags value on an account row is a notice, not a read-
         expect(row.planIssue).toBeNull();
         expect(row.readOnlyNotice).toBeNull();
         expect(row.tagsNotice).toMatch(/tags/i);
-        expect(row.tagsNotice).toMatch(/saving/i);
+        expect(row.tagsNotice).toMatch(/save the account/i);
     });
 
     it('does not send the user to the site owner or call the account read-only', () => {

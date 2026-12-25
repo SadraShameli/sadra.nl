@@ -6,7 +6,7 @@ import {
     formatCurrency,
     formatDays,
     formatFiniteCurrency,
-    formatFixedNumber,
+    formatMultiple,
     formatNumber,
     formatOptionalPercent,
     formatSimulatedShare,
@@ -17,34 +17,38 @@ import {
 
 describe('formatSimulatedShare: no simulated chance reads as certain', () => {
     it.each([
-        [0, 500, 'under 0.6%'],
-        [0, 2000, 'under 0.15%'],
-        [0, 10_000, 'under 0.03%'],
-        [0, 20, 'under 14%'],
-        [1, 500, 'over 99.4%'],
-        [1, 2000, 'over 99.85%'],
+        [0, 500, '<1%'],
+        [0, 2000, '<1%'],
+        [0, 10_000, '<1%'],
+        [0, 20, '<14%'],
+        [1, 500, '>99%'],
+        [1, 2000, '>99%'],
+        [1, 20, '>86%'],
     ])('shows %s of %s trials as %s', (share, trials, text) => {
         expect(formatSimulatedShare(share, trials)).toBe(text);
     });
 
     it('keeps a share that was seen, and never rounds it to none or all', () => {
-        expect(formatSimulatedShare(0.123, 500)).toBe('12.3%');
-        expect(formatSimulatedShare(1 / 4000, 4000)).toBe('under 0.1%');
-        expect(formatSimulatedShare(3999 / 4000, 4000)).toBe('over 99.9%');
-        expect(formatSimulatedShare(0.000001, null, 3)).toBe('under 0.001%');
+        expect(formatSimulatedShare(0.123, 500)).toBe('12%');
+        expect(formatSimulatedShare(1 / 4000, 4000)).toBe('<1%');
+        expect(formatSimulatedShare(3999 / 4000, 4000)).toBe('>99%');
+        expect(formatSimulatedShare(0.000001, null)).toBe('<1%');
+        expect(formatSimulatedShare(0.014, 4000)).toBe('1%');
+        expect(formatSimulatedShare(0.996, 4000)).toBe('>99%');
     });
 
     it('keeps the exact figure of a share that no trials stand behind', () => {
-        expect(formatSimulatedShare(0, null)).toBe('0.0%');
-        expect(formatSimulatedShare(1, null)).toBe('100.0%');
+        expect(formatSimulatedShare(0, null)).toBe('0%');
+        expect(formatSimulatedShare(1, null)).toBe('100%');
     });
 
     it('drops the error of a bound and keeps it beside a seen share', () => {
-        expect(formatSimulatedShareWithError(0, 0, 500)).toBe('under 0.6%');
-        expect(formatSimulatedShareWithError(0.5, 0.02, 500)).toBe(
-            '50.0% (SE 2.0%)',
+        expect(formatSimulatedShareWithError(0, 0, 500)).toBe('<1%');
+        expect(formatSimulatedShareWithError(0.5, 0.02, 500)).toBe('50% ± 2%');
+        expect(formatSimulatedShareWithError(0.5, null, 500)).toBe('50%');
+        expect(formatSimulatedShareWithError(0.9998, 0.0002, 5000)).toBe(
+            '>99%',
         );
-        expect(formatSimulatedShareWithError(0.5, null, 500)).toBe('50.0%');
     });
 });
 
@@ -63,7 +67,7 @@ describe('formatDays (WP21b: no em dash placeholder)', () => {
     );
 
     it('formats a positive day count to one decimal', () => {
-        expect(formatDays(12.34)).toBe('12.3 d');
+        expect(formatDays(12.34)).toBe('12.3 days');
     });
 });
 
@@ -73,9 +77,9 @@ describe('formatOptionalPercent', () => {
     });
 
     it('formats a present ratio exactly like formatPercent', () => {
-        expect(formatOptionalPercent(0.123)).toBe('12.3%');
-        expect(formatOptionalPercent(0)).toBe('0.0%');
-        expect(formatOptionalPercent(-0.5)).toBe('-50.0%');
+        expect(formatOptionalPercent(0.123)).toBe('12%');
+        expect(formatOptionalPercent(0)).toBe('0%');
+        expect(formatOptionalPercent(-0.5)).toBe('-50%');
     });
 
     it('honours the fraction digits', () => {
@@ -88,10 +92,10 @@ describe('formatCurrency', () => {
         [0, 0, '$0'],
         [1234.56, 0, '$1,235'],
         [-1234.56, 2, '-$1,234.56'],
-        [250, 2, '$250.00'],
+        [250, 2, '$250'],
         [0.0123, 4, '$0.0123'],
         [1_000_000.5, 1, '$1,000,000.5'],
-        [-0.004, 2, '-$0.00'],
+        [-0.004, 2, '$0'],
     ])('formats %s with %s decimals as %s', (value, digits, expected) => {
         expect(formatCurrency(value, digits)).toBe(expected);
     });
@@ -185,8 +189,8 @@ describe('number formatters', () => {
         expect(formatNumber(0.123456, 3)).toBe('0.123');
     });
 
-    it('always shows the given decimals, without a currency symbol', () => {
-        expect(formatFixedNumber(1234.5)).toBe('1,234.50');
-        expect(formatFixedNumber(7, 0)).toBe('7');
+    it('writes a multiple with one sign and no trailing zeros', () => {
+        expect(formatMultiple(1.5)).toBe('1.5×');
+        expect(formatMultiple(2)).toBe('2×');
     });
 });

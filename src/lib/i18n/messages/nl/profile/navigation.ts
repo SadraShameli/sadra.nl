@@ -6,24 +6,20 @@ export const dutchProfileNavigationMessages: Translated<
 > = {
     groups: {
         admin: 'Beheer',
-        lifting: 'Krachttraining',
+        lifting: 'Fitness',
         trading: 'Trading',
         workspace: 'Werkruimte',
     },
     items: {
         account: 'Account',
         accounting: 'Boekhouding',
-        exercises: 'Oefeningen',
-        journal: 'Journal',
-        liftingSettings: 'Instellingen krachttraining',
+        liftingTracker: 'Krachttraining',
         overview: 'Overzicht',
-        programs: 'Programma’s',
         propAccounts: 'Prop-accounts',
+        propCalculator: 'Prop-calculator',
         resumes: 'Cv’s',
         sensorHub: 'Sensor Hub',
         tradeChecklist: 'Trade-checklist',
-        tradingPlans: 'Tradingplannen',
         users: 'Gebruikers',
-        workouts: 'Trainingen',
     },
 };

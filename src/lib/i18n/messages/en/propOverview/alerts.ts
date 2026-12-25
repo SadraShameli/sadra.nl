@@ -1,31 +1,46 @@
 export const propOverviewAlertsMessages = {
+    about: 'How this is checked',
+    action: {
+        account: 'Open account',
+        balance: 'Enter balance',
+        bankroll: 'Show bankroll',
+        caps: 'Show limits',
+        concentration: 'Show profit per firm',
+        copyGroups: 'Open copy groups',
+        edit: 'Edit account',
+        firms: 'Open firms',
+        ledger: 'Open ledger',
+        rounds: 'Open rounds',
+        rulebook: 'Open rulebook',
+        rules: 'Show the rules',
+    },
     decisionsFailed:
-        'The alert for risk above the documented rung on a payout-ready account could not be checked because your {sources} could not be loaded.',
+        'The alert for too much risk before a payout could not be checked: your {sources} could not be loaded.',
     decisionsPending:
-        'The alert for risk above the documented rung on a payout-ready account is not yet available because your sizing decisions are still loading.',
-    detail: 'Detail',
+        'The alert for too much risk before a payout appears once your decisions are loaded.',
     disclosure: {
         'gross-used-for-missing-net':
-            'Payouts without a net amount are counted at their gross amount.',
+            'Payouts without a net amount are counted gross.',
         'live-triggers-not-checked':
-            'The live trigger count since the last live account is not checked here.',
-        'no-holiday-calendar':
-            'Trading sessions count every weekday; exchange holidays are not known.',
+            'Going live is not checked for every firm.',
+        'no-holiday-calendar': 'Holidays count as trading days.',
         'session-limit-approximated-as-calendar-days':
-            'The inactivity limit is checked in calendar days since the last trade; the engine counts the same limit in trading sessions, so this warning can come early.',
+            'The alert for days without a trade can come a few days early.',
         'thirty-day-billing-cycle':
-            'Subscriptions are assumed to renew every 30 days from the purchase date.',
+            'Monthly fees are expected every 30 days from the day you bought the account.',
     },
-    emptyTitle: 'No alerts right now',
-    failed: 'Alerts could not be checked because your {sources} could not be loaded.',
+    emptyTitle: 'No alerts',
+    failed: 'The alerts could not be checked: your {sources} could not be loaded.',
     historyFailed:
-        'Alerts that depend on account history could not be checked because your {sources} could not be loaded.',
-    historyPending:
-        'Alerts that depend on account history are not yet available because your ledger is still loading.',
-    search: 'Search accounts',
-    severityCount: {
-        critical: '{count, plural, other {{count, number} critical}}',
-        info: '{count, plural, other {{count, number} info}}',
-        warning: '{count, plural, other {{count, number} warning}}',
+        'Some alerts could not be checked: your {sources} could not be loaded.',
+    historyPending: 'Some alerts appear once your ledger is loaded.',
+    severity: {
+        critical: 'Urgent',
+        info: 'Remark',
+        warning: 'Warning',
     },
+    showAll: 'Show all {count} alerts',
+    showFewer: 'Show fewer',
+    staleBalance:
+        'An eval or live account needs the balance of the last trading day, a funded account one of the last days.',
 } as const;

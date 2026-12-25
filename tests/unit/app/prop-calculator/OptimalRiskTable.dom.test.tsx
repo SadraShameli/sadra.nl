@@ -10,16 +10,16 @@ import {
     vi,
 } from 'vitest';
 
-import { RulebookSource } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
-import { type ObjectiveChoice } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
+import { RulebookSource } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/rulebookSource';
+import { type ObjectiveChoice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
 import {
     type CalculatorAction,
     CalculatorActionType,
     defaultCalculatorState,
-} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import OptimalRiskTable from '~/app/[locale]/(app)/prop-calculator/_components/OptimalRiskTable';
-import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
-import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import OptimalRiskTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/OptimalRiskTable';
+import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import {
     type DayPolicy,
     DayStopRuleKind,
@@ -34,6 +34,7 @@ import {
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 
+import { showColumn } from './comparisonHarness';
 import { infoText } from './infoPopover';
 import { chosenObjective, pickObjective } from './objectiveSelect';
 
@@ -58,7 +59,7 @@ const harness = vi.hoisted((): TableHarness => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
         useCalculatorActions: () => ({
             dispatch: harness.dispatch,
@@ -70,7 +71,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useBankrollVariant',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useBankrollVariant',
     () => ({
         useBankrollVariant: () => ({
             rulebook: harness.rulebook,
@@ -82,7 +83,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation',
     () => ({
         useDebouncedComputation: () => ({
             error: null,
@@ -92,8 +93,7 @@ vi.mock(
     }),
 );
 
-const NOT_USED_LEAD =
-    'Eval ladder applied from the ladder lab, but these results do not use it:';
+const NOT_USED_LEAD = 'Your eval ladder is not used on this page:';
 
 const LADDER: DayPolicy = {
     ladder: [250, 500],
@@ -126,7 +126,7 @@ describe('OptimalRiskTable applied eval ladder notice', () => {
 
     function clearButton(): HTMLButtonElement | null {
         return container.querySelector(
-            'button[aria-label="Clear the applied eval ladder"]',
+            'button[aria-label="Remove the eval ladder"]',
         );
     }
 
@@ -291,8 +291,8 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         const headers = [...container.querySelectorAll('th')].map(
             (header) => header.textContent,
         );
-        expect(headers).toContain('Monthly net');
-        expect(headers).toContain('Cycle net');
+        expect(headers).toContain('Net per month');
+        expect(headers).toContain('Net per cycle');
         const text = bodyRows().map((row) => row.textContent);
         expect(text[0]).toContain('$100');
         expect(text[0]).toContain('$900');
@@ -316,21 +316,21 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         render(SizingObjective.RuinFirst);
         expect(starredRiskTexts()[0]).toContain('(2%)');
         expect(container.textContent).toContain(
-            "Ruin first ranks which plan to buy; risk sizing stays on monthly net, because evals risk the most the plan's limits allow",
+            'This goal only sorts plans; the star aims for “Net per month”.',
         );
     });
 
     it('does not show the RuinFirst note under the other objectives', () => {
         render(SizingObjective.MonthlyNet);
-        expect(container.textContent).not.toContain('RuinFirst ranks plans');
+        expect(container.textContent).not.toContain('only sorts plans');
     });
 
     it('names the active objective on the chip', () => {
         render(SizingObjective.CycleCash);
         const chip = container.querySelector(
-            '.app-prop-calculator__objective-chip',
+            '.app-prop-calculator__objective-select',
         );
-        expect(chip?.textContent).toContain('cycle cash');
+        expect(chip?.textContent).toContain('Net per cycle');
         expect(chosenObjective(container)).toBe(SizingObjective.CycleCash);
     });
 
@@ -352,26 +352,26 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
             }),
         ];
         render(SizingObjective.MonthlyNet, dollars(5000));
+        showColumn(container, 'Chance of no payout with $5,000 for attempts');
+        showColumn(container, 'Chance of a loss with $5,000 for attempts');
         const headers = [...container.querySelectorAll('th')].map(
             (header) => header.textContent,
         );
-        expect(headers).toContain('P(no payout)');
-        expect(headers).toContain('P(batch < 0)');
-        expect(bodyRows()[0]?.textContent).toContain('25.0%');
-        expect(bodyRows()[0]?.textContent).toContain('10.0%');
+        expect(headers).toContain(
+            'Chance of no payout with $5,000 for attempts',
+        );
+        expect(headers).toContain('Chance of a loss with $5,000 for attempts');
+        expect(bodyRows()[0]?.textContent).toContain('25%');
+        expect(bodyRows()[0]?.textContent).toContain('10%');
     });
 
-    it('says what the bankroll figures are priced at', () => {
-        harness.rows = [
-            sweepRow(2, 300, 100, {
-                lossProbability: 0.25,
-                noPayoutProbability: 0.1,
-            }),
-        ];
-        render(SizingObjective.MonthlyNet, dollars(5000));
-        expect(infoText(container, 'Optimal risk sweep')).toContain(
-            'Bankroll figures are priced at $5,000',
-        );
+    it('stars your own row too when it is the best one', () => {
+        harness.rows = [sweepRow(1, 300, 100), sweepRow(2, 100, 100)];
+        render(SizingObjective.MonthlyNet);
+        expect(starredRiskTexts()[0]).toContain('(1%)');
+        expect(
+            container.querySelector('[aria-current="true"]')?.textContent,
+        ).toContain('★');
     });
 
     it('leaves the bankroll columns out without a bankroll', () => {
@@ -379,8 +379,7 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         const headers = [...container.querySelectorAll('th')].map(
             (header) => header.textContent,
         );
-        expect(headers).not.toContain('P(no payout)');
-        expect(headers).not.toContain('P(batch < 0)');
+        expect(headers.join(' ')).not.toMatch(/no payout|a loss/u);
     });
 
     it('never says this page ranks by ruin first when the bankroll chose ruin first automatically', () => {
@@ -391,8 +390,7 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         render(SizingObjective.RuinFirst);
         const text = container.textContent;
         expect(text).toContain('Chosen automatically');
-        expect(text).toContain('which plan to buy');
-        expect(text).toContain("this page's sizing stays on monthly net");
+        expect(text).toContain('The star aims for “Net per month”.');
         expect(text).not.toMatch(/page ranks by ruin first/i);
         expect(starredRiskTexts()[0]).toContain('(2%)');
     });
@@ -400,20 +398,15 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
     it('labels the star as the engine optimum for the sweep and not as the best sizing', () => {
         render(SizingObjective.MonthlyNet);
         const text = container.textContent;
-        expect(text).toContain('engine optimum for monthly net at 2.00%');
+        expect(text).toContain('★ Best for “Net per month”: 2%');
         expect(text).not.toMatch(/\bbest monthly net\b/);
     });
 
     it('states the sweep assumptions: no day cap, one risk for both phases, objectives leave documented sizing alone', () => {
         render(SizingObjective.MonthlyNet);
-        const text = infoText(container, 'Optimal risk sweep');
-        expect(text).toContain('not the documented sizing');
-        expect(text).toContain('no daily profit cap in the eval');
+        const text = infoText(container, 'Best risk per trade');
         expect(text).toContain(
-            'one risk per trade for both the eval and funded phases',
-        );
-        expect(text).toContain(
-            'Ruin first and cycle cash do not change documented sizing',
+            'The star marks the best one for your goal and does not look at your own rules.',
         );
     });
 
@@ -421,10 +414,10 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         render(SizingObjective.MonthlyNet);
         const text = container.textContent;
         expect(text).toContain(
-            'Documented sizing: eval risk follows the default rulebook ladder rungs',
+            'In the eval you follow the ladder of the standard rules',
         );
         expect(text).not.toContain('your rulebook');
-        expect(text).toContain('funded risk is a fixed $250 per trade');
+        expect(text).toContain('funded you risk $250 per trade');
     });
 
     it('headlines the documented ladder rule as the user rulebook when the signed-in rulebook loaded, even if it is the shared default object', () => {
@@ -432,9 +425,9 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         render(SizingObjective.MonthlyNet);
         const text = container.textContent;
         expect(text).toContain(
-            'Documented sizing: eval risk follows your rulebook ladder rungs',
+            'In the eval you follow the ladder of your rulebook',
         );
-        expect(text).not.toContain('the default rulebook');
+        expect(text).not.toContain('the standard rules');
         expect(text).not.toContain('could not be loaded');
     });
 
@@ -443,7 +436,9 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         render(SizingObjective.MonthlyNet);
         const text = container.textContent;
         expect(text).toContain('Your rulebook could not be loaded');
-        expect(text).toContain('follows the default rulebook ladder rungs');
+        expect(text).toContain(
+            'In the eval you follow the ladder of the standard rules',
+        );
     });
 
     it('headlines the max risk rule with its daily cap multiple and the rulebook funded risk', () => {
@@ -460,9 +455,9 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         render(SizingObjective.MonthlyNet);
         const text = container.textContent;
         expect(text).toContain(
-            'eval risk is the maximum the constraints allow in your rulebook, with a daily profit cap of 3x that risk',
+            'In the eval you risk the most allowed by your rulebook and stop for the day at a profit of 3× that risk',
         );
-        expect(text).toContain('funded risk is a fixed $400 per trade');
+        expect(text).toContain('funded you risk $400 per trade');
     });
 
     it('headlines the max risk rule as the default rulebook for a signed-out visitor', () => {
@@ -472,7 +467,7 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         };
         render(SizingObjective.MonthlyNet);
         expect(container.textContent).toContain(
-            'eval risk is the maximum the constraints allow in the default rulebook',
+            'In the eval you risk the most allowed by the standard rules',
         );
     });
 });

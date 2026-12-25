@@ -5,12 +5,13 @@ import { describe, expect, it } from 'vitest';
 import { Locale } from '~/lib/i18n/Locale';
 import { messagesIn } from '~/lib/i18n/messages';
 
-const LIVE_NOT_MODELED = 'sizing is not modeled yet for live accounts';
+const LIVE_NOT_MODELED = 'not calculated for live accounts';
 
 const APP_ROOT = path.join(process.cwd(), 'src', 'app');
 const SHARED_TEXT = path.join(
     '[locale]',
-    '(app)',
+    '(dashboard)',
+    'profile',
     'prop-calculator',
     'accounts',
     '_components',

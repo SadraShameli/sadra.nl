@@ -24,7 +24,7 @@ const harness = vi.hoisted(() => {
                 return {
                     data: isMissing ? undefined : data,
                     isError: state.failing.has(name),
-                    isLoading: state.pending.has(name),
+                    isPending: state.pending.has(name),
                     refetch: vi.fn(),
                 };
             },
@@ -50,10 +50,12 @@ vi.mock('~/trpc/react', async () => {
                         device_id: 7,
                         has_token: false,
                         id: 1,
+                        last_sent_at: null,
                         location_id: 1,
                         loudness_threshold: 0,
                         name: 'Kitchen',
                         register_interval: 60,
+                        signal: 'never',
                         token_revoked_at: null,
                     },
                 ]),
@@ -113,30 +115,30 @@ const DIALOGS: readonly {
 }[] = [
     {
         failing: ['locations'],
-        name: 'new device',
+        name: 'When a device is added.',
         notices: ['locations'],
-        opener: 'New device',
+        opener: 'Add device',
         Panel: DevicesPanel,
     },
     {
         failing: ['devices', 'sensors'],
         name: 'new reading',
         notices: ['devices', 'sensors'],
-        opener: 'New reading',
+        opener: 'Add reading',
         Panel: ReadingsPanel,
     },
     {
         failing: ['devices'],
         name: 'new recording',
         notices: ['devices'],
-        opener: 'New recording',
+        opener: 'Add recording',
         Panel: RecordingsPanel,
     },
     {
         failing: ['units'],
         name: 'new sensor',
         notices: ['units'],
-        opener: 'New sensor',
+        opener: 'Add sensor',
         Panel: SensorsPanel,
     },
     {

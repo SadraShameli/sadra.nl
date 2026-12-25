@@ -16,7 +16,7 @@ test('sizing renders the complete worker grid and take-profit rows within the ph
         page.locator(`#${ToolSectionId.OptimalRisk} tbody tr`).first(),
     ).toBeVisible();
     const takeProfit = page.getByRole('heading', {
-        name: 'Take-profit what-if',
+        name: 'Another take profit',
     });
     await expect(takeProfit).toHaveCount(1);
     const monitor = await page.evaluateHandle(() => {

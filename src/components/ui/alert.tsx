@@ -7,7 +7,7 @@ import { type TitleTag } from '~/components/ui/title-tag';
 import { cn } from '~/lib/utilities';
 
 const alertVariants = cva(
-    'relative w-full rounded-lg border p-4 [&>svg~*]:pl-7 [&>svg+[data-slot=alert-description]]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground',
+    'relative w-full rounded-lg border p-4 [&>svg~*:not([data-slot=button])]:pl-6.5 [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:size-4 [&>svg]:text-foreground [&>svg:has(+[data-slot=alert-description])]:top-4.5 max-md:has-[>svg]:*:data-[slot=button]:mt-3 max-md:has-[>svg]:*:data-[slot=button]:ml-6.5 md:has-[>svg]:has-[>[data-slot=button]]:pr-40 md:has-[>svg]:*:data-[slot=button]:absolute md:has-[>svg]:*:data-[slot=button]:top-1/2 md:has-[>svg]:*:data-[slot=button]:right-4 md:has-[>svg]:*:data-[slot=button]:m-0 md:has-[>svg]:*:data-[slot=button]:-translate-y-1/2',
     {
         defaultVariants: {
             variant: 'default',
@@ -16,7 +16,7 @@ const alertVariants = cva(
             variant: {
                 default: 'bg-background text-foreground',
                 destructive:
-                    'border-destructive/40 bg-destructive/10 text-destructive [&>svg]:text-destructive',
+                    'border-destructive/40 bg-background text-foreground [&>svg]:text-destructive',
             },
         },
     },

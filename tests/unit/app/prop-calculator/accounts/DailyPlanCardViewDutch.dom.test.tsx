@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type DailyPlanCardViewModel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
-import { DailyPlanCardView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/DailyPlanCardView';
+import { type DailyPlanCardViewModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
+import { DailyPlanCardView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/DailyPlanCardView';
 import { Locale } from '~/lib/i18n/Locale';
 import { RungPlacement, SizingConstraint } from '~/lib/prop-calculator/advisor';
 
@@ -15,12 +15,11 @@ const CARD: DailyPlanCardViewModel = {
     dailyLossCap: {
         amount: 1000.5,
         constraint: SizingConstraint.DailyLossCap,
-        text: 'Beperkt door de daily loss limit.',
+        text: 'Limiet voor dagverlies',
     },
     dailyLossRoom: null,
     dailyProfitCeiling: null,
     emptyText: '',
-    maxTradesPerWindow: 1,
     oneContractRisk: 620,
     profitCeiling: null,
     rungPlacements: [
@@ -42,11 +41,8 @@ const CARD: DailyPlanCardViewModel = {
         },
     ],
     stopCappedByText: [],
-    stopReasonText: 'Gestopt: elke rung van de ladder is gebruikt.',
-    valueAfterLoss: 800,
-    valueAfterWin: 1900,
-    valueNow: 1400,
-    windowRuleText: 'Handelsvenster: hoogstens één trade per handelsvenster',
+    stopReasonText: 'Alle stappen van de ladder zijn gebruikt.',
+    tradesPerWindow: 1,
 };
 
 describe('the daily plan card in Dutch', () => {
@@ -75,25 +71,20 @@ describe('the daily plan card in Dutch', () => {
                     Locale.Dutch,
                     <DailyPlanCardView
                         card={CARD}
-                        stopText="Gestopt: de stopregel van vandaag is geactiveerd."
+                        stopText="Je regel zegt: stop voor vandaag."
                     />,
                 ),
             );
         });
         const text = container.textContent.replaceAll('\u{A0}', ' ');
 
-        expect(text).toContain('Rungs van het plan van vandaag');
+        expect(text).toContain('Je trades voor vandaag');
+        expect(text).toContain('$ 1.000 (Limiet voor dagverlies)');
         expect(text).toContain(
-            'Dagelijkse verlieslimiet $ 1.000,50. Beperkt door de daily loss limit.',
+            'Stop voor vandaag: Je regel zegt: stop voor vandaag.',
         );
         expect(text).toContain(
-            'Stop voor vandaag: Gestopt: de stopregel van vandaag is geactiveerd.',
-        );
-        expect(text).toContain(
-            'Waarde nu $ 1.400; na een winst $ 1.900; na een verlies $ 800 (verwachte cash zonder credit, als de volgende trade op de eerste rung wordt genomen).',
-        );
-        expect(text).toContain(
-            'Trades 1 en 2 zijn niet te plaatsen: onder één contract bij deze stop, waarbij één contract $ 620,00 riskeert.',
+            'Trades 1 en 2: te klein voor één contract bij deze stop, dat $ 620 riskeert.',
         );
     });
 });

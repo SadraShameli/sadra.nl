@@ -18,7 +18,7 @@ const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..');
 const USER_TEXT_ROOTS = [
     'src/lib/prop-accounts',
     'src/server/api/routers/propAccounts',
-    'src/app/[locale]/(app)/prop-calculator/accounts',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts',
 ];
 
 const RAW_STAGE_INTERPOLATION =
@@ -55,7 +55,7 @@ describe('accountStageLabel', () => {
             Object.values(AccountStage).map((stage) =>
                 accountStageLabel(ACCOUNTS_TEXT, stage),
             ),
-        ).toEqual(['Evaluation', 'Funded', 'Live']);
+        ).toEqual(['Eval', 'Funded', 'Live']);
     });
 
     it('is exported through the library root barrel', () => {
@@ -123,7 +123,7 @@ describe('accountStageBreakdown', () => {
                 { count: 2, stage: AccountStage.Funded },
                 { count: 3, stage: AccountStage.Live },
             ]),
-        ).toBe('1 Evaluation, 2 Funded, 3 Live');
+        ).toBe('1 eval, 2 funded, 3 live');
     });
 
     it('prints a single stage without a separator and nothing for no stages', () => {
@@ -131,7 +131,7 @@ describe('accountStageBreakdown', () => {
             accountStageBreakdown(ACCOUNTS_TEXT, [
                 { count: 4, stage: AccountStage.Funded },
             ]),
-        ).toBe('4 Funded');
+        ).toBe('4 funded');
         expect(accountStageBreakdown(ACCOUNTS_TEXT, [])).toBe('');
     });
 

@@ -11,10 +11,10 @@ import {
     type OverviewRequest,
     overviewRequestKey,
     OverviewRequestKind,
-} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
-import { type OverviewEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { NextSlotView } from '~/app/[locale]/(app)/prop-calculator/accounts/next-slot/NextSlotView';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
+import { uniformSlotEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
+import { type OverviewEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { NextSlotView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/next-slot/NextSlotView';
 import {
     ALL_FIRMS,
     CumulativeAmountTrigger,
@@ -28,14 +28,11 @@ import {
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 
+import { NEXT_SLOT_TEXT } from '../../../../stubs/accountPagesText';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
-import { infoContent, infoText, withInfoTexts } from '../infoPopover';
+import { infoContent, withInfoTexts } from '../infoPopover';
 import { ariaLabelledSelect } from '../labelledControl';
-import {
-    chosenObjective,
-    objectiveOptionTexts,
-    pickObjective,
-} from '../objectiveSelect';
+import { clickColumnHeader } from '../tableSorting';
 import { pickOption } from './pickOption';
 import { inlineWarningNotes, warningNotes } from './warningNotes';
 
@@ -96,7 +93,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/useOverviewWorker',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/useOverviewWorker',
     () => {
         const engines = new WeakMap<
             readonly OverviewRequest[],
@@ -210,7 +207,9 @@ function documentedFigures(): DocumentedRunFigures {
     };
 }
 
-function gradedAnswer(): (request: OverviewRequest) => OverviewOutcome {
+function gradedAnswer(
+    monthlyNetAt: (index: number) => number = (index) => 300 + index,
+): (request: OverviewRequest) => OverviewOutcome {
     const order = new Map<string, number>();
     return (request) => {
         const index = order.get(request.planSerial) ?? order.size;
@@ -229,7 +228,7 @@ function gradedAnswer(): (request: OverviewRequest) => OverviewOutcome {
                     ...base.result.figures,
                     expectedMonthlyNet: {
                         standardError: 1,
-                        value: 300 + index,
+                        value: monthlyNetAt(index),
                     },
                     expectedMonthlyRealizedNet: {
                         standardError: 1,
@@ -280,7 +279,11 @@ describe('NextSlotView', () => {
     }
 
     function sortTrigger(): HTMLButtonElement {
-        return ariaLabelledSelect(container, 'Sort by');
+        const field = container.querySelector(
+            '[data-slot="field"]:has(#next-slot-sort)',
+        );
+        if (field === null) throw new Error('no order for the plans');
+        return ariaLabelledSelect(field, 'Sort by');
     }
 
     function headings(): string[] {
@@ -315,32 +318,46 @@ describe('NextSlotView', () => {
         vi.unstubAllGlobals();
     });
 
-    it('renders an h2 for each section, listing every plan as unverified with no ranked table while every real firm uses the default policy', () => {
+    it('says why no plan has a place and still lists every plan with its figures, highest first', () => {
         answerEverything();
+        harness.answer.current = gradedAnswer();
         render();
-        expect(headings()).toEqual([
-            'Ranked',
-            'Listed, not ranked: unverified',
-        ]);
+        expect(headings()).toEqual(['Before you buy', 'All plans']);
+        expect(container.textContent).toContain('The plans are not ranked yet');
+        expect(container.textContent).toContain(
+            'it is not known when they move an account to live',
+        );
+        const table = container.querySelector(
+            'table[aria-labelledby="next-slot-listed"]',
+        );
+        const nets = [
+            ...(table?.querySelectorAll(':scope tbody tr') ?? []),
+        ].map((row) =>
+            Number(row.querySelectorAll('td')[1]?.textContent.replace('$', '')),
+        );
+        expect(nets.length).toBeGreaterThan(10);
+        expect(nets).toEqual(nets.toSorted((left, right) => right - left));
+        expect(table?.textContent).not.toContain('Move to live unknown.');
         expect(
-            infoContent(container, 'Ranked').querySelector(
-                'ul[aria-label="Assumptions"]',
-            ),
-        ).not.toBeNull();
-        expect(container.textContent).toContain('No plan to rank');
-        const sections = [
-            ...container.querySelectorAll<HTMLElement>(
-                'section[aria-labelledby]',
-            ),
-        ];
-        expect(sections).toHaveLength(2);
-        for (const section of sections) {
-            const id = section.getAttribute('aria-labelledby') ?? '';
-            expect(container.querySelector(`#${CSS.escape(id)}`)?.tagName).toBe(
-                'H2',
-            );
-        }
-        expect(infoText(container, 'Ranked')).toContain('win rate');
+            infoContent(container, 'All plans').querySelectorAll('p').length,
+        ).toBe(3);
+        expect(container.textContent).toContain('Everything that is used');
+    });
+
+    it('says first that there is no room for another account', () => {
+        answerEverything();
+        harness.queries.set(
+            'rulebook.get',
+            answered({
+                ...DEFAULT_RULEBOOK,
+                bankroll: {
+                    ...DEFAULT_RULEBOOK.bankroll,
+                    dailyAccountCapacity: 1,
+                },
+            }),
+        );
+        render();
+        expect(container.textContent).toContain('Room for 1 more account');
     });
 
     it('renders the ranked table in a focusable named scroll region with column headers and the funded bust of the optimum', () => {
@@ -371,12 +388,13 @@ describe('NextSlotView', () => {
         expect(
             headers.some(
                 (header) =>
-                    header.textContent ===
-                    'Funded bust at the optimum, share of all simulated attempts',
+                    header.textContent === 'Lost with the best payout amount',
             ),
         ).toBe(true);
-        expect(table?.textContent).toContain('40.0%');
-        expect(container.querySelector('[role="status"]')).toBeNull();
+        expect(table?.textContent).toContain('40%');
+        expect(container.textContent).not.toContain(
+            'The plans are not ranked yet',
+        );
     });
 
     it('starts each plan note of a ranked row on its own line under the plan name', () => {
@@ -395,7 +413,7 @@ describe('NextSlotView', () => {
         answerEverything();
         render();
         const region = container.querySelector<HTMLElement>(
-            '[role="region"][aria-labelledby="next-slot-unverified"]',
+            '[role="region"][aria-labelledby="next-slot-listed"]',
         );
         expect(region?.tabIndex).toBe(0);
     });
@@ -404,7 +422,7 @@ describe('NextSlotView', () => {
         const source = readFileSync(
             path.resolve(
                 import.meta.dirname,
-                '../../../../../src/app/[locale]/(app)/prop-calculator/accounts/next-slot/NextSlotView.tsx',
+                '../../../../../src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/next-slot/NextSlotView.tsx',
             ),
             'utf8',
         );
@@ -424,12 +442,17 @@ describe('NextSlotView', () => {
                 ? answerAll(request)
                 : undefined;
         render();
-        const status = container.querySelector('[role="status"]');
-        expect(status?.textContent).toContain('Provisional ranking');
-        expect(status?.textContent).toMatch(/\d+ of \d+ engine runs done/);
+        expect(
+            container.querySelector(
+                '[aria-labelledby="next-slot-ranked"][role="region"], #next-slot-ranked',
+            ),
+        ).not.toBeNull();
+        expect(
+            container.querySelector(':scope section [aria-busy="true"]'),
+        ).not.toBeNull();
     });
 
-    it('holds the page on a skeleton while the journal is loading so the scale gate never uses a zero trade count', () => {
+    it('ranks nothing while the journal is loading so the scale gate never uses a zero trade count', () => {
         answerEverything();
         verifyEveryFirm();
         harness.queries.set('edge.summary', {
@@ -440,9 +463,13 @@ describe('NextSlotView', () => {
         });
         render();
         expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+        expect(headings()).toEqual(['Before you buy', 'All plans']);
         expect(
-            container.querySelectorAll('section[aria-labelledby]'),
-        ).toHaveLength(0);
+            [...container.querySelectorAll(':scope tbody th')].filter(
+                ({ textContent }) => textContent !== '',
+            ),
+        ).toEqual([]);
+        expect(container.querySelector('[data-slot="empty"]')).toBeNull();
     });
 
     it.each(['account.list', 'edge.summary', 'rulebook.get'])(
@@ -457,7 +484,7 @@ describe('NextSlotView', () => {
             });
             render();
             expect(container.textContent).toContain(
-                'The next slot data could not be refreshed',
+                'The plans could not be refreshed',
             );
             expect(container.textContent).toContain('refresh down');
             expect(container.querySelectorAll('h2').length).toBeGreaterThan(0);
@@ -474,7 +501,7 @@ describe('NextSlotView', () => {
         });
         render();
         expect(container.textContent).toContain(
-            'journal down. The scale gate treats your trade count as zero until it loads.',
+            'journal down. Until then your trades do not count for larger accounts.',
         );
         expect(container.querySelectorAll('h2').length).toBeGreaterThan(0);
     });
@@ -484,20 +511,16 @@ describe('NextSlotView', () => {
         verifyFirms(FEW_FIRMS);
         harness.answer.current = gradedAnswer();
         render();
-        expect(await objectiveOptionTexts(container)).toEqual(
-            [
-                SizingObjective.CycleCash,
-                SizingObjective.MonthlyNet,
-                SizingObjective.RuinFirst,
-            ].map((objective) =>
-                ENGINE_TEXT.t(`advisor.objective.label.${objective}`),
-            ),
-        );
-        expect(chosenObjective(container)).toBe(SizingObjective.MonthlyNet);
+        expect(sortTrigger().textContent).toBe('Net per month');
         const before = rankedPlans();
         expect(before.length).toBeGreaterThan(1);
-        await pickObjective(container, SizingObjective.CycleCash);
-        expect(chosenObjective(container)).toBe(SizingObjective.CycleCash);
+        await pickOption(
+            sortTrigger(),
+            ENGINE_TEXT.t(
+                `advisor.objective.label.${SizingObjective.CycleCash}`,
+            ),
+        );
+        expect(sortTrigger().textContent).toBe('Net per cycle');
         expect(rankedPlans()).toEqual(before.toReversed());
         expect(container.textContent).toContain('Chosen by you.');
     });
@@ -508,33 +531,46 @@ describe('NextSlotView', () => {
         harness.answer.current = gradedAnswer();
         render();
         const before = rankedPlans();
-        await pickObjective(container, SizingObjective.RuinFirst);
+        await pickOption(
+            sortTrigger(),
+            ENGINE_TEXT.t(
+                `advisor.objective.label.${SizingObjective.RuinFirst}`,
+            ),
+        );
         expect(rankedPlans()).toEqual(before);
-        expect(container.textContent).toContain('no bankroll deposits');
+        expect(container.textContent).toContain(
+            'Fill in your bankroll first. Until then the list is sorted by net per month.',
+        );
     });
 
-    it('disables the sort-by select and keeps the order until both hours inputs are set', () => {
+    it('sorts the ranked rows by the dollars of the monthly net from its header', () => {
         answerEverything();
         verifyFirms(FEW_FIRMS);
-        harness.answer.current = gradedAnswer();
-        harness.queries.set(
-            'rulebook.get',
-            answered({
-                ...DEFAULT_RULEBOOK,
-                bankroll: {
-                    ...DEFAULT_RULEBOOK.bankroll,
-                    accountsPerSession: 2,
-                    sessionHoursPerDay: null,
-                },
-            }),
-        );
+        harness.answer.current = gradedAnswer((index) => 200 * 5 ** index);
         render();
-        expect(sortTrigger().disabled).toBe(true);
-        expect(sortTrigger().textContent).toBe('Objective');
-        expect(container.textContent).not.toContain('net per screen hour (');
+        const ranked = rankedPlans();
+        expect(ranked.length).toBeGreaterThan(1);
+        const region = container.querySelector(
+            '[role="region"][aria-labelledby="next-slot-ranked"]',
+        );
+        if (region === null) throw new Error('no ranked region');
+        clickColumnHeader(region, NEXT_SLOT_TEXT.t('columns.documented-net'));
+        expect(rankedPlans()).toEqual(ranked.toReversed());
     });
 
-    it('sorts by net per screen hour once both hours inputs are set and names that one key for the whole table', async () => {
+    it('offers no order by screen hour until both hours inputs are set', async () => {
+        answerEverything();
+        verifyFirms(FEW_FIRMS);
+        render();
+        expect(container.textContent).toContain(
+            'Fill in your rulebook how many hours and accounts you trade',
+        );
+        await expect(
+            pickOption(sortTrigger(), 'Net per screen hour'),
+        ).rejects.toThrow();
+    });
+
+    it('ranks by net per screen hour once both hours inputs are set and names that one key for the whole table', async () => {
         answerEverything();
         verifyFirms(FEW_FIRMS);
         harness.answer.current = gradedAnswer();
@@ -550,22 +586,24 @@ describe('NextSlotView', () => {
             }),
         );
         render();
-        expect(sortTrigger().disabled).toBe(false);
-        await pickObjective(container, SizingObjective.CycleCash);
+        await pickOption(
+            sortTrigger(),
+            ENGINE_TEXT.t(
+                `advisor.objective.label.${SizingObjective.CycleCash}`,
+            ),
+        );
         const byObjective = rankedPlans();
-        expect(withInfoTexts(container)).toContain('Ranked by the cycle net');
-        expect(container.textContent).not.toContain('is not applied');
+        expect(withInfoTexts(container)).toContain(
+            'Sorted by net per cycle, then by net per month.',
+        );
         await pickOption(sortTrigger(), 'Net per screen hour');
         expect(sortTrigger().textContent).toBe('Net per screen hour');
         expect(rankedPlans()).toEqual(byObjective.toReversed());
-        expect(container.textContent).toContain(
-            'Ranked by net per screen hour',
+        expect(withInfoTexts(container)).toContain(
+            'Sorted by net per screen hour.',
         );
         expect(withInfoTexts(container)).not.toContain(
-            'Ranked by the cycle net',
-        );
-        expect(container.textContent).toContain(
-            'cycle cash objective above is not applied',
+            'Sorted by net per cycle, then by net per month.',
         );
     });
 });

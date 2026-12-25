@@ -134,7 +134,9 @@ describe('CapacityExceededRule', () => {
             accounts,
             rulebook: rulebookWithCapacity(2),
         });
-        expect(alert?.message).toContain('You hold 3 accounts to manage a day');
+        expect(alert?.message).toContain(
+            'You have 3 accounts to trade a day, more than the 2 you can. That is 3 active accounts, with each copy group counted once',
+        );
         expect(alert?.message).toContain('3 active accounts');
     });
 });

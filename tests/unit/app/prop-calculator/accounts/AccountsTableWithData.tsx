@@ -1,19 +1,30 @@
-import { AccountsTableWithValues } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsTable';
-import { DetailHeaderFigures } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/DetailHeaderFigures';
+import { AccountsTableWithValues } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountsTable';
+import { AccountStrip } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/NowCard';
 import {
+    type AccountValues,
     useAccountDetailValues,
     useAccountValuesWithEngine,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/useAccountValues';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/useAccountValues';
+
+interface AccountFiguresProperties {
+    readonly accountId: string;
+    readonly userId: string;
+}
 
 export function AccountDetailValuesProbe({
     accountId,
     userId,
-}: {
-    readonly accountId: string;
-    readonly userId: string;
-}) {
+}: AccountFiguresProperties) {
     const { values } = useAccountDetailValues({ accountId, userId });
-    return <DetailHeaderFigures accountId={accountId} values={values} />;
+    return <AccountFigures accountId={accountId} values={values} />;
+}
+
+export function AccountFiguresWithData({
+    accountId,
+    userId,
+}: AccountFiguresProperties) {
+    const { values } = useAccountValuesWithEngine({ accountId, userId });
+    return <AccountFigures accountId={accountId} values={values} />;
 }
 
 export function AccountsTable({ userId }: { readonly userId?: string }) {
@@ -21,13 +32,23 @@ export function AccountsTable({ userId }: { readonly userId?: string }) {
     return <AccountsTableWithValues values={values} />;
 }
 
-export function DetailHeaderFiguresWithData({
+function AccountFigures({
     accountId,
-    userId,
+    values,
 }: {
     readonly accountId: string;
-    readonly userId: string;
+    readonly values: AccountValues;
 }) {
-    const { values } = useAccountValuesWithEngine({ accountId, userId });
-    return <DetailHeaderFigures accountId={accountId} values={values} />;
+    const columns = values.columns.get(accountId);
+    return (
+        <>
+            {values.notice !== null && <p>{values.notice}</p>}
+            {columns !== undefined && (
+                <p>
+                    {columns.action.text} {columns.action.reason}
+                </p>
+            )}
+            <AccountStrip columns={columns} last={null} room={null} />
+        </>
+    );
 }

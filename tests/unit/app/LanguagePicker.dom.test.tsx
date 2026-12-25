@@ -125,12 +125,12 @@ describe('LanguagePicker', () => {
         pick(Locale.Dutch);
 
         const dialog = document.querySelector('[role="alertdialog"]');
-        expect(dialog?.textContent).toContain('Leave without saving?');
+        expect(dialog?.textContent).toContain('Discard your changes?');
         expect(assign).not.toHaveBeenCalled();
 
         act(() => {
             [...(dialog?.querySelectorAll('button') ?? [])]
-                .find(({ textContent }) => textContent === 'Leave')
+                .find(({ textContent }) => textContent === 'Discard')
                 ?.click();
         });
         expect(assign).toHaveBeenCalledExactlyOnceWith(

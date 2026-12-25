@@ -55,6 +55,7 @@ export {
     firmProfitConcentrationOfContext,
 } from './ConcentratedFirmProfitRule';
 export { ConductPatternRule } from './ConductPatternRule';
+export { ConsistencyBrokenRule } from './ConsistencyBrokenRule';
 export { ConsistencyNearBreachRule } from './ConsistencyNearBreachRule';
 export { CooldownActiveRule } from './CooldownActiveRule';
 export { DashboardFloorMismatchRule } from './DashboardFloorMismatchRule';

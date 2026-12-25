@@ -73,7 +73,7 @@ describe('the activation window of each plan', () => {
         [FirmId.Tpt, '15172695563933-Rules-for-Multiple-Accounts'],
         [
             FirmId.Tradeify,
-            '10468251-how-many-simulated-funded-accounts-can-i-have-at-once',
+            'You can keep a passed eval for later, but it is not known for how long.',
         ],
     ])('%s cites its page', (firmId, page) => {
         expect(findFirm(firmId)?.notes.join(' ')).toContain(page);

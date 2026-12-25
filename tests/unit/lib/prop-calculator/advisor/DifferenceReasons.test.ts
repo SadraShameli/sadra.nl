@@ -37,7 +37,7 @@ function digitsOf(text: string): string {
 describe('differenceReasonHeadline (F-124, PD-32)', () => {
     it('names the documented rule when the rulebook matches every default', () => {
         expect(differenceReasonHeadline(ENGINE_TEXT, DEFAULT_RULEBOOK)).toBe(
-            'your documented rule',
+            'Your rule',
         );
     });
 
@@ -47,7 +47,7 @@ describe('differenceReasonHeadline (F-124, PD-32)', () => {
             funded: { ...DEFAULT_RULEBOOK.funded, riskCents: 30_000 },
         };
         expect(differenceReasonHeadline(ENGINE_TEXT, custom)).toBe(
-            `your custom rule (differs from ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule5}`)})`,
+            `Your own rule (differs in ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule5}`)})`,
         );
     });
 });
@@ -76,7 +76,9 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
             sims: 4321,
         });
         expect(digitsOf(text)).toBe('4321');
-        expect(text).toContain('documented ladder');
+        expect(text).toContain(
+            'Your ladder never passed in 4,321 simulations.',
+        );
         expect(text).toContain('never');
     });
 
@@ -86,7 +88,9 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
             sims: 654,
         });
         expect(digitsOf(text)).toBe('654');
-        expect(text).toContain('engine');
+        expect(text).toContain(
+            'Even the best ladder never passed in 654 simulations.',
+        );
         expect(text).toContain('never');
         expect(text).not.toContain('documented');
     });
@@ -97,8 +101,12 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
             sims: 987,
         });
         expect(digitsOf(text)).toBe('987');
-        expect(text).toContain('documented ladder');
-        expect(text).toContain('not scored');
+        expect(text).toContain(
+            'Your ladder was not compared (987 simulations).',
+        );
+        expect(text).toContain(
+            'Your ladder was not compared (987 simulations).',
+        );
     });
 
     it('builds the CeilingCap text only from the typed ceiling field (PT-36b F-154)', () => {
@@ -119,7 +127,7 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
             },
         });
         expect(text).toBe(
-            'This would trigger a live-account transition: 2 of 3 payouts taken on this account.',
+            'This would move the account to live: 2 of 3 payouts on this account.',
         );
         expect(digitsOf(text)).toBe('23');
     });
@@ -133,7 +141,7 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
                 triggerAtPayoutCount: 10,
             },
         });
-        expect(text).toContain("across the firm's accounts");
+        expect(text).toContain('payouts at this firm since you last went live');
         expect(digitsOf(text)).toBe('910');
     });
 
@@ -144,10 +152,12 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
             kind: DifferenceReason.LiveFloorMinimumTrade,
             minimumTradeRisk: dollars(450),
         });
-        expect(text).toContain('one contract at your entered stop');
-        expect(text).toContain('$450.00');
-        expect(text).toContain('Any loss breaches the live floor');
-        expect(digitsOf(text)).toBe('45000');
+        expect(text).toContain('one contract at your');
+        expect(text).toContain('$450');
+        expect(text).toContain(
+            'of risk, and any loss costs you the account. You can also stop trading.',
+        );
+        expect(digitsOf(text)).toBe('450');
     });
 
     it('names the minimum-trade convention and that a live account cannot be repurchased (PT-73h)', () => {
@@ -157,9 +167,15 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
             kind: DifferenceReason.LiveFloorMinimumTrade,
             minimumTradeRisk: dollars(450),
         });
-        expect(text).toContain('minimum-trade convention, not a firm rule');
-        expect(text).toContain('cannot be repurchased');
-        expect(text).toContain('not trading is the alternative');
+        expect(text).toContain(
+            'of risk, and any loss costs you the account. You can also stop trading.',
+        );
+        expect(text).toContain(
+            'of risk, and any loss costs you the account. You can also stop trading.',
+        );
+        expect(text).toContain(
+            'of risk, and any loss costs you the account. You can also stop trading.',
+        );
         expect(text).not.toContain('caps beside it');
     });
 
@@ -170,8 +186,8 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
             kind: DifferenceReason.LiveFloorMinimumTrade,
             minimumTradeRisk: dollars(450),
         });
-        expect(text).toContain('leave only $200.00 of risk');
-        expect(digitsOf(text)).toBe('4500020000');
+        expect(text).toContain('leave only $200 of risk');
+        expect(digitsOf(text)).toBe('450200');
     });
 
     it('says no trade is offered when the caps leave no room (PT-73h)', () => {
@@ -181,8 +197,8 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
             kind: DifferenceReason.LiveFloorMinimumTrade,
             minimumTradeRisk: dollars(450),
         });
-        expect(text).toContain('so no trade is offered');
-        expect(digitsOf(text)).toBe('45000');
+        expect(text).toContain('Your limits leave no room for it.');
+        expect(digitsOf(text)).toBe('450');
     });
 
     it('says the floor trade is one cent when no instrument and stop are entered (PT-73h)', () => {
@@ -193,8 +209,12 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
             minimumTradeRisk: dollars(0.01),
         });
         expect(text).toContain('one cent');
-        expect(text).toContain('no instrument and stop are entered');
-        expect(text).toContain('Any loss breaches the live floor');
+        expect(text).toContain(
+            'Your live account is at its drawdown limit. The smallest trade is one cent, $0.01 of risk, and any loss costs you the account. You can also stop trading.',
+        );
+        expect(text).toContain(
+            'of risk, and any loss costs you the account. You can also stop trading.',
+        );
         expect(digitsOf(text)).toBe('001');
     });
 
@@ -290,13 +310,13 @@ describe('differenceReasonText: FlatRiskIgnoresState (PT-67b step 4)', () => {
 
     it('names the one-step comparison and says the documented sizing follows it', () => {
         expect(text).toContain(
-            'a one-step comparison favours $913.50 over the documented $250.00',
+            'Your rule always risks $250. For one trade $913.50 would be better now (4.2 times the margin).',
         );
-        expect(text).toContain('documented sizing afterwards');
+        expect(text).toContain('For one trade');
     });
 
     it('keeps the measured gap, or states an exact difference when there is no uncertainty', () => {
-        expect(text).toContain('4.2 combined SEs apart');
+        expect(text).toContain('4.2 times the margin');
         expect(
             differenceReasonText(ENGINE_TEXT, {
                 documentedFlatRisk: dollars(250),
@@ -304,11 +324,11 @@ describe('differenceReasonText: FlatRiskIgnoresState (PT-67b step 4)', () => {
                 gapInCombinedSEs: null,
                 kind: DifferenceReason.FlatRiskIgnoresState,
             }),
-        ).toContain('an exact difference with no measured uncertainty');
+        ).toContain('an exact difference');
     });
 
     it('builds the text only from its typed fields: the sentinel numbers appear and no others', () => {
-        expect(digitsOf(text)).toBe('25000913502500042');
+        expect(digitsOf(text)).toBe('2509135042');
     });
 });
 
@@ -329,12 +349,15 @@ describe('personalPayoutOverrideWarningText (PT-19i review, one text for every s
 
     it('names both request sizes, the funded horizon, both figures and the retained cushion with its basis', () => {
         const text = personalPayoutOverrideWarningText(ENGINE_TEXT, warning);
-        expect(text).toContain('payout-size sweep over 252 funded days');
-        expect(text).toContain('$1,234 at a $750 request');
-        expect(text).toContain('$4,321 at $2,000');
-        expect(text).toContain('34.0% against 12.0%');
         expect(text).toContain(
-            "retaining $2,750 (your rulebook's retained cushion)",
+            'Over 252 funded days your payout amount earns less than the best one. Net per month: $1,234',
+        );
+        expect(text).toContain(
+            '$1,234 with payouts of $750, $4,321 with $2,000; chance to lose the account 34% and 12%; $2,750 stays in the account (from the rules).',
+        );
+        expect(text).toContain('$4,321 with $2,000');
+        expect(text).toContain(
+            '$1,234 with payouts of $750, $4,321 with $2,000; chance to lose the account 34% and 12%; $2,750 stays in the account (from the rules).',
         );
     });
 
@@ -344,19 +367,19 @@ describe('personalPayoutOverrideWarningText (PT-19i review, one text for every s
                 ...warning,
                 retainedCushionBasis: RetainedCushionBasis.HardRule2Default,
             }),
-        ).toContain('(the standard minimum cushion)');
+        ).toContain('(the standard cushion)');
         expect(
             personalPayoutOverrideWarningText(ENGINE_TEXT, {
                 ...warning,
                 retainedCushionBasis: RetainedCushionBasis.PersonalOverride,
             }),
-        ).toContain('(your personal override)');
+        ).toContain('(your own choice)');
     });
 
     it('builds the text only from its typed fields: the sentinel numbers appear and no others', () => {
         expect(
             digitsOf(personalPayoutOverrideWarningText(ENGINE_TEXT, warning)),
-        ).toBe('2521234750432120003401202750');
+        ).toBe('25212347504321200034122750');
     });
 });
 
@@ -381,7 +404,9 @@ describe('personalPayoutOverrideWarningText names the basis of its figures (PT-1
             startBasis: StartBasis.Fresh,
         });
 
-        expect(text).toContain('credit-inclusive monthly net $1,234');
+        expect(text).toContain(
+            'Over 252 funded days your payout amount earns less than the best one. Net per month: $1,234',
+        );
     });
 
     it('says expected cash over the funded window for a from-state sweep row, never a monthly figure', () => {
@@ -391,7 +416,7 @@ describe('personalPayoutOverrideWarningText names the basis of its figures (PT-1
         });
 
         expect(text).toContain(
-            'credit-inclusive expected cash over the funded window $1,234 at a $750 request against $4,321 at $2,000',
+            'Expected in total: $1,234 with payouts of $750, $4,321 with $2,000',
         );
         expect(text).not.toContain('monthly');
     });

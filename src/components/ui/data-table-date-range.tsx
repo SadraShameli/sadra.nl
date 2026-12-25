@@ -5,7 +5,9 @@ import { endOfDay, startOfDay } from 'date-fns';
 import { useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 
+import { type CalendarWeekStart } from '~/components/ui/calendar';
 import { type dataTableFeatures } from '~/components/ui/data-table.features';
+import { type DateSpan } from '~/components/ui/date-picker';
 import { FilterDateRange } from '~/components/ui/filter-date-range';
 
 export type DataTableDateRangeProperties<TData extends RowData> = {
@@ -15,6 +17,8 @@ export type DataTableDateRangeProperties<TData extends RowData> = {
     maxDate?: Date;
     minDate?: Date;
     placeholder: string;
+    span?: DateSpan;
+    weekStartsOn?: CalendarWeekStart;
 };
 
 export function DataTableDateRange<TData extends RowData>({
@@ -24,6 +28,8 @@ export function DataTableDateRange<TData extends RowData>({
     maxDate,
     minDate,
     placeholder,
+    span,
+    weekStartsOn,
 }: DataTableDateRangeProperties<TData>) {
     const [range, setRange] = useState<DateRange | undefined>();
 
@@ -47,7 +53,9 @@ export function DataTableDateRange<TData extends RowData>({
                 );
             }}
             placeholder={placeholder}
+            span={span}
             value={displayedRange(column.getFilterValue(), range)}
+            weekStartsOn={weekStartsOn}
         />
     );
 }

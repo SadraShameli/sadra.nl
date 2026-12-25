@@ -6,7 +6,8 @@ const VIEWPORT_HEIGHT_PX = 800;
 
 const FAR_DOWN = {
     footerTop: 4000,
-    hasActionUnderButton: false,
+    isOverKeptClear: false,
+    isScrollingUp: true,
     scrollY: 1200,
     viewportHeight: VIEWPORT_HEIGHT_PX,
 };
@@ -14,6 +15,12 @@ const FAR_DOWN = {
 describe('the scroll to top button', () => {
     it('shows once the reader is more than a screen down the page', () => {
         expect(isScrollToTopVisible(FAR_DOWN)).toBe(true);
+    });
+
+    it('stays hidden while the reader scrolls on down', () => {
+        expect(
+            isScrollToTopVisible({ ...FAR_DOWN, isScrollingUp: false }),
+        ).toBe(false);
     });
 
     it('stays hidden within the first screen', () => {
@@ -28,7 +35,7 @@ describe('the scroll to top button', () => {
 
     it('steps aside while a button or link sits under it', () => {
         expect(
-            isScrollToTopVisible({ ...FAR_DOWN, hasActionUnderButton: true }),
+            isScrollToTopVisible({ ...FAR_DOWN, isOverKeptClear: true }),
         ).toBe(false);
     });
 

@@ -3,11 +3,6 @@ import { type LocaleFormat, localeFormat } from '~/lib/i18n/LocaleFormat';
 import { CENTS_PER_DOLLAR, type Dollars, dollars } from '~/lib/prop-calculator';
 import { formCentsSchema } from '~/lib/schemas/formDollars';
 
-export enum CentsDisplay {
-    Always = 'always',
-    WhenFractional = 'when-fractional',
-}
-
 export type UsdCents = number & { readonly __brand: 'UsdCents' };
 
 export const INT4_MAX = 2_147_483_647;
@@ -37,11 +32,8 @@ export const positiveUsdCentsSchema = formCentsSchema({
     min: 1,
 }).transform(brand);
 
-export function formatUsdCents(
-    cents: UsdCents,
-    display = CentsDisplay.WhenFractional,
-): string {
-    return usdCentsText(localeFormat(Locale.English), cents, display);
+export function formatUsdCents(cents: UsdCents): string {
+    return usdCentsText(localeFormat(Locale.English), cents);
 }
 
 export function parseUsdCents(text: string): UsdCents {
@@ -60,6 +52,13 @@ export function parseUsdCents(text: string): UsdCents {
         throw new RangeError(`Dollar amount out of range: "${text}"`);
     }
     return brand(cents);
+}
+
+export function signedUsdCentsText(
+    format: LocaleFormat,
+    cents: UsdCents,
+): string {
+    return format.signedCurrency(usdCentsToDollars(cents), CENT_DIGITS);
 }
 
 export function sumUsdCents(values: readonly UsdCents[]): UsdCents {
@@ -95,18 +94,8 @@ export function usdCentsFromDollars(value: number): UsdCents {
     return usdCents(value < 0 ? -magnitude : magnitude);
 }
 
-export function usdCentsText(
-    format: LocaleFormat,
-    cents: UsdCents,
-    display = CentsDisplay.WhenFractional,
-): string {
-    return format.currency(
-        usdCentsToDollars(cents),
-        display === CentsDisplay.WhenFractional &&
-            cents % CENTS_PER_DOLLAR === 0
-            ? 0
-            : CENT_DIGITS,
-    );
+export function usdCentsText(format: LocaleFormat, cents: UsdCents): string {
+    return format.currency(usdCentsToDollars(cents), CENT_DIGITS);
 }
 
 export function usdCentsToDollars(value: UsdCents): Dollars {

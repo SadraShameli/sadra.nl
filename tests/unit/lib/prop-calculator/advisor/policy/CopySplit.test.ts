@@ -20,7 +20,6 @@ import {
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 import {
-    COPY_SPLIT_MIN_TRIALS,
     COPY_SPLIT_NOISE_SIGMAS,
     copySplitBasis,
     copySplitBasisLines,
@@ -28,7 +27,6 @@ import {
     type CopySplitFundedSizing,
     CopySplitFundedSource,
     CopySplitRowKind,
-    copySplitTrials,
     type EnginePolicy,
     rankCopySplitRows,
     runCopySplit,
@@ -113,17 +111,6 @@ function userFunded(
     };
 }
 
-describe('copySplitTrials', () => {
-    it('divides the trial budget by the sum of account counts across every split, rounded down', () => {
-        expect(copySplitTrials(4000, [1, 2, 10])).toBe(307);
-    });
-
-    it('never goes below the floor of 50 trials', () => {
-        expect(COPY_SPLIT_MIN_TRIALS).toBe(50);
-        expect(copySplitTrials(100, [1, 2, 10])).toBe(50);
-    });
-});
-
 describe('copySplitCandidates', () => {
     it('splits the total risk evenly across the copied accounts', () => {
         const candidates = copySplitCandidates(
@@ -151,7 +138,6 @@ describe('copySplitCandidates', () => {
             copyAccounts: 2,
             fundedRiskPerTrade: DOCUMENTED_FUNDED_RISK,
             riskPerTrade: 1000,
-            trials: copySplitTrials(base.trials, [1, 2]),
         });
         expect(two.inputs).toStrictEqual(expected);
         expect(two.inputs.copyAccounts).toBe(2);
@@ -178,7 +164,7 @@ describe('copySplitCandidates', () => {
             trials.add(candidate.inputs.trials);
         }
         expect([...seeds]).toStrictEqual([7]);
-        expect([...trials]).toStrictEqual([200]);
+        expect([...trials]).toStrictEqual([2600]);
     });
 
     it('keeps an explicit funded risk per account, never divided by the split (Hard Rule 5)', () => {
@@ -428,7 +414,7 @@ describe('copySplitCandidates', () => {
         expect(five?.kind).toBe(CopySplitRowKind.Simulated);
         expect(ten?.kind).toBe(CopySplitRowKind.Refused);
         if (ten?.kind !== CopySplitRowKind.Refused) throw new Error('refused');
-        expect(englishOf(ten.reason)).toContain('below one NQ contract');
+        expect(englishOf(ten.reason)).toContain('less than one NQ contract');
         expect(englishOf(ten.reason)).toContain('$400');
         expect(englishOf(ten.reason)).not.toContain('\u{2014}');
         expect(ten.riskPerAccount).toBe(200);
@@ -517,7 +503,6 @@ describe('runCopySplit', () => {
                 copyAccounts: 2,
                 fundedRiskPerTrade: DOCUMENTED_FUNDED_RISK,
                 riskPerTrade: 1000,
-                trials: copySplitTrials(base.trials, [1, 2]),
             }),
         );
         expect(two.totalMonthlyNet.value).toBe(out.expectedMonthlyNet);
@@ -525,7 +510,8 @@ describe('runCopySplit', () => {
         expect(two.totalFees).toBe(out.expectedTotalCost);
         expect(two.daysToPassP50).toBe(out.daysToPassP50);
         expect(two.passRate).toBe(out.evalPassProbability);
-        expect(two.trials).toBe(copySplitTrials(base.trials, [1, 2]));
+        expect(two.trials).toBe(base.trials);
+        expect(result.trialsPerSplit).toBe(base.trials);
         if (out.expectedTotalCost > 0) {
             expect(two.netPerFeeDollar).toBe(
                 out.expectedNet / out.expectedTotalCost,
@@ -552,7 +538,6 @@ describe('runCopySplit', () => {
                 copyAccounts: 1,
                 fundedRiskPerTrade: DOCUMENTED_FUNDED_RISK,
                 riskPerTrade: 2000,
-                trials: copySplitTrials(base.trials, [1, 2]),
             }),
         );
         expect(one.totalMonthlyNet.value).toBe(out.expectedMonthlyNet);
@@ -826,10 +811,9 @@ describe('copySplitBasisLines', () => {
         const lines = basisLinesOf(baseInputs(), POLICY);
         const text = lines.join('\n');
         expect(text).toContain('win rate 40%');
-        expect(text).toContain('1:2');
+        expect(text).toContain('at 2:1');
         expect(text).toContain('30 funded days');
-        expect(text).toContain('funded risk $250 per account');
-        expect(text).toContain('the fixed funded amount');
+        expect(text).toContain('when funded you risk $250 on every account');
         expect(text).not.toContain('\u{2014}');
     });
 
@@ -838,22 +822,22 @@ describe('copySplitBasisLines', () => {
             baseInputs({ fundedRiskPerTrade: 800 }),
             POLICY,
         ).join('\n');
-        expect(text).toContain('funded risk $800 per account');
-        expect(text).toContain('not divided by the split');
+        expect(text).toContain('when funded you risk $800 on every account');
+        expect(text).toContain('when funded you risk');
         expect(text).not.toContain('the fixed funded amount');
     });
 
     it('names the payout request and the retained cushion request', () => {
         const text = basisLinesOf(baseInputs(), POLICY).join('\n');
-        expect(text).toContain('payout request $500');
-        expect(text).toContain('retained cushion request $2,000');
+        expect(text).toContain('payouts of $500');
+        expect(text).toContain('$2,000 stays in the account');
     });
 
     it('says the copies are perfectly correlated and wins and busts together', () => {
         const lines = basisLinesOf(baseInputs(), POLICY);
         expect(lines).toContain(ENGINE_TEXT.t('advisor.copySplit.sameTrades'));
         expect(ENGINE_TEXT.t('advisor.copySplit.sameTrades')).toMatch(
-            /identical trades/,
+            /take the same trades/,
         );
         expect(ENGINE_TEXT.t('advisor.copySplit.sameTrades')).toMatch(
             /together/,
@@ -862,9 +846,9 @@ describe('copySplitBasisLines', () => {
 
     it('states the assumed zero rebuy lag, the unchecked payout cap and the missing position sizing', () => {
         const text = basisLinesOf(baseInputs(), POLICY).join('\n');
-        expect(text).toContain('rebuy lag is assumed zero');
-        expect(text).toContain('lifetime payout cap triggers are not checked');
-        expect(text).toContain('no instrument and stop');
+        expect(text).toContain('a new account on the same day');
+        expect(text).toContain('the limit on payouts in total is not checked');
+        expect(text).toContain('risks are not rounded to whole contracts');
     });
 
     it('omits the zero rebuy lag and sizing assumptions when they are measured and set', () => {
@@ -878,9 +862,9 @@ describe('copySplitBasisLines', () => {
                 stopPoints: 20,
             },
         ).join('\n');
-        expect(text).not.toContain('rebuy lag is assumed zero');
-        expect(text).not.toContain('no instrument and stop');
-        expect(text).toContain('rebuy lag 3 days');
+        expect(text).not.toContain('a new account on the same day');
+        expect(text).not.toContain('risks are not rounded to whole contracts');
+        expect(text).toContain('a new account after 3 days');
     });
 
     it('explains that a fixed-dollar after-target cap is a group total split with the risk', () => {
@@ -890,7 +874,9 @@ describe('copySplitBasisLines', () => {
             }),
             POLICY,
         ).join('\n');
-        expect(text).toContain('after-target day cap $1,000 is a group total');
+        expect(text).toContain(
+            'you stop for the day at $1,000 for all accounts together in the eval',
+        );
     });
 
     it('names the funded risk and the funded stop taken from the rulebook funded sizing it is given', () => {
@@ -907,9 +893,9 @@ describe('copySplitBasisLines', () => {
                 },
             }),
         ).join('\n');
-        expect(text).toContain('funded risk $400 per account');
+        expect(text).toContain('when funded you risk $400 on every account');
         expect(text).toContain(
-            'the funded phase uses your rulebook funded stop (after-target $300) per account, not the divided cap',
+            'when funded you stop for the day: at a profit of $300 (from the rules)',
         );
         expect(text).not.toContain('\u{2014}');
     });
@@ -922,7 +908,7 @@ describe('copySplitBasisLines', () => {
             POLICY,
         ).join('\n');
         expect(text).toContain(
-            'the funded phase uses the default rulebook funded stop (none) per account, not the divided cap',
+            'when funded you stop for the day: never (standard rules)',
         );
         expect(text).not.toContain('documented funded stop');
     });
@@ -937,14 +923,14 @@ describe('copySplitBasisLines', () => {
             }),
         ).join('\n');
         expect(none).toContain(
-            'the funded phase uses the default rulebook funded stop (none) per account',
+            'funded you stop for the day: never (standard rules)',
         );
         expect(none).not.toContain('not the divided cap');
         expect(firstWin).toContain(
-            'the eval phase uses the day stop entered (first win)',
+            'in the eval you stop for the day: after the first win',
         );
         expect(firstWin).toContain(
-            'the funded phase uses your rulebook funded stop (after 2 losses) per account',
+            'funded you stop for the day: after 2 losses (from the rules)',
         );
         expect(firstWin).not.toContain('not the divided cap');
     });
@@ -962,12 +948,8 @@ describe('copySplitBasisLines', () => {
             }),
             POLICY,
         ).join('\n');
-        expect(entered).toContain(
-            'funded trades per day 6 and reward multiple 1:2 follow the strategy entered, not the rulebook funded trades per day',
-        );
-        expect(given).toContain(
-            'funded trades per day 2 and reward multiple 1:3 follow the strategy entered',
-        );
+        expect(entered).toContain('funded 6 trades a day at 2:1');
+        expect(given).toContain('funded 2 trades a day at 3:1');
     });
 
     it('is carried on the result of a run', () => {
@@ -986,9 +968,9 @@ describe('copySplitBasisLines', () => {
 describe('SIZING_OBJECTIVE_LABEL', () => {
     it('names every objective once, with no em dash', () => {
         expect(SIZING_OBJECTIVE_LABEL).toStrictEqual({
-            [SizingObjective.CycleCash]: 'cycle cash',
-            [SizingObjective.MonthlyNet]: 'monthly net',
-            [SizingObjective.RuinFirst]: 'ruin first',
+            [SizingObjective.CycleCash]: 'Net per cycle',
+            [SizingObjective.MonthlyNet]: 'Net per month',
+            [SizingObjective.RuinFirst]: 'Survive first',
         });
     });
 });

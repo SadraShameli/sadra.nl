@@ -3,9 +3,9 @@ import { getDocumentProxy } from 'unpdf';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { ResumeDocument } from '~/app/(app)/resume/_pdf/ResumeDocument';
-import { resumePdfDocument } from '~/app/(app)/resume/_pdf/resumePdfDocument';
-import { EMPTY_CV_ENTRY } from '~/app/[locale]/(app)/resume/_components/cvEditor/cvPaths';
+import { ResumeDocument } from '~/app/(app)/profile/resume/_pdf/ResumeDocument';
+import { resumePdfDocument } from '~/app/(app)/profile/resume/_pdf/resumePdfDocument';
+import { EMPTY_CV_ENTRY } from '~/app/[locale]/(dashboard)/profile/resume/_components/cvEditor/cvPaths';
 import { Locale } from '~/lib/i18n/Locale';
 import { ResumeFormat, ResumePdfKind } from '~/lib/resume';
 import {

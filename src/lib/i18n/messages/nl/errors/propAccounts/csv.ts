@@ -5,32 +5,35 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchCsvIssueErrorMessages: Translated<
     typeof csvIssueErrorMessages
 > = {
-    accountLabelTaken: 'er is al een actief account met het label "{label}"',
-    accountUnknown: 'er is geen actief account met het label "{label}"',
-    atPath: '{path}: {problem}',
-    choice: 'moet een van deze waarden zijn: {options}',
-    count: 'moet een heel getal van 0 of meer zijn',
-    date: 'moet een echte datum zijn in de vorm YYYY-MM-DD, in de jaren {firstYear} tot en met {lastYear}',
+    accountLabelTaken:
+        'Je hebt al een account “{label}”. Kies een andere naam.',
+    accountUnknown: 'Je hebt geen actief account “{label}”.',
+    choice: 'Gebruik een van deze: {options}.',
+    count: 'Vul een heel getal van 0 of meer in.',
+    date: 'Vul een datum in zoals 2026-12-24, van {firstYear} tot en met {lastYear}.',
     fieldCount:
-        'heeft {actual, plural, one {{actual, number} veld} other {{actual, number} velden}}, de kopregel heeft er {expected}',
+        'Deze regel heeft {actual, plural, one {{actual, number} veld} other {{actual, number} velden}}, de eerste regel heeft er {expected}.',
     firmUnknown:
-        'geen firm uit de lijst en geen van je eigen firms heet "{name}"; voeg de firm eerst toe',
-    flag: 'moet yes of no zijn',
+        'Er is geen firm “{name}”. Controleer de naam of voeg de firm eerst toe.',
+    flag: 'Vul yes of no in.',
     invalidQuotes:
-        'heeft een veld tussen aanhalingstekens met tekst na het laatste aanhalingsteken',
-    labelRepeated: 'herhaalt het label "{label}" van rij {row}',
+        'Deze regel heeft tekst na een laatste aanhalingsteken. Zet de aanhalingstekens om het hele veld.',
+    labelRepeated:
+        'Regel {row} heeft al de naam “{label}”. Kies een andere naam.',
     ledgerOnlyField:
-        'een kasboekaccount accepteert alleen {fields}; dit veld is voor planregels die het account niet heeft',
+        'Laat dit leeg: voor dit account houd je alleen bij: {fields}.',
     ledgerOnlyOptIn:
-        'opties gelden alleen voor gemodelleerde plannen; laat dit leeg op een rij met een kasboekaccount',
-    missingQuotes: 'heeft een aanhalingsteken dat nooit wordt gesloten',
-    money: 'moet een dollarbedrag zijn zoals 1234.56 met maximaal 2 decimalen, van {min} tot en met {max}',
+        'Laat dit leeg bij een account waarvan je alleen het geld bijhoudt.',
+    missingQuotes: 'Deze regel heeft een aanhalingsteken dat nergens sluit.',
+    money: 'Vul een bedrag in dollars in, zoals 1234.56.',
+    planUnknown:
+        '{firm} heeft geen plan “{plan}” van deze grootte. Zie “Plancodes” voor de namen.',
     planUnresolved:
-        'het plan kan niet worden herleid, dus de saldo’s kunnen niet worden gecontroleerd: {problem}',
-    required: 'is verplicht',
+        'Het plan van dit account kan niet worden gelezen, dus het saldo kan niet worden gecontroleerd. {problem}',
+    required: 'Vul dit in.',
     roundAmbiguous:
-        'meer dan een van je rondes heet "{label}" (hoofdletters tellen niet mee); geef een ervan een andere naam voordat je importeert',
-    roundUnknown: 'geen van je rondes heet "{label}"; voeg de ronde eerst toe',
+        'Je hebt meer dan een ronde “{label}”. Geef er eerst een een andere naam.',
+    roundUnknown: 'Je hebt geen open ronde “{label}”. Voeg de ronde eerst toe.',
     snapshotStored:
-        'er is al een snapshot opgeslagen voor dit account op deze datum; verwijder die eerst of gebruik een andere datum',
+        'Dit account heeft al een saldo op deze datum. Verwijder dat eerst of gebruik een andere datum.',
 };

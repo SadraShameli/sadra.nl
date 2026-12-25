@@ -58,6 +58,20 @@ function makeAnswers(overrides: Partial<Answers> = {}): Answers {
     };
 }
 
+function noteOf(
+    part: 'bias' | 'context' | 'dol' | 'state',
+    overrides: Partial<Answers> = {},
+): string | undefined {
+    const { componentScores } = scoreAssessment(
+        {
+            ...DEFAULT_PLAN,
+            knockouts: { ...DEFAULT_PLAN.knockouts, outsideMacroWindow: false },
+        },
+        makeAnswers(overrides),
+    );
+    return inEnglish([componentScores[part].note])[0];
+}
+
 function nyDateAt(hhmm: string): Date {
     return new Date(`2025-01-15T${hhmm}:00-05:00`);
 }
@@ -105,7 +119,9 @@ describe('scoreAssessment knockouts', () => {
             makeAnswers({ mental: { ...cleanMental, revengeOrFomo: true } }),
         );
         expect(
-            inEnglish(result.redFlags).some((f) => /revenge|fomo/i.test(f)),
+            inEnglish(result.redFlags).some((f) =>
+                /win back|miss|revenge/i.test(f),
+            ),
         ).toBe(true);
     });
 
@@ -115,7 +131,7 @@ describe('scoreAssessment knockouts', () => {
             makeAnswers({ dol: { ...cleanDol, bothSided: true } }),
         );
         expect(
-            inEnglish(result.redFlags).some((f) => /both-sided/i.test(f)),
+            inEnglish(result.redFlags).some((f) => /both sides/i.test(f)),
         ).toBe(true);
     });
 });
@@ -144,6 +160,110 @@ describe('scoreAssessment grading', () => {
     });
 });
 
+describe('the line under a score', () => {
+    it('says whether you are inside your hours and have trades left', () => {
+        const context = makeAnswers().context;
+        expect(noteOf('context')).toBe('Trading window chosen, trades left');
+        expect(
+            noteOf('context', {
+                context: { ...context, windowQuotaUsed: true },
+            }),
+        ).toBe('Trading window chosen, no trades left');
+        expect(
+            noteOf('context', { context: { ...context, windowId: null } }),
+        ).toBe('Outside your trading hours, trades left');
+    });
+
+    it('names no sweep or fit that the answers deny', () => {
+        expect(
+            noteOf('state', {
+                state: {
+                    dayType: 'balanced',
+                    displacement: 'toward',
+                    opposingSweep: false,
+                    setupType: 'continuation',
+                },
+            }),
+        ).toBe(
+            'Stops not taken first, last move toward the target, setup does not fit the day',
+        );
+        expect(noteOf('state')).toBe(
+            'Stops taken first, last move toward the target, setup fits the day',
+        );
+    });
+
+    it('describes the target that was chosen', () => {
+        expect(noteOf('dol')).toBe('No target chosen');
+        expect(
+            noteOf('dol', {
+                dol: {
+                    bothSided: false,
+                    distanceR: 1,
+                    singular: false,
+                    type: 'NWOG',
+                },
+            }),
+        ).toBe('Target chosen, not one clear level, little room');
+    });
+
+    it('calls two unclear or opposite directions by their name', () => {
+        const bias = makeAnswers().bias;
+        expect(noteOf('bias', { bias: { ...bias, daily: 'unclear' } })).toBe(
+            'No clear daily direction',
+        );
+        expect(noteOf('bias', { bias: { ...bias, weekly: 'unclear' } })).toBe(
+            'Only the daily direction is clear',
+        );
+        expect(noteOf('bias', { bias: { ...bias, weekly: 'bearish' } })).toBe(
+            'Week and day disagree',
+        );
+    });
+
+    it('keeps the points of every part as they were', () => {
+        const { componentScores, score } = scoreAssessment(
+            DEFAULT_PLAN,
+            makeAnswers(),
+        );
+        expect(score).toBe(84.7);
+        expect(componentScores.state.earned).toBe(10);
+        expect(componentScores.context.earned).toBe(10);
+        expect(componentScores.dol.earned).toBe(9);
+    });
+});
+
+describe('the reasons of a grade', () => {
+    it('claim no price gap, which the checklist never asks', () => {
+        const { strengths, weaknesses } = scoreAssessment(
+            DEFAULT_PLAN,
+            makeAnswers(),
+        );
+        expect(
+            inEnglish([...strengths, ...weaknesses]).join(' '),
+        ).not.toContain('price gap');
+    });
+
+    it('name a missing target once and no room up to it', () => {
+        const { strengths, weaknesses } = scoreAssessment(
+            DEFAULT_PLAN,
+            makeAnswers({ dol: { ...cleanDol, singular: false } }),
+        );
+        expect(inEnglish(strengths).join(' ')).not.toContain('enough room');
+        expect(
+            inEnglish(weaknesses).filter((reason) => reason.includes('target')),
+        ).toEqual(['No price target chosen.']);
+    });
+
+    it('say hesitation once', () => {
+        const { weaknesses } = scoreAssessment(
+            DEFAULT_PLAN,
+            makeAnswers({ mental: { ...cleanMental, hesitation: true } }),
+        );
+        expect(
+            inEnglish(weaknesses).filter((reason) => /hesitat/iu.test(reason)),
+        ).toEqual(['State of mind: hesitation.']);
+    });
+});
+
 describe('scoreAssessment risk / reward minimum', () => {
     it('gives a 3R setup no exceptional credit under a 4R minimum and names the shortfall', () => {
         const plan = {
@@ -163,7 +283,7 @@ describe('scoreAssessment risk / reward minimum', () => {
             ),
         ).toBe(false);
         expect(inEnglish(result.weaknesses)).toContain(
-            'Expected 3.0R is below plan minimum of 4R.',
+            'Expected 3R is below the minimum of your plan, 4R.',
         );
     });
 

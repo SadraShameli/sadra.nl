@@ -24,6 +24,7 @@ export {
     type PayoutStakeComparisonResult,
     REDUCED_RISK_WHAT_IF_LABEL,
     type ReducedRiskWhatIf,
+    withPayoutRequest,
 } from './PayoutStakeComparison';
 export {
     retireComparison,
@@ -73,6 +74,7 @@ export {
     type RequestNowValue,
     requireValue,
     VALUE_CHAIN_STEP_ORDER,
+    valueAfterPass,
     valueChain,
     type ValueChainResult,
     type ValueChainStep,
@@ -86,6 +88,7 @@ export {
     type DualValueEstimate,
     isValueResult,
     notModeled,
+    ownErrorEstimate,
     valueGap,
     type ValueNotModeledResult,
     type ValueOutcome,

@@ -1,15 +1,11 @@
-import { act } from 'react';
+import { act, type ReactNode, use } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AccountingPageFrame } from '~/app/[locale]/(app)/accounting/_components/AccountingPageFrame';
-import {
-    AccountingSection,
-    accountingSectionPage,
-} from '~/app/[locale]/(app)/accounting/_components/AccountingSection';
+import { AccountingPageFrame } from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingPageFrame';
+import { AccountingSection } from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingSection';
 import { routes } from '~/lib/site/routes';
-
-import { navigationLabel } from '../navigationLabel';
+import { TRPCReactProvider } from '~/trpc/react';
 
 const navigation = vi.hoisted(() => ({ pathname: '/' }));
 
@@ -17,28 +13,35 @@ vi.mock('next/navigation', () => ({
     usePathname: () => navigation.pathname,
 }));
 
+const NEVER = new Promise<never>(() => undefined);
+
+function Waiting() {
+    return use(NEVER);
+}
+
 describe('AccountingPageFrame', () => {
     let container: HTMLDivElement;
     let root: Root;
 
-    function render(section: AccountingSection, pathname: string) {
+    function render(
+        section: AccountingSection,
+        pathname: string,
+        content: ReactNode = <p>content</p>,
+    ) {
         navigation.pathname = pathname;
         act(() => {
             root.render(
-                <AccountingPageFrame
-                    className="frame-under-test"
-                    section={section}
-                >
-                    <p>content</p>
-                </AccountingPageFrame>,
+                <TRPCReactProvider>
+                    <AccountingPageFrame
+                        className="frame-under-test"
+                        pending={<p>pending screen</p>}
+                        section={section}
+                    >
+                        {content}
+                    </AccountingPageFrame>
+                </TRPCReactProvider>,
             );
         });
-    }
-
-    function tabsNav(): HTMLElement | null {
-        return container.querySelector(
-            ':scope header nav[aria-label="Accounting pages"]',
-        );
     }
 
     beforeEach(() => {
@@ -56,47 +59,22 @@ describe('AccountingPageFrame', () => {
         vi.unstubAllGlobals();
     });
 
-    it('shows the data group tabs under the header of a data page, with the page current', () => {
+    it('titles a page and leaves its neighbours to the sidebar', () => {
         render(AccountingSection.Mutations, routes.accounting.mutations);
-        expect(container.querySelector('h1')?.textContent).toBe('Mutations');
-        const links = [...(tabsNav()?.querySelectorAll('a') ?? [])];
-        expect(links.map((link) => link.textContent)).toEqual([
-            'Transactions',
-            'Mutations',
-            'Ledgers',
-        ]);
-        expect(
-            links
-                .filter((link) => link.getAttribute('aria-current') === 'page')
-                .map((link) => link.textContent),
-        ).toEqual(['Mutations']);
+        expect(container.querySelector('h1')?.textContent).toBe('Entries');
+        expect(container.querySelector('nav')).toBeNull();
+        expect(container.querySelector('main')).toBeNull();
     });
 
-    it('shows the setup group tabs on the connections page', () => {
-        render(AccountingSection.Connections, routes.accounting.connections);
-        expect(
-            [...(tabsNav()?.querySelectorAll('a') ?? [])].map(
-                (link) => link.textContent,
-            ),
-        ).toEqual(['Booking rules', 'Connections']);
-    });
-
-    it('shows no tabs on a page outside every group', () => {
-        render(AccountingSection.Dashboard, routes.accounting.index);
-        expect(container.querySelector('h1')?.textContent).toBe('Import');
-        expect(tabsNav()).toBeNull();
-    });
-
-    it('gives the run detail page its back link to the runs page and no tabs or eyebrow', () => {
-        render(AccountingSection.RunDetail, routes.accounting.run('run-1'));
-        const back = container.querySelector(':scope header a');
-        expect(back?.textContent).toBe(
-            navigationLabel(
-                accountingSectionPage(AccountingSection.Runs).titleKey,
-            ),
+    it('shows the pending screen of the page under its real title while it loads', () => {
+        render(
+            AccountingSection.Mutations,
+            routes.accounting.mutations,
+            <Waiting />,
         );
-        expect(back?.getAttribute('href')).toBe(routes.accounting.runs);
-        expect(tabsNav()).toBeNull();
-        expect(container.querySelector(':scope header nav')).toBeNull();
+        expect(container.querySelector('h1')?.textContent).toBe('Entries');
+        expect(
+            container.querySelector('[data-slot="pending-page"]')?.textContent,
+        ).toBe('pending screen');
     });
 });

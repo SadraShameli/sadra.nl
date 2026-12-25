@@ -48,7 +48,7 @@ describe('liveTriggerCountText (PT-36d)', () => {
                 scope: LiveTriggerScope.Account,
                 triggerAtPayoutCount: 3,
             }),
-        ).toBe('2 of 3 payouts taken on this account');
+        ).toBe('2 of 3 payouts on this account');
     });
 
     it("names the firm scope and the 'since the last live account' basis only for a firm-wide count", () => {
@@ -58,8 +58,6 @@ describe('liveTriggerCountText (PT-36d)', () => {
                 scope: LiveTriggerScope.Firm,
                 triggerAtPayoutCount: 10,
             }),
-        ).toBe(
-            "9 of 10 payouts taken across the firm's accounts since the last live account",
-        );
+        ).toBe('9 of 10 payouts at this firm since you last went live');
     });
 });

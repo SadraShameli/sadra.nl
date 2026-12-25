@@ -243,7 +243,7 @@ describe('prop sim from the state of an account', () => {
         }
         const text = lines.join('\n');
         expect(text).toContain(
-            'starts from balance $51,000.00, highest $51,500.00, floor $49,500.00 (still trailing), 4 days traded',
+            'starts from balance $51,000, highest $51,500, floor $49,500 (still trailing), 4 days traded',
         );
         expect(text).not.toContain('monthly net');
     });
@@ -252,22 +252,22 @@ describe('prop sim from the state of an account', () => {
         [
             'a balance on the floor',
             startFlags(49_500, 51_500, 4, 900),
-            'the account is already busted',
+            'the account is already lost',
         ],
         [
             'a balance above the target',
             startFlags(53_500, 53_500, 9, 700),
-            'the account has already passed the eval',
+            'the balance has reached the profit target, so the eval is already passed',
         ],
         [
             'a peak below the balance',
             startFlags(51_000, 50_500, 4, 700),
-            '--highest-balance $50,500.00 is below --balance $51,000.00',
+            '--highest-balance $50,500 is below --balance $51,000',
         ],
         [
             'a best day too small for the profit',
             startFlags(51_000, 51_000, 4, 100),
-            '--eval-best-day $100.00 cannot be',
+            '--eval-best-day $100 cannot be',
         ],
         [
             'a result without a traded day',
@@ -277,7 +277,7 @@ describe('prop sim from the state of an account', () => {
         [
             'no day left',
             startFlags(51_000, 51_000, 150, 700),
-            'leaves no session under the simulation horizon',
+            'after 150 days no trading day is left, because the simulation looks 150 days ahead',
         ],
         [
             'no peak on a trailing plan',
@@ -338,27 +338,27 @@ describe('prop sim from the state of an account', () => {
         [
             'an account closed for inactivity',
             startFlags(51_000, 51_000, 4, 700, 60, 40),
-            'inactivity',
+            'the account is already closed: 40 days without a trade, and $50K · LucidFlex allows 30',
         ],
         [
             'a best day too small for the highest close, which a losing day followed',
             startFlags(51_000, 53_900, 3, 1949),
-            '--eval-best-day $1,949.00 cannot be',
+            '--eval-best-day $1,949 cannot be',
         ],
         [
             'a best day that is not the only day traded',
             startFlags(51_000, 51_000, 1, 2500),
-            '--eval-best-day $2,500.00 cannot be',
+            '--eval-best-day $2,500 cannot be',
         ],
         [
             'a best day no balance above the floor leads to',
             startFlags(51_000, 51_000, 5, 3100),
-            '--eval-best-day $3,100.00 cannot be',
+            '--eval-best-day $3,100 cannot be',
         ],
         [
             'a highest close that fell without a second day',
             startFlags(50_100, 50_500, 1, 100),
-            '--highest-balance $50,500.00 cannot be',
+            '--highest-balance $50,500 cannot be',
         ],
         [
             'a highest close that had passed',
@@ -415,7 +415,7 @@ describe('prop sim from the state of an account', () => {
         });
         await run(...EOD_PLAN, ...open);
         expect(lines.join('\n')).toContain(
-            'target $53,000.00, $56,250.00 needed with this best day',
+            'target $53,000, $56,250 needed with this best day',
         );
         const doubled = await answer(
             ...DOUBLE_TARGET_PLAN,
@@ -449,7 +449,7 @@ describe('prop sim from the state of an account', () => {
         expect(late.outOfDays.value).toBeGreaterThan(early.outOfDays.value);
         await run(...CAPPED_PLAN, ...startFlags(50_500, 50_500, 4, 400, 21, 2));
         expect(failures.join('\n')).toContain(
-            'leaves no session under the eval-day cap (21)',
+            'after 21 days no trading day is left, because this eval may take 21 days',
         );
     });
 

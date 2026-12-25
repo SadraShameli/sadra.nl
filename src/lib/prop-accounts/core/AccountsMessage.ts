@@ -5,12 +5,9 @@ import {
     type Translator,
 } from '~/lib/i18n/Translator';
 
-import {
-    CentsDisplay,
-    type UsdCents,
-    usdCentsFromDollars,
-    usdCentsText,
-} from './UsdCents';
+import { type UsdCents, usdCentsFromDollars, usdCentsText } from './UsdCents';
+
+const PLAN_VALUE = 'plan';
 
 export enum AccountsPartKind {
     Cents = 'cents',
@@ -34,7 +31,6 @@ export type AccountsPart =
     | AccountsMessage
     | {
           readonly cents: UsdCents;
-          readonly display: CentsDisplay;
           readonly kind: AccountsPartKind.Cents;
       }
     | {
@@ -101,7 +97,7 @@ export function accountsPartText(
 ): string {
     switch (part.kind) {
         case AccountsPartKind.Cents: {
-            return usdCentsText(text.format, part.cents, part.display);
+            return usdCentsText(text.format, part.cents);
         }
         case AccountsPartKind.Conjunction: {
             return text.format.conjunctionList(
@@ -144,11 +140,8 @@ export function bothParts(parts: readonly AccountsPart[]): AccountsPart {
     );
 }
 
-export function centsPart(
-    cents: UsdCents,
-    display = CentsDisplay.WhenFractional,
-): AccountsPart {
-    return { cents, display, kind: AccountsPartKind.Cents };
+export function centsPart(cents: UsdCents): AccountsPart {
+    return { cents, kind: AccountsPartKind.Cents };
 }
 
 export function conjunctionPart(parts: readonly AccountsPart[]): AccountsPart {
@@ -193,10 +186,21 @@ function messageText(text: AccountsText, message: AccountsMessage): string {
     const values = Object.fromEntries(
         Object.entries(message.values).map(([name, value]) => [
             name,
-            typeof value === 'object' ? accountsPartText(text, value) : value,
+            shownValue(text, name, value),
         ]),
     );
     return writeKeyedText(translate, text.t, message.key, values);
+}
+
+function shownValue(
+    text: AccountsText,
+    name: string,
+    value: AccountsValue,
+): number | string {
+    if (typeof value === 'object') return accountsPartText(text, value);
+    return typeof value === 'string' && name === PLAN_VALUE
+        ? text.format.planName(value)
+        : value;
 }
 
 function translate<Key extends MessageKey<'propAccounts'>>(

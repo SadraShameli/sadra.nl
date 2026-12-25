@@ -1,0 +1,42 @@
+import {
+    Activity,
+    AudioLines,
+    Calculator,
+    ChartCandlestick,
+    Dumbbell,
+    FileText,
+    GalleryHorizontalEnd,
+    Info,
+    Landmark,
+    ListChecks,
+    type LucideIcon,
+    Mail,
+    Radio,
+    Shield,
+    ShoppingBag,
+    Sparkles,
+    User,
+    Wallet,
+} from 'lucide-react';
+
+import { NavEntryId } from './siteNavigation';
+
+export const NAV_ENTRY_ICONS: Readonly<Record<NavEntryId, LucideIcon>> = {
+    [NavEntryId.AboutMe]: User,
+    [NavEntryId.Accounting]: Landmark,
+    [NavEntryId.Contact]: Mail,
+    [NavEntryId.DeviceOverview]: Radio,
+    [NavEntryId.Lifting]: Dumbbell,
+    [NavEntryId.MinoMarkt]: ShoppingBag,
+    [NavEntryId.Privacy]: Shield,
+    [NavEntryId.ProjectAI]: Sparkles,
+    [NavEntryId.PropAccounts]: Wallet,
+    [NavEntryId.PropCalculator]: Calculator,
+    [NavEntryId.Readings]: Activity,
+    [NavEntryId.Recordings]: AudioLines,
+    [NavEntryId.SelectedProjects]: GalleryHorizontalEnd,
+    [NavEntryId.SensorHub]: Info,
+    [NavEntryId.Terms]: FileText,
+    [NavEntryId.TradeChecklist]: ListChecks,
+    [NavEntryId.TradingBot]: ChartCandlestick,
+};

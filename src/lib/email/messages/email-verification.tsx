@@ -61,7 +61,7 @@ function EmailVerificationTemplate({
             preview={t('verification.preview', { site: SITE_NAME })}
             text={text}
         >
-            <Heading className="m-0 mb-4 font-serif text-3xl font-medium text-ink">
+            <Heading className="m-0 mb-4 font-serif text-3xl font-normal text-ink">
                 {t('verification.subject')}
             </Heading>
             {signUp !== null && (

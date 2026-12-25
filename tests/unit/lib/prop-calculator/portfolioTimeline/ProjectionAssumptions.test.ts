@@ -56,7 +56,7 @@ function planWhere(isWanted: (plan: Plan) => boolean): Plan {
 describe('the assumptions a projection ran on', () => {
     it('names one risk, ratio and trade count when both phases trade alike', () => {
         expect(projectionAssumptionsText(ENGINE_TEXT, bankrollRun())).toBe(
-            'Assumes a 40.0% win rate, 2:1 reward to risk, $400 risk a trade, up to 3 trades a day, over 21 trading days.',
+            'With a win rate of 40%, a reward to risk of 2:1, $400 risk a trade and up to 3 trades a day, for 21 trading days.',
         );
     });
 
@@ -74,7 +74,7 @@ describe('the assumptions a projection ran on', () => {
                 }),
             ),
         ).toBe(
-            'Assumes a 40.0% win rate, 2:1 reward to risk in the evaluation and 1.5:1 funded, $400 risk a trade in the evaluation and $250 funded, up to 3 trades a day in the evaluation and 1 funded, over 21 trading days.',
+            'With a win rate of 40%, a reward to risk of 2:1 in the eval and 1.5:1 when funded, $400 risk a trade in the eval and $250 when funded and up to 3 trades a day in the eval and 1 when funded, for 21 trading days.',
         );
     });
 
@@ -86,7 +86,7 @@ describe('the assumptions a projection ran on', () => {
             funded: { rewardRisk: 2, risks: null, tradesPerDay: 2 },
         });
         expect(text).toContain(
-            '$400, then $200 risk a trade in the evaluation and a risk that follows the room left funded',
+            '$400, then $200 risk a trade in the eval and a risk that moves with your cushion when funded',
         );
     });
 
@@ -113,7 +113,7 @@ describe('the assumptions a projection ran on', () => {
         });
         expect(assumptions.evaluation).toBeNull();
         expect(projectionAssumptionsText(ENGINE_TEXT, assumptions)).toContain(
-            ', $250 risk a trade, ',
+            '$250 risk a',
         );
     });
 
@@ -124,7 +124,7 @@ describe('the assumptions a projection ran on', () => {
                 winrate: null,
             }),
         ).toBe(
-            'Assumes the results and trade count of your replayed trades, $400 risk a trade, over 21 trading days.',
+            'Uses your own trades again, $400 risk a trade, for 21 trading days.',
         );
     });
 

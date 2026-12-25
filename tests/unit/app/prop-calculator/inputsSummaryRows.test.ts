@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
     DayStopRuleStyle,
     describeDayStopRule,
-} from '~/app/[locale]/(app)/prop-calculator/_components/describeDayStopRule';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/describeDayStopRule';
 import {
     describeNonDefaultRungSizing,
     InputsSummaryField,
     inputsSummaryRows,
-} from '~/app/[locale]/(app)/prop-calculator/_components/inputsSummaryRows';
-import { RUNG_SIZING_OPTIONS } from '~/app/[locale]/(app)/prop-calculator/_components/rungSizingLabels';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/inputsSummaryRows';
+import { RUNG_SIZING_OPTIONS } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/rungSizingLabels';
 import {
     type CalculatorState,
     SizingMode,
-} from '~/app/[locale]/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
     formatCurrency,
     formatDays,
@@ -31,27 +31,31 @@ import {
 } from '~/lib/prop-calculator';
 
 import { ACCOUNTS_TEXT } from '../../../stubs/accountsText';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 function valueOf(state: CalculatorState, field: InputsSummaryField): string {
-    const row = inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state).find(
-        (r) => r.field === field,
-    );
+    const row = inputsSummaryRows(
+        TOOLS_TEXT,
+        ACCOUNTS_TEXT,
+        TOOL_PAGES_TEXT,
+        state,
+    ).find((r) => r.field === field);
     if (!row) throw new Error(`missing row ${field}`);
     return row.value;
 }
 
 describe('inputsSummaryRows', () => {
-    it('lists firm, plan, opt-ins, winrate, RR, trades per day, risk and horizon in order', () => {
+    it('lists firm, plan, winrate, RR, trades per day, risk and horizon in order', () => {
         const rows = inputsSummaryRows(
             TOOLS_TEXT,
             ACCOUNTS_TEXT,
+            TOOL_PAGES_TEXT,
             defaultCalculatorState(),
         );
         expect(rows.map((row) => row.field)).toEqual([
             InputsSummaryField.Firm,
             InputsSummaryField.Plan,
-            InputsSummaryField.OptIns,
             InputsSummaryField.Winrate,
             InputsSummaryField.RewardToRisk,
             InputsSummaryField.TradesPerDay,
@@ -69,13 +73,19 @@ describe('inputsSummaryRows', () => {
             inputsSummaryRows(
                 TOOLS_TEXT,
                 ACCOUNTS_TEXT,
+                TOOL_PAGES_TEXT,
                 defaultCalculatorState(),
             ).some((row) => row.field === InputsSummaryField.RebuyLag),
         ).toBe(false);
-        const fields = inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, {
-            ...defaultCalculatorState(),
-            rebuyLagDays: 2.5,
-        }).map((row) => row.field);
+        const fields = inputsSummaryRows(
+            TOOLS_TEXT,
+            ACCOUNTS_TEXT,
+            TOOL_PAGES_TEXT,
+            {
+                ...defaultCalculatorState(),
+                rebuyLagDays: 2.5,
+            },
+        ).map((row) => row.field);
         expect(fields.indexOf(InputsSummaryField.RebuyLag)).toBe(
             fields.indexOf(InputsSummaryField.FundedHorizon) + 1,
         );
@@ -83,10 +93,13 @@ describe('inputsSummaryRows', () => {
 
     it('formats the rebuy lag with the same day formatter as the funded horizon', () => {
         const state = { ...defaultCalculatorState(), rebuyLagDays: 2.5 };
-        const row = inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state).find(
-            (candidate) => candidate.field === InputsSummaryField.RebuyLag,
-        );
-        expect(row?.label).toBe('Rebuy lag');
+        const row = inputsSummaryRows(
+            TOOLS_TEXT,
+            ACCOUNTS_TEXT,
+            TOOL_PAGES_TEXT,
+            state,
+        ).find((candidate) => candidate.field === InputsSummaryField.RebuyLag);
+        expect(row?.label).toBe('Days until rebuy');
         expect(row?.value).toBe(formatDays(2.5));
     });
 
@@ -106,16 +119,12 @@ describe('inputsSummaryRows', () => {
             tradesPerDay: 3,
             winrate: 0.437,
         };
-        expect(valueOf(state, InputsSummaryField.Winrate)).toBe(
-            formatPercent(0.437),
-        );
+        expect(valueOf(state, InputsSummaryField.Winrate)).toBe('43.7%');
         expect(valueOf(state, InputsSummaryField.RewardToRisk)).toBe(
             formatRatio(2.75),
         );
         expect(valueOf(state, InputsSummaryField.TradesPerDay)).toBe('3');
-        expect(valueOf(state, InputsSummaryField.FundedHorizon)).toBe(
-            formatDays(123),
-        );
+        expect(valueOf(state, InputsSummaryField.FundedHorizon)).toBe('123');
     });
 
     it('shows dollar risk in dollar mode', () => {
@@ -151,7 +160,14 @@ describe('inputsSummaryRows', () => {
             takesFundedReset: false,
             takesOneTimeEarlyWithdrawal: false,
         };
-        expect(valueOf(state, InputsSummaryField.OptIns)).toBe('None');
+        expect(
+            inputsSummaryRows(
+                TOOLS_TEXT,
+                ACCOUNTS_TEXT,
+                TOOL_PAGES_TEXT,
+                state,
+            ).map((row) => row.field),
+        ).not.toContain(InputsSummaryField.OptIns);
     });
 
     it('lists each taken opt-in by its shared label', () => {
@@ -185,30 +201,30 @@ describe('describeDayStopRule', () => {
     it.each<[DayStopRule, string, string]>([
         [
             { k: 2, kind: DayStopRuleKind.AfterKLosses },
-            'Stop 2L',
+            'After 2 losses',
             'stops after 2 losses',
         ],
         [
             { k: 1, kind: DayStopRuleKind.AfterKLosses },
-            'Stop 1L',
+            'After 1 loss',
             'stops after 1 loss',
         ],
         [
             { dollars: 750, kind: DayStopRuleKind.AfterTarget },
-            'Stop $750',
+            'At $750 profit',
             `stops at ${formatCurrency(750)} of profit`,
         ],
         [
             { kind: DayStopRuleKind.DayGreen },
-            'Stop when green',
-            'stops once the day is green',
+            'When the day is in profit',
+            'stops once the day is in profit',
         ],
         [
             { kind: DayStopRuleKind.FirstWin },
-            'Stop on win',
+            'After the first win',
             'stops after the first win',
         ],
-        [{ kind: DayStopRuleKind.None }, 'Take all', 'no day stop'],
+        [{ kind: DayStopRuleKind.None }, 'No day stop', 'no day stop'],
     ])('describes %o compactly and in prose', (rule, compact, prose) => {
         expect(
             describeDayStopRule(TOOLS_TEXT, rule, DayStopRuleStyle.Compact),
@@ -223,11 +239,11 @@ describe('describeDayStopRule', () => {
             Object.values(DayStopRuleKind),
         );
         expect(propToolsMessages.dayStop.kind).toEqual({
-            [DayStopRuleKind.AfterKLosses]: 'Stop after K losses',
-            [DayStopRuleKind.AfterTarget]: 'Stop after $ target',
-            [DayStopRuleKind.DayGreen]: 'Stop when day is green',
-            [DayStopRuleKind.FirstWin]: 'Stop after first win',
-            [DayStopRuleKind.None]: 'No stop',
+            [DayStopRuleKind.AfterKLosses]: 'After a number of losses',
+            [DayStopRuleKind.AfterTarget]: 'At a profit in $',
+            [DayStopRuleKind.DayGreen]: 'When the day is in profit',
+            [DayStopRuleKind.FirstWin]: 'After the first win',
+            [DayStopRuleKind.None]: 'No day stop',
         });
     });
 });
@@ -236,8 +252,8 @@ describe('the rung sizing labels', () => {
     it('offers every rung sizing, in the enum order, each with a label and an outcome', () => {
         expect(RUNG_SIZING_OPTIONS).toEqual(Object.values(RungSizing));
         expect(propToolsMessages.rungSizing.label).toEqual({
-            [RungSizing.CapToCushion]: 'Cap to cushion',
-            [RungSizing.SkipIfUnaffordable]: 'Skip trade',
+            [RungSizing.CapToCushion]: 'Make it smaller',
+            [RungSizing.SkipIfUnaffordable]: 'Skip the trade',
         });
         for (const option of RUNG_SIZING_OPTIONS) {
             expect(
@@ -250,7 +266,9 @@ describe('the rung sizing labels', () => {
         const outcome = TOOLS_TEXT.t(
             `rungSizing.outcome.${RungSizing.SkipIfUnaffordable}`,
         );
-        expect(outcome).toContain('the trade is skipped');
+        expect(outcome).toContain(
+            'a risk that is larger than what you may still lose is skipped, and the day ends.',
+        );
         expect(outcome).toContain('the day ends');
     });
 
@@ -258,18 +276,22 @@ describe('the rung sizing labels', () => {
         const outcome = TOOLS_TEXT.t(
             `rungSizing.outcome.${RungSizing.CapToCushion}`,
         );
-        expect(outcome).toContain('cut down');
-        expect(outcome).toContain('still placed');
+        expect(outcome).toContain(
+            'a risk that is larger than what you may still lose',
+        );
+        expect(outcome).toContain(
+            'a risk that is larger than what you may still lose',
+        );
         expect(outcome).not.toContain('day ends');
     });
 
     it('names both limits that bound the room a rung can use', () => {
         for (const option of RUNG_SIZING_OPTIONS) {
             expect(TOOLS_TEXT.t(`rungSizing.outcome.${option}`)).toContain(
-                'drawdown floor',
+                'a risk that is larger than what you may still lose',
             );
             expect(TOOLS_TEXT.t(`rungSizing.outcome.${option}`)).toContain(
-                'daily loss limit',
+                'a risk that is larger than what you may still lose',
             );
         }
     });

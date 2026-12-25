@@ -2,8 +2,9 @@ import { act, type ComponentType } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CompareView } from '~/app/[locale]/(app)/prop-calculator/(tools)/compare/CompareView';
-import { CalculatorProvider } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
+import { CompareView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/compare/CompareView';
+import { CalculatorProvider } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
+import { type ComparisonRequest } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useComparisonView';
 import {
     DEFAULT_RULEBOOK,
     type RulebookParameters,
@@ -11,10 +12,10 @@ import {
 } from '~/lib/prop-calculator/advisor';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
-import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import {
     chosenObjective,
     hasObjectiveSelect,
+    objectiveSelect,
     pickObjective,
 } from './objectiveSelect';
 
@@ -88,17 +89,16 @@ vi.mock('~/trpc/react', async () => {
 });
 
 interface StubProperties {
-    bankrollCents?: null | number;
-    isBankrollPending?: boolean;
-    objective?: string;
+    request: Pick<
+        ComparisonRequest,
+        'bankrollCents' | 'isBankrollPending' | 'objective'
+    >;
 }
 
 function stubTable(testId: string) {
     return {
         default: ({
-            bankrollCents,
-            isBankrollPending,
-            objective,
+            request: { bankrollCents, isBankrollPending, objective },
         }: StubProperties) => (
             <div
                 data-bankroll={String(bankrollCents)}
@@ -111,31 +111,31 @@ function stubTable(testId: string) {
 }
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/PlanComparisonTable',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PlanComparisonTable',
     () => stubTable('plan-table'),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/FirmComparisonTable',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FirmComparisonTable',
     () => stubTable('firm-table'),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/CopySplitSection',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CopySplitSection',
     () => ({
         default: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary',
     () => ({
         InputsSummary: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: () => null,
     }),
@@ -237,16 +237,13 @@ describe('CompareView mounts the objective chip and hands the objective and bank
         expect(table('plan-table').dataset.pending).toBe('false');
     });
 
-    it('prints no not-applicable note for RuinFirst, with or without a bankroll, because the tables rank by it', async () => {
+    it('prints no not-applicable note for RuinFirst, because the tables rank by it, and asks for a bankroll when there is none', async () => {
         harness.userId = 'user-1';
         harness.availableCents = 250_000;
         await open();
         await pickObjective(container, SizingObjective.RuinFirst);
         expect(chosenObjective(container)).toBe(SizingObjective.RuinFirst);
-        expect(container.textContent).not.toContain(
-            TOOLS_TEXT.t('objective.ruinFirstNote'),
-        );
-        expect(container.textContent).not.toContain('sizing stays on');
+        expect(container.textContent).not.toContain('only sorts the plans');
         expect(container.textContent).not.toContain(
             ENGINE_TEXT.t('economics.ruinFirstFallback.needs-bankroll'),
         );
@@ -259,10 +256,9 @@ describe('CompareView mounts the objective chip and hands the objective and bank
         await open();
         await pickObjective(container, SizingObjective.RuinFirst);
         expect(chosenObjective(container)).toBe(SizingObjective.RuinFirst);
-        expect(container.textContent).not.toContain(
-            TOOLS_TEXT.t('objective.ruinFirstNote'),
+        expect(container.textContent).toContain(
+            ENGINE_TEXT.t('economics.ruinFirstFallback.needs-bankroll'),
         );
-        expect(container.textContent).not.toContain('sizing stays on');
     });
 
     it('says the page ranks by ruin first when the bankroll chose it automatically', async () => {
@@ -274,8 +270,10 @@ describe('CompareView mounts the objective chip and hands the objective and bank
         expect(text).toContain('Chosen automatically');
         expect(text).toContain('$1,000');
         expect(text).toContain('$5,000');
-        expect(text).toContain('this page ranks by ruin first');
-        expect(text).not.toContain('sizing stays on');
-        expect(text).not.toContain(TOOLS_TEXT.t('objective.ruinFirstNote'));
+        expect(chosenObjective(container)).toBe(SizingObjective.RuinFirst);
+        expect(objectiveSelect(container).nextElementSibling?.textContent).toBe(
+            'Chosen automatically: your bankroll of $1,000 is below your limit of $5,000.',
+        );
+        expect(text).not.toContain('only sorts the plans');
     });
 });

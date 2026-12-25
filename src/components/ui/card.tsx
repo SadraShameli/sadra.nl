@@ -7,7 +7,7 @@ function Card({ className, ...properties }: React.ComponentProps<'div'>) {
     return (
         <div
             className={cn(
-                'flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground shadow-sm',
+                'flex flex-col gap-(--card-gutter) rounded-xl border bg-card py-(--card-gutter) text-card-foreground shadow-sm',
                 className,
             )}
             data-slot="card"
@@ -35,7 +35,7 @@ function CardContent({
 }: React.ComponentProps<'div'>) {
     return (
         <div
-            className={cn('px-6', className)}
+            className={cn('px-(--card-gutter)', className)}
             data-slot="card-content"
             {...properties}
         />
@@ -58,7 +58,10 @@ function CardDescription({
 function CardFooter({ className, ...properties }: React.ComponentProps<'div'>) {
     return (
         <div
-            className={cn('flex items-center px-6 [.border-t]:pt-6', className)}
+            className={cn(
+                'flex items-center px-(--card-gutter) [.border-t]:pt-(--card-gutter)',
+                className,
+            )}
             data-slot="card-footer"
             {...properties}
         />
@@ -69,7 +72,7 @@ function CardHeader({ className, ...properties }: React.ComponentProps<'div'>) {
     return (
         <div
             className={cn(
-                '@container/card-header flex auto-rows-min grid-rows-[auto_auto] flex-wrap items-center justify-between gap-3 px-6 has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-6',
+                '@container/card-header flex auto-rows-min grid-rows-[auto_auto] flex-wrap items-center justify-between gap-3 px-(--card-gutter) has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-(--card-gutter)',
                 className,
             )}
             data-slot="card-header"

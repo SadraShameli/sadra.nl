@@ -24,6 +24,7 @@ import {
     fee,
     INSTANT_PLAN,
     ledger,
+    SUBSCRIPTION_PLAN,
     transfer,
 } from './ledgerFixtures';
 
@@ -31,7 +32,7 @@ type Overrides = Partial<SetupChecklistInputs> & {
     readonly ledger: SetupChecklistInputs['ledger'];
 };
 
-const STALE_NOTE = 'No balance snapshot recorded yet';
+const STALE_NOTE = 'account has no balance yet. Enter it';
 const NO_STALE: ReadonlyMap<string, string> = new Map();
 
 function checklistOf(overrides: Overrides) {
@@ -211,6 +212,7 @@ describe('setupChecklistOf', () => {
                     firm: EVAL_PLAN.firm.displayName,
                     kind: SetupMissingKind.Account,
                     label: 'Stale one',
+                    missingFee: null,
                     note: STALE_NOTE,
                     plan: EVAL_PLAN.plan.label,
                     purchasedOn: stale.purchasedOn,
@@ -289,6 +291,7 @@ describe('setupChecklistOf', () => {
                     firm: EVAL_PLAN.firm.displayName,
                     kind: SetupMissingKind.Account,
                     label: 'Eval one',
+                    missingFee: FeeKind.EvalPurchase,
                     note: null,
                     plan: EVAL_PLAN.plan.label,
                     purchasedOn: held.purchasedOn,
@@ -337,6 +340,27 @@ describe('setupChecklistOf', () => {
                 ledger: withActivation,
             });
             expect(missing.status).toBe(SetupStepStatus.Missing);
+            expect(done.status).toBe(SetupStepStatus.Done);
+        });
+
+        it('is done for a plan that is paid by subscription once its subscription is entered, and names that fee until then', () => {
+            const held = account(SUBSCRIPTION_PLAN);
+            const activationOnly = ledger({
+                accounts: [held],
+                fees: [purchaseFee(held, FeeKind.Activation)],
+            });
+            const missing = stepFor(SetupStep.CostsEntered, {
+                ledger: activationOnly,
+            });
+            expect(missing.missing).toMatchObject([
+                { missingFee: FeeKind.Subscription },
+            ]);
+            const done = stepFor(SetupStep.CostsEntered, {
+                ledger: ledger({
+                    accounts: [held],
+                    fees: [purchaseFee(held, FeeKind.Subscription)],
+                }),
+            });
             expect(done.status).toBe(SetupStepStatus.Done);
         });
 

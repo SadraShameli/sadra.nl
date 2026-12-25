@@ -264,8 +264,10 @@ const command = defineCommand({
                     width:
                         index === 0
                             ? policyColumnWidth
-                            : (FUNDED_VALUE_COLUMN_WIDTHS[index - 1] ??
-                              label.length),
+                            : Math.max(
+                                  FUNDED_VALUE_COLUMN_WIDTHS[index - 1] ?? 0,
+                                  label.length + 1,
+                              ),
                 })),
             );
             table.printHeader();

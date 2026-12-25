@@ -190,7 +190,7 @@ describe('pendingPayoutCountsIn says so when the firm count cannot be read (PT-3
             ],
         });
         const [monitored] = context.accounts;
-        if (monitored === undefined) throw new Error('no monitored account');
+        if (monitored === undefined) throw new Error('no monitored-account');
         expect(pendingPayoutCountsIn(context, monitored, WEDNESDAY)).toEqual({
             status: PendingPayoutCountsStatus.NotChecked,
         });
@@ -215,7 +215,7 @@ describe('pendingPayoutCountsIn says so when the firm count cannot be read (PT-3
             ],
         });
         const [monitored] = context.accounts;
-        if (monitored === undefined) throw new Error('no monitored account');
+        if (monitored === undefined) throw new Error('no monitored-account');
         expect(pendingPayoutCountsIn(context, monitored, WEDNESDAY)).toEqual({
             counts: {
                 otherAccountsPendingPayoutCount: 1,
@@ -229,7 +229,7 @@ describe('pendingPayoutCountsIn says so when the firm count cannot be read (PT-3
         const account = fundedAccountFor();
         const context = contextOf({ accounts: [account] });
         const [monitored] = context.accounts;
-        if (monitored === undefined) throw new Error('no monitored account');
+        if (monitored === undefined) throw new Error('no monitored-account');
         expect(pendingPayoutCountsIn(context, monitored, WEDNESDAY)).toEqual({
             counts: {
                 otherAccountsPendingPayoutCount: 0,

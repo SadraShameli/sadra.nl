@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { readLastToolQuery } from '~/app/[locale]/(app)/prop-calculator/_components/lastToolQuery';
+import { readLastToolQuery } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/lastToolQuery';
 import {
     isScenarioImportDone,
     markScenarioImportDone,
-} from '~/app/[locale]/(app)/prop-calculator/_components/savedScenarioSync';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/savedScenarioSync';
 
 class MemoryStorage {
     readonly values = new Map<string, string>();

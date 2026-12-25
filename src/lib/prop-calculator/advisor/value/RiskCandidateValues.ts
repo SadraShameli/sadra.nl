@@ -29,7 +29,9 @@ import { tradeValueSwing, type TradeValueSwingResult } from './TradeValueSwing';
 import { requireValue } from './ValueChain';
 import {
     conservativeGapStandardError,
+    CreditBasis,
     notModeled,
+    ownErrorEstimate,
     type ValueNotModeledResult,
     ValueResultKind,
     ValueUnavailableReason,
@@ -112,13 +114,13 @@ export function riskCandidateValues(
         const swing = swingFor(account, spec, placement.placedRisk, request.rr);
         const withCredit = continuationOf(
             swing.winProbability,
-            swing.afterWin.creditInclusive,
-            swing.afterLoss.creditInclusive,
+            ownErrorEstimate(swing.afterWin, CreditBasis.CreditInclusive),
+            ownErrorEstimate(swing.afterLoss, CreditBasis.CreditInclusive),
         );
         const creditFree = continuationOf(
             swing.winProbability,
-            swing.afterWin.creditFree,
-            swing.afterLoss.creditFree,
+            ownErrorEstimate(swing.afterWin, CreditBasis.CreditFree),
+            ownErrorEstimate(swing.afterLoss, CreditBasis.CreditFree),
         );
         return {
             continuationValue: withCredit,

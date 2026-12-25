@@ -3,16 +3,19 @@ import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AnalyticsDashboard } from '~/app/[locale]/(app)/lifting/_components/AnalyticsDashboard';
-import { TodayHero } from '~/app/[locale]/(app)/lifting/_components/TodayHero';
+import { AnalyticsDashboard } from '~/app/[locale]/(dashboard)/profile/lifting/_components/AnalyticsDashboard';
+import { TodayHero } from '~/app/[locale]/(dashboard)/profile/lifting/_components/TodayHero';
 
 const harness = vi.hoisted(() => ({
     sessions: [] as Date[],
     weekStart: 'mon',
 }));
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('~/trpc/react', async () => {
     const { trpcDoubleReact } = await import('../../../stubs/trpcDouble');
+    const { volumeAnalyzer } = await import('~/lib/lifting/math/volume');
     const training = () => ({
         lastWorkout: null,
         recentPrs: [],
@@ -33,10 +36,11 @@ vi.mock('~/trpc/react', async () => {
                     frequencyHeatmap: loaded([]),
                     summaryHero: loadedTraining,
                     volumePerMuscle: loaded({
-                        setsPerMuscle: {},
+                        setsPerMuscle: volumeAnalyzer.setsPerMuscle([]),
                         tonnageKg: 0,
                     }),
                 },
+                routine: { list: loaded([]) },
                 settings: { get: loaded({ unitWeight: 'kg' }) },
                 workout: {
                     getActive: loaded(null),
@@ -49,8 +53,6 @@ vi.mock('~/trpc/react', async () => {
         },
     });
 });
-
-const RANGE = { from: new Date(2026, 4, 1), to: new Date(2026, 4, 2) };
 
 function at(iso: string): Date {
     return new Date(iso);
@@ -89,12 +91,12 @@ describe('weekly streaks in the time zone of the lifter', () => {
             at('2026-05-31T23:30:00+02:00'),
         ];
         const today = textOf(<TodayHero />);
-        expect(today).toContain('Current streak2 wk');
-        expect(today).toContain('Sessions this week1');
-        const analytics = textOf(<AnalyticsDashboard range={RANGE} />);
-        expect(analytics).toContain('Current streak2 wk');
-        expect(analytics).toContain('Longest streak2 wk');
-        expect(analytics).toContain('Sessions / week0.5');
+        expect(today).toContain('Weeks in a row2 weeks');
+        expect(today).toContain('Workouts this week1');
+        const analytics = textOf(<AnalyticsDashboard now={new Date()} />);
+        expect(analytics).toContain('Weeks in a row2 weeks');
+        expect(analytics).toContain('Your longest so far');
+        expect(analytics).toContain('2 workouts in this period');
     });
 
     it('puts both in one week when the lifter starts the week on Sunday', () => {
@@ -105,8 +107,8 @@ describe('weekly streaks in the time zone of the lifter', () => {
             at('2026-05-31T23:30:00+02:00'),
         ];
         const today = textOf(<TodayHero />);
-        expect(today).toContain('Current streak1 wk');
-        expect(today).toContain('Sessions this week2');
+        expect(today).toContain('Weeks in a row1 week');
+        expect(today).toContain('Workouts this week2');
     });
 
     it.each([
@@ -131,17 +133,17 @@ describe('weekly streaks in the time zone of the lifter', () => {
     ])('keeps the streak over the change %s', (_change, now, sessions) => {
         vi.setSystemTime(at(now));
         harness.sessions = sessions.map(at);
-        expect(textOf(<TodayHero />)).toContain('Current streak3 wk');
-        expect(textOf(<AnalyticsDashboard range={RANGE} />)).toContain(
-            'Longest streak3 wk',
+        expect(textOf(<TodayHero />)).toContain('Weeks in a row3 weeks');
+        expect(textOf(<AnalyticsDashboard now={new Date()} />)).toContain(
+            'Weeks in a row3 weeksYour longest so far',
         );
     });
 
     it('leaves the count open in the server markup, which has another time zone', () => {
         harness.sessions = [new Date()];
-        expect(renderToString(<TodayHero />)).not.toContain(' wk');
+        expect(renderToString(<TodayHero />)).not.toMatch(/\d weeks?/);
         expect(
-            renderToString(<AnalyticsDashboard range={RANGE} />),
-        ).not.toContain(' wk');
+            renderToString(<AnalyticsDashboard now={new Date()} />),
+        ).not.toMatch(/\d weeks?/);
     });
 });

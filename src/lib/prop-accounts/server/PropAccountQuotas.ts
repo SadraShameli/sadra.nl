@@ -66,9 +66,7 @@ export class PropQuotaExceededError
         readonly quota: PropQuota,
         readonly limit: number,
     ) {
-        super(
-            errorText(`propAccounts.quota.${quota}`, { limit: String(limit) }),
-        );
+        super(errorText(`propAccounts.quota.${quota}`, { limit }));
         this.name = 'PropQuotaExceededError';
         this.propRejection = {
             lifecycleRejection: null,

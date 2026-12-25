@@ -41,6 +41,6 @@ describe('LADDER_IGNORED_INPUT_REASONS is the one table of what the ladder searc
             ENGINE_TEXT.t(
                 `core.ladderIgnoredInput.${LadderIgnoredInput.MaxAttempts}`,
             ),
-        ).toBe('prices unlimited retries into the cost per funded account');
+        ).toBe('this counts attempts without a limit');
     });
 });

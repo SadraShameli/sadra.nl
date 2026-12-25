@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { describeFirstPayoutGate } from '~/app/[locale]/(app)/prop-calculator/_components/firstPayoutGate';
+import { describeFirstPayoutGate } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/firstPayoutGate';
 import {
     dollars,
     FirmId,
@@ -35,13 +35,13 @@ const mffPro = planFor({
 describe('describeFirstPayoutGate', () => {
     it("shows MFF Pro's calendar-day gate in its own unit and the first-payout profit gate (N-7)", () => {
         expect(describeFirstPayoutGate(TOOLS_TEXT, ENGINE_TEXT, mffPro)).toBe(
-            '14 calendar days from first trade, restarting at each payout · $2.1K profit',
+            '14 calendar days from first trade, restarting at each payout · $2,100 profit',
         );
     });
 
     it("shows FundedNext Legacy's $500 gate on the first payout and on every cycle as profit, not a buffer (N-42, N-93)", () => {
         expect(describeFirstPayoutGate(TOOLS_TEXT, ENGINE_TEXT, legacy)).toBe(
-            '5 qualifying days · $500 profit · $500/cycle',
+            '5 payout days · $500 profit · $500 per cycle',
         );
     });
 
@@ -54,16 +54,25 @@ describe('describeFirstPayoutGate', () => {
 
         expect(
             describeFirstPayoutGate(TOOLS_TEXT, ENGINE_TEXT, rapidDaily),
-        ).toMatch(/ · balance at least \$52\.1K$/);
+        ).toMatch(/ · Balance of at least \$52,100$/);
     });
 
-    it('prints a sub-dollar per-cycle gate in cents instead of rounding it to $0', () => {
+    it('says that every cycle needs new profit instead of naming one cent, and names no gate of $0', () => {
         const centGate = legacy.withOverrides({
+            minPayoutProfit: dollars(0),
             minPayoutProfitPerCycle: dollars(0.01),
         });
 
         expect(describeFirstPayoutGate(TOOLS_TEXT, ENGINE_TEXT, centGate)).toBe(
-            '5 qualifying days · $500 profit · $0.01/cycle',
+            '5 payout days · New profit in every cycle',
+        );
+    });
+
+    it('says there is no minimum number of days instead of None', () => {
+        const noDays = legacy.withOverrides({ minDaysAfterPassForPayout: 0 });
+
+        expect(describeFirstPayoutGate(TOOLS_TEXT, ENGINE_TEXT, noDays)).toBe(
+            'No minimum number of days · $500 profit · $500 per cycle',
         );
     });
 });

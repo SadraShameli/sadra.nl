@@ -56,7 +56,7 @@ function ReadingCreatedTemplate({
             preview={t('reading.preview')}
             text={text}
         >
-            <Heading className="m-0 mb-4 font-serif text-3xl font-medium text-ink">
+            <Heading className="m-0 mb-4 font-serif text-3xl font-normal text-ink">
                 {t('reading.title')}
             </Heading>
             <Text className="mt-4 mb-0.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
@@ -72,13 +72,13 @@ function ReadingCreatedTemplate({
             <Text className="mt-4 mb-2 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
                 {t('reading.readings')}
             </Text>
-            {sensorReadings.map((r) => (
+            {sensorReadings.map((r, index) => (
                 <Text
                     className="m-0 border-b border-line-faint py-1.5 text-sm/snug text-ink-soft"
-                    key={r.name}
+                    key={String(index)}
                 >
                     <span className="text-ink-muted">{r.name}: </span>
-                    {format.decimal(r.value, ALL_FRACTION_DIGITS)}
+                    {format.number(r.value, ALL_FRACTION_DIGITS)}
                     {r.unit ? ` ${r.unit}` : ''}
                 </Text>
             ))}

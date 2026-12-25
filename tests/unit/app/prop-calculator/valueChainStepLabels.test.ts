@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { stepAssumptionsHeading } from '~/app/[locale]/(app)/prop-calculator/_components/value/valueChainStepLabels';
+import { stepAssumptionsHeading } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/valueChainStepLabels';
 import { englishMessages } from '~/lib/i18n/messages/en';
 import { ValueChainStepKind } from '~/lib/prop-calculator/advisor/value';
 
@@ -18,7 +18,7 @@ const VALUE_MESSAGES_FILE = path.resolve(
     '../../../../src/lib/i18n/messages/en/propEngine/advisor/value.ts',
 );
 const LABEL_LEAF =
-    '[locale]/(app)/prop-calculator/_components/value/valueChainStepLabels.ts';
+    '[locale]/(dashboard)/profile/prop-calculator/_components/value/valueChainStepLabels.ts';
 
 function compareText(a: string, b: string): number {
     return a.localeCompare(b);
@@ -40,10 +40,10 @@ describe('the value chain step labels (PT-37b, F-V18)', () => {
 
     it('keeps the documented wording of each step', () => {
         expect(VALUE_CHAIN_STEP_LABEL).toEqual({
-            [ValueChainStepKind.EvalStart]: 'Eval start',
-            [ValueChainStepKind.FirstPayoutEligible]: 'First payout eligible',
-            [ValueChainStepKind.FreshFunded]: 'Fresh funded',
-            [ValueChainStepKind.PostFirstPayout]: 'Post first payout',
+            [ValueChainStepKind.EvalStart]: 'New eval',
+            [ValueChainStepKind.FirstPayoutEligible]: 'First payout ready',
+            [ValueChainStepKind.FreshFunded]: 'New funded account',
+            [ValueChainStepKind.PostFirstPayout]: 'After the first payout',
         });
     });
 
@@ -62,7 +62,7 @@ describe('the value chain step labels (PT-37b, F-V18)', () => {
             .map((file) => posixPath(path.relative(APP_ROOT, file)));
         expect(offenders).toEqual([]);
         expect(readFileSync(VALUE_MESSAGES_FILE, 'utf8')).toContain(
-            "'first-payout-eligible': 'First payout eligible'",
+            "'first-payout-eligible': 'First payout ready'",
         );
     });
 
@@ -73,7 +73,7 @@ describe('the value chain step labels (PT-37b, F-V18)', () => {
                 ENGINE_TEXT,
                 ValueChainStepKind.FirstPayoutEligible,
             ),
-        ).toBe('First payout eligible assumptions');
+        ).toBe('How this is calculated: First payout ready');
         const builders = readdirSync(APP_ROOT, {
             recursive: true,
             withFileTypes: true,

@@ -1,5 +1,4 @@
 export {
-    COPY_SPLIT_MIN_TRIALS,
     COPY_SPLIT_NOISE_SIGMAS,
     type CopySplitBasis,
     copySplitBasis,
@@ -16,7 +15,6 @@ export {
     CopySplitRowKind,
     type CopySplitSimulatedCandidate,
     type CopySplitSimulatedRow,
-    copySplitTrials,
     DEFAULT_COPY_SPLIT_FUNDED,
     rankCopySplitRows,
     type RankedCopySplitRows,

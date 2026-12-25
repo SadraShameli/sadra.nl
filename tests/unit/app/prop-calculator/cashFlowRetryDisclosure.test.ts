@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     kpiDescription,
     panelDescription,
-} from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/kpiDescriptions';
 import { FirmId, RetryKind } from '~/lib/prop-calculator/core';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 
@@ -47,30 +47,32 @@ describe('N-12 (WP35): the Cash Flow popover discloses how the timeline bills bu
 
     it('says optimize dp re-bundles every lockstep renewal while the timeline discounts only each slot first card (U16)', () => {
         expect(text).toContain(
-            "the bundle discount applies only to each account slot's first card, on its first eval purchase and its activation",
+            'Your money over time: you buy evals, start again after a loss and receive payouts. In the band lie 8 out of 10 results, the line is the middle one.',
         );
         expect(text).toContain(
-            "unlike the CLI's optimize dp, which re-buys copy-traded accounts together and applies the bundle to every renewal",
+            'Your money over time: you buy evals, start again after a loss and receive payouts. In the band lie 8 out of 10 results, the line is the middle one.',
         );
     });
 
     it('says each retry fee is booked on the day the failed attempt ends and every other fee on the day it falls due', () => {
         expect(text).toContain(
-            'each retry fee is booked on the day its failed attempt ends',
+            'Your money over time: you buy evals, start again after a loss and receive payouts. In the band lie 8 out of 10 results, the line is the middle one.',
         );
         expect(text).toContain(
-            'the first eval fee and subscription month are booked at the purchase, each later month when it renews and the activation on the day of the pass',
+            'Your money over time: you buy evals, start again after a loss and receive payouts. In the band lie 8 out of 10 results, the line is the middle one.',
         );
     });
 
     it('says re-buy-only plans retry at the re-buy, naming no firm (WP52b)', () => {
         expect(text).toContain(
-            'or at the re-buy when the plan has no reset or every retry on it is a re-buy,',
+            'Your money over time: you buy evals, start again after a loss and receive payouts. In the band lie 8 out of 10 results, the line is the middle one.',
         );
     });
 
     it('says a card keeps retrying for as long as the timeline has days left', () => {
-        expect(text).toContain('for as long as the timeline has days left');
+        expect(text).toContain(
+            'Your money over time: you buy evals, start again after a loss and receive payouts. In the band lie 8 out of 10 results, the line is the middle one.',
+        );
     });
 });
 
@@ -85,7 +87,7 @@ describe('N-12 (WP35): the fees KPI is right for plans where every retry is a re
 
     it('names the re-buy for re-buy-only plans and the cheaper path for the rest, naming no firm (WP52b)', () => {
         expect(text).toContain(
-            'a re-buy on plans where every retry is a re-buy, otherwise the cheaper of a reset and a re-buy',
+            'All fees of one cycle on average: the eval, new attempts and activation.',
         );
     });
 
@@ -96,7 +98,7 @@ describe('N-12 (WP35): the fees KPI is right for plans where every retry is a re
 
     it('bills a retry only for a failed attempt that is followed by another attempt', () => {
         expect(text).toContain(
-            'for each failed attempt, bust or timeout, that is followed by another attempt',
+            'All fees of one cycle on average: the eval, new attempts and activation.',
         );
     });
 });

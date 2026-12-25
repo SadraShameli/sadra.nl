@@ -2,11 +2,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { measuredHazardsOf } from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFormValues';
+import { measuredHazardsOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rulebook/rulebookFormValues';
 import {
     type MeasuredHazardsState,
     useMeasuredHazards,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/useMeasuredHazards';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rulebook/useMeasuredHazards';
 import {
     AccountEventKind,
     AccountStage,
@@ -222,7 +222,7 @@ describe('useMeasuredHazards (PT-73, F-V26)', () => {
         expect(Object.values(state.unavailable)).toStrictEqual([
             {
                 reason: LiveTransferRateUnavailable.MoreTransfersThanPayouts,
-                text: '2 transfers against 1 paid payout',
+                text: '2 accounts went live after 1 payout',
             },
         ]);
     });
@@ -265,7 +265,7 @@ describe('useMeasuredHazards (PT-73, F-V26)', () => {
         expect(Object.values(state.unavailable)).toStrictEqual([
             {
                 reason: LiveTransferRateUnavailable.MoreTransfersThanPayouts,
-                text: '2 transfers against 1 paid payout, includes 2 accounts recorded straight at Live',
+                text: '2 accounts went live after 1 payout, 2 accounts added as live',
             },
         ]);
     });

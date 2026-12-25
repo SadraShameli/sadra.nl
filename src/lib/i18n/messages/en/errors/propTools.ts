@@ -1,93 +1,93 @@
 export const propToolsErrorMessages = {
     copyGroup: {
         mixedBasis:
-            'Copy-group members must share one {basis, select, commission {commission per round trip} fundedHorizonDays {funded horizon} intradayPathStepsPerR {intraday path resolution} rrRatio {reward to risk ratio} other {win rate}} to trade one outcome stream, but they differ: {values}.',
-        noMembers: 'a copy group needs at least one member',
-        planNotFound: 'Plan "{plan}" not found for firm "{firm}".',
+            'The accounts of a copy group must have the same {basis, select, commission {commission} fundedHorizonDays {number of funded days} intradayPathStepsPerR {steps within a day} rrRatio {reward to risk} other {win rate}}. Now they differ: {values}.',
+        noMembers: 'A copy group needs at least one account',
+        planNotFound: '{firm} has no plan “{plan}”.',
     },
     copySplit: {
-        duplicate: 'a split appears more than once',
-        empty: 'enter at least one split, for example 1, 2, 10',
-        splitRange:
-            'each split must be a whole number of accounts from 1 to {max}',
-        tooMany: 'enter at most {max} splits',
-        totalRisk: 'total risk must be a positive dollar amount',
+        duplicate: 'Enter each number only once.',
+        empty: 'Enter at least one number, for example 1, 2, 10.',
+        splitRange: 'Enter whole numbers from 1 to {max}.',
+        tooMany: 'Enter at most {max} numbers.',
+        totalRisk: 'Enter an amount above 0.',
     },
     ladder: {
-        emptyGrid: 'The grid is empty. Widen the risk range or step.',
-        planNotFound: 'Plan not found for firm "{firm}".',
-        workerFailed: 'The ladder search worker failed.',
+        emptyGrid:
+            'There are no ladders to compare. Choose a wider range or a smaller step.',
+        planNotFound: '{firm} does not offer this plan.',
+        workerFailed: 'The search for ladders stopped. Try again.',
     },
     link: {
         discount:
-            '{field, select, act {activation fee discount} eval {eval fee discount} msub {monthly subscription discount} other {reset fee discount}} must be between {min, number}% and {max, number}%',
-        entry: '{item, select, scenario {scenario} other {portfolio entry}} {position}: {issue}',
+            'the {field, select, act {discount on the activation fee} eval {discount on the eval fee} msub {discount on the monthly fee} other {discount on the reset fee}} must be between {min, number}% and {max, number}%',
+        entry: '{item, select, scenario {scenario} other {account group}} {position}: {issue}',
         entryInvalid:
-            '{item, select, scenario {scenario} other {portfolio entry}} {position} is not {item, select, scenario {a lab scenario} other {a portfolio entry}}',
+            '{item, select, scenario {scenario} other {account group}} {position} cannot be read',
         field: {
             accounts:
-                'accounts must be a whole number from {min, number} to {max, number}',
-            correlation: 'account mode is not one the lab knows',
-            count: 'count must be a whole number of 1 or more',
-            dayStop: 'day-stop rule is not one the lab knows',
-            firmId: 'firm must be text',
-            groups: 'groups must be a whole number from 1 up to the number of accounts',
-            id: 'id must be text',
-            instrument: 'instrument must be empty or one of {symbols}',
-            label: 'name must be text',
+                'the number of accounts must be a whole number from {min, number} to {max, number}',
+            correlation: 'the way accounts trade together is not known',
+            count: 'the number must be a whole number of 1 or more',
+            dayStop: 'the day stop is not known',
+            firmId: 'the firm is missing',
+            groups: 'the number of groups must be a whole number from 1 up to the number of accounts',
+            id: 'a part of the link is missing',
+            instrument: 'the instrument must be empty or one of {symbols}',
+            label: 'the name is missing',
             linkActivationDiscount:
-                'linked activation discount must be on or off',
-            planId: 'plan must be text',
+                'it is not clear whether the activation gets the same discount',
+            planId: 'the plan is missing',
             riskPerTrade:
-                'risk per trade must be between {min, number, usd} and {max, number, usd}',
+                'the risk per trade must be between {min, number, usd} and {max, number, usd}',
             rrRatio:
-                'reward to risk must be between {min, number} and {max, number}',
+                'the reward to risk must be between {min, number}:1 and {max, number}:1',
             stopPoints:
-                'stop points must be empty or between {min, number} and {max, number} points',
+                'the stop must be empty or between {min, number} and {max, number} points',
             tradesPerDay:
-                'trades per day must be a whole number from {min, number} to {max, number}',
-            winrate: 'win rate must be between {min}% and {max}%',
+                'the trades per day must be a whole number from {min, number} to {max, number}',
+            winrate: 'the win rate must be between {min}% and {max}%',
         },
         instrumentStopPair:
-            'instrument and stop points must both be set or both be empty',
-        notPortfolio:
-            'the portfolio parameter is not a list of portfolio entries',
-        notScenarioList: 'the lab parameter is not a list of scenarios',
-        planNotOffered: 'plan is not one {firm} offers',
-        scenarioCount:
-            'the lab parameter must hold 1 to {max, number} scenarios',
-        unknownDayStop: 'the day stop rule is not one the calculator knows',
-        unknownFirm: 'firm is not one the calculator knows',
+            'fill in both the instrument and the stop, or leave both empty',
+        notPortfolio: 'the list of accounts cannot be read',
+        notScenarioList: 'the list of scenarios cannot be read',
+        planNotOffered: '{firm} does not offer this plan',
+        scenarioCount: 'there must be 1 to {max, number} scenarios',
+        unknownDayStop: 'the day stop is not known',
+        unknownFirm: 'the firm is not known',
         unreadable:
-            'the {parameter, select, ds {day stop rule} dp {eval ladder} pf {portfolio} other {lab}} parameter is not readable base64 JSON',
-        unusableEvalLadder: 'the eval ladder is not one the calculator can use',
+            'the {parameter, select, ds {day stop} dp {eval ladder} pf {list of accounts} other {list of scenarios}} in the link cannot be read',
+        unusableEvalLadder: 'the eval ladder does not fit this plan',
     },
     portfolio: {
-        accountsCapped: '{firm} caps at {max}.',
+        accountsCapped: '{firm} allows at most {max}.',
         pickPlan: 'Pick a plan this firm offers.',
     },
     scenario: {
-        nameTooLong: 'Names can be at most {max} characters.',
+        nameTooLong: 'Use at most {max} characters for the name.',
         queryTooLong:
-            "This scenario's link is over {limit, number} characters, so it cannot be saved to your account.",
+            'This scenario is too large to save: more than {limit, number} characters. Remove some of the inputs.',
     },
     simulation: {
-        failed: 'The simulation could not run for these inputs, so there is no result to show. Change an input to run it again.',
-        incompleteBatch: 'The simulation batch returned incomplete results.',
-        invalidResponse: 'Invalid simulation response.',
-        noLifetimeCap: 'This plan does not have a lifetime dollar cap.',
+        failed: 'The simulation cannot run with these inputs, so there is no result. Change an input to try again.',
+        incompleteBatch: 'The simulation did not finish. Try again.',
+        invalidResponse:
+            'The result of the simulation could not be read. Try again.',
+        noLifetimeCap: 'This plan has no limit on payouts in total.',
         planRulesChanged:
-            'The plan rules have changed. Reload before simulating.',
-        planUnavailable: 'The selected plan is unavailable.',
-        workerFailed: 'Simulation worker failed.',
+            'The rules of this plan have changed. Reload the page.',
+        planUnavailable: 'This plan is not available. Choose another plan.',
+        workerFailed: 'The simulation stopped. Try again.',
     },
     worker: {
-        backgroundFailed: 'The background worker failed.',
-        planNotFound: '{worker}: no plan for firm "{firm}" serial "{serial}"',
-        toolsFailed: 'The tools worker failed.',
-        unavailable: 'Web workers are not available in this browser.',
+        backgroundFailed: 'The calculation stopped. Try again.',
+        planNotFound: 'This plan was not found. Reload the page.',
+        toolsFailed: 'The calculation stopped. Try again.',
+        unavailable:
+            'This browser cannot do the calculations. Use a newer browser.',
         unexpectedLabResponse:
-            'The tools worker answered the strategy lab with an unexpected response.',
-        unknown: 'Unknown worker error.',
+            'The result of the calculation could not be read. Try again.',
+        unknown: 'The calculation stopped. Try again.',
     },
 } as const;

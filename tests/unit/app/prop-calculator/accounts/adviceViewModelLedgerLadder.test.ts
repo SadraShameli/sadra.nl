@@ -6,7 +6,7 @@ import {
     ledgerRecordedLadderRowOf,
     OptimumRowStatus,
     type PersonalLimits,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     type AccountState,
     ApexVariant,
@@ -136,21 +136,24 @@ function rowsOf(
 }
 
 describe('the ledger-recorded ladder is a row of the eval advice (PT-108 step 12, F-156)', () => {
-    it('adds one row for an eval account with the ladder, its source file, section and row', () => {
+    it('adds one row for an eval account with the ladder and the date it was found, without the source file', () => {
         const [row, ...rest] = rowsOf(evalAdvisor().assemble([]), WITH_PLAN);
 
         expect(rest).toEqual([]);
         expect(row?.status).toBe(OptimumRowStatus.Ready);
-        expect(row?.label).toBe('Ledger-recorded ladder');
+        expect(row?.label).toBe('Ladder found earlier');
         expect(row?.ladder).toEqual(recordedRow().ladder);
         const text = row?.text ?? '';
-        expect(text).toContain('ladder $800, $200, $100, $800');
-        expect(text).toContain('Pass rate 40.8%');
-        expect(text).toContain('8.5 days to funded');
-        expect(text).toContain('cost per funded $1,535');
-        expect(text).toContain(LEDGER_FILE);
-        expect(text).toContain(LEDGER_SECTION);
-        expect(text).toContain(`row ${recordedRow().provenance.row}`);
+        expect(text).toContain('$800, $200, $100, $800.');
+        expect(
+            row?.figures.map(({ label, valueText }) => [label, valueText]),
+        ).toEqual([
+            ['Chance to pass the eval', '41%'],
+            ['Days until funded', '8.5'],
+            ['Cost per funded account', '$1,535'],
+        ]);
+        expect(text).not.toContain(LEDGER_FILE);
+        expect(text).not.toContain(LEDGER_SECTION);
     });
 
     it('puts the ledger row after the engine rows', () => {
@@ -171,7 +174,7 @@ describe('the ledger-recorded ladder is a row of the eval advice (PT-108 step 12
             stale: true,
         });
 
-        expect(row.text).toContain('stale');
+        expect(row.text).toContain('This result is out of date.');
     });
 
     it('says nothing about staleness for a current ledger row', () => {

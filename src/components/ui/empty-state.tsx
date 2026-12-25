@@ -28,11 +28,6 @@ interface EmptyStateProperties {
     readonly title: React.ReactNode;
 }
 
-const SIZE_CLASS: Readonly<Record<EmptyStateSize, string>> = {
-    [EmptyStateSize.Compact]: 'py-4 md:p-4',
-    [EmptyStateSize.Default]: 'py-10',
-};
-
 export function EmptyState({
     action,
     className,
@@ -41,12 +36,21 @@ export function EmptyState({
     size = EmptyStateSize.Default,
     title,
 }: EmptyStateProperties) {
+    if (size === EmptyStateSize.Compact)
+        return (
+            <EmptyLine
+                action={action}
+                className={className}
+                description={description}
+                title={title}
+            />
+        );
     return (
-        <Empty className={cn('gap-2 border-none', SIZE_CLASS[size], className)}>
+        <Empty className={cn('min-h-40', className)}>
             <EmptyHeader>
                 {Icon && (
                     <EmptyMedia variant="icon">
-                        <Icon />
+                        <Icon aria-hidden />
                     </EmptyMedia>
                 )}
                 <EmptyTitle>{title}</EmptyTitle>
@@ -84,5 +88,39 @@ export function NoMatchesState({
             size={EmptyStateSize.Compact}
             title={t('noMatches', { noun })}
         />
+    );
+}
+
+function EmptyLine({
+    action,
+    className,
+    description,
+    title,
+}: Omit<EmptyStateProperties, 'icon' | 'size'>) {
+    return (
+        <Empty
+            className={cn(
+                'flex-none flex-row flex-wrap justify-between text-left',
+                className,
+            )}
+        >
+            <div className="flex min-w-0 flex-col gap-0.5">
+                <EmptyTitle
+                    className={
+                        description
+                            ? undefined
+                            : 'font-normal text-muted-foreground'
+                    }
+                >
+                    {title}
+                </EmptyTitle>
+                {description && (
+                    <EmptyDescription className="max-w-none text-pretty">
+                        {description}
+                    </EmptyDescription>
+                )}
+            </div>
+            {action}
+        </Empty>
     );
 }

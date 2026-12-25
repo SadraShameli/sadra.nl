@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AttemptThroughputCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/AttemptThroughputCard';
-import { type AttemptThroughputCardModel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { AttemptThroughputCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/AttemptThroughputCard';
+import { type AttemptThroughputCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 
 import { infoText } from '../infoPopover';
 
@@ -25,6 +25,7 @@ const MODEL: AttemptThroughputCardModel = {
                 { attempts: '2', key: '2026-05', month: '2026-05' },
                 { attempts: '0', key: '2026-06', month: '2026-06' },
             ],
+            sortValues: { meanPerMonth: 0.4 },
         },
         {
             firm: 'Beta Prop',
@@ -34,6 +35,7 @@ const MODEL: AttemptThroughputCardModel = {
                 { attempts: '0', key: '2026-05', month: '2026-05' },
                 { attempts: '1', key: '2026-06', month: '2026-06' },
             ],
+            sortValues: { meanPerMonth: 0.2 },
         },
     ],
 };
@@ -57,31 +59,27 @@ describe('AttemptThroughputCard', () => {
         vi.unstubAllGlobals();
     });
 
-    function tableUnder(heading: string): string[][] {
-        const title = [...container.querySelectorAll('h3')].find(
-            (candidate) => candidate.textContent === heading,
-        );
-        return [...(title?.parentElement?.querySelectorAll('tr') ?? [])].map(
-            (tableRow) =>
-                [...tableRow.querySelectorAll('th, td')].map(
-                    (cell) => cell.textContent,
-                ),
-        );
-    }
-
-    it('shows each firm mean from the library beside the firm monthly series', () => {
+    it('shows one table: a line per firm with its average and its months, newest first, and the total last', () => {
         act(() => {
             root.render(<AttemptThroughputCard model={MODEL} />);
         });
-        expect(tableUnder('Mean attempts per month by firm')).toEqual([
-            ['Firm', 'Mean per month'],
-            ['Alpha Prop', '0.40'],
-            ['Beta Prop', '0.20'],
-        ]);
-        expect(tableUnder('Attempts per month by firm')).toEqual([
-            ['Month', 'Alpha Prop', 'Beta Prop'],
-            ['May 2026', '2', '0'],
-            ['Jun 2026', '0', '1'],
+        expect(container.querySelectorAll('table')).toHaveLength(1);
+        expect(
+            [...container.querySelectorAll('tr')].map((tableRow) =>
+                [...tableRow.querySelectorAll('th, td')].map(
+                    (cell) => cell.textContent,
+                ),
+            ),
+        ).toEqual([
+            ['Firm', 'Average per month', 'Jun 2026', 'May 2026'],
+            ['Alpha Prop', '0.40', '0', '2'],
+            ['Beta Prop', '0.20', '1', '0'],
+            [
+                'All firms',
+                MODEL.meanPerMonth,
+                MODEL.months[1]?.attempts,
+                MODEL.months[0]?.attempts,
+            ],
         ]);
     });
 
@@ -89,7 +87,7 @@ describe('AttemptThroughputCard', () => {
         act(() => {
             root.render(<AttemptThroughputCard model={MODEL} />);
         });
-        expect(infoText(container, 'Attempt throughput')).toContain(
+        expect(infoText(container, 'Attempts per month')).toContain(
             MODEL.countingNote,
         );
     });

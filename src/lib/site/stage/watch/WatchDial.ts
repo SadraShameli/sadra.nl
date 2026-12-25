@@ -127,7 +127,7 @@ export class WatchDial {
         context.textAlign = 'center';
         context.textBaseline = 'middle';
         context.fillStyle = `#${camel.getHexString()}`;
-        context.font = `italic 500 ${String(unit * 0.13)}px ${this.content.serif}`;
+        context.font = `italic 400 ${String(unit * 0.13)}px ${this.content.serif}`;
         context.fillText('New York', 0, -unit * 0.33);
         context.fillStyle = `#${inkMuted.getHexString()}`;
         context.letterSpacing = `${String(unit * 0.018)}px`;

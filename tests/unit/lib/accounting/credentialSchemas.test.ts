@@ -32,13 +32,13 @@ describe('credential settings', () => {
     it('name the missing field in the language of the reader', () => {
         const inEnglish = errorTextIn(Locale.English);
         const inDutch = errorTextIn(Locale.Dutch);
-        expect(inEnglish(required('wiseProfile'))).toBe('Profile is required');
+        expect(inEnglish(required('wiseProfile'))).toBe('Choose a profile.');
         expect(inEnglish(required('moneybirdAdministration'))).toBe(
-            'Administration is required',
+            'Choose an administration.',
         );
-        expect(inDutch(required('wiseProfile'))).toBe('Profiel is verplicht');
+        expect(inDutch(required('wiseProfile'))).toBe('Kies een profiel.');
         expect(inDutch(required('moneybirdAdministration'))).toBe(
-            'Administratie is verplicht',
+            'Kies een administratie.',
         );
     });
 

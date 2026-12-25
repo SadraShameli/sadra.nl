@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PositionSizeView } from '~/app/[locale]/(app)/prop-calculator/(tools)/position-size/PositionSizeView';
-import { PositionSizeUrlParameter } from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeUrlState';
+import { PositionSizeView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/position-size/PositionSizeView';
+import { PositionSizeUrlParameter } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/positionSize/positionSizeUrlState';
 import {
     DEFAULT_RULEBOOK,
     RiskDisplayUnit,
@@ -43,7 +43,6 @@ vi.mock('~/trpc/react', async () => {
 const NEAR_FRESH_EVAL_TEXT = ENGINE_TEXT.t(
     `economics.disclosure.${EconomicsDisclosure.NearFreshEvalApproximation}`,
 );
-const EV_AT_STAKE_NOTE = 'EV at stake needs an account; see the account pages';
 
 function savedRulebook(riskUnit: RiskDisplayUnit) {
     return {
@@ -57,7 +56,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
         ToolPageHeading: ({ ownQuery }: { ownQuery: string }) => (
             <div className="own-query-under-test" data-own-query={ownQuery} />
@@ -66,7 +65,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/FirmPlanPicker',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FirmPlanPicker',
     () => ({
         default: ({
             firms,
@@ -98,7 +97,7 @@ beforeEach(() => {
     harness.session = null;
 });
 
-const FIX_TEXT = 'Fix the highlighted field to see the position.';
+const FIX_TEXT = 'Correct the marked fields to see the position.';
 
 function typeInto(input: HTMLInputElement, text: string) {
     act(() => {
@@ -215,8 +214,8 @@ describe('PositionSizeView', () => {
         expect(inputs?.querySelector('#position-size-risk')).not.toBeNull();
         expect(results?.contains(positionSection())).toBe(true);
         for (const id of ['position-size-risk', 'position-size-retry-fee']) {
-            const grid = field(id).closest('.grid');
-            expect(grid?.classList.contains('sm:grid-cols-2')).toBe(false);
+            const grid = field(id).closest('[data-slot="field-row"]');
+            expect(grid?.classList.contains('grid-cols-1')).toBe(true);
             expect(grid?.classList.contains('md:grid-cols-2')).toBe(true);
         }
     });
@@ -224,7 +223,9 @@ describe('PositionSizeView', () => {
     it('shows the retry fee field and an at-risk-if-busted line in the eval phase', () => {
         const retryFeeField = field('position-size-retry-fee');
         expect(retryFeeField.value).not.toBe('');
-        expect(positionSection().textContent).toContain('At risk if busted');
+        expect(positionSection().textContent).toContain(
+            'If you lose the account, a new attempt costs $590.',
+        );
         typeInto(retryFeeField, '600');
         expect(positionSection().textContent).toContain('$600');
         expect(ownQuery().get(PositionSizeUrlParameter.RetryFee)).toBe('600');
@@ -240,20 +241,42 @@ describe('PositionSizeView', () => {
         const after = field('position-size-retry-fee').value;
         expect(after).not.toBe('');
         expect(after).not.toBe(before);
-        expect(after).toBe(ownQuery().get(PositionSizeUrlParameter.RetryFee));
+        expect(after.replaceAll(',', '')).toBe(
+            ownQuery().get(PositionSizeUrlParameter.RetryFee),
+        );
     });
 
-    it('shows the position again once a plan switch replaces a cleared retry fee', () => {
-        typeInto(field('position-size-retry-fee'), '');
-        expect(positionSection().textContent).toContain(FIX_TEXT);
+    it('keeps the position while only the retry fee is wrong, and leaves out what depends on it', () => {
+        const retryFee = field('position-size-retry-fee');
+        typeInto(retryFee, '');
+        expect(retryFee.getAttribute('aria-invalid')).toBe('true');
+        const text = positionSection().textContent;
+        expect(text).toContain('3 NQ');
+        expect(text).not.toContain(FIX_TEXT);
+        expect(text).not.toContain('a new attempt costs');
+        expect(ownQuery().has(PositionSizeUrlParameter.RetryFee)).toBe(false);
         act(() => {
             container
                 .querySelector('[data-testid="switch-plan"]')
                 ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         });
         expect(field('position-size-retry-fee').value).not.toBe('');
-        expect(positionSection().textContent).not.toContain(FIX_TEXT);
+        expect(positionSection().textContent).toContain('a new attempt costs');
         expect(ownQuery().has(PositionSizeUrlParameter.RetryFee)).toBe(true);
+    });
+
+    it('marks every wrong field at once, each with its own message', () => {
+        typeInto(field('position-size-risk'), '0');
+        typeInto(field('position-size-stop'), '');
+        typeInto(field('position-size-room'), '-5');
+        for (const id of ['risk', 'stop', 'room']) {
+            const input = field(`position-size-${id}`);
+            expect(input.getAttribute('aria-invalid')).toBe('true');
+            expect(
+                container.querySelector(`#position-size-${id}-error`)
+                    ?.textContent,
+            ).toMatch(/^Enter /u);
+        }
     });
 });
 
@@ -293,7 +316,7 @@ describe('PositionSizeView in the funded phase', () => {
     it('hides the retry fee field and the at-risk-if-busted line, the fee-equivalent heuristic is eval-only', () => {
         expect(container.querySelector('#position-size-retry-fee')).toBeNull();
         expect(positionSection().textContent).not.toContain(
-            'At risk if busted',
+            'If you lose the account, a new attempt costs $590.',
         );
     });
 });
@@ -335,7 +358,7 @@ describe('PositionSizeView sibling instrument mismatch', () => {
         const text = positionSection().textContent;
         expect(text).toContain('NQ');
         expect(text).toContain('$1,500');
-        expect(text).toContain('more than you intended');
+        expect(text).toContain('That is more than you want to risk.');
     });
 });
 
@@ -373,12 +396,12 @@ describe('PositionSizeView risk display unit', () => {
     });
 
     it('shows the risk in the fee-equivalent unit chosen through the URL', () => {
-        expect(
-            statStripValue(positionSection(), 'Risk, shown as')?.textContent,
-        ).not.toBe('$450');
-        expect(
-            statStripCaption(positionSection(), 'Risk, shown as')?.textContent,
-        ).toBe('Fee equivalent');
+        expect(statStripValue(positionSection(), 'Risk')?.textContent).not.toBe(
+            '$450',
+        );
+        expect(statStripCaption(positionSection(), 'Risk')?.textContent).toBe(
+            'In cost of a new attempt',
+        );
     });
 });
 
@@ -453,21 +476,53 @@ describe('PositionSizeView fee-equivalent label, saved unit and room left (PT-92
         );
 
         const text = positionSection().textContent;
-        expect(text).toContain('Fee equivalent');
+        expect(text).toContain('In cost of a new attempt');
         expect(text).toContain(NEAR_FRESH_EVAL_TEXT);
         expect(ownQuery().has(PositionSizeUrlParameter.Unit)).toBe(false);
     });
 
-    it('falls back to the fee equivalent with a note when the saved unit is EV at stake', () => {
-        harness.session = { user: { id: 'user-1' } };
-        harness.rulebook = savedRulebook(RiskDisplayUnit.EvAtStake);
+    it.each([
+        ['saved', RiskDisplayUnit.EvAtStake, ''],
+        ['linked', null, `&${PositionSizeUrlParameter.Unit}=ev-at-stake`],
+    ])(
+        'shows dollars when the %s unit is the expected value, which this page does not know',
+        (_source, saved, unitQuery) => {
+            harness.session = { user: { id: 'user-1' } };
+            harness.rulebook =
+                saved === null ? undefined : savedRulebook(saved);
+            renderWith(
+                `${PositionSizeUrlParameter.Risk}=450&${PositionSizeUrlParameter.Stop}=7.5${unitQuery}`,
+            );
+
+            expect(
+                container.querySelector('#position-size-unit')?.textContent,
+            ).toBe('Dollars');
+            expect(statStripValue(positionSection(), 'Risk')).toBeUndefined();
+            expect(positionSection().textContent).not.toContain(
+                'expected value',
+            );
+        },
+    );
+
+    it('offers no unit without an eval, where a new attempt has no price', () => {
+        renderWith(
+            `${PositionSizeUrlParameter.Phase}=funded&${PositionSizeUrlParameter.Unit}=fee-equivalent`,
+        );
+
+        expect(container.querySelector('#position-size-unit')).toBeNull();
+        expect(statStripValue(positionSection(), 'Risk')).toBeUndefined();
+    });
+
+    it('keeps the contracts in view in a bar under the fields', () => {
         renderWith(
             `${PositionSizeUrlParameter.Risk}=450&${PositionSizeUrlParameter.Stop}=7.5`,
         );
+        const bar = container.querySelector<HTMLElement>(
+            '[role="group"][aria-label="Position"]',
+        );
 
-        const text = positionSection().textContent;
-        expect(text).toContain('Fee equivalent (EV at stake unavailable)');
-        expect(text).toContain(EV_AT_STAKE_NOTE);
+        expect(bar?.className).toContain('sticky');
+        expect(bar?.textContent).toContain('3 NQ');
     });
 
     it('lets the URL unit win over the saved unit', () => {
@@ -478,7 +533,7 @@ describe('PositionSizeView fee-equivalent label, saved unit and room left (PT-92
         );
 
         const text = positionSection().textContent;
-        expect(text).toContain('Account dollars');
+        expect(statStripValue(positionSection(), 'Risk')).toBeUndefined();
         expect(text).not.toContain(NEAR_FRESH_EVAL_TEXT);
         expect(ownQuery().get(PositionSizeUrlParameter.Unit)).toBe(
             'account-dollars',
@@ -500,7 +555,9 @@ describe('PositionSizeView fee-equivalent label, saved unit and room left (PT-92
         renderWith(
             `${PositionSizeUrlParameter.Instrument}=MNQ&${PositionSizeUrlParameter.Risk}=150&${PositionSizeUrlParameter.Stop}=7.5`,
         );
-        expect(positionSection().textContent).not.toContain('room left today');
+        expect(positionSection().textContent).not.toContain(
+            'That is more than you may still lose today.',
+        );
         const room = container.querySelector('#position-size-room');
         if (!(room instanceof HTMLInputElement)) {
             throw new TypeError('no room field');
@@ -508,13 +565,15 @@ describe('PositionSizeView fee-equivalent label, saved unit and room left (PT-92
         expect(
             container.querySelector('label[for="position-size-room"]')
                 ?.textContent,
-        ).toBe('Room left today (cushion or daily loss limit)');
+        ).toBe('Room left today ($) (optional)');
         act(() => {
             Reflect.set(HTMLInputElement.prototype, 'value', '300', room);
             room.dispatchEvent(new Event('input', { bubbles: true }));
         });
 
-        expect(positionSection().textContent).toContain('room left today');
+        expect(positionSection().textContent).toContain(
+            'That is more than you may still lose today.',
+        );
         expect(ownQuery().get(PositionSizeUrlParameter.Room)).toBe('300');
     });
 
@@ -531,7 +590,10 @@ describe('PositionSizeView fee-equivalent label, saved unit and room left (PT-92
             room.dispatchEvent(new Event('input', { bubbles: true }));
         });
 
-        expect(positionSection().textContent).toContain('room left today');
+        expect(positionSection().textContent).toContain(
+            'You may still lose $0 today, less than the $15 of one MNQ contract. Do not take this trade.',
+        );
+        expect(positionSection().textContent).toContain('0 MNQ');
         expect(ownQuery().get(PositionSizeUrlParameter.Room)).toBe('0');
     });
 });

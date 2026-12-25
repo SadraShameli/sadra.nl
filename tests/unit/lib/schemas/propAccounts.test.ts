@@ -1690,7 +1690,7 @@ describe('shared text schema messages', () => {
 
     it('says in plain words that a date is not written as a date', () => {
         expect(issueMessages(accountDateSchema, 'yesterday')).toEqual([
-            'must be a date written as YYYY-MM-DD',
+            'Enter a date like 24 Dec 2026',
         ]);
     });
 

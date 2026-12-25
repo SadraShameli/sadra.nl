@@ -4,23 +4,19 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchPropOverviewFundedPayoutsMessages: Translated<
     typeof propOverviewFundedPayoutsMessages
 > = {
-    chartModeled: '# payouts per funded account, gemodelleerd',
-    chartRealized: '# payouts per funded account, gerealiseerd',
-    differs:
-        'Wijkt buiten de ruis af van de engine: gerealiseerd {realized} tegenover engine {modeled}.',
-    distributionTitle: '{plan}: verdeling van het aantal payouts',
+    chartModeled: 'Payouts per funded account, verwacht',
+    chartRealized: 'Payouts per funded account, eigen',
+    differs: 'Echt anders dan verwacht: {realized} in plaats van {modeled}.',
+    distributionTitle: 'Hoeveel payouts je kunt verwachten',
     emptyTitle: 'Nog geen funded account',
-    modeledPending:
-        'De gemodelleerde verdeling van het aantal payouts uit de simulator wacht op de enginekaarten.',
-    modeledReady:
-        'De gemodelleerde verdeling van het aantal payouts is het aandeel funded accounts per aantal payouts binnen de funded horizon van de engine.',
-    modeledShare: '{plan} (gemodelleerd aandeel)',
-    modeledUnavailable: 'Gemodelleerde verdeling:',
-    modeledValue: 'Gemodelleerde funded waarde',
-    noModeled:
-        'Gemodelleerde verdeling: de engine heeft er geen voor dit plan.',
-    noRealized:
-        'Gerealiseerde verdeling: nog geen funded account dat de hele periode is gevolgd.',
-    realizedValue: 'Gerealiseerde funded waarde',
-    tooYoung: 'Te jong',
+    modeledPending: 'Het verwachte aantal payouts wordt berekend.',
+    modeledReady: 'Het verwachte aantal payouts komt uit de simulatie.',
+    modeledValue: 'Verwachte payouts',
+    noRealized: 'Eigen: nog geen funded account is oud genoeg.',
+    ownCount:
+        '{accounts, number} met {payouts, plural, =0 {geen} one {1 payout} other {{payouts, number}{isLast, select, yes {+} other {}} payouts}}',
+    realizedCounts: 'Je eigen accounts',
+    realizedValue: 'Eigen payouts',
+    tooYoung: 'Accounts nog te nieuw',
+    withoutPayout: 'Kans op geen payout',
 };

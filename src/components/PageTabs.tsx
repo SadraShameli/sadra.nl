@@ -2,59 +2,22 @@
 
 import { useSearchParams } from 'next/navigation';
 import {
+    type KeyboardEvent,
+    type MouseEvent,
     type ReactNode,
-    startTransition,
-    useOptimistic,
-    useRef,
+    useDeferredValue,
     useState,
+    useSyncExternalStore,
 } from 'react';
 
 import { PageTransition } from '~/components/PageTransition';
+import { showAskedTab } from '~/components/showAskedTab';
+import { TabsStrip } from '~/components/TabsStrip';
+import { Card, CardContent } from '~/components/ui/card';
+import { Skeleton } from '~/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
-import {
-    scrollStripFadeClass,
-    useScrollStrip,
-} from '~/components/useScrollStrip';
-import { useRouter } from '~/lib/i18n/navigation';
+import { useIsClient } from '~/components/useIsClient';
 import { cn } from '~/lib/utilities';
-
-const ACTIVE_TAB_SELECTOR = '[role="tab"][data-state="active"]';
-
-export enum PageTabsVariant {
-    Pill = 'pill',
-    Underlined = 'underlined',
-}
-
-interface PageTabsStyle {
-    readonly clickedTrigger?: string;
-    readonly frame?: string;
-    readonly list: string;
-    readonly listVariant: 'default' | 'line';
-    readonly root: string;
-    readonly strip?: string;
-    readonly trigger?: string;
-}
-
-const VARIANT_STYLE: Readonly<Record<PageTabsVariant, PageTabsStyle>> = {
-    [PageTabsVariant.Pill]: {
-        list: 'inline-flex w-max justify-start',
-        listVariant: 'default',
-        root: 'gap-4',
-        strip: '-mx-1 px-1 pb-1',
-    },
-    [PageTabsVariant.Underlined]: {
-        clickedTrigger: 'focus-visible:ring-0',
-        frame: 'border-b border-line',
-        list: 'inline-flex w-max justify-start gap-0',
-        listVariant: 'line',
-        root: 'gap-3.5',
-        trigger: cn(
-            'h-10.5 px-2.75 py-0 text-ink-muted hover:text-ink focus-visible:ring-offset-0 focus-visible:ring-inset',
-            'data-[state=active]:font-semibold data-[state=active]:text-ink data-[state=active]:shadow-none',
-            'after:bg-camel group-data-[orientation=horizontal]/tabs:after:inset-x-1.25 group-data-[orientation=horizontal]/tabs:after:bottom-0',
-        ),
-    },
-};
 
 export type PageTab<TValue extends string> = {
     content: ReactNode;
@@ -62,136 +25,247 @@ export type PageTab<TValue extends string> = {
     value: TValue;
 };
 
+interface AddressedTabsProperties<TValue extends string> {
+    readonly className?: string;
+    readonly defaultValue: TValue;
+    readonly keepsOpenedTabs?: boolean;
+    readonly searchParameter: string;
+    readonly tabs: readonly PageTab<TValue>[];
+}
+
+interface ChosenTab<TValue extends string> {
+    readonly search: string;
+    readonly value: TValue;
+}
+
 export function PageTabs<TValue extends string>({
     className,
     defaultValue,
+    isCorrectedBeforePaint = false,
+    keepsOpenedTabs = false,
     onValueChange,
+    searchParameter,
     tabs,
     value: controlledValue,
-    variant = PageTabsVariant.Pill,
 }: {
     className?: string;
     defaultValue: TValue;
+    isCorrectedBeforePaint?: boolean;
+    keepsOpenedTabs?: boolean;
     onValueChange?: (value: TValue) => void;
+    searchParameter?: string;
     tabs: readonly PageTab<TValue>[];
     value?: TValue;
-    variant?: PageTabsVariant;
 }) {
-    const style = VARIANT_STYLE[variant];
     const [uncontrolledValue, setUncontrolledValue] =
         useState<TValue>(defaultValue);
     const value = controlledValue ?? uncontrolledValue;
-    const [isPointerFocus, setIsPointerFocus] = useState(false);
-    const stripReference = useRef<HTMLDivElement>(null);
-    const edges = useScrollStrip(stripReference, {
-        activeKey: value,
-        activeSelector: ACTIVE_TAB_SELECTOR,
-    });
+    const shownValue = useDeferredValue(value);
+    const [opened, setOpened] = useState<ReadonlySet<TValue>>(
+        () => new Set([value]),
+    );
+    const searchOf = (tab: TValue, search: string) =>
+        searchParameter === undefined
+            ? search
+            : searchWith(search, searchParameter, tab, defaultValue);
     const selectTab = (next: string) => {
         const tab = tabs.find((candidate) => candidate.value === next);
-        if (tab === undefined) return;
-        startTransition(() => {
-            setUncontrolledValue(tab.value);
-            onValueChange?.(tab.value);
-        });
+        if (tab === undefined || tab.value === value) return;
+        setUncontrolledValue(tab.value);
+        setOpened((current) => new Set([...current, tab.value]));
+        onValueChange?.(tab.value);
+        if (searchParameter !== undefined) {
+            window.history.replaceState(
+                null,
+                '',
+                searchOf(tab.value, window.location.search),
+            );
+        }
     };
 
     return (
         <Tabs
             activationMode="manual"
-            className={cn('flex min-w-0 flex-col', style.root, className)}
+            className={cn('flex min-w-0 flex-col gap-4', className)}
             onValueChange={selectTab}
             value={value}
         >
-            <div className={style.frame}>
-                <div
-                    className={cn(
-                        'relative max-w-full scrollbar-none overflow-x-auto',
-                        style.strip,
-                        scrollStripFadeClass(edges),
-                    )}
-                    ref={stripReference}
-                >
-                    <TabsList
-                        className={style.list}
-                        onBlur={(event) => {
-                            if (
-                                !event.currentTarget.contains(
-                                    event.relatedTarget,
-                                )
-                            )
-                                setIsPointerFocus(false);
-                        }}
-                        onKeyDown={() => {
-                            setIsPointerFocus(false);
-                        }}
-                        onPointerDown={() => {
-                            setIsPointerFocus(true);
-                        }}
-                        variant={style.listVariant}
+            <TabsStrip activeKey={value}>
+                <TabsList className="w-max justify-start">
+                    {tabs.map((tab) => (
+                        <TabsTrigger
+                            asChild={searchParameter !== undefined}
+                            data-tab={tab.value}
+                            key={tab.value}
+                            suppressHydrationWarning={isCorrectedBeforePaint}
+                            value={tab.value}
+                        >
+                            {searchParameter === undefined ? (
+                                tab.label
+                            ) : (
+                                <a
+                                    draggable={false}
+                                    href={searchOf(tab.value, '')}
+                                    onClick={stayOnPage}
+                                    onKeyDown={(event) => {
+                                        if (!isSpace(event)) return;
+                                        event.preventDefault();
+                                        selectTab(tab.value);
+                                    }}
+                                >
+                                    {tab.label}
+                                </a>
+                            )}
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
+            </TabsStrip>
+            {tabs.map((tab) => {
+                const isShown = tab.value === shownValue;
+                const isMounted =
+                    isShown ||
+                    isCorrectedBeforePaint ||
+                    (keepsOpenedTabs && opened.has(tab.value));
+                return (
+                    <TabsContent
+                        aria-busy={
+                            (isShown && shownValue !== value) || undefined
+                        }
+                        className="mt-0 min-w-0 transition-opacity aria-busy:opacity-50"
+                        data-tab-panel={tab.value}
+                        forceMount
+                        hidden={!isShown}
+                        key={tab.value}
+                        suppressHydrationWarning={isCorrectedBeforePaint}
+                        value={tab.value}
                     >
-                        {tabs.map((tab) => (
-                            <TabsTrigger
-                                className={cn(
-                                    style.trigger,
-                                    isPointerFocus && style.clickedTrigger,
-                                )}
-                                key={tab.value}
-                                value={tab.value}
-                            >
-                                {tab.label}
-                            </TabsTrigger>
-                        ))}
-                    </TabsList>
-                </div>
-            </div>
-            {tabs.map((tab) => (
-                <TabsContent
-                    className="mt-0 min-w-0"
-                    key={tab.value}
-                    value={tab.value}
-                >
-                    <PageTransition>{tab.content}</PageTransition>
-                </TabsContent>
-            ))}
+                        {isMounted && (
+                            <PageTransition>{tab.content}</PageTransition>
+                        )}
+                    </TabsContent>
+                );
+            })}
         </Tabs>
+    );
+}
+
+export function PendingUrlPageTabs<TValue extends string>(
+    properties: AddressedTabsProperties<TValue>,
+) {
+    const isClient = useIsClient();
+    const [isFromServer] = useState(!isClient);
+    return isFromServer ? (
+        <CorrectedPageTabs {...properties} />
+    ) : (
+        <UrlPageTabs {...properties} />
     );
 }
 
 export function UrlPageTabs<TValue extends string>({
     className,
     defaultValue,
+    keepsOpenedTabs,
     searchParameter,
     tabs,
-    variant,
-}: {
-    className?: string;
-    defaultValue: TValue;
-    searchParameter: string;
-    tabs: readonly PageTab<TValue>[];
-    variant?: PageTabsVariant;
-}) {
-    const router = useRouter();
+}: AddressedTabsProperties<TValue>) {
     const searchParameters = useSearchParams();
+    const search = searchParameters.toString();
     const requested = searchParameters.get(searchParameter);
-    const [value, setPendingValue] = useOptimistic<TValue>(
-        tabs.find((tab) => tab.value === requested)?.value ?? defaultValue,
-    );
+    const [chosen, setChosen] = useState<ChosenTab<TValue> | null>(null);
+    const addressed =
+        tabs.find((tab) => tab.value === requested)?.value ?? defaultValue;
     return (
         <PageTabs
             className={className}
             defaultValue={defaultValue}
-            onValueChange={(next) => {
-                setPendingValue(next);
-                const query = new URLSearchParams(searchParameters.toString());
-                if (next === defaultValue) query.delete(searchParameter);
-                else query.set(searchParameter, next);
-                const search = query.toString();
-                router.replace(`?${search}`, { scroll: false });
+            keepsOpenedTabs={keepsOpenedTabs}
+            onValueChange={(value) => {
+                setChosen({ search, value });
             }}
+            searchParameter={searchParameter}
             tabs={tabs}
-            value={value}
-            variant={variant}
+            value={chosen?.search === search ? chosen.value : addressed}
         />
+    );
+}
+
+function CorrectedPageTabs<TValue extends string>({
+    className,
+    defaultValue,
+    searchParameter,
+    tabs,
+}: AddressedTabsProperties<TValue>) {
+    const search = useSyncExternalStore(
+        subscribeToNothing,
+        () => window.location.search,
+        () => '',
+    );
+    const requested = new URLSearchParams(search).get(searchParameter);
+    const value =
+        tabs.find((tab) => tab.value === requested)?.value ?? defaultValue;
+    return (
+        <>
+            <PageTabs
+                className={className}
+                defaultValue={defaultValue}
+                isCorrectedBeforePaint
+                searchParameter={searchParameter}
+                tabs={tabs.map((tab) =>
+                    tab.value === defaultValue
+                        ? tab
+                        : { ...tab, content: <UnknownTabContent /> },
+                )}
+                value={value}
+            />
+            <script
+                dangerouslySetInnerHTML={{
+                    __html: `(${showAskedTab.toString()})(${JSON.stringify(searchParameter)})`,
+                }}
+                suppressHydrationWarning
+            />
+        </>
+    );
+}
+
+function isSpace(event: KeyboardEvent): boolean {
+    return event.key === ' ';
+}
+
+function searchWith<TValue extends string>(
+    search: string,
+    parameter: string,
+    value: TValue,
+    defaultValue: TValue,
+): string {
+    const query = new URLSearchParams(search);
+    if (value === defaultValue) query.delete(parameter);
+    else query.set(parameter, value);
+    return `?${query.toString()}`;
+}
+
+function stayOnPage(event: MouseEvent): void {
+    const opensElsewhere =
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    if (!opensElsewhere) event.preventDefault();
+}
+
+function stopNothing(): void {
+    return;
+}
+
+function subscribeToNothing(): () => void {
+    return stopNothing;
+}
+
+function UnknownTabContent() {
+    return (
+        <Card>
+            <CardContent className="flex min-h-80 flex-col gap-4">
+                <Skeleton className="h-5 w-40 max-w-full" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-4/5" />
+                <Skeleton className="h-4 w-3/5" />
+            </CardContent>
+        </Card>
     );
 }

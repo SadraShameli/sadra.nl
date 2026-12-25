@@ -140,15 +140,15 @@ describe('the gate failure texts', () => {
     it('append the stored result text after a colon, and say nothing more without one', () => {
         expect(
             dpGateFailureText(ENGINE_TEXT, DpGateFailureCode.NoGateRun, null),
-        ).toBe('no gate run is recorded for this plan');
+        ).toBe('this plan has not been checked');
         expect(
             dpGateFailureText(
                 ENGINE_TEXT,
                 DpGateFailureCode.BelowBestFlat,
-                '0.99x best flat (credit-free)',
+                '0.99× the best fixed risk (credit-free)',
             ),
         ).toBe(
-            'the gate run is below the best flat policy: 0.99x best flat (credit-free)',
+            'a fixed risk does better: 0.99× the best fixed risk (credit-free)',
         );
         expect(
             dpGateFailureText(
@@ -156,7 +156,7 @@ describe('the gate failure texts', () => {
                 DpGateFailureCode.SolveNotConverged,
                 'solve-cap-reached',
             ),
-        ).toBe('the gate run solve did not converge: solve-cap-reached');
+        ).toBe('the check was not finished: stopped too early');
     });
 });
 
@@ -178,24 +178,15 @@ describe('the gap texts', () => {
     it.each([
         [
             OWN_GAPS[0],
-            'The consistency rule stops the DP cushion grid at $4,500.00, which truncates any state above it.',
+            'balances with more than $4,500 above the drawdown limit count as $4,500',
         ],
-        [
-            OWN_GAPS[1],
-            'Risk was solved in continuous dollars (no instrument and stop), so it is not placed in whole contracts.',
-        ],
-        [
-            OWN_GAPS[2],
-            'The documented day stop rule is not modeled by the funded DP.',
-        ],
+        [OWN_GAPS[1], 'risks are not rounded to whole contracts'],
+        [OWN_GAPS[2], 'your rule to stop for the day does not count'],
         [
             OWN_GAPS[3],
-            'The eval drawdown $2,500.50 is not a whole multiple of the $100.00 cushion step; informational only.',
+            'the eval drawdown of $2,500.50 does not divide evenly by $100',
         ],
-        [
-            OWN_GAPS[4],
-            'Your state sits at the top of the DP grid, so its risk is clamped there.',
-        ],
+        [OWN_GAPS[4], 'your balance is higher than was calculated'],
     ])('words the own gap %j', (gap, text) => {
         expect(dpOwnGapText(ENGINE_TEXT, gap)).toBe(text);
         expect(dpAdviceGapText(ENGINE_TEXT, gap)).toBe(text);
@@ -216,7 +207,7 @@ describe('the gap texts', () => {
             '$100,000',
         );
         expect(fundedDpModelGapClause(ENGINE_TEXT, FUNDED_GAPS[3])).toContain(
-            'payout #5',
+            'the payout limit changes at payout 5, but only the first 3 payouts count',
         );
     });
 
@@ -245,11 +236,11 @@ describe('one copy of each DP text table (PT-30e)', () => {
     const fragments = [
         ...Object.values(DP_GATE_FAILURE_TEXT),
         ...Object.values(DP_SAMPLES_UNAVAILABLE_TEXT),
-        'has a lifetime payout-dollar cap of',
-        "this DP's payout-count regime cap of",
-        'locks its funded drawdown only on the first payout',
-        'its predicted rate overstated its own empirical replay',
-        'clamped to the top cell',
+        'in total, which does not count here',
+        'the payout limit changes at payout',
+        'the drawdown limit only stays put after the first payout, which makes this result a bit too low',
+        'after a payout the drawdown limit goes back to the start, which makes this result a bit too high',
+        'of the funded days the balance is higher than was calculated',
     ];
 
     it.each(fragments.map((fragment) => [fragment]))(

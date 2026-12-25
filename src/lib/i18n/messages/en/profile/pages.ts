@@ -1,38 +1,22 @@
 export const profilePagesMessages = {
     account: {
-        description: 'Your details, password and signed-in devices',
-        title: 'Account',
-    },
-    exercises: {
-        description: 'Exercises you added yourself',
-        title: 'Exercises',
+        description:
+            'Your details, password and the devices you are logged in on.',
     },
     liftingSettings: {
-        description: 'Defaults used across the lifting tools',
-        title: 'Lifting settings',
+        description: 'Units, rest time and plates for all lifting pages.',
     },
     overview: {
         description: 'Your trading, lifting and account at a glance.',
-        title: 'Profile',
-    },
-    programs: {
-        description: 'Your enrollments and the programs you built',
-        title: 'Programs',
     },
     sensorHub: {
-        description: 'Devices, readings and recordings',
-        title: 'Sensor Hub',
+        description: 'Your devices, readings and recordings.',
     },
     tradingPlans: {
-        description: 'The checklist scores every trade against the active plan',
+        description: 'The checklist grades every trade with the active plan.',
         title: 'Trading plans',
     },
     users: {
-        description: 'Everyone with an account',
-        title: 'Users',
-    },
-    workouts: {
-        description: 'Every workout you logged',
-        title: 'Workouts',
+        description: 'Everyone with an account.',
     },
 } as const;
