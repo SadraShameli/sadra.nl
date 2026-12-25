@@ -137,6 +137,15 @@ export class LocaleFormat {
             : this.currency(value);
     };
 
+    readonly compactNumber = (value: number): string => {
+        const size = Math.round(Math.abs(value));
+        if (size >= BILLION) return this.scaledNumber(value, BILLION, 'B');
+        if (size >= MILLION) return this.scaledNumber(value, MILLION, 'M');
+        return size >= THOUSAND
+            ? this.scaledNumber(value, THOUSAND, 'K')
+            : this.count(value);
+    };
+
     readonly conjunctionList = (items: readonly string[]): string =>
         this.conjunction.format(items);
 
@@ -451,6 +460,11 @@ export class LocaleFormat {
         fractionDigits: number,
     ): string {
         return `${this.money(value / scale, fractionDigits, DOLLARS)}${suffix}`;
+    }
+
+    private scaledNumber(value: number, scale: number, suffix: string): string {
+        const scaled = value / scale;
+        return `${this.number(scaled, Math.abs(scaled) < 10 ? 1 : 0)}${suffix}`;
     }
 
     private titled(text: string): string {

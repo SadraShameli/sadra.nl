@@ -39,12 +39,6 @@ export interface RuleGroup {
     readonly title: string;
 }
 
-interface RuleRow {
-    readonly id: RuleKind;
-    readonly label: string;
-    readonly values: readonly RuleValue[];
-}
-
 export interface RuleValue {
     readonly note: null | string;
     readonly text: null | string;
@@ -56,6 +50,12 @@ type RuleKind = Exclude<
     | PlanRuleSegmentKind.InstantFunded
     | PlanRuleSegmentKind.ResetFee
 >;
+
+interface RuleRow {
+    readonly id: RuleKind;
+    readonly label: string;
+    readonly values: readonly RuleValue[];
+}
 
 type RuleTexts = ReadonlyMap<PlanRuleSegmentKind, string>;
 

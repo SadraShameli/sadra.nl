@@ -16,10 +16,14 @@ import { typeInto } from './formDialog';
 
 const schema = z.object({
     name: formNameSchema(5),
-    size: formPositiveNumberSchema(100),
+    size: formPositiveNumberSchema(5000),
 });
 
-function SizeForm() {
+function SizeForm({
+    onSave = vi.fn(),
+}: {
+    readonly onSave?: (saved: z.infer<typeof schema>) => void;
+}) {
     const form = useForm({
         defaultValues: { name: '', size: NaN },
         resolver: schemaResolver(schema),
@@ -30,7 +34,7 @@ function SizeForm() {
             data-dirty={isDirty}
             noValidate
             onSubmit={(event) => {
-                void form.handleSubmit(vi.fn())(event);
+                void form.handleSubmit((saved) => onSave(saved))(event);
             }}
         >
             <FieldRow>
@@ -77,9 +81,16 @@ describe('the shared form fields', () => {
         });
     }
 
+    async function submit() {
+        await act(async () => {
+            container.querySelector('form')?.requestSubmit();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+    }
+
     function sizeInput(): HTMLInputElement {
         const input = container.querySelector<HTMLInputElement>(
-            'input[type="number"]',
+            'input[inputmode="decimal"]',
         );
         if (input === null) throw new Error('no size field');
         return input;
@@ -95,6 +106,41 @@ describe('the shared form fields', () => {
         typeInto(sizeInput(), '');
         expect(sizeInput().value).toBe('');
         expect(container.querySelector('form')?.dataset.dirty).toBe('false');
+    });
+
+    it.each([
+        [Locale.English, '17,5', 17.5],
+        [Locale.English, '17.5', 17.5],
+        [Locale.English, '1,250', 1250],
+        [Locale.Dutch, '17,5', 17.5],
+        [Locale.Dutch, '17.5', 17.5],
+        [Locale.Dutch, '1.250', 1250],
+    ])(
+        'in %s keeps the typed %s and saves it as %s',
+        async (locale, typed, saved) => {
+            const save = vi.fn();
+            act(() => {
+                root.render(withMessages(locale, <SizeForm onSave={save} />));
+            });
+            const name = container.querySelector<HTMLInputElement>('input');
+            if (name === null) throw new Error('no name field');
+            typeInto(name, 'Bar');
+            typeInto(sizeInput(), typed);
+            expect(sizeInput().value).toBe(typed);
+            await submit();
+            expect(save).toHaveBeenCalledExactlyOnceWith({
+                name: 'Bar',
+                size: saved,
+            });
+        },
+    );
+
+    it('refuses a text that is no number instead of saving a part of it', async () => {
+        render(Locale.Dutch);
+        typeInto(sizeInput(), '80kg');
+        expect(sizeInput().value).toBe('80kg');
+        await submit();
+        expect(sizeInput().getAttribute('aria-invalid')).toBe('true');
     });
 
     it.each([
@@ -117,10 +163,7 @@ describe('the shared form fields', () => {
                 'Name',
                 label,
             ]);
-            await act(async () => {
-                container.querySelector('form')?.requestSubmit();
-                await new Promise((resolve) => setTimeout(resolve, 0));
-            });
+            await submit();
             expect(
                 [...container.querySelectorAll('[role="alert"]')].map(
                     ({ textContent }) => textContent,

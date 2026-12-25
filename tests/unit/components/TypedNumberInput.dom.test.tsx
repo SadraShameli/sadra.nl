@@ -14,6 +14,7 @@ const NUMBER_KEYBOARD = /inputMode="(?:decimal|numeric)"|inputMode=\{/u;
 const LOCALIZED_ELSEWHERE = new Set([
     'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/CheckedField.tsx',
     'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/LadderLabPanel.tsx',
+    'src/components/TypedNumberInput.tsx',
 ]);
 
 function Harness({ onValue }: { readonly onValue: (value: string) => void }) {
@@ -110,6 +111,29 @@ describe('TypedNumberInput', () => {
         }
         setFromOutside();
         expect(input.value).toBe('2.375');
+    });
+
+    it('keeps a grouped amount selected when the keyboard enters the field', () => {
+        act(() => {
+            root.render(
+                withMessages(
+                    Locale.Dutch,
+                    <TypedNumberInput
+                        isGrouped
+                        onChange={onValue}
+                        value="1200"
+                    />,
+                ),
+            );
+        });
+        const input = container.querySelector('input');
+        if (input === null) throw new Error('no input');
+        expect(input.value).toBe('1.200');
+        act(() => {
+            input.focus();
+        });
+        expect(input.value).toBe('1200');
+        expect([input.selectionStart, input.selectionEnd]).toEqual([0, 4]);
     });
 
     it('is used by every free-text number field', () => {

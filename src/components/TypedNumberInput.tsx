@@ -1,7 +1,8 @@
 'use client';
 
 import { useLocale } from 'next-intl';
-import { type ComponentProps, useState } from 'react';
+import { type ComponentProps, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { Input } from '~/components/ui/input';
 import {
@@ -9,11 +10,13 @@ import {
     readTypedNumber,
     TypedNumberShape,
     TypedNumberUnit,
+    typedNumberValue,
     writeTypedNumber,
 } from '~/lib/i18n/typedNumber';
 import { cn } from '~/lib/utilities';
 
 const MONEY_PLACEHOLDER = '0.00';
+const DISPLAY_SIGNIFICANT_DIGITS = 12;
 
 const UNIT_ROOM_CLASS: Readonly<Record<TypedNumberUnit, string>> = {
     [TypedNumberUnit.Dollar]: 'pl-7',
@@ -46,12 +49,50 @@ export function MoneyInput({
     );
 }
 
+export function NumberInput({
+    emptyValue = NaN,
+    onChange,
+    scale = 1,
+    value,
+    ...properties
+}: Omit<ComponentProps<typeof Input>, 'onChange' | 'type' | 'value'> & {
+    readonly emptyValue?: number;
+    readonly onChange: (value: number) => void;
+    readonly scale?: number;
+    readonly value: number;
+}) {
+    const locale = useLocale();
+    const [typed, setTyped] = useState('');
+    const valueOf = (text: string) =>
+        text.trim() === ''
+            ? emptyValue
+            : typedNumberValue(locale, text) / scale;
+    return (
+        <Input
+            autoComplete="off"
+            inputMode="decimal"
+            {...properties}
+            onChange={(event) => {
+                setTyped(event.target.value);
+                onChange(valueOf(event.target.value));
+            }}
+            type="text"
+            value={
+                Object.is(valueOf(typed), value)
+                    ? typed
+                    : writeTypedNumber(locale, digitsOf(value, scale))
+            }
+        />
+    );
+}
+
 export function TypedNumberInput({
     className,
     isGrouped = false,
     onBlur,
     onChange,
     onFocus,
+    onPointerDown,
     shape = TypedNumberShape.Single,
     unit,
     value,
@@ -60,6 +101,7 @@ export function TypedNumberInput({
     const locale = useLocale();
     const [typed, setTyped] = useState('');
     const [isFocused, setIsFocused] = useState(false);
+    const isPressed = useRef(false);
     const written =
         readTypedNumber(locale, typed, shape) === value
             ? typed
@@ -72,6 +114,7 @@ export function TypedNumberInput({
                 className,
             )}
             onBlur={(event) => {
+                isPressed.current = false;
                 setIsFocused(false);
                 onBlur?.(event);
             }}
@@ -80,8 +123,14 @@ export function TypedNumberInput({
                 onChange(readTypedNumber(locale, event.target.value, shape));
             }}
             onFocus={(event) => {
-                setIsFocused(true);
+                const field = event.currentTarget;
+                flushSync(() => setIsFocused(true));
+                if (isGrouped && !isPressed.current) field.select();
                 onFocus?.(event);
+            }}
+            onPointerDown={(event) => {
+                isPressed.current = true;
+                onPointerDown?.(event);
             }}
             type="text"
             value={
@@ -106,4 +155,12 @@ export function TypedNumberInput({
             </span>
         </div>
     );
+}
+
+function digitsOf(value: number, scale: number): string {
+    return Number.isFinite(value)
+        ? String(
+              Number((value * scale).toPrecision(DISPLAY_SIGNIFICANT_DIGITS)),
+          )
+        : '';
 }

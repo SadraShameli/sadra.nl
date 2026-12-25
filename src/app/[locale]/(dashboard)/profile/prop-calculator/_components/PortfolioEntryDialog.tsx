@@ -26,7 +26,6 @@ import {
     type TradingFirm,
 } from '~/lib/prop-calculator';
 import {
-    CALCULATOR_SCALAR_BOUNDS,
     portfolioEntrySchema,
 } from '~/lib/schemas/url';
 
@@ -42,7 +41,6 @@ const COUPON_PERCENTS: readonly CouponPercentName[] = [
     'resetDiscountPercent',
 ];
 const DIRTY = { shouldDirty: true } as const;
-const STOP_POINTS_BOUNDS = CALCULATOR_SCALAR_BOUNDS.sp;
 const wireEntry = portfolioEntrySchema.shape;
 
 export function hasCouponDiscount(
@@ -209,8 +207,6 @@ export function PortfolioEntryDialog({
                     })}
                     isInteger
                     label={t('column.accounts')}
-                    max={maxAccounts}
-                    min={1}
                     name="count"
                 />
             </FieldRow>
@@ -283,8 +279,6 @@ export function PortfolioEntryDialog({
                         control={form.control}
                         isDisabled={instrument === null}
                         label={t('fieldLabel.stopPoints')}
-                        max={STOP_POINTS_BOUNDS.max}
-                        min={STOP_POINTS_BOUNDS.min}
                         name="stopPoints"
                     />
                 </FieldRow>

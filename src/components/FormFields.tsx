@@ -18,6 +18,7 @@ import {
     type FieldValues,
 } from 'react-hook-form';
 
+import { NumberInput } from '~/components/TypedNumberInput';
 import { Button } from '~/components/ui/button';
 import {
     Field,
@@ -58,8 +59,6 @@ interface FormFieldControl<
     readonly id: string;
     readonly isInvalid: boolean;
 }
-
-const DISPLAY_SIGNIFICANT_DIGITS = 12;
 
 export function FormControlField<
     TFieldValues extends FieldValues,
@@ -141,8 +140,6 @@ export function FormNumberField<
     isDisabled = false,
     isInteger = false,
     label,
-    max,
-    min,
     name,
     onValueChange,
     placeholder,
@@ -153,8 +150,6 @@ export function FormNumberField<
     isDisabled?: boolean;
     isInteger?: boolean;
     label: string;
-    max?: number;
-    min?: number;
     name: FieldPathByValue<TFieldValues, null | number | undefined>;
     onValueChange?: (value: number) => void;
     placeholder?: string;
@@ -169,29 +164,22 @@ export function FormNumberField<
             {...texts}
         >
             {({ describedBy: describedById, field, id, isInvalid }) => (
-                <Input
+                <NumberInput
                     aria-describedby={describedById}
                     aria-invalid={isInvalid}
                     disabled={isDisabled}
                     id={id}
                     inputMode={isInteger ? 'numeric' : 'decimal'}
-                    max={max}
-                    min={min}
                     name={field.name}
                     onBlur={field.onBlur}
-                    onChange={(event) => {
-                        const value =
-                            event.target.value === ''
-                                ? NaN
-                                : Number(event.target.value) / scale;
+                    onChange={(value) => {
                         field.onChange(value);
                         onValueChange?.(value);
                     }}
                     placeholder={placeholder}
                     ref={field.ref}
-                    step={isInteger ? 1 : 'any'}
-                    type="number"
-                    value={displayedNumber(field.value, scale)}
+                    scale={scale}
+                    value={typeof field.value === 'number' ? field.value : NaN}
                 />
             )}
         </FormControlField>
@@ -393,10 +381,4 @@ function describedBy({
 }): string | undefined {
     const ids = [hintId, errorId].filter((id) => id !== undefined);
     return ids.length === 0 ? undefined : ids.join(' ');
-}
-
-function displayedNumber(value: unknown, scale: number): number | string {
-    return typeof value === 'number' && Number.isFinite(value)
-        ? Number((value * scale).toPrecision(DISPLAY_SIGNIFICANT_DIGITS))
-        : '';
 }

@@ -3,7 +3,6 @@
 import {
     CartesianGrid,
     ReferenceLine,
-    Text,
     useChartWidth,
     usePlotArea,
     XAxis,
@@ -93,7 +92,16 @@ export function ChartNameAxis({
     const lines =
         plot === undefined
             ? 1
-            : lineCountOf(names, nameWidthOf(plot.width, names.length));
+            : Math.max(
+                  1,
+                  ...names.map(
+                      (name) =>
+                          nameLinesOf(
+                              name,
+                              nameWidthOf(plot.width, names.length),
+                          ).length,
+                  ),
+              );
     return (
         <XAxis
             {...X_AXIS_PROPS}
@@ -251,24 +259,16 @@ function EdgeTick({ payload, tickFormatter, x, y }: XAxisTickContentProps) {
     );
 }
 
-function lineCountOf(names: readonly string[], width: number): number {
+function nameLinesOf(name: string, width: number): string[] {
     const lettersPerLine = Math.max(1, Math.floor(width / LETTER_WIDTH));
-    return Math.max(
-        1,
-        ...names.map((name) => {
-            let lines = 1;
-            let used = 0;
-            for (const { length } of name.split(' ')) {
-                if (used > 0 && used + 1 + length > lettersPerLine) {
-                    lines++;
-                    used = length;
-                } else {
-                    used += length + (used > 0 ? 1 : 0);
-                }
-            }
-            return lines;
-        }),
-    );
+    const lines: string[] = [];
+    for (const word of name.split(' ')) {
+        const longer = [lines.at(-1), word].filter(Boolean).join(' ');
+        if (lines.length > 0 && longer.length <= lettersPerLine)
+            lines[lines.length - 1] = longer;
+        else lines.push(word);
+    }
+    return lines;
 }
 
 function nameTick(properties: XAxisTickContentProps) {
@@ -277,23 +277,28 @@ function nameTick(properties: XAxisTickContentProps) {
 
 function NameTick({ payload, visibleTicksCount, x, y }: XAxisTickContentProps) {
     const plot = usePlotArea();
+    const width =
+        plot === undefined
+            ? Infinity
+            : nameWidthOf(plot.width, visibleTicksCount);
     return (
-        <Text
+        <text
             className="recharts-cartesian-axis-tick-value"
             fontSize={FONT_SIZE}
-            lineHeight={LINE_HEIGHT}
             textAnchor="middle"
-            verticalAnchor="start"
-            width={
-                plot === undefined
-                    ? undefined
-                    : nameWidthOf(plot.width, visibleTicksCount)
-            }
             x={x}
             y={y}
         >
-            {payload.value}
-        </Text>
+            {nameLinesOf(String(payload.value), width).map((line, index) => (
+                <tspan
+                    dy={index === 0 ? '0.71em' : LINE_HEIGHT}
+                    key={`${String(index)}-${line}`}
+                    x={x}
+                >
+                    {line}
+                </tspan>
+            ))}
+        </text>
     );
 }
 

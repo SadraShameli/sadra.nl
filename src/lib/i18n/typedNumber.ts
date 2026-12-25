@@ -22,6 +22,8 @@ const PLAIN_NUMBER = /^-?\d+(?:\.(?=\d))?(?<decimals>\d*)$/u;
 const DUTCH_LIST_SEPARATOR = /;|,(?=\s)/u;
 const DUTCH_NUMBER = /^([+-]?)(?:(\$)\s*)?([+-]?)([\d.,]+(?:e[+-]?\d+)?)$/iu;
 const DUTCH_GROUPED = /^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d*)?$/u;
+const ENGLISH_GROUPED = /^-?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d*)?$/u;
+const DECIMAL_COMMA = /^(-?\d*),(\d{1,2})$/u;
 const DUTCH_UNGROUPED = /^(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/iu;
 
 const DUTCH_NOTATIONS: Readonly<Record<TypedNumberShape, NumberNotation>> = {
@@ -54,6 +56,13 @@ export function readTypedNumber(
     }
 }
 
+export function typedNumberValue(locale: Locale, text: string): number {
+    const typed = text.trim();
+    if (typed === '') return NaN;
+    const value = Number(canonicalDigits(locale, typed));
+    return Number.isNaN(value) ? Infinity : value;
+}
+
 export function writeTypedNumber(
     locale: Locale,
     canonical: string,
@@ -67,6 +76,19 @@ export function writeTypedNumber(
         }
         case Locale.English: {
             return canonical;
+        }
+    }
+}
+
+function canonicalDigits(locale: Locale, typed: string): string {
+    switch (locale) {
+        case Locale.Dutch: {
+            return readDutch(typed);
+        }
+        case Locale.English: {
+            return ENGLISH_GROUPED.test(typed)
+                ? typed.replaceAll(',', '')
+                : typed.replace(DECIMAL_COMMA, '$1.$2');
         }
     }
 }

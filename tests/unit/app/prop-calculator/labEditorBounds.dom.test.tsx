@@ -221,45 +221,6 @@ describe('StrategyLabPanel editors read CALCULATOR_SCALAR_BOUNDS (PT-53e)', () =
         vi.unstubAllGlobals();
     });
 
-    it('sets each editor min and max from the shared bounds', () => {
-        expect(Number(input(EditorField.WinRate).min)).toBe(
-            WINRATE_MIN_PERCENT,
-        );
-        expect(Number(input(EditorField.WinRate).max)).toBe(
-            WINRATE_MAX_PERCENT,
-        );
-        expect(Number(input(EditorField.RewardToRisk).min)).toBe(
-            CALCULATOR_SCALAR_BOUNDS.rr.min,
-        );
-        expect(Number(input(EditorField.RewardToRisk).max)).toBe(
-            CALCULATOR_SCALAR_BOUNDS.rr.max,
-        );
-        expect(Number(input(EditorField.TradesPerDay).min)).toBe(
-            CALCULATOR_SCALAR_BOUNDS.tpd.min,
-        );
-        expect(Number(input(EditorField.TradesPerDay).max)).toBe(
-            CALCULATOR_SCALAR_BOUNDS.tpd.max,
-        );
-        expect(Number(input(EditorField.StopPoints).min)).toBe(
-            STOP_POINTS_BOUNDS.min,
-        );
-        expect(Number(input(EditorField.StopPoints).max)).toBe(
-            STOP_POINTS_BOUNDS.max,
-        );
-        expect(Number(input(EditorField.Accounts).min)).toBe(
-            ACCOUNTS_BOUNDS.min,
-        );
-        expect(Number(input(EditorField.Accounts).max)).toBe(
-            ACCOUNTS_BOUNDS.max,
-        );
-        expect(Number(input(EditorField.RiskPerTrade).min)).toBe(
-            RISK_BOUNDS.min,
-        );
-        expect(Number(input(EditorField.RiskPerTrade).max)).toBe(
-            RISK_BOUNDS.max,
-        );
-    });
-
     it('accepts the stop points bounds and rejects values past them (PT-53f)', async () => {
         await save(EditorField.StopPoints, String(STOP_POINTS_BOUNDS.max));
         expect(onUpdate).toHaveBeenLastCalledWith(

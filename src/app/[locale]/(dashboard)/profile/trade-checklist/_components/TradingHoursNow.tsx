@@ -32,15 +32,6 @@ export function TradingHoursNow({
     );
 }
 
-function zonedClock(
-    { format }: Pick<TextContext<'tradeChecklist'>, 'format'>,
-    moment: Date,
-): string {
-    const local = format.time(moment);
-    const plan = planClock(moment);
-    return local === plan ? `${plan} ET` : `${local} (${plan} ET)`;
-}
-
 function hoursText(
     text: TextContext<'tradeChecklist'>,
     windows: readonly TimeWindow[],
@@ -73,4 +64,13 @@ function hoursText(
             minutes: minutes % MINUTES_PER_HOUR,
         }),
     });
+}
+
+function zonedClock(
+    { format }: Pick<TextContext<'tradeChecklist'>, 'format'>,
+    moment: Date,
+): string {
+    const local = format.time(moment);
+    const plan = planClock(moment);
+    return local === plan ? `${plan} ET` : `${local} (${plan} ET)`;
 }

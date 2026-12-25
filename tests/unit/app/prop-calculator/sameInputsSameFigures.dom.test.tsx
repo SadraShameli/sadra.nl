@@ -165,7 +165,7 @@ describe('the same inputs give the same figures on every page', () => {
                 currentWinrate={state.winrate}
             />,
         );
-        expect(outlined('net')).toBe(monthlyNet);
+        expect(outlined('net')).toBe(monthlyNet.replace('$', ''));
         expect(outlined('eval-pass')).toBe(`${evalPass}%`);
     }, 10_000);
 });

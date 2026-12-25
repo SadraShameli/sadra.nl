@@ -248,7 +248,7 @@ function RangeCalendar({
             {isPast && (
                 <div
                     aria-label={t('datePicker.quickChoices')}
-                    className="flex flex-wrap gap-1.5 border-b p-3 md:w-36 md:flex-col md:flex-nowrap md:gap-1 md:border-r md:border-b-0"
+                    className="flex flex-wrap gap-1.5 border-b p-3 md:w-40 md:flex-col md:flex-nowrap md:gap-1 md:border-r md:border-b-0"
                     role="group"
                 >
                     {QUICK_RANGES.map((quick) => {

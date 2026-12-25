@@ -20,7 +20,6 @@ import {
     type InstrumentSymbol,
 } from '~/lib/prop-calculator';
 import {
-    CALCULATOR_SCALAR_BOUNDS,
     LAB_SCENARIO_BOUNDS,
     labScenarioSchema,
 } from '~/lib/schemas/url';
@@ -31,12 +30,7 @@ import { type LabScenario } from './types';
 
 const PERCENT = 100;
 const NOT_ENFORCED_KEY = 'not-enforced';
-const WINRATE_BOUNDS = CALCULATOR_SCALAR_BOUNDS.wr;
-const RR_BOUNDS = CALCULATOR_SCALAR_BOUNDS.rr;
-const TRADES_PER_DAY_BOUNDS = CALCULATOR_SCALAR_BOUNDS.tpd;
-const STOP_POINTS_BOUNDS = CALCULATOR_SCALAR_BOUNDS.sp;
 const ACCOUNTS_BOUNDS = LAB_SCENARIO_BOUNDS.accounts;
-const RISK_BOUNDS = LAB_SCENARIO_BOUNDS.riskPerTrade;
 
 export function LabScenarioDialog({
     initial,
@@ -74,9 +68,9 @@ export function LabScenarioDialog({
         resolver: zodResolver(labScenarioSchema),
     });
     const [isDayStopValid, setIsDayStopValid] = useState(true);
-    const [accounts, correlation, instrument] = useWatch({
+    const [correlation, instrument] = useWatch({
         control: form.control,
-        name: ['accounts', 'correlation', 'instrument'],
+        name: ['correlation', 'instrument'],
     });
     return (
         <FormDialog
@@ -102,31 +96,23 @@ export function LabScenarioDialog({
                 <FormNumberField
                     control={form.control}
                     label={t('lab.field.riskPerTrade')}
-                    max={RISK_BOUNDS.max}
-                    min={RISK_BOUNDS.min}
                     name="riskPerTrade"
                 />
                 <FormNumberField
                     control={form.control}
                     label={t('lab.field.winRate')}
-                    max={Math.round(WINRATE_BOUNDS.max * PERCENT)}
-                    min={Math.round(WINRATE_BOUNDS.min * PERCENT)}
                     name="winrate"
                     scale={PERCENT}
                 />
                 <FormNumberField
                     control={form.control}
                     label={t('lab.field.rewardToRisk')}
-                    max={RR_BOUNDS.max}
-                    min={RR_BOUNDS.min}
                     name="rrRatio"
                 />
                 <FormNumberField
                     control={form.control}
                     isInteger
                     label={t('lab.field.tradesPerDay')}
-                    max={TRADES_PER_DAY_BOUNDS.max}
-                    min={TRADES_PER_DAY_BOUNDS.min}
                     name="tradesPerDay"
                 />
                 <FormSelectField
@@ -149,16 +135,12 @@ export function LabScenarioDialog({
                     control={form.control}
                     isDisabled={instrument === null}
                     label={t('lab.field.stopPoints')}
-                    max={STOP_POINTS_BOUNDS.max}
-                    min={STOP_POINTS_BOUNDS.min}
                     name="stopPoints"
                 />
                 <FormNumberField
                     control={form.control}
                     isInteger
                     label={t('lab.field.accounts')}
-                    max={ACCOUNTS_BOUNDS.max}
-                    min={ACCOUNTS_BOUNDS.min}
                     name="accounts"
                     onValueChange={(value) => {
                         if (
@@ -184,8 +166,6 @@ export function LabScenarioDialog({
                     isDisabled={correlation !== CorrelationMode.Grouped}
                     isInteger
                     label={t('lab.field.groups')}
-                    max={accounts}
-                    min={1}
                     name="groups"
                 />
                 <FormControlField

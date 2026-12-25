@@ -113,7 +113,7 @@ describe('HeatScale: the sizing heatmap tile strength', () => {
                 const ink = inks[isOnCamel ? 1 : 0] ?? 0;
                 const contrast =
                     (Math.max(tile, ink) + 0.05) / (Math.min(tile, ink) + 0.05);
-                expect(contrast).toBeGreaterThanOrEqual(4.5);
+                expect(contrast).toBeGreaterThanOrEqual(6.5);
             }
         },
     );

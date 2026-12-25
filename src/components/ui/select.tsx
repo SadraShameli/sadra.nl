@@ -1,19 +1,26 @@
 'use client';
 
-import type * as React from 'react';
-
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
+import * as React from 'react';
 
 import { FIELD_SURFACE_CLASS } from '~/components/ui/field-surface';
 import { cn } from '~/lib/utilities';
+
+const PressedTriggerContext =
+    React.createContext<null | React.RefObject<HTMLButtonElement | null>>(null);
 
 const LIST_SCREEN_MARGIN = { bottom: 16, left: 16, right: 16, top: 72 };
 
 function Select({
     ...properties
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
-    return <SelectPrimitive.Root data-slot="select" {...properties} />;
+    const pressedTrigger = React.useRef<HTMLButtonElement>(null);
+    return (
+        <PressedTriggerContext value={pressedTrigger}>
+            <SelectPrimitive.Root data-slot="select" {...properties} />
+        </PressedTriggerContext>
+    );
 }
 
 function SelectContent({
@@ -21,9 +28,12 @@ function SelectContent({
     children,
     className,
     collisionPadding = LIST_SCREEN_MARGIN,
+    onCloseAutoFocus,
+    onKeyDown,
     position = 'popper',
     ...properties
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
+    const pressedTrigger = React.use(PressedTriggerContext);
     return (
         <SelectPrimitive.Portal>
             <SelectPrimitive.Content
@@ -36,6 +46,17 @@ function SelectContent({
                 )}
                 collisionPadding={collisionPadding}
                 data-slot="select-content"
+                onCloseAutoFocus={(event) => {
+                    onCloseAutoFocus?.(event);
+                    const trigger = pressedTrigger?.current ?? null;
+                    if (trigger === null || event.defaultPrevented) return;
+                    event.preventDefault();
+                    trigger.focus({ focusVisible: false, preventScroll: true });
+                }}
+                onKeyDown={(event) => {
+                    onKeyDown?.(event);
+                    if (pressedTrigger) pressedTrigger.current = null;
+                }}
                 position={position}
                 {...properties}
             >
@@ -161,11 +182,14 @@ function SelectSeparator({
 function SelectTrigger({
     children,
     className,
+    onKeyDown,
+    onPointerDown,
     size = 'default',
     ...properties
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
     size?: 'default' | 'sm';
 }) {
+    const pressedTrigger = React.use(PressedTriggerContext);
     return (
         <SelectPrimitive.Trigger
             className={cn(
@@ -175,6 +199,15 @@ function SelectTrigger({
             )}
             data-size={size}
             data-slot="select-trigger"
+            onKeyDown={(event) => {
+                onKeyDown?.(event);
+                if (pressedTrigger) pressedTrigger.current = null;
+            }}
+            onPointerDown={(event) => {
+                onPointerDown?.(event);
+                if (pressedTrigger)
+                    pressedTrigger.current = event.currentTarget;
+            }}
             {...properties}
         >
             {children}

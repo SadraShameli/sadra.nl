@@ -22,6 +22,20 @@ describe('LocaleFormat', () => {
         expect(plainSpaces(dutch.compactCurrency(1500))).toBe('$ 1,5K');
     });
 
+    it('writes a short number of at most five characters below a million', () => {
+        for (const [value, inEnglish, inDutch] of [
+            [-777, '-777', '-777'],
+            [999.6, '1K', '1K'],
+            [-1234, '-1.2K', '-1,2K'],
+            [10_900, '11K', '11K'],
+            [-12_345, '-12K', '-12K'],
+            [2_500_000, '2.5M', '2,5M'],
+        ] as const) {
+            expect(english.compactNumber(value)).toBe(inEnglish);
+            expect(dutch.compactNumber(value)).toBe(inDutch);
+        }
+    });
+
     it('writes ratios, percentages and R with the decimal sign of the reader', () => {
         expect([english.percent(0.123), dutch.percent(0.123)]).toEqual([
             '12%',

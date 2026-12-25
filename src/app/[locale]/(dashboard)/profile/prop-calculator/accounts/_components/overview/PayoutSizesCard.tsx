@@ -246,7 +246,7 @@ function PayoutSizeTable({
                 narrowLayout={DataTableNarrowLayout.Scroll}
                 rowId={(row) => row.key}
                 skeletonRows={Math.max(1, rows.length)}
-                tableClassName="table-fixed"
+                tableClassName="md:table-fixed"
             />
         </div>
     );

@@ -14,6 +14,7 @@ import {
 } from '~/components/ui/data-table';
 import { HEAT_STEP_CLASSES, HeatScale } from '~/components/ui/heat-scale';
 import { HeatTip } from '~/components/ui/heat-tip';
+import InfoPopover from '~/components/ui/info-popover';
 import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
@@ -68,8 +69,8 @@ const METRIC_ORDER: readonly SensitivityMetric[] = [
 
 const HEATMAP_TABLE_CLASS = cn(
     'app-prop-calculator__sensitivity-table',
-    'table-fixed text-xs tabular-nums [&_th]:text-xs',
-    '[&_tr>*]:p-0.5!  [&_tr>*:first-child]:w-14 [&_tr>*:first-child]:pl-3!',
+    'min-w-80 table-fixed text-xs tabular-nums [&_th]:text-xs',
+    '[&_tr>*]:p-0.5!  [&_tr>*:first-child]:w-13 [&_tr>*:first-child]:pl-2!',
 );
 
 interface HeatLegendProperties {
@@ -137,7 +138,7 @@ export default function SensitivityHeatmap({
             <SimulationFailureNotice message={error} />
             {error === null && (
                 <>
-                    <div className="md:hidden">
+                    <div className="flex items-center gap-3 md:hidden">
                         <ToolbarSelect
                             label={t('sensitivity.shown')}
                             onValueChange={(value) =>
@@ -151,6 +152,11 @@ export default function SensitivityHeatmap({
                             }))}
                             value={phoneMetric}
                         />
+                        <InfoPopover
+                            title={t(`sensitivity.title.${phoneMetric}`)}
+                        >
+                            {descriptions[phoneMetric]}
+                        </InfoPopover>
                     </div>
                     <div className="app-prop-calculator__sensitivity-heatmap grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
                         {METRIC_ORDER.map((metric) => (
@@ -253,7 +259,7 @@ function Heatmap({
                 className,
             )}
         >
-            <PanelSubheading info={description}>
+            <PanelSubheading className="max-md:hidden" info={description}>
                 {t(`sensitivity.title.${metric}`)}
             </PanelSubheading>
             <HeatLegend
@@ -269,7 +275,7 @@ function Heatmap({
                         : null
                 }
             />
-            <p className="m-0 mt-1 pl-14 text-center text-xs text-ink-muted">
+            <p className="m-0 mt-1 pl-13 text-center text-xs text-ink-muted">
                 {t('inputs.rewardToRisk')}
             </p>
             <HeatmapCells
@@ -350,7 +356,7 @@ function HeatmapCells({
                         <HeatTip text={tooltip}>
                             <span
                                 className={cn(
-                                    'relative flex h-9 w-full items-center justify-center rounded-sm transition-colors',
+                                    'relative flex h-9 w-full items-center justify-center rounded-sm font-medium tracking-tight transition-colors',
                                     scale.tileClassName(value),
                                     isMoneyMetric(metric) &&
                                         profitLineClass(cells, cell, metric),
@@ -478,10 +484,10 @@ function tileText(
         }
         case SensitivityMetric.EvPerAttempt:
         case SensitivityMetric.MonthlyNet: {
-            break;
+            return format.compactNumber(value);
         }
     }
-    return formatMetricValue(format, value, metric);
+    return format.percent(value, 0);
 }
 
 function useSensitivityGrid(baseInputs: SimInputs): {

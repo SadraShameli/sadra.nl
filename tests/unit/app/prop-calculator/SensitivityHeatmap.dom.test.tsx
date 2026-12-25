@@ -41,7 +41,7 @@ const COMPACT_MULTIPLIER: Readonly<Record<string, number>> = {
 };
 
 function parseCompactCurrency(text: string): number {
-    const match = /^(-?)\$([\d,.]+)([KM]?)$/.exec(text);
+    const match = /^(-?)\$?([\d,.]+)([KM]?)$/.exec(text);
     if (!match) throw new Error(`not a compact currency: ${text}`);
     const [, sign = '', digits = '', suffix = ''] = match;
     const magnitude =
@@ -168,6 +168,16 @@ describe('SensitivityHeatmap shows an EV-per-attempt metric (F-V9, PT-61b)', () 
         expect(texts).toContain('<1%');
         expect(texts).not.toContain('0%');
         expect(texts.every((text) => text.length <= 4)).toBe(true);
+    });
+
+    it('writes the money tiles without a sign for the currency, so every amount fits its square', () => {
+        renderHeatmap();
+        for (const metric of ['net', 'ev-per-attempt']) {
+            for (const tile of tilesOf(metric)) {
+                expect(tile.textContent).toMatch(/^-?[\d.,]+[KM]?$/);
+                expect(tile.textContent.length).toBeLessThanOrEqual(5);
+            }
+        }
     });
 
     it('draws every tile in the ink that reads on its camel step, never a status colour', () => {
