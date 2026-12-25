@@ -308,9 +308,14 @@ function fieldOfPath(path: readonly PropertyKey[]): SnapshotField {
 }
 
 function missingMessage(missing: MissingSnapshotField): string {
-    return errorText(missing.alternative === null ? 'propAccounts.snapshot.fieldRequired' : 'propAccounts.snapshot.eitherField', {
-              field: missing.field,
-          });
+    return errorText(
+        missing.alternative === null
+            ? 'propAccounts.snapshot.fieldRequired'
+            : 'propAccounts.snapshot.eitherField',
+        {
+            field: missing.field,
+        },
+    );
 }
 
 function parseFieldValue(

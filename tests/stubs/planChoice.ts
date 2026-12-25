@@ -32,7 +32,9 @@ function chooseField(scope: ParentNode, id: string, value: string) {
         (candidate) =>
             candidate
                 .closest('[data-slot="field"]')
-                ?.querySelector(`[id="${CSS.escape(id)}"], [id$="-${CSS.escape(id)}"]`) != null,
+                ?.querySelector(
+                    `[id="${CSS.escape(id)}"], [id$="-${CSS.escape(id)}"]`,
+                ) != null,
     );
     if (select === undefined) throw new Error(`no field ${id}`);
     act(() => {

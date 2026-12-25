@@ -40,7 +40,8 @@ export const edgePageMessages = {
         assumed: 'Your rulebook',
         noObserved: 'No trade in this period has a result.',
         observed: 'Your journal',
-        standardError: '{hasInterval, select, true {Most likely {lower} to {upper}} other {Margin ± {error}}}',
+        standardError:
+            '{hasInterval, select, true {Most likely {lower} to {upper}} other {Margin ± {error}}}',
     },
     readOnly:
         'Only to compare. This never changes your rulebook or your advice.',
