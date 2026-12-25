@@ -303,7 +303,6 @@ export function simulateFromState(
     for (let index = 0; index < trials; index++) {
         const stride = Math.max(1, Math.floor(trials / SAMPLE_CURVE_COUNT));
         const isCaptureEquity = index % stride === 0;
-        const replay = replayCursorOf(inputs, index);
         trialResults.push(
             simulateTrial({
                 commission,
@@ -322,7 +321,7 @@ export function simulateFromState(
                 payoutRequestSize: requestSize,
                 plan,
                 positionSizing,
-                replay,
+                replay: replayCursorOf(inputs, index),
                 rng: rngOf(index),
                 rrRatio,
                 rungSizing,
@@ -331,7 +330,6 @@ export function simulateFromState(
                 winrate,
             }),
         );
-        if (replay) inputs.recordLostDays?.(index, replay.lostOn);
     }
 
     const base = buildSimOutputs(
@@ -345,7 +343,7 @@ export function simulateFromState(
     );
 
     const freshOutputs = simulate({
-        ...withoutKeys(inputs, ['recordLostDays', 'replayTally', 'start']),
+        ...withoutKeys(inputs, ['replayTally', 'start']),
         seed: deriveSubSeed(seed, trials, 0),
     });
 
