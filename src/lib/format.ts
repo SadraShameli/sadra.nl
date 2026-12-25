@@ -3,7 +3,11 @@ import { localeFormat } from '~/lib/i18n/LocaleFormat';
 
 const ENGLISH = localeFormat(Locale.English);
 
-export { type DeltaKind, simulatedShareError } from '~/lib/i18n/LocaleFormat';
+export {
+    type DeltaKind,
+    simulatedShareError,
+    unseenShareBound,
+} from '~/lib/i18n/LocaleFormat';
 
 export const NOT_APPLICABLE = ENGLISH.notApplicable;
 

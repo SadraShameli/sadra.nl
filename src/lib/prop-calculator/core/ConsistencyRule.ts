@@ -1,6 +1,7 @@
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
 import {
+    ceilToWholeCents,
     dollars,
     type Dollars,
     type Fraction0to1,
@@ -100,6 +101,16 @@ export class ConsistencyRule {
                 return dollars(Math.max(0, breakEven - ONE_CENT));
             }
         }
+    }
+
+    minTotalProfitFor(bestDayProfit: number): Dollars {
+        if (bestDayProfit <= 0) return dollars(0);
+        const lowest = ceilToWholeCents(bestDayProfit / this.maxBestDayShare);
+        return dollars(
+            this.isViolated(bestDayProfit, lowest)
+                ? ceilToWholeCents(lowest + ONE_CENT)
+                : lowest,
+        );
     }
 
     isViolated(bestDayProfit: number, totalProfit: number): boolean {

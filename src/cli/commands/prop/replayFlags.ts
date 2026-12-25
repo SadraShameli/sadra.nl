@@ -306,6 +306,22 @@ export function edgeLine(report: EdgeReport): string {
     return `    ${strategy}: ${formatPercent(report.winRate)} winners, mean winner ${report.meanWinnerR.toFixed(2)}R, mean loser ${report.meanLoserR.toFixed(2)}R, mean ${meanGrossR.toFixed(3)}R before cost${winsTurned > 0 ? `, ${formatPercent(winsTurned)} of the wins turned into stops` : ''}${isLeftAsItWas ? ' (not above zero, left as it is)' : ''}`;
 }
 
+export function isFlagExplicit(
+    rawArguments: readonly string[],
+    name: string,
+): boolean {
+    const camel = name.replaceAll(/-([a-z])/g, (_, letter: string) =>
+        letter.toUpperCase(),
+    );
+    return rawArguments.some((argument) =>
+        [name, camel].some(
+            (spelling) =>
+                argument === `--${spelling}` ||
+                argument.startsWith(`--${spelling}=`),
+        ),
+    );
+}
+
 export function readTradeStreams(
     arguments_: { spread: string; streams: string },
     rawArguments: readonly string[],
@@ -326,22 +342,6 @@ export function readTradeStreams(
         }
     }
     return { spread, streams };
-}
-
-function isFlagExplicit(
-    rawArguments: readonly string[],
-    name: string,
-): boolean {
-    const camel = name.replaceAll(/-([a-z])/g, (_, letter: string) =>
-        letter.toUpperCase(),
-    );
-    return rawArguments.some((argument) =>
-        [name, camel].some(
-            (spelling) =>
-                argument === `--${spelling}` ||
-                argument.startsWith(`--${spelling}=`),
-        ),
-    );
 }
 
 function readRange(

@@ -201,9 +201,11 @@ export interface FromStateSimEstimates extends Omit<
     fromStateExpectedRealizedCash: UncertainValue;
 }
 
-export interface FromStateSimInputs extends SimInputs {
+export interface FromStateSimInputs extends Omit<
+    ReplaySimInputs,
+    'recordLostDays'
+> {
     freshRun?: FreshRun;
-    isPairedByTrial?: boolean;
     start: SimStart;
 }
 

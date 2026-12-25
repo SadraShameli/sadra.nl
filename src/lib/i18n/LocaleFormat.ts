@@ -107,6 +107,8 @@ const MAX_SCORE = 100;
 const EXACT_PERCENT_DIGITS = 2;
 const NEGLIGIBLE_DELTA = 1e-6;
 const MAX_FRACTION_DIGITS = 20;
+const BOUND_ROUNDING_SLACK = 0.05;
+const MAX_BOUND_DECIMALS = 6;
 const UNSEEN_CHANCE = 0.05;
 
 enum DatePattern {
@@ -341,7 +343,7 @@ export class LocaleFormat {
         trials: null | number,
     ): string => {
         if (trials === 0) return this.notApplicable;
-        const bound = trials === null ? 1 : unseenShareBound(trials);
+        const bound = trials === null ? 1 : Math.ceil(unseenShareBound(trials));
         if (trials !== null && share <= 0) return this.underPoints(bound);
         if (trials !== null && share >= 1) {
             return this.overPoints(PERCENT - bound);
@@ -527,6 +529,13 @@ export function simulatedShareError(
     return points < 1 || points > PERCENT - 1 ? null : standardError;
 }
 
+export function unseenShareBound(trials: number): number {
+    const points = PERCENT * (1 - UNSEEN_CHANCE ** (1 / trials));
+    const decimals = Math.max(0, 1 - Math.floor(Math.log10(points)));
+    const scale = 10 ** Math.min(decimals, MAX_BOUND_DECIMALS);
+    return Math.ceil(points * scale - BOUND_ROUNDING_SLACK) / scale;
+}
+
 function dateOf(value: Date | string): Date {
     return typeof value === 'string' ? parseISO(value) : value;
 }
@@ -549,8 +558,4 @@ function plusOf(value: number): string {
 
 function rounded(value: number, fractionDigits: number): number {
     return Number(value.toFixed(fractionDigits)) + 0;
-}
-
-function unseenShareBound(trials: number): number {
-    return Math.ceil(PERCENT * (1 - UNSEEN_CHANCE ** (1 / trials)));
 }

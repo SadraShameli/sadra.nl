@@ -342,7 +342,7 @@ describe('the shared table', () => {
         act(() => {
             root.render(<DataTable columns={columns} data={PAYMENTS} />);
         });
-        expect(Object.hasOwn(phoneSort().dataset, 'placeholder')).toBe(true);
+        expect(phoneSort().dataset.placeholder).toBeDefined();
         expect(phoneSort().textContent).toBe('Sort by');
         act(() => {
             root.render(

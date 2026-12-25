@@ -124,7 +124,7 @@ export const propEngineErrorMessages = {
             'the account is already closed: {days} days without a trade, and {plan} allows {limit}',
         evalBusted: 'the account is already lost',
         evalPassed:
-            'the balance has reached the profit target, so first record that you passed the eval',
+            'the balance has reached the profit target, so the eval is already passed',
         fundedBusted: 'the funded account is already lost',
         fundedConcluded: 'the funded account has already ended',
         noSessionInHorizon:

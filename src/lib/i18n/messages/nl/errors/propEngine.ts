@@ -130,7 +130,7 @@ export const dutchPropEngineErrorMessages: Translated<
             'het account is al gesloten: {days} dagen zonder trade, en {plan} staat er {limit} toe',
         evalBusted: 'het account is al verloren',
         evalPassed:
-            'het saldo heeft het winstdoel bereikt, dus leg eerst vast dat je de eval hebt gehaald',
+            'het saldo heeft het winstdoel bereikt, dus de eval is al gehaald',
         fundedBusted: 'het funded account is al verloren',
         fundedConcluded: 'het funded account is al beëindigd',
         noSessionInHorizon:
