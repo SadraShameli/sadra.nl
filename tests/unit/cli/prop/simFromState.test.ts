@@ -26,7 +26,6 @@ const answerSchema = z.strictObject({
         .strictObject({ p5: z.number(), p50: z.number(), p95: z.number() })
         .nullable(),
     lose: shareSchema,
-    maxAttempts: z.number(),
     outOfDays: shareSchema,
     pass: shareSchema,
     plan: z.string(),
@@ -276,6 +275,21 @@ describe('prop sim from the state of an account', () => {
             '--trading-days needs --balance',
         ],
         [
+            'more than one attempt beside a state',
+            [...startFlags(51_000, 51_500, 4, 700), '--max-attempts', '2'],
+            '--max-attempts above 1 cannot be combined with --balance',
+        ],
+        [
+            'more than one attempt beside JSON',
+            ['--json', '--max-attempts=2'],
+            '--max-attempts above 1 cannot be combined with --json',
+        ],
+        [
+            'more than one stream',
+            ['--json', '--streams', '2', '--spread', 'turns'],
+            '--streams above 1 cannot be combined with --json',
+        ],
+        [
             'several accounts beside a state',
             [...startFlags(51_000, 51_500, 4, 700), '--accounts', '2'],
             '--accounts cannot be combined with --balance',
@@ -299,6 +313,17 @@ describe('prop sim from the state of an account', () => {
             expect(failures.join('\n')).toContain('it is funded at once');
         },
     );
+
+    it('counts only the signals of the evaluation', async () => {
+        const flags = [
+            ...EOD_PLAN,
+            ...startFlags(51_000, 51_500, 4, 700),
+            '--funded-risk',
+        ];
+        const small = await answer(...flags, '10');
+        expect(await answer(...flags, '900')).toEqual(small);
+        expect(small.signals?.taken).toBeGreaterThan(0.5);
+    });
 
     it('stays open above the target while the best day is too large a share', async () => {
         const { start } = await answer(

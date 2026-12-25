@@ -30,7 +30,6 @@ export interface EvaluationAnswer {
         readonly p95: number;
     };
     readonly lose: Estimate;
-    readonly maxAttempts: number;
     readonly outOfDays: Estimate;
     readonly pass: Estimate;
     readonly plan: string;
@@ -87,7 +86,7 @@ export const jsonArgument = {
     json: {
         default: false,
         description:
-            'Print only JSON, unrounded: how the evaluation ends (pass, lose, outOfDays, as shares of the trials with their standard error), daysToPass (null when no trial passed), the state it started from (highestBalance and bestDayProfit are null where the plan has no rule that reads them) and the signals taken',
+            'Print only JSON, unrounded: how the evaluation ends (pass, lose, outOfDays, as shares of the trials with their standard error), daysToPass (null when no trial passed), the state it started from (highestBalance and bestDayProfit are null where the plan has no rule that reads them) and the signals of the evaluation',
         type: 'boolean',
     },
 } satisfies ArgsDef;
@@ -102,6 +101,8 @@ export function assertEvaluationOnly(
         isFlagExplicit(rawArguments, name),
     );
     if (granularities > 1) refused.push('path-granularity with several values');
+    if ((inputs.maxAttempts ?? 1) > 1) refused.push('max-attempts above 1');
+    if ((inputs.replay?.streams ?? 1) > 1) refused.push('streams above 1');
     if (refused.length > 0) {
         throw new EvaluationOnlyConflict(
             `${refused.map((name) => `--${name}`).join(', ')} cannot be combined with ${flag}, which answers for the evaluation of one account`,
@@ -119,7 +120,7 @@ export function evaluationAnswer(
     out: EvaluationOutputs,
     state: AccountState,
 ): EvaluationAnswer {
-    const { maxAttempts = 1, plan, replayTally, seed, trials } = inputs;
+    const { plan, replayTally, seed, trials } = inputs;
     const estimate = (value: number): Estimate => ({
         standardError: binomialStandardError(value, trials),
         value,
@@ -133,7 +134,6 @@ export function evaluationAnswer(
               }
             : null,
         lose: estimate(out.bustProbability),
-        maxAttempts,
         outOfDays: estimate(out.timeoutProbability),
         pass: estimate(out.evalPassProbability),
         plan: serializePlanId(plan.id),
@@ -185,10 +185,14 @@ export function runEvaluation(
     inputs: ReplaySimInputs,
     start: AccountState | null,
 ): EvaluationOutputs {
+    const evaluation =
+        inputs.replay === undefined
+            ? inputs
+            : { ...inputs, fundedHorizonDays: 0 };
     return start === null
-        ? simulate(inputs)
+        ? simulate(evaluation)
         : simulateFromState({
-              ...inputs,
+              ...evaluation,
               start: { phase: TradingPhase.Eval, state: start },
           });
 }
