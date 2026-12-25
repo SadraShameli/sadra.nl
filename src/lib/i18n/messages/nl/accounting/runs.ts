@@ -60,7 +60,7 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
         startDateInFuture:
             'Deze datum ligt in de toekomst. Kies vandaag of een eerdere dag.',
         startDateNote:
-            'Oudere transacties worden niet gelezen. Boekingen die van hieruit zijn geboekt, worden herkend zolang het kenmerk en de omschrijving niet zijn gewijzigd. Wat je met de hand hebt ingevoerd, kan dubbel worden geboekt.',
+            'Oudere transacties worden niet gelezen. Wat je met de hand hebt ingevoerd, kan dubbel worden geboekt.',
         unread: {
             failedSources:
                 '{count, plural, one {# bron kon} other {# bronnen konden}} niet worden gelezen',

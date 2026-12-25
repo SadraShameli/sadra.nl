@@ -174,7 +174,7 @@ describe('the new run start date', () => {
         expect(
             container.querySelector(`#${CSS.escape(note ?? '')}`)?.textContent,
         ).toBe(
-            'Older transactions are not read. Bookings posted from here are recognized as long as their reference and description were not changed. Entries made by hand can be booked twice.',
+            'Older transactions are not read. Entries made by hand can be booked twice.',
         );
     });
 

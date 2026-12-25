@@ -399,14 +399,6 @@ export function AccountingDashboard() {
                             <FieldDescription id={startDateNoteId}>
                                 {t('startDateNote')}
                             </FieldDescription>
-                            <LoadNotice
-                                noun={loads('latestBooking')}
-                                query={latestDateQuery}
-                            />
-                            <LoadNotice
-                                noun={loads('earlierImports')}
-                                query={unreadImportQuery}
-                            />
                         </Field>
 
                         <FieldSet className="min-w-0 gap-3">
@@ -475,6 +467,14 @@ export function AccountingDashboard() {
                             )}
                         </FieldSet>
                     </div>
+                    <LoadNotice
+                        noun={loads('latestBooking')}
+                        query={latestDateQuery}
+                    />
+                    <LoadNotice
+                        noun={loads('earlierImports')}
+                        query={unreadImportQuery}
+                    />
                     {unreadImportQuery.data?.map((unread, index) => (
                         <UnreadImportNotice
                             key={index}

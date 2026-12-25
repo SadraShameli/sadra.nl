@@ -57,7 +57,7 @@ export const runMessages = {
         startDateInFuture:
             'This date is in the future. Choose today or an earlier day.',
         startDateNote:
-            'Older transactions are not read. Bookings posted from here are recognized as long as their reference and description were not changed. Entries made by hand can be booked twice.',
+            'Older transactions are not read. Entries made by hand can be booked twice.',
         unread: {
             failedSources:
                 '{count, plural, one {# source} other {# sources}} could not be read',
