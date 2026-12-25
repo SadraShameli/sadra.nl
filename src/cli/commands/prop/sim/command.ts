@@ -18,7 +18,6 @@ import {
     compoundStartArgument,
     describeStopRule,
     formatCurrencyWithSe,
-    formatDaysToPass,
     formatNumberWithSe,
     liveTransferHazardArgument,
     liveTransferRunLines,
@@ -90,12 +89,27 @@ import {
     simulateReplayGroup,
 } from '~/lib/prop-calculator/simulator';
 
+import { type EvalStart, evalStartArguments, readEvalStart } from './evalStart';
+import {
+    assertEvaluationOnly,
+    evaluationAnswer,
+    type EvaluationOutputs,
+    evaluationRows,
+    evaluationStartLines,
+    jsonArgument,
+    runEvaluation,
+    type SummaryRow,
+} from './evaluationRun';
+
+enum HeaderPhases {
+    Eval = 'eval',
+    EvalAndFunded = 'eval-and-funded',
+}
+
 export interface GranularityRow {
     out: SimOutputs;
     stepsPerR: number;
 }
-
-type SummaryRow = readonly [label: string, value: string];
 
 export const GRANULARITY_TABLE_COLUMNS: readonly TableColumn[] = [
     { label: 'steps/R', width: 8 },
@@ -104,6 +118,11 @@ export const GRANULARITY_TABLE_COLUMNS: readonly TableColumn[] = [
     { label: 'bust in eval', width: 13 },
     { label: 'bust when funded', width: 17 },
     { label: 'monthly net', width: 12 },
+];
+
+const SUMMARY_TABLE_COLUMNS: readonly TableColumn[] = [
+    { align: 'left', label: '', width: 22 },
+    { label: '', width: 0 },
 ];
 
 export const simArguments = {
@@ -117,6 +136,8 @@ export const simArguments = {
     ...replayStreamArguments,
     ...replayAccountsArgument,
     ...roomShareArguments,
+    ...evalStartArguments,
+    ...jsonArgument,
 };
 
 const command = defineCommand({
@@ -149,9 +170,37 @@ const command = defineCommand({
                 context.args['compound-start'],
             );
             const label = simSpinnerLabel(plan.label, inputs.trials);
-            spinner = ui.spinner(label).start();
-
             const simInputs = inputs.toSimInputs(plan);
+            const evalStart = readEvalStart(
+                context.args,
+                simInputs.plan,
+                simInputs.maxEvalDays,
+            );
+            const isJson = context.args.json;
+            if (isJson || evalStart !== null) {
+                assertEvaluationOnly(
+                    evalStart === null ? '--json' : '--balance',
+                    context.rawArgs,
+                    simInputs,
+                    inputs.intradayPathStepsPerR?.length ?? 0,
+                );
+            }
+            if (isJson) {
+                const answer = evaluationAnswer(
+                    simInputs,
+                    runEvaluation(simInputs, evalStart),
+                    evalStart,
+                );
+                process.stdout.write(`${JSON.stringify(answer, null, 2)}\n`);
+                return;
+            }
+            spinner = ui.spinner(label).start();
+            if (evalStart !== null) {
+                const ends = runEvaluation(simInputs, evalStart);
+                spinner.succeed(label);
+                printEvaluation(inputs, simInputs, ends, evalStart);
+                return;
+            }
             const out = simulate(simInputs);
             spinner.succeed(label);
 
@@ -193,10 +242,7 @@ const command = defineCommand({
                 }
             }
 
-            const table = new TablePrinter([
-                { align: 'left', label: '', width: 22 },
-                { label: '', width: 0 },
-            ]);
+            const table = new TablePrinter(SUMMARY_TABLE_COLUMNS);
             const rows = onSignalsTaken(
                 [
                     ...simSummaryRows(out),
@@ -279,17 +325,21 @@ export function granularityTableRow({
 export function simHeaderLines(
     inputs: TradingInputs,
     plan?: Plan,
+    phases: HeaderPhases = HeaderPhases.EvalAndFunded,
 ): readonly [risk: string, run: string] {
+    const whenFunded = (text: string): string =>
+        phases === HeaderPhases.EvalAndFunded ? text : '';
+    const fundedDays = whenFunded(` | ${inputs.fundedHorizonDays} funded days`);
     const fundedRisk = inputs.fundedRiskPerTrade ?? inputs.riskPerTrade;
     if (inputs.replayRun !== undefined) {
         const evalRisk = inputs.ladder
             ? `ladder [${inputs.ladder.join(', ')}]`
             : `flat $${inputs.riskPerTrade}`;
         return [
-            `  eval risk ${evalRisk} stop ${describeStopRule(inputs.dayStop)} | funded flat $${fundedRisk}, whole contracts from the stop of each trade | commission $${inputs.commissionPerRoundTrip} a contract`,
+            `  eval risk ${evalRisk} stop ${describeStopRule(inputs.dayStop)}${whenFunded(` | funded flat $${fundedRisk}`)}, whole contracts from the stop of each trade | commission $${inputs.commissionPerRoundTrip} a contract`,
             [
                 ...replayHeaderLines(inputs.replayRun),
-                `  max attempts ${inputs.maxAttempts} | seed ${inputs.seed} | ${inputs.fundedHorizonDays} funded days`,
+                `  max attempts ${inputs.maxAttempts} | seed ${inputs.seed}${fundedDays}`,
             ].join('\n'),
         ];
     }
@@ -299,8 +349,8 @@ export function simHeaderLines(
         ? `ladder [${inputs.ladder.join(', ')}]`
         : `flat $${inputs.riskPerTrade} x${inputs.tradesPerDay}/day`;
     return [
-        `  eval risk ${evalRisk} stop ${describeStopRule(inputs.dayStop)} | funded flat $${fundedRisk}${placedFundedRiskNote(inputs, plan)} x${fundedTpd}/day 1:${fundedRr}`,
-        `  ${(inputs.winrate * 100).toFixed(0)}% WR | eval 1:${inputs.rrRatio} | max attempts ${inputs.maxAttempts} | seed ${inputs.seed} | ${inputs.fundedHorizonDays} funded days`,
+        `  eval risk ${evalRisk} stop ${describeStopRule(inputs.dayStop)}${whenFunded(` | funded flat $${fundedRisk}${placedFundedRiskNote(inputs, plan)} x${fundedTpd}/day 1:${fundedRr}`)}`,
+        `  ${(inputs.winrate * 100).toFixed(0)}% WR | eval 1:${inputs.rrRatio} | max attempts ${inputs.maxAttempts} | seed ${inputs.seed}${fundedDays}`,
     ];
 }
 
@@ -465,11 +515,9 @@ export function simSummaryRows(out: SimOutputs): readonly SummaryRow[] {
                   ],
               ]
             : [];
+    const { bust, days, pass, timeout } = evaluationRows(out);
     return [
-        [
-            'eval pass',
-            shareOfTrialsText(ENGINE_TEXT.format, out, out.evalPassProbability),
-        ],
+        pass,
         [
             'funded survive',
             shareOfTrialsText(
@@ -478,10 +526,7 @@ export function simSummaryRows(out: SimOutputs): readonly SummaryRow[] {
                 out.fundedSurvivalProbability,
             ),
         ],
-        [
-            'bust in eval',
-            shareOfTrialsText(ENGINE_TEXT.format, out, out.bustProbability),
-        ],
+        bust,
         [
             'bust when funded',
             shareOfTrialsText(
@@ -498,12 +543,8 @@ export function simSummaryRows(out: SimOutputs): readonly SummaryRow[] {
                 out.inactivityClosureProbability,
             ),
         ],
-        [
-            'timeout',
-            shareOfTrialsText(ENGINE_TEXT.format, out, out.timeoutProbability),
-        ],
-        ['days to pass (p50)', formatDaysToPass(out, out.daysToPassP50, 1)],
-        ['days to pass (p95)', formatDaysToPass(out, out.daysToPassP95, 1)],
+        timeout,
+        ...days,
         ['expected attempts', out.expectedAttempts.toFixed(2)],
         ['total cost', formatCurrency(out.expectedTotalCost)],
         ...fundedResetRows,
@@ -749,6 +790,25 @@ function payoutDistributionLine(
                       `${index === distribution.length - 1 ? '10+' : String(index)}: ${shareOfFundedText(ENGINE_TEXT.format, out, probability)}`,
               )
               .join(' | ');
+}
+
+function printEvaluation(
+    inputs: TradingInputs,
+    simInputs: ReplaySimInputs,
+    out: EvaluationOutputs,
+    start: EvalStart,
+): void {
+    const { maxEvalDays, plan, replayTally } = simInputs;
+    ui.heading(plan.label);
+    const lines = [
+        ...simHeaderLines(inputs, plan, HeaderPhases.Eval),
+        ...evaluationStartLines(plan, start, maxEvalDays),
+        ...(replayTally === undefined ? [] : replayTallyLines(replayTally)),
+    ];
+    for (const line of lines) ui.muted(line);
+    const { bust, days, pass, timeout } = evaluationRows(out);
+    const table = new TablePrinter(SUMMARY_TABLE_COLUMNS);
+    for (const row of [pass, bust, timeout, ...days]) table.printRow(row);
 }
 
 function printReplayGroup(inputs: ReplaySimInputs, accounts: number): void {

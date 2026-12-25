@@ -400,13 +400,13 @@ export function simulatedShareError(
     return share <= 0 || share >= 1 ? null : standardError;
 }
 
-function dateOf(value: Date | string): Date {
-    return typeof value === 'string' ? parseISO(value) : value;
-}
-
-function unseenShareBound(trials: number): number {
+export function unseenShareBound(trials: number): number {
     const points = 100 * (1 - UNSEEN_CHANCE ** (1 / trials));
     const decimals = Math.max(0, 1 - Math.floor(Math.log10(points)));
     const scale = 10 ** Math.min(decimals, MAX_BOUND_DECIMALS);
     return Math.ceil(points * scale - BOUND_ROUNDING_SLACK) / scale;
+}
+
+function dateOf(value: Date | string): Date {
+    return typeof value === 'string' ? parseISO(value) : value;
 }

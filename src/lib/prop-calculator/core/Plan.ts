@@ -42,10 +42,12 @@ import {
     type CalendarWeekInactivityRule,
 } from './InactivityRule';
 import {
+    ceilToWholeCents,
     type Dollars,
     dollars,
     type Fraction0to1,
     isAtOrBelowWithinCentTolerance,
+    ONE_CENT,
     percent,
     type ProfitShareMultiplier,
 } from './lib/units';
@@ -1014,6 +1016,17 @@ export abstract class Plan {
         }
         const rule = this.init.consistency;
         return rule?.appliesToFunded() ? rule : null;
+    }
+
+    evalProfitToPass(bestDayProfit: number): Dollars {
+        const rule = this.evalConsistencyRule();
+        if (rule === null) return this.profitTarget;
+        const doubled =
+            rule.violationEffect === ConsistencyViolationEffect.DoubleTarget
+                ? ceilToWholeCents(2 * bestDayProfit + ONE_CENT)
+                : Infinity;
+        const needed = Math.min(rule.minTotalProfitFor(bestDayProfit), doubled);
+        return dollars(Math.max(this.profitTarget, needed));
     }
 
     isPassed(state: AccountState): boolean {
