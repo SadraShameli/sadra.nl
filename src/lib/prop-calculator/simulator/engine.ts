@@ -24,6 +24,7 @@ import {
 } from '~/lib/prop-calculator/core/Replacement';
 import { totalRoiOnCost } from '~/lib/prop-calculator/core/Roi';
 import { TradingPhase } from '~/lib/prop-calculator/core/TradingPhase';
+import { type ReplayCursor } from '~/lib/prop-calculator/replay';
 import { deriveSubSeed, mulberry32, type Rng } from '~/lib/prop-calculator/rng';
 import {
     binomialStandardError,
@@ -205,13 +206,7 @@ export function simulate(inputs: ReplaySimInputs): SimOutputs {
     for (let index = 0; index < trials; index++) {
         const stride = Math.max(1, Math.floor(trials / SAMPLE_CURVE_COUNT));
         const isCaptureEquity = index % stride === 0;
-        const replay = inputs.replay?.cursor({
-            plan,
-            seed,
-            stream: inputs.replayStream,
-            tally: inputs.replayTally,
-            trial: index,
-        });
+        const replay = replayCursorOf(inputs, index);
         trialResults.push(
             simulateTrial({
                 commission,
@@ -278,6 +273,7 @@ export function simulateFromState(
     assertPositiveSafeInteger(trials, 'trials');
     assertPositiveSafeInteger(maxEvalDays, 'maxEvalDays');
     assertPositiveSafeInteger(maxAttempts, 'maxAttempts');
+    assertReplaySupported(inputs);
     assertPayoutRequestPolicy(plan, payoutRequestPolicy, payoutRequestSize);
     const startIssue = simStartIssue(plan, start, maxEvalDays, copyAccounts);
     if (startIssue !== null) {
@@ -307,6 +303,7 @@ export function simulateFromState(
     for (let index = 0; index < trials; index++) {
         const stride = Math.max(1, Math.floor(trials / SAMPLE_CURVE_COUNT));
         const isCaptureEquity = index % stride === 0;
+        const replay = replayCursorOf(inputs, index);
         trialResults.push(
             simulateTrial({
                 commission,
@@ -325,6 +322,7 @@ export function simulateFromState(
                 payoutRequestSize: requestSize,
                 plan,
                 positionSizing,
+                replay,
                 rng: rngOf(index),
                 rrRatio,
                 rungSizing,
@@ -333,6 +331,7 @@ export function simulateFromState(
                 winrate,
             }),
         );
+        if (replay) inputs.recordLostDays?.(index, replay.lostOn);
     }
 
     const base = buildSimOutputs(
@@ -346,7 +345,7 @@ export function simulateFromState(
     );
 
     const freshOutputs = simulate({
-        ...withoutKeys(inputs, ['start']),
+        ...withoutKeys(inputs, ['recordLostDays', 'replayTally', 'start']),
         seed: deriveSubSeed(seed, trials, 0),
     });
 
@@ -1191,6 +1190,19 @@ function remainingWindowDays(result: TrialResult, windowDays: number): number {
     return result.isAliveAtHorizon || result.isTransferredLive
         ? 0
         : Math.max(0, windowDays - (result.daysElapsed - result.evalDays));
+}
+
+function replayCursorOf(
+    inputs: ReplaySimInputs,
+    trial: number,
+): ReplayCursor | undefined {
+    return inputs.replay?.cursor({
+        plan: inputs.plan,
+        seed: inputs.seed,
+        stream: inputs.replayStream,
+        tally: inputs.replayTally,
+        trial,
+    });
 }
 
 function resolvePooledLifetimeCap(plan: Plan): Dollars | null {

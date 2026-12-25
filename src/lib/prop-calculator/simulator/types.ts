@@ -179,8 +179,7 @@ export interface FromStateSimEstimates extends Omit<
     fromStateExpectedRealizedCash: UncertainValue;
 }
 
-export interface FromStateSimInputs extends SimInputs {
-    isPairedByTrial?: boolean;
+export interface FromStateSimInputs extends ReplaySimInputs {
     start: SimStart;
 }
 

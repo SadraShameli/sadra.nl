@@ -31,6 +31,8 @@ import simCommand, {
     simSpinnerLabel,
     simSummaryRows,
 } from '~/cli/commands/prop/sim/command';
+import { evalStartArguments } from '~/cli/commands/prop/sim/evalStart';
+import { jsonArgument } from '~/cli/commands/prop/sim/evaluationRun';
 import { roomShareArguments } from '~/cli/commands/prop/sizingPolicies';
 import {
     formatCurrency,
@@ -689,6 +691,8 @@ describe('sim --path-granularity help (R1-26)', () => {
                     ...roomShareArguments,
                     ...replayArguments,
                     ...replayStreamArguments,
+                    ...evalStartArguments,
+                    ...jsonArgument,
                 }),
             ),
         );
