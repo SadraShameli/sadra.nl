@@ -73,6 +73,9 @@ line.
 - `bun run typecheck`, `bun run lint`, `bun run stylelint`, `bun run test`
   (Vitest) are backend-side checks — safe to run freely. `bun run check` /
   `bun run verify` chain all of them plus `knip`.
+- **Nothing runs on commit or pull request.** There are no git hooks and no
+  check workflow, so run the checks by hand when a piece of work is finished,
+  not before every commit. Don't add hooks or commit-triggered workflows.
 - **Run Vitest from the repo root** (`bunx vitest run tests/unit/...`), never
   from inside `tests/`: from a subfolder it skips `vitest.config.ts` (the `~/`
   alias fails) and writes its cache to a nested `node_modules/.vite`.
