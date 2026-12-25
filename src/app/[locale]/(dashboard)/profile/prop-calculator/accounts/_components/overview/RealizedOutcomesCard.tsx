@@ -2,6 +2,7 @@ import { ListChecks } from 'lucide-react';
 import { memo } from 'react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
+import { isMissingFigure } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
 import { useIsPagePending } from '~/components/PendingPage';
 import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -11,12 +12,10 @@ import { type OutcomesCardModel } from './overviewModel';
 import { infoLinesOf, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
 import { OverviewTable } from './OverviewTable';
+import { TooFewResultsNote } from './TooFewResultsNote';
 
 enum RealizedOutcomesCardColumn {
     FundedSurvival = 'funded-survival',
-    ModeledFundedSurvival = 'modeled-funded-survival',
-    ModeledPassRate = 'modeled-pass-rate',
-    ModeledSessionsToFunded = 'modeled-sessions-to-funded',
     PassRate = 'pass-rate',
     Plan = 'plan',
     SessionsToFunded = 'sessions-to-funded',
@@ -33,6 +32,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
     const { t: toolsT } = useText('propTools');
     return (
         <OverviewPanel
+            hasCalculatedFigures
             info={infoLinesOf(model.disclosures)}
             section={OverviewSectionId.Outcomes}
         >
@@ -47,54 +47,37 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                     columns={[
                         {
                             accessorFn: (row) => row.plan,
-                            cell: ({ row }) => (
-                                <FigureText text={row.original.plan} />
-                            ),
                             header: t('columns.plan'),
                             id: RealizedOutcomesCardColumn.Plan,
                             meta: { isRowHeader: true },
                         },
                         {
-                            accessorFn: (row) => row.sortValues.passRate,
-                            cell: ({ row }) => (
-                                <>
-                                    <FigureText
-                                        reason={toolsT(
-                                            'missingReason.attemptCost',
-                                        )}
-                                        text={row.original.passRate}
-                                    />
-                                    <span className="block text-xs text-muted-foreground">
-                                        {row.original.passRateCounts}
-                                    </span>
-                                </>
+                            accessorFn: (row) =>
+                                row.sortValues.passRate ??
+                                row.sortValues.modeledPassRate,
+                            cell: ({ row: { original: row } }) => (
+                                <OwnAndExpected
+                                    count={row.passRateCounts}
+                                    expected={row.modeledPassRate}
+                                    own={row.passRate}
+                                    reason={t('shared.tooFew')}
+                                />
                             ),
                             header: t('columns.passRate'),
                             id: RealizedOutcomesCardColumn.PassRate,
                             meta: { align: DataTableAlign.End },
                         },
                         {
-                            accessorFn: (row) => row.sortValues.modeledPassRate,
-                            cell: ({ row }) => (
-                                <FigureText
-                                    className="text-muted-foreground"
-                                    reason={toolsT('missingReason.engine')}
-                                    text={row.original.modeledPassRate}
-                                />
-                            ),
-                            header: t('columns.modeledPassRate'),
-                            id: RealizedOutcomesCardColumn.ModeledPassRate,
-                            meta: { align: DataTableAlign.End },
-                        },
-                        {
                             accessorFn: (row) =>
-                                row.sortValues.sessionsToFunded,
-                            cell: ({ row }) => (
-                                <FigureText
+                                row.sortValues.sessionsToFunded ??
+                                row.sortValues.modeledSessionsToFunded,
+                            cell: ({ row: { original: row } }) => (
+                                <OwnAndExpected
+                                    expected={row.modeledSessionsToFunded}
+                                    own={row.sessionsToFunded}
                                     reason={toolsT(
                                         'missingReason.sessionsToFunded',
                                     )}
-                                    text={row.original.sessionsToFunded}
                                 />
                             ),
                             header: t('outcomes.sessions'),
@@ -103,49 +86,18 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                         },
                         {
                             accessorFn: (row) =>
-                                row.sortValues.modeledSessionsToFunded,
-                            cell: ({ row }) => (
-                                <FigureText
-                                    className="text-muted-foreground"
-                                    reason={toolsT('missingReason.engine')}
-                                    text={row.original.modeledSessionsToFunded}
+                                row.sortValues.fundedSurvival ??
+                                row.sortValues.modeledFundedSurvival,
+                            cell: ({ row: { original: row } }) => (
+                                <OwnAndExpected
+                                    count={row.fundedSurvivalCounts}
+                                    expected={row.modeledFundedSurvival}
+                                    own={row.fundedSurvival}
+                                    reason={t('shared.tooFew')}
                                 />
-                            ),
-                            header: t('outcomes.modeledSessions'),
-                            id: RealizedOutcomesCardColumn.ModeledSessionsToFunded,
-                            meta: { align: DataTableAlign.End },
-                        },
-                        {
-                            accessorFn: (row) => row.sortValues.fundedSurvival,
-                            cell: ({ row }) => (
-                                <>
-                                    <FigureText
-                                        reason={toolsT(
-                                            'missingReason.fundedSurvival',
-                                        )}
-                                        text={row.original.fundedSurvival}
-                                    />
-                                    <span className="block text-xs text-muted-foreground">
-                                        {row.original.fundedSurvivalCounts}
-                                    </span>
-                                </>
                             ),
                             header: t('outcomes.fundedSurvival'),
                             id: RealizedOutcomesCardColumn.FundedSurvival,
-                            meta: { align: DataTableAlign.End },
-                        },
-                        {
-                            accessorFn: (row) =>
-                                row.sortValues.modeledFundedSurvival,
-                            cell: ({ row }) => (
-                                <FigureText
-                                    className="text-muted-foreground"
-                                    reason={toolsT('missingReason.engine')}
-                                    text={row.original.modeledFundedSurvival}
-                                />
-                            ),
-                            header: t('outcomes.modeledSurvival'),
-                            id: RealizedOutcomesCardColumn.ModeledFundedSurvival,
                             meta: { align: DataTableAlign.End },
                         },
                         {
@@ -159,10 +111,49 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                         },
                     ]}
                     data={[...model.rows]}
+                    initialSorting={[
+                        { desc: false, id: RealizedOutcomesCardColumn.Plan },
+                    ]}
                     kind={DataTableKind.Comparison}
                     rowId={(row) => row.key}
                 />
             )}
+            {model.rows.length > 0 && (
+                <TooFewResultsNote note={model.rateNote} />
+            )}
         </OverviewPanel>
     );
 });
+
+function OwnAndExpected({
+    count,
+    expected,
+    own,
+    reason,
+}: {
+    readonly count?: string;
+    readonly expected: string;
+    readonly own: string;
+    readonly reason: string;
+}) {
+    const { t } = useText('propOverview');
+    const isOwnLeftOut = count !== undefined && isMissingFigure(own);
+    return (
+        <span className="flex flex-col items-end gap-0.5">
+            <span>
+                {!isOwnLeftOut && <FigureText reason={reason} text={own} />}
+                {count !== undefined && (
+                    <span className="text-xs text-muted-foreground">
+                        {' '}
+                        {count}
+                    </span>
+                )}
+            </span>
+            {!isMissingFigure(expected) && (
+                <span className="text-xs text-muted-foreground">
+                    {t('outcomes.expected')} <FigureText text={expected} />
+                </span>
+            )}
+        </span>
+    );
+}

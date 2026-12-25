@@ -59,6 +59,5 @@ export const dutchAccountDetailSharedMessages: Translated<
     requirement: {
         oneOf: 'dit of het andere',
         optional: 'optioneel',
-        required: 'verplicht',
     },
 };

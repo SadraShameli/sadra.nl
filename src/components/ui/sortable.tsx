@@ -501,8 +501,9 @@ function SortableItem(props: SortableItemProps) {
                         'cursor-grab':
                             !isDragging && asHandle && !context.flatCursor,
                         'data-dragging:cursor-grabbing': !context.flatCursor,
-                        'opacity-50': isDragging,
                         'pointer-events-none opacity-50': disabled,
+                        'relative z-10 bg-card shadow-float ring-1 ring-ink':
+                            isDragging,
                         'touch-none select-none': asHandle,
                     },
                     className,

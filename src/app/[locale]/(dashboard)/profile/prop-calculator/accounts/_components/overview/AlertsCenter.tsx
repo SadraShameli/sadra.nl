@@ -1,3 +1,5 @@
+'use client';
+
 import {
     BellOff,
     CircleAlert,
@@ -5,30 +7,43 @@ import {
     Info,
     TriangleAlert,
 } from 'lucide-react';
+import { useState } from 'react';
 
-import { PanelSubheading } from '~/components/PanelSubheading';
+import { sentenceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
+import {
+    StatusBadge,
+    StatusBadgeTone,
+    StepList,
+    StepRow,
+} from '~/components/dashboard';
 import { useIsPagePending } from '~/components/PendingPage';
-import { Badge } from '~/components/ui/badge';
+import { Button } from '~/components/ui/button';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import InfoPopover from '~/components/ui/info-popover';
 import { SkeletonText } from '~/components/ui/skeleton';
+import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
-import { AlertSeverity } from '~/lib/prop-accounts';
+import { AlertKind, AlertSeverity } from '~/lib/prop-accounts';
 
 import { type AlertGroup, groupAlertsByKind } from './AlertGroups';
-import { AlertSubjectLabel, AlertSubjectsTable } from './AlertSubjectsTable';
 import { type OverviewAlert } from './overviewModel';
 
-const PENDING_ALERTS = 3;
+const FIRST_ALERTS = 4;
+
+const ALWAYS_SHOWN_KINDS: ReadonlySet<AlertKind> = new Set([
+    AlertKind.PayoutEligible,
+]);
 
 export function AlertsCenter({
     alerts,
-    pendingAlerts = PENDING_ALERTS,
+    pendingAlerts = FIRST_ALERTS,
 }: {
     readonly alerts: readonly OverviewAlert[];
     readonly pendingAlerts?: number;
 }) {
     const isPending = useIsPagePending();
-    const { t } = useText('propOverview');
+    const { format, t } = useText('propOverview');
+    const [areAllShown, setAreAllShown] = useState(false);
     if (isPending) return <PendingAlerts count={pendingAlerts} />;
     if (alerts.length === 0) {
         return (
@@ -39,94 +54,163 @@ export function AlertsCenter({
             />
         );
     }
+    const groups = groupAlertsByKind(alerts);
+    const first = firstGroupsOf(groups);
     return (
-        <ul className="flex flex-col divide-y divide-border rounded-lg border">
-            {groupAlertsByKind(alerts).map((group) => (
-                <li key={group.kind}>
-                    <AlertGroupItem group={group} />
-                </li>
-            ))}
-        </ul>
+        <>
+            <StepList>
+                {(areAllShown ? groups : first).map((group) => (
+                    <AlertGroupItem group={group} key={group.kind} />
+                ))}
+            </StepList>
+            {first.length < groups.length && (
+                <Button
+                    aria-expanded={areAllShown}
+                    className="self-start"
+                    onClick={() => {
+                        setAreAllShown(!areAllShown);
+                    }}
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                >
+                    {areAllShown
+                        ? t('alerts.showFewer')
+                        : t('alerts.showAll', {
+                              count: format.count(alerts.length),
+                          })}
+                </Button>
+            )}
+        </>
     );
+}
+
+export function firstGroupsOf(
+    groups: readonly AlertGroup[],
+): readonly AlertGroup[] {
+    const isPinned = ({ kind, severity }: AlertGroup) =>
+        severity === AlertSeverity.Critical || ALWAYS_SHOWN_KINDS.has(kind);
+    let free = FIRST_ALERTS - groups.filter((group) => isPinned(group)).length;
+    return groups.filter((group) => {
+        if (isPinned(group)) return true;
+        free -= 1;
+        return free >= 0;
+    });
 }
 
 function AlertGroupItem({ group }: { readonly group: AlertGroup }) {
     const { t } = useText('propOverview');
-    const [single] = group.alerts;
+    const isUrgent = group.severity === AlertSeverity.Critical;
+    const [first] = group.alerts;
     return (
-        <section className="flex flex-col gap-3 p-3">
-            <header className="flex items-center gap-3">
-                <AlertIcon severity={group.severity} />
-                <PanelSubheading className="min-w-0 flex-1">
+        <StepRow
+            action={
+                first !== undefined && (
+                    <Button asChild size="sm" variant="outline">
+                        <Link href={first.action.href}>
+                            {t(`alerts.action.${first.action.target}`)}
+                        </Link>
+                    </Button>
+                )
+            }
+            detail={
+                <ul className="flex flex-col gap-1">
+                    {group.alerts.map((alert) => (
+                        <li key={alert.key}>
+                            <AlertLine alert={alert} />
+                        </li>
+                    ))}
+                </ul>
+            }
+            icon={<AlertIcon severity={group.severity} />}
+            title={
+                <span className="inline-flex flex-wrap items-center gap-2">
+                    {!isUrgent && (
+                        <span className="sr-only">
+                            {t(`alerts.severity.${group.severity}`)}:{' '}
+                        </span>
+                    )}
                     {group.kindLabel}
-                </PanelSubheading>
-                <Badge className="tabular-nums">
-                    {t(`alerts.severityCount.${group.severity}`, {
-                        count: group.alerts.length,
-                    })}
-                </Badge>
-            </header>
-            {single !== undefined && group.alerts.length === 1 ? (
-                <div className="flex flex-col gap-0.5 pl-7 text-sm">
-                    <AlertSubjectLabel alert={single} />
-                    <p className="text-xs text-muted-foreground">
-                        {single.message}
-                    </p>
-                </div>
-            ) : (
-                <AlertSubjectsTable alerts={group.alerts} />
-            )}
-            {group.disclosures.map((disclosure) => (
-                <p
-                    className="pl-7 text-xs text-muted-foreground"
-                    key={disclosure}
-                >
-                    {disclosure}
-                </p>
-            ))}
-        </section>
+                    {isUrgent && (
+                        <StatusBadge tone={StatusBadgeTone.Failed}>
+                            {t('alerts.severity.critical')}
+                        </StatusBadge>
+                    )}
+                    {group.disclosures.length > 0 && (
+                        <InfoPopover title={t('alerts.about')}>
+                            {group.disclosures.join(' ')}
+                        </InfoPopover>
+                    )}
+                </span>
+            }
+        />
     );
 }
 
 function AlertIcon({ severity }: { readonly severity: AlertSeverity }) {
-    const className = 'size-4 shrink-0';
     switch (severity) {
         case AlertSeverity.Critical: {
-            return <CircleAlert aria-hidden className={className} />;
+            return <CircleAlert aria-hidden />;
         }
         case AlertSeverity.Info: {
-            return <Info aria-hidden className={className} />;
+            return <Info aria-hidden />;
         }
         case AlertSeverity.Warning: {
-            return <TriangleAlert aria-hidden className={className} />;
+            return <TriangleAlert aria-hidden />;
         }
     }
 }
 
+function AlertLine({ alert }: { readonly alert: OverviewAlert }) {
+    const message = sentenceOf(alert.message);
+    if (alert.subjectLabel === null) return message;
+    return (
+        <>
+            {alert.href === null ? (
+                <span className="font-medium text-ink">
+                    {alert.subjectLabel}
+                </span>
+            ) : (
+                <Link
+                    className="font-medium text-ink underline underline-offset-4"
+                    href={alert.href}
+                >
+                    {alert.subjectLabel}
+                </Link>
+            )}
+            : {message}
+        </>
+    );
+}
+
 function PendingAlerts({ count }: { readonly count: number }) {
     return (
-        <ul className="flex flex-col divide-y divide-border rounded-lg border">
-            {Array.from({ length: count }, (_, index) => (
-                <li className="flex flex-col gap-3 p-3" key={index}>
-                    <div className="flex items-center gap-3">
-                        <CircleDashed aria-hidden className="size-4 shrink-0" />
-                        <PanelSubheading className="min-w-0 flex-1">
-                            <SkeletonText className="w-36" />
-                        </PanelSubheading>
-                        <Badge>
-                            <SkeletonText className="w-12" />
-                        </Badge>
-                    </div>
-                    <div className="flex flex-col gap-0.5 pl-7 text-sm">
-                        <span>
-                            <SkeletonText className="w-32" />
-                        </span>
-                        <p className="text-xs">
-                            <SkeletonText className="w-80" />
-                        </p>
-                    </div>
-                </li>
-            ))}
-        </ul>
+        <>
+            <StepList>
+                {Array.from({ length: count }, (_, index) => (
+                    <StepRow
+                        action={
+                            <Button size="sm" type="button" variant="outline">
+                                <SkeletonText className="w-20" />
+                            </Button>
+                        }
+                        detail={<SkeletonText className="w-80 max-w-full" />}
+                        icon={<CircleDashed aria-hidden />}
+                        key={index}
+                        title={<SkeletonText className="w-40" />}
+                    />
+                ))}
+            </StepList>
+            {count === FIRST_ALERTS && (
+                <Button
+                    className="self-start"
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                >
+                    <SkeletonText className="w-28" />
+                </Button>
+            )}
+        </>
     );
 }

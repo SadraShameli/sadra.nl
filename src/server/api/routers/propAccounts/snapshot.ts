@@ -3,6 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 
 import {
+    type AccountEventChange,
     accountStageOn,
     AccountTracking,
     isLedgerOnlySnapshotField,
@@ -25,6 +26,7 @@ import {
     entityIdSchema,
     snapshotBulkCreateSchema,
     snapshotCreateSchema,
+    snapshotUpdateSchema,
 } from '~/lib/schemas/propAccounts';
 import { propAccountSnapshotOutputSchema } from '~/lib/schemas/propRecordOutputs';
 import { createTRPCRouter } from '~/server/api/trpc';
@@ -53,10 +55,16 @@ import { loadStageStarts } from './stageStarts';
 
 type SnapshotInput = z.output<typeof snapshotCreateSchema>;
 
+type SnapshotUpdate = z.output<typeof snapshotUpdateSchema>;
+
 const SNAPSHOT_RECORD_KEYS: ReadonlySet<string> = new Set<keyof SnapshotInput>([
     'accountId',
     'source',
 ]);
+
+const SNAPSHOT_EDITABLE_FIELDS = snapshotUpdateSchema
+    .omit({ id: true })
+    .keyof().options;
 
 const mutation = propMutationProcedure(PropRouterBucket.Snapshot);
 
@@ -117,6 +125,19 @@ async function assertStorable(
     const staged = await stagedSnapshots(database, userId, input, accounts);
     assertRequiredFields(staged, SnapshotRemedy.None);
     assertPlausible(staged, SnapshotRemedy.None);
+}
+
+function snapshotChanges(
+    stored: SnapshotUpdate,
+    next: SnapshotUpdate,
+): AccountEventChange[] {
+    return SNAPSHOT_EDITABLE_FIELDS.filter(
+        (field) => stored[field] !== next[field],
+    ).map((field) => ({
+        field: `snapshot.${field}`,
+        from: stored[field],
+        to: next[field],
+    }));
 }
 
 async function stagedSnapshots(
@@ -268,6 +289,59 @@ export const propSnapshotRouter = createTRPCRouter({
                     now,
                 );
                 return { ok: true as const };
+            }),
+        ),
+
+    update: mutation
+        .input(snapshotUpdateSchema)
+        .output(propAccountSnapshotOutputSchema)
+        .mutation(({ ctx, input }) =>
+            ctx.db.transaction(async (tx) => {
+                const quotas = await PropQuotaGuard.acquire(tx, ctx.userId);
+                const repo = new PropAccountRepo(tx, ctx.userId);
+                const snapshot = await repo.loadOwnedSnapshotOrThrow(input.id);
+                const account = await repo.loadOwnedAccountOrThrow(
+                    snapshot.accountId,
+                );
+                const { id, ...values } = input;
+                await assertStorable(
+                    tx,
+                    ctx.userId,
+                    [
+                        {
+                            ...values,
+                            accountId: account.id,
+                            source: snapshot.source,
+                        },
+                    ],
+                    new Map([[account.id, account]]),
+                );
+                const changes = snapshotChanges(snapshot, input);
+                if (changes.length === 0) return snapshot;
+                await quotas.assertWithin(PropQuota.Events, 1);
+                const now = new Date();
+                const [row] = await tx
+                    .update(propAccountSnapshot)
+                    .set({ ...values, updatedAt: now })
+                    .where(
+                        and(
+                            eq(propAccountSnapshot.id, id),
+                            eq(propAccountSnapshot.userId, ctx.userId),
+                        ),
+                    )
+                    .returning();
+                const updated = returnedRowOrThrow(row, PropRecord.Snapshot);
+                await repo.recordEdits(
+                    [
+                        {
+                            accountId: account.id,
+                            changes,
+                            purchasedOn: account.purchasedOn,
+                        },
+                    ],
+                    now,
+                );
+                return updated;
             }),
         ),
 });

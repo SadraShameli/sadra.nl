@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-    parseBankrollCandidateList,
-    parseBankrollDollarCandidateList,
-} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/bankrollModel';
-import { parseBankrollDollarsField } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/bankrollUrlState';
 import { parseCopySplitInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/copySplitModel';
+import {
+    checkNumber,
+    checkNumberList,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/numberRule';
 import { parsePositionSizeStop } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/positionSize/positionSizeUrlState';
 import { compoundStartDollarsOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/TradingInputs';
 import { enteredMonthlyBudgetCentsOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
@@ -25,6 +24,8 @@ import {
     parseCountText,
     parseMoneyText,
 } from '~/lib/prop-accounts';
+
+const ANY_AMOUNT = { max: 10_000_000, min: 0.01 };
 
 const REFUSED = [
     '1.2.3',
@@ -145,7 +146,7 @@ describe('a refused Dutch text', () => {
     it.each(REFUSED)('%j is refused by every form parser', (text) => {
         const canonical = readTypedNumber(Locale.Dutch, text);
         expect(compoundStartDollarsOf(canonical)).toBeUndefined();
-        expect(parseBankrollDollarsField(canonical)).toBeNull();
+        expect(checkNumber(canonical, ANY_AMOUNT).isRefused).toBe(true);
         expect(parsePositionSizeStop(canonical)).toBeNull();
         expect(enteredMonthlyBudgetCentsOf(canonical)).toBeNull();
         expect(parseMoneyText(canonical).kind).toBe(EntryTextKind.Invalid);
@@ -166,8 +167,10 @@ describe('a refused Dutch text', () => {
                 text,
                 TypedNumberShape.List,
             );
-            expect(parseBankrollCandidateList(canonical)).toBeNull();
-            expect(parseBankrollDollarCandidateList(canonical)).toBeNull();
+            expect(
+                checkNumberList(canonical, { ...ANY_AMOUNT, mostValues: 10 })
+                    .refusal,
+            ).not.toBeNull();
             expect(parseText(FieldKind.Fractions, canonical).ok).toBe(false);
             expect(
                 parseCopySplitInputs({ splits: canonical, totalRisk: '1' })

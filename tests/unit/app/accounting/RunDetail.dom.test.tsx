@@ -5,7 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RunDetail } from '~/app/[locale]/(dashboard)/profile/accounting/_components/RunDetail';
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
-import { CredentialId, LedgerId, RunId } from '~/lib/accounting/core/ids';
+import {
+    CredentialId,
+    ExternalId,
+    LedgerId,
+    RunId,
+} from '~/lib/accounting/core/ids';
+import { formatDisplayDateTime } from '~/lib/format';
+import { routes } from '~/lib/site/routes';
 
 import {
     dialogField,
@@ -174,14 +181,14 @@ describe('the run page', () => {
 
     it('asks before it continues an interrupted run', () => {
         render(runOf({ isInterrupted: true, status: 'posting' }));
-        expect(container.textContent).toContain('Interrupted, may be posted');
+        expect(container.textContent).toContain('Interrupted, check it');
 
         act(() => {
-            button('Continue')?.click();
+            button('Continue posting')?.click();
         });
         const dialog = document.querySelector('[role="alertdialog"]');
         expect(dialog?.textContent).toContain(
-            'Bookings that are already in eBoekhouden are not sent again.',
+            'Bookings that are already in Main are not sent again.',
         );
         expect(dialog?.textContent).toContain(
             'are not sent again. If you changed the reference or description there, that booking is sent twice.',
@@ -192,39 +199,195 @@ describe('the run page', () => {
         expect(harness.start).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps the currency filter for a run in one currency', () => {
+    it('offers the currency filter only for a run in several currencies', () => {
+        const run = runOf({});
+        const [booking] = run.bookings;
+        if (booking === undefined) throw new Error('no booking');
+        const bookings = Array.from({ length: 10 }, (_, index) => ({
+            ...booking,
+            txnId: `card-${String(index)}`,
+        }));
+        render({ ...run, bookings });
+        expect(container.textContent).toContain('All VAT codes');
+        expect(container.textContent).not.toContain('All currencies');
+        const dollars = currencyCodeSchema.parse('USD');
+        render({
+            ...run,
+            bookings: [
+                ...bookings,
+                { ...booking, sourceCurrency: dollars, txnId: 'card-usd' },
+            ],
+        });
+        expect(container.textContent).toContain('All currencies');
+    });
+
+    it('says only that an empty import has no bookings, and offers no posting', () => {
+        render(runOf({ bookings: [] }));
+        expect(container.textContent).toContain('This import has no bookings');
+        expect(button('Post to Main')).toBeUndefined();
+    });
+
+    it('shows money in, money out and the result apart, never their sum', () => {
         const run = runOf({});
         const [booking] = run.bookings;
         if (booking === undefined) throw new Error('no booking');
         render({
             ...run,
-            bookings: Array.from({ length: 10 }, (_, index) => ({
-                ...booking,
-                txnId: `card-${String(index)}`,
-            })),
+            bookings: [
+                { ...booking, amountEur: 100.1, direction: 'IN' },
+                { ...booking, amountEur: 40.2, txnId: 'card-2' },
+            ],
+            summary: run.summary && { ...run.summary, totalEur: 140.3 },
         });
-        expect(container.textContent).toContain('All currencies');
+        const figures = container.querySelector('.app-stat-strip')?.textContent;
+        expect(figures).toContain('In€100.10');
+        expect(figures).toContain('Out€40.20');
+        expect(figures).toContain('Result+€59.90');
+        expect(container.textContent).not.toContain('140.30');
+    });
+
+    it('says what is posted and what is left of a partly posted run', () => {
+        const run = runOf({ status: 'partial' });
+        const [booking] = run.bookings;
+        if (booking === undefined) throw new Error('no booking');
+        render({
+            ...run,
+            bookings: ['card-1', 'card-2', 'card-3'].map((txnId) => ({
+                ...booking,
+                txnId,
+            })),
+            outcomes: {
+                'card-1': { externalId: ExternalId('501'), status: 'posted' },
+                'card-2': { externalId: ExternalId('502'), status: 'posted' },
+                'card-3': {
+                    error: 'The ledger account is blocked.',
+                    status: 'failed',
+                },
+            },
+        });
+        expect(container.textContent).toContain(
+            '2 posted, 1 left to post (1 failed).',
+        );
+        expect(container.textContent).not.toContain('Posting 3 bookings');
+        expect(container.textContent).toContain(
+            'The ledger account is blocked.',
+        );
     });
 
     it('offers no posting while the run is being posted', () => {
         render(runOf({ status: 'posting' }));
-        expect(button('Continue')).toBeUndefined();
-        expect(button('Post to eBoekhouden')).toBeUndefined();
+        expect(button('Continue posting')).toBeUndefined();
+        expect(button('Post to Main')).toBeUndefined();
     });
 
     it('posts a planned run without a question', () => {
         render(runOf({}));
         act(() => {
-            button('Post to eBoekhouden')?.click();
+            button('Post to Main')?.click();
         });
         expect(harness.start).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['failed', 'partial'] as const)(
+        'can post a %s run again, for what is still open',
+        (status) => {
+            render(
+                runOf({
+                    outcomes: { 'card-1': { error: 'x', status: 'failed' } },
+                    status,
+                }),
+            );
+            act(() => {
+                button('Post to Main')?.click();
+            });
+            expect(harness.start).toHaveBeenCalledTimes(1);
+        },
+    );
+
+    it('offers no posting for a posted run or a run without its connection', () => {
+        render(runOf({ status: 'posted' }));
+        expect(button('Post to Main')).toBeUndefined();
+        expect(container.textContent).toContain('The booking is posted.');
+        render(runOf({ accountingCredentialId: null }));
+        expect(container.textContent).not.toContain('Post to');
+    });
+
+    it('warns that bookings of an interrupted run may already be posted', () => {
+        render(runOf({ isInterrupted: true, status: 'posting' }));
+        expect(container.textContent).toContain(
+            'Some bookings may already be posted.',
+        );
+        expect(container.textContent).toContain('Not confirmed');
+    });
+
+    it('keeps the reason and the lock of a booking that may already be posted', () => {
+        const lock = 'This booking may already be posted.';
+        render(
+            runOf({
+                bookingLocks: { 'card-1': lock },
+                outcomes: {
+                    'card-1': {
+                        error: 'It may be there. Post again in 10 minutes.',
+                        mayBePosted: true,
+                        status: 'failed',
+                    },
+                },
+                status: 'failed',
+            }),
+        );
+        expect(container.textContent).toContain(
+            'It may be there. Post again in 10 minutes.',
+        );
+        expect(
+            container.querySelector(
+                `:scope [aria-label="${CSS.escape(lock)}"]`,
+            ),
+        ).not.toBeNull();
+        expect(container.querySelector('.app-row-actions')).toBeNull();
+    });
+
+    it('counts what was skipped for its currency and for a missing bank account', () => {
+        const run = runOf({});
+        render({
+            ...run,
+            summary: run.summary && {
+                ...run.summary,
+                skippedCurrency: 2,
+                skippedNoBank: 3,
+            },
+        });
+        expect(
+            container.querySelector('.app-stat-strip')?.textContent,
+        ).toContain('Skipped5');
+    });
+
+    it('shows why a run failed and links to the connections', () => {
+        render(
+            runOf({ errorMessage: 'The token was refused', status: 'failed' }),
+        );
+        const alert = container.querySelector('[role="alert"]');
+        expect(alert?.textContent).toContain('The token was refused.');
+        expect(alert?.querySelector('a')?.getAttribute('href')).toBe(
+            routes.accounting.connections,
+        );
+    });
+
+    it('is titled with its date and links back to the imports', () => {
+        const run = runOf({});
+        render(run);
+        expect(container.querySelector('h1')?.textContent).toBe(
+            formatDisplayDateTime(run.createdAt),
+        );
+        const back = container.querySelector(':scope header a');
+        expect(back?.textContent).toBe('Imports');
+        expect(back?.getAttribute('href')).toBe(routes.accounting.runs);
     });
 
     it('takes a refused edit back and says why', async () => {
         const answer = Promise.withResolvers<never>();
         harness.update.mockReturnValue(answer.promise);
         render(runOf({}));
-        chooseRowAction('Topstep booking card-1', 'Edit');
+        chooseRowAction('Topstep, 1 Oct 2026', 'Edit');
         typeInto(dialogField('Counterpart'), 'Tradeify');
         await submitDialog(
             'Save changes',

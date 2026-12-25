@@ -13,13 +13,15 @@ import { cn } from '~/lib/utilities';
 import { ChapterHeading } from './home/chapter/ChapterHeading';
 import { Marquee } from './home/Marquee';
 import { HomeSectionLink } from './navigation/HomeSectionLink';
+import { EverywhereExcept, OnlyOn } from './RoutePart';
 
 const FINE_PRINT = [
-    { href: routes.legal.privacy, labelKey: 'footer.privacy' },
-    { href: routes.legal.terms, labelKey: 'footer.terms' },
+    { href: routes.legal.privacy, labelKey: 'menu.privacyPolicy' },
+    { href: routes.legal.terms, labelKey: 'menu.termsOfUse' },
 ] as const;
 
-const ROW_LINK_CLASS = 'py-2 focus-camel underline-offset-4 hover:underline';
+const ROW_LINK_CLASS =
+    'inline-flex min-h-10 items-center focus-camel underline-offset-4 hover:underline';
 
 interface FooterYearProperties {
     readonly year: number;
@@ -43,20 +45,24 @@ export default async function Footer() {
                 <Horizon />
                 <div className="relative mx-auto max-w-site px-6 pt-[calc(var(--horizon-top)+var(--horizon-depth))]">
                     <div className="flex flex-col items-center gap-7 text-center">
-                        <ChapterHeading
-                            className="text-[clamp(44px,5vw,64px)]"
-                            heading={emphasisHeading(text, 'closing')}
-                        />
+                        <EverywhereExcept route={routes.contact}>
+                            <ChapterHeading
+                                className="text-[clamp(44px,5vw,64px)]"
+                                heading={emphasisHeading(text, 'closing')}
+                            />
+                        </EverywhereExcept>
                         <div className="flex items-center gap-2">
-                            <BlockableLink
-                                className="mr-2 inline-flex h-11 items-center rounded-full selected-pill px-5 text-sm font-semibold focus-camel md:h-10"
-                                href={routes.contact}
-                            >
-                                {t('footer.contactMe')}
-                            </BlockableLink>
+                            <EverywhereExcept route={routes.contact}>
+                                <BlockableLink
+                                    className="inline-flex h-11 items-center rounded-full selected-pill px-5 text-sm font-semibold focus-camel md:h-10"
+                                    href={routes.contact}
+                                >
+                                    {t('footer.contactMe')}
+                                </BlockableLink>
+                            </EverywhereExcept>
                             <nav
                                 aria-label={t('footer.elsewhere')}
-                                className="flex"
+                                className="flex not-first:-mr-3.25 md:not-first:-mr-2.75"
                             >
                                 {socialLinks.map((profile) => (
                                     <BlockableLink
@@ -77,7 +83,7 @@ export default async function Footer() {
                     </div>
                     <nav
                         aria-label={t('footer.index')}
-                        className="mt-10 flex flex-wrap items-center justify-center gap-x-7 text-sm lg:mt-12"
+                        className="mt-10 grid grid-cols-3 justify-items-center gap-x-4 text-sm md:flex md:justify-center md:gap-x-7 lg:mt-12"
                     >
                         {HOME_SECTIONS.map((section) => (
                             <HomeSectionLink
@@ -89,14 +95,11 @@ export default async function Footer() {
                             </HomeSectionLink>
                         ))}
                     </nav>
-                    <div className="flex items-center justify-center gap-x-3 pt-6 pb-10 text-xs text-ink-muted">
+                    <div className="flex flex-wrap items-center justify-center gap-x-6 pt-6 pb-10 text-xs text-ink-muted">
                         <Copyright year={year} />
-                        <span aria-hidden className="scale-70">
-                            ✦
-                        </span>
                         <nav
                             aria-label={t('footer.finePrint')}
-                            className="flex gap-x-5"
+                            className="flex gap-x-6"
                         >
                             {FINE_PRINT.map((link) => (
                                 <BlockableLink
@@ -107,7 +110,7 @@ export default async function Footer() {
                                     href={link.href}
                                     key={link.href}
                                 >
-                                    {t(link.labelKey)}
+                                    {navigation.t(link.labelKey)}
                                 </BlockableLink>
                             ))}
                         </nav>
@@ -115,12 +118,20 @@ export default async function Footer() {
                 </div>
             </div>
 
-            <Marquee
-                words={[
-                    { isHighlighted: true, text: t('footer.marqueeTrader') },
-                    { isHighlighted: false, text: t('footer.marqueeEngineer') },
-                ]}
-            />
+            <OnlyOn route={routes.home}>
+                <Marquee
+                    words={[
+                        {
+                            isHighlighted: true,
+                            text: t('footer.marqueeTrader'),
+                        },
+                        {
+                            isHighlighted: false,
+                            text: t('footer.marqueeEngineer'),
+                        },
+                    ]}
+                />
+            </OnlyOn>
         </footer>
     );
 }

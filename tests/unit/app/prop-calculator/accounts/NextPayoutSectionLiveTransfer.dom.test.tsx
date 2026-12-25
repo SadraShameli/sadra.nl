@@ -16,11 +16,9 @@ import {
     TopStepVariant,
 } from '~/lib/prop-calculator';
 import {
-    AccountReconstruction,
     type AccountSnapshotInput,
     DashboardBalanceConvention,
     DEFAULT_RULEBOOK,
-    NO_PENDING_PAYOUT_COUNTS,
     type RulebookParameters,
     SizingStage,
 } from '~/lib/prop-calculator/advisor';
@@ -126,22 +124,13 @@ describe('the account detail names the live-transfer hazard behind its from-stat
     let root: Root;
 
     async function renderSection(rulebook: RulebookParameters) {
-        const account = AccountReconstruction.rebuild(
-            FUNDED,
-            PLAN,
-            null,
-            NO_PENDING_PAYOUT_COUNTS,
-            DEFAULT_RULEBOOK.live.cushionPercent,
-        );
         act(() => {
             root.render(
                 <NextPayoutSectionWithWorker
-                    account={account}
                     input={FUNDED}
                     measuredRebuyLag={null}
                     plan={PLAN}
                     rulebook={rulebook}
-                    rulebookError={null}
                 />,
             );
         });
@@ -167,12 +156,7 @@ describe('the account detail names the live-transfer hazard behind its from-stat
     it('shows the hazard line under the figures from this state and in the retire comparison for an account whose firm has a hazard', async () => {
         await renderSection(HAZARD_RULEBOOK);
 
-        const list = container.querySelector(
-            'ul[aria-label="How this is calculated"]',
-        );
-        expect(list).not.toBeNull();
-        expect(list?.textContent).toContain(HAZARD_LINE);
-        expect(list?.textContent).toContain('Value now.');
+        expect(container.textContent).toContain(HAZARD_LINE);
         expect(infoText(container, 'Keep it or start again')).toContain(
             `Keep this account. ${HAZARD_LINE}`,
         );

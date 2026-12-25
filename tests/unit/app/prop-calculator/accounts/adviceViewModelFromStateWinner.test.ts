@@ -138,8 +138,6 @@ describe('the from-state funded sweep row shows its winner at the current cushio
         expect(row.text).toContain(
             'Best: 7.5% of the cushion, $127.50 with a cushion of $1,700.',
         );
-        expect(row.label).toContain('7.5% of the cushion');
-        expect(row.text).toContain('Expected from now on');
     });
 
     it('reads a flat $250 winner as $250 whatever the cushion', () => {

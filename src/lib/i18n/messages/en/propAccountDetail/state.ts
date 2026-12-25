@@ -1,4 +1,5 @@
 export const accountDetailStateMessages = {
+    afterPayout: 'After your payout of {amount}',
     alerts: {
         notChecked: {
             dayLoss:
@@ -18,20 +19,17 @@ export const accountDetailStateMessages = {
             unknown: 'Not known',
             'within-plan': 'You followed the plan and still lost',
         },
-        title: 'Why the account was lost',
     },
     consistency: {
+        broken: 'Consistency rule broken',
         evaluated:
-            'Your best day is {bestDay} of {total} profit; the rule is {rule}{violated, select, yes {, which is broken} other {}}{note, select, none {} other { ({note})}}.',
-        noRule: 'This stage has no consistency rule.',
+            'Your best day is {bestDay}, your total profit {total}. The rule: {rule}.',
+        met: 'Consistency rule met',
         notEvaluated: 'Fill in your best day to check the rule of {rule}.',
     },
     cushion: 'Cushion',
-    dashboardName: '{plan}, at the firm {alias}',
-    empty: {
-        description: 'You then see how much you may still lose.',
-        title: 'Enter a balance first',
-    },
+    dashboardName: 'Name at the firm: {alias}',
+    enterBalance: 'Enter balance',
     firmCountConsequence:
         'Your cushion is not shown, because the payouts at this firm are not known.',
     floor: 'Drawdown limit',
@@ -41,26 +39,21 @@ export const accountDetailStateMessages = {
         balanceHistory: 'Balances',
         deleted: 'Balance deleted.',
         deleteDescription: 'The balance is deleted for good.',
-        deleteTitle: 'Delete this balance?',
+        deleteTitle: 'Delete the balance of {amount} on {date}?',
         empty: 'No balances yet',
-        event: 'Event',
-        highestEod: 'Highest at the end of a day',
-        latest: 'Latest balance <strong>{balance}</strong> on {date}{highest, select, none {} other {, highest {highest}}}{days, select, none {} other {, {days} trading days}}',
-        lifecycleEvents: 'Events',
+        highestEod: 'Highest closing balance',
+        period: {
+            all: 'Everything',
+            label: 'Period',
+            stage: 'This stage',
+        },
         row: 'the balance of {date}',
         tradingDays: 'Trading days',
-    },
-    ledgerOnlyPlan: {
-        accountSize: 'Account size',
-        note: 'You only keep track of the money here, so there is no advice.',
-        plan: 'Plan',
-        tracking: 'What you keep track of',
     },
     live: {
         approximation:
             'These are the general live rules of the firm, not those of exactly this plan.',
         contractLimit: 'Contract limit',
-        cushionPercent: 'Part of the cushion per trade',
         dailyLossLimit: 'Daily loss limit',
         drawdown: 'Drawdown',
         drawdownValue: '{amount} {kind}',
@@ -68,19 +61,23 @@ export const accountDetailStateMessages = {
         minimumPayout: 'Smallest payout',
         minis: '{count} minis',
         no: 'No',
-        noRule: 'The firm has no such rule for this plan.',
-        notModeled: 'The live rules of this plan are not known',
+        notModeled: 'The live rules of this plan are not known.',
+        ofCushion: '{share} of the cushion',
         payoutShare: 'Your share of a payout',
-        pending: 'Enter a live balance to see the live rules',
+        pending: 'Enter a live balance to see the live rules.',
         requiresLock: 'Payout only once the drawdown is fixed',
+        riskPerTrade: 'Risk per trade',
         yes: 'Yes',
     },
-    liveNotModeled: 'The live rules of this plan are not known.',
-    lock: 'Drawdown limit stays put',
-    locked: 'Yes',
+    locked: 'Does not move any more',
+    moneyOnly: {
+        detail: 'The rules of this account are not known here, so there is no advice. Payouts and costs do count.',
+        title: 'You only keep track of the money',
+    },
+    nearLimit: 'Only {amount} left before you lose this account',
     noFirmAccount:
         'No account of this firm was found, so the number of payouts is unknown.',
-    notLocked: 'Not yet',
+    notLocked: 'Still moves up with your balance',
     performance: {
         incomparable: {
             'funded-reset':
@@ -101,25 +98,26 @@ export const accountDetailStateMessages = {
             'funded-reset':
                 'The payout planner does not know the funded reset of this account.',
             'not-funded': 'The payout planner only works for funded accounts.',
-            'payout-after-snapshot':
-                'Enter a new balance first, because you had a payout.',
             'unreadable-rules':
                 'Your own limits for this account cannot be read.',
         },
     },
     planRules: {
-        all: '{count, plural, one {All {count, number} rules} other {All {count, number} rules}}',
-        beforeLive:
-            'These rules applied before the account went live. The rules that apply now are under “Live rules”.',
+        checkedOn: 'Checked with the firm on {date}.',
+        current: '{title}, counts now',
+        eval: 'Eval',
+        funded: 'Funded',
         name: '{firm} {plan}',
-        none: 'None',
+        openItems:
+            '{count, plural, one {{count, number} thing is not certain} other {{count, number} things are not certain}}',
         optionsTaken: 'Extra options',
         unavailable:
             'The rules cannot be shown, because the plan was not found.',
+        unknown:
+            'The rules of this account are not known. Choose a plan to see them.',
     },
     refreshFailed: 'The account could not be refreshed',
     replacement: {
-        empty: 'This account replaces no other account',
         measuredLag: 'Days until a new account on this plan: {days} (from {n})',
         missing: 'This account replaces an account that no longer exists.',
         rebuyLagFailed:
@@ -127,20 +125,20 @@ export const accountDetailStateMessages = {
         replacedBy: 'Replaced by <accounts></accounts>',
         replaces: 'Replaces <account>{name}</account>',
     },
+    roomNotKnown:
+        'The live rules of this plan are not known, so the limit is not known.',
     rulebookConsequence:
         'Your cushion is not shown until your rulebook is loaded.',
     section: {
-        accountState: 'Cushion and drawdown',
         alerts: 'Alerts',
         events: 'Events',
         fees: 'Fees',
         livePreview: 'When you go live',
         liveRules: 'Live rules',
         payouts: 'Payouts',
-        performance: 'Since the previous balance',
         planRules: 'Plan rules',
         replacement: 'Replaced accounts',
-        simulate: 'Simulate this plan',
+        simulate: 'Start this plan from day one',
         snapshots: 'Balances',
         valueAndPayout: 'Value and next payout',
         violations: 'Violations',
@@ -154,18 +152,17 @@ export const accountDetailStateMessages = {
                 'Without an instrument and a stop, risks are not rounded to whole contracts.',
         },
         freshStart:
-            'The simulator starts with a new account, not with your current balance',
+            'The simulator starts with a new account, not with your current balance.',
         lag: '{days} trading days until a new account, from {samples} of your own.',
-        live: 'The simulator does not work for live accounts.',
         rulebookFailed: 'Your rulebook could not be loaded: {reason}',
-        rulebookPending: 'Your rulebook is still loading.',
-        withMeasuredLag:
-            'Open in simulator with your own days until a new account',
+        withMeasuredLag: 'Open with your own waiting days',
     },
     snapshotForm: {
         add: 'Add balance',
         added: 'Balance of {date} added.',
-        title: 'Add balance',
+        edit: 'Edit balance',
+        save: 'Save balance',
+        saved: 'Balance of {date} saved.',
     },
     storedRecord: {
         fee: {
@@ -186,9 +183,19 @@ export const accountDetailStateMessages = {
         },
         title: 'Something in this account is wrong',
     },
+    tab: {
+        balances: 'Balances',
+        log: 'Log',
+        money: 'Money',
+        outlook: 'Outlook',
+        rules: 'Rules',
+        today: 'Today',
+    },
     unlistedFirm:
         'Until your own firms are loaded, this one shows as “Other firm”.',
     upgrade: {
+        balancesFirst:
+            'First delete the balances of this account; a plan needs other figures with them.',
         change: 'This changes {change}.',
         confirm: 'Yes, change this',
         done: '{account} now has a plan.',
@@ -196,5 +203,5 @@ export const accountDetailStateMessages = {
         submit: 'Choose plan',
         title: 'Choose a plan',
     },
-    valueStrip: 'Value and what to do now',
+    valueStrip: 'Your account now',
 } as const;

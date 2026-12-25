@@ -16,7 +16,6 @@ import {
     portfolioEntrySchema,
     profileSearchSchema,
     resetPasswordSearchSchema,
-    signupSearchSchema,
     tradingPlanSearchSchema,
     usableResetToken,
     verifyRequestSearchSchema,
@@ -44,11 +43,8 @@ describe('loginSearchSchema', () => {
     });
 });
 
-describe('signupSearchSchema + forgotPasswordSearchSchema + verifyRequestSearchSchema + authErrorSearchSchema', () => {
+describe('forgotPasswordSearchSchema + verifyRequestSearchSchema + authErrorSearchSchema', () => {
     it('accept their happy paths', () => {
-        expect(signupSearchSchema.safeParse({ error: 'taken' }).success).toBe(
-            true,
-        );
         expect(
             forgotPasswordSearchSchema.safeParse({ sent: '1' }).success,
         ).toBe(true);
@@ -61,7 +57,6 @@ describe('signupSearchSchema + forgotPasswordSearchSchema + verifyRequestSearchS
     });
 
     it('accept empty payloads', () => {
-        expect(signupSearchSchema.safeParse({}).success).toBe(true);
         expect(forgotPasswordSearchSchema.safeParse({}).success).toBe(true);
         expect(verifyRequestSearchSchema.safeParse({}).success).toBe(true);
         expect(authErrorSearchSchema.safeParse({}).success).toBe(true);

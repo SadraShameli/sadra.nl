@@ -17,6 +17,7 @@ import {
     DataTableAlign,
     type DataTableColumn,
     DataTableKind,
+    DataTableNarrowLayout,
 } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
@@ -30,6 +31,7 @@ import { OverviewSectionId } from './overviewSections';
 import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
 
+const FEWEST_GROUPS = 2;
 const MAX_PAYOUT_BINS = 16;
 
 export const PayoutSizesCard = memo(function PayoutSizesCard({
@@ -84,63 +86,58 @@ export const PayoutSizesCard = memo(function PayoutSizesCard({
             ) : (
                 <PayoutHistogram sizes={model.sizesDollars} />
             )}
-            <PayoutSizeTable
-                columnLabel={t('columns.accountSize')}
-                initialSorting={[{ desc: false, id: PayoutSizeColumn.Label }]}
-                kind={DataTableKind.Comparison}
-                rows={model.byAccountSize.map((row) => ({
-                    count: row.count,
-                    key: row.key,
-                    label: row.accountSize,
-                    mean: row.mean,
-                    sortValues: {
-                        count: row.sortValues.count,
-                        label: row.sortValues.accountSize,
-                        mean: row.sortValues.mean,
-                    },
-                }))}
-                title={t('payoutSizes.byAccountSize')}
-            />
-            <PayoutSizeTable
-                columnLabel={t('columns.firm')}
-                kind={DataTableKind.Comparison}
-                rows={model.byFirm.map((row) => ({
-                    count: row.count,
-                    key: row.key,
-                    label: row.firm,
-                    mean: row.mean,
-                    sortValues: {
-                        count: row.sortValues.count,
-                        label: row.firm,
-                        mean: row.sortValues.mean,
-                    },
-                }))}
-                title={t('payoutSizes.byFirm')}
-            />
-            <PayoutSizeTable
-                columnLabel={t('payoutSizes.stageHeader')}
-                kind={DataTableKind.Sequence}
-                rows={model.byStage.map((row) => ({
-                    count: row.count,
-                    key: row.key,
-                    label: row.stage,
-                    mean: row.mean,
-                }))}
-                title={t('payoutSizes.byStage')}
-            />
-            <PayoutSizeTable
-                columnLabel={t('payoutSizes.balanceHeader')}
-                kind={DataTableKind.Sequence}
-                medianLabel={t('payoutSizes.medianPayout')}
-                rows={model.byBalance.map((row) => ({
-                    count: row.count,
-                    key: row.key,
-                    label: row.label,
-                    mean: row.mean,
-                    median: row.median,
-                }))}
-                title={t('payoutSizes.byBalance')}
-            />
+            <div className="grid items-start gap-6 lg:grid-cols-2">
+                <PayoutSizeTable
+                    columnLabel={t('columns.accountSize')}
+                    rows={model.byAccountSize.map((row) => ({
+                        count: row.count,
+                        key: row.key,
+                        label: row.accountSize,
+                        mean: row.mean,
+                    }))}
+                    title={t('payoutSizes.byAccountSize')}
+                />
+                <PayoutSizeTable
+                    columnLabel={t('columns.firm')}
+                    rows={model.byFirm
+                        .toSorted(
+                            (left, right) =>
+                                (right.sortValues.mean ?? 0) -
+                                (left.sortValues.mean ?? 0),
+                        )
+                        .map((row) => ({
+                            count: row.count,
+                            key: row.key,
+                            label: row.firm,
+                            mean: row.mean,
+                        }))}
+                    title={t('payoutSizes.byFirm')}
+                />
+                <PayoutSizeTable
+                    columnLabel={t('payoutSizes.stageHeader')}
+                    rows={model.byStage.map((row) => ({
+                        count: row.count,
+                        key: row.key,
+                        label: row.stage,
+                        mean: row.mean,
+                    }))}
+                    title={t('payoutSizes.byStage')}
+                />
+                <PayoutSizeTable
+                    columnLabel={t('payoutSizes.balanceHeader')}
+                    hasMedian
+                    rows={model.byBalance
+                        .filter(({ count }) => count !== '0')
+                        .map((row) => ({
+                            count: row.count,
+                            key: row.key,
+                            label: row.label,
+                            mean: row.mean,
+                            median: row.median,
+                        }))}
+                    title={t('payoutSizes.byBalance')}
+                />
+            </div>
         </OverviewPanel>
     );
 });
@@ -158,13 +155,6 @@ interface PayoutSizeRow {
     readonly label: string;
     readonly mean: string;
     readonly median?: string;
-    readonly sortValues?: PayoutSizeSortValues;
-}
-
-interface PayoutSizeSortValues {
-    readonly count: null | number;
-    readonly label: null | number | string;
-    readonly mean: null | number;
 }
 
 function PayoutHistogram({ sizes }: { readonly sizes: readonly number[] }) {
@@ -187,85 +177,76 @@ function payoutSizeColumns(
     t: OverviewText['t'],
     toolsT: ToolsText['t'],
     columnLabel: string,
-    medianLabel: string | undefined,
+    hasMedian: boolean,
 ): DataTableColumn<PayoutSizeRow>[] {
-    const columns: DataTableColumn<PayoutSizeRow>[] = [
+    return [
         {
-            accessorFn: (row) => row.sortValues?.label,
             cell: ({ row: { original: row } }) => row.label,
             header: columnLabel,
             id: PayoutSizeColumn.Label,
             meta: { isRowHeader: true },
         },
         {
-            accessorFn: (row) => row.sortValues?.count,
             cell: ({ row: { original: row } }) => row.count,
             header: t('payoutSizes.count'),
             id: PayoutSizeColumn.Count,
             meta: { align: DataTableAlign.End },
         },
         {
-            accessorFn: (row) => row.sortValues?.mean,
             cell: ({ row }) => (
                 <FigureText
                     reason={toolsT('missingReason.payoutMean')}
                     text={row.original.mean}
                 />
             ),
-            header: t('payoutSizes.meanPayout'),
+            header: t('payoutSizes.mean'),
             id: PayoutSizeColumn.Mean,
             meta: { align: DataTableAlign.End },
         },
+        ...(hasMedian
+            ? [
+                  {
+                      cell: ({ row }) => (
+                          <FigureText
+                              reason={toolsT('missingReason.payoutMean')}
+                              text={row.original.median ?? ''}
+                          />
+                      ),
+                      header: t('payoutSizes.median'),
+                      id: PayoutSizeColumn.Median,
+                      meta: { align: DataTableAlign.End },
+                  } satisfies DataTableColumn<PayoutSizeRow>,
+              ]
+            : []),
     ];
-    return medianLabel === undefined
-        ? columns
-        : [
-              ...columns,
-              {
-                  cell: ({ row }) => (
-                      <FigureText
-                          reason={toolsT('missingReason.payoutMean')}
-                          text={row.original.median ?? ''}
-                      />
-                  ),
-                  header: medianLabel,
-                  id: PayoutSizeColumn.Median,
-                  meta: { align: DataTableAlign.End },
-              },
-          ];
 }
 
 function PayoutSizeTable({
     columnLabel,
-    initialSorting,
-    kind,
-    medianLabel,
+    hasMedian = false,
     rows,
     title,
 }: {
     readonly columnLabel: string;
-    readonly initialSorting?: React.ComponentProps<
-        typeof OverviewTable
-    >['initialSorting'];
-    readonly kind: DataTableKind;
-    readonly medianLabel?: string;
+    readonly hasMedian?: boolean;
     readonly rows: readonly PayoutSizeRow[];
     readonly title: string;
 }) {
     const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
-    if (!isPending && rows.length === 0) return null;
+    if (!isPending && rows.length < FEWEST_GROUPS) return null;
     return (
         <div className="flex flex-col gap-2">
             <PanelSubheading>{title}</PanelSubheading>
             <OverviewTable
-                columns={payoutSizeColumns(t, toolsT, columnLabel, medianLabel)}
+                columns={payoutSizeColumns(t, toolsT, columnLabel, hasMedian)}
                 data={[...rows]}
-                initialSorting={initialSorting}
-                kind={kind}
+                kind={DataTableKind.Sequence}
+                narrowLayout={DataTableNarrowLayout.Scroll}
                 rowId={(row) => row.key}
                 skeletonRows={Math.max(1, rows.length)}
+                tableClassName="table-fixed"
             />
         </div>
     );

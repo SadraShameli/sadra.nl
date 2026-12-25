@@ -1,5 +1,6 @@
 import {
     Activity,
+    ArrowLeftRight,
     Banknote,
     BookOpen,
     Crosshair,
@@ -9,11 +10,10 @@ import {
     LayoutGrid,
     type LucideIcon,
     PiggyBank,
-    Radio,
     Scale,
     Target,
     TestTubes,
-    Wallet,
+    TrendingUp,
 } from 'lucide-react';
 
 import { type NavigationKey } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
@@ -27,12 +27,9 @@ export enum PageStateBlob {
 }
 
 export enum ToolGroup {
-    Analyse = 'analyse',
-    Compare = 'compare',
-    Labs = 'labs',
+    Choose = 'choose',
     Plan = 'plan',
     Simulate = 'simulate',
-    Size = 'size',
 }
 
 export enum ToolId {
@@ -82,21 +79,15 @@ type ToolDefinition = Omit<
 >;
 
 const TOOL_GROUP_LABELS: Readonly<Record<ToolGroup, NavigationKey>> = {
-    [ToolGroup.Analyse]: 'calculatorGroups.analyse',
-    [ToolGroup.Compare]: 'calculatorGroups.compare',
-    [ToolGroup.Labs]: 'calculatorGroups.labs',
+    [ToolGroup.Choose]: 'calculatorGroups.choose',
     [ToolGroup.Plan]: 'calculatorGroups.plan',
     [ToolGroup.Simulate]: 'calculatorGroups.simulate',
-    [ToolGroup.Size]: 'calculatorGroups.size',
 };
 
 const TOOL_GROUP_ORDER: readonly ToolGroup[] = [
     ToolGroup.Simulate,
-    ToolGroup.Analyse,
-    ToolGroup.Size,
-    ToolGroup.Compare,
+    ToolGroup.Choose,
     ToolGroup.Plan,
-    ToolGroup.Labs,
 ];
 
 function calculatorTool(definition: ToolDefinition) {
@@ -129,7 +120,7 @@ function statelessTool(definition: ToolDefinition) {
 const TOOL_DEFINITIONS = {
     [ToolId.Analysis]: calculatorTool({
         featured: false,
-        group: ToolGroup.Analyse,
+        group: ToolGroup.Simulate,
         hasPage: true,
         icon: Activity,
         labelKey: 'calculatorTools.analysis',
@@ -147,13 +138,13 @@ const TOOL_DEFINITIONS = {
         featured: false,
         group: ToolGroup.Plan,
         hasPage: true,
-        icon: Wallet,
+        icon: ArrowLeftRight,
         labelKey: 'calculatorTools.cashFlow',
         route: routes.propCalculator.cashFlow,
     }),
     [ToolId.Compare]: calculatorTool({
         featured: true,
-        group: ToolGroup.Compare,
+        group: ToolGroup.Choose,
         hasPage: true,
         icon: GitCompareArrows,
         labelKey: 'calculatorTools.compare',
@@ -161,7 +152,7 @@ const TOOL_DEFINITIONS = {
     }),
     [ToolId.FundedOptimizer]: calculatorTool({
         featured: false,
-        group: ToolGroup.Plan,
+        group: ToolGroup.Choose,
         hasPage: true,
         icon: Target,
         labelKey: 'calculatorTools.fundedOptimizer',
@@ -169,7 +160,7 @@ const TOOL_DEFINITIONS = {
     }),
     [ToolId.LadderLab]: calculatorTool({
         featured: false,
-        group: ToolGroup.Labs,
+        group: ToolGroup.Choose,
         hasPage: true,
         icon: FlaskConical,
         labelKey: 'calculatorTools.ladderLab',
@@ -179,7 +170,7 @@ const TOOL_DEFINITIONS = {
         featured: false,
         group: ToolGroup.Simulate,
         hasPage: true,
-        icon: Radio,
+        icon: TrendingUp,
         labelKey: 'calculatorTools.live',
         route: routes.propCalculator.live,
     }),
@@ -205,7 +196,7 @@ const TOOL_DEFINITIONS = {
     [ToolId.PositionSize]: ownCodecTool(
         {
             featured: false,
-            group: ToolGroup.Size,
+            group: ToolGroup.Choose,
             hasPage: true,
             icon: Crosshair,
             labelKey: 'calculatorTools.positionSize',
@@ -215,7 +206,7 @@ const TOOL_DEFINITIONS = {
     ),
     [ToolId.Rules]: statelessTool({
         featured: false,
-        group: ToolGroup.Compare,
+        group: ToolGroup.Choose,
         hasPage: true,
         icon: BookOpen,
         labelKey: 'calculatorTools.rules',
@@ -231,7 +222,7 @@ const TOOL_DEFINITIONS = {
     }),
     [ToolId.Sizing]: calculatorTool({
         featured: false,
-        group: ToolGroup.Size,
+        group: ToolGroup.Choose,
         hasPage: true,
         icon: Scale,
         labelKey: 'calculatorTools.sizing',
@@ -239,7 +230,7 @@ const TOOL_DEFINITIONS = {
     }),
     [ToolId.StrategyLab]: calculatorTool({
         featured: true,
-        group: ToolGroup.Labs,
+        group: ToolGroup.Simulate,
         hasPage: true,
         icon: TestTubes,
         labelKey: 'calculatorTools.strategyLab',

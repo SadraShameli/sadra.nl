@@ -46,7 +46,7 @@ export function PortfolioDrive() {
     const [loadDrive] = useState(() =>
         driveLoader(heading, text.t('home.metrics.loudness')),
     );
-    const { exact } = useStageProgress(track, RESTING_AT, STARTS_AT);
+    const { exact, isStill } = useStageProgress(track, RESTING_AT, STARTS_AT);
     const { canvasKey, status: stage } = useStage(canvas, loadDrive, exact);
     const scrim = useTransform(exact, (progress) => TIMELINE.scrim(progress));
 
@@ -59,7 +59,7 @@ export function PortfolioDrive() {
         >
             <div aria-hidden className="drive__world">
                 <div className="drive__view">
-                    {stage === StageStatus.Unavailable ? null : (
+                    {isStill || stage === StageStatus.Unavailable ? null : (
                         <canvas
                             className={cn(
                                 'absolute inset-0 size-full touch-pan-y transition-opacity duration-700',

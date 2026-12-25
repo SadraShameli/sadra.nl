@@ -65,6 +65,70 @@ describe('the server pagination footer', () => {
             .length;
     }
 
+    it.each([
+        { page: 1, shown: ['1', '2', '3', '4', '5', '23'] },
+        { page: 5, shown: ['1', '4', '5', '6', '23'] },
+        { page: 23, shown: ['1', '19', '20', '21', '22', '23'] },
+    ])(
+        'always offers the first and the last page on page $page',
+        ({ page, shown }) => {
+            act(() => {
+                root.render(
+                    <DataTableServerPaginationControls
+                        pagination={{
+                            hasNextPage: page < 23,
+                            onPageIndexChange: vi.fn(),
+                            pageIndex: page - 1,
+                            pageSize: 25,
+                            totalCount: 564,
+                        }}
+                        rowCount={25}
+                    />,
+                );
+            });
+            expect(
+                [...container.querySelectorAll('button')]
+                    .map(({ textContent }) => textContent)
+                    .filter((text) => text !== ''),
+            ).toEqual(shown);
+        },
+    );
+
+    it.each([
+        { jumps: 1, top: -400 },
+        { jumps: 0, top: 120 },
+    ])(
+        'goes $jumps times to the top of a table that starts at $top',
+        ({ jumps, top }) => {
+            const scrollIntoView = vi.fn();
+            act(() => {
+                root.render(
+                    <DataTable
+                        columns={[{ accessorKey: 'name', header: 'Name' }]}
+                        data={Array.from({ length: 60 }, (_, row) => ({
+                            name: String(row),
+                        }))}
+                    />,
+                );
+            });
+            const table = container.querySelector<HTMLElement>(
+                '[data-slot="data-table"]',
+            );
+            if (table === null) throw new Error('no table');
+            table.scrollIntoView = scrollIntoView;
+            table.getBoundingClientRect = () => new DOMRect(0, top, 800, 900);
+            act(() => {
+                container
+                    .querySelector<HTMLButtonElement>(
+                        'button[aria-label="Go to next page"]',
+                    )
+                    ?.click();
+            });
+            expect(container.textContent).toContain('26-50 of 60');
+            expect(scrollIntoView).toHaveBeenCalledTimes(jumps);
+        },
+    );
+
     it('does not say there are no results while a page still loads', () => {
         act(() => {
             root.render(

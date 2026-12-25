@@ -32,24 +32,28 @@ describe('the trade checklist in Dutch', () => {
             renderToStaticMarkup(
                 withMessages(
                     Locale.Dutch,
-                    <AnalysisReport
-                        answers={row.answers}
-                        comparable={outcomeTally([])}
-                        history={[]}
-                        onRestart={vi.fn()}
-                        onSaved={vi.fn()}
-                        plan={{
-                            config: row.planSnapshot,
-                            id: 'plan',
-                            name: 'Plan',
-                        }}
-                        result={row.result}
-                        savedId={null}
-                    />,
+                    <NavigationBlockerProvider>
+                        <AnalysisReport
+                            answers={row.answers}
+                            comparable={outcomeTally([])}
+                            history={[]}
+                            onChangeAnswers={vi.fn()}
+                            onRestart={vi.fn()}
+                            onSaved={vi.fn()}
+                            plan={{
+                                config: row.planSnapshot,
+                                id: 'plan',
+                                name: 'Plan',
+                            }}
+                            result={row.result}
+                            savedId={null}
+                        />
+                    </NavigationBlockerProvider>,
                 ),
             ),
         );
-        expect(text).toContain('Aanbevolen risico');
+        expect(text).toContain('Normaal risico: $\u{A0}100');
+        expect(text).toContain('Binnen je handelstijden, nog trades over');
         expect(text).toContain(
             'De instap ligt in een prijsgat (fair value gap).',
         );
@@ -85,7 +89,7 @@ describe('the trade checklist in Dutch', () => {
             ),
         );
         expect(text).toContain('Stap 1 van 9');
-        expect(text).toContain('Gemoedstoestand');
+        expect(text).toContain('Hoe zit je erbij?');
         expect(text).toContain('Leidt iets me af?');
         expect(text).toContain('Volgende');
     });

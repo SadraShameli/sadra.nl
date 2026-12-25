@@ -1,10 +1,12 @@
 export const contactErrorMessages = {
-    email: 'Enter a valid email address',
-    messageTooLong: 'Message is too long',
-    messageTooShort: 'Message must be at least {min, number} characters',
-    nameOneLine: 'Name must be on one line',
-    nameRequired: 'Enter your name',
-    nameTooLong: 'Name is too long',
+    email: 'Enter a valid email address.',
+    emailRequired: 'Enter your email address.',
+    messageRequired: 'Enter your message.',
+    messageTooLong: 'This message is too long.',
+    messageTooShort: 'Write at least {min, number} characters.',
+    nameOneLine: 'Keep your name on one line.',
+    nameRequired: 'Enter your name.',
+    nameTooLong: 'This name is too long.',
     sendFailed: 'Could not send your message right now.',
     tooMany: 'Too many messages. Try again later.',
 } as const;

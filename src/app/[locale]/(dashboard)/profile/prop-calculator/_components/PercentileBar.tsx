@@ -2,7 +2,6 @@
 
 import { type ReactNode } from 'react';
 
-import { ToolPanel } from '~/components/ToolPanel';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
@@ -24,8 +23,6 @@ const PENDING_FIGURES: PercentileFigures = {
 };
 
 interface PercentileBarProperties {
-    description: string;
-    emptyState?: ReactNode;
     formatValue: (n: number) => string;
     label: string;
     percentiles: null | PercentileFigures;
@@ -50,8 +47,6 @@ interface PercentileRowProperties {
 }
 
 export default function PercentileBar({
-    description,
-    emptyState,
     formatValue,
     label,
     percentiles,
@@ -77,76 +72,73 @@ export default function PercentileBar({
             />
         );
     return (
-        <ToolPanel
-            className="app-prop-calculator__percentile-bar"
-            contentClassName="gap-3"
-            info={description}
-            title={label}
-            titleAs="h3"
+        <div
+            aria-label={label}
+            className="app-prop-calculator__percentile-bar flex flex-col gap-3"
+            role="group"
         >
-            {emptyState ?? (
-                <>
-                    <div className="px-8 text-xs tabular-nums">
-                        <PercentileLabels
-                            names={LABELS_ABOVE}
-                            pointOf={pointOf}
-                            side="above"
-                            valueOf={valueOf}
+            <div className="px-8 text-xs tabular-nums">
+                <PercentileLabels
+                    names={LABELS_ABOVE}
+                    pointOf={pointOf}
+                    side="above"
+                    valueOf={valueOf}
+                />
+                <div className="relative h-6">
+                    <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
+                    <div
+                        className={cn(
+                            'absolute inset-y-1 rounded-sm bg-primary/30',
+                            percentiles === null && 'animate-pulse',
+                        )}
+                        style={{
+                            left: `${pointOf('p25')}%`,
+                            width: `${pointOf('p75') - pointOf('p25')}%`,
+                        }}
+                    />
+                    {(['p5', 'p95'] as const).map((name) => (
+                        <div
+                            className="absolute inset-y-1 w-px -translate-x-1/2 bg-ink-muted"
+                            data-percentile={name}
+                            key={name}
+                            style={{ left: `${pointOf(name)}%` }}
                         />
-                        <div className="relative h-6">
-                            <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
-                            <div
-                                className={cn(
-                                    'absolute inset-y-1 rounded-sm bg-primary/30',
-                                    percentiles === null && 'animate-pulse',
-                                )}
-                                style={{
-                                    left: `${pointOf('p25')}%`,
-                                    width: `${pointOf('p75') - pointOf('p25')}%`,
-                                }}
-                            />
-                            {(['p5', 'p95'] as const).map((name) => (
-                                <div
-                                    className="absolute inset-y-1 w-px -translate-x-1/2 bg-ink-muted"
-                                    data-percentile={name}
-                                    key={name}
-                                    style={{ left: `${pointOf(name)}%` }}
-                                />
-                            ))}
-                            <div
-                                className="absolute inset-y-0 w-0.5 -translate-x-1/2 rounded-full bg-primary"
-                                data-percentile={MEDIAN}
-                                style={{ left: `${pointOf(MEDIAN)}%` }}
-                            />
-                            {reference === undefined ? null : (
-                                <div
-                                    className="absolute inset-y-0 border-l border-dashed border-ink-muted"
-                                    data-reference-line
-                                    style={{
-                                        left: `${positionOf(reference)}%`,
-                                    }}
-                                />
-                            )}
-                        </div>
-                        <PercentileLabels
-                            names={LABELS_BELOW}
-                            pointOf={pointOf}
-                            side="below"
-                            valueOf={valueOf}
+                    ))}
+                    <div
+                        className="absolute inset-y-0 w-0.5 -translate-x-1/2 rounded-full bg-primary"
+                        data-percentile={MEDIAN}
+                        style={{ left: `${pointOf(MEDIAN)}%` }}
+                    />
+                    {reference === undefined ? null : (
+                        <div
+                            className="absolute inset-y-0 border-l border-dashed border-ink-muted"
+                            data-reference-line
+                            style={{
+                                left: `${positionOf(reference)}%`,
+                            }}
                         />
-                    </div>
-                    {referenceLine === undefined ? null : (
-                        <p className="m-0 flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
-                            <span
-                                aria-hidden
-                                className="h-4 border-l border-dashed border-ink-muted"
-                            />
-                            {`${referenceLine.label}: ${formatValue(referenceLine.value)}`}
-                        </p>
                     )}
-                </>
+                </div>
+                <PercentileLabels
+                    names={LABELS_BELOW}
+                    pointOf={pointOf}
+                    side="below"
+                    valueOf={valueOf}
+                />
+            </div>
+            {referenceLine === undefined ? null : (
+                <p className="m-0 flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
+                    <span
+                        aria-hidden
+                        className="h-4 border-l border-dashed border-ink-muted"
+                    />
+                    {`${referenceLine.label}: ${formatValue(referenceLine.value)}`}
+                </p>
             )}
-        </ToolPanel>
+            <p className="m-0 text-xs text-pretty text-muted-foreground">
+                {t('percentileBar.hint')}
+            </p>
+        </div>
     );
 }
 

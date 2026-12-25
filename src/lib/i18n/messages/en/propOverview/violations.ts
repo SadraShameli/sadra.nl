@@ -1,10 +1,7 @@
 export const propOverviewViolationsMessages = {
     cost: 'Cost',
-    count: 'Number',
-    detected: 'Found in your journal',
     emptyTitle: 'No violations yet',
     kind: 'Type',
-    logged: 'Added by you',
-    shareOfNetCash: 'Part of your net',
-    totalCost: 'Total cost',
+    noCost: 'No amount filled in.',
+    total: 'Together {cost}{share, select, none {} other {, {share} of your net}}.',
 } as const;

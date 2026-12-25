@@ -68,7 +68,7 @@ describe('the prop calculator tools in Dutch', () => {
         for (const label of [
             'Resultaten',
             'Resultaat vastzetten',
-            'Eval gehaald',
+            'Kans eval halen',
             'Netto per maand',
             'Meeste verliezen op rij',
             'Cijfers per cyclus',
@@ -103,18 +103,18 @@ describe('the prop calculator tools in Dutch', () => {
                 ),
             );
         });
-        expect(container.textContent).toContain('Eval gehaaldonder 1,5%');
+        expect(container.textContent).toContain('Kans eval halenonder 1,5%');
         expect(container.textContent).toContain('boven 98,5% verloren');
         expect(container.textContent).not.toMatch(/(?<![-−\d])(?:0|100),0%/u);
     });
 
-    it('writes the ladder note in both languages without grouping its counts', () => {
+    it('writes the ladder note in both languages with a thousands mark', () => {
         const run = { laddersScored: 1234, unscorableCount: 12 };
         expect(describeUnscorableLadderRun(DUTCH_TOOLS_TEXT, run)).toBe(
-            '12 van 1234 ladders halen de eval in minder dan 2% van de simulaties en zijn weggelaten.',
+            '12 van 1.234 ladders halen de eval in minder dan 2% van de simulaties en zijn weggelaten.',
         );
         expect(describeUnscorableLadderRun(TOOLS_TEXT, run)).toBe(
-            '12 of 1234 ladders pass the eval in fewer than 2% of the simulations and are left out.',
+            '12 of 1,234 ladders pass the eval in fewer than 2% of the simulations and are left out.',
         );
     });
 

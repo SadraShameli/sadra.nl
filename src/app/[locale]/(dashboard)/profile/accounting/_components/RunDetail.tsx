@@ -1,31 +1,38 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, ReceiptText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { toast } from 'sonner';
 
 import type { Booking, LedgerReference } from '~/lib/accounting/core/types';
 
+import { PageCrumb } from '~/app/[locale]/(dashboard)/_components/PageCrumb';
 import { LoadNotice } from '~/components/LoadedContent';
-import { MissingValue } from '~/components/MissingValue';
-import { StatStrip } from '~/components/StatStrip';
+import { PageHeader } from '~/components/PageHeader';
+import { SampledSentence, SampledText } from '~/components/SampledText';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
+import { Button } from '~/components/ui/button';
+import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { useDisplayDateTime } from '~/components/useDisplayDateTime';
-import { CredentialRegistry } from '~/lib/accounting/credentials/index';
 import { type RunStatus } from '~/lib/accounting/runs/types';
+import { Link } from '~/lib/i18n/navigation';
+import { sentenceOf } from '~/lib/i18n/sentenceOf';
 import { useErrorText, useText } from '~/lib/i18n/useText';
+import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
-import { PushPanel } from './PushPanel';
-import { BookingsTable } from './ResultTables';
+import { BookingsTable } from './BookingsTable';
+import { RunFigures } from './RunFigures';
+import { PostingQuestion, PostingReport, PostRunButton } from './RunPosting';
 import { RunStatusBadge } from './RunStatusBadge';
 import { useBookingEdits } from './useBookingEdits';
+import { type PostingCounts, useRunPosting } from './useRunPosting';
 
 type RunDetailData = RouterOutputs['accounting']['runs']['get'];
 
@@ -37,11 +44,17 @@ const PUSHABLE_STATUSES: ReadonlySet<RunStatus> = new Set([
 
 const NO_BOOKINGS: Booking[] = [];
 
+const NO_BREAK_SPACE = '\u{A0}';
+
+const STEADY_TITLE_CLASS =
+    '**:data-[slot=card-header]:[&>div]:min-h-10 md:**:data-[slot=card-header]:[&>div]:min-h-9';
+
 export function RunDetail({ initial }: { initial: RunDetailData | undefined }) {
     const { format, t } = useText('accounting.runs.detail');
     const pushText = useTranslations('accounting.runs.push');
     const label = useTranslations('accounting.labels');
     const loads = useTranslations('accounting.labels.loads');
+    const navigation = useTranslations('navigation');
     const translateError = useErrorText();
     const formatDateTime = useDisplayDateTime();
     const api = useTRPC();
@@ -66,18 +79,13 @@ export function RunDetail({ initial }: { initial: RunDetailData | undefined }) {
         (c) => c.id === run?.accountingCredentialId,
     );
     const accountingCredentialId = accountingCredential?.id ?? '';
-    const targetLabel = accountingCredential
-        ? (CredentialRegistry.instance.get(accountingCredential.kind)?.label ??
-          accountingCredential.label)
-        : label('accountingBackend');
+    const targetLabel =
+        accountingCredential?.label ?? label('accountingBackend');
     const isPostable =
         run !== undefined &&
         accountingCredentialId.length > 0 &&
+        bookings.length > 0 &&
         (run.isInterrupted || PUSHABLE_STATUSES.has(run.status));
-    const skippedCount =
-        run?.summary == null
-            ? null
-            : run.summary.skippedCurrency + run.summary.skippedNoBank;
 
     const ledgersQ = useQuery(
         api.accounting.ledgers.list.queryOptions(
@@ -100,145 +108,190 @@ export function RunDetail({ initial }: { initial: RunDetailData | undefined }) {
         [ledgersQ.data],
     );
 
-    const handlePushCompleted = async (s: {
-        failed: number;
-        posted: number;
-    }) => {
+    const handlePosted = async ({ failed, posted }: PostingCounts) => {
         await queryClient.invalidateQueries(
             api.accounting.runs.get.queryFilter({ id: run?.id }),
         );
-        if (s.failed > 0) {
-            toast.warning(
-                pushText('partly', {
-                    failed: String(s.failed),
-                    posted: String(s.posted),
-                }),
-            );
-        } else if (s.posted > 0) {
-            toast.success(pushText('done', { posted: s.posted }));
-        }
+        if (failed > 0) toast.warning(pushText('partly', { failed, posted }));
+        else if (posted > 0) toast.success(pushText('done', { posted }));
     };
+    const posting = useRunPosting({
+        accountingCredentialId,
+        bookings,
+        onCompleted: (sent) => void handlePosted(sent),
+        runId: run?.id ?? null,
+    });
+
+    const created = run === undefined ? '' : formatDateTime(run.createdAt);
+    const since =
+        run === undefined
+            ? ''
+            : format.date(run.startDate).split(' ').join(NO_BREAK_SPACE);
 
     return (
-        <div className="flex flex-col gap-6">
-            <LoadNotice noun={loads('run')} query={runQ} />
-            <LoadNotice noun={loads('connections')} query={credentialsQ} />
-            <LoadNotice noun={loads('rules')} query={rulesQ} />
-            <div className="flex flex-wrap items-center gap-3">
-                {run === undefined ? (
-                    <Badge className="h-5.5">
-                        <SkeletonText className="w-12" />
-                    </Badge>
-                ) : (
-                    <RunStatusBadge
-                        isInterrupted={run.isInterrupted}
-                        status={run.status}
+        <>
+            {run !== undefined && <PageCrumb name={created} />}
+            <PageHeader
+                backLink={{
+                    href: routes.accounting.runs,
+                    label: navigation('accounting.runs'),
+                }}
+                lead={
+                    run === undefined || credentialsQ.isPending ? (
+                        <SampledSentence
+                            write={(sampled) =>
+                                t('lead', {
+                                    since: sampled('1 Dec 2026'),
+                                    target: sampled('Sample administration'),
+                                })
+                            }
+                        />
+                    ) : (
+                        t('lead', { since, target: targetLabel })
+                    )
+                }
+                meta={
+                    run === undefined ? (
+                        <Badge className="h-5.5">
+                            <SkeletonText className="w-12" />
+                        </Badge>
+                    ) : (
+                        <RunStatusBadge
+                            isInterrupted={run.isInterrupted}
+                            status={run.status}
+                        />
+                    )
+                }
+                title={
+                    run === undefined ? (
+                        <SampledText>23 Dec 2026, 16:24</SampledText>
+                    ) : (
+                        created
+                    )
+                }
+            />
+            <div className="flex flex-col gap-6">
+                <LoadNotice noun={loads('run')} query={runQ} />
+                <LoadNotice noun={loads('connections')} query={credentialsQ} />
+                <LoadNotice noun={loads('rules')} query={rulesQ} />
+
+                {run?.isInterrupted && (
+                    <StatusRow
+                        detail={t('interruptedDetail')}
+                        title={t('interruptedTitle')}
+                        tone={StatusTone.Warn}
                     />
                 )}
-                <span className="text-sm text-ink-muted">
-                    {t.rich('summary', {
-                        created: run ? formatDateTime(run.createdAt) : '',
-                        moment: (chunks) =>
-                            run === undefined ? <SkeletonText /> : chunks,
-                        since: run ? format.date(run.startDate) : '',
-                        target: () =>
-                            credentialsQ.isPending ? (
-                                <SkeletonText />
-                            ) : (
-                                targetLabel
-                            ),
-                    })}
-                </span>
-            </div>
 
-            {run?.isInterrupted && (
-                <StatusRow
-                    detail={t('interruptedDetail')}
-                    title={t('interruptedTitle')}
-                    tone={StatusTone.Warn}
-                />
-            )}
+                {run && !run.isInterrupted && run.errorMessage && (
+                    <Alert variant="destructive">
+                        <AlertCircle className="size-4" />
+                        <AlertDescription>
+                            <p className="m-0">
+                                {sentenceOf(
+                                    translateError(
+                                        run.summary?.errorText ??
+                                            run.errorMessage,
+                                    ),
+                                )}
+                            </p>
+                            <Button
+                                asChild
+                                className="mt-1"
+                                size="sm"
+                                variant="outline"
+                            >
+                                <Link href={routes.accounting.connections}>
+                                    {t('checkConnection')}
+                                </Link>
+                            </Button>
+                        </AlertDescription>
+                    </Alert>
+                )}
 
-            {run && !run.isInterrupted && run.errorMessage && (
-                <Alert variant="destructive">
-                    <AlertCircle className="size-4" />
-                    <AlertDescription>
-                        {translateError(
-                            run.summary?.errorText ?? run.errorMessage,
-                        )}
-                    </AlertDescription>
-                </Alert>
-            )}
-
-            <StatStrip
-                items={[
-                    {
-                        id: 'bookings',
-                        label: t('bookings'),
-                        value: run?.summary?.bookingsCount.toString() ?? (
-                            <MissingValue />
-                        ),
-                    },
-                    {
-                        id: 'total',
-                        label: t('total'),
-                        value:
-                            run?.summary == null ? (
-                                <MissingValue />
-                            ) : (
-                                format.euros(run.summary.totalEur)
-                            ),
-                    },
-                    {
-                        id: 'unknown',
-                        label: t('unknown'),
-                        value: run?.summary?.unknownsCount.toString() ?? (
-                            <MissingValue />
-                        ),
-                    },
-                    {
-                        id: 'skipped',
-                        label: t('skipped'),
-                        value: skippedCount?.toString() ?? <MissingValue />,
-                    },
-                ]}
-            />
-
-            <ToolPanel
-                description={t.rich('bookingsDescription', {
-                    count: bookings.length,
-                    number: (chunks) =>
-                        run === undefined ? <SkeletonText /> : chunks,
-                })}
-                title={t('bookings')}
-            >
-                <BookingsTable
-                    bookingLocks={run?.bookingLocks}
+                <RunFigures
                     bookings={bookings}
-                    credentialId={accountingCredentialId}
-                    ledgerOptions={ledgerOptions}
-                    onEdit={(txnId, patch) => void editBooking(txnId, patch)}
-                    rules={rulesQ.data ?? []}
+                    findings={
+                        run?.summary == null
+                            ? null
+                            : {
+                                  skipped:
+                                      run.summary.skippedCurrency +
+                                      run.summary.skippedNoBank,
+                                  unknownNames: run.summary.unknownsCount,
+                              }
+                    }
                 />
-            </ToolPanel>
 
-            {isPostable && (
-                <ToolPanel
-                    title={pushText(
-                        run.isInterrupted ? 'continuePosting' : 'postTo',
-                        { target: targetLabel },
-                    )}
-                >
-                    <PushPanel
-                        accountingCredentialId={accountingCredentialId || null}
-                        bookings={bookings}
-                        isContinuing={run.isInterrupted}
-                        onCompleted={(s) => void handlePushCompleted(s)}
-                        runId={run.id}
-                        targetLabel={targetLabel}
-                    />
-                </ToolPanel>
-            )}
-        </div>
+                {run !== undefined && bookings.length === 0 ? (
+                    <EmptyStatePanel icon={ReceiptText} title={t('empty')} />
+                ) : (
+                    <ToolPanel
+                        actions={
+                            isPostable ? (
+                                <PostRunButton
+                                    bookingCount={bookings.length}
+                                    posting={posting}
+                                    question={
+                                        run.isInterrupted
+                                            ? PostingQuestion.Continue
+                                            : PostingQuestion.None
+                                    }
+                                    targetLabel={targetLabel}
+                                />
+                            ) : undefined
+                        }
+                        className={STEADY_TITLE_CLASS}
+                        description={
+                            run === undefined ? (
+                                <SampledText>
+                                    {pushText('allPosted', { count: 10 })}
+                                </SampledText>
+                            ) : (
+                                postedText({
+                                    counts: posting.counts,
+                                    isInterrupted: run.isInterrupted,
+                                    t: pushText,
+                                    total: bookings.length,
+                                })
+                            )
+                        }
+                        title={t('bookings')}
+                    >
+                        <PostingReport posting={posting} />
+                        <BookingsTable
+                            bookingLocks={run?.bookingLocks}
+                            bookings={bookings}
+                            credentialId={accountingCredentialId}
+                            ledgerOptions={ledgerOptions}
+                            onEdit={(txnId, patch) =>
+                                void editBooking(txnId, patch)
+                            }
+                            postings={posting.byTxnId}
+                            rules={rulesQ.data ?? []}
+                        />
+                    </ToolPanel>
+                )}
+            </div>
+        </>
     );
+}
+
+function postedText({
+    counts: { failed, posted },
+    isInterrupted,
+    t,
+    total,
+}: {
+    readonly counts: PostingCounts;
+    readonly isInterrupted: boolean;
+    readonly t: ReturnType<typeof useTranslations<'accounting.runs.push'>>;
+    readonly total: number;
+}): string {
+    const left = total - posted;
+    if (left === 0) return t('allPosted', { count: total });
+    if (isInterrupted) return t('unconfirmed', { left, posted });
+    return posted === 0 && failed === 0
+        ? t('nonePosted', { count: total })
+        : t('somePosted', { failed, left, posted });
 }

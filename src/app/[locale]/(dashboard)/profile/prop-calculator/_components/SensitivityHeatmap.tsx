@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { z } from 'zod';
 
 import { packInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/simulationInputs';
-import { ToolPanel } from '~/components/ToolPanel';
+import { PanelSubheading } from '~/components/PanelSubheading';
 import {
     DataTable,
     DataTableAlign,
@@ -14,10 +15,12 @@ import {
 import { HEAT_STEP_CLASSES, HeatScale } from '~/components/ui/heat-scale';
 import { HeatTip } from '~/components/ui/heat-tip';
 import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
+import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { useText } from '~/lib/i18n/useText';
 import { type SimInputs } from '~/lib/prop-calculator';
 import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
+import { ToolSectionId } from '~/lib/site/toolSectionIds';
 import { cn } from '~/lib/utilities';
 
 import { ComputationId } from './ComputationId';
@@ -25,6 +28,7 @@ import { panelDescription } from './kpiDescriptions';
 import { runSimulation } from './runSimulation';
 import { simInputsCacheKey, SimInputsKeyField } from './simInputsCacheKey';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
+import { ToolSection } from './ToolSection';
 import { useDebouncedComputation } from './useDebouncedSimulation';
 
 enum SensitivityMetric {
@@ -51,30 +55,27 @@ interface HeatmapRow {
 
 const WINRATES = [0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6] as const;
 const RR_RATIOS = [1, 1.5, 2, 2.5, 3, 3.5, 4] as const;
+const RR_STEPS: readonly number[] = RR_RATIOS;
+const WINRATE_STEPS: readonly number[] = WINRATES;
 const DEBOUNCE_MS = 700;
 const LOWEST_TILE_SHARE = 0.01;
+const METRIC_ORDER: readonly SensitivityMetric[] = [
+    SensitivityMetric.EvalPass,
+    SensitivityMetric.FundedSurvival,
+    SensitivityMetric.MonthlyNet,
+    SensitivityMetric.EvPerAttempt,
+];
 
 const HEATMAP_TABLE_CLASS = cn(
     'app-prop-calculator__sensitivity-table',
-    'text-xs tabular-nums',
-    'max-md:[&_td]:px-1',
-    'max-md:[&_tr>*:first-child]:sticky max-md:[&_tr>*:first-child]:left-0 max-md:[&_tr>*:first-child]:z-10 max-md:[&_tr>*:first-child]:bg-background max-md:[&_tr>*:first-child]:px-2',
+    'table-fixed text-xs tabular-nums [&_th]:text-xs',
+    '[&_tr>*]:p-0.5!  [&_tr>*:first-child]:w-14 [&_tr>*:first-child]:pl-3!',
 );
 
-const PENDING_ROWS_CLASS = '[&_tbody_tr]:h-[3.0625rem]';
-
 interface HeatLegendProperties {
+    hasBreakEven: boolean;
     high: null | string;
     low: null | string;
-}
-
-interface HeatmapCardProperties {
-    cells: Cell[];
-    currentRR: number;
-    currentWinrate: number;
-    description: string;
-    metric: SensitivityMetric;
-    pending: boolean;
 }
 
 interface HeatmapCellsProperties {
@@ -83,6 +84,15 @@ interface HeatmapCellsProperties {
     currentWinrate: number;
     metric: SensitivityMetric;
     scale: HeatScale;
+}
+
+interface HeatmapProperties {
+    cells: Cell[];
+    className: string | undefined;
+    currentRR: number;
+    currentWinrate: number;
+    description: string;
+    metric: SensitivityMetric;
 }
 
 interface SensitivityHeatmapProperties {
@@ -99,52 +109,69 @@ export default function SensitivityHeatmap({
     const { t } = useText('propTools');
     const pagesText = useText('propToolPages');
     const { cells, error, pending } = useSensitivityGrid(baseInputs);
-
-    if (error !== null) return <SimulationFailureNotice message={error} />;
+    const [phoneMetric, setPhoneMetric] = useState(SensitivityMetric.EvalPass);
+    const descriptions: Readonly<Record<SensitivityMetric, string>> = {
+        [SensitivityMetric.EvalPass]: panelDescription(
+            pagesText,
+            'sensitivityPass',
+        ),
+        [SensitivityMetric.EvPerAttempt]: t('sensitivity.evDescription'),
+        [SensitivityMetric.FundedSurvival]: panelDescription(
+            pagesText,
+            'sensitivityFundedSurvival',
+        ),
+        [SensitivityMetric.MonthlyNet]: panelDescription(
+            pagesText,
+            'sensitivityNet',
+        ),
+    };
 
     return (
-        <div
-            className={cn(
-                'app-prop-calculator__sensitivity-heatmap',
-                'grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
-            )}
+        <ToolSection
+            description={t('sensitivity.lead')}
+            id={ToolSectionId.Sensitivity}
+            isComputing={pending}
+            isPanel
+            title={t('sensitivity.heading')}
         >
-            <HeatmapCard
-                cells={cells}
-                currentRR={currentRR}
-                currentWinrate={currentWinrate}
-                description={panelDescription(pagesText, 'sensitivityPass')}
-                metric={SensitivityMetric.EvalPass}
-                pending={pending}
-            />
-            <HeatmapCard
-                cells={cells}
-                currentRR={currentRR}
-                currentWinrate={currentWinrate}
-                description={panelDescription(
-                    pagesText,
-                    'sensitivityFundedSurvival',
-                )}
-                metric={SensitivityMetric.FundedSurvival}
-                pending={pending}
-            />
-            <HeatmapCard
-                cells={cells}
-                currentRR={currentRR}
-                currentWinrate={currentWinrate}
-                description={panelDescription(pagesText, 'sensitivityNet')}
-                metric={SensitivityMetric.MonthlyNet}
-                pending={pending}
-            />
-            <HeatmapCard
-                cells={cells}
-                currentRR={currentRR}
-                currentWinrate={currentWinrate}
-                description={t('sensitivity.evDescription')}
-                metric={SensitivityMetric.EvPerAttempt}
-                pending={pending}
-            />
-        </div>
+            <SimulationFailureNotice message={error} />
+            {error === null && (
+                <>
+                    <div className="md:hidden">
+                        <ToolbarSelect
+                            label={t('sensitivity.shown')}
+                            onValueChange={(value) =>
+                                setPhoneMetric(
+                                    z.enum(SensitivityMetric).parse(value),
+                                )
+                            }
+                            options={METRIC_ORDER.map((metric) => ({
+                                label: t(`sensitivity.title.${metric}`),
+                                value: metric,
+                            }))}
+                            value={phoneMetric}
+                        />
+                    </div>
+                    <div className="app-prop-calculator__sensitivity-heatmap grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
+                        {METRIC_ORDER.map((metric) => (
+                            <Heatmap
+                                cells={cells}
+                                className={
+                                    metric === phoneMetric
+                                        ? undefined
+                                        : 'max-md:hidden'
+                                }
+                                currentRR={currentRR}
+                                currentWinrate={currentWinrate}
+                                description={descriptions[metric]}
+                                key={metric}
+                                metric={metric}
+                            />
+                        ))}
+                    </div>
+                </>
+            )}
+        </ToolSection>
     );
 }
 
@@ -171,10 +198,10 @@ function formatMetricValue(
     }
 }
 
-function HeatLegend({ high, low }: HeatLegendProperties) {
+function HeatLegend({ hasBreakEven, high, low }: HeatLegendProperties) {
     const { t } = useText('propTools');
     return (
-        <span className="app-prop-calculator__heat-legend flex items-center gap-2 text-xs tabular-nums">
+        <span className="app-prop-calculator__heat-legend flex items-center gap-2 text-xs text-ink-muted tabular-nums">
             <span data-heat-legend-end>
                 {low ?? <SkeletonText className="w-8" />}
             </span>
@@ -197,43 +224,54 @@ function HeatLegend({ high, low }: HeatLegendProperties) {
             <span data-heat-legend-end>
                 {high ?? <SkeletonText className="w-8" />}
             </span>
+            {hasBreakEven && (
+                <span className="ml-2 flex items-center gap-1.5">
+                    <span aria-hidden className="h-3 w-0.5 bg-ink" />
+                    {t('sensitivity.profitLine')}
+                </span>
+            )}
         </span>
     );
 }
 
-function HeatmapCard({
+function Heatmap({
     cells,
+    className,
     currentRR,
     currentWinrate,
     description,
     metric,
-    pending,
-}: HeatmapCardProperties) {
+}: HeatmapProperties) {
     const { format, t } = useText('propTools');
     const scale = useMemo(() => metricScale(cells, metric), [cells, metric]);
     const isScaleKnown = cells.length > 0 || scale === HeatScale.PROBABILITY;
     return (
-        <ToolPanel
-            className={`app-prop-calculator__sensitivity-${metric}`}
-            description={
-                <HeatLegend
-                    high={
-                        isScaleKnown
-                            ? formatMetricValue(format, scale.high, metric)
-                            : null
-                    }
-                    low={
-                        isScaleKnown
-                            ? formatMetricValue(format, scale.low, metric)
-                            : null
-                    }
-                />
-            }
-            info={description}
-            isComputing={pending}
-            title={t(`sensitivity.title.${metric}`)}
-            titleAs="h3"
+        <div
+            className={cn(
+                `app-prop-calculator__sensitivity-${metric}`,
+                'flex min-w-0 flex-col gap-2',
+                className,
+            )}
         >
+            <PanelSubheading info={description}>
+                {t(`sensitivity.title.${metric}`)}
+            </PanelSubheading>
+            <HeatLegend
+                hasBreakEven={isMoneyMetric(metric)}
+                high={
+                    isScaleKnown
+                        ? formatMetricValue(format, scale.high, metric)
+                        : null
+                }
+                low={
+                    isScaleKnown
+                        ? formatMetricValue(format, scale.low, metric)
+                        : null
+                }
+            />
+            <p className="m-0 mt-1 pl-14 text-center text-xs text-ink-muted">
+                {t('inputs.rewardToRisk')}
+            </p>
             <HeatmapCells
                 cells={cells}
                 currentRR={currentRR}
@@ -241,7 +279,7 @@ function HeatmapCard({
                 metric={metric}
                 scale={scale}
             />
-        </ToolPanel>
+        </div>
     );
 }
 
@@ -306,14 +344,16 @@ function HeatmapCells({
                           })
                         : '';
                     if (!cell)
-                        return <Skeleton className="h-9 w-12 rounded-sm" />;
+                        return <Skeleton className="h-9 w-full rounded-sm" />;
                     const value = metricValue(cell, metric);
                     return (
                         <HeatTip text={tooltip}>
                             <span
                                 className={cn(
-                                    'flex h-9 w-12 items-center justify-center rounded-sm transition-colors',
+                                    'relative flex h-9 w-full items-center justify-center rounded-sm transition-colors',
                                     scale.tileClassName(value),
+                                    isMoneyMetric(metric) &&
+                                        profitLineClass(cells, cell, metric),
                                     isCurrent &&
                                         'outline-2 outline-offset-1 outline-ink',
                                 )}
@@ -330,7 +370,7 @@ function HeatmapCells({
             });
         }
         return cols;
-    }, [closestRR, closestWinrate, format, metric, scale, t]);
+    }, [cells, closestRR, closestWinrate, format, metric, scale, t]);
 
     return (
         <DataTable<HeatmapRow>
@@ -340,12 +380,22 @@ function HeatmapCells({
             narrowLayout={DataTableNarrowLayout.Scroll}
             rowId={(r) => String(r.winrate)}
             skeletonRows={WINRATES.length}
-            tableClassName={cn(
-                HEATMAP_TABLE_CLASS,
-                cells.length === 0 && PENDING_ROWS_CLASS,
-            )}
+            tableClassName={HEATMAP_TABLE_CLASS}
         />
     );
+}
+
+function isMoneyMetric(metric: SensitivityMetric): boolean {
+    switch (metric) {
+        case SensitivityMetric.EvalPass:
+        case SensitivityMetric.FundedSurvival: {
+            return false;
+        }
+        case SensitivityMetric.EvPerAttempt:
+        case SensitivityMetric.MonthlyNet: {
+            return true;
+        }
+    }
 }
 
 function metricScale(
@@ -386,6 +436,28 @@ function metricValue(cell: Cell, metric: SensitivityMetric): number {
 function nearest<T extends number>(target: number, options: readonly T[]): T {
     return options.reduce((best, v) =>
         Math.abs(v - target) < Math.abs(best - target) ? v : best,
+    );
+}
+
+function profitLineClass(
+    cells: readonly Cell[],
+    cell: Cell,
+    metric: SensitivityMetric,
+): string | undefined {
+    if (metricValue(cell, metric) <= 0) return undefined;
+    const isLossAt = (winrate: number | undefined, rr: number | undefined) => {
+        const neighbor = cells.find(
+            (candidate) => candidate.winrate === winrate && candidate.rr === rr,
+        );
+        return neighbor !== undefined && metricValue(neighbor, metric) <= 0;
+    };
+    const winrateIndex = WINRATE_STEPS.indexOf(cell.winrate);
+    const rrIndex = RR_STEPS.indexOf(cell.rr);
+    return cn(
+        isLossAt(cell.winrate, RR_STEPS[rrIndex - 1]) &&
+            'before:absolute before:-inset-y-0.75 before:-left-0.75 before:w-0.5 before:bg-ink',
+        isLossAt(WINRATE_STEPS[winrateIndex - 1], cell.rr) &&
+            'after:absolute after:-inset-x-0.75 after:-top-0.75 after:h-0.5 after:bg-ink',
     );
 }
 

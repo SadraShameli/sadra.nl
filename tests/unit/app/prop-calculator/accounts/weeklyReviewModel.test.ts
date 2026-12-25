@@ -1794,9 +1794,7 @@ describe('buildWeeklyReview stage on the review date', () => {
 
 describe('buildWeeklyReview headline label', () => {
     it('calls the headline the documented one while the rulebook is the default', () => {
-        expect(readyHeadlineLabel(DEFAULT_RULEBOOK)).toBe(
-            'Risk per trade according to Your rule',
-        );
+        expect(readyHeadlineLabel(DEFAULT_RULEBOOK)).toBe('Your rule');
     });
 
     it('names the custom rule and the hard rule it differs from once the rulebook deviates', () => {
@@ -1811,7 +1809,7 @@ describe('buildWeeklyReview headline label', () => {
             },
         });
         expect(label).toBe(
-            'Risk per trade according to Your own rule (differs in the risk on a live account)',
+            'Your own rule (differs in the risk on a live account)',
         );
     });
 });
@@ -1910,8 +1908,9 @@ describe('buildWeeklyReview takes payouts off the last balance', () => {
             expect(reviewSubmitPayload(result, new Set()).snapshots).toEqual(
                 [],
             );
-            expect(result.nothingToRecordNotice).not.toContain('tick');
-            expect(result.notUpdatedNotice).not.toContain('tick');
+            expect(result.notUpdatedNotice).toBe(
+                '1 account has no new balance yet. It is left out until you update it.',
+            );
         },
     );
 

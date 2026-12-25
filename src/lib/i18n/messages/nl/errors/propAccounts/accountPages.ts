@@ -7,13 +7,14 @@ export const dutchAccountPagesErrorMessages: Translated<
     amountRequired: 'Vul het bedrag in',
     basisRequired: 'Kies of het opgegeven totaal bruto of netto is',
     pickFirm: 'Kies een firm',
+    reasonRequired: 'Kies een reden',
     reportedTotalRequired: 'Vul het opgegeven totaal in',
     rulebook: {
         count: 'Vul een heel getal in',
         dollarAmount: 'Vul een dollarbedrag in',
-        everyFraction: 'Vul elk rungdeel in',
+        everyFraction: 'Vul elke stap in',
         fractions:
-            'Vul delen in, gescheiden door puntkomma’s, bijvoorbeeld 0,2; 0,3; 0,4; 0,1',
+            'Vul percentages in met puntkomma’s ertussen, bijvoorbeeld 20; 30; 40; 10',
         notWholeCents:
             '{dollars, number, ::.########## group-off} dollar is geen heel aantal centen',
         number: 'Vul een getal in',
@@ -28,4 +29,5 @@ export const dutchAccountPagesErrorMessages: Translated<
             'de funded take profit, geschaald om de reward multiple gelijk te houden: {problem}',
         singleValue: 'Vul één waarde in',
     },
+    transferKindRequired: 'Kies storting of opname',
 };

@@ -41,19 +41,22 @@ vi.mock(
     },
 );
 
-import {
-    type ComparisonViewRequest,
-    useComparisonView,
-} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FirmComparisonTable';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorSimInputs';
 import {
     BatchLossCache,
     type PricedComparisonRow,
     type RankedComparison,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/objectiveRanking';
 import {
+    type ComparisonRequest,
+    useComparisonView,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useComparisonView';
+import {
     dollars,
     findFirm,
     FirmId,
+    NO_PLAN_OPT_INS,
     type PlanId,
     simulate,
     TopStepVariant,
@@ -109,15 +112,24 @@ describe('useComparisonView prices a row once, however the ranking is recomputed
     let root: Root;
     let ranked: null | RankedComparison<Row> = null;
     const rows = fixtureRows();
-    const ruinRequest: ComparisonViewRequest = {
+    const ruinRequest: ComparisonRequest = {
         bankrollCents: RUIN_FIXTURE_BANKROLL_CENTS,
+        baseInputs: { ...buildSimInputs(defaultCalculatorState()), seed: 5 },
         isBankrollPending: false,
         objective: SizingObjective.RuinFirst,
-        seed: 5,
+        planOptIns: NO_PLAN_OPT_INS,
+        screenHourFilters: {
+            accountsPerSessionInput: '',
+            hoursPerDayInput: '',
+            onAccountsPerSessionChange: vi.fn(),
+            onHoursPerDayChange: vi.fn(),
+            onTopLimitChange: vi.fn(),
+            topLimitInput: 'all',
+        },
     };
 
     function Probe(properties: {
-        request: ComparisonViewRequest;
+        request: ComparisonRequest;
         rows: readonly Row[];
     }) {
         ranked = useComparisonView(properties.rows, properties.request).ranked;
@@ -125,7 +137,7 @@ describe('useComparisonView prices a row once, however the ranking is recomputed
     }
 
     function render(
-        request: ComparisonViewRequest,
+        request: ComparisonRequest,
         shown: readonly Row[] = rows,
     ): void {
         act(() => {
@@ -188,7 +200,10 @@ describe('useComparisonView prices a row once, however the ranking is recomputed
 
     it('re-prices every row when the seed changes', () => {
         render(ruinRequest);
-        render({ ...ruinRequest, seed: ruinRequest.seed + 1 });
+        render({
+            ...ruinRequest,
+            baseInputs: { ...ruinRequest.baseInputs, seed: 6 },
+        });
         expect(pricing.calls).toBe(POSITIVE_EV_ROWS * 2);
     });
 

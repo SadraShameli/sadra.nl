@@ -1,5 +1,14 @@
 import 'server-only';
-import { and, asc, desc, eq, getTableColumns, gte, lt } from 'drizzle-orm';
+import {
+    and,
+    asc,
+    desc,
+    eq,
+    getTableColumns,
+    gte,
+    isNotNull,
+    lt,
+} from 'drizzle-orm';
 
 import type { WeekStart } from '~/lib/lifting/types';
 import type { db as Database } from '~/server/db';
@@ -23,6 +32,7 @@ import {
 } from '~/server/db';
 
 const TRAINING_SESSIONS_MAX = 5000;
+const RECENT_RECORDS = 5;
 
 async function getUserWeekStart(context: {
     db: typeof Database;
@@ -34,6 +44,13 @@ async function getUserWeekStart(context: {
     });
     const raw = settings?.weekStart ?? 'mon';
     return (WEEK_START_VALUES as readonly string[]).includes(raw) ? raw : 'mon';
+}
+
+function isFinishedWorkoutOf(userId: string) {
+    return and(
+        eq(liftingWorkout.userId, userId),
+        isNotNull(liftingWorkout.endedAt),
+    );
 }
 
 async function loadTrainingSessions(context: {
@@ -79,6 +96,7 @@ export const liftingAnalyticsRouter = createTRPCRouter({
                 .where(
                     and(
                         eq(liftingWorkout.userId, ctx.userId),
+                        isNotNull(liftingSet.completedAt),
                         eq(liftingWorkoutExercise.exerciseId, input.exerciseId),
                         ...(input.from
                             ? [gte(liftingWorkout.startedAt, input.from)]
@@ -132,6 +150,7 @@ export const liftingAnalyticsRouter = createTRPCRouter({
                 .where(
                     and(
                         eq(liftingWorkout.userId, ctx.userId),
+                        isNotNull(liftingSet.completedAt),
                         gte(liftingWorkout.startedAt, input.from),
                         lt(liftingWorkout.startedAt, toExclusive),
                     ),
@@ -176,13 +195,14 @@ export const liftingAnalyticsRouter = createTRPCRouter({
                     startedAt: liftingWorkout.startedAt,
                 })
                 .from(liftingWorkout)
-                .where(eq(liftingWorkout.userId, ctx.userId))
+                .where(isFinishedWorkoutOf(ctx.userId))
                 .orderBy(desc(liftingWorkout.startedAt))
                 .limit(1),
             ctx.db
                 .select({
                     ...getTableColumns(liftingPersonalRecord),
                     exerciseName: liftingExercise.name,
+                    exerciseSlug: liftingExercise.slug,
                 })
                 .from(liftingPersonalRecord)
                 .innerJoin(
@@ -191,7 +211,7 @@ export const liftingAnalyticsRouter = createTRPCRouter({
                 )
                 .where(eq(liftingPersonalRecord.userId, ctx.userId))
                 .orderBy(desc(liftingPersonalRecord.achievedAt))
-                .limit(3),
+                .limit(RECENT_RECORDS),
             loadTrainingSessions(ctx),
         ]);
         return { lastWorkout, recentPrs, ...training };
@@ -225,6 +245,7 @@ export const liftingAnalyticsRouter = createTRPCRouter({
                 .where(
                     and(
                         eq(liftingWorkout.userId, ctx.userId),
+                        isNotNull(liftingSet.completedAt),
                         gte(liftingWorkout.startedAt, input.from),
                         lt(liftingWorkout.startedAt, toExclusive),
                     ),

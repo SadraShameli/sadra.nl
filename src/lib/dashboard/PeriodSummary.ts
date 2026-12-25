@@ -9,10 +9,11 @@ import {
 import type { OverviewAssessment, ProfileOverview } from './overview';
 
 import {
+    isWeeklyPeriod,
     isWithin,
     type OverviewPeriod,
+    periodParts,
     periodSpan,
-    periodSpans,
 } from './OverviewPeriod';
 
 export interface AdherenceBar {
@@ -25,6 +26,7 @@ export interface PeriodSummary {
     readonly adherence: readonly AdherenceBar[];
     readonly finishedWorkouts: number;
     readonly followed: number;
+    readonly isWeekly: boolean;
     readonly judged: number;
     readonly openWorkouts: number;
     readonly outcomes: number;
@@ -56,7 +58,7 @@ export function summarizePeriod(
     now: Date,
 ): PeriodSummary {
     const span = periodSpan(period, now);
-    const spans = periodSpans(period, now);
+    const parts = periodParts(period, now);
     const trades = overview.assessments.filter(
         ({ createdAt, outcome }) =>
             COUNTED.has(outcome) && isWithin(createdAt, span),
@@ -68,18 +70,19 @@ export function summarizePeriod(
     const finished = workouts.filter(({ endedAt }) => endedAt !== null);
     const resultDays = cumulativeResult(trades);
     return {
-        adherence: spans.map((part) => {
+        adherence: parts.map((part) => {
             const inPart = judged.filter(({ createdAt }) =>
                 isWithin(createdAt, part),
             );
             return {
-                date: part.start,
+                date: part.date,
                 followed: followedIn(inPart),
                 total: inPart.length,
             };
         }),
         finishedWorkouts: finished.length,
         followed: followedIn(judged),
+        isWeekly: isWeeklyPeriod(period),
         judged: judged.length,
         openWorkouts: workouts.length - finished.length,
         outcomes: trades.length,
@@ -92,8 +95,8 @@ export function summarizePeriod(
         sets: finished.reduce((sum, { setCount }) => sum + setCount, 0),
         topDeviation: topDeviationIn(judged),
         wins: trades.filter(({ outcome }) => outcome === 'win').length,
-        workouts: spans.map((part) => ({
-            date: part.start,
+        workouts: parts.map((part) => ({
+            date: part.date,
             workouts: finished.filter(({ startedAt }) =>
                 isWithin(startedAt, part),
             ).length,

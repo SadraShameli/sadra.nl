@@ -14,31 +14,27 @@ export const dutchPropOverviewKpisMessages: Translated<
     },
     expectedNet: {
         allRefused: 'Geen van je plannen kon worden berekend.',
+        basis: 'Telt alleen payouts die je ontvangt. Met de payout die aan het einde nog openstaat is het {inclusive}.',
         label: 'Verwacht per account per maand',
         noSlot: 'Geen funded account',
         pending: 'Wordt berekend',
-        ready: 'Gemiddelde van {slots, plural, one {{slots, number} funded account} other {{slots, number} funded accounts}}{excluded, plural, =0 {} one { ({excluded, number} niet berekend)} other { ({excluded, number} niet berekend)}}; {inclusive} met de laatste open payout',
+        ready: 'Gemiddelde van {slots, plural, one {{slots, number} funded account} other {{slots, number} funded accounts}}{excluded, plural, =0 {} other { ({excluded, number} niet berekend)}}',
     },
     followed: {
-        basis: 'Vergeleken met het risico dat je hebt overgenomen. Minder risico dan dat telt ook als niet gevolgd.',
+        basis: 'Gevolgd betekent dat je risico hoogstens {step} afweek van het risico dat je accepteerde. Minder risico telt ook als niet gevolgd.{unrecorded, plural, =0 {} one { {unrecorded, number} beslissing zonder ingevuld risico telt niet mee.} other { {unrecorded, number} beslissingen zonder ingevuld risico tellen niet mee.}}',
         empty: 'Nog geen beslissingen',
         label: 'Advies gevolgd',
         noActualRisk:
             '{count, select, 1 {1 beslissing} other {{count} beslissingen}} zonder het risico dat je echt nam',
         noRulebook: 'Heeft je regelboek nodig',
         pending: 'Wacht op je sizingbeslissingen',
-        ready: '{n, select, 1 {1 beslissing} other {{n} beslissingen}}, binnen {step} van het advies{unrecorded, plural, =0 {} other {; {unrecorded, number} niet ingevuld}}',
+        ready: '{n, select, 1 {{followed} van 1 beslissing} other {{followed} van {n} beslissingen}}',
     },
     funding: {
         detail: 'Niet je eigen geld. Evals: {amount} in {count, plural, one {{count, number} account} other {{count, number} accounts}}.',
         label: 'Totale accountgrootte',
     },
-    multiple: {
-        detail: 'Ontvangen payouts gedeeld door uitgaven',
-        label: 'Rendement',
-    },
     net: {
-        detail: 'Ontvangen payouts min uitgaven',
         label: 'Netto',
     },
     noSpend: 'Nog geen uitgaven',
@@ -52,6 +48,10 @@ export const dutchPropOverviewKpisMessages: Translated<
         label: 'Eigen resultaat per account per maand',
         ledgerOnly:
             '{count, plural, one {{count, number} account} other {{count, number} accounts}} zonder plan niet meegeteld',
+    },
+    roi: {
+        basis: 'Je kreeg {multiple} terug van wat je uitgaf. Per jaar is dat {yearly}.',
+        label: 'Rendement op uitgaven',
     },
     sourceFailed: 'Je {sources} zijn niet geladen',
     spend: {

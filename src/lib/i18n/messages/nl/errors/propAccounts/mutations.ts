@@ -27,7 +27,7 @@ export const dutchAccountMutationErrorMessages: Translated<
     ledgerOnlyPlanRules:
         '{named, select, no {Dit kasboekaccount} other {Kasboekaccount "{account}"}} kan geen wijziging krijgen waarvoor planregels nodig zijn. Zet het eerst om naar een gemodelleerd plan, zodra het plan is gemodelleerd.',
     ledgerOnlySnapshot:
-        '{named, select, no {Dit kasboekaccount} other {Kasboekaccount "{account}"}} accepteert in een snapshot alleen {fields}; de andere velden zijn voor planregels die het account niet heeft. Zet het eerst om naar een gemodelleerd plan, zodra het plan is gemodelleerd.',
+        '{named, select, no {Dit kasboekaccount} other {Kasboekaccount "{account}"}} accepteert bij een saldo alleen {fields}; de andere velden zijn voor planregels die het account niet heeft. Zet het eerst om naar een gemodelleerd plan, zodra het plan is gemodelleerd.',
     mixedCopyGroup:
         'Copy group "{group}" zou deze fases mengen: {stages}. {memberStages, select, none {} other {De fase van de huidige leden is {memberStages}. }}{joining, plural, one {De fase van het nieuwe account is} other {De fase van de nieuwe accounts is}} {joiningStages}. Alle leden van een groep moeten in dezelfde fase zitten, ook inactieve en gearchiveerde leden.',
     modeledKept:
@@ -59,7 +59,7 @@ export const dutchDatabaseErrorMessages: Translated<
         'Een payout kan niet zijn uitbetaald voordat die is goedgekeurd',
     reference:
         'De wijziging verwijst naar een item dat niet meer bestaat, of naar een item waar andere gegevens nog naar verwijzen',
-    roundLabelTaken: 'Er is al een ronde met dit label',
+    roundLabelTaken: 'Je hebt al een ronde met deze naam',
     scenarioNameTaken: 'Er is al een opgeslagen scenario met deze naam',
     textTooLong: 'Een tekst is langer dan de database accepteert',
     valueOutOfRange:
@@ -107,30 +107,29 @@ export const dutchRateLimitErrorMessages: Translated<
 export const dutchRoundErrorMessages: Translated<typeof roundErrorMessages> = {
     alreadyClosed: 'Ronde "{round}" is al gesloten op {closedOn}',
     budgetSpent:
-        'Ronde "{round}" heeft al {spent, number, ::currency/USD unit-width-narrow .00} van het budget van {budget, number, ::currency/USD unit-width-narrow .00} uitgegeven; zet "Toch toevoegen" aan om nog een account toe te voegen',
+        'Ronde "{round}" heeft al {spent, number, ::currency/USD unit-width-narrow .00} van het budget van {budget, number, ::currency/USD unit-width-narrow .00} uitgegeven; zet "Meer dan het budget toestaan" aan om nog een account toe te voegen',
     closed: 'Ronde "{round}" is gesloten; open een nieuwe ronde of kies een andere',
     closesBeforeOpening:
         'Ronde "{round}" zou op {closedOn} sluiten, voordat die op {openedOn} opent; kies datums op volgorde',
     firmInUse:
         'Firm "{firm}" wordt nog gebruikt door een account, een ronde, een firmstatus of een overzicht van de firm; verplaats of verwijder die eerst',
-    inUse: 'Ronde "{round}" heeft nog accounts; verplaats ze eerst naar een andere ronde of haal ze uit de ronde',
 };
 
 export const dutchSnapshotErrorMessages: Translated<
     typeof snapshotErrorMessages
 > = {
     accountFix:
-        '{problem} Dit staat ingesteld op het account, dus bewerk het account om het op te lossen; een snapshot kan het niet wijzigen.',
+        '{problem} Dit staat ingesteld op het account, dus bewerk het account om het op te lossen; een saldo kan het niet wijzigen.',
     alreadyStored:
-        'Er is al een snapshot opgeslagen voor "{account}" op {asOf}; verwijder die eerst of gebruik een andere datum',
+        '"{account}" heeft al een saldo op {asOf}; bewerk dat of kies een andere datum',
     eitherField:
-        'Vul {field, select, dashboardFloorCents {de drawdown-ondergrens op het dashboard of het hoogste saldo tijdens een dag} other {het hoogste saldo tijdens een dag of de drawdown-ondergrens op het dashboard}} in: de ondergrens van dit plan loopt daarin mee',
+        'Vul {field, select, dashboardFloorCents {de drawdownlimiet die de firm toont of het hoogste saldo tijdens een dag} other {het hoogste saldo tijdens een dag of de drawdownlimiet die de firm toont}} in: de limiet van dit plan beweegt daarmee mee',
     fieldEither: '{first} of {second}',
     fieldRequired: '{field} is verplicht',
     implausible:
-        'De snapshot voor "{account}" op {asOf} past niet bij het account in de fase {stage}: {problems}{others, select, none {} other { (en nog {others} onwaarschijnlijke snapshots)}}{remedy, select, upgrade {; verwijder die snapshot voordat je het account omzet en voer een nieuwe in zodra het account het plan volgt} other {}}',
+        'Het saldo voor "{account}" op {asOf} past niet bij het account in de fase {stage}: {problems}{others, select, none {} other { (en nog {others} saldo’s die niet passen)}}{remedy, select, upgrade {; verwijder dat saldo voordat je het account omzet en voer een nieuw saldo in zodra het account het plan volgt} other {}}',
     missingFields:
-        'De snapshot voor "{account}" op {asOf} mist wat het plan in de fase {stage} vereist: {fields}{others, select, none {} other { (en nog {others} snapshots met ontbrekende velden)}}{remedy, select, upgrade {; verwijder die snapshot voordat je het account omzet en voer een nieuwe in zodra het account het plan volgt} other {}}',
+        'Het saldo voor "{account}" op {asOf} mist wat het plan in de fase {stage} vereist: {fields}{others, select, none {} other { (en nog {others} saldo’s met ontbrekende velden)}}{remedy, select, upgrade {; verwijder dat saldo voordat je het account omzet en voer een nieuw saldo in zodra het account het plan volgt} other {}}',
 };
 
 export const dutchViolationErrorMessages: Translated<

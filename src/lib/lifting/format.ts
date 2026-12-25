@@ -12,6 +12,13 @@ export const KG_PER_LB = 0.45359237;
 export const CM_PER_IN = 2.54;
 export const M_PER_MI = 1609.344;
 
+const WHOLE_WEIGHT_FROM = 1000;
+const TYPED_WEIGHT_DIGITS = 2;
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_HOUR = 3600;
+const CLOCK_PATTERN = /^(?:(\d+):)?(\d+):([0-5]\d)$/u;
+const MINUTES_PATTERN = /^\d+$/u;
+
 const UNIT_LENGTHS: ReadonlySet<MeasurementUnit> = new Set(UNIT_LENGTH_VALUES);
 const UNIT_WEIGHTS: ReadonlySet<MeasurementUnit> = new Set(UNIT_WEIGHT_VALUES);
 
@@ -21,6 +28,36 @@ export class IncompatibleMeasurementUnitsError extends Error {
         this.name = 'IncompatibleMeasurementUnitsError';
     }
 }
+
+export const ClockDuration = {
+    read(text: string): null | number {
+        const typed = text.trim();
+        if (MINUTES_PATTERN.test(typed))
+            return Number(typed) * SECONDS_PER_MINUTE;
+        const match = CLOCK_PATTERN.exec(typed);
+        if (match === null) return null;
+        const [, hours = '0', minutes = '0', seconds = '0'] = match;
+        return (
+            Number(hours) * SECONDS_PER_HOUR +
+            Number(minutes) * SECONDS_PER_MINUTE +
+            Number(seconds)
+        );
+    },
+
+    write(totalSeconds: number): string {
+        const hours = Math.floor(totalSeconds / SECONDS_PER_HOUR);
+        const minutes = Math.floor(
+            (totalSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE,
+        );
+        const seconds = String(totalSeconds % SECONDS_PER_MINUTE).padStart(
+            2,
+            '0',
+        );
+        return hours === 0
+            ? `${minutes}:${seconds}`
+            : `${hours}:${String(minutes).padStart(2, '0')}:${seconds}`;
+    },
+};
 
 export const DistanceUnit = {
     fromDisplay(value: number, unit: UnitDistance): number {
@@ -111,9 +148,17 @@ export const MeasurementUnitConversion = {
 };
 
 export const WeightUnit = {
+    asTyped(valueKg: number, unit: UnitWeight): number {
+        const display = WeightUnit.toDisplay(valueKg, unit);
+        return WeightUnit.fromDisplay(
+            Number(display.toFixed(TYPED_WEIGHT_DIGITS)),
+            unit,
+        );
+    },
+
     format(format: LocaleFormat, valueKg: number, unit: UnitWeight): string {
         const display = WeightUnit.toDisplay(valueKg, unit);
-        return `${format.number(display, Math.abs(display) < 100 ? 1 : 0)} ${unit}`;
+        return `${format.number(display, Math.abs(display) < WHOLE_WEIGHT_FROM ? 1 : 0)} ${unit}`;
     },
 
     fromDisplay(value: number, unit: UnitWeight): number {

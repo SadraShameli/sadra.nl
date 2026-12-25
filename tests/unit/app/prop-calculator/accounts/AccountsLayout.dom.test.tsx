@@ -49,7 +49,7 @@ vi.mock(
     () => ({ OverviewView: () => null, PendingOverview: () => null }),
 );
 
-const { default: PropAccountsLayout, generateMetadata } =
+const { default: PropAccountsLayout, metadata } =
     await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/layout');
 const { default: PropAccountsPage } =
     await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/page');
@@ -129,8 +129,8 @@ describe('the accounts area guard (F-56)', () => {
         expect(harness.session).not.toHaveBeenCalled();
     });
 
-    it('keeps every accounts page out of search engines', async () => {
-        const metadata = await generateMetadata();
+    it('keeps every accounts page out of search engines and leaves the end of the tab title to the site', () => {
+        expect(metadata).not.toHaveProperty('title');
         expect(metadata.robots).toEqual({ follow: false, index: false });
     });
 });

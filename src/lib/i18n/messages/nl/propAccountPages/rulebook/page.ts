@@ -9,19 +9,17 @@ export const dutchRulebookViewMessages: Translated<
         save: 'Regelboek opslaan',
         saved: 'Regelboek opgeslagen.',
         unsaved: 'Niet-opgeslagen wijzigingen',
+        wrongFields:
+            '{count, plural, one {{count, number} veld klopt nog niet} other {{count, number} velden kloppen nog niet}}',
     },
-    custom: 'eigen',
     dayStop: 'Stoppen voor de dag, funded',
     deviation: {
-        backInLine: 'Weer gelijk aan de standaardregels: {sources}.',
-        evalRisk:
-            'In de eval riskeer je het meeste dat het plan toestaat ({rule}), dus je hoeft geen bedrag in te vullen.',
-        fixFields: 'Verbeter de gemarkeerde velden om te zien wat afwijkt.',
-        headlineAfter: 'Titel boven je advies na de import: “{label}”.',
-        headlinePreview: 'Titel boven je advies: “{label}”.',
-        matches: 'Gelijk aan de standaardregels',
-        new: 'Wijkt nu af van de standaardregels: {sources}.',
         title: 'Afwijkingen van de standaardregels',
+        value: '<own>{value}</own>, standaard {standard}',
+    },
+    empty: {
+        notSet: 'Niet ingesteld',
+        off: 'Uit',
     },
     eval: {
         ladderSource: 'Risico per stap',
@@ -32,18 +30,15 @@ export const dutchRulebookViewMessages: Translated<
                 'Vaste stappen, gevonden voor MFF Rapid 50K',
         },
         mode: 'Hoe je evals handelt',
-        modeInfo: 'Bron: {sources}. Standaard: {mode}.',
         modeOption: {
             ladder: 'Met een ladder',
             'max-risk': 'Grootste risico dat het plan toestaat',
         },
         riskNotStored:
-            'Je riskeert het meeste dat het plan toestaat ({rule}) en stopt voor de dag bij een winst die je kiest.',
+            'Je riskeert het meeste dat het plan toestaat en stopt voor de dag bij een winst die je kiest.',
     },
-    fixFieldsFirst: 'Verbeter eerst de gemarkeerde velden.',
     hazard: {
-        hint: 'Hoe vaak deze firm een account na een payout live zet.',
-        info: 'Je eigen schatting; geen enkele firm publiceert dit. Het telt mee in alle berekeningen voor accounts bij die firm.',
+        info: 'Hoe vaak een firm een account na een payout live zet. Dit is je eigen schatting, want geen enkele firm publiceert het. Het telt mee in alle berekeningen voor accounts bij die firm.',
         measured:
             'Uit je eigen accounts: {rate} ({moved} gingen live na {payouts, select, 1 {1 payout} other {{payouts} payouts}}).',
         measuredWithRecorded:
@@ -60,17 +55,11 @@ export const dutchRulebookViewMessages: Translated<
     },
     import: {
         apply: 'Deze instellingen gebruiken',
-        cancel: 'Annuleren',
-        change: {
-            applied: '{field}: {from} wordt {to} ({rule})',
-            'ignored-zero':
-                '{field}: blijft {current}, omdat je tradingplan 0 heeft',
-            'not-stored':
-                '{field} {value}: niet gebruikt, omdat je in de eval het meeste riskeert dat het plan toestaat ({rule})',
-            rejected:
-                '{field}: blijft {current}, omdat {value} niet kan ({problem})',
-            scaled: '{field}: {from} wordt {to}, zodat je {reward} blijft winnen ({rule})',
-            unchanged: '{field}: is al {value}',
+        button: 'Uit tradingplan',
+        column: {
+            after: 'Straks',
+            now: 'Nu',
+            setting: 'Instelling',
         },
         field: {
             'eval-risk': 'Risico per evaltrade',
@@ -78,49 +67,37 @@ export const dutchRulebookViewMessages: Translated<
             'funded-take-profit': 'Take profit, funded',
             'max-trades-per-window': 'Trades per venster, hoogstens',
         },
-        hidePreview: 'Wijzigingen verbergen',
         imported: 'Ingevuld. Sla het regelboek op om het te bewaren.',
         info: 'Neemt het risico en het aantal trades over uit “{plan}”. Er verandert niets tot je opslaat.',
         missing:
-            'Je hebt nog geen tradingplan. <link>Voeg een tradingplan toe</link> om de instellingen hier te gebruiken.',
-        outcome: {
-            applied: 'Verandert',
-            'ignored-zero': 'Blijft',
-            'not-stored': 'Niet gebruikt',
-            rejected: 'Niet mogelijk',
-            scaled: 'Verandert',
-            unchanged: 'Gelijk',
+            'Je hebt nog geen tradingplan. Voeg er een toe om de instellingen hier te gebruiken.',
+        note: {
+            'ignored-zero': 'Je tradingplan heeft 0, dus er verandert niets.',
+            'not-stored':
+                'Je plan zegt {value}, maar in de eval riskeer je het meeste dat het plan van de firm toestaat.',
+            rejected: 'Je tradingplan heeft {value}. {problem}.',
+            scaled: 'Je wint nog steeds {reward} per trade.',
         },
-        preview: 'Wijzigingen tonen',
-        region: 'Wijzigingen',
-        rule: {
-            'Hard Rule 3': 'standaardregel 3',
-            'Hard Rule 5': 'standaardregel 5',
-            'Hard Rule 6': 'standaardregel 6',
-        },
-        title: 'Overnemen uit je tradingplan',
+        openPlans: 'Tradingplannen openen',
+        title: 'De instellingen van je tradingplan gebruiken',
         unreadable: '“{plan}” kon niet worden gelezen',
         unreadableDetail: 'Open eerst het tradingplan en sla het opnieuw op.',
     },
     lead: 'Je handelsregels. Het advies over je risico gebruikt deze waarden.',
     loadFailed: 'Je regelboek kon niet worden geladen',
-    metaDescription:
-        'Je handelsregels. Het advies over je risico gebruikt deze waarden.',
-    metaTitle: 'Regelboek',
     overwrite: {
         button: 'Vervangen door een nieuw regelboek',
         detail: 'Je opgeslagen regelboek kon niet worden gelezen. Als je opslaat, komt dit ervoor in de plaats.',
         title: 'Je begint met de standaardregels',
     },
     payout: {
-        allowBelow: 'Minder buffer toestaan dan {rule}',
-        breaks: 'Dit gaat in tegen {rule}',
+        allowBelow: 'Minder dan {minimum} toestaan',
+        breaks: 'Dit gaat in tegen de standaardregels',
         breaksDetail:
-            'Er hoort minstens {minimum} in het account te blijven ({rule}). Het staat in de lijst als afwijking van {rule}.',
+            'Na een payout hoort er minstens {minimum} in het account te blijven.',
     },
     reset: {
-        button: 'Terug naar de standaardregels',
-        confirm: 'Terug naar standaard',
+        button: 'Terug naar standaard',
         description:
             'Je eigen waarden worden verwijderd en de standaardregels gelden weer.',
         done: 'De standaardregels gelden weer.',
@@ -129,7 +106,6 @@ export const dutchRulebookViewMessages: Translated<
     reviewDay: 'Dag van de weekreview',
     riskUnit: {
         hint: 'Hoe risico op alle pagina’s wordt getoond.',
-        info: 'Je eigen keuze. Standaard: {unit}.',
         label: 'Risico tonen in',
         option: {
             'account-dollars': 'Dollars',
@@ -137,6 +113,8 @@ export const dutchRulebookViewMessages: Translated<
             'fee-equivalent': 'Kosten van een nieuwe poging',
         },
     },
+    samplesDescription:
+        'Met minder resultaten dan dit kan een cijfer geluk zijn. De pagina’s zeggen dat dan.',
     section: {
         alerts: 'Meldingen',
         bankroll: 'Bankroll',
@@ -151,13 +129,19 @@ export const dutchRulebookViewMessages: Translated<
         strategy: 'Je trades',
         targets: 'Doelen',
     },
-    setting: {
-        default: 'Je eigen keuze. Standaard: {value}.',
-        optional: 'Je eigen keuze. Leeg betekent dat het niet wordt gebruikt.',
-        source: 'Bron: {source}.',
-        sourceDefault: 'Bron: {source}. Standaard: {value}.',
+    standard: {
+        own: 'Eigen waarde, standaard: {standard}',
+        same: 'Standaard: {standard}',
+        use: '{label} terugzetten naar {standard}',
     },
-    title: 'Regelboek',
+    tab: {
+        alerts: 'Meldingen',
+        bankroll: 'Bankroll',
+        basics: 'Basis',
+        evals: 'Evals',
+        live: 'Live',
+        review: 'Review en weergave',
+    },
     weekday: {
         friday: 'Vrijdag',
         monday: 'Maandag',

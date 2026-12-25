@@ -1,9 +1,9 @@
 export const liftingLabelsMessages = {
     durations: {
-        from15To60: '15 to 60 min',
-        from60To120: '1 to 2 h',
-        over120: 'Over 2 h',
-        under15: 'Under 15 min',
+        from15To60: '15 to 60 minutes',
+        from60To120: '1 to 2 hours',
+        over120: 'Over 2 hours',
+        under15: 'Under 15 minutes',
     },
     equipment: {
         band: 'Band',
@@ -79,7 +79,6 @@ export const liftingLabelsMessages = {
     },
     ranges: {
         all: 'All time',
-        days7: 'Last 7 days',
         days30: 'Last 30 days',
         days90: 'Last 90 days',
         days365: 'Last 365 days',

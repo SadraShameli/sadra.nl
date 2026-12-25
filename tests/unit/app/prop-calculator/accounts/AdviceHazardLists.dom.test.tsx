@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,11 +8,12 @@ import {
     type RiskCandidatesView,
     ValueSectionKind,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceValueModel';
-import { PayoutReadyBanner } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/PayoutReadyBanner';
+import { PayoutStake } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/PayoutCard';
 import { RiskCandidatesTable } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/RiskCandidatesTable';
 import { RiskCandidates } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/ValueSections';
 
-const PAYOUT_LIST = 'ul[aria-label="How this is calculated"]';
+import { withInfoTexts } from '../infoPopover';
+
 const CANDIDATES_LIST = 'ul[aria-label="How this is calculated"]';
 const HAZARD_NOTE = 'Live transfer: priced at a 30% hazard, a synthetic note.';
 
@@ -33,7 +32,6 @@ function candidatesView(notes: readonly string[]): RiskCandidatesView {
                 contractsText: null,
                 creditFreeNetOfDurationCharge: 900,
                 isDocumented: true,
-                isEngineOptimum: false,
                 monthlyNetCharge: 0,
                 netOfDurationCharge: 900,
                 rank: 1,
@@ -102,8 +100,9 @@ describe('the hazard lists render inside the components that own the figures (PT
 
     it('prints the payout-stake hazard notes inside the request-payout banner', () => {
         render(
-            <PayoutReadyBanner
-                flag={null}
+            <PayoutStake
+                excess={0}
+                isLoading={false}
                 stake={{
                     kind: ValueSectionKind.Ready,
                     view: stakeView([HAZARD_NOTE]),
@@ -111,14 +110,14 @@ describe('the hazard lists render inside the components that own the figures (PT
             />,
         );
 
-        const list = container.querySelector(PAYOUT_LIST);
-        expect(list?.textContent).toContain(HAZARD_NOTE);
+        expect(withInfoTexts(container)).toContain(HAZARD_NOTE);
     });
 
     it('prints no hazard list in the banner for a stake without notes', () => {
         render(
-            <PayoutReadyBanner
-                flag={null}
+            <PayoutStake
+                excess={0}
+                isLoading={false}
                 stake={{
                     kind: ValueSectionKind.Ready,
                     view: stakeView([]),
@@ -126,7 +125,7 @@ describe('the hazard lists render inside the components that own the figures (PT
             />,
         );
 
-        expect(container.querySelector(PAYOUT_LIST)).toBeNull();
+        expect(withInfoTexts(container)).not.toContain(HAZARD_NOTE);
     });
 
     it('prints the hazard notes inside the risk candidates table', () => {
@@ -145,30 +144,12 @@ describe('the hazard lists render inside the components that own the figures (PT
     it('prints the hazard notes through the risk candidates section', () => {
         render(
             <RiskCandidates
-                valueView={valueViewOf(candidatesView([HAZARD_NOTE]))}
+                figures={valueViewOf(candidatesView([HAZARD_NOTE]))}
             />,
         );
 
         expect(container.querySelector(CANDIDATES_LIST)?.textContent).toContain(
             HAZARD_NOTE,
         );
-    });
-});
-
-describe('the advice panel keeps no hazard list of its own (PT-36k, F-V26)', () => {
-    const source = readFileSync(
-        path.resolve(
-            import.meta.dirname,
-            '../../../../../src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel.tsx',
-        ),
-        'utf8',
-    );
-
-    it.each([
-        'PayoutStakeLiveTransfer',
-        'RiskCandidatesLiveTransfer',
-        'LiveTransferNotesList',
-    ])('defines no %s', (name) => {
-        expect(source).not.toContain(name);
     });
 });

@@ -56,6 +56,7 @@ import {
     type DashboardLocation,
     dashboardLocation,
 } from './navigationItems';
+import { DashboardUserContext, VisitorLock } from './VisitorLock';
 
 interface SignedInProperties {
     readonly user: Promise<DashboardUser | null>;
@@ -70,7 +71,7 @@ export function DashboardNavigation({ user }: SignedInProperties) {
     const list = useRef<HTMLDivElement>(null);
     const hasMoreBelow = useHasMoreBelow(list, !isMobile);
     return (
-        <>
+        <DashboardUserContext value={user}>
             <Suspense fallback={null}>
                 <NavigationDialogs
                     isPaletteOpen={isPaletteOpen}
@@ -145,7 +146,7 @@ export function DashboardNavigation({ user }: SignedInProperties) {
                     </SidebarFooter>
                 </Sidebar>
             )}
-        </>
+        </DashboardUserContext>
     );
 }
 
@@ -157,7 +158,8 @@ function NavigationDialogs({
     readonly isPaletteOpen: boolean;
     readonly onPaletteOpenChange: (isOpen: boolean) => void;
 }) {
-    const groups = dashboardGroupsFor(use(user)?.role ?? ROLE.USER);
+    const known = use(user);
+    const groups = dashboardGroupsFor(known?.role ?? ROLE.USER);
     return (
         <>
             <DashboardCommandPalette
@@ -167,6 +169,7 @@ function NavigationDialogs({
             />
             <DashboardMenuDialog
                 groups={groups}
+                isVisitor={known === null}
                 onSearch={() => onPaletteOpenChange(true)}
             />
         </>
@@ -283,6 +286,7 @@ function NavigationItemLink({
             >
                 <entry.icon aria-hidden />
                 <span>{label}</span>
+                <VisitorLock href={entry.href} />
             </BlockableLink>
         </SidebarMenuButton>
     );

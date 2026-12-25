@@ -64,7 +64,6 @@ vi.mock(
 );
 
 import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
-import PlanComparisonTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PlanComparisonTable';
 import {
     formatPtdd,
     PtddBench,
@@ -84,6 +83,12 @@ import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { netPerScreenHour } from '~/lib/prop-calculator/economics';
 
 import { pickOption } from './accounts/pickOption';
+import {
+    ComparedPlans,
+    openMoreChoices,
+    rowNames,
+    showColumn,
+} from './comparisonHarness';
 import {
     labelledControl,
     labelledSelect,
@@ -117,7 +122,7 @@ describe('PlanComparisonTable $/screen hour column (F-V25, PT-61b)', () => {
         root = createRoot(container);
         act(() => {
             root.render(
-                <PlanComparisonTable
+                <ComparedPlans
                     activePlan={state.plan}
                     baseInputs={baseInputs}
                     firm={state.firm}
@@ -139,9 +144,10 @@ describe('PlanComparisonTable $/screen hour column (F-V25, PT-61b)', () => {
     });
 
     it('shows the column once hours/day and accounts/session are both set', () => {
+        openMoreChoices(container);
         const hoursInput = labelledControl(
             container,
-            'Hours per day',
+            'Hours at the screen per day',
             HTMLInputElement,
         );
         const accountsInput = labelledControl(
@@ -175,9 +181,10 @@ describe('PlanComparisonTable $/screen hour column (F-V25, PT-61b)', () => {
     });
 
     it('rejects 0.5 accounts per session: no column, an inline hint (PT-61d, F-V22)', () => {
+        openMoreChoices(container);
         const hoursInput = labelledControl(
             container,
-            'Hours per day',
+            'Hours at the screen per day',
             HTMLInputElement,
         );
         const accountsInput = labelledControl(
@@ -194,11 +201,13 @@ describe('PlanComparisonTable $/screen hour column (F-V25, PT-61b)', () => {
         expect(container.textContent).not.toContain('Net per screen hour');
         expect(accountsInput.getAttribute('aria-invalid')).toBe('true');
         expect(container.textContent).toContain(
-            'A whole number of at least 1.',
+            'Enter a whole number of at least 1.',
         );
     });
 
     it('shows a P(no payout) column from the run on every row', () => {
+        expect(container.textContent).not.toContain('Chance of no payout');
+        showColumn(container, 'Chance of no payout');
         expect(container.textContent).toContain('Chance of no payout');
         const plan = rankablePlans(state.firm.plans, false)[0];
         if (!plan) throw new Error('no plan to compare against');
@@ -216,12 +225,6 @@ describe('PlanComparisonTable $/screen hour column (F-V25, PT-61b)', () => {
 
 const COMPARE_TRIALS = 80;
 const CANDIDATE_ACCOUNT_SIZE = 50_000;
-
-function rowLabels(container: HTMLElement): string[] {
-    return [...container.querySelectorAll(':scope tbody tr')].map(
-        (row) => row.querySelector(':scope th[scope="row"]')?.textContent ?? '',
-    );
-}
 
 describe('PlanComparisonTable follows and names the objective (PT-83, F-V15, F-V25)', () => {
     let container: HTMLDivElement;
@@ -268,7 +271,7 @@ describe('PlanComparisonTable follows and names the objective (PT-83, F-V15, F-V
     ): void {
         act(() => {
             root.render(
-                <PlanComparisonTable
+                <ComparedPlans
                     activePlan={state.plan}
                     baseInputs={baseInputs}
                     firm={comparedFirm}
@@ -302,28 +305,25 @@ describe('PlanComparisonTable follows and names the objective (PT-83, F-V15, F-V
 
     it('starts sorted by monthly net and names it when no objective is given', () => {
         render();
-        expect(rowLabels(container)).toStrictEqual(
+        expect(rowNames(container)).toStrictEqual(
             labelsBy((entry) => entry.out.expectedMonthlyNet),
         );
-        expect(container.textContent).toContain('Sorted by: Net per month');
-    });
-
-    it('says that a column header click re-sorts the ranked rows, so the ranking label is not read as the shown order', () => {
-        render();
-        expect(container.textContent).toContain('Sorted by');
+        expect(container.textContent).toContain('sorted by “Net per month”');
     });
 
     it('reorders by cycle net under CycleCash and names it in the heading', () => {
         render({ objective: SizingObjective.MonthlyNet });
-        expect(rowLabels(container)).toStrictEqual(
+        expect(rowNames(container)).toStrictEqual(
             labelsBy((entry) => entry.out.expectedMonthlyNet),
         );
         render({ objective: SizingObjective.CycleCash });
-        expect(rowLabels(container)).toStrictEqual(
+        expect(rowNames(container)).toStrictEqual(
             labelsBy((entry) => entry.out.expectedNet),
         );
-        expect(container.textContent).toContain('Sorted by: Net per cycle');
-        expect(container.textContent).not.toContain('Sorted by: Net per month');
+        expect(container.textContent).toContain('sorted by “Net per cycle”');
+        expect(container.textContent).not.toContain(
+            'sorted by “Net per month”',
+        );
     });
 
     it('shows the cycle net of each plan beside the monthly net and ROI', () => {
@@ -336,9 +336,9 @@ describe('PlanComparisonTable follows and names the objective (PT-83, F-V15, F-V
         );
         expect(monthlyIndex).toBeGreaterThanOrEqual(0);
         expect(headers[monthlyIndex + 1]).toContain('Net per cycle');
-        expect(headers[monthlyIndex + 2]).toContain('Return');
+        expect(headers[monthlyIndex + 2]).toContain('Chance to pass');
         const first = outputs.find(
-            (entry) => entry.plan.label === rowLabels(container)[0],
+            (entry) => entry.plan.label === rowNames(container)[0],
         );
         if (!first) throw new Error('first row plan not found');
         const cells = [
@@ -350,25 +350,27 @@ describe('PlanComparisonTable follows and names the objective (PT-83, F-V15, F-V
         );
     });
 
-    it('keeps monthly net and shows the note for RuinFirst without a bankroll', () => {
+    it('keeps monthly net for RuinFirst without a bankroll and leaves the reason to the goal above', () => {
         render({ objective: SizingObjective.RuinFirst });
-        expect(rowLabels(container)).toStrictEqual(
+        expect(rowNames(container)).toStrictEqual(
             labelsBy((entry) => entry.out.expectedMonthlyNet),
         );
-        expect(container.textContent).toContain(
+        expect(container.textContent).not.toContain(
             ENGINE_TEXT.t('economics.ruinFirstFallback.needs-bankroll'),
         );
-        expect(container.textContent).toContain('Sorted by: Net per month');
+        expect(container.textContent).toContain('sorted by “Net per month”');
     });
 
     it('disables the top select until both hours inputs are set, then limits the rows', async () => {
         render();
-        const select = labelledSelect(container, 'Show');
+        openMoreChoices(container);
+        const select = labelledSelect(container, 'Rows to show');
         expect(select.disabled).toBe(true);
-        expect(rowLabels(container).length).toBeGreaterThan(3);
+        expect(rowNames(container).length).toBeGreaterThan(3);
+        openMoreChoices(container);
         const hoursInput = labelledControl(
             container,
-            'Hours per day',
+            'Hours at the screen per day',
             HTMLInputElement,
         );
         const accountsInput = labelledControl(
@@ -384,9 +386,9 @@ describe('PlanComparisonTable follows and names the objective (PT-83, F-V15, F-V
             dispatchInput(accountsInput, '2');
         });
         expect(select.disabled).toBe(false);
-        const all = rowLabels(container);
+        const all = rowNames(container);
         await pickOption(select, 'First 3');
-        expect(rowLabels(container)).toStrictEqual(all.slice(0, 3));
+        expect(rowNames(container)).toStrictEqual(all.slice(0, 3));
         expect(await optionTexts(select)).toStrictEqual([
             'First 3',
             'First 5',
@@ -397,7 +399,7 @@ describe('PlanComparisonTable follows and names the objective (PT-83, F-V15, F-V
             dispatchInput(accountsInput, '');
         });
         expect(select.disabled).toBe(true);
-        expect(rowLabels(container)).toStrictEqual(all);
+        expect(rowNames(container)).toStrictEqual(all);
     });
 });
 
@@ -439,7 +441,6 @@ describe('PlanComparisonTable ranks RuinFirst by the batch loss risk at a known 
             },
             plan: plans[index],
             ptdd: 1,
-            score: 3,
         }));
     }
 
@@ -449,7 +450,7 @@ describe('PlanComparisonTable ranks RuinFirst by the batch loss risk at a known 
     ): void {
         act(() => {
             root.render(
-                <PlanComparisonTable
+                <ComparedPlans
                     activePlan={state.plan}
                     bankrollCents={bankrollCents}
                     baseInputs={baseInputs}
@@ -491,29 +492,31 @@ describe('PlanComparisonTable ranks RuinFirst by the batch loss risk at a known 
 
     it('orders by monthly net under MonthlyNet with the same rows', () => {
         render(RUIN_FIXTURE_BANKROLL_CENTS, SizingObjective.MonthlyNet);
-        expect(rowLabels(container)).toStrictEqual(
+        expect(rowNames(container)).toStrictEqual(
             labelsOf(RUIN_FIXTURE_MONTHLY_ORDER),
         );
     });
 
     it('orders by lower loss risk, an unpriced plan after the priced ones, a non-positive EV plan last', () => {
         render(RUIN_FIXTURE_BANKROLL_CENTS, SizingObjective.RuinFirst);
-        expect(rowLabels(container)).toStrictEqual(
+        expect(rowNames(container)).toStrictEqual(
             labelsOf(RUIN_FIXTURE_RUIN_FIRST_ORDER),
         );
-        expect(container.textContent).toContain('Sorted by: Survive first');
-        expect(container.textContent).not.toContain('Sorted by: Net per month');
+        expect(container.textContent).toContain('sorted by “Survive first”');
+        expect(container.textContent).not.toContain(
+            'sorted by “Net per month”',
+        );
     });
 
     it('falls back to monthly net with the no-attempt note when the bankroll buys no attempt of any plan', () => {
         render(100, SizingObjective.RuinFirst);
-        expect(rowLabels(container)).toStrictEqual(
+        expect(rowNames(container)).toStrictEqual(
             labelsOf(RUIN_FIXTURE_MONTHLY_ORDER),
         );
         expect(container.textContent).toContain(
             ENGINE_TEXT.t('economics.ruinFirstFallback.no-attempt'),
         );
-        expect(container.textContent).toContain('Sorted by: Net per month');
+        expect(container.textContent).toContain('sorted by “Net per month”');
     });
 
     it('says the risk could not be priced, not that no attempt is affordable, for a bankroll far above the plan cost', () => {
@@ -525,25 +528,24 @@ describe('PlanComparisonTable ranks RuinFirst by the batch loss risk at a known 
         expect(container.textContent).not.toContain(
             ENGINE_TEXT.t('economics.ruinFirstFallback.no-attempt'),
         );
-        expect(container.textContent).toContain('Sorted by: Net per month');
+        expect(container.textContent).toContain('sorted by “Net per month”');
     });
 
-    it('labels the stars as the monthly net score', () => {
+    it('names the best row per month, also when it is your own plan and another goal sorts the table', () => {
+        const [first, ...rest] = synthetic.rows ?? [];
+        synthetic.rows = [{ ...(first as object), isBest: true }, ...rest];
         render(null, SizingObjective.CycleCash);
-        const headers = [...container.querySelectorAll(':scope th')].map(
-            (header) => header.textContent,
-        );
-        expect(
-            headers.some((text) => text.includes('Score for net per month')),
-        ).toBe(true);
+        expect(container.textContent.split('Best per month')).toHaveLength(2);
     });
 
     it('resets the top select to All and shows every row again when an hours input is cleared', async () => {
         render(null, SizingObjective.MonthlyNet);
-        const select = labelledSelect(container, 'Show');
+        openMoreChoices(container);
+        const select = labelledSelect(container, 'Rows to show');
+        openMoreChoices(container);
         const hoursInput = labelledControl(
             container,
-            'Hours per day',
+            'Hours at the screen per day',
             HTMLInputElement,
         );
         const accountsInput = labelledControl(
@@ -558,20 +560,19 @@ describe('PlanComparisonTable ranks RuinFirst by the batch loss risk at a known 
             dispatchInput(accountsInput, '2');
         });
         await pickOption(select, 'First 3');
-        expect(rowLabels(container)).toHaveLength(3);
-        expect(container.textContent).toContain('3 of 5 plans shown');
+        expect(rowNames(container)).toHaveLength(3);
+        expect(container.textContent).toContain('the first 3 of 5');
         act(() => {
             dispatchInput(hoursInput, '');
         });
         expect(selectedText(select)).toBe('All');
-        expect(rowLabels(container)).toHaveLength(5);
-        expect(container.textContent).toContain('5 plans');
-        expect(container.textContent).not.toContain('showing');
+        expect(rowNames(container)).toHaveLength(5);
+        expect(container.textContent).not.toContain('the first 3 of 5');
         act(() => {
             dispatchInput(hoursInput, '4');
         });
         expect(selectedText(select)).toBe('All');
-        expect(rowLabels(container)).toHaveLength(5);
+        expect(rowNames(container)).toHaveLength(5);
     });
 });
 
@@ -607,7 +608,7 @@ describe('PlanComparisonTable grades each PT:DD ratio in words under the figure 
         );
         const row = [...container.querySelectorAll(':scope tbody tr')].find(
             (candidate) =>
-                candidate.querySelector(':scope th[scope="row"]')
+                candidate.querySelector(':scope [data-row-open]')
                     ?.textContent === label,
         );
         return row?.children[column]?.textContent;
@@ -623,11 +624,10 @@ describe('PlanComparisonTable grades each PT:DD ratio in words under the figure 
             out: baseOut,
             plan: plans[index],
             ptdd: ratio,
-            score: 3,
         }));
         act(() => {
             root.render(
-                <PlanComparisonTable
+                <ComparedPlans
                     activePlan={state.plan}
                     baseInputs={baseInputs}
                     firm={state.firm}
@@ -646,6 +646,7 @@ describe('PlanComparisonTable grades each PT:DD ratio in words under the figure 
     });
 
     it('prints the grade word beneath each ratio, from hard above 2x down to easy at 1x or below', () => {
+        showColumn(container, 'Target to drawdown');
         expect(plans).toHaveLength(graded.length);
         for (const [index, { bench, ratio }] of graded.entries()) {
             const label = plans[index]?.label ?? '';

@@ -11,9 +11,11 @@ import { useLocaleFormat } from '~/lib/i18n/useText';
 
 export function RelativeTime({
     className,
+    text,
     value,
 }: {
     readonly className?: string;
+    readonly text?: string;
     readonly value: Date | string;
 }) {
     const format = useLocaleFormat();
@@ -24,7 +26,7 @@ export function RelativeTime({
         <Tooltip>
             <TooltipTrigger asChild>
                 <time className={className} dateTime={date.toISOString()}>
-                    {displayDateTime(date)}
+                    {text ?? displayDateTime(date)}
                 </time>
             </TooltipTrigger>
             {isClient && (

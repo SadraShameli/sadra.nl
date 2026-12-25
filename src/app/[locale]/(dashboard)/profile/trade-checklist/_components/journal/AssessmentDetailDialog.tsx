@@ -5,14 +5,21 @@ import { Fragment, type ReactNode, useState } from 'react';
 
 import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 
-import { recommendationLabel } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AssessmentBadges';
+import {
+    gradeText,
+    MENTAL_FLAGS,
+    recommendationLabel,
+} from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AssessmentBadges';
 import {
     ComponentScoreMeter,
     ComponentScoresNotScored,
     hasScoredComponents,
 } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/ComponentScores';
 import { OutcomeDialog } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/OutcomeDialog';
-import { ReasonList } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/ReasonListPanel';
+import {
+    ReasonKind,
+    ReasonList,
+} from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/ReasonListPanel';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { Badge } from '~/components/ui/badge';
@@ -25,15 +32,17 @@ import {
     DialogHeader,
     DialogTitle,
 } from '~/components/ui/dialog';
-import { ScrollArea } from '~/components/ui/scroll-area';
 import { Separator } from '~/components/ui/separator';
 import { useText } from '~/lib/i18n/useText';
+import { readAssessmentText } from '~/lib/trading/AssessmentText';
 import { weightCategories } from '~/lib/trading/defaults';
+import { planDateTime } from '~/lib/trading/planTime';
 import { hasUnreadableDetails } from '~/lib/trading/storedAssessment';
 import { cn } from '~/lib/utilities';
 
 interface AssessmentDetailDialogProperties {
     onClose: () => void;
+    planName?: string;
     row: null | StoredAssessment;
 }
 
@@ -45,6 +54,7 @@ interface DialogSection {
 
 export function AssessmentDetailDialog({
     onClose,
+    planName,
     row,
 }: AssessmentDetailDialogProperties) {
     const { format, t } = useText('tradeChecklist');
@@ -58,40 +68,68 @@ export function AssessmentDetailDialog({
     )?.label;
     const isPartial = hasUnreadableDetails(row);
     const isScored = hasScoredComponents(result.componentScores);
+    const isRuledOut = !isScored && result.redFlags.length > 0;
     const deviations = row.executionDeviations ?? [];
+    const mentalFlags = MENTAL_FLAGS.filter(
+        (flag) => answers.mental?.[flag] === true,
+    );
+    const plannedRisk = plannedRiskOf(row);
     const hasExecution =
+        plannedRisk !== null ||
         row.actualRiskTaken !== null ||
         row.followedPlan !== null ||
         deviations.length > 0;
 
     const sections: DialogSection[] = [
-        ...(row.outcome === null
-            ? []
-            : [
+        {
+            content: (
+                <>
+                    <p className="m-0 text-sm">
+                        {t(
+                            row.outcome === null
+                                ? 'journal.outcomeOpen'
+                                : `labels.outcomes.${row.outcome}`,
+                        )}
+                        {typeof row.outcomeR === 'number' &&
+                            ` · ${format.r(row.outcomeR, 1)}`}
+                    </p>
+                    {row.outcomeNotes && (
+                        <p className="m-0 text-sm whitespace-pre-wrap text-muted-foreground">
+                            {row.outcomeNotes}
+                        </p>
+                    )}
+                </>
+            ),
+            key: 'outcome',
+            title: t('shared.outcome'),
+        },
+        ...(answers.finals?.notes
+            ? [
                   {
                       content: (
-                          <>
-                              <p className="m-0 text-sm">
-                                  {t(`labels.outcomes.${row.outcome}`)}
-                                  {typeof row.outcomeR === 'number' &&
-                                      ` · ${format.r(row.outcomeR)}`}
-                              </p>
-                              {row.outcomeNotes && (
-                                  <p className="m-0 text-sm text-muted-foreground">
-                                      {row.outcomeNotes}
-                                  </p>
-                              )}
-                          </>
+                          <p className="m-0 text-sm whitespace-pre-wrap text-muted-foreground">
+                              {answers.finals.notes}
+                          </p>
                       ),
-                      key: 'outcome',
-                      title: t('shared.outcome'),
+                      key: 'notes',
+                      title: t('shared.notes'),
                   },
-              ]),
+              ]
+            : []),
         ...(hasExecution
             ? [
                   {
                       content: (
                           <>
+                              {plannedRisk !== null && (
+                                  <p className="m-0 text-sm">
+                                      {t('report.normalRisk', {
+                                          risk: format.wholeOrCentsCurrency(
+                                              plannedRisk,
+                                          ),
+                                      })}
+                                  </p>
+                              )}
                               {row.actualRiskTaken !== null && (
                                   <p className="m-0 text-sm">
                                       {t('journal.risked', {
@@ -137,7 +175,7 @@ export function AssessmentDetailDialog({
                   },
               ]
             : []),
-        ...(isPartial && !isScored
+        ...(!isScored && (isPartial || isRuledOut)
             ? []
             : [
                   {
@@ -147,11 +185,21 @@ export function AssessmentDetailDialog({
                                   const score = result.componentScores[key];
                                   return (
                                       score && (
-                                          <ComponentScoreMeter
+                                          <div
+                                              className="flex flex-col gap-1.5"
                                               key={key}
-                                              label={label}
-                                              score={score}
-                                          />
+                                          >
+                                              <ComponentScoreMeter
+                                                  label={label}
+                                                  score={score}
+                                              />
+                                              <p className="m-0 text-xs text-pretty text-muted-foreground">
+                                                  {readAssessmentText(
+                                                      { t },
+                                                      score.note,
+                                                  )}
+                                              </p>
+                                          </div>
                                       )
                                   );
                               })}
@@ -163,26 +211,43 @@ export function AssessmentDetailDialog({
                       title: t('journal.componentScores'),
                   },
               ]),
-        ...reasonSection('red-flags', t('journal.redFlags'), result.redFlags),
-        ...reasonSection('strengths', t('journal.strengths'), result.strengths),
         ...reasonSection(
-            'weaknesses',
-            t('journal.weaknesses'),
-            result.weaknesses,
+            ReasonKind.Warning,
+            t('journal.redFlags'),
+            result.redFlags,
         ),
-        ...(answers.finals?.notes
+        ...(isRuledOut && mentalFlags.length > 0
             ? [
                   {
                       content: (
-                          <p className="m-0 text-sm whitespace-pre-wrap text-muted-foreground">
-                              {answers.finals.notes}
+                          <p className="m-0 text-sm">
+                              {mentalFlags
+                                  .map((flag) =>
+                                      t(`labels.mentalFlags.${flag}`),
+                                  )
+                                  .join(', ')}
                           </p>
                       ),
-                      key: 'notes',
-                      title: t('shared.notes'),
+                      key: 'mental',
+                      title: t('journal.mentalFlags'),
                   },
               ]
             : []),
+        ...reasonSection(
+            ReasonKind.Strength,
+            t('journal.strengths'),
+            result.strengths,
+        ),
+        ...reasonSection(
+            ReasonKind.Weakness,
+            t('journal.weaknesses'),
+            isRuledOut ? [] : result.weaknesses,
+        ),
+        ...reasonSection(
+            ReasonKind.Improvement,
+            t('report.improvements'),
+            hasUnreadableDetails(row) ? [] : row.result.improvements,
+        ),
     ];
 
     return (
@@ -190,12 +255,14 @@ export function AssessmentDetailDialog({
             <DialogContent
                 className={cn(
                     'app-trade-checklist__assessment-dialog',
-                    'max-h-[90vh] sm:max-w-2xl',
+                    'sm:max-w-2xl',
                 )}
             >
-                <DialogHeader className="gap-2 pr-10">
+                <DialogHeader>
                     <DialogTitle className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
-                        <span className="font-serif text-3xl">{row.grade}</span>
+                        <span className="font-serif text-3xl">
+                            {gradeText(row.grade)}
+                        </span>
                         <span className="text-sm text-muted-foreground tabular-nums">
                             {format.score(row.score)}
                         </span>
@@ -204,10 +271,11 @@ export function AssessmentDetailDialog({
                         </Badge>
                     </DialogTitle>
                     <DialogDescription className="text-xs">
-                        {format.dateTime(row.createdAt)}
+                        {planDateTime(format, row.createdAt)}
                         {windowLabel && ` · ${windowLabel}`}
                         {answers.context &&
                             ` · ${t(`labels.accountTypes.${answers.context.accountType}`)}`}
+                        {planName !== undefined && ` · ${planName}`}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -218,21 +286,19 @@ export function AssessmentDetailDialog({
                         tone={StatusTone.Warn}
                     />
                 )}
-                <ScrollArea className="max-h-[70vh]">
-                    <div className="flex flex-col gap-4 pr-3">
-                        {sections.map((section, index) => (
-                            <Fragment key={section.key}>
-                                {index > 0 && <Separator />}
-                                <section className="flex flex-col gap-2">
-                                    <PanelSubheading>
-                                        {section.title}
-                                    </PanelSubheading>
-                                    {section.content}
-                                </section>
-                            </Fragment>
-                        ))}
-                    </div>
-                </ScrollArea>
+                <div className="flex flex-col gap-4">
+                    {sections.map((section, index) => (
+                        <Fragment key={section.key}>
+                            {index > 0 && <Separator />}
+                            <section className="flex flex-col gap-2">
+                                <PanelSubheading>
+                                    {section.title}
+                                </PanelSubheading>
+                                {section.content}
+                            </section>
+                        </Fragment>
+                    ))}
+                </div>
                 <DialogFooter>
                     <Button
                         onClick={() => setIsOutcomeOpen(true)}
@@ -256,12 +322,26 @@ export function AssessmentDetailDialog({
     );
 }
 
+function plannedRiskOf(row: StoredAssessment): null | number {
+    if (hasUnreadableDetails(row)) return null;
+    const { evalDollars, fundedDollars } = row.planSnapshot.risk;
+    return row.answers.context.accountType === 'funded'
+        ? fundedDollars
+        : evalDollars;
+}
+
 function reasonSection(
-    key: string,
+    kind: ReasonKind,
     title: string,
     items: readonly string[],
 ): DialogSection[] {
     return items.length === 0
         ? []
-        : [{ content: <ReasonList items={items} />, key, title }];
+        : [
+              {
+                  content: <ReasonList items={items} kind={kind} />,
+                  key: kind,
+                  title,
+              },
+          ];
 }

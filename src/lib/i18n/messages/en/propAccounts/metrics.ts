@@ -45,7 +45,7 @@ export const sampleNoteMessages = {
         '{count, plural, =1 {Your only attempt} other {All {count} attempts}} lost money',
     noneLost:
         '{count, plural, =1 {Your only attempt has not} other {None of your {count} attempts has}} lost money, so the chance of a loss is not known',
-    tooFew: '{count, plural, one {{count} ended attempt is} other {{count} ended attempts are}}{minimum, select, none {} other { below your minimum of {minimum}, which is}} too few to say something',
+    tooFew: '{minimum, select, none {{count, plural, one {{count} ended attempt is} other {{count} ended attempts are}} too few} other {{count} of {minimum} ended attempts needed}}',
     tooFewForRate:
         '{count, plural, one {only # result} other {only # results}}',
 } as const;

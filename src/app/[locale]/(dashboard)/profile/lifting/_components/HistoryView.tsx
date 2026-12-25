@@ -2,26 +2,28 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { endOfDay, startOfDay } from 'date-fns';
-import { Calendar, ExternalLink, Play } from 'lucide-react';
+import { Calendar, Play } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 import { toast } from 'sonner';
 
 import { labelColumn } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/labelColumn';
+import { StatusBadge, StatusBadgeTone } from '~/components/dashboard';
 import { ListLimitNote } from '~/components/ListLimitNote';
 import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import {
     deleteRowAction,
-    linkRowAction,
+    editRowAction,
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
-import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
+import { Card, CardContent } from '~/components/ui/card';
 import {
     DataTable,
-    DataTableAlign,
+    DataTableCardPriority,
     type DataTableColumn,
+    DataTableColumnKind,
     DataTableFilterFunction,
 } from '~/components/ui/data-table';
 import { EmptyStatePanel, NoMatchesState } from '~/components/ui/empty-state';
@@ -31,36 +33,33 @@ import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { useToday } from '~/components/useToday';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
-import { DurationFormat } from '~/lib/lifting/format';
+import { DurationFormat, WeightUnit } from '~/lib/lifting/format';
+import { calendarWeekStart } from '~/lib/lifting/localWeek';
 import { WorkoutDuration } from '~/lib/lifting/workout-duration';
 import { workoutName } from '~/lib/lifting/workout-name';
 import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { HISTORY_LIMIT } from './initialQueries';
-
-const WORKOUT_STATUSES = ['completed', 'inProgress'] as const;
-
-type WorkoutStatus = (typeof WORKOUT_STATUSES)[number];
+import { WorkoutEditDialog } from './WorkoutEditDialog';
 
 export function HistoryView() {
+    type WorkoutRow = RouterOutputs['lifting']['workout']['list'][number];
     const formatDateTime = useDisplayDateTime();
     const { format, t } = useText('lifting');
     const today = useToday();
-    type WorkoutRow = RouterOutputs['lifting']['workout']['list'][number];
     const api = useTRPC();
-    const [dateRange, setDateRange] = useState<DateRange | undefined>();
-
-    const queryFrom = dateRange?.from ? startOfDay(dateRange.from) : undefined;
-    const queryTo = dateRange?.to ? endOfDay(dateRange.to) : undefined;
-
     const queryClient = useQueryClient();
+    const [dateRange, setDateRange] = useState<DateRange | undefined>();
+    const [editing, setEditing] = useState<null | WorkoutRow>(null);
+    const settings = useQuery(api.lifting.settings.get.queryOptions());
+    const unitWeight = settings.data?.unitWeight ?? 'kg';
     const workouts = useQuery(
         api.lifting.workout.list.queryOptions({
-            from: queryFrom,
+            from: dateRange?.from && startOfDay(dateRange.from),
             limit: HISTORY_LIMIT,
             offset: 0,
-            to: queryTo,
+            to: dateRange?.to && endOfDay(dateRange.to),
         }),
     );
     const remove = useMutation(
@@ -74,8 +73,7 @@ export function HistoryView() {
             },
         }),
     );
-
-    const allRows = useMemo(() => workouts.data ?? [], [workouts.data]);
+    const rows = useMemo(() => workouts.data ?? [], [workouts.data]);
 
     const columns = useMemo<DataTableColumn<WorkoutRow>[]>(
         () => [
@@ -85,7 +83,7 @@ export function HistoryView() {
                 ),
                 cell: ({ row }) => (
                     <Link
-                        className="font-medium text-foreground hover:underline"
+                        className="font-medium hover:underline"
                         href={routes.lifting.workout(row.original.id)}
                     >
                         {workoutName({ t }, row.original)}
@@ -96,155 +94,177 @@ export function HistoryView() {
                 meta: { isRowHeader: true },
             },
             {
-                accessorFn: (r) => new Date(r.startedAt).getTime(),
-                cell: ({ row }) => (
-                    <span className="text-muted-foreground tabular-nums">
-                        {formatDateTime(row.original.startedAt)}
-                    </span>
-                ),
+                accessorFn: ({ startedAt }) => new Date(startedAt).getTime(),
+                cell: ({ row }) => formatDateTime(row.original.startedAt),
                 header: t('shared.date'),
                 id: 'date',
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Date,
+                },
             },
             {
-                accessorFn: (r) => WorkoutDuration.seconds(r) ?? -1,
+                accessorFn: (workout) =>
+                    WorkoutDuration.seconds(workout) ?? undefined,
                 cell: ({ row }) => {
-                    const dur = WorkoutDuration.seconds(row.original);
-                    return dur === null ? (
-                        <MissingValue />
+                    const seconds = WorkoutDuration.seconds(row.original);
+                    return seconds === null ? (
+                        <StatusBadge tone={StatusBadgeTone.Attention}>
+                            {t('history.inProgress')}
+                        </StatusBadge>
                     ) : (
-                        <span className="text-muted-foreground tabular-nums">
-                            {DurationFormat.seconds(format, dur)}
-                        </span>
+                        DurationFormat.seconds(format, seconds)
                     );
                 },
                 filterFn: DataTableFilterFunction.InNumberRange,
                 header: t('shared.duration'),
                 id: 'duration',
-                meta: { align: DataTableAlign.End },
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Number,
+                },
             },
             {
-                ...labelColumn(format, (workout: WorkoutRow) =>
-                    t(`history.statusCells.${workoutStatusOf(workout)}`),
-                ),
-                filterFn: DataTableFilterFunction.Equals,
-                header: t('shared.status'),
-                id: 'status',
+                accessorFn: ({ setCount }) => setCount,
+                cell: ({ row }) => format.count(row.original.setCount),
+                header: t('workout.sets'),
+                id: 'sets',
+                meta: { kind: DataTableColumnKind.Number },
+            },
+            {
+                accessorFn: ({ volumeKg }) => volumeKg || undefined,
+                cell: ({ row }) =>
+                    row.original.volumeKg > 0 ? (
+                        WeightUnit.format(
+                            format,
+                            row.original.volumeKg,
+                            unitWeight,
+                        )
+                    ) : (
+                        <MissingValue />
+                    ),
+                header: t('shared.volume'),
+                id: 'volume',
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Number,
+                },
+            },
+            {
+                accessorFn: ({ recordCount }) => recordCount,
+                cell: ({ row }) => format.count(row.original.recordCount),
+                header: t('shared.prs'),
+                id: 'records',
+                meta: { kind: DataTableColumnKind.Number },
             },
             rowActionsColumn<WorkoutRow>({
                 actionsOf: (workout) => [
-                    linkRowAction({
-                        href: routes.lifting.workout(workout.id),
-                        icon: ExternalLink,
-                        label: t('shared.open'),
-                    }),
+                    editRowAction(() => setEditing(workout)),
                     deleteRowAction({
-                        description: t('shared.deleteWorkoutDescription', {
+                        description: t('shared.deleteWorkoutDescription'),
+                        onDelete: () => remove.mutate({ id: workout.id }),
+                        title: t('shared.deleteWorkoutTitle', {
                             name: workoutName({ t }, workout),
                         }),
-                        onDelete: () => remove.mutate({ id: workout.id }),
-                        title: t('shared.deleteWorkoutTitle'),
                     }),
                 ],
-                isPendingOf: (workout) =>
-                    remove.isPending && remove.variables.id === workout.id,
+                isPendingOf: ({ id }) =>
+                    remove.isPending && remove.variables.id === id,
                 labelOf: (workout) => workoutName({ t }, workout),
             }),
         ],
-        [format, formatDateTime, remove, t],
+        [format, formatDateTime, remove, t, unitWeight],
     );
 
     if (workouts.isError && workouts.data === undefined) {
         return <LoadNotice noun={t('history.noun')} query={workouts} />;
     }
-
-    return !dateRange && !workouts.isPending && allRows.length === 0 ? (
-        <EmptyStatePanel
-            action={
-                <Button asChild className="gap-2">
-                    <Link href={routes.lifting.log}>
-                        <Play className="size-4" />
-                        {t('shared.startWorkout')}
-                    </Link>
-                </Button>
-            }
-            description={t('history.emptyDescription')}
-            icon={Calendar}
-            title={t('history.emptyTitle')}
-        />
-    ) : (
-        <ToolPanel
-            contentClassName="flex flex-col gap-4"
-            title={t('shared.workouts')}
-        >
-            <LoadNotice noun={t('history.noun')} query={workouts} />
-            <DataTable
-                columns={columns}
-                data={allRows}
-                emptyState={
-                    <NoMatchesState icon={Calendar} noun={t('history.noun')} />
+    if (dateRange === undefined && workouts.data?.length === 0) {
+        return (
+            <EmptyStatePanel
+                action={
+                    <Button asChild>
+                        <Link href={routes.lifting.log}>
+                            <Play />
+                            {t('shared.startWorkout')}
+                        </Link>
+                    </Button>
                 }
-                hasExternalFilters={Boolean(dateRange?.from)}
-                headerActions={(table) => {
-                    const statusColumn = table.getColumn('status');
-                    const durationColumn = table.getColumn('duration');
-                    return (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <FilterSelect
-                                label={t('shared.status')}
-                                onValueChange={(v) =>
-                                    statusColumn?.setFilterValue(v)
-                                }
-                                options={WORKOUT_STATUSES.map((status) => ({
-                                    label: t(`history.statuses.${status}`),
-                                    value: t(`history.statusCells.${status}`),
-                                }))}
-                                placeholder={t('history.allStatuses')}
-                                value={
-                                    statusColumn?.getFilterValue() as
-                                        string | undefined
-                                }
-                            />
-                            <FilterSelect
-                                label={t('shared.duration')}
-                                onValueChange={(v) =>
-                                    durationColumn?.setFilterValue(
-                                        WorkoutDuration.bucketForValue(v)
-                                            ?.range,
-                                    )
-                                }
-                                options={WorkoutDuration.options({ t })}
-                                placeholder={t('history.anyDuration')}
-                                value={
-                                    WorkoutDuration.bucketForFilterValue(
-                                        durationColumn?.getFilterValue(),
-                                    )?.value
-                                }
-                            />
-                            <FilterDateRange
-                                label={t('history.workoutDate')}
-                                maxDate={today}
-                                onChange={setDateRange}
-                                placeholder={t('shared.anyTime')}
-                                value={dateRange}
-                            />
-                        </div>
-                    );
-                }}
-                isLoading={workouts.isPending}
-                onResetFilters={() => setDateRange(undefined)}
-                rowId={(r) => r.id}
+                description={t('history.emptyDescription')}
+                icon={Calendar}
+                title={t('history.emptyTitle')}
             />
-            <ListLimitNote
-                count={allRows.length}
-                limit={HISTORY_LIMIT}
-                noun="workouts"
-            />
-        </ToolPanel>
+        );
+    }
+    return (
+        <Card>
+            <CardContent className="flex flex-col gap-4">
+                <LoadNotice noun={t('nouns.unitSettings')} query={settings} />
+                <LoadNotice noun={t('history.noun')} query={workouts} />
+                <DataTable
+                    aria-label={t('shared.workouts')}
+                    columns={columns}
+                    data={rows}
+                    emptyState={
+                        <NoMatchesState
+                            icon={Calendar}
+                            noun={t('history.noun')}
+                        />
+                    }
+                    filterPlaceholder={t('history.search')}
+                    hasExternalFilters={dateRange?.from !== undefined}
+                    headerActions={(table) => {
+                        const duration = table.getColumn('duration');
+                        return (
+                            <>
+                                <FilterSelect
+                                    label={t('shared.duration')}
+                                    onValueChange={(value) =>
+                                        duration?.setFilterValue(
+                                            WorkoutDuration.bucketForValue(
+                                                value,
+                                            )?.range,
+                                        )
+                                    }
+                                    options={WorkoutDuration.options({ t })}
+                                    placeholder={t('history.anyDuration')}
+                                    value={
+                                        WorkoutDuration.bucketForFilterValue(
+                                            duration?.getFilterValue(),
+                                        )?.value
+                                    }
+                                />
+                                <FilterDateRange
+                                    label={t('shared.anyTime')}
+                                    maxDate={today}
+                                    onChange={setDateRange}
+                                    placeholder={t('shared.anyTime')}
+                                    value={dateRange}
+                                    weekStartsOn={calendarWeekStart(
+                                        settings.data?.weekStart,
+                                    )}
+                                />
+                            </>
+                        );
+                    }}
+                    initialSorting={[{ desc: true, id: 'date' }]}
+                    isLoading={workouts.isPending || settings.isPending}
+                    onResetFilters={() => setDateRange(undefined)}
+                    rowId={({ id }) => id}
+                />
+                <ListLimitNote
+                    count={rows.length}
+                    limit={HISTORY_LIMIT}
+                    noun="workouts"
+                />
+            </CardContent>
+            {editing !== null && (
+                <WorkoutEditDialog
+                    onClose={() => setEditing(null)}
+                    unitWeight={unitWeight}
+                    workout={editing}
+                />
+            )}
+        </Card>
     );
-}
-
-function workoutStatusOf(workout: {
-    readonly endedAt: Date | null;
-}): WorkoutStatus {
-    return workout.endedAt ? 'completed' : 'inProgress';
 }

@@ -1,27 +1,20 @@
 'use client';
 
-import { Settings2 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { z } from 'zod';
 
+import { SegmentedSwitch } from '~/components/dashboard';
 import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { ToolPanel } from '~/components/ToolPanel';
 import { TypedNumberInput } from '~/components/TypedNumberInput';
-import { Button } from '~/components/ui/button';
 import {
     Field,
     FieldDescription,
     FieldError,
-    FieldGroup,
     FieldLabel,
+    FieldRow,
 } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
-import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from '~/components/ui/popover';
 import {
     Select,
     SelectContent,
@@ -29,21 +22,18 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
-import { Separator } from '~/components/ui/separator';
 import { Slider } from '~/components/ui/slider';
 import { Toggle } from '~/components/ui/toggle';
-import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
 import {
-    ALL_INSTRUMENTS,
     capRiskToContractLimit,
     type DayStopRule,
     describeFundedReset,
     evalContractLimit,
     fraction,
     INSTRUMENTS,
-    InstrumentSymbol,
+    type InstrumentSymbol,
     type Plan,
     points,
     RungSizing,
@@ -56,40 +46,34 @@ import {
 } from '~/lib/prop-calculator/economics';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
+import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
 
+import { FoldedFields } from './bankroll/FoldedFields';
+import { CouponFields } from './CouponFields';
 import DayStopRulePicker from './DayStopRulePicker';
-import {
-    describeActivationFee,
-    describeEvalFee,
-    describeMonthlySubscriptionFee,
-    purchaseCouponDiscounts,
-} from './feePreview';
-import { instrumentPointValueLabel } from './instrumentLabels';
+import { purchaseCouponDiscounts } from './feePreview';
+import { InstrumentSelect } from './InstrumentSelect';
 import { inputHint } from './kpiDescriptions';
-import { PercentInput } from './PercentInput';
+import { type NumberRule } from './numberRule';
 import { describePlacedFundedRisk, placedFundedRisk } from './placedFundedRisk';
-import {
-    describeResetFee,
-    describeRetry,
-    hasResetOption,
-} from './retryDescription';
+import { describeRetry } from './retryDescription';
 import { riskDollarsToPercent, riskPercentToDollars } from './riskConversion';
+import { RuleNumberField } from './RuleNumberField';
 import { RUNG_SIZING_OPTIONS } from './rungSizingLabels';
 import { tradingInputBounds } from './tradingInputBounds';
 import { SizingMode } from './types';
 
 const SIZING_HINT_ID = 'position-sizing-hint';
 const RISK_INPUT_ID = 'risk-per-trade';
-const COUPON_HEADING_ID = 'coupon-heading';
 const COMPOUND_START_ERROR_ID = 'compounding-start-error';
-const INSTRUMENT_NOT_ENFORCED = 'not-enforced';
 const RISK_PERCENT_PRESETS = [0.25, 0.5, 1, 2, 5] as const;
 const RISK_PRESET_TOLERANCE = 0.01;
-const NO_RISK_PRESET = '';
+const MOST_DOLLARS = 1_000_000;
+const PROBABILITY_RULE: NumberRule = { max: 1, min: 0 };
+const RISK_PERCENT_RULE: NumberRule = { max: 5, min: 0.05 };
+const STOP_RULE: NumberRule = { max: 10_000, min: 0.25 };
 export const PLAUSIBILITY_NOTE_ID = 'plausibility-note';
 const rungSizingSchema = z.enum(RungSizing);
-const sizingModeSchema = z.enum(SizingMode);
-const instrumentSymbolSchema = z.enum(InstrumentSymbol);
 
 interface TradingInputsProperties {
     activationDiscountPercent: number;
@@ -101,6 +85,7 @@ interface TradingInputsProperties {
     firmDisplayName: string;
     idleDayProbability: number;
     instrument: InstrumentSymbol | null;
+    isInWindow?: boolean;
     linkActivationDiscount: boolean;
     liveTransferHazard: number;
     maxAttempts: number;
@@ -188,6 +173,7 @@ export default function TradingInputs({
     firmDisplayName,
     idleDayProbability,
     instrument,
+    isInWindow = false,
     linkActivationDiscount,
     liveTransferHazard,
     maxAttempts,
@@ -243,16 +229,6 @@ export default function TradingInputs({
     const toolsText = useText('propTools');
     const { format, t } = toolsText;
     const pagesText = useText('propToolPages');
-    const instrumentOptions: readonly {
-        label: string;
-        value: InstrumentSymbol | typeof INSTRUMENT_NOT_ENFORCED;
-    }[] = [
-        { label: t('notEnforced'), value: INSTRUMENT_NOT_ENFORCED },
-        ...ALL_INSTRUMENTS.map((spec) => ({
-            label: instrumentPointValueLabel(toolsText, spec),
-            value: spec.symbol,
-        })),
-    ];
     const engineText = useText('propEngine');
     const accountSize = plan.accountSize;
     const bounds = tradingInputBounds();
@@ -341,297 +317,38 @@ export default function TradingInputs({
     const sizingRefusal = simInputsSizingIssue(fundedSizing);
     const placedRisk = placedFundedRisk({ ...fundedSizing, plan });
     const isSizingHintShown = placedRisk !== null || sizingRefusal !== null;
-    const riskInputAria = {
-        'aria-describedby': isSizingHintShown ? SIZING_HINT_ID : undefined,
-        'aria-invalid': sizingRefusal !== null,
+    const cushionFloor = plan.defaultRetainedCushion();
+    const riskPercentShown =
+        sizingMode === SizingMode.Dollar
+            ? riskDollarsToPercent(riskDollars, accountSize)
+            : riskPercent;
+    const riskField = {
+        describedBy: isSizingHintShown ? SIZING_HINT_ID : undefined,
+        hint: otherRepresentation,
+        id: RISK_INPUT_ID,
+        label: t('inputs.riskPerTrade'),
     };
+    const riskUnit = (
+        <SegmentedSwitch
+            className="shrink-0"
+            label={t('inputs.riskUnit')}
+            onValueChange={onSizingModeChange}
+            options={[
+                { label: '$', value: SizingMode.Dollar },
+                { label: '%', value: SizingMode.Percent },
+            ]}
+            value={sizingMode}
+        />
+    );
 
     return (
-        <ToolPanel
-            actions={
-                <Popover>
-                    <PopoverTrigger asChild>
-                        <Button
-                            aria-label={t('inputs.advanced')}
-                            size="icon-sm"
-                            variant="ghost"
-                        >
-                            <Settings2 className="size-4" />
-                        </Button>
-                    </PopoverTrigger>
-                    <PopoverContent align="end" className="w-80">
-                        <FieldGroup className="gap-4">
-                            <Field>
-                                <FieldLabel htmlFor="trials">
-                                    {t('inputs.trials')}
-                                </FieldLabel>
-                                <Input
-                                    id="trials"
-                                    max={bounds.trials.max}
-                                    min={bounds.trials.min}
-                                    onChange={(event) =>
-                                        onTrialsChange(
-                                            Number(event.target.value),
-                                        )
-                                    }
-                                    step={bounds.trials.step}
-                                    type="number"
-                                    value={trials}
-                                />
-                            </Field>
-                            <Field>
-                                <FieldLabel htmlFor="seed">
-                                    {t('inputs.seed')}
-                                </FieldLabel>
-                                <Input
-                                    id="seed"
-                                    onChange={(event) =>
-                                        onSeedChange(Number(event.target.value))
-                                    }
-                                    type="number"
-                                    value={seed}
-                                />
-                            </Field>
-                            <Field>
-                                <FieldLabel htmlFor="max-eval-days">
-                                    {t('inputs.maxEvalDays')}
-                                </FieldLabel>
-                                <Input
-                                    id="max-eval-days"
-                                    max={bounds.maxEvalDays.max}
-                                    min={bounds.maxEvalDays.min}
-                                    onChange={(event) =>
-                                        onMaxEvalDaysChange(
-                                            Number(event.target.value),
-                                        )
-                                    }
-                                    step={bounds.maxEvalDays.step}
-                                    type="number"
-                                    value={maxEvalDays}
-                                />
-                                <FieldDescription>
-                                    {inputHint(pagesText, 'maxEvalDays')}
-                                </FieldDescription>
-                            </Field>
-                            <Field>
-                                <FieldLabel htmlFor="day-stop-rule">
-                                    {t('inputs.dayStopRule')}
-                                </FieldLabel>
-                                <DayStopRulePicker
-                                    id="day-stop-rule"
-                                    onChange={onDayStopChange}
-                                    value={dayStop}
-                                />
-                                <FieldDescription>
-                                    {t('inputs.dayStopHint')}
-                                </FieldDescription>
-                            </Field>
-                            <Field>
-                                <LabelWithInfo
-                                    htmlFor="retained-cushion"
-                                    info={t('inputs.retainedCushionInfo', {
-                                        floor: format.currency(
-                                            plan.defaultRetainedCushion(),
-                                        ),
-                                    })}
-                                    label={t(
-                                        'fieldLabel.retainedCushionRequest',
-                                    )}
-                                />
-                                <Input
-                                    id="retained-cushion"
-                                    min={plan.defaultRetainedCushion()}
-                                    onChange={(event) => {
-                                        const raw = event.target.value;
-                                        onRetainedCushionChange(
-                                            raw === '' ? null : Number(raw),
-                                        );
-                                    }}
-                                    placeholder={plan
-                                        .defaultRetainedCushion()
-                                        .toFixed(0)}
-                                    step={100}
-                                    type="number"
-                                    value={retainedCushion?.toString() ?? ''}
-                                />
-                            </Field>
-                            <Field>
-                                <FieldLabel htmlFor="payout-request-size">
-                                    {t('fieldLabel.payoutRequestOverride')}
-                                </FieldLabel>
-                                <Input
-                                    id="payout-request-size"
-                                    min={0}
-                                    onChange={(event) => {
-                                        const raw = event.target.value;
-                                        onPayoutRequestSizeChange(
-                                            raw === '' ? null : Number(raw),
-                                        );
-                                    }}
-                                    placeholder={t(
-                                        'inputs.payoutRequestPlaceholder',
-                                    )}
-                                    step={100}
-                                    type="number"
-                                    value={payoutRequestSize?.toString() ?? ''}
-                                />
-                                <FieldDescription>
-                                    {t('inputs.payoutRequestHint')}
-                                </FieldDescription>
-                            </Field>
-                            {earlyWithdrawal === null ? null : (
-                                <Field>
-                                    <LabelWithInfo
-                                        htmlFor="one-time-early-withdrawal"
-                                        info={t('inputs.earlyWithdrawalInfo', {
-                                            minimum: format.currency(
-                                                earlyWithdrawal.minRequest,
-                                            ),
-                                            share: format.percent(
-                                                earlyWithdrawal.maxProfitShare,
-                                                0,
-                                            ),
-                                        })}
-                                        label={t('inputs.earlyWithdrawal')}
-                                    />
-                                    <Toggle
-                                        className="w-fit"
-                                        id="one-time-early-withdrawal"
-                                        onPressedChange={
-                                            onTakesOneTimeEarlyWithdrawalChange
-                                        }
-                                        pressed={takesOneTimeEarlyWithdrawal}
-                                        size="sm"
-                                        variant="outline"
-                                    >
-                                        {t(
-                                            takesOneTimeEarlyWithdrawal
-                                                ? 'inputs.taken'
-                                                : 'inputs.notTaken',
-                                        )}
-                                    </Toggle>
-                                </Field>
-                            )}
-                            {fundedReset === null ? null : (
-                                <Field>
-                                    <FieldLabel htmlFor="funded-reset">
-                                        {fundedReset.label}
-                                    </FieldLabel>
-                                    <Toggle
-                                        className="w-fit"
-                                        id="funded-reset"
-                                        onPressedChange={
-                                            onTakesFundedResetChange
-                                        }
-                                        pressed={takesFundedReset}
-                                        size="sm"
-                                        variant="outline"
-                                    >
-                                        {t(
-                                            takesFundedReset
-                                                ? 'inputs.taken'
-                                                : 'inputs.notTaken',
-                                        )}
-                                    </Toggle>
-                                    <FieldDescription>
-                                        {t('inputs.fundedResetNote', {
-                                            terms: describeFundedReset(
-                                                engineText,
-                                                fundedReset,
-                                            ),
-                                        })}
-                                    </FieldDescription>
-                                </Field>
-                            )}
-                            <Field>
-                                <LabelWithInfo
-                                    htmlFor="idle-day-probability"
-                                    info={t('inputs.idleDayInfo')}
-                                    label={t('inputs.idleDay')}
-                                />
-                                <Input
-                                    id="idle-day-probability"
-                                    max={1}
-                                    min={0}
-                                    onChange={(event) =>
-                                        onIdleDayProbabilityChange(
-                                            Number(event.target.value),
-                                        )
-                                    }
-                                    step={0.01}
-                                    type="number"
-                                    value={idleDayProbability}
-                                />
-                            </Field>
-                            <Field>
-                                <LabelWithInfo
-                                    htmlFor="live-transfer-hazard"
-                                    info={t('inputs.liveTransferHazardInfo')}
-                                    label={t('inputs.liveTransferHazard')}
-                                />
-                                <Input
-                                    id="live-transfer-hazard"
-                                    max={1}
-                                    min={0}
-                                    onChange={(event) =>
-                                        onLiveTransferHazardChange(
-                                            Number(event.target.value),
-                                        )
-                                    }
-                                    step={0.01}
-                                    type="number"
-                                    value={liveTransferHazard}
-                                />
-                            </Field>
-                            <Field>
-                                <FieldLabel htmlFor="rung-sizing">
-                                    {t('rungSizing.title')}
-                                </FieldLabel>
-                                <Select
-                                    onValueChange={(value) => {
-                                        const parsed =
-                                            rungSizingSchema.safeParse(value);
-                                        if (parsed.success) {
-                                            onRungSizingChange(parsed.data);
-                                        }
-                                    }}
-                                    value={rungSizing}
-                                >
-                                    <SelectTrigger id="rung-sizing">
-                                        <SelectValue>
-                                            {t(
-                                                `rungSizing.label.${rungSizing}`,
-                                            )}
-                                        </SelectValue>
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {RUNG_SIZING_OPTIONS.map((option) => (
-                                            <SelectItem
-                                                key={option}
-                                                value={option}
-                                            >
-                                                {t(
-                                                    `rungSizing.label.${option}`,
-                                                )}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </Field>
-                        </FieldGroup>
-                    </PopoverContent>
-                </Popover>
-            }
-            className="app-prop-calculator__inputs"
-            title={t('inputs.title')}
-            titleAs="h3"
-        >
+        <Frame isInWindow={isInWindow} title={t('inputs.title')}>
             <Field>
                 <div className="flex items-center justify-between">
                     <FieldLabel id="winrate-label">
                         {t('inputs.winrate')}
                     </FieldLabel>
-                    <span className="text-xs tabular-nums">
+                    <span className="text-sm text-ink tabular-nums">
                         {format.exactPercent(winrate)}
                     </span>
                 </div>
@@ -652,10 +369,8 @@ export default function TradingInputs({
                     <FieldLabel id="rr-ratio-label">
                         {t('inputs.rewardToRisk')}
                     </FieldLabel>
-                    <span className="text-xs tabular-nums">
-                        {t('inputs.rewardToRiskValue', {
-                            ratio: format.number(rrRatio, 2),
-                        })}
+                    <span className="text-sm text-ink tabular-nums">
+                        {format.ratio(rrRatio)}
                     </span>
                 </div>
                 <Slider
@@ -710,239 +425,105 @@ export default function TradingInputs({
                 </Field>
             )}
 
-            <div className="grid gap-4 md:grid-cols-2">
-                <Field>
-                    <FieldLabel htmlFor="trades-per-day">
-                        {t('inputs.tradesPerDay')}
-                    </FieldLabel>
-                    <Input
-                        aria-describedby={PLAUSIBILITY_NOTE_ID}
-                        id="trades-per-day"
-                        max={50}
-                        min={1}
-                        onBlur={() => {
-                            setHeldTradesPerDay(null);
-                        }}
-                        onChange={(event) => {
-                            setHeldTradesPerDay((held) => held ?? tradesPerDay);
-                            onTradesPerDayChange(Number(event.target.value));
-                        }}
-                        onKeyDown={(event) => {
-                            if (event.key === 'Enter') {
-                                setHeldTradesPerDay(null);
-                            }
-                        }}
-                        step={1}
-                        type="number"
-                        value={tradesPerDay}
-                    />
-                </Field>
+            {sizingMode === SizingMode.Dollar ? (
+                <RuleNumberField
+                    {...riskField}
+                    end={riskUnit}
+                    key={SizingMode.Dollar}
+                    onValid={onRiskDollarsChange}
+                    rule={{ max: accountSize, min: 1 }}
+                    value={riskDollars}
+                />
+            ) : (
+                <RuleNumberField
+                    {...riskField}
+                    end={riskUnit}
+                    key={SizingMode.Percent}
+                    onValid={onRiskPercentChange}
+                    rule={RISK_PERCENT_RULE}
+                    value={riskPercent}
+                />
+            )}
+            <SegmentedSwitch
+                isFullWidth
+                label={t('inputs.riskPresets')}
+                onValueChange={(value) => {
+                    const percent = Number(value);
+                    if (sizingMode === SizingMode.Dollar) {
+                        onRiskDollarsChange(
+                            riskPercentToDollars(percent, accountSize),
+                        );
+                        return;
+                    }
+                    onRiskPercentChange(percent);
+                }}
+                options={RISK_PERCENT_PRESETS.map((preset) => ({
+                    label: format.exactPercent(preset / 100),
+                    value: String(preset),
+                }))}
+                value={activeRiskPreset(riskPercentShown)}
+            />
+
+            <FieldRow
+                columns={2}
+                isPairedOnPhone
+                onBlur={() => setHeldTradesPerDay(null)}
+                onKeyDown={(event) => {
+                    if (event.key === 'Enter') setHeldTradesPerDay(null);
+                }}
+            >
+                <RuleNumberField
+                    describedBy={PLAUSIBILITY_NOTE_ID}
+                    id="trades-per-day"
+                    label={t('inputs.tradesPerDay')}
+                    onValid={(count) => {
+                        setHeldTradesPerDay((held) => held ?? tradesPerDay);
+                        onTradesPerDayChange(count);
+                    }}
+                    rule={wholeRule(CALCULATOR_SCALAR_BOUNDS.tpd)}
+                    value={tradesPerDay}
+                />
+                <RuleNumberField
+                    id="commission"
+                    info={t('inputs.commissionInfo')}
+                    label={t('inputs.commission')}
+                    onEmpty={() => onCommissionPerRoundTripChange(0)}
+                    onValid={onCommissionPerRoundTripChange}
+                    placeholder="0"
+                    rule={CALCULATOR_SCALAR_BOUNDS.comm}
+                    value={
+                        commissionPerRoundTrip === 0 ||
+                        Number.isNaN(commissionPerRoundTrip)
+                            ? null
+                            : commissionPerRoundTrip
+                    }
+                />
+            </FieldRow>
+
+            <FieldRow columns={2} isPairedOnPhone>
                 <Field>
                     <LabelWithInfo
-                        htmlFor="commission"
-                        info={t('inputs.commissionInfo')}
-                        label={t('inputs.commission')}
+                        htmlFor="position-sizing-instrument"
+                        info={t('inputs.instrumentInfo')}
+                        label={t('fieldLabel.instrument')}
                     />
-                    <Input
-                        id="commission"
-                        max={50}
-                        min={0}
-                        onChange={(event) =>
-                            onCommissionPerRoundTripChange(
-                                Number(event.target.value),
-                            )
-                        }
-                        step={0.5}
-                        type="number"
-                        value={
-                            commissionPerRoundTrip === 0 ||
-                            Number.isNaN(commissionPerRoundTrip)
-                                ? ''
-                                : commissionPerRoundTrip
-                        }
+                    <InstrumentSelect
+                        id="position-sizing-instrument"
+                        instrument={instrument}
+                        noneLabel={t('notEnforced')}
+                        onInstrumentChange={onInstrumentChange}
                     />
                 </Field>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2">
-                <Field>
-                    <FieldLabel htmlFor="max-attempts">
-                        {t('inputs.maxAttempts')}
-                    </FieldLabel>
-                    <Input
-                        id="max-attempts"
-                        max={10}
-                        min={1}
-                        onChange={(event) =>
-                            onMaxAttemptsChange(Number(event.target.value))
-                        }
-                        step={1}
-                        type="number"
-                        value={maxAttempts}
-                    />
-                    {retryNote !== null && (
-                        <FieldDescription>{retryNote}</FieldDescription>
-                    )}
-                </Field>
-                <Field>
-                    <FieldLabel htmlFor="copy-accounts">
-                        {t('inputs.copyAccounts')}
-                    </FieldLabel>
-                    <Input
-                        id="copy-accounts"
-                        max={maxCopyAccounts}
-                        min={1}
-                        onChange={(event) =>
-                            onCopyAccountsChange(Number(event.target.value))
-                        }
-                        step={1}
-                        type="number"
-                        value={copyAccounts}
-                    />
-                    <FieldDescription>
-                        {t('inputs.copyAccountsMax', {
-                            firm: firmDisplayName,
-                            max: String(maxCopyAccounts),
-                        })}
-                    </FieldDescription>
-                </Field>
-            </div>
-
-            <Field data-invalid={sizingRefusal !== null}>
-                <div className="flex items-center justify-between">
-                    <FieldLabel htmlFor={RISK_INPUT_ID}>
-                        {t('inputs.riskPerTrade')}
-                    </FieldLabel>
-                    <ToggleGroup
-                        aria-label={t('inputs.riskUnit')}
-                        className="w-auto"
-                        onValueChange={(v: string) => {
-                            const parsed = sizingModeSchema.safeParse(v);
-                            if (parsed.success) onSizingModeChange(parsed.data);
-                        }}
-                        size="sm"
-                        type="single"
-                        value={sizingMode}
-                        variant="outline"
-                    >
-                        <ToggleGroupItem value={SizingMode.Dollar}>
-                            $
-                        </ToggleGroupItem>
-                        <ToggleGroupItem value={SizingMode.Percent}>
-                            %
-                        </ToggleGroupItem>
-                    </ToggleGroup>
-                </div>
-                {sizingMode === SizingMode.Dollar ? (
-                    <Input
-                        {...riskInputAria}
-                        id={RISK_INPUT_ID}
-                        max={accountSize}
-                        min={1}
-                        onChange={(event) =>
-                            onRiskDollarsChange(Number(event.target.value))
-                        }
-                        step={10}
-                        type="number"
-                        value={riskDollars}
-                    />
-                ) : (
-                    <Input
-                        {...riskInputAria}
-                        id={RISK_INPUT_ID}
-                        max={5}
-                        min={0.05}
-                        onChange={(event) =>
-                            onRiskPercentChange(Number(event.target.value))
-                        }
-                        step={0.05}
-                        type="number"
-                        value={riskPercent}
-                    />
-                )}
-                <FieldDescription>{otherRepresentation}</FieldDescription>
-                <ToggleGroup
-                    aria-label={t('inputs.riskPresets')}
-                    className="flex-wrap justify-start"
-                    onValueChange={(value: string) => {
-                        if (value === NO_RISK_PRESET) return;
-                        onSizingModeChange(SizingMode.Percent);
-                        onRiskPercentChange(Number(value));
-                    }}
-                    size="sm"
-                    type="single"
-                    value={activeRiskPreset(sizingMode, riskPercent)}
-                    variant="outline"
-                >
-                    {RISK_PERCENT_PRESETS.map((preset) => (
-                        <ToggleGroupItem key={preset} value={String(preset)}>
-                            {format.exact(preset)}%
-                        </ToggleGroupItem>
-                    ))}
-                </ToggleGroup>
-            </Field>
-            <div className="grid gap-4 md:grid-cols-2">
-                <Field>
-                    <FieldLabel htmlFor="position-sizing-instrument">
-                        {t('fieldLabel.instrument')}
-                    </FieldLabel>
-                    <Select
-                        onValueChange={(value) => {
-                            if (value === INSTRUMENT_NOT_ENFORCED) {
-                                onInstrumentChange(null);
-                                return;
-                            }
-                            const parsed =
-                                instrumentSymbolSchema.safeParse(value);
-                            if (parsed.success) {
-                                onInstrumentChange(parsed.data);
-                            }
-                        }}
-                        value={instrument ?? INSTRUMENT_NOT_ENFORCED}
-                    >
-                        <SelectTrigger id="position-sizing-instrument">
-                            <SelectValue>
-                                {
-                                    instrumentOptions.find(
-                                        (option) =>
-                                            option.value ===
-                                            (instrument ??
-                                                INSTRUMENT_NOT_ENFORCED),
-                                    )?.label
-                                }
-                            </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                            {instrumentOptions.map((option) => (
-                                <SelectItem
-                                    key={option.value}
-                                    value={option.value}
-                                >
-                                    {option.label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </Field>
-                {instrument === null ? null : (
-                    <Field data-invalid={sizingRefusal !== null}>
-                        <FieldLabel htmlFor="position-sizing-stop">
-                            {t('fieldLabel.stopPoints')}
-                        </FieldLabel>
-                        <Input
-                            {...riskInputAria}
-                            id="position-sizing-stop"
-                            min={0.25}
-                            onChange={(event) =>
-                                onStopPointsChange(Number(event.target.value))
-                            }
-                            step={0.25}
-                            type="number"
-                            value={stopPoints ?? ''}
-                        />
-                    </Field>
-                )}
-            </div>
+                <RuleNumberField
+                    describedBy={isSizingHintShown ? SIZING_HINT_ID : undefined}
+                    id="position-sizing-stop"
+                    isDisabled={instrument === null}
+                    label={t('fieldLabel.stopPoints')}
+                    onValid={onStopPointsChange}
+                    rule={STOP_RULE}
+                    value={stopPoints}
+                />
+            </FieldRow>
             {instrument === null || stopPoints === null ? null : (
                 <FieldDescription>
                     {isRiskCappedByContracts
@@ -976,154 +557,278 @@ export default function TradingInputs({
                 </div>
             ) : null}
 
-            <Separator />
-            <section
-                aria-labelledby={COUPON_HEADING_ID}
-                className="flex flex-col gap-3"
-            >
-                <div className="flex items-center justify-between">
-                    <PanelSubheading as="h4" id={COUPON_HEADING_ID}>
-                        {t('inputs.coupon')}
-                    </PanelSubheading>
-                    <Button
-                        disabled={
-                            evalDiscountPercent === 0 &&
-                            activationDiscountPercent === 0 &&
-                            monthlySubscriptionDiscountPercent === 0 &&
-                            resetDiscountPercent === 0 &&
-                            !linkActivationDiscount
-                        }
-                        onClick={onResetCoupon}
-                        size="sm"
-                        type="button"
-                        variant="ghost"
-                    >
-                        {t('inputs.reset')}
-                    </Button>
-                </div>
+            <FieldRow columns={2} isPairedOnPhone>
+                <RuleNumberField
+                    hint={retryNote ?? undefined}
+                    id="max-attempts"
+                    label={t('inputs.maxAttempts')}
+                    onValid={onMaxAttemptsChange}
+                    rule={wholeRule(CALCULATOR_SCALAR_BOUNDS.attempts)}
+                    value={maxAttempts}
+                />
+                <RuleNumberField
+                    hint={t('inputs.copyAccountsMax', {
+                        firm: firmDisplayName,
+                        max: String(maxCopyAccounts),
+                    })}
+                    id="copy-accounts"
+                    label={t('inputs.copyAccounts')}
+                    onValid={onCopyAccountsChange}
+                    rule={{ isWhole: true, max: maxCopyAccounts, min: 1 }}
+                    value={copyAccounts}
+                />
+            </FieldRow>
 
-                <FieldGroup className="gap-4">
+            <CouponFields
+                accountCount={copyAccounts}
+                discounts={{
+                    activationDiscountPercent,
+                    evalDiscountPercent,
+                    linkActivationDiscount,
+                    monthlySubscriptionDiscountPercent,
+                    resetDiscountPercent,
+                }}
+                onChange={(patch) => {
+                    if (patch.activationDiscountPercent !== undefined)
+                        onActivationDiscountPercentChange(
+                            patch.activationDiscountPercent,
+                        );
+                    if (patch.evalDiscountPercent !== undefined)
+                        onEvalDiscountPercentChange(patch.evalDiscountPercent);
+                    if (patch.linkActivationDiscount !== undefined)
+                        onLinkActivationDiscountChange(
+                            patch.linkActivationDiscount,
+                        );
+                    if (patch.monthlySubscriptionDiscountPercent !== undefined)
+                        onMonthlySubscriptionDiscountPercentChange(
+                            patch.monthlySubscriptionDiscountPercent,
+                        );
+                    if (patch.resetDiscountPercent !== undefined)
+                        onResetDiscountPercentChange(
+                            patch.resetDiscountPercent,
+                        );
+                }}
+                onReset={onResetCoupon}
+                plan={plan}
+            />
+            {children}
+            <FoldedFields label={t('inputs.advanced')}>
+                <div className="flex flex-col gap-5">
+                    <FieldRow columns={2} isPairedOnPhone>
+                        <RuleNumberField
+                            id="trials"
+                            label={t('inputs.trials')}
+                            onValid={onTrialsChange}
+                            rule={wholeRule(bounds.trials)}
+                            value={trials}
+                        />
+                        <RuleNumberField
+                            id="seed"
+                            label={t('inputs.seed')}
+                            onValid={onSeedChange}
+                            rule={wholeRule(CALCULATOR_SCALAR_BOUNDS.seed)}
+                            value={seed}
+                        />
+                    </FieldRow>
+                    <FieldRow columns={2} isPairedOnPhone>
+                        <RuleNumberField
+                            hint={inputHint(pagesText, 'maxEvalDays')}
+                            id="max-eval-days"
+                            label={t('inputs.maxEvalDays')}
+                            onValid={onMaxEvalDaysChange}
+                            rule={wholeRule(bounds.maxEvalDays)}
+                            value={maxEvalDays}
+                        />
+                        <Field>
+                            <FieldLabel htmlFor="day-stop-rule">
+                                {t('inputs.dayStopRule')}
+                            </FieldLabel>
+                            <DayStopRulePicker
+                                id="day-stop-rule"
+                                onChange={onDayStopChange}
+                                value={dayStop}
+                            />
+                            <FieldDescription>
+                                {t('inputs.dayStopHint')}
+                            </FieldDescription>
+                        </Field>
+                    </FieldRow>
+                    <FieldRow columns={2}>
+                        <RuleNumberField
+                            id="retained-cushion"
+                            info={t('inputs.retainedCushionInfo', {
+                                floor: format.currency(cushionFloor),
+                            })}
+                            label={t('fieldLabel.retainedCushionRequest')}
+                            onEmpty={() => onRetainedCushionChange(null)}
+                            onValid={onRetainedCushionChange}
+                            placeholder={format.exact(cushionFloor)}
+                            rule={{ max: MOST_DOLLARS, min: cushionFloor }}
+                            value={retainedCushion}
+                        />
+                        <RuleNumberField
+                            hint={t('inputs.payoutRequestHint')}
+                            id="payout-request-size"
+                            label={t('fieldLabel.payoutRequestOverride')}
+                            onEmpty={() => onPayoutRequestSizeChange(null)}
+                            onValid={onPayoutRequestSizeChange}
+                            placeholder={t('inputs.payoutRequestPlaceholder')}
+                            rule={{ max: MOST_DOLLARS, min: 0 }}
+                            value={payoutRequestSize}
+                        />
+                    </FieldRow>
+                    {(earlyWithdrawal !== null || fundedReset !== null) && (
+                        <FieldRow columns={2}>
+                            {earlyWithdrawal !== null && (
+                                <Field>
+                                    <LabelWithInfo
+                                        htmlFor="one-time-early-withdrawal"
+                                        info={t('inputs.earlyWithdrawalInfo', {
+                                            minimum: format.currency(
+                                                earlyWithdrawal.minRequest,
+                                            ),
+                                            share: format.percent(
+                                                earlyWithdrawal.maxProfitShare,
+                                                0,
+                                            ),
+                                        })}
+                                        label={t('inputs.earlyWithdrawal')}
+                                    />
+                                    <TakenToggle
+                                        id="one-time-early-withdrawal"
+                                        isTaken={takesOneTimeEarlyWithdrawal}
+                                        onChange={
+                                            onTakesOneTimeEarlyWithdrawalChange
+                                        }
+                                    />
+                                </Field>
+                            )}
+                            {fundedReset !== null && (
+                                <Field>
+                                    <FieldLabel htmlFor="funded-reset">
+                                        {fundedReset.label}
+                                    </FieldLabel>
+                                    <TakenToggle
+                                        id="funded-reset"
+                                        isTaken={takesFundedReset}
+                                        onChange={onTakesFundedResetChange}
+                                    />
+                                    <FieldDescription>
+                                        {t('inputs.fundedResetNote', {
+                                            terms: describeFundedReset(
+                                                engineText,
+                                                fundedReset,
+                                            ),
+                                        })}
+                                    </FieldDescription>
+                                </Field>
+                            )}
+                        </FieldRow>
+                    )}
+                    <FieldRow columns={2} isPairedOnPhone>
+                        <RuleNumberField
+                            id="idle-day-probability"
+                            info={t('inputs.idleDayInfo')}
+                            label={t('inputs.idleDay')}
+                            onValid={onIdleDayProbabilityChange}
+                            rule={PROBABILITY_RULE}
+                            value={idleDayProbability}
+                        />
+                        <RuleNumberField
+                            id="live-transfer-hazard"
+                            info={t('inputs.liveTransferHazardInfo')}
+                            label={t('inputs.liveTransferHazard')}
+                            onValid={onLiveTransferHazardChange}
+                            rule={PROBABILITY_RULE}
+                            value={liveTransferHazard}
+                        />
+                    </FieldRow>
                     <Field>
-                        <div className="flex items-center justify-between">
-                            <LabelWithInfo
-                                htmlFor="eval-discount"
-                                info={t('discount.rebuyNote')}
-                                label={t('discount.eval')}
-                            />
-                            <span className="text-xs text-muted-foreground tabular-nums">
-                                {describeEvalFee(
-                                    toolsText,
-                                    plan.fees,
-                                    purchaseDiscounts,
-                                )}
-                            </span>
-                        </div>
-                        <PercentInput
-                            id="eval-discount"
-                            onChange={onEvalDiscountPercentChange}
-                            value={evalDiscountPercent}
-                        />
-                    </Field>
-
-                    <Field
-                        data-disabled={
-                            plan.fees.activation === 0 || linkActivationDiscount
-                        }
-                    >
-                        <div className="flex items-center justify-between">
-                            <FieldLabel htmlFor="activation-discount">
-                                {t('discount.activation')}
-                            </FieldLabel>
-                            <span className="text-xs text-muted-foreground tabular-nums">
-                                {describeActivationFee(
-                                    toolsText,
-                                    plan.fees,
-                                    purchaseDiscounts,
-                                )}
-                            </span>
-                        </div>
-                        <div className="flex items-stretch gap-2">
-                            <PercentInput
-                                id="activation-discount"
-                                isDisabled={
-                                    plan.fees.activation === 0 ||
-                                    linkActivationDiscount
+                        <FieldLabel htmlFor="rung-sizing">
+                            {t('rungSizing.title')}
+                        </FieldLabel>
+                        <Select
+                            onValueChange={(value) => {
+                                const parsed =
+                                    rungSizingSchema.safeParse(value);
+                                if (parsed.success) {
+                                    onRungSizingChange(parsed.data);
                                 }
-                                onChange={onActivationDiscountPercentChange}
-                                value={
-                                    linkActivationDiscount
-                                        ? evalDiscountPercent
-                                        : activationDiscountPercent
-                                }
-                            />
-                            <Toggle
-                                className="whitespace-nowrap"
-                                disabled={plan.fees.activation === 0}
-                                onPressedChange={onLinkActivationDiscountChange}
-                                pressed={linkActivationDiscount}
-                                size="sm"
-                                variant="outline"
-                            >
-                                {t('discount.matchEval')}
-                            </Toggle>
-                        </div>
+                            }}
+                            value={rungSizing}
+                        >
+                            <SelectTrigger id="rung-sizing">
+                                <SelectValue>
+                                    {t(`rungSizing.label.${rungSizing}`)}
+                                </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                                {RUNG_SIZING_OPTIONS.map((option) => (
+                                    <SelectItem key={option} value={option}>
+                                        {t(`rungSizing.label.${option}`)}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </Field>
+                </div>
+            </FoldedFields>
+        </Frame>
+    );
+}
 
-                    <Field data-disabled={plan.fees.monthlySubscription === 0}>
-                        <div className="flex items-center justify-between">
-                            <FieldLabel htmlFor="monthly-subscription-discount">
-                                {t('discount.monthlySubscription')}
-                            </FieldLabel>
-                            <span className="text-xs text-muted-foreground tabular-nums">
-                                {describeMonthlySubscriptionFee(
-                                    toolsText,
-                                    plan.fees,
-                                    purchaseDiscounts,
-                                )}
-                            </span>
-                        </div>
-                        <PercentInput
-                            id="monthly-subscription-discount"
-                            isDisabled={plan.fees.monthlySubscription === 0}
-                            onChange={
-                                onMonthlySubscriptionDiscountPercentChange
-                            }
-                            value={monthlySubscriptionDiscountPercent}
-                        />
-                    </Field>
+function activeRiskPreset(riskPercent: number): null | string {
+    const preset = RISK_PERCENT_PRESETS.find(
+        (candidate) =>
+            Math.abs(riskPercent - candidate) < RISK_PRESET_TOLERANCE,
+    );
+    return preset === undefined ? null : String(preset);
+}
 
-                    <Field data-disabled={!hasResetOption(plan.fees)}>
-                        <div className="flex items-center justify-between">
-                            <FieldLabel htmlFor="reset-discount">
-                                {t('discount.reset')}
-                            </FieldLabel>
-                            <span className="text-xs text-muted-foreground tabular-nums">
-                                {describeResetFee(
-                                    toolsText,
-                                    plan.fees,
-                                    purchaseDiscounts,
-                                )}
-                            </span>
-                        </div>
-                        <PercentInput
-                            id="reset-discount"
-                            isDisabled={!hasResetOption(plan.fees)}
-                            onChange={onResetDiscountPercentChange}
-                            value={resetDiscountPercent}
-                        />
-                    </Field>
-                </FieldGroup>
-            </section>
+function Frame({
+    children,
+    isInWindow,
+    title,
+}: {
+    readonly children: ReactNode;
+    readonly isInWindow: boolean;
+    readonly title: string;
+}) {
+    return isInWindow ? (
+        <section className="app-prop-calculator__inputs flex flex-col gap-5">
+            <PanelSubheading className="text-base">{title}</PanelSubheading>
+            {children}
+        </section>
+    ) : (
+        <ToolPanel className="app-prop-calculator__inputs" title={title}>
             {children}
         </ToolPanel>
     );
 }
 
-function activeRiskPreset(sizingMode: SizingMode, riskPercent: number): string {
-    if (sizingMode !== SizingMode.Percent) return NO_RISK_PRESET;
-    const preset = RISK_PERCENT_PRESETS.find(
-        (candidate) =>
-            Math.abs(riskPercent - candidate) < RISK_PRESET_TOLERANCE,
+function TakenToggle({
+    id,
+    isTaken,
+    onChange,
+}: {
+    readonly id: string;
+    readonly isTaken: boolean;
+    readonly onChange: (isTaken: boolean) => void;
+}) {
+    const { t } = useText('propTools.inputs');
+    return (
+        <Toggle
+            className="w-fit!"
+            id={id}
+            onPressedChange={onChange}
+            pressed={isTaken}
+            variant="outline"
+        >
+            {t(isTaken ? 'taken' : 'notTaken')}
+        </Toggle>
     );
-    return preset === undefined ? NO_RISK_PRESET : String(preset);
+}
+
+function wholeRule({ max, min }: NumberRule): NumberRule {
+    return { isWhole: true, max, min };
 }

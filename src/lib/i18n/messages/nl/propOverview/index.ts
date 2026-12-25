@@ -13,6 +13,7 @@ import { dutchPropOverviewDiversificationMessages } from './diversification';
 import { dutchPropOverviewEvSourcesMessages } from './evSources';
 import { dutchPropOverviewExpectedNetMessages } from './expectedNet';
 import { dutchPropOverviewExposureMessages } from './exposure';
+import { dutchPropOverviewFiguresMessages } from './figures';
 import { dutchPropOverviewFirmReturnsMessages } from './firmReturns';
 import { dutchPropOverviewFirmsMessages } from './firms';
 import { dutchPropOverviewFromStateMessages } from './fromState';
@@ -55,6 +56,7 @@ export const dutchPropOverviewMessages: Translated<
     evSources: dutchPropOverviewEvSourcesMessages,
     expectedNet: dutchPropOverviewExpectedNetMessages,
     exposure: dutchPropOverviewExposureMessages,
+    figures: dutchPropOverviewFiguresMessages,
     firmReturns: dutchPropOverviewFirmReturnsMessages,
     firms: dutchPropOverviewFirmsMessages,
     fromState: dutchPropOverviewFromStateMessages,

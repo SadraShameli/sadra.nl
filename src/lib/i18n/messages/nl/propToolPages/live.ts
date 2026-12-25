@@ -2,11 +2,15 @@ import { type liveMessages } from '~/lib/i18n/messages/en/propToolPages/live';
 import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchLiveMessages: Translated<typeof liveMessages> = {
+    basis: 'Uit {trials} simulaties van één jaar ({days} handelsdagen). ± is de marge van de simulatie.',
     bustProbability: 'Kans om het account te verliezen',
+    chooseInstrument: 'Kies een instrument',
     daysToBust: 'Dagen tot het account verloren is',
     daysToFirstWithdrawal: 'Dagen tot de eerste opname',
-    expectedAnnualWithdrawals: 'Opnames per jaar',
+    expectedAnnualWithdrawals: 'Opnames per jaar, gemiddeld',
     inactivityClosure: 'Gesloten omdat je niet handelde',
+    info: 'Gebruikt je winstpercentage, opbrengst/risico en trades per dag. Het risico per trade volgt de buffer van het live account, afgerond op hele contracten, en niet het risico in je invoer. De echte waarde ligt ongeveer twee van de drie keer binnen ±, en bijna altijd binnen het dubbele daarvan.',
+    instrument: 'Instrument',
     noBust: 'Geen enkel gesimuleerd live account ging verloren.',
     noStage: 'Geen live account bij dit plan',
     note: {
@@ -33,8 +37,8 @@ export const dutchLiveMessages: Translated<typeof liveMessages> = {
             'De live-drawdown van dit plan komt nooit vast te staan, dus een live account is niet te berekenen.',
         'payout-request':
             'Vul bij je invoer een payoutbedrag boven $ 0 in, of laat het leeg.',
-        sizing: 'Kies een instrument en een stop bij je invoer.',
+        sizing: 'Kies eerst een instrument en een stop.',
     },
-    title: 'Live account',
-    withdrawalsByHorizon: 'Opnames in totaal',
+    title: 'Wat je kunt verwachten',
+    withdrawalsByHorizon: 'Opnames in dit jaar, midden',
 };

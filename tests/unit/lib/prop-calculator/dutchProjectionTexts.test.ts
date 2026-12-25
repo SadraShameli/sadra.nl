@@ -83,8 +83,6 @@ describe('the projection texts in Dutch', () => {
             note === null
                 ? null
                 : accountsPartText(DUTCH_ACCOUNTS_TEXT, note.message),
-        ).toBe(
-            '2 afgelopen pogingen zijn minder dan je minimum van 5, dat is te weinig om iets te zeggen',
-        );
+        ).toBe('2 van de 5 benodigde afgelopen pogingen');
     });
 });

@@ -2,13 +2,14 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
-import { AdvicePanel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel';
-import { PendingAdvice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/PendingAdvice';
 import {
-    AccountDetailView,
-    PendingAccountDetail,
-} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/AccountDetailView';
-import { openAccountPage } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/accountIdParameter';
+    AccountPage,
+    PendingAccountPage,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountPage';
+import {
+    accountLabelOf,
+    openAccountPage,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/accountIdParameter';
 import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
@@ -19,9 +20,15 @@ import { serverText } from '~/lib/i18n/serverText';
 import { routes } from '~/lib/site/routes';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({
+    params,
+}: PageProps<'/[locale]/profile/prop-calculator/accounts/[id]'>): Promise<Metadata> {
+    const label = await accountLabelOf(
+        params,
+        routes.propCalculator.accounts.detail,
+    );
     const { t } = await serverText('propAccountDetail.pages.detail');
-    return { description: t('description'), title: t('title') };
+    return { description: t('description'), title: label };
 }
 
 export default function PropAccountDetailPage({
@@ -36,11 +43,7 @@ export default function PropAccountDetailPage({
                 <ScopedMessages
                     namespaces={['propOverview', 'propToolPages', 'propTools']}
                 >
-                    <Suspense
-                        fallback={
-                            <PendingAccountDetail advice={<PendingAdvice />} />
-                        }
-                    >
+                    <Suspense fallback={<PendingAccountPage />}>
                         <PropAccountDetailContent params={params} />
                     </Suspense>
                 </ScopedMessages>
@@ -96,11 +99,7 @@ async function PropAccountDetailContent({
     ]);
     return (
         <HydrateClient>
-            <AccountDetailView
-                advice={<AdvicePanel id={id} />}
-                id={id}
-                userId={userId}
-            />
+            <AccountPage id={id} userId={userId} />
         </HydrateClient>
     );
 }

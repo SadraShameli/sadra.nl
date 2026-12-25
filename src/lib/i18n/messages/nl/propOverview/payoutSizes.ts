@@ -29,11 +29,9 @@ export const dutchPropOverviewPayoutSizesMessages: Translated<
     lowBalanceUnavailable:
         'Nog niet gecontroleerd of er genoeg in het account overbleef.',
     mean: 'Gemiddelde',
-    meanPayout: 'Gemiddelde payout',
     meanRange:
         'Je gemiddelde payout op lange termijn ligt waarschijnlijk tussen {lower} en {upper} (95% zekerheid).',
     median: 'Midden',
-    medianPayout: 'Middelste payout',
     netPayout: 'Payout',
     p10: 'Laag (1 op 10 is lager)',
     p90: 'Hoog (1 op 10 is hoger)',

@@ -3,18 +3,14 @@ export const accountDetailAccountsMessages = {
         archive: 'Archive',
         archiveDescription:
             'It leaves the list, but its history stays in your totals. You can restore it.',
-        archiveNamed: 'Archive {account}',
         archiveTitle: 'Archive “{account}”?',
         deleteDescription:
             'The account and everything in it are deleted for good. Archive it to keep it in your totals.',
-        deleteNamed: 'Delete {account}',
         deleteTitle: 'Delete “{account}”?',
         open: 'Open',
         restore: 'Restore',
-        restoreNamed: 'Restore {account}',
     },
     archived: 'Archived',
-    asOf: 'On {date}',
     balancesFailed: 'Your balances could not be loaded',
     column: {
         account: 'Account',
@@ -22,10 +18,9 @@ export const accountDetailAccountsMessages = {
         copyGroup: 'Copy group',
         cushion: 'Cushion',
         expectedPayouts: 'Expected payouts',
-        firmAndPlan: 'Firm and plan',
         nextAction: 'Next action',
         nextPayout: 'Next payout',
-        stage: 'Stage',
+        notes: 'Notes',
         status: 'Status',
     },
     copyGroup: {
@@ -41,9 +36,14 @@ export const accountDetailAccountsMessages = {
     copyGroupsFailed: 'Your copy groups could not be loaded',
     cushionNotLoaded: 'Appears once everything is loaded.',
     empty: {
-        description: 'Add an account to keep track of its balance and payouts.',
+        add: 'Add account',
+        description:
+            'Add an account or import a list. Your rulebook decides the risk per trade.',
+        import: 'Import accounts',
+        rulebook: 'Check your rulebook',
         title: 'No accounts yet',
     },
+    ended: 'This account has ended.',
     filter: {
         all: {
             copyGroups: 'All copy groups',
@@ -55,7 +55,7 @@ export const accountDetailAccountsMessages = {
         copyGroup: 'Copy group',
         firm: 'Firm',
         search: 'Search accounts',
-        showArchived: 'Show archived accounts',
+        showArchived: 'Show archived',
         stage: 'Stage',
         status: 'Status',
         tag: 'Tag',
@@ -68,8 +68,6 @@ export const accountDetailAccountsMessages = {
         description: 'No account matches these filters.',
         title: 'No accounts found',
     },
-    noNextPayout: 'None',
-    notValued: 'Not calculated',
     readOnly: {
         archivedCushion: 'Not calculated for archived accounts.',
         badge: '{issue}. View only.',

@@ -43,6 +43,9 @@ vi.mock('~/trpc/react', async () => {
                 },
                 ledgers: { list: { query: loaded([]) } },
                 mutations: { latestDate: { query: loaded(null) } },
+                runs: {
+                    list: { query: loaded({ items: [], totalCount: 0 }) },
+                },
                 transactions: {
                     list: {
                         query: (input: unknown) => {
@@ -100,8 +103,11 @@ describe('accounting default dates at 00:30 on New Year in Amsterdam', () => {
     it('starts a run in the year of the visitor', () => {
         hydrateInAmsterdam(() => <AccountingDashboard />);
         expect(reported).toEqual([]);
-        expect(container.textContent).toContain('1 Jan 2027');
-        expect(container.textContent).not.toContain('1 Jan 2026');
+        expect(
+            container.querySelector<HTMLInputElement>(
+                ':scope [data-slot="iso-date-input"]',
+            )?.value,
+        ).toBe('1 Jan 2027');
     });
 
     it('lists transactions up to the day of the visitor', () => {

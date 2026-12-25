@@ -59,10 +59,10 @@ describe('liveTransitionPreviewCardOf (PT-37, F-90)', () => {
             TOPSTEP_INERT,
         );
         expect(model.kind).toBe(LiveTransitionPreviewCardKind.LiveStart);
-        expect(model.headline).toContain('$10,000');
-        expect(model.lines.join(' ')).toContain(
+        expect(model.headline).toBe(
             'With this size a live account always starts with $10,000.',
         );
+        expect(model.lines).toEqual([]);
         expect(model.caveats.join(' ')).toContain(
             'Only if Topstep offers live accounts in your country.',
         );
@@ -141,8 +141,8 @@ describe('liveTransitionPreviewCardOf (PT-37, F-90)', () => {
 
     it('labels a firm-level approximation', () => {
         const text = textOf({ ...TOPSTEP_INERT, approximation: null });
-        expect(text.toLowerCase()).toContain(
-            'the live account would start with $10,000',
+        expect(text).toContain(
+            'Based on the general live rules of this firm, not on the rules of exactly this plan.',
         );
     });
 });

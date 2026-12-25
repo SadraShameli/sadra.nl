@@ -4,9 +4,12 @@ import {
     count,
     desc,
     eq,
+    gt,
     gte,
+    lte,
     notInArray,
     or,
+    type SQL,
     sql,
     type SQLWrapper,
 } from 'drizzle-orm';
@@ -15,6 +18,7 @@ import 'server-only';
 import type { Booking } from '~/lib/accounting/core/types';
 import type {
     RunFailure,
+    RunListStatus,
     RunOutcome,
     RunSortKey,
     RunStatus,
@@ -37,22 +41,30 @@ import {
     uncertainElsewhere,
 } from '~/lib/accounting/runs/outcomes';
 import {
+    interruptedBefore,
     isInterruptedRun,
     oldestUnsettled,
 } from '~/lib/accounting/runs/PostingLease';
 import { readRunSummary } from '~/lib/accounting/runs/readRunSummary';
+import { INTERRUPTED_STATUS } from '~/lib/accounting/runs/types';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { accountingCredential, accountingRun, db } from '~/server/db';
 
 const POSTING_LOCK_PREFIX = 'accounting-posting:';
 
+const MONEY_IN = moneyOf(sql`entry.element ->> 'direction' = 'IN'`);
+
+const MONEY_OUT = moneyOf(sql`entry.element ->> 'direction' <> 'IN'`);
+
 const RUN_SORT_EXPRESSIONS: Record<RunSortKey, SQLWrapper> = {
     accountingCredentialId: sql`(select ${accountingCredential.label} from ${accountingCredential} where ${accountingCredential.id} = ${accountingRun.accountingCredentialId})`,
-    bookingsCount: sql`(${accountingRun.summary} ->> 'bookingsCount')::numeric`,
+    bookingsCount: sql`jsonb_array_length(${accountingRun.bookings})`,
     createdAt: accountingRun.createdAt,
+    inEur: MONEY_IN,
+    outEur: MONEY_OUT,
+    resultEur: sql`${MONEY_IN} - ${MONEY_OUT}`,
     startDate: accountingRun.startDate,
     status: accountingRun.status,
-    totalEur: sql`(${accountingRun.summary} ->> 'totalEur')::numeric`,
     unknownsCount: sql`(${accountingRun.summary} ->> 'unknownsCount')::numeric`,
 };
 
@@ -82,7 +94,8 @@ export interface CreateRunInput {
 
 export interface RunListFilter {
     accountingCredentialId?: CredentialId;
-    status?: RunStatus;
+    counterpart?: string;
+    status?: RunListStatus;
 }
 
 export interface RunListOptions extends RunListFilter {
@@ -317,6 +330,10 @@ export class AccountingRunRepo {
     }
 }
 
+function moneyOf(condition: SQL): SQL {
+    return sql`(select coalesce(sum((entry.element ->> 'amountEur')::numeric) filter (where ${condition}), 0) from jsonb_array_elements(${accountingRun.bookings}) as entry(element))`;
+}
+
 function runListCondition(userId: UserId, filter: RunListFilter) {
     return and(
         eq(accountingRun.userId, userId),
@@ -326,10 +343,37 @@ function runListCondition(userId: UserId, filter: RunListFilter) {
                   accountingRun.accountingCredentialId,
                   filter.accountingCredentialId,
               ),
-        filter.status === undefined
+        filter.counterpart === undefined
             ? undefined
-            : eq(accountingRun.status, filter.status),
+            : sql`exists (select 1 from jsonb_array_elements(${accountingRun.bookings}) as entry(element) where strpos(lower(entry.element ->> 'counterpartName'), lower(${filter.counterpart})) > 0)`,
+        statusCondition(filter.status),
     );
+}
+
+function statusCondition(status: RunListStatus | undefined) {
+    switch (status) {
+        case 'failed':
+        case 'partial':
+        case 'planned':
+        case 'posted': {
+            return eq(accountingRun.status, status);
+        }
+        case INTERRUPTED_STATUS: {
+            return and(
+                eq(accountingRun.status, 'posting'),
+                lte(accountingRun.updatedAt, interruptedBefore()),
+            );
+        }
+        case 'posting': {
+            return and(
+                eq(accountingRun.status, status),
+                gt(accountingRun.updatedAt, interruptedBefore()),
+            );
+        }
+        case undefined: {
+            return;
+        }
+    }
 }
 
 export const accountingRunRepo = new AccountingRunRepo();

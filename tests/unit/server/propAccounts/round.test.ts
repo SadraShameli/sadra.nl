@@ -16,7 +16,9 @@ import {
 
 import {
     assertUserScopedWhere,
+    type FakeRow,
     insertedColumnValues,
+    type IssuedQuery,
     readTable,
     TransactionStep,
     transactionSteps,
@@ -34,6 +36,7 @@ import {
     mutationRejection,
     propWrites,
     rejectionOf,
+    type Responder,
     SIGNED_IN,
     tableResponder,
     TABLES,
@@ -64,6 +67,53 @@ const ROUND_UPDATE = {
     notes: 'Raised the budget',
     openedOn: '2026-09-01',
 };
+
+function membersResponder({
+    events = 0,
+    members,
+    owned = [IDS.account, IDS.otherAccount],
+    round = roundRow(),
+    spentCents = 0,
+}: {
+    readonly events?: number;
+    readonly members: readonly string[];
+    readonly owned?: readonly string[];
+    readonly round?: FakeRow;
+    readonly spentCents?: number;
+}): Responder {
+    const respond = tableResponder(
+        {
+            [TABLES.fee]: [feeRow({ amount_cents: spentCents })],
+            [VIDEO_TABLES.round]: [round],
+        },
+        { [TABLES.event]: events },
+    );
+    return (query) => {
+        if (readTable(query) !== TABLES.account || isCount(query)) {
+            return respond(query);
+        }
+        const isMemberRead = query.params.includes(VIDEO_IDS.round);
+        return (isMemberRead ? members : owned)
+            .filter((id) => isMemberRead || query.params.includes(id))
+            .map((id) =>
+                accountRow({
+                    id,
+                    round_id: members.includes(id) ? VIDEO_IDS.round : null,
+                }),
+            );
+    };
+}
+
+function roundChangesOf(queries: readonly IssuedQuery[]) {
+    return insertsInto(queries, TABLES.event).flatMap((insert) =>
+        insertedColumnValues(insert, 'detail').map(
+            (raw) =>
+                readAccountEventDetail(
+                    typeof raw === 'string' ? JSON.parse(raw) : raw,
+                ).changes,
+        ),
+    );
+}
 
 describe('propAccounts.round', () => {
     it('assign moves the caller account into an open round scoped by user, when it fits the budget', async () => {
@@ -578,7 +628,7 @@ describe('propAccounts.round', () => {
         expect(propWrites(queries)).toHaveLength(0);
     });
 
-    it('remove deletes an unused round by id and user id after a scoped reference check', async () => {
+    it('remove deletes an empty round by id and user id without touching an account', async () => {
         const { caller, queries } = callerFor(
             SIGNED_IN,
             tableResponder({ [TABLES.account]: [] }),
@@ -594,23 +644,182 @@ describe('propAccounts.round', () => {
         const [removal] = deletesFrom(queries, VIDEO_TABLES.round);
         assertUserScopedWhere(defined(removal), USER_ID);
         expect(removal?.params).toContain(VIDEO_IDS.round);
+        expect(updatesOf(queries, TABLES.account)).toHaveLength(0);
+        expect(insertsInto(queries, TABLES.event)).toHaveLength(0);
     });
 
-    it('remove refuses a round an account still belongs to, with a typed reason, and deletes nothing', async () => {
+    it('remove takes the accounts out of the round, records it and then deletes the round, in one transaction', async () => {
         const { caller, queries } = callerFor(
             SIGNED_IN,
-            tableResponder({
-                [TABLES.account]: [accountRow({ round_id: VIDEO_IDS.round })],
+            membersResponder({ members: [IDS.account] }),
+        );
+        await caller.round.remove({ id: VIDEO_IDS.round });
+        const [release] = updatesOf(queries, TABLES.account);
+        assertUserScopedWhere(defined(release), USER_ID);
+        expect(release?.params).toContain(IDS.account);
+        expect(release?.params).toContain(null);
+        expect(roundChangesOf(queries)).toEqual([
+            [{ field: 'roundId', from: VIDEO_IDS.round, to: null }],
+        ]);
+        expect(deletesFrom(queries, TABLES.account)).toHaveLength(0);
+        const removal = defined(deletesFrom(queries, VIDEO_TABLES.round)[0]);
+        assertUserScopedWhere(removal, USER_ID);
+        expect(queries.indexOf(removal)).toBeGreaterThan(
+            queries.indexOf(defined(release)),
+        );
+        expect(transactionSteps(queries)).toEqual([
+            TransactionStep.Begin,
+            TransactionStep.Commit,
+        ]);
+    });
+
+    it('update leaves the accounts alone when none are given', async () => {
+        const { caller, queries } = callerFor(
+            SIGNED_IN,
+            membersResponder({ members: [IDS.account] }),
+        );
+        await caller.round.update(ROUND_UPDATE);
+        expect(updatesOf(queries, TABLES.account)).toHaveLength(0);
+        expect(insertsInto(queries, TABLES.event)).toHaveLength(0);
+    });
+
+    it('update takes one account out and puts another in, each scoped by user and recorded', async () => {
+        const { caller, queries } = callerFor(
+            SIGNED_IN,
+            membersResponder({ members: [IDS.account] }),
+        );
+        await caller.round.update({
+            ...ROUND_UPDATE,
+            accountIds: [IDS.otherAccount],
+        });
+        const updates = updatesOf(queries, TABLES.account);
+        expect(updates).toHaveLength(2);
+        for (const update of updates) assertUserScopedWhere(update, USER_ID);
+        expect(updates[0]?.params).toContain(IDS.account);
+        expect(updates[0]?.params).not.toContain(VIDEO_IDS.round);
+        expect(updates[1]?.params).toEqual(
+            expect.arrayContaining([IDS.otherAccount, VIDEO_IDS.round]),
+        );
+        expect(roundChangesOf(queries)).toEqual([
+            [{ field: 'roundId', from: VIDEO_IDS.round, to: null }],
+            [{ field: 'roundId', from: null, to: VIDEO_IDS.round }],
+        ]);
+    });
+
+    it('update refuses to put an account in a closed round, but lets one leave it', async () => {
+        const closed = roundRow({
+            closed_on: '2026-09-30',
+            status: RoundStatus.Closed,
+        });
+        const joining = callerFor(
+            SIGNED_IN,
+            membersResponder({ members: [], round: closed }),
+        );
+        const shape = errorShapeOf(
+            await rejectionOf(
+                joining.caller.round.update({
+                    ...ROUND_UPDATE,
+                    accountIds: [IDS.account],
+                }),
+            ),
+        );
+        expect(shape.data.propRejection).toEqual(
+            mutationRejection(PropMutationRejection.RoundClosed),
+        );
+        expect(updatesOf(joining.queries, TABLES.account)).toHaveLength(0);
+        expect(transactionSteps(joining.queries)).toEqual([
+            TransactionStep.Begin,
+            TransactionStep.Rollback,
+        ]);
+
+        const leaving = callerFor(
+            SIGNED_IN,
+            membersResponder({ members: [IDS.account], round: closed }),
+        );
+        await leaving.caller.round.update({ ...ROUND_UPDATE, accountIds: [] });
+        expect(updatesOf(leaving.queries, TABLES.account)).toHaveLength(1);
+    });
+
+    it('update refuses a new account when the round has spent its budget, unless overridden', async () => {
+        const responder = membersResponder({
+            members: [IDS.account],
+            spentCents: 150_000,
+        });
+        const refused = callerFor(SIGNED_IN, responder);
+        const change = {
+            ...ROUND_UPDATE,
+            accountIds: [IDS.account, IDS.otherAccount],
+        };
+        const shape = errorShapeOf(
+            await rejectionOf(refused.caller.round.update(change)),
+        );
+        expect(shape.data.propRejection).toEqual(
+            mutationRejection(PropMutationRejection.RoundBudgetExceeded),
+        );
+        expect(updatesOf(refused.queries, TABLES.account)).toHaveLength(0);
+        const overridden = callerFor(SIGNED_IN, responder);
+        await overridden.caller.round.update({
+            ...change,
+            overrideRoundBudget: true,
+        });
+        expect(updatesOf(overridden.queries, TABLES.account)).toHaveLength(1);
+    });
+
+    it('update refuses an account of another user and moves nothing', async () => {
+        const { caller, queries } = callerFor(
+            SIGNED_IN,
+            membersResponder({ members: [], owned: [] }),
+        );
+        await expect(
+            caller.round.update({
+                ...ROUND_UPDATE,
+                accountIds: [IDS.otherAccount],
+            }),
+        ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+        expect(updatesOf(queries, TABLES.account)).toHaveLength(0);
+        expect(insertsInto(queries, TABLES.event)).toHaveLength(0);
+    });
+
+    it('create puts all chosen accounts in the new round at once, however much they cost together', async () => {
+        const { caller, queries } = callerFor(
+            SIGNED_IN,
+            membersResponder({ members: [], spentCents: 150_000 }),
+        );
+        await caller.round.create({
+            accountIds: [IDS.account, IDS.otherAccount],
+            budgetCents: 100_000,
+            firmId: FirmId.Mffu,
+            label: 'September round',
+            openedOn: '2026-09-01',
+        });
+        const updates = updatesOf(queries, TABLES.account);
+        expect(updates).toHaveLength(1);
+        assertUserScopedWhere(defined(updates[0]), USER_ID);
+        expect(updates[0]?.params).toEqual(
+            expect.arrayContaining([IDS.account, IDS.otherAccount]),
+        );
+        expect(roundChangesOf(queries)).toHaveLength(2);
+        expect(transactionSteps(queries)).toEqual([
+            TransactionStep.Begin,
+            TransactionStep.Commit,
+        ]);
+    });
+
+    it('fails loud at the events quota when accounts move, and moves nothing', async () => {
+        const { caller, queries } = callerFor(
+            SIGNED_IN,
+            membersResponder({
+                events: PROP_QUOTA_LIMITS[PropQuota.Events],
+                members: [IDS.account],
             }),
         );
         const shape = errorShapeOf(
             await rejectionOf(caller.round.remove({ id: VIDEO_IDS.round })),
         );
-        expect(shape.data.code).toBe('CONFLICT');
-        expect(shape.message).toContain('"September round"');
-        expect(shape.data.propRejection).toEqual(
-            mutationRejection(PropMutationRejection.RecordInUse),
-        );
+        expect(shape.data.propRejection).toMatchObject({
+            quota: PropQuota.Events,
+            reason: PropLimitRejection.QuotaExceeded,
+        });
         expect(propWrites(queries)).toHaveLength(0);
     });
 

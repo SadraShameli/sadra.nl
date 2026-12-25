@@ -33,6 +33,8 @@ interface FakeQuery {
     isPending: boolean;
 }
 
+import { dialogTitled, findDialogTitled } from '../../../components/formDialog';
+
 const TODAY = '2026-09-26';
 const MOVED_ID = '0b6f3c1e-1d2a-4c3b-9e8f-7a6b5c4d3e2f';
 const EVAL_ID = '5b0c3f7e-8a51-4c4e-9f0a-3d0f1c2b4a61';
@@ -128,6 +130,29 @@ function answer(data: unknown): FakeQuery {
     return { data, error: null, isError: false, isPending: false };
 }
 
+function eventForm(container: ParentNode): HTMLElement {
+    const open = findDialogTitled('Add event');
+    if (open !== null) return open;
+    const button = [...container.querySelectorAll('button')].find(
+        ({ textContent }) => textContent.trim() === 'Add event',
+    );
+    if (button === undefined) throw new Error('no button to add an event');
+    act(() => {
+        button.click();
+    });
+    return dialogTitled('Add event');
+}
+
+function exclusivityCheckbox(): HTMLElement | null {
+    const label = [...document.querySelectorAll('label')].find(
+        (candidate) =>
+            candidate.textContent.trim() === 'Suspend these accounts too',
+    );
+    return label === undefined
+        ? null
+        : document.querySelector<HTMLElement>(`#${CSS.escape(label.htmlFor)}`);
+}
+
 async function flush() {
     await act(async () => {
         await new Promise((resolve) => {
@@ -215,42 +240,29 @@ describe('EventsSection live exclusivity preview and confirm', () => {
                         stage: AccountStage.Funded,
                         status: AccountStatus.Active,
                     }}
-                    tracking={AccountTracking.Modeled}
                 />,
             );
         });
     }
 
-    function exclusivityCheckbox(): HTMLElement | null {
-        const label = [...container.querySelectorAll('label')].find(
-            (candidate) =>
-                candidate.textContent.trim() === 'Suspend these accounts too',
-        );
-        return label === undefined
-            ? null
-            : container.querySelector<HTMLElement>(
-                  `#${CSS.escape(label.htmlFor)}`,
-              );
-    }
-
     function recordButton(): HTMLButtonElement {
-        const button = [...container.querySelectorAll('button')].find(
-            (candidate) => candidate.textContent.trim() === 'Add event',
-        );
+        const button = [
+            ...eventForm(container).querySelectorAll('button'),
+        ].find((candidate) => candidate.textContent.trim() === 'Add event');
         if (button === undefined) throw new Error('no record button');
         return button;
     }
 
     async function recordMovedLive() {
-        await pickOption(inputLabelled(container), 'Moved to live');
+        await pickOption(inputLabelled(eventForm(container)), 'Moved to live');
         return;
     }
 
     async function submitRecord() {
         await act(async () => {
-            const button = [...container.querySelectorAll('button')].find(
-                (candidate) => candidate.textContent.trim() === 'Add event',
-            );
+            const button = [
+                ...eventForm(container).querySelectorAll('button'),
+            ].find((candidate) => candidate.textContent.trim() === 'Add event');
             if (button === undefined) throw new Error('no record button');
             button.focus();
             button.click();
@@ -307,21 +319,21 @@ describe('EventsSection live exclusivity preview and confirm', () => {
             async () => {
                 render();
                 await recordMovedLive();
-                expect(container.textContent).toContain(
+                expect(document.body.textContent).toContain(
                     'Alpha going live changes 2 other accounts',
                 );
-                expect(container.textContent).toContain(
+                expect(document.body.textContent).toContain(
                     'Bravo eval: suspended',
                 );
-                expect(container.textContent).toContain(
+                expect(document.body.textContent).toContain(
                     'Charlie funded: suspended',
                 );
-                expect(container.textContent).not.toContain('Delta live');
+                expect(document.body.textContent).not.toContain('Delta live');
                 expect(
                     exclusivityCheckbox()?.getAttribute('aria-checked'),
                 ).toBe('false');
                 expect(recordButton().disabled).toBe(true);
-                expect(container.textContent).toContain(
+                expect(document.body.textContent).toContain(
                     'First confirm the accounts that the firm suspends.',
                 );
                 await submitRecord();
@@ -344,7 +356,7 @@ describe('EventsSection live exclusivity preview and confirm', () => {
                     checkbox.click();
                 });
                 expect(recordButton().disabled).toBe(false);
-                expect(container.textContent).not.toContain(
+                expect(document.body.textContent).not.toContain(
                     'First confirm the accounts that the firm suspends.',
                 );
                 act(() => {
@@ -397,7 +409,7 @@ describe('EventsSection live exclusivity preview and confirm', () => {
             async () => {
                 render();
                 await recordMovedLive();
-                expect(container.textContent).toContain('Bravo eval');
+                expect(document.body.textContent).toContain('Bravo eval');
                 expect(exclusivityCheckbox()).toBeNull();
                 await submitRecord();
             },
@@ -409,7 +421,7 @@ describe('EventsSection live exclusivity preview and confirm', () => {
     it('shows nothing and sends no ids for an unverified firm policy', async () => {
         render();
         await recordMovedLive();
-        expect(container.textContent).not.toContain('going live changes');
+        expect(document.body.textContent).not.toContain('going live changes');
         expect(exclusivityCheckbox()).toBeNull();
         await submitRecord();
         const [payload] = harness.mutateAsync.mock.calls[0] ?? [];
@@ -435,12 +447,14 @@ describe('EventsSection live exclusivity preview and confirm', () => {
                                 stage: AccountStage.Eval,
                                 status: AccountStatus.Active,
                             }}
-                            tracking={AccountTracking.Modeled}
                         />,
                     );
                 });
-                await pickOption(inputLabelled(container), 'Eval passed');
-                expect(container.textContent).not.toContain(
+                await pickOption(
+                    inputLabelled(eventForm(container)),
+                    'Eval passed',
+                );
+                expect(document.body.textContent).not.toContain(
                     'going live changes',
                 );
                 expect(exclusivityCheckbox()).toBeNull();
@@ -462,13 +476,13 @@ describe('EventsSection live exclusivity preview and confirm', () => {
                 await recordMovedLive();
             },
         );
-        expect(container.textContent).toContain(
+        expect(document.body.textContent).toContain(
             'Your other accounts could not be loaded. You can record this once they load.',
         );
         expect(recordButton().disabled).toBe(true);
         await submitRecord();
         expect(harness.mutateAsync).not.toHaveBeenCalled();
-        expect(container.textContent).not.toContain('suspends nothing');
+        expect(document.body.textContent).not.toContain('suspends nothing');
         expect(exclusivityCheckbox()).toBeNull();
     });
 
@@ -485,13 +499,13 @@ describe('EventsSection live exclusivity preview and confirm', () => {
             async () => {
                 render();
                 await recordMovedLive();
-                expect(container.textContent).toContain(
+                expect(document.body.textContent).toContain(
                     'Bravo eval: suspended',
                 );
-                expect(container.textContent).toContain(
+                expect(document.body.textContent).toContain(
                     'Your other accounts could not be refreshed',
                 );
-                expect(container.textContent).not.toContain(
+                expect(document.body.textContent).not.toContain(
                     'could not be loaded',
                 );
                 act(() => {
@@ -502,7 +516,7 @@ describe('EventsSection live exclusivity preview and confirm', () => {
             },
         );
         expect(harness.mutateAsync).not.toHaveBeenCalled();
-        const retry = [...container.querySelectorAll('button')].find(
+        const retry = [...document.querySelectorAll('button')].find(
             (candidate) => candidate.textContent.trim() === 'Try again',
         );
         act(() => {
@@ -518,7 +532,7 @@ describe('EventsSection live exclusivity preview and confirm', () => {
             async () => {
                 render();
                 await recordMovedLive();
-                expect(container.textContent).toContain(
+                expect(document.body.textContent).toContain(
                     'Loading your other accounts',
                 );
                 expect(recordButton().disabled).toBe(true);
@@ -535,10 +549,10 @@ describe('EventsSection live exclusivity preview and confirm', () => {
                 );
                 render();
                 await flush();
-                expect(container.textContent).not.toContain(
+                expect(document.body.textContent).not.toContain(
                     'Loading your other accounts',
                 );
-                expect(container.textContent).toContain(
+                expect(document.body.textContent).toContain(
                     'Alpha going live changes 1 other account',
                 );
                 const checkbox = exclusivityCheckbox();
@@ -555,13 +569,15 @@ describe('EventsSection live exclusivity preview and confirm', () => {
 
     it('starts with no event chosen, so one click on Record event records nothing until the user picks one', async () => {
         render();
-        const trigger = inputLabelled(container);
+        const trigger = inputLabelled(eventForm(container));
         expect(trigger.textContent).toContain('Choose an event');
         expect(trigger.textContent).not.toContain('Lost');
         await submitRecord();
         expect(harness.mutateAsync).not.toHaveBeenCalled();
-        expect(container.textContent).toContain('Choose the event to record.');
-        await pickOption(inputLabelled(container), 'Lost');
+        expect(document.body.textContent).toContain(
+            'Choose the event to record.',
+        );
+        await pickOption(inputLabelled(eventForm(container)), 'Lost');
         await submitRecord();
         expect(harness.mutateAsync).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -574,8 +590,8 @@ describe('EventsSection live exclusivity preview and confirm', () => {
     it('does not hold another event kind while the account list loads', async () => {
         harness.queries.delete('account.list');
         render();
-        await pickOption(inputLabelled(container), 'Lost');
-        expect(container.textContent).not.toContain(
+        await pickOption(inputLabelled(eventForm(container)), 'Lost');
+        expect(document.body.textContent).not.toContain(
             'Loading your other accounts',
         );
         expect(recordButton().disabled).toBe(false);
@@ -608,11 +624,13 @@ describe('EventsSection live exclusivity preview and confirm', () => {
                                 stage: AccountStage.Funded,
                                 status: AccountStatus.Active,
                             }}
-                            tracking={AccountTracking.LedgerOnly}
                         />,
                     );
                 });
-                await pickOption(inputLabelled(container), 'Moved to live');
+                await pickOption(
+                    inputLabelled(eventForm(container)),
+                    'Moved to live',
+                );
                 expect(exclusivityCheckbox()).toBeNull();
             },
         );

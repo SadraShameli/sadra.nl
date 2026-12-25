@@ -4,8 +4,6 @@ import {
     contractsAtStop,
     type Dollars,
     dollars,
-    type LadderScore,
-    type LadderSearchResult,
     type PositionSizingConfig,
     type SimOutputs,
 } from '~/lib/prop-calculator';
@@ -16,7 +14,6 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import {
     objectiveApplicability,
-    ObjectiveApplicabilityVerdict,
     RankingSurface,
 } from '~/lib/prop-calculator/advisor/actions';
 import {
@@ -75,13 +72,6 @@ export interface RiskRowFigures {
     readonly monthlyNet: number;
 }
 
-export interface RiskTableObjective {
-    readonly effective: SizingObjective;
-    readonly label: string;
-    readonly note: null | string;
-    readonly requested: SizingObjective;
-}
-
 export class BatchLossCache {
     private readonly entries = new WeakMap<
         BankrollRiskOutputs,
@@ -122,25 +112,6 @@ export function documentedSizingHeadline(
                 multiple: format.exact(rulebook.eval.maxRiskDailyCapMultiple),
                 owner,
             });
-        }
-    }
-}
-
-export function ladderObjectiveStar(
-    result: Pick<LadderSearchResult, 'byCost' | 'bySpeed'>,
-    objective: SizingObjective,
-): LadderScore | null {
-    const { effectiveObjective: effective } = objectiveApplicability(
-        objective,
-        RankingSurface.Ladder,
-    );
-    switch (effective) {
-        case SizingObjective.CycleCash: {
-            return result.byCost[0] ?? null;
-        }
-        case SizingObjective.MonthlyNet:
-        case SizingObjective.RuinFirst: {
-            return result.bySpeed[0] ?? null;
         }
     }
 }
@@ -223,24 +194,6 @@ export function riskRowFigures(
     return {
         cycleNet: out.expectedNet,
         monthlyNet: out.expectedMonthlyNet,
-    };
-}
-
-export function riskTableObjective(
-    { t }: ToolsText,
-    engineText: EngineText,
-    requested: SizingObjective,
-    surface: RankingSurface = RankingSurface.DocumentedRules,
-): RiskTableObjective {
-    const applicability = objectiveApplicability(requested, surface);
-    return {
-        effective: applicability.effectiveObjective,
-        label: engineText.t(`advisor.objective.label.${requested}`),
-        note:
-            applicability.verdict === ObjectiveApplicabilityVerdict.Applicable
-                ? null
-                : t('objective.ruinFirstNote'),
-        requested,
     };
 }
 

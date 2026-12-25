@@ -10,7 +10,6 @@ import {
     type OverviewAccountRow,
     type OverviewSnapshotRow,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
-import { ruleSourceListText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/ruleSourceText';
 import {
     bindingMemberIdsOf,
     copyGroupSizingSectionsOf,
@@ -56,7 +55,7 @@ import { chooseRowAction } from '../../../components/rowActionsMenu';
 import { withInfoTexts } from '../infoPopover';
 import { pickOption } from './pickOption';
 
-const ACCOUNT_SELECT_LABEL = 'Account to add to Main copy';
+const ACCOUNT_SELECT_LABEL = 'Account';
 
 interface FakeQuery {
     data: unknown;
@@ -111,26 +110,46 @@ const harness = await vi.hoisted(async () => {
             mutation: function useMutationDouble(
                 options: MutationCallbacks = {},
             ) {
-                return {
-                    isPending: useSyncExternalStore(subscribe, () =>
-                        pendingNames.has(name),
-                    ),
-                    mutate: (input: unknown) => {
-                        calls.push([name, input]);
-                        const finish = async () => {
-                            const outcome = outcomes.get(name);
-                            await (outcome instanceof Error
-                                ? options.onError?.(outcome, input)
-                                : options.onSuccess?.(outcome, input));
-                            setPending(name, false);
-                        };
-                        if (held.has(name)) {
-                            setPending(name, true);
-                            releases.push(finish);
-                        } else {
-                            void finish();
+                const isPending = useSyncExternalStore(subscribe, () =>
+                    pendingNames.has(name),
+                );
+                const run = (
+                    input: unknown,
+                    own: MutationCallbacks,
+                    settle: (outcome: unknown) => void,
+                ) => {
+                    calls.push([name, input]);
+                    const finish = async () => {
+                        const outcome = outcomes.get(name);
+                        const key =
+                            outcome instanceof Error ? 'onError' : 'onSuccess';
+                        for (const callbacks of [options, own]) {
+                            await (key === 'onError'
+                                ? callbacks.onError?.(outcome as Error, input)
+                                : callbacks.onSuccess?.(outcome, input));
                         }
+                        setPending(name, false);
+                        settle(outcome);
+                    };
+                    if (held.has(name)) {
+                        setPending(name, true);
+                        releases.push(finish);
+                    } else {
+                        void finish();
+                    }
+                };
+                return {
+                    isPending,
+                    mutate: (input: unknown, own: MutationCallbacks = {}) => {
+                        run(input, own, () => undefined);
                     },
+                    mutateAsync: (input: unknown) =>
+                        new Promise((resolve, reject) => {
+                            run(input, {}, (outcome) => {
+                                if (outcome instanceof Error) reject(outcome);
+                                else resolve(outcome);
+                            });
+                        }),
                 };
             },
         }),
@@ -208,10 +227,6 @@ const SPARE = {
     name: 'Spare',
     notes: 'weekend only',
 };
-
-function mixedMessage(existing: string, joining: string): string {
-    return `Copy group "Main copy" would mix Evaluation and Funded accounts: it already has ${existing} members and the account joining is ${joining}. The members of a group must share one stage, inactive and archived members included.`;
-}
 
 const ARCHIVED_AT = new Date('2026-09-01T00:00:00Z');
 
@@ -320,17 +335,6 @@ function evalSizingAccount(id: string) {
     });
 }
 
-function field(label: string): HTMLInputElement | HTMLSelectElement {
-    const control = labelledControl(label);
-    if (
-        !(control instanceof HTMLInputElement) &&
-        !(control instanceof HTMLSelectElement)
-    ) {
-        throw new TypeError(`no control labelled ${label}`);
-    }
-    return control;
-}
-
 function firstModeledFirm() {
     const [firm] = ALL_FIRMS;
     if (firm === undefined) throw new Error('a modeled firm is needed');
@@ -364,6 +368,12 @@ function groupSection(name: string): HTMLElement {
     return section;
 }
 
+function inWindow(name: string): HTMLButtonElement {
+    const dialog = document.querySelector('[role="dialog"]');
+    if (dialog === null) throw new Error('no open window');
+    return button(name, dialog);
+}
+
 function labelledControl(label: string): Element | null {
     const labelElement = [...document.querySelectorAll('label')].find(
         (candidate) => candidate.textContent.trim() === label,
@@ -379,6 +389,14 @@ function mixedStageWarning(): Element | undefined {
     ].find((status) =>
         status.textContent.includes('Accounts in different stages'),
     );
+}
+
+function nameField(): HTMLInputElement {
+    const control = labelledControl('Group name');
+    if (!(control instanceof HTMLInputElement)) {
+        throw new TypeError('no name field');
+    }
+    return control;
 }
 
 function rejection(overrides: Partial<PropRejection>): PropRejection {
@@ -474,6 +492,13 @@ function sizingSnapshot(
     } as unknown as OverviewSnapshotRow;
 }
 
+async function submitWindow(name: string) {
+    await act(async () => {
+        inWindow(name).click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+}
+
 function suspendedSizingAccount(id: string, groupId: string) {
     return sizingAccount(id, groupId, { status: AccountStatus.Suspended });
 }
@@ -499,7 +524,9 @@ describe('CopyGroupsView', () => {
 
     function render() {
         act(() => {
-            root.render(<CopyGroupsView userId={USER_ID} />);
+            root.render(
+                <CopyGroupsView title="Copy groups" userId={USER_ID} />,
+            );
         });
     }
 
@@ -556,7 +583,7 @@ describe('CopyGroupsView', () => {
         const main = groupSection('Main copy');
         expect(main.textContent).toContain('funded-a');
         expect(main.textContent).toContain('funded-b');
-        expect(main.textContent).toContain('2 funded');
+        expect(main.textContent).toContain('2 funded accounts at');
         expect(main.textContent).toContain(FIRM.displayName);
         expect(groupSection('Spare').textContent).toContain('weekend only');
         expect(groupSection('Spare').textContent).toContain(
@@ -679,12 +706,13 @@ describe('CopyGroupsView', () => {
         expect(warning?.textContent).toContain('one stage');
     });
 
-    it('shows an empty state with the create form when there are no groups', () => {
+    it('sends someone without accounts to adding one first', () => {
         answerWith([], []);
         render();
         expect(container.querySelectorAll('h1')).toHaveLength(1);
         expect(container.textContent).toContain('No copy groups yet');
-        expect(field('Group name')).toBeInstanceOf(HTMLInputElement);
+        expect(container.textContent).toContain('Add your accounts first.');
+        expect(container.textContent).not.toContain('Accounts not in a group');
     });
 
     it('shows a loading placeholder, then a readable error when a list fails', () => {
@@ -702,7 +730,9 @@ describe('CopyGroupsView', () => {
                 isPending: false,
             });
             harness.queries.set('account.list', answer([]));
-            root.render(<CopyGroupsView userId={USER_ID} />);
+            root.render(
+                <CopyGroupsView title="Copy groups" userId={USER_ID} />,
+            );
         });
         expect(container.textContent).toContain(
             'Your copy groups could not be loaded',
@@ -713,16 +743,17 @@ describe('CopyGroupsView', () => {
     it('keeps the groups and says so when a list could not be refreshed', () => {
         answerWith([], []);
         render();
-        typeInto(field('Group name'), 'Evals');
-        expect(button('Add copy group').disabled).toBe(false);
+        click(button('Add copy group'));
+        typeInto(nameField(), 'Evals');
+        expect(inWindow('Add copy group').disabled).toBe(false);
         harness.queries.set('copyGroup.list', {
             ...answer([]),
             error: new Error('Failed to fetch'),
             isError: true,
         });
         render();
-        expect(button('Add copy group').disabled).toBe(true);
-        expect(field('Group name').value).toBe('Evals');
+        expect(inWindow('Add copy group').disabled).toBe(true);
+        expect(nameField().value).toBe('Evals');
         expect(container.textContent).toContain(
             'The copy groups data could not be refreshed',
         );
@@ -732,28 +763,26 @@ describe('CopyGroupsView', () => {
     it('validates a new group name with the schema limits before creating it', async () => {
         answerWith([], []);
         render();
-        const name = field('Group name');
         click(button('Add copy group'));
-        expect(name.getAttribute('aria-invalid')).toBe('true');
-        expect(errorOf(name)).toBe('Enter a group name.');
+        await submitWindow('Add copy group');
+        expect(nameField().getAttribute('aria-invalid')).toBe('true');
+        expect(errorOf(nameField())).toBe('Enter a group name.');
 
-        typeInto(name, 'x'.repeat(MAX_ACCOUNT_LABEL_LENGTH + 1));
-        click(button('Add copy group'));
-        expect(errorOf(name)).toBe(
+        typeInto(nameField(), 'x'.repeat(MAX_ACCOUNT_LABEL_LENGTH + 1));
+        await submitWindow('Add copy group');
+        expect(errorOf(nameField())).toBe(
             `Keep the group name to ${MAX_ACCOUNT_LABEL_LENGTH} characters or fewer.`,
         );
         expect(callsTo('copyGroup.create')).toEqual([]);
 
-        typeInto(name, '  Main copy  ');
-        click(button('Add copy group'));
-        await flush();
+        typeInto(nameField(), '  Main copy  ');
+        await submitWindow('Add copy group');
         expect(callsTo('copyGroup.create')).toEqual([{ name: 'Main copy' }]);
         expect(harness.invalidate).toHaveBeenCalled();
-        expect(field('Group name').value).toBe('');
-        expect(field('Group name').getAttribute('aria-invalid')).toBe('false');
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
     });
 
-    it('shows the server message when creating a group is refused', () => {
+    it('shows the server message when creating a group is refused', async () => {
         answerWith([], []);
         harness.outcomes.set(
             'copyGroup.create',
@@ -768,9 +797,10 @@ describe('CopyGroupsView', () => {
             ),
         );
         render();
-        typeInto(field('Group name'), 'One more');
         click(button('Add copy group'));
-        expect(errorOf(field('Group name'))).toBe(
+        typeInto(nameField(), 'One more');
+        await submitWindow('Add copy group');
+        expect(errorOf(nameField())).toBe(
             'You can keep at most 50 copy groups.',
         );
         expect(harness.invalidate).not.toHaveBeenCalled();
@@ -779,31 +809,28 @@ describe('CopyGroupsView', () => {
     it('renames a group only with a valid name and keeps its notes', async () => {
         answerWith([SPARE], []);
         render();
-        click(button('Rename Spare'));
-        const input = field('New name for Spare');
-        expect(input.value).toBe('Spare');
+        click(button('Edit Spare'));
+        expect(nameField().value).toBe('Spare');
 
-        typeInto(input, ' '.repeat(3));
-        click(button('Save name'));
-        expect(errorOf(field('New name for Spare'))).toBe(
-            'Enter a group name.',
-        );
+        typeInto(nameField(), ' '.repeat(3));
+        await submitWindow('Save name');
+        expect(errorOf(nameField())).toBe('Enter a group name.');
         expect(callsTo('copyGroup.update')).toEqual([]);
 
-        typeInto(field('New name for Spare'), 'Weekend copy');
-        click(button('Save name'));
-        await flush();
+        typeInto(nameField(), 'Weekend copy');
+        await submitWindow('Save name');
+        await settle();
         expect(callsTo('copyGroup.update')).toEqual([
             { id: SPARE.id, name: 'Weekend copy', notes: 'weekend only' },
         ]);
         expect(harness.invalidate).toHaveBeenCalled();
-        expect(document.activeElement).toBe(button('Rename Spare'));
+        expect(document.activeElement).toBe(button('Edit Spare'));
     });
 
     it('waits with renaming and deleting a group while the list could not be refreshed', () => {
         answerWith([SPARE], []);
         render();
-        click(button('Rename Spare'));
+        click(button('Edit Spare'));
         expect(button('Save name').disabled).toBe(false);
         expect(button('Delete Spare').disabled).toBe(false);
         harness.queries.set('copyGroup.list', {
@@ -862,13 +889,14 @@ describe('CopyGroupsView', () => {
         ).toHaveLength(1);
     });
 
-    it('returns focus to the rename button when renaming is cancelled', () => {
+    it('returns focus to the edit button when the window is cancelled', async () => {
         answerWith([SPARE], []);
         render();
-        click(button('Rename Spare'));
-        click(button('Cancel'));
-        expect(() => field('New name for Spare')).toThrow();
-        expect(document.activeElement).toBe(button('Rename Spare'));
+        click(button('Edit Spare'));
+        click(inWindow('Cancel'));
+        await settle();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.activeElement).toBe(button('Edit Spare'));
     });
 
     it('deletes a group only after confirming in an alert dialog and returns focus on cancel', async () => {
@@ -1016,9 +1044,10 @@ describe('CopyGroupsView', () => {
             ],
         );
         render();
+        click(button('Add account to Main copy'));
         await chooseAccount('funded-b');
-        click(button('Add to Main copy'));
-        await flush();
+        await submitWindow('Add account');
+        await settle();
         chooseRowAction('funded-a', 'Remove from Main copy');
         await flush();
         expect(callsTo('copyGroup.assign')).toEqual([
@@ -1050,89 +1079,58 @@ describe('CopyGroupsView', () => {
         expect(groupHeading()).toBe(document.activeElement);
     });
 
-    it('moves focus to the group heading after the last unassigned account is added', async () => {
-        answerWith([MAIN], [account('funded-b')]);
-        render();
-        await chooseAccount('funded-b');
-        click(button('Add to Main copy'));
-        await flush();
-        answerWith([MAIN], [account('funded-b', { copyGroupId: MAIN.id })]);
-        render();
-        expect(() => accountSelectTrigger()).toThrow();
-        expect(groupHeading()).toBe(document.activeElement);
-    });
-
-    it('names the inactive or archived member of another stage when the server refuses an account', async () => {
+    it('offers a group only the accounts in its stage, inactive and archived members included', async () => {
         answerWith(
-            [MAIN],
+            [MAIN, SPARE],
             [
-                account('funded-a', { copyGroupId: MAIN.id }),
                 account('old-eval', {
                     archivedAt: ARCHIVED_AT,
                     copyGroupId: MAIN.id,
                     stage: AccountStage.Eval,
                 }),
-                account('funded-b'),
-            ],
-        );
-        harness.outcomes.set(
-            'copyGroup.assign',
-            rejectionError(mixedMessage('Eval', 'Funded'), rejection({})),
-        );
-        render();
-        await chooseAccount('funded-b');
-        click(button('Add to Main copy'));
-        const alert =
-            groupSection('Main copy').querySelector(
-                '[role="alert"]',
-            )?.textContent;
-        expect(alert).toContain('funded-b cannot join Main copy');
-        expect(alert).toContain(
-            'funded-b is in the stage Funded, but Main copy has accounts in another stage: old-eval',
-        );
-        expect(alert).toContain(mixedMessage('Eval', 'Funded'));
-    });
-
-    it('shows the server mixed-stage message readably when an account of another stage is assigned', async () => {
-        answerWith(
-            [MAIN],
-            [
-                account('funded-a', { copyGroupId: MAIN.id }),
+                account('funded-a', { copyGroupId: SPARE.id }),
                 account('eval-b', { stage: AccountStage.Eval }),
             ],
         );
-        harness.outcomes.set(
-            'copyGroup.assign',
-            rejectionError(mixedMessage('Funded', 'Eval'), rejection({})),
-        );
         render();
+        expect(() => button('Add account to Spare')).toThrow();
+        click(button('Add account to Main copy'));
         await chooseAccount('eval-b');
-        click(button('Add to Main copy'));
-        const alert = groupSection('Main copy').querySelector('[role="alert"]');
-        expect(alert?.textContent).toContain('eval-b cannot join Main copy');
-        expect(alert?.textContent).toContain(
-            'but Main copy has accounts in another stage: funded-a (Funded).',
-        );
-        expect(alert?.textContent).toContain(mixedMessage('Funded', 'Eval'));
-        expect(harness.toastError).not.toHaveBeenCalled();
-        expect(harness.invalidate).not.toHaveBeenCalled();
+        await submitWindow('Add account');
+        expect(callsTo('copyGroup.assign')).toEqual([
+            { accountId: 'eval-b', copyGroupId: MAIN.id },
+        ]);
+    });
+
+    it('adds an account without a group from its own row', async () => {
+        answerWith([MAIN, SPARE], [account('funded-b')]);
+        render();
+        chooseRowAction('funded-b', 'Add to a group');
+        const trigger = labelledControl('Group');
+        if (!(trigger instanceof HTMLButtonElement)) {
+            throw new TypeError('no group select');
+        }
+        await pickOption(trigger, (text) => text === 'Spare');
+        await submitWindow('Add to a group');
+        expect(callsTo('copyGroup.assign')).toEqual([
+            { accountId: 'funded-b', copyGroupId: SPARE.id },
+        ]);
     });
 
     it('reports any other assign failure as a toast', async () => {
         answerWith([MAIN], [account('funded-b')]);
         harness.outcomes.set('copyGroup.assign', new Error('Failed to fetch'));
         render();
+        click(button('Add account to Main copy'));
         await chooseAccount('funded-b');
-        click(button('Add to Main copy'));
+        await submitWindow('Add account');
         expect(harness.toastError).toHaveBeenCalledWith('Failed to fetch');
-        expect(
-            groupSection('Main copy').querySelector('[role="alert"]'),
-        ).toBeNull();
     });
 
     it('never assigns an account that left the unassigned list after it was chosen', async () => {
         answerWith([MAIN, SPARE], [account('funded-b'), account('funded-c')]);
         render();
+        click(button('Add account to Main copy'));
         await chooseAccount('funded-b');
         answerWith(
             [MAIN, SPARE],
@@ -1142,21 +1140,18 @@ describe('CopyGroupsView', () => {
             ],
         );
         render();
-        click(button('Add to Main copy'));
+        await submitWindow('Add account');
         expect(callsTo('copyGroup.assign')).toEqual([]);
-        expect(errorOf(accountSelectTrigger())).toBe(
-            'Choose an account to add.',
-        );
+        expect(errorOf(accountSelectTrigger())).toBe('Choose an account.');
     });
 
-    it('asks for an account before adding one', () => {
+    it('asks for an account before adding one', async () => {
         answerWith([MAIN], [account('funded-b')]);
         render();
-        click(button('Add to Main copy'));
+        click(button('Add account to Main copy'));
+        await submitWindow('Add account');
         expect(callsTo('copyGroup.assign')).toEqual([]);
-        expect(errorOf(accountSelectTrigger())).toBe(
-            'Choose an account to add.',
-        );
+        expect(errorOf(accountSelectTrigger())).toBe('Choose an account.');
     });
 
     describe('sizing and exposure', () => {
@@ -1432,7 +1427,7 @@ describe('CopyGroupsView', () => {
             expect(text).not.toContain('..');
         });
 
-        it("shows the rung's capping rule, the assumptions, the sources and the snapshot date behind the documented size", () => {
+        it("shows the rung's capping rule, the snapshot date and one sentence about where it comes from for the documented size", () => {
             const accounts = [loose(), tight()];
             answerWithSizing(accounts);
             const section = expectedSection(accounts);
@@ -1448,13 +1443,8 @@ describe('CopyGroupsView', () => {
                     ENGINE_TEXT.t(`advisor.sizing.constraint.${constraint}`),
                 );
             }
-            for (const assumption of section.result.sizing.assumptions) {
-                expect(text).toContain(
-                    ENGINE_TEXT.t(`advisor.assumption.sizing.${assumption}`),
-                );
-            }
             expect(text).toContain(
-                ruleSourceListText(ENGINE_TEXT, section.result.sizing.sources),
+                'Every account takes the same trade, so the account that may risk the least decides.',
             );
         });
 
@@ -1482,6 +1472,27 @@ describe('CopyGroupsView', () => {
             const [worker] = StubWorker.instances;
             const posted = worker?.postMessage.mock.calls[0]?.[0];
             expect(posted).toMatchObject({ runId: 1 });
+        });
+
+        it('shows the contracts for a stop below the fields and leaves the figures above them alone', () => {
+            answerWithSizing([loose(), tight()]);
+            render();
+            const before =
+                groupSection('Main copy').querySelector('table')?.textContent;
+            expect(groupSection('Main copy').textContent).toContain(
+                'Contracts for your stop',
+            );
+            const stopInput = container.querySelector<HTMLInputElement>(
+                `#copy-group-stop-${MAIN.id}`,
+            );
+            if (stopInput === null) throw new Error('no stop input');
+            typeInto(stopInput, '1');
+            expect(groupSection('Main copy').textContent).toContain(
+                'Contracts per account',
+            );
+            expect(
+                groupSection('Main copy').querySelector('table')?.textContent,
+            ).toBe(before);
         });
 
         it('says why the group is not simulated when it could not be sized', () => {
@@ -1710,7 +1721,7 @@ describe('CopyGroupsView', () => {
 
                 const text = groupSection('Main copy').textContent;
                 expect(text).toContain(
-                    `the group.The balance of ${TIGHT_ID} is from ${formatDisplayDate(TODAY)},`,
+                    `The balance of ${TIGHT_ID} is from ${formatDisplayDate(TODAY)},`,
                 );
                 expect(text).not.toContain('Risk per trade for each account');
                 expect(text).not.toContain(

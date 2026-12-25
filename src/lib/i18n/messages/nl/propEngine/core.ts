@@ -38,8 +38,10 @@ export const dutchPropEngineCoreMessages: Translated<
             '{days} kalenderdagen vanaf de eerste trade, daarna {perCycle} vanaf de eerste trade na elke payout',
         calendarPerCycle:
             '{days} kalenderdagen vanaf de eerste trade, daarna {perCycle} vanaf elke payout',
-        qualifying: '{days} payoutdagen',
-        qualifyingPerCycle: '{days} payoutdagen, daarna {perCycle} per payout',
+        qualifying:
+            '{days, select, 0 {Geen} 1 {1 payoutdag} other {{days} payoutdagen}}',
+        qualifyingPerCycle:
+            '{days, select, 0 {Geen voor de eerste payout} 1 {1 payoutdag} other {{days} payoutdagen}}, daarna {perCycle, select, 0 {geen} other {{perCycle} per payout}}',
     },
     planAvailability: {
         'call-up-only': 'Op uitnodiging',

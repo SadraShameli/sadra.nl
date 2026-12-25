@@ -2,7 +2,7 @@ export const resumeMessages = {
     coverLetters: {
         body: 'Letter',
         bodyPlaceholder: 'Dear hiring team,',
-        company: 'Company (optional)',
+        company: 'Company',
         create: 'Add letter',
         editTitle: 'Edit cover letter ({language})',
         emptyTitle: 'No cover letters yet',
@@ -19,6 +19,7 @@ export const resumeMessages = {
         edit: 'Edit',
         emptyTitle: 'No CVs yet',
         new: 'Add CV',
+        newLead: 'Fill in your details and save to get the PDF.',
         noun: 'CVs',
         title: 'CVs',
     },
@@ -56,12 +57,11 @@ export const resumeMessages = {
         viewPdf: 'View PDF',
     },
     editor: {
-        back: 'Back',
         details: {
             headline: 'Headline',
             summary: 'Summary',
             title: 'Title',
-            titlePlaceholder: 'Full-Stack Developer, or Acme: Backend',
+            titlePlaceholder: 'Backend developer',
         },
         detailsTitle: 'Details',
         entries: {
@@ -92,12 +92,15 @@ export const resumeMessages = {
             add: 'Add language',
             language: 'Language',
             level: 'Level',
+            noLanguage: 'No language found.',
+            searchLanguage: 'Search languages',
         },
         list: {
             drag: 'Drag {item} to reorder',
             remove: 'Remove {item}',
+            removed: '{item} removed.',
+            undo: 'Undo',
         },
-        metaTitle: 'Edit CV',
         period: {
             add: 'Add dates',
             from: 'From',
@@ -113,26 +116,24 @@ export const resumeMessages = {
         saving: 'Saving…',
         sections: {
             add: 'Add section',
-            entries: 'Entries',
+            entries: 'Section with entries',
             order: 'Section order',
-            orderDescription:
-                'Drag the sections into the order the PDF shows them.',
+            orderDescription: 'Drag to change the order in the PDF.',
             section: 'Section',
             title: 'Section title',
         },
         skills: {
             addGroup: 'Add skill group',
             group: 'Group',
-            itemPlaceholder: 'Add a skill and press Enter',
+            itemPlaceholder: 'Add skill',
             skillGroup: 'Skill group',
             skills: 'Skills',
         },
         version: '{language} version',
-        viewSavedPdf: 'View saved PDF',
+        viewSavedPdf: 'View PDF',
     },
     page: {
-        lead: 'Your CVs and cover letters, as PDFs.',
-        section: 'Your resumes',
-        title: 'CVs',
+        lead: 'Make CVs and cover letters, and download them as PDF.',
+        section: 'Your CVs',
     },
 } as const;

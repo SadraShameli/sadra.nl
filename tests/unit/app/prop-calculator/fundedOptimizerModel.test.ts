@@ -5,14 +5,14 @@ import {
     type FundedOptimizerCalculatorInputs,
     fundedOptimizerLiveTransferLines,
     fundedOptimizerPlacementNotes,
-    fundedOptimizerPolicyBasis,
-    fundedOptimizerRanking,
+    fundedOptimizerPolicyText,
     fundedOptimizerRequest,
     fundedOptimizerRows,
+    fundedOptimizerSort,
     fundedOptimizerSweep,
     fundedOptimizerTrialsNote,
-    FundedPolicyBasis,
     fundedSweepPlan,
+    isEveryCandidateLosing,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
 import { MAX_FUNDED_SWEEP_TRIALS } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/fundedSweepWorkerMessages';
 import { formatCurrency, formatPercent } from '~/lib/format';
@@ -52,7 +52,6 @@ import {
 import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { flatLabel } from '../../../stubs/fundedCandidateLabels';
 import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
-import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 function requireDefined<T>(value: T | undefined, message: string): T {
     if (value === undefined) throw new Error(message);
@@ -121,29 +120,37 @@ describe('fundedOptimizerRequest (Q30)', () => {
     });
 });
 
-describe('fundedOptimizerPolicyBasis (PT-25b review)', () => {
-    it('reports the rulebook default for both cushion and payout request when the calculator has neither', () => {
-        const basis = fundedOptimizerPolicyBasis(baseInputs());
-        expect(basis.cushion).toBe(FundedPolicyBasis.RulebookDefault);
-        expect(basis.payoutRequest).toBe(FundedPolicyBasis.RulebookDefault);
+function policyText(
+    patch: Partial<FundedOptimizerCalculatorInputs> = {},
+): string {
+    const inputs = { ...baseInputs(), ...patch };
+    return fundedOptimizerPolicyText(
+        TOOL_PAGES_TEXT,
+        inputs,
+        fundedOptimizerRequest(inputs, DEFAULT_RULEBOOK),
+    );
+}
+
+describe('fundedOptimizerPolicyText', () => {
+    it('names the amounts the sweep runs with and says they come from the rulebook', () => {
+        expect(policyText()).toMatch(
+            /^You keep \$2,\d{3} of drawdown room and ask for \$[\d,]+ per payout \(from the rulebook\)\.$/u,
+        );
     });
 
-    it('reports a calculator override for the cushion when the calculator sets one', () => {
-        const basis = fundedOptimizerPolicyBasis({
-            ...baseInputs(),
+    it('names an own cushion and says the rest comes from the rulebook', () => {
+        expect(policyText({ retainedCushion: 3500 })).toMatch(
+            /^You keep \$3,500 .*\(partly from the rulebook\)\.$/u,
+        );
+    });
+
+    it('names no source once both amounts are your own', () => {
+        const text = policyText({
+            payoutRequestSize: 750,
             retainedCushion: 3500,
         });
-        expect(basis.cushion).toBe(FundedPolicyBasis.CalculatorOverride);
-        expect(basis.payoutRequest).toBe(FundedPolicyBasis.RulebookDefault);
-    });
-
-    it('reports a calculator override for the payout request when the calculator sets one', () => {
-        const basis = fundedOptimizerPolicyBasis({
-            ...baseInputs(),
-            payoutRequestSize: 750,
-        });
-        expect(basis.cushion).toBe(FundedPolicyBasis.RulebookDefault);
-        expect(basis.payoutRequest).toBe(FundedPolicyBasis.CalculatorOverride);
+        expect(text).toContain('$750 per payout.');
+        expect(text).not.toContain('rulebook');
     });
 });
 
@@ -408,44 +415,22 @@ function fundedRowsWith(
     }));
 }
 
-describe('fundedOptimizerRanking makes the shared objective the sort (PT-83, F-V15)', () => {
-    it('maps MonthlyNet to the monthly sort and names it in the heading', () => {
-        const ranking = fundedOptimizerRanking(
-            TOOL_PAGES_TEXT,
-            TOOLS_TEXT,
-            ENGINE_TEXT,
-            SizingObjective.MonthlyNet,
-        );
-        expect(ranking.sort).toBe(FundedSortKey.Monthly);
-        expect(ranking.heading).toBe(
-            'Ways to trade a funded account, sorted by Net per month',
-        );
+describe('fundedOptimizerSort makes the shared objective the sort (PT-83, F-V15)', () => {
+    it.each([
+        [SizingObjective.MonthlyNet, FundedSortKey.Monthly],
+        [SizingObjective.CycleCash, FundedSortKey.Cycle],
+        [SizingObjective.RuinFirst, FundedSortKey.Monthly],
+    ])('sorts %s by %s', (objective, sort) => {
+        expect(fundedOptimizerSort(objective)).toBe(sort);
     });
 
-    it('maps CycleCash to the cycle sort and names it in the heading', () => {
-        const ranking = fundedOptimizerRanking(
-            TOOL_PAGES_TEXT,
-            TOOLS_TEXT,
-            ENGINE_TEXT,
-            SizingObjective.CycleCash,
-        );
-        expect(ranking.sort).toBe(FundedSortKey.Cycle);
-        expect(ranking.heading).toBe(
-            'Ways to trade a funded account, sorted by Net per cycle',
-        );
-    });
-
-    it('keeps RuinFirst on the monthly sort and names monthly net, never ruin first (Hard Rule 3)', () => {
-        const ranking = fundedOptimizerRanking(
-            TOOL_PAGES_TEXT,
-            TOOLS_TEXT,
-            ENGINE_TEXT,
-            SizingObjective.RuinFirst,
-        );
-        expect(ranking.sort).toBe(FundedSortKey.Monthly);
-        expect(ranking.heading).toBe(
-            'Ways to trade a funded account, sorted by Net per month',
-        );
+    it('calls a sweep lost only when every row loses on the sorted figure', () => {
+        const rows = fundedRowsWith([
+            [301, -300, 100],
+            [103, -100, -300],
+        ]);
+        expect(isEveryCandidateLosing(rows, FundedSortKey.Monthly)).toBe(true);
+        expect(isEveryCandidateLosing(rows, FundedSortKey.Cycle)).toBe(false);
     });
 
     it('sorts the swept rows by cycle net under CycleCash and by monthly net under MonthlyNet', () => {
@@ -458,12 +443,7 @@ describe('fundedOptimizerRanking makes the shared objective the sort (PT-83, F-V
             fundedOptimizerRows(
                 ENGINE_TEXT,
                 rows,
-                fundedOptimizerRanking(
-                    TOOL_PAGES_TEXT,
-                    TOOLS_TEXT,
-                    ENGINE_TEXT,
-                    objective,
-                ).sort,
+                fundedOptimizerSort(objective),
                 SORT_ROW_TRIALS,
             ).map((row) => row.cells[0]);
         expect(labelsOf(SizingObjective.CycleCash)).toStrictEqual([

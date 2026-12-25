@@ -9,6 +9,7 @@ export const dutchAccountDetailValuesMessages: Translated<
         exact: 'Dit account verliezen kost je {amount}',
         freshWorthMore:
             'Een nieuwe eval is meer waard dan dit account ({amount}), dus het verliezen kost {zero}. {disclosure}',
+        label: 'Kosten als je het verliest',
         unavailable:
             'Wat je met het account verliest, is niet bekend: {reason}',
     },
@@ -20,7 +21,6 @@ export const dutchAccountDetailValuesMessages: Translated<
         basisFundedRealized: 'Payouts: uit {n} van je eigen accounts.',
         basisPassModeled: 'Kans om te slagen: uit de simulatie.',
         basisPassRealized: 'Kans om te slagen: uit {n} van je eigen pogingen.',
-        label: 'Verwacht per poging:',
         note: 'Telt niet mee hoelang een poging duurt.',
         value: 'Verwacht per poging: {amount}',
     },
@@ -33,8 +33,10 @@ export const dutchAccountDetailValuesMessages: Translated<
     mixedUsers: 'Niet berekend.',
     nextAction: {
         basis: 'Op basis van: {basis}.',
-        documentedRisk: 'Risico per trade: {risk}.',
         noSizing: 'Je regelboek heeft geen risico voor dit account.',
+        payoutAfterBalance: 'Je had een payout na je laatste saldo.',
+        planRulesChanged:
+            'De regels van het plan zijn gewijzigd sinds je dit account kocht.',
         reasonTitle: 'Waarom',
         request: 'Vraag {amount} aan; {cushion} blijft in het account.',
         requestWithNet:
@@ -42,18 +44,22 @@ export const dutchAccountDetailValuesMessages: Translated<
         sizingUnchanged: 'Je risico per trade blijft {risk}.',
         staleSnapshot: 'Je laatste saldo ({date}) is te oud.',
         stopForToday: 'Je regels staan vandaag geen risico meer toe.',
+        trade: 'Handel met een risico van {risk}',
     },
     nextPayout: {
+        about: 'Ongeveer {days}',
         averaged: 'Het gemiddelde van de simulaties met een payout.',
         breach: 'Kans dat de payout zelf je het account kost: {share}.',
+        chance: '{share} kans, ongeveer {days}',
         days: '{days, select, 1 {1 dag} other {{days} dagen}}',
-        daysWithError:
-            '{days, select, 1 {1 dag} other {{days} dagen}} ± {standardError}',
         eligibleNow: 'Volgens je laatste saldo en je regels; {caveat}.',
         evidence: '{evidence}.',
         lost: 'Kans om het account eerst te verliezen: {share}.',
+        margin: 'Foutmarge van de dagen: {margin}.',
+        newBalance: 'Vul eerst je saldo in',
         none: 'Niet berekend voor dit account.',
         notFunded: 'Nog niet funded',
+        share: '{share} kans.',
         soon: 'Binnenkort',
         soonRule:
             '“Binnenkort” betekent binnen {days} dagen, in minstens {share} van de simulaties.',

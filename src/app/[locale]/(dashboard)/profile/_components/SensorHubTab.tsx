@@ -3,13 +3,9 @@
 import { useTranslations } from 'next-intl';
 import { type ReactNode } from 'react';
 
-import {
-    type PageTab,
-    PageTabs,
-    PageTabsVariant,
-    UrlPageTabs,
-} from '~/components/PageTabs';
+import { type PageTab, PageTabs, UrlPageTabs } from '~/components/PageTabs';
 import { PendingPage } from '~/components/PendingPage';
+import { Card, CardContent } from '~/components/ui/card';
 import {
     DEFAULT_SENSOR_HUB_TAB,
     SENSOR_HUB_TAB_PARAMETER,
@@ -49,7 +45,6 @@ export function PendingSensorHub() {
                 className="app-profile__sensor-hub"
                 defaultValue={DEFAULT_SENSOR_HUB_TAB}
                 tabs={tabs}
-                variant={PageTabsVariant.Underlined}
             />
         </PendingPage>
     );
@@ -63,7 +58,6 @@ export function SensorHubTab() {
             defaultValue={DEFAULT_SENSOR_HUB_TAB}
             searchParameter={SENSOR_HUB_TAB_PARAMETER}
             tabs={tabs}
-            variant={PageTabsVariant.Underlined}
         />
     );
 }
@@ -71,7 +65,11 @@ export function SensorHubTab() {
 function useSensorHubTabs(): readonly PageTab<SensorHubTabId>[] {
     const t = useTranslations('sensorHub.tabs');
     return TAB_ORDER.map((tab) => ({
-        content: PANELS[tab],
+        content: (
+            <Card>
+                <CardContent>{PANELS[tab]}</CardContent>
+            </Card>
+        ),
         label: t(tab),
         value: tab,
     }));

@@ -7,7 +7,6 @@ import {
     ToolSection,
     useSectionComputing,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolSection';
-import { FirmId } from '~/lib/prop-calculator';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
 
 import { hasComputingIndicator } from './computingIndicator';
@@ -37,7 +36,7 @@ describe('ToolSection', () => {
         return section;
     }
 
-    it.each([ToolSectionId.TailRisk, `rules-${FirmId.Apex}` as const])(
+    it.each([ToolSectionId.TailRisk, ToolSectionId.Value])(
         'renders section %s with its id, section class, scroll margin and a labelling h2',
         (id) => {
             act(() => {

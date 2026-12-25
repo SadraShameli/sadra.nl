@@ -1,6 +1,6 @@
 export const commonMessages = {
     actions: {
-        backToHome: 'Back to home',
+        backToHome: 'Go to the homepage',
         cancel: 'Cancel',
         close: 'Close',
         delete: 'Delete',
@@ -123,7 +123,7 @@ export const commonMessages = {
         choose: 'Choose file',
         drop: 'or drop it here',
         rejected: 'That file type is not accepted here.',
-        replace: 'Choose or drop another file to replace it',
+        replace: 'Choose another file to replace it',
     },
     info: {
         about: 'About {title}',
@@ -135,7 +135,6 @@ export const commonMessages = {
     },
     listLimit: {
         assessments: 'Only the newest {limit} assessments are listed.',
-        customExercises: 'Only the first {limit} custom exercises are listed.',
         exercises: 'Only the first {limit} exercises are listed.',
         readings: 'Only the newest {limit} readings are listed.',
         recordings: 'Only the newest {limit} recordings are listed.',
@@ -187,8 +186,8 @@ export const commonMessages = {
         'journal edge': 'The results from your journal could not be refreshed',
         ledger: 'The ledger could not be refreshed',
         'ledger accounts': 'The ledger accounts could not be refreshed',
-        mutations: 'The mutations could not be refreshed',
-        'next slot data': 'The next slot data could not be refreshed',
+        mutations: 'The entries could not be refreshed',
+        'next slot data': 'The plans could not be refreshed',
         payouts: 'The payouts could not be refreshed',
         'realized figures': 'The realized figures could not be refreshed',
         'rounds data': 'The rounds data could not be refreshed',

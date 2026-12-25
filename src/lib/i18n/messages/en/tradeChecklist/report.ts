@@ -1,5 +1,7 @@
 export const tradeChecklistReportMessages = {
-    doNotTrade: 'Do not take this trade.',
+    changeAnswers: 'Change answers',
+    comparable:
+        '{count, plural, one {# trade} other {# trades}} with this grade, {withR, number} with a result in R.',
     headlines: {
         hardSkip: 'Do not take this trade.',
         marginal: 'Doubtful setup: risk {sized} instead of {base}.',
@@ -9,28 +11,24 @@ export const tradeChecklistReportMessages = {
         take: 'Take this trade ({sized}).',
     },
     hindsight: 'Your results with grade {grade}',
-    hindsightMissing: 'Too few results with this grade so far: {outcomes}.',
-    hindsightMissingDetail:
-        'Save your assessments and record how the trades ended.',
+    hindsightMissing:
+        '{count, plural, =0 {No trade with this grade has} one {Only # trade with this grade has} other {Only # trades with this grade have}} a result. From {needed, number} on you see how they ended.',
     improvements: 'How to make this setup better',
+    normalRisk: 'Normal risk: {risk}',
     notScored: 'Not scored',
     notScoredDescription:
         'One of your own rules ruled out this trade, so the parts have no score.',
     notWeighted: 'Does not count',
-    planRisk: 'Plan: {plan} · Risk on this account: {risk}',
-    recommendedRisk: 'Recommended risk',
+    plan: 'Plan: {plan}',
     recordOutcome: 'Record result',
-    restart: 'Restart',
-    sample: 'Trades',
-    save: 'Save assessment',
-    saveAndRecord: 'Save and record result',
+    restart: 'Start again',
+    save: 'Save',
+    saveAndRecord: 'Save and add result',
     saved: 'Saved',
     saveFailed: 'The assessment could not be saved.',
     scorecard: 'Score per part',
-    shareOfRisk: '{share} of the normal risk in your plan.',
-    strengthsEmpty: 'No clear strengths.',
-    weaknessesEmpty: 'No clear weaknesses.',
+    unsaved: 'Not saved yet',
+    whatNow: 'What to do now',
     whySkip: 'Why to skip it',
     whyTake: 'Why to take it',
-    withR: '{count, number} with R',
 } as const;

@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback } from 'react';
 
 import { PlotPlaceholder } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/charts/PlotPlaceholder';
 import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
@@ -8,8 +8,13 @@ import {
     type SpendPayoutCurveRow,
     ToolsResponseKind,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
-import { DataTable, DataTableKind } from '~/components/ui/data-table';
-import { FieldError } from '~/components/ui/field';
+import {
+    DataTable,
+    DataTableCardPriority,
+    DataTableColumnKind,
+    DataTableKind,
+} from '~/components/ui/data-table';
+import { FieldRow } from '~/components/ui/field';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -18,17 +23,15 @@ import {
 } from '~/lib/prop-calculator/economics';
 import { stableJson } from '~/lib/stableJson';
 
-import { BankrollField, BankrollFieldKind } from './BankrollField';
-import {
-    bankrollListIssue,
-    bankrollSpendPayoutCurveRequest,
-    parseBankrollDollarCandidateList,
-} from './bankrollModel';
+import { BankrollField } from './BankrollField';
+import { BankrollListId } from './bankrollFields';
+import { bankrollSpendPayoutCurveRequest } from './bankrollModel';
 import {
     BankrollRunStatus,
     isAwaitingRequestedResult,
 } from './BankrollRunStatus';
 import { BankrollSection } from './BankrollSection';
+import { type BankrollFields } from './useBankrollFields';
 import { useBankrollVariant } from './useBankrollVariant';
 import { useToolsRequest } from './useToolsRequest';
 
@@ -43,42 +46,31 @@ enum CurveColumn {
     NetP90 = 'net-p90',
 }
 
-const MAX_BUDGETS = 10;
-
 const CurveChart = lazy(() => import('./CurveChart'));
 
-export function SpendPayoutCurveCard() {
+export function SpendPayoutCurveCard({
+    fields,
+}: {
+    readonly fields: BankrollFields;
+}) {
     const { t } = useText('propToolPages.bankroll.curve');
     const chartText = useText('propToolPages.chart');
     const { variant } = useBankrollVariant();
-    const [budgetsText, setBudgetsText] = useState('');
-
-    const budgets = useMemo(
-        () => parseBankrollDollarCandidateList(budgetsText),
-        [budgetsText],
-    );
-    const isTooMany = budgets !== null && budgets.length > MAX_BUDGETS;
-    const requestBudgets = isTooMany ? null : budgets;
+    const { budgets } = fields.values;
 
     const requestKey =
-        requestBudgets === null
-            ? null
-            : stableJson({ requestBudgets, variant });
+        budgets === null ? null : stableJson({ budgets, variant });
     const buildRequest = useCallback(
         (runId: number) =>
-            requestBudgets === null
+            budgets === null
                 ? null
-                : bankrollSpendPayoutCurveRequest(
-                      variant,
-                      requestBudgets,
-                      runId,
-                  ),
-        [requestBudgets, variant],
+                : bankrollSpendPayoutCurveRequest(variant, budgets, runId),
+        [budgets, variant],
     );
     const worker = useToolsRequest(requestKey, buildRequest);
 
     const rows =
-        requestBudgets !== null &&
+        budgets !== null &&
         worker.state.phase === ToolsWorkerPhase.Succeeded &&
         worker.state.result.kind === ToolsResponseKind.SpendPayoutCurve
             ? worker.state.result.rows
@@ -92,56 +84,41 @@ export function SpendPayoutCurveCard() {
         <BankrollSection
             headingId="bankroll-spend-payout-curve-heading"
             info={t('info')}
-            inputs={
-                <BankrollField
-                    id="bankroll-curve-budgets"
-                    info={t('budgetsInfo', { max: String(MAX_BUDGETS) })}
-                    isInvalid={isTooMany}
-                    kind={BankrollFieldKind.List}
-                    label={t('budgets')}
-                    listIssue={bankrollListIssue(budgetsText, budgets)}
-                    onChange={setBudgetsText}
-                    placeholder={t('budgetsPlaceholder')}
-                >
-                    {isTooMany ? (
-                        <FieldError>
-                            {t('tooMany', { max: String(MAX_BUDGETS) })}
-                        </FieldError>
-                    ) : null}
-                </BankrollField>
-            }
             isComputing={isAwaitingRequestedResult(
-                requestBudgets !== null,
+                budgets !== null,
                 worker.state,
             )}
-            results={
-                rows === null ? (
-                    <BankrollRunStatus
-                        emptyText={t('empty')}
-                        isRequested={requestBudgets !== null}
-                        skeleton={
-                            <>
-                                {placeholder}
-                                <CurveTable
-                                    isLoading
-                                    rows={[]}
-                                    skeletonRows={requestBudgets?.length}
-                                />
-                            </>
-                        }
-                        state={worker.state}
-                    />
-                ) : (
-                    <>
-                        <Suspense fallback={placeholder}>
-                            <CurveChart rows={rows} />
-                        </Suspense>
-                        <CurveTable isLoading={false} rows={rows} />
-                    </>
-                )
-            }
             title={t('title')}
-        />
+        >
+            <FieldRow columns={2}>
+                <BankrollField fields={fields} id={BankrollListId.Budgets} />
+            </FieldRow>
+            {rows === null ? (
+                <BankrollRunStatus
+                    emptyText={t('empty')}
+                    isRefused={fields.hasRefused([BankrollListId.Budgets])}
+                    isRequested={budgets !== null}
+                    skeleton={
+                        <>
+                            {placeholder}
+                            <CurveTable
+                                isLoading
+                                rows={[]}
+                                skeletonRows={budgets?.length}
+                            />
+                        </>
+                    }
+                    state={worker.state}
+                />
+            ) : (
+                <>
+                    <Suspense fallback={placeholder}>
+                        <CurveChart rows={rows} />
+                    </Suspense>
+                    <CurveTable isLoading={false} rows={rows} />
+                </>
+            )}
+        </BankrollSection>
     );
 }
 
@@ -162,94 +139,97 @@ function CurveTable({
             aria-label={t('table')}
             columns={[
                 {
-                    cell: ({ row: { original: row } }) => (
-                        <span className="tabular-nums">
-                            {format.currency(row.budget)}
-                        </span>
-                    ),
+                    accessorFn: (row) => row.budget,
+                    cell: ({ row: { original: row } }) =>
+                        format.currency(row.budget),
                     header: t('budget'),
                     id: CurveColumn.Budget,
-                    meta: { isRowHeader: true },
+                    meta: {
+                        isRowHeader: true,
+                        kind: DataTableColumnKind.Number,
+                    },
                 },
                 {
-                    cell: ({ row: { original: row } }) => (
-                        <span className="tabular-nums">
-                            {row.figures?.attempts}
-                        </span>
-                    ),
-                    header: t('attempts'),
-                    id: CurveColumn.Attempts,
-                },
-                {
-                    cell: ({ row: { original: row } }) => (
-                        <span className="tabular-nums">
-                            {row.figures === null
-                                ? null
-                                : format.currency(row.figures.expectedSpend)}
-                        </span>
-                    ),
-                    header: t('expectedSpend'),
-                    id: CurveColumn.ExpectedSpend,
-                },
-                {
-                    cell: ({ row: { original: row } }) => (
-                        <span className="tabular-nums">
-                            {row.figures === null
-                                ? null
-                                : format.currency(row.figures.expectedPayouts)}
-                        </span>
-                    ),
-                    header: t('expectedPayouts'),
-                    id: CurveColumn.ExpectedPayouts,
-                },
-                {
-                    cell: ({ row: { original: row } }) => (
-                        <span className="tabular-nums">
-                            {row.figures === null
-                                ? null
-                                : format.currency(row.figures.expectedNet)}
-                        </span>
-                    ),
+                    accessorFn: (row) => row.figures?.expectedNet,
+                    cell: ({ row: { original: row } }) =>
+                        row.figures === null
+                            ? null
+                            : format.currency(row.figures.expectedNet),
                     header: t('expectedNet'),
                     id: CurveColumn.ExpectedNet,
+                    meta: {
+                        cardPriority: DataTableCardPriority.Main,
+                        kind: DataTableColumnKind.Number,
+                    },
                 },
                 {
-                    cell: ({ row: { original: row } }) => (
-                        <span className="tabular-nums">
-                            {row.figures === null
-                                ? null
-                                : format.currency(row.figures.netP10)}
-                        </span>
-                    ),
-                    header: t('netP10'),
-                    id: CurveColumn.NetP10,
-                },
-                {
-                    cell: ({ row: { original: row } }) => (
-                        <span className="tabular-nums">
-                            {row.figures === null
-                                ? null
-                                : format.currency(row.figures.netP90)}
-                        </span>
-                    ),
-                    header: t('netP90'),
-                    id: CurveColumn.NetP90,
-                },
-                {
-                    cell: ({ row: { original: row } }) => (
-                        <span className="tabular-nums">
-                            {row.figures === null
-                                ? null
-                                : lossProbabilityText(text, row.figures)}
-                        </span>
-                    ),
+                    accessorFn: (row) => row.figures?.lossProbability,
+                    cell: ({ row: { original: row } }) =>
+                        row.figures === null
+                            ? null
+                            : lossProbabilityText(text, row.figures),
                     header: t('lossProbability'),
                     id: CurveColumn.LossProbability,
+                    meta: {
+                        cardPriority: DataTableCardPriority.Main,
+                        kind: DataTableColumnKind.Number,
+                    },
+                },
+                {
+                    accessorFn: (row) => row.figures?.expectedPayouts,
+                    cell: ({ row: { original: row } }) =>
+                        row.figures === null
+                            ? null
+                            : format.currency(row.figures.expectedPayouts),
+                    header: t('expectedPayouts'),
+                    id: CurveColumn.ExpectedPayouts,
+                    meta: { kind: DataTableColumnKind.Number },
+                },
+                {
+                    accessorFn: (row) => row.figures?.expectedSpend,
+                    cell: ({ row: { original: row } }) =>
+                        row.figures === null
+                            ? null
+                            : format.currency(row.figures.expectedSpend),
+                    header: t('expectedSpend'),
+                    id: CurveColumn.ExpectedSpend,
+                    meta: { kind: DataTableColumnKind.Number },
+                },
+                {
+                    accessorFn: (row) => row.figures?.netP10,
+                    cell: ({ row: { original: row } }) =>
+                        row.figures === null
+                            ? null
+                            : format.currency(row.figures.netP10),
+                    header: t('netP10'),
+                    id: CurveColumn.NetP10,
+                    meta: { kind: DataTableColumnKind.Number },
+                },
+                {
+                    accessorFn: (row) => row.figures?.netP90,
+                    cell: ({ row: { original: row } }) =>
+                        row.figures === null
+                            ? null
+                            : format.currency(row.figures.netP90),
+                    header: t('netP90'),
+                    id: CurveColumn.NetP90,
+                    meta: { kind: DataTableColumnKind.Number },
+                },
+                {
+                    accessorFn: (row) => row.figures?.attempts,
+                    cell: ({ row: { original: row } }) =>
+                        row.figures === null
+                            ? null
+                            : format.count(row.figures.attempts),
+                    header: t('attempts'),
+                    id: CurveColumn.Attempts,
+                    meta: { kind: DataTableColumnKind.Number },
                 },
             ]}
             data={[...rows]}
+            initialSorting={[{ desc: false, id: CurveColumn.Budget }]}
             isLoading={isLoading}
-            kind={DataTableKind.Sequence}
+            kind={DataTableKind.Comparison}
             rowId={(row) => String(row.budget)}
             rowMessage={(row) =>
                 row.figures === null ? (

@@ -875,7 +875,7 @@ describe('propAccounts.snapshot with ledger-only accounts', () => {
             ),
         });
         expect(errorShapeOf(error).message).toContain(
-            `takes only ${ledgerOnlySnapshotFieldNames(ACCOUNTS_TEXT)} in a snapshot`,
+            `takes only ${ledgerOnlySnapshotFieldNames(ACCOUNTS_TEXT)} with a balance`,
         );
         expect(propWrites(queries)).toHaveLength(0);
     });
@@ -974,7 +974,7 @@ describe('propAccounts.account.upgradeToModeled', () => {
         });
         expect(errorShapeOf(error).message).toContain('2026-09-18');
         expect(errorShapeOf(error).message).toContain(
-            'remove that snapshot before upgrading',
+            'delete that balance before upgrading',
         );
         expect(propWrites(queries)).toHaveLength(0);
     });
@@ -1071,7 +1071,7 @@ describe('propAccounts.account.upgradeToModeled', () => {
         });
         expect(errorShapeOf(error).message).toContain('2026-09-18');
         expect(errorShapeOf(error).message).toContain(
-            'remove that snapshot before upgrading',
+            'delete that balance before upgrading',
         );
         const snapshotRead = defined(
             queries.find((query) => readTable(query) === TABLES.snapshot),

@@ -14,7 +14,6 @@ import { InfoNote } from '~/components/InfoNote';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { SampledText } from '~/components/SampledText';
 import { StatStrip } from '~/components/StatStrip';
-import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { useErrorText, useText } from '~/lib/i18n/useText';
 import {
@@ -29,6 +28,7 @@ import {
 import { type UncertainValue } from '~/lib/prop-calculator/stats';
 import { stableJson } from '~/lib/stableJson';
 
+import { ValueBlock } from './ValueBlock';
 import {
     signedCurrencyText,
     toolsWorkerCancelledText,
@@ -108,81 +108,76 @@ export function ValueChainCard({
             .join(' · ');
 
     return (
-        <section aria-labelledby="value-chain-heading">
-            <ToolPanel
-                description={t('valueChain.window', {
-                    days: format.exact(fundedHorizonDays),
-                })}
-                info={<ValueChainAssumptions cardSteps={cardSteps} />}
-                isComputing={isComputing}
-                title={t('valueChain.title')}
-                titleAs="h3"
-                titleId="value-chain-heading"
-            >
-                <div aria-live="polite" className="flex flex-col gap-4">
-                    {failureReason === null ? null : (
-                        <Alert variant="destructive">
-                            <AlertDescription>
-                                {writeError(failureReason)}
-                            </AlertDescription>
-                        </Alert>
-                    )}
-                    {cancelledText === null ? null : (
-                        <InfoNote>{cancelledText}</InfoNote>
-                    )}
-                    {isComputing && result === null ? (
-                        <StatStrip
-                            isLoading
-                            items={VALUE_CHAIN_STEP_ORDER.filter(
-                                (kind) =>
-                                    !isInstantFunded ||
-                                    kind !== ValueChainStepKind.EvalStart,
-                            ).map((kind, index) => ({
-                                caption: null,
-                                id: kind,
-                                label: engineText.t(
-                                    `advisor.value.step.${kind}`,
-                                ),
-                                pendingCaption: (
-                                    <SampledText>
-                                        {stepCaption(
-                                            index === 0 ? null : SAMPLE_VALUE,
-                                            SAMPLE_VALUE,
-                                        )}
-                                    </SampledText>
-                                ),
-                                value: null,
-                            }))}
-                        />
-                    ) : null}
-                    {stepFailures.map((failure) => (
-                        <Alert key={failure.kind} variant="destructive">
-                            <AlertDescription>
-                                {writeError(failure.text)}
-                            </AlertDescription>
-                        </Alert>
-                    ))}
-                    {result === null ? null : (
-                        <StatStrip
-                            items={cardSteps.map((step) => ({
-                                caption: stepCaption(
-                                    step.gapFromPrevious,
-                                    step.creditInclusive,
-                                ),
-                                id: step.kind,
-                                label: engineText.t(
-                                    `advisor.value.step.${step.kind}`,
-                                ),
-                                value: uncertainCurrencyText(
-                                    format,
-                                    step.creditFree,
-                                ),
-                            }))}
-                        />
-                    )}
-                </div>
-            </ToolPanel>
-        </section>
+        <ValueBlock
+            description={t('valueChain.window', {
+                days: format.exact(fundedHorizonDays),
+            })}
+            id="value-chain"
+            info={<ValueChainAssumptions cardSteps={cardSteps} />}
+            isComputing={isComputing}
+            title={t('valueChain.title')}
+        >
+            <div aria-live="polite" className="flex flex-col gap-4">
+                {failureReason === null ? null : (
+                    <Alert variant="destructive">
+                        <AlertDescription>
+                            {writeError(failureReason)}
+                        </AlertDescription>
+                    </Alert>
+                )}
+                {cancelledText === null ? null : (
+                    <InfoNote>{cancelledText}</InfoNote>
+                )}
+                {isComputing && result === null ? (
+                    <StatStrip
+                        isLoading
+                        items={VALUE_CHAIN_STEP_ORDER.filter(
+                            (kind) =>
+                                !isInstantFunded ||
+                                kind !== ValueChainStepKind.EvalStart,
+                        ).map((kind, index) => ({
+                            caption: null,
+                            id: kind,
+                            label: engineText.t(`advisor.value.step.${kind}`),
+                            pendingCaption: (
+                                <SampledText>
+                                    {stepCaption(
+                                        index === 0 ? null : SAMPLE_VALUE,
+                                        SAMPLE_VALUE,
+                                    )}
+                                </SampledText>
+                            ),
+                            value: null,
+                        }))}
+                    />
+                ) : null}
+                {stepFailures.map((failure) => (
+                    <Alert key={failure.kind} variant="destructive">
+                        <AlertDescription>
+                            {writeError(failure.text)}
+                        </AlertDescription>
+                    </Alert>
+                ))}
+                {result === null ? null : (
+                    <StatStrip
+                        items={cardSteps.map((step) => ({
+                            caption: stepCaption(
+                                step.gapFromPrevious,
+                                step.creditInclusive,
+                            ),
+                            id: step.kind,
+                            label: engineText.t(
+                                `advisor.value.step.${step.kind}`,
+                            ),
+                            value: uncertainCurrencyText(
+                                format,
+                                step.creditFree,
+                            ),
+                        }))}
+                    />
+                )}
+            </div>
+        </ValueBlock>
     );
 }
 

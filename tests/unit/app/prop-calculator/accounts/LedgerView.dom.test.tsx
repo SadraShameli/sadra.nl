@@ -444,7 +444,7 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         expect(container.textContent).toContain('Stortingen en opnames');
         expect(container.textContent).toContain('1 mei 2026');
         expect(container.textContent).toContain('$\u{A0}5.000,50');
-        expect(container.textContent).toContain('Overboeking toevoegen');
+        expect(container.textContent).toContain('Storting of opname toevoegen');
         expect(container.textContent).not.toContain('Deposit');
     });
 
@@ -452,11 +452,12 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         render();
         const form = openRecordDialog(
             container,
-            'Add transfer',
-            'Add transfer',
+            'Add deposit or withdrawal',
+            'Add deposit or withdrawal',
         );
+        chooseSelectValue(form, BankrollTransferKind.Deposit);
         typeInto(input(form), '1,000.50');
-        await submitForm('Add transfer');
+        await submitForm('Add deposit or withdrawal');
         expect(harness.mutateOf('bankroll.create')).toHaveBeenCalledWith({
             amountCents: 100_050,
             kind: BankrollTransferKind.Deposit,
@@ -495,16 +496,16 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
                 columnTexts(entryTable(section), 'Amount').map(
                     (text) => /^[+-]?\$[\d,]+/u.exec(text)?.[0],
                 ),
-            ).toEqual(['-$1,000', '-$200', '$500']);
+            ).toEqual(['-$1,000', '-$200', '+$500']);
         });
 
         it.each([
-            [PayoutStatus.Requested, '$450 expected', 'Not received yet'],
-            [PayoutStatus.Denied, null, 'None'],
-            [PayoutStatus.Cancelled, null, 'None'],
+            [PayoutStatus.Requested, '$450 expected'],
+            [PayoutStatus.Denied, null],
+            [PayoutStatus.Cancelled, null],
         ])(
             'never shows a %s payout as money received',
-            (status, amountText, cashFlow) => {
+            (status, amountText) => {
                 listEntries();
                 harness.queries.set(
                     'payout.list',
@@ -525,7 +526,7 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
                 expect(amount).not.toContain('received');
                 expect(amount?.includes('$450')).toBe(amountText !== null);
                 if (amountText !== null) expect(amount).toContain(amountText);
-                expect(columnTexts(table, 'Status')).toContain(cashFlow);
+                expect(amount).not.toContain('+');
             },
         );
 
@@ -624,6 +625,9 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         );
         render();
         chooseRowAction('the Withdrawal on 1 Jun 2026', 'Delete');
+        expect(document.body.textContent).toContain(
+            'Delete the withdrawal of $2,000 on 1 Jun 2026?',
+        );
         expect(harness.mutateOf('bankroll.remove')).not.toHaveBeenCalled();
         confirmRowAction('Delete');
         expect(harness.mutateOf('bankroll.remove')).toHaveBeenCalledWith({
@@ -680,14 +684,14 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         render();
         const form = openRecordDialog(
             container,
-            'Add statement',
-            'Add statement',
+            'Add firm total',
+            'Add firm total',
         );
         const firmValue = `modeled:${FIRM.id}`;
         chooseSelectValue(form, firmValue);
         chooseSelectValue(form, ReportedPayoutBasis.Net);
         typeInto(input(form), '2,500');
-        await submitForm('Add statement');
+        await submitForm('Add firm total');
         expect(harness.mutateOf('firmStatement.create')).toHaveBeenCalledWith({
             asOf: '2026-09-26',
             basis: ReportedPayoutBasis.Net,
@@ -716,14 +720,17 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
             ]),
         );
         render();
-        chooseRowAction('the statement as of 5 Sep 2026', 'Edit');
-        expect(detailListEntries(dialogTitled('Edit statement'))).toStrictEqual(
-            [['Firm', FIRM.displayName]],
+        chooseRowAction(
+            `the total of ${FIRM.displayName} on 5 Sep 2026`,
+            'Edit',
         );
-        const form = element(dialogTitled('Edit statement'), 'form');
-        expect(input(form).value).toBe('1000');
+        expect(
+            detailListEntries(dialogTitled('Edit firm total')),
+        ).toStrictEqual([['Firm', FIRM.displayName]]);
+        const form = element(dialogTitled('Edit firm total'), 'form');
+        expect(input(form).value).toBe('1,000');
         typeInto(input(form), '1,200');
-        await submitForm('Edit statement');
+        await submitForm('Edit firm total');
         expect(harness.mutateOf('firmStatement.update')).toHaveBeenCalledWith({
             asOf: '2026-09-05',
             basis: ReportedPayoutBasis.Net,
@@ -813,8 +820,8 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
     });
 
     it.each([
-        ['bankroll.list', 'Add transfer'],
-        ['firmStatement.list', 'Add statement'],
+        ['bankroll.list', 'Add deposit or withdrawal'],
+        ['firmStatement.list', 'Add firm total'],
     ])('waits after a failed refresh of %s with %s', (list, label) => {
         harness.queries.set(list, {
             ...answer([]),
@@ -865,19 +872,19 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         render();
         const form = openRecordDialog(
             container,
-            'Add statement',
-            'Add statement',
+            'Add firm total',
+            'Add firm total',
         );
         expect(selectOffering(form, ReportedPayoutBasis.Net).value).toBe('');
         chooseSelectValue(form, `modeled:${FIRM.id}`);
         typeInto(input(form), '2,500');
-        await submitForm('Add statement');
+        await submitForm('Add firm total');
         expect(harness.mutateOf('firmStatement.create')).not.toHaveBeenCalled();
         expect(form.textContent).toContain(
             'Choose whether the reported total is gross or net',
         );
         chooseSelectValue(form, ReportedPayoutBasis.Gross);
-        await submitForm('Add statement');
+        await submitForm('Add firm total');
         expect(harness.mutateOf('firmStatement.create')).toHaveBeenCalledWith(
             expect.objectContaining({ basis: ReportedPayoutBasis.Gross }),
         );
@@ -927,9 +934,70 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         if (section === null) throw new Error('no reconciliation section');
         const rows = [...section.querySelectorAll(':scope tbody tr')];
         expect(rows).toHaveLength(2);
-        expect(rows[0]?.textContent).not.toContain('Too far apart');
-        expect(rows[0]?.textContent).not.toContain('Lower than before');
-        expect(rows[1]?.textContent).toContain('Too far apart');
-        expect(rows[1]?.textContent).toContain('Lower than before');
+        expect(rows[1]?.textContent).not.toContain('Too far apart');
+        expect(rows[1]?.textContent).not.toContain('Lower than before');
+        expect(rows[0]?.textContent).toContain('Too far apart');
+        expect(rows[0]?.textContent).toContain('Lower than before');
+    });
+
+    it('marks every empty or unreadable field of a firm total at once', async () => {
+        render();
+        const form = openRecordDialog(
+            container,
+            'Add firm total',
+            'Add firm total',
+        );
+        const date = [
+            ...form.querySelectorAll<HTMLInputElement>('input[name="asOf"]'),
+        ][0];
+        if (date === undefined) throw new Error('no date field');
+        typeInto(date, '-5');
+        await submitForm('Add firm total');
+        expect(harness.mutateOf('firmStatement.create')).not.toHaveBeenCalled();
+        expect(form.querySelectorAll('[data-slot="field-error"]')).toHaveLength(
+            4,
+        );
+    });
+
+    it('chooses no type for a new deposit or withdrawal and asks for it with the amount', async () => {
+        render();
+        const form = openRecordDialog(
+            container,
+            'Add deposit or withdrawal',
+            'Add deposit or withdrawal',
+        );
+        await submitForm('Add deposit or withdrawal');
+        expect(harness.mutateOf('bankroll.create')).not.toHaveBeenCalled();
+        expect(form.textContent).toContain('Choose deposit or withdrawal.');
+        expect(form.textContent).toContain('Enter the amount.');
+    });
+
+    it('takes withdrawals off the total of the deposits', () => {
+        harness.queries.set(
+            'bankroll.list',
+            answer([
+                transfer('t1', 500_000),
+                {
+                    ...transfer('t2', 200_050),
+                    kind: BankrollTransferKind.Withdrawal,
+                },
+            ]),
+        );
+        render();
+        expect(
+            sectionOf(container, '#prop-bankroll-heading').textContent,
+        ).toContain(
+            'Together +$2,999.50: deposits +$5,000, withdrawals -$2,000.50',
+        );
+    });
+
+    it('leaves a firm without both payout dates out of the waiting times', () => {
+        harness.queries.set('account.list', answer([account()]));
+        harness.queries.set(
+            'payout.list',
+            answer([{ ...paidPayout(), approvedOn: null, paidOn: null }]),
+        );
+        render();
+        expect(container.textContent).not.toContain('How long payouts take');
     });
 });

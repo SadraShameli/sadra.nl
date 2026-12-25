@@ -17,11 +17,8 @@ export function formBoundedNumberSchema({
         .max(max, { error: errorText('validation.atMost', { max }) });
 }
 
-export function formChoiceIdSchema() {
-    return z
-        .number({ error: errorText('validation.pickOne') })
-        .int()
-        .positive({ error: errorText('validation.pickOne') });
+export function formChoiceIdSchema(error = errorText('validation.pickOne')) {
+    return z.number({ error }).int().positive({ error });
 }
 
 export function formNonNegativeWholeNumberSchema() {

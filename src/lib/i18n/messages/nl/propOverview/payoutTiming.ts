@@ -12,10 +12,10 @@ export const dutchPropOverviewPayoutTimingMessages: Translated<
     ended: '{count, plural, one {{count, number} funded account eindigde} other {{count, number} funded accounts eindigden}} zonder payout',
     explanation:
         'Dagen tot de eerste payout en tussen latere. Accounts zonder payout zitten niet in het gemiddelde.',
-    noSample: 'Nog geen payout op dit plan.',
+    noSample: 'Nog geen payout.',
     sample: '{error, select, none {} other {± {error}, }}uit {n}',
     tableLabel: 'Dagen per plan',
     toFirst: 'Tot de eerste payout',
     waiting:
-        '{count, plural, one {{count, number} funded account heeft} other {{count, number} funded accounts hebben}} nog geen payout (het oudste is {days, plural, one {{days, number} dag} other {{days, number} dagen}} oud)',
+        'Van {count, plural, one {{count, number} funded account} other {{count, number} funded accounts}} kreeg je nog geen payout (het oudste is {days, plural, one {{days, number} dag} other {{days, number} dagen}} oud)',
 };

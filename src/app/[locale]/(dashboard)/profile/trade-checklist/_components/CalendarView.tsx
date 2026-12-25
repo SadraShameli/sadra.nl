@@ -1,15 +1,29 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
-
-import type { LightAssessment } from '~/lib/trading/analytics';
+import {
+    CalendarDays,
+    ChevronLeft,
+    ChevronRight,
+    ClipboardCheck,
+    type LucideIcon,
+} from 'lucide-react';
+import { useMemo } from 'react';
 
 import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
+import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
+import { routes } from '~/lib/site/routes';
+import {
+    calendarWeeks,
+    dateKey,
+    hasOutcome,
+    type LightAssessment,
+    tradeTotals,
+} from '~/lib/trading/analytics';
 import { cn } from '~/lib/utilities';
 
 import { CalendarHeatmap } from './calendar/CalendarHeatmap';
@@ -19,11 +33,47 @@ import { StreaksPanel } from './calendar/StreaksPanel';
 interface CalendarViewProperties {
     assessments: LightAssessment[];
     month: string;
+    today: string;
 }
 
-export function CalendarView({ assessments, month }: CalendarViewProperties) {
+export function CalendarView({
+    assessments,
+    month,
+    today,
+}: CalendarViewProperties) {
     const { format, t } = useText('tradeChecklist');
     const isPending = useIsPagePending();
+    const weeks = useMemo(
+        () => (isPending ? [] : calendarWeeks(month, assessments)),
+        [assessments, isPending, month],
+    );
+    const totals = tradeTotals(weeks.map((week) => week.totals));
+    const thisMonth = monthOf(today);
+    const firstMonth = useMemo(
+        () =>
+            assessments
+                .map(({ createdAt }) => monthOf(dateKey(createdAt)))
+                .reduce((a, b) => (a < b ? a : b), thisMonth),
+        [assessments, thisMonth],
+    );
+
+    if (!isPending && assessments.length === 0) {
+        return (
+            <EmptyStatePanel
+                action={
+                    <Button asChild>
+                        <Link href={routes.tradeChecklist.index}>
+                            <ClipboardCheck data-icon="inline-start" />
+                            {t('shared.runChecklist')}
+                        </Link>
+                    </Button>
+                }
+                description={t('calendar.emptyDescription')}
+                icon={CalendarDays}
+                title={t('shared.noAssessmentsYet')}
+            />
+        );
+    }
 
     return (
         <div
@@ -32,22 +82,54 @@ export function CalendarView({ assessments, month }: CalendarViewProperties) {
                 'flex flex-col gap-6',
             )}
         >
-            <StreaksPanel assessments={assessments} />
-
             <ToolPanel
                 actions={
-                    <div className="flex items-center gap-1">
+                    <>
+                        {month !== thisMonth && (
+                            <Button asChild variant="outline">
+                                <Link
+                                    href={routes.tradeChecklist.calendar}
+                                    scroll={false}
+                                >
+                                    {t('calendar.today')}
+                                </Link>
+                            </Button>
+                        )}
                         <MonthArrow
-                            delta={-1}
                             icon={ChevronLeft}
-                            month={month}
+                            label={t('calendar.previousMonth')}
+                            month={
+                                month > firstMonth
+                                    ? shiftMonth(month, -1)
+                                    : null
+                            }
                         />
                         <MonthArrow
-                            delta={1}
                             icon={ChevronRight}
-                            month={month}
+                            label={t('calendar.nextMonth')}
+                            month={
+                                month < thisMonth ? shiftMonth(month, 1) : null
+                            }
                         />
-                    </div>
+                    </>
+                }
+                description={
+                    isPending ? (
+                        <SkeletonText className="w-32" />
+                    ) : totals.total === 0 ? (
+                        t('calendar.emptyMonth')
+                    ) : (
+                        [
+                            t('calendar.tradeCount', { count: totals.total }),
+                            ...(totals.withR > 0
+                                ? [
+                                      t('calendar.monthResult', {
+                                          result: format.r(totals.rSum, 1),
+                                      }),
+                                  ]
+                                : []),
+                        ].join(' · ')
+                    )
                 }
                 title={
                     isPending ? (
@@ -57,12 +139,17 @@ export function CalendarView({ assessments, month }: CalendarViewProperties) {
                     )
                 }
             >
-                <CalendarHeatmap assessments={assessments} month={month} />
+                <CalendarHeatmap today={today} weeks={weeks} />
             </ToolPanel>
 
-            <ToolPanel title={t('calendar.dayOfWeekTitle')}>
-                <DayOfWeekChart assessments={assessments} />
-            </ToolPanel>
+            {(isPending || assessments.some((row) => hasOutcome(row))) && (
+                <>
+                    <StreaksPanel assessments={assessments} />
+                    <ToolPanel title={t('calendar.dayOfWeekTitle')}>
+                        <DayOfWeekChart assessments={assessments} />
+                    </ToolPanel>
+                </>
+            )}
         </div>
     );
 }
@@ -70,32 +157,47 @@ export function CalendarView({ assessments, month }: CalendarViewProperties) {
 export function PendingCalendar() {
     return (
         <PendingPage>
-            <CalendarView assessments={[]} month="" />
+            <CalendarView assessments={[]} month="" today="" />
         </PendingPage>
     );
 }
 
 function MonthArrow({
-    delta,
     icon: Icon,
+    label,
     month,
 }: {
-    readonly delta: number;
     readonly icon: LucideIcon;
-    readonly month: string;
+    readonly label: string;
+    readonly month: null | string;
 }) {
-    const isPending = useIsPagePending();
-    return isPending ? (
-        <Button size="icon" type="button" variant="ghost">
-            <Icon className="size-4" />
+    return month === null ? (
+        <Button
+            aria-label={label}
+            className="size-10 md:size-9"
+            disabled
+            size="icon"
+            type="button"
+            variant="outline"
+        >
+            <Icon />
         </Button>
     ) : (
-        <Button asChild size="icon" variant="ghost">
-            <Link href={`?month=${shiftMonth(month, delta)}`}>
-                <Icon className="size-4" />
+        <Button
+            asChild
+            className="size-10 md:size-9"
+            size="icon"
+            variant="outline"
+        >
+            <Link aria-label={label} href={`?month=${month}`} scroll={false}>
+                <Icon />
             </Link>
         </Button>
     );
+}
+
+function monthOf(day: string): string {
+    return day.slice(0, 7);
 }
 
 function shiftMonth(month: string, delta: number): string {

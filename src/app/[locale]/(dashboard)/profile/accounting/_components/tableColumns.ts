@@ -17,7 +17,7 @@ export function labelledColumn<TRow extends RowData>({
     id,
     labelOf,
     ...column
-}: Pick<DataTableColumn<TRow>, 'cell' | 'enableSorting' | 'header'> & {
+}: Pick<DataTableColumn<TRow>, 'cell' | 'enableSorting' | 'header' | 'meta'> & {
     readonly codeOf: (row: TRow) => string;
     readonly collator: Intl.Collator;
     readonly id: string;

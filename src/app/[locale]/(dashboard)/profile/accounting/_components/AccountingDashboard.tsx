@@ -1,14 +1,8 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import {
-    AlertCircle,
-    CalendarDays,
-    ChevronDown,
-    RefreshCw,
-    Send,
-    StopCircle,
-} from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { addDays } from 'date-fns';
+import { AlertCircle, ChevronDown, Download, StopCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { type ReactNode, useEffect, useId, useMemo, useState } from 'react';
@@ -19,39 +13,34 @@ import type {
     ConversionResult,
     LedgerReference,
 } from '~/lib/accounting/core/types';
-import type { CredentialDescriptor } from '~/lib/accounting/credentials/index';
 import type { ImportEvent, Stage } from '~/lib/accounting/runner-types';
 
 import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { LoadNotice } from '~/components/LoadedContent';
 import { PanelErrorBoundary } from '~/components/PanelErrorBoundary';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
+import { TabsStrip } from '~/components/TabsStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
-import { Calendar } from '~/components/ui/calendar';
+import { Card, CardContent } from '~/components/ui/card';
 import {
     Collapsible,
     CollapsibleContent,
     CollapsibleTrigger,
 } from '~/components/ui/collapsible';
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '~/components/ui/dialog';
 import { EmptyState } from '~/components/ui/empty-state';
-import { FieldLegend, FieldSet } from '~/components/ui/field';
-import { FilePicker } from '~/components/ui/file-picker';
-import { FILTER_CONTROL_CLASS } from '~/components/ui/filter-control';
-import { Label } from '~/components/ui/label';
 import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from '~/components/ui/popover';
+    Field,
+    FieldError,
+    FieldLabel,
+    FieldLegend,
+    FieldSet,
+} from '~/components/ui/field';
+import { FIELD_SURFACE_CLASS } from '~/components/ui/field-surface';
+import { FilePicker } from '~/components/ui/file-picker';
+import { IsoDatePicker } from '~/components/ui/iso-date-picker';
+import { Label } from '~/components/ui/label';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { Switch } from '~/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
@@ -61,29 +50,32 @@ import {
     CredentialRole,
 } from '~/lib/accounting/credentials/index';
 import { STAGES } from '~/lib/accounting/runner-types';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { Link } from '~/lib/i18n/navigation';
 import { useErrorText, useText } from '~/lib/i18n/useText';
 import { DurationFormat } from '~/lib/lifting/format';
-import { localIsoDate } from '~/lib/localDate';
+import { localIsoDate, parseLocalDate } from '~/lib/localDate';
 import { apiRoutes, routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
 
+import { BookingsTable } from './BookingsTable';
 import { CounterpartNameSelect } from './CounterpartNameSelect';
 import { EventLog, type LogLine } from './EventLog';
 import { NoConnectionPanel } from './NoConnectionPanel';
-import { PushPanel } from './PushPanel';
+import { RecentImports } from './RecentImports';
 import {
-    BookingsTable,
     MatchAuditTable,
     PerCounterpartTable,
-    TotalPanel,
     UnknownsTable,
 } from './ResultTables';
+import { RunFigures } from './RunFigures';
+import { PostingQuestion, PostingReport, PostRunButton } from './RunPosting';
 import { type StageState, StageStepper } from './StageStepper';
 import { useActiveCredentials } from './useActiveCredentials';
 import { useBookingEdits } from './useBookingEdits';
 import { useImportStream } from './useImportStream';
+import { type PostingCounts, useRunPosting } from './useRunPosting';
 
 const ResultsCharts = dynamic(
     async () => {
@@ -103,6 +95,11 @@ enum ResultView {
     Bookings = 'bookings',
     PerCounterpart = 'per-counterpart',
     Unknowns = 'unknowns',
+}
+
+enum SourceProblem {
+    File = 'file',
+    Payer = 'payer',
 }
 
 const RESULT_VIEWS = Object.values(ResultView);
@@ -134,32 +131,19 @@ const IDLE_STAGE_STATE = { status: 'idle' as const };
 
 const startOfYear = (day: Date) => `${String(day.getFullYear())}-01-01`;
 
-const SOURCE_LINE_CLASS = 'flex h-9.5 items-center justify-between gap-3';
-
-const START_DATE_TRIGGER_CLASS = cn(
-    FILTER_CONTROL_CLASS,
-    'h-10 w-full justify-between gap-2 px-3 text-sm font-normal',
-);
-
-const parseIsoDate = (iso: string): Date | undefined => {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-    if (!match) return undefined;
-    const [, y, m, d] = match;
-    return new Date(Number(y), Number(m) - 1, Number(d));
-};
+const SOURCE_LINE_CLASS =
+    'flex min-h-9.5 items-center justify-between gap-3 md:min-h-8.5';
 
 const dayAfter = (iso: string): string | undefined => {
-    const date = parseIsoDate(iso);
-    if (!date) return undefined;
-    date.setDate(date.getDate() + 1);
-    return localIsoDate(date);
+    const date = parseLocalDate(iso);
+    return date && localIsoDate(addDays(date, 1));
 };
 
 export function AccountingDashboard() {
     const t = useTranslations('accounting.runs.plan');
     const loads = useTranslations('accounting.labels.loads');
     const progressText = useTranslations('accounting.runs.progress');
-    const pushText = useTranslations('accounting.runs.push');
+    const label = useTranslations('accounting.labels');
     const { format, t: stageName } = useText('accounting.runs.log');
     const translateError = useErrorText();
     const {
@@ -171,18 +155,19 @@ export function AccountingDashboard() {
         sources,
     } = useActiveCredentials();
     const accountingCredentialId = accounting?.id ?? '';
-    const startDateLabelId = useId();
+    const startDateId = useId();
+    const todayDate = useToday();
+    const today = todayDate && localIsoDate(todayDate);
+    const [isChecked, setIsChecked] = useState(false);
 
     const {
         isResolving: isStartDateResolving,
-        isUnknown: isStartDateUnknown,
         latestDateQuery,
         setStartDate,
         startDate,
     } = useRunStartDate(accountingCredentialId, isLoading);
     const [result, setResult] = useState<ConversionResult | null>(null);
     const [runId, setRunId] = useState<null | RunId>(null);
-    const [pushOpen, setPushOpen] = useState(false);
 
     const stream = useImportStream<ImportEvent>();
 
@@ -302,21 +287,27 @@ export function AccountingDashboard() {
     if (!isLoading && !isConnectionsFailed && sources.length === 0)
         return <NoConnectionPanel role={CredentialRole.Transactions} />;
 
-    const isMissingFileContent = apiCredentialIds.some(
-        (id) =>
-            fileSourceIds.has(id) &&
-            (!fileContents.has(id) ||
-                (payerSourceIds.has(id) && !payers.has(id))),
+    const sourceProblems = new Map(
+        apiCredentialIds.flatMap((id): [string, SourceProblem][] => {
+            if (!fileSourceIds.has(id)) return [];
+            if (!fileContents.has(id)) return [[id, SourceProblem.File]];
+            return payerSourceIds.has(id) && !payers.has(id)
+                ? [[id, SourceProblem.Payer]]
+                : [];
+        }),
     );
-    const isRunDisabled =
-        stream.running ||
-        isStartDateResolving ||
-        isStartDateUnknown ||
+    const isStartDateWrong =
         startDate === undefined ||
-        apiCredentialIds.length === 0 ||
-        isMissingFileContent;
+        parseLocalDate(startDate) === undefined ||
+        (today !== undefined && startDate > today);
+    const isReady =
+        !isStartDateWrong &&
+        apiCredentialIds.length > 0 &&
+        sourceProblems.size === 0;
 
     const handleRun = async () => {
+        setIsChecked(!isReady);
+        if (!isReady) return;
         setResult(null);
         setRunId(null);
         const selectedApiIds = apiCredentialIds.filter(
@@ -341,99 +332,133 @@ export function AccountingDashboard() {
             url: apiRoutes.accounting.run,
         });
     };
+    const hasStarted = stream.running || stream.events.length > 0;
 
     return (
         <div className="flex flex-col gap-6">
-            <ToolPanel
-                actions={
-                    <>
+            <Card>
+                <CardContent className="flex flex-col gap-5">
+                    <div className="grid items-start gap-5 md:grid-cols-[13rem_minmax(0,1fr)]">
+                        <Field data-invalid={isChecked && isStartDateWrong}>
+                            <FieldLabel htmlFor={startDateId}>
+                                {t('startDate')}
+                            </FieldLabel>
+                            {isStartDateResolving ? (
+                                <div
+                                    aria-busy="true"
+                                    className={cn(
+                                        FIELD_SURFACE_CLASS,
+                                        'flex h-10 items-center px-3 md:h-9',
+                                    )}
+                                >
+                                    <SkeletonText />
+                                    <span className="sr-only" role="status">
+                                        {t('resolvingStart')}
+                                    </span>
+                                </div>
+                            ) : (
+                                <IsoDatePicker
+                                    aria-invalid={isChecked && isStartDateWrong}
+                                    id={startDateId}
+                                    max={today}
+                                    onChange={setStartDate}
+                                    value={startDate}
+                                />
+                            )}
+                            {isChecked && isStartDateWrong && (
+                                <FieldError>
+                                    {errorText('validation.enterDate')}
+                                </FieldError>
+                            )}
+                            <LoadNotice
+                                noun={loads('latestBooking')}
+                                query={latestDateQuery}
+                            />
+                        </Field>
+
+                        <FieldSet className="min-w-0 gap-3">
+                            <FieldLegend
+                                className="mb-3 data-[variant=label]:text-sm/snug"
+                                variant="label"
+                            >
+                                {t('sources')}
+                            </FieldLegend>
+                            <LoadNotice
+                                noun={loads('connections')}
+                                query={connections}
+                            />
+                            {(isLoading || sources.length > 0) && (
+                                <ul className="m-0 flex list-none flex-wrap items-start gap-3 p-0">
+                                    {isLoading &&
+                                        PLACEHOLDER_SOURCES.map((id) => (
+                                            <SourceItem key={id}>
+                                                <div
+                                                    className={
+                                                        SOURCE_LINE_CLASS
+                                                    }
+                                                >
+                                                    <SkeletonText className="w-36" />
+                                                    <SkeletonText className="w-8" />
+                                                </div>
+                                            </SourceItem>
+                                        ))}
+                                    {sources.map((s) => (
+                                        <SourceOption
+                                            file={fileContents.get(s.id)}
+                                            isChecked={apiCredentialIds.includes(
+                                                s.id,
+                                            )}
+                                            isFile={fileSourceIds.has(s.id)}
+                                            isPayerNeeded={payerSourceIds.has(
+                                                s.id,
+                                            )}
+                                            key={s.id}
+                                            onFile={(file) => {
+                                                void loadFileContent(
+                                                    file,
+                                                    s.id,
+                                                    setFileContents,
+                                                );
+                                            }}
+                                            onPayerChange={(payer) =>
+                                                changePayer(s.id, payer)
+                                            }
+                                            onToggle={(isOn) =>
+                                                toggleSource(s.id, isOn)
+                                            }
+                                            payer={payers.get(s.id)}
+                                            problem={
+                                                isChecked
+                                                    ? sourceProblems.get(s.id)
+                                                    : undefined
+                                            }
+                                            source={s}
+                                        />
+                                    ))}
+                                </ul>
+                            )}
+                            {isChecked && apiCredentialIds.length === 0 && (
+                                <FieldError>{t('noSource')}</FieldError>
+                            )}
+                        </FieldSet>
+                    </div>
+                    <div className="flex justify-end gap-2">
                         {stream.running ? (
                             <Button onClick={stream.abort} variant="outline">
-                                <StopCircle className="size-4" /> {t('abort')}
+                                <StopCircle /> {t('abort')}
                             </Button>
                         ) : null}
-                        <Button disabled={isRunDisabled} onClick={handleRun}>
-                            <RefreshCw className="size-4" /> {t('run')}
-                        </Button>
-                    </>
-                }
-                title={t('title')}
-            >
-                <div className="grid items-start gap-5 md:grid-cols-[13rem_minmax(0,1fr)]">
-                    <div
-                        aria-labelledby={startDateLabelId}
-                        className="flex flex-col gap-2"
-                        role="group"
-                    >
-                        <span
-                            className="text-sm font-medium text-ink"
-                            id={startDateLabelId}
+                        <Button
+                            disabled={stream.running || isStartDateResolving}
+                            onClick={handleRun}
                         >
-                            {t('startDate')}
-                        </span>
-                        <StartDatePicker
-                            isLoading={isStartDateResolving}
-                            onChange={setStartDate}
-                            value={startDate}
-                        />
-                        <LoadNotice
-                            noun={loads('latestBooking')}
-                            query={latestDateQuery}
-                        />
+                            <Download /> {t('run')}
+                        </Button>
                     </div>
+                </CardContent>
+            </Card>
 
-                    <FieldSet className="min-w-0 gap-2">
-                        <FieldLegend className="mb-2" variant="label">
-                            {t('sources')}
-                        </FieldLegend>
-                        <LoadNotice
-                            noun={loads('connections')}
-                            query={connections}
-                        />
-                        {(isLoading || sources.length > 0) && (
-                            <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] items-start gap-3 p-0">
-                                {isLoading &&
-                                    PLACEHOLDER_SOURCES.map((id) => (
-                                        <SourceItem key={id}>
-                                            <div className={SOURCE_LINE_CLASS}>
-                                                <SkeletonText />
-                                                <SkeletonText className="w-8" />
-                                            </div>
-                                        </SourceItem>
-                                    ))}
-                                {sources.map((s) => (
-                                    <SourceOption
-                                        file={fileContents.get(s.id)}
-                                        isChecked={apiCredentialIds.includes(
-                                            s.id,
-                                        )}
-                                        isFile={fileSourceIds.has(s.id)}
-                                        isPayerNeeded={payerSourceIds.has(s.id)}
-                                        key={s.id}
-                                        onFile={(file) => {
-                                            void loadFileContent(
-                                                file,
-                                                s.id,
-                                                setFileContents,
-                                            );
-                                        }}
-                                        onPayerChange={(payer) =>
-                                            changePayer(s.id, payer)
-                                        }
-                                        onToggle={(isChecked) =>
-                                            toggleSource(s.id, isChecked)
-                                        }
-                                        payer={payers.get(s.id)}
-                                        source={s}
-                                    />
-                                ))}
-                            </ul>
-                        )}
-                    </FieldSet>
-                </div>
-            </ToolPanel>
-
-            {(stream.running || stream.events.length > 0) && (
+            {hasStarted && (
                 <PanelErrorBoundary section={progressText('title')}>
                     <RunProgress
                         isRunning={stream.running}
@@ -453,31 +478,15 @@ export function AccountingDashboard() {
             {result && (
                 <ResultsView
                     accountingCredentialId={accountingCredentialId}
-                    accountingDescriptor={
-                        accounting
-                            ? CredentialRegistry.instance.get(accounting.kind)
-                            : undefined
-                    }
-                    onPushedComplete={async (s) => {
-                        if (s.failed > 0) {
-                            toast.warning(
-                                pushText('partly', {
-                                    failed: String(s.failed),
-                                    posted: String(s.posted),
-                                }),
-                            );
-                        } else if (s.posted > 0) {
-                            toast.success(
-                                pushText('done', { posted: s.posted }),
-                            );
-                        }
-                    }}
-                    pushOpen={pushOpen}
                     result={result}
                     runId={runId}
-                    setPushOpen={setPushOpen}
+                    targetLabel={
+                        accounting?.label ?? label('accountingBackend')
+                    }
                 />
             )}
+
+            {!hasStarted && <RecentImports />}
         </div>
     );
 }
@@ -501,31 +510,21 @@ function PendingResultsCharts() {
 
 function ResultsView({
     accountingCredentialId,
-    accountingDescriptor,
-    onPushedComplete,
-    pushOpen,
     result,
     runId,
-    setPushOpen,
+    targetLabel,
 }: {
     accountingCredentialId: string;
-    accountingDescriptor: CredentialDescriptor | undefined;
-    onPushedComplete: (s: { failed: number; posted: number }) => Promise<void>;
-    pushOpen: boolean;
     result: ConversionResult;
     runId: null | RunId;
-    setPushOpen: (isOpen: boolean) => void;
+    targetLabel: string;
 }) {
     const t = useTranslations('accounting.runs.results');
     const pushText = useTranslations('accounting.runs.push');
-    const label = useTranslations('accounting.labels');
     const loads = useTranslations('accounting.labels.loads');
     const api = useTRPC();
-    const isPostable =
-        accountingCredentialId.length > 0 &&
-        accountingDescriptor?.role === CredentialRole.Accounting;
-    const targetLabel =
-        accountingDescriptor?.label ?? label('accountingBackend');
+    const queryClient = useQueryClient();
+    const isPostable = accountingCredentialId.length > 0;
 
     const { bookings, editBooking } = useBookingEdits(result.bookings, runId);
     const [view, setView] = useState(ResultView.Bookings);
@@ -542,6 +541,12 @@ function ResultsView({
             { enabled: isPostable },
         ),
     );
+    const runQ = useQuery(
+        api.accounting.runs.get.queryOptions(
+            { id: runId ?? '' },
+            { enabled: runId !== null },
+        ),
+    );
     const ledgerOptions = useMemo<LedgerReference[]>(
         () =>
             (ledgersQ.data ?? []).map((l) => ({
@@ -551,52 +556,45 @@ function ResultsView({
         [ledgersQ.data],
     );
 
+    const handlePosted = async ({ failed, posted }: PostingCounts) => {
+        if (failed > 0) toast.warning(pushText('partly', { failed, posted }));
+        else if (posted > 0) toast.success(pushText('done', { posted }));
+        await queryClient.invalidateQueries(api.accounting.runs.pathFilter());
+    };
+    const posting = useRunPosting({
+        accountingCredentialId,
+        bookings,
+        onCompleted: (sent) => void handlePosted(sent),
+        runId,
+    });
+    const hasBookingsLeft = posting.counts.posted < bookings.length;
+
     return (
         <div className="flex flex-col gap-6">
             <PanelErrorBoundary section={t('totals')}>
-                <TotalPanel result={result} />
+                <RunFigures
+                    bookings={bookings}
+                    findings={{
+                        skipped: result.skippedCurrency + result.skippedNoBank,
+                        unknownNames: result.unknowns.length,
+                        unknownTransactions: result.unknowns.reduce(
+                            (sum, { count }) => sum + count,
+                            0,
+                        ),
+                    }}
+                />
             </PanelErrorBoundary>
             <PanelErrorBoundary section={t('title')}>
                 <ToolPanel
                     actions={
-                        <Dialog onOpenChange={setPushOpen} open={pushOpen}>
-                            <DialogTrigger asChild>
-                                <Button
-                                    disabled={
-                                        !isPostable ||
-                                        bookings.length === 0 ||
-                                        !runId
-                                    }
-                                >
-                                    <Send className="size-4" />{' '}
-                                    {pushText('postTo', {
-                                        target: targetLabel,
-                                    })}
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent
-                                className={cn('max-w-3xl sm:max-w-3xl')}
-                            >
-                                <DialogHeader>
-                                    <DialogTitle>
-                                        {pushText('title', {
-                                            target: targetLabel,
-                                        })}
-                                    </DialogTitle>
-                                </DialogHeader>
-                                <PushPanel
-                                    accountingCredentialId={
-                                        accountingCredentialId || null
-                                    }
-                                    bookings={bookings}
-                                    onCompleted={(s) =>
-                                        void onPushedComplete(s)
-                                    }
-                                    runId={runId}
-                                    targetLabel={targetLabel}
-                                />
-                            </DialogContent>
-                        </Dialog>
+                        isPostable && hasBookingsLeft ? (
+                            <PostRunButton
+                                bookingCount={bookings.length}
+                                posting={posting}
+                                question={PostingQuestion.Post}
+                                targetLabel={targetLabel}
+                            />
+                        ) : undefined
                     }
                     description={t('description')}
                     title={t('title')}
@@ -615,6 +613,7 @@ function ResultsView({
                         />
                     )}
                     <LoadNotice noun={loads('rules')} query={rulesQ} />
+                    <PostingReport posting={posting} />
                     {result.unknowns.length > 0 && (
                         <StatusRow
                             actions={
@@ -645,6 +644,7 @@ function ResultsView({
                         />
                     ) : (
                         <Tabs
+                            className="gap-4"
                             onValueChange={(next) =>
                                 setView(
                                     RESULT_VIEWS.find(
@@ -654,56 +654,58 @@ function ResultsView({
                             }
                             value={view}
                         >
-                            <TabsList>
-                                <TabsTrigger value={ResultView.Bookings}>
-                                    {t('bookings', {
-                                        count: String(bookings.length),
-                                    })}
-                                </TabsTrigger>
-                                <TabsTrigger value={ResultView.PerCounterpart}>
-                                    {t('perCounterpart')}
-                                </TabsTrigger>
-                                <TabsTrigger value={ResultView.Audit}>
-                                    {t('audit', {
-                                        count: String(result.matches.length),
-                                    })}
-                                </TabsTrigger>
-                                <TabsTrigger value={ResultView.Unknowns}>
-                                    {t('unknowns', {
-                                        count: String(result.unknowns.length),
-                                    })}
-                                </TabsTrigger>
-                            </TabsList>
-                            <TabsContent
-                                className="mt-4"
-                                value={ResultView.Bookings}
-                            >
-                                <BookingsTable
-                                    bookings={bookings}
-                                    credentialId={accountingCredentialId}
-                                    ledgerOptions={ledgerOptions}
-                                    onEdit={(txnId, patch) =>
-                                        void editBooking(txnId, patch)
-                                    }
-                                    rules={rulesQ.data ?? []}
-                                />
+                            <TabsStrip activeKey={view}>
+                                <TabsList className="w-max">
+                                    <TabsTrigger value={ResultView.Bookings}>
+                                        {t('bookings', {
+                                            count: String(bookings.length),
+                                        })}
+                                    </TabsTrigger>
+                                    <TabsTrigger
+                                        value={ResultView.PerCounterpart}
+                                    >
+                                        {t('perCounterpart')}
+                                    </TabsTrigger>
+                                    <TabsTrigger value={ResultView.Audit}>
+                                        {t('audit', {
+                                            count: String(
+                                                result.matches.length,
+                                            ),
+                                        })}
+                                    </TabsTrigger>
+                                    <TabsTrigger value={ResultView.Unknowns}>
+                                        {t('unknowns', {
+                                            count: String(
+                                                result.unknowns.length,
+                                            ),
+                                        })}
+                                    </TabsTrigger>
+                                </TabsList>
+                            </TabsStrip>
+                            <TabsContent value={ResultView.Bookings}>
+                                {bookings.length === 0 ? (
+                                    <EmptyState title={t('noBookings')} />
+                                ) : (
+                                    <BookingsTable
+                                        bookingLocks={runQ.data?.bookingLocks}
+                                        bookings={bookings}
+                                        credentialId={accountingCredentialId}
+                                        ledgerOptions={ledgerOptions}
+                                        onEdit={(txnId, patch) =>
+                                            void editBooking(txnId, patch)
+                                        }
+                                        postings={posting.byTxnId}
+                                        rules={rulesQ.data ?? []}
+                                    />
+                                )}
                             </TabsContent>
-                            <TabsContent
-                                className="mt-4"
-                                value={ResultView.PerCounterpart}
-                            >
+                            <TabsContent value={ResultView.PerCounterpart}>
                                 <PerCounterpartTable result={result} />
                             </TabsContent>
-                            <TabsContent
-                                className="mt-4"
-                                value={ResultView.Audit}
-                            >
+                            <TabsContent value={ResultView.Audit}>
                                 <MatchAuditTable result={result} />
                             </TabsContent>
-                            <TabsContent
-                                className="mt-4"
-                                value={ResultView.Unknowns}
-                            >
+                            <TabsContent value={ResultView.Unknowns}>
                                 <UnknownsTable
                                     credentialId={
                                         isPostable
@@ -779,7 +781,7 @@ function RunProgress({
 
 function SourceItem({ children }: { readonly children: ReactNode }) {
     return (
-        <li className="flex min-w-0 flex-col gap-3 rounded-md border border-line bg-background px-3 transition-colors hover:border-line-hover">
+        <li className="flex max-w-full min-w-0 flex-col gap-3 rounded-md border border-line-hover bg-background px-3 max-md:w-full">
             {children}
         </li>
     );
@@ -794,6 +796,7 @@ function SourceOption({
     onPayerChange,
     onToggle,
     payer,
+    problem,
     source,
 }: {
     readonly file: LoadedFile | undefined;
@@ -804,6 +807,7 @@ function SourceOption({
     readonly onPayerChange: (payer: string | undefined) => void;
     readonly onToggle: (isChecked: boolean) => void;
     readonly payer: string | undefined;
+    readonly problem: SourceProblem | undefined;
     readonly source: { readonly id: string; readonly label: string };
 }) {
     const t = useTranslations('accounting.runs.plan');
@@ -815,12 +819,15 @@ function SourceOption({
                     'cursor-pointer font-normal text-ink',
                 )}
             >
-                <span className="truncate">{source.label}</span>
+                <span className="min-w-0 py-1.5 wrap-anywhere">
+                    {source.label}
+                </span>
                 <Switch checked={isChecked} onCheckedChange={onToggle} />
             </Label>
             {isChecked && isFile && (
                 <FilePicker
                     accept=".csv"
+                    aria-invalid={problem === SourceProblem.File}
                     buttonLabel={t(file ? 'changeCsv' : 'chooseCsv')}
                     className="pb-3"
                     fileName={file?.name ?? null}
@@ -837,62 +844,12 @@ function SourceOption({
                     />
                 </div>
             )}
+            {problem !== undefined && (
+                <FieldError className="pb-3">
+                    {t(`problems.${problem}`)}
+                </FieldError>
+            )}
         </SourceItem>
-    );
-}
-
-function StartDatePicker({
-    isLoading,
-    onChange,
-    value,
-}: {
-    isLoading: boolean;
-    onChange: (iso: string) => void;
-    value: string | undefined;
-}) {
-    const { format, t } = useText('accounting.runs.plan');
-    const [open, setOpen] = useState(false);
-    const today = useToday();
-    const date = value === undefined ? undefined : parseIsoDate(value);
-    return (
-        <Popover onOpenChange={setOpen} open={open}>
-            <PopoverTrigger asChild>
-                <Button
-                    aria-busy={isLoading || undefined}
-                    className={START_DATE_TRIGGER_CLASS}
-                    disabled={isLoading}
-                    type="button"
-                    variant="outline"
-                >
-                    {isLoading ? (
-                        <>
-                            <SkeletonText />
-                            <span className="sr-only" role="status">
-                                {t('resolvingStart')}
-                            </span>
-                        </>
-                    ) : date ? (
-                        format.date(date)
-                    ) : (
-                        t('pickDate')
-                    )}
-                    <CalendarDays className="ml-auto size-4 text-ink-muted" />
-                </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-auto p-0">
-                <Calendar
-                    captionLayout="dropdown"
-                    disabled={today && { after: today }}
-                    mode="single"
-                    onSelect={(picked) => {
-                        if (!picked) return;
-                        onChange(localIsoDate(picked));
-                        setOpen(false);
-                    }}
-                    selected={date}
-                />
-            </PopoverContent>
-        </Popover>
     );
 }
 
@@ -910,18 +867,16 @@ function useRunStartDate(
     );
     const [chosenStartDate, setChosenStartDate] = useState<null | string>(null);
     const latest = latestDateQ.data;
-    const suggestedStartDate =
-        (latest ? dayAfter(latest) : undefined) ??
-        (today && startOfYear(today));
+    const isUnknown = latestDateQ.isError && latest === undefined;
+    const suggestedStartDate = isUnknown
+        ? undefined
+        : ((latest ? dayAfter(latest) : undefined) ??
+          (today && startOfYear(today)));
     return {
         isResolving:
             isConnectionsLoading ||
             today === undefined ||
             (!!accountingCredentialId && latestDateQ.isPending),
-        isUnknown:
-            latestDateQ.isError &&
-            latestDateQ.data === undefined &&
-            chosenStartDate === null,
         latestDateQuery: latestDateQ,
         setStartDate: setChosenStartDate,
         startDate: chosenStartDate ?? suggestedStartDate,

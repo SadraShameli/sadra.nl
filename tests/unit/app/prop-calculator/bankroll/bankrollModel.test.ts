@@ -21,8 +21,6 @@ import {
     bankrollVariantFor,
     bankrollVariantWithFundedRisk,
     bankrollVariantWithRisk,
-    parseBankrollCandidateList,
-    parseBankrollDollarCandidateList,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/bankrollModel';
 import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import {
@@ -413,12 +411,7 @@ describe('bankrollProjectionSummary', () => {
 
 describe('the closed-form cycle illustration (labelled, never the headline)', () => {
     it('has a label distinct from the modeled projection', () => {
-        expect(bankrollMessages.cycle.illustration).toMatch(
-            /^Example with your own growth, not a forecast /,
-        );
-        expect(bankrollMessages.twoStrategies.illustration).toMatch(
-            /^Example with your own growth, /,
-        );
+        expect(bankrollMessages.growth.ownCaption).toMatch(/not a forecast$/);
     });
 
     it('prices one 5x cycle of 60 days against chained 3x cycles of 30 days from the same start and horizon', () => {
@@ -732,48 +725,5 @@ describe('bankrollLeversRequest (PT-62b)', () => {
             tradesPerDay: [1, 2],
             variant,
         });
-    });
-});
-
-describe('parseBankrollCandidateList (PT-62b)', () => {
-    it('parses a comma-separated list of positive numbers', () => {
-        expect(parseBankrollCandidateList('200, 300,400')).toEqual([
-            200, 300, 400,
-        ]);
-    });
-
-    it('gives null for an empty string', () => {
-        expect(parseBankrollCandidateList('')).toBeNull();
-        expect(parseBankrollCandidateList(' '.repeat(3))).toBeNull();
-    });
-
-    it('gives null when any entry is not a positive number', () => {
-        expect(parseBankrollCandidateList('200, abc')).toBeNull();
-        expect(parseBankrollCandidateList('200, -1')).toBeNull();
-        expect(parseBankrollCandidateList('200, 0')).toBeNull();
-    });
-});
-
-describe('parseBankrollDollarCandidateList (PT-62b review MEDIUM: whole-cent rounding)', () => {
-    it('parses a comma-separated list of positive dollar amounts', () => {
-        expect(parseBankrollDollarCandidateList('200, 300,400')).toEqual([
-            200, 300, 400,
-        ]);
-    });
-
-    it('rounds each candidate down to the nearest whole cent, matching parseBankrollDollarsField', () => {
-        expect(parseBankrollDollarCandidateList('199.999, 300.005')).toEqual([
-            199.99, 300,
-        ]);
-    });
-
-    it('gives null for an empty string', () => {
-        expect(parseBankrollDollarCandidateList('')).toBeNull();
-    });
-
-    it('gives null when any entry is not a positive number', () => {
-        expect(parseBankrollDollarCandidateList('200, abc')).toBeNull();
-        expect(parseBankrollDollarCandidateList('200, -1')).toBeNull();
-        expect(parseBankrollDollarCandidateList('200, 0')).toBeNull();
     });
 });

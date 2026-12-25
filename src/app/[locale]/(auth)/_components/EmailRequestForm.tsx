@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useForm, type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { FormTextField } from '~/components/FormFields';
+import { ObjectCardNotice } from '~/components/ObjectCardNotice';
 import { useOnLeave } from '~/components/useOnLeave';
 import {
     type ForgotPasswordInput,
@@ -48,6 +49,7 @@ export function EmailRequestForm({
                 placeholder={t('emailPlaceholder')}
                 type="email"
             />
+            <ObjectCardNotice>{attempt.failure}</ObjectCardNotice>
             <SubmitButton
                 isPending={attempt.isPending}
                 label={label}

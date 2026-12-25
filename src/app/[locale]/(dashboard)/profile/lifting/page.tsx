@@ -1,32 +1,31 @@
-import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { LiftingPageHeader } from '~/app/[locale]/(dashboard)/profile/lifting/_components/LiftingPageHeader';
+import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
+import { TodayHero } from '~/app/[locale]/(dashboard)/profile/lifting/_components/TodayHero';
+import { DashboardPage } from '~/components/dashboard';
 import { PageTransition } from '~/components/PageTransition';
 import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
+import { routes } from '~/lib/site/routes';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
-import { TodayHero } from './_components/TodayHero';
-
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata() {
     const { t } = await serverText('lifting');
-    return {
-        description: t('pages.today.metaDescription'),
-        title: t('pages.today.title'),
-    };
+    return pageMetadata(routes.lifting.index, t('pages.today.metaDescription'));
 }
 
 export default async function LiftingTodayPage() {
     const { t } = await serverText('lifting');
     return (
         <PageTransition>
-            <div className="app-lifting__today">
-                <LiftingPageHeader
-                    description={t('pages.today.lead')}
-                    title={t('pages.today.title')}
-                />
+            <DashboardPage
+                description={t('pages.today.lead')}
+                title={await readPageName(routes.lifting.index)}
+            >
                 <Suspense
                     fallback={
                         <PendingPage>
@@ -36,7 +35,7 @@ export default async function LiftingTodayPage() {
                 >
                     <LiftingTodayContent />
                 </Suspense>
-            </div>
+            </DashboardPage>
         </PageTransition>
     );
 }
@@ -47,6 +46,7 @@ async function LiftingTodayContent() {
         prefetch(trpc.lifting.settings.get.queryOptions()),
         prefetch(trpc.lifting.analytics.summaryHero.queryOptions()),
         prefetch(trpc.lifting.workout.getActive.queryOptions()),
+        prefetch(trpc.lifting.routine.list.queryOptions()),
     ]);
     return (
         <HydrateClient>

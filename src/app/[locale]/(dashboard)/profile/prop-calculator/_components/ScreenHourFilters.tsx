@@ -1,10 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
-import { Field, FieldError, FieldLabel } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
+import { Field, FieldLabel, FieldRow } from '~/components/ui/field';
 import {
     Select,
     SelectContent,
@@ -13,8 +12,14 @@ import {
     SelectValue,
 } from '~/components/ui/select';
 
+import { FoldedFields } from './bankroll/FoldedFields';
+import { CheckedField } from './CheckedField';
+
+const EXAMPLE_ACCOUNTS = '3';
+const EXAMPLE_HOURS = '4';
 const TOP_LIMIT_ALL = 'all';
 const TOP_LIMIT_CHOICES: readonly number[] = [3, 5, 10];
+
 export interface ScreenHourFilters {
     readonly accountsPerSessionInput: string;
     readonly hoursPerDayInput: string;
@@ -22,10 +27,6 @@ export interface ScreenHourFilters {
     readonly onHoursPerDayChange: (value: string) => void;
     readonly onTopLimitChange: (value: string) => void;
     readonly topLimitInput: string;
-}
-
-interface ScreenHourInputsProperties extends ScreenHourFilters {
-    idPrefix: string;
 }
 
 export function parseAccountsPerSession(text: string): null | number {
@@ -48,13 +49,13 @@ export function parseTopLimit(text: string): null | number {
 export function ScreenHourInputs({
     accountsPerSessionInput,
     hoursPerDayInput,
-    idPrefix,
     onAccountsPerSessionChange,
     onHoursPerDayChange,
     onTopLimitChange,
     topLimitInput,
-}: ScreenHourInputsProperties) {
+}: ScreenHourFilters) {
     const t = useTranslations('propTools.screenHour');
+    const id = useId();
     const topLimitOptions = [
         ...TOP_LIMIT_CHOICES.map((choice) => ({
             label: t('top', { count: String(choice) }),
@@ -65,9 +66,6 @@ export function ScreenHourInputs({
     const isTopLimitEnabled =
         parsePositiveNumber(hoursPerDayInput) !== null &&
         parseAccountsPerSession(accountsPerSessionInput) !== null;
-    const hoursHintId = `${idPrefix}-hours-per-day-hint`;
-    const accountsHintId = `${idPrefix}-accounts-per-session-hint`;
-    const topLimitHintId = `${idPrefix}-top-limit-hint`;
     const isHoursInvalid =
         hoursPerDayInput.trim() !== '' &&
         parsePositiveNumber(hoursPerDayInput) === null;
@@ -75,106 +73,63 @@ export function ScreenHourInputs({
         accountsPerSessionInput.trim() !== '' &&
         parseAccountsPerSession(accountsPerSessionInput) === null;
     return (
-        <>
-            <Field
-                className="w-auto gap-2"
-                data-invalid={isHoursInvalid}
-                orientation="horizontal"
-            >
-                <FieldLabel htmlFor={`${idPrefix}-hours-per-day`}>
-                    {t('hoursPerDay')}
-                </FieldLabel>
-                <Input
-                    aria-describedby={isHoursInvalid ? hoursHintId : undefined}
-                    aria-invalid={isHoursInvalid}
-                    className="w-24"
-                    id={`${idPrefix}-hours-per-day`}
-                    min={0}
-                    onChange={(event) =>
-                        onHoursPerDayChange(event.target.value)
-                    }
-                    placeholder={t('off')}
-                    step={0.5}
-                    type="number"
-                    value={hoursPerDayInput}
-                />
-                {isHoursInvalid ? (
-                    <FieldError id={hoursHintId}>{t('hoursHint')}</FieldError>
-                ) : null}
-            </Field>
-            <Field
-                className="w-auto gap-2"
-                data-invalid={isAccountsInvalid}
-                orientation="horizontal"
-            >
-                <FieldLabel htmlFor={`${idPrefix}-accounts-per-session`}>
-                    {t('accountsPerSession')}
-                </FieldLabel>
-                <Input
-                    aria-describedby={
-                        isAccountsInvalid ? accountsHintId : undefined
-                    }
-                    aria-invalid={isAccountsInvalid}
-                    className="w-24"
-                    id={`${idPrefix}-accounts-per-session`}
-                    min={1}
-                    onChange={(event) =>
-                        onAccountsPerSessionChange(event.target.value)
-                    }
-                    placeholder={t('off')}
-                    step={1}
-                    type="number"
-                    value={accountsPerSessionInput}
-                />
-                {isAccountsInvalid ? (
-                    <FieldError id={accountsHintId}>
-                        {t('accountsHint')}
-                    </FieldError>
-                ) : null}
-            </Field>
-            <Field
-                className="w-auto gap-2"
-                data-disabled={!isTopLimitEnabled}
-                orientation="horizontal"
-            >
-                <FieldLabel htmlFor={`${idPrefix}-top-limit`}>
-                    {t('showTop')}
-                </FieldLabel>
-                <Select
-                    disabled={!isTopLimitEnabled}
-                    onValueChange={onTopLimitChange}
-                    value={topLimitInput}
-                >
-                    <SelectTrigger
-                        aria-describedby={
-                            isTopLimitEnabled ? undefined : topLimitHintId
-                        }
-                        className="w-28"
-                        id={`${idPrefix}-top-limit`}
-                    >
-                        <SelectValue>
-                            {
-                                topLimitOptions.find(
-                                    (option) => option.value === topLimitInput,
-                                )?.label
-                            }
-                        </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                        {topLimitOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                                {option.label}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-                {isTopLimitEnabled ? null : (
-                    <span className="sr-only" id={topLimitHintId}>
-                        {t('topDisabled')}
-                    </span>
-                )}
-            </Field>
-        </>
+        <FoldedFields label={t('more')}>
+            <div className="flex flex-col gap-4">
+                <p className="m-0 text-sm text-pretty text-ink-muted">
+                    {t('hint')}
+                </p>
+                <FieldRow columns={3} isPairedOnPhone>
+                    <CheckedField
+                        error={isHoursInvalid ? t('hoursHint') : null}
+                        id={`${id}-hours`}
+                        label={t('hoursPerDay')}
+                        onTextChange={onHoursPerDayChange}
+                        placeholder={t('example', { value: EXAMPLE_HOURS })}
+                        text={hoursPerDayInput}
+                    />
+                    <CheckedField
+                        error={isAccountsInvalid ? t('accountsHint') : null}
+                        id={`${id}-accounts`}
+                        isWhole
+                        label={t('accountsPerSession')}
+                        onTextChange={onAccountsPerSessionChange}
+                        placeholder={t('example', { value: EXAMPLE_ACCOUNTS })}
+                        text={accountsPerSessionInput}
+                    />
+                    <Field data-disabled={!isTopLimitEnabled}>
+                        <FieldLabel htmlFor={`${id}-top`}>
+                            {t('showTop')}
+                        </FieldLabel>
+                        <Select
+                            disabled={!isTopLimitEnabled}
+                            onValueChange={onTopLimitChange}
+                            value={topLimitInput}
+                        >
+                            <SelectTrigger id={`${id}-top`}>
+                                <SelectValue>
+                                    {
+                                        topLimitOptions.find(
+                                            (option) =>
+                                                option.value === topLimitInput,
+                                        )?.label
+                                    }
+                                </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                                {topLimitOptions.map((option) => (
+                                    <SelectItem
+                                        key={option.value}
+                                        value={option.value}
+                                    >
+                                        {option.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </Field>
+                </FieldRow>
+            </div>
+        </FoldedFields>
     );
 }
 

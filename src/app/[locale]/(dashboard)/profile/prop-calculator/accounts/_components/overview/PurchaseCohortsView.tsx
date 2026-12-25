@@ -93,7 +93,7 @@ export function PurchaseCohortsView({
                     meta: { align: DataTableAlign.End },
                 },
             ]}
-            data={[...rows]}
+            data={[...rows].toReversed()}
             kind={DataTableKind.Sequence}
             rowId={(row) => row.key}
         />

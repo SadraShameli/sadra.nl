@@ -9,7 +9,6 @@ import {
     EmailRequestForm,
     useEmailRequest,
 } from '~/app/[locale]/(auth)/_components/EmailRequestForm';
-import { ObjectCardNotice } from '~/components/ObjectCardNotice';
 import { Letter, LetterState } from '~/components/objects';
 import { EmailLink, emailLinkLifetimeText } from '~/lib/auth/EmailLink';
 import { useRouter } from '~/lib/i18n/navigation';
@@ -44,7 +43,6 @@ export function EmailLinkForm() {
             }
             refusals={request.attempt.refusals}
         >
-            <ObjectCardNotice>{request.attempt.failure}</ObjectCardNotice>
             <p className="object-card__lead">
                 {t('emailLink.lead', {
                     lifetime: emailLinkLifetimeText(format, EmailLink.SignIn),

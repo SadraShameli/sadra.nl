@@ -17,7 +17,6 @@ import {
     accountsPartText,
     compareText,
     type ExternalFirmName,
-    type FirmColumns,
     firmKeyId,
     FirmKeyKind,
     firmKeyLabel,
@@ -57,6 +56,7 @@ import {
     CENTS_PER_DOLLAR,
     dollars,
     findFirm,
+    type FirmId,
     fraction,
     parseFirmId,
     type Plan,
@@ -82,13 +82,18 @@ import {
     projectionAssumptionsText,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
-const ROUNDS_BOOTSTRAP_DRAWS = 500;
+export const ROUNDS_CHANCE_DRAWS = 500;
 const ROUNDS_BOOTSTRAP_SEED = 20_260_927;
 const NEXT_ROUND_TRIALS = 2000;
 
 export enum NextRoundRecommendation {
     OptionA = 'optionA',
     OptionB = 'optionB',
+}
+
+export interface FirmChoice {
+    readonly externalFirmId: null | string;
+    readonly firmId: FirmId | null;
 }
 
 export interface FirmSelectOption {
@@ -148,7 +153,30 @@ export interface NextRoundResultSummary {
     readonly recommended: NextRoundRecommendation;
 }
 
+export interface RoundRow {
+    readonly budgetPercentUsed: null | number;
+    readonly budgetText: string;
+    readonly chance: string;
+    readonly chanceBasis: null | string;
+    readonly closedOn: null | string;
+    readonly cycleDays: string;
+    readonly firm: string;
+    readonly id: string;
+    readonly label: string;
+    readonly netCents: string;
+    readonly openedOn: string;
+    readonly openMemberCount: number;
+    readonly ownOutcomeNetNegative: boolean;
+    readonly payoutsCents: string;
+    readonly realizedMultiple: string;
+    readonly sortValues: RoundSortValues;
+    readonly status: RoundStatus;
+    readonly statusLabel: string;
+    readonly toDateMultiple: string;
+}
+
 export interface RoundsPageModel {
+    readonly chanceMissingReason: null | string;
     readonly perFirm: readonly RoundFirmSummaryRow[];
     readonly rounds: readonly RoundRow[];
     readonly suggestions: readonly RoundSuggestionRow[];
@@ -162,7 +190,6 @@ export interface RoundSuggestionRow {
     readonly firm: string;
     readonly firmValue: string;
     readonly key: string;
-    readonly label: string;
     readonly latestPurchase: string;
     readonly memberAccountIds: readonly string[];
     readonly memberCount: number;
@@ -182,45 +209,19 @@ interface RoundFirmSummaryRow {
     readonly closedRounds: string;
     readonly firm: string;
     readonly key: string;
-    readonly max: string;
     readonly mean: string;
-    readonly min: string;
     readonly rounds: string;
     readonly sampleLevel: null | SampleLevel;
     readonly sharePositive: string;
     readonly sortValues: RoundFirmSummarySortValues;
+    readonly spread: null | string;
 }
 
 interface RoundFirmSummarySortValues {
     readonly closedRounds: number;
-    readonly max: null | number;
     readonly mean: null | number;
-    readonly min: null | number;
     readonly rounds: number;
     readonly sharePositive: null | number;
-}
-
-interface RoundRow {
-    readonly budgetPercentUsed: null | number;
-    readonly budgetText: string;
-    readonly closedOn: null | string;
-    readonly cycleDays: string;
-    readonly firm: string;
-    readonly id: string;
-    readonly inProgressText: string;
-    readonly label: string;
-    readonly likeThisEndsNetNegativeClosedForm: string;
-    readonly likeThisEndsNetNegativeModeled: string;
-    readonly netCents: string;
-    readonly openedOn: string;
-    readonly openMemberCount: number;
-    readonly ownOutcomeNetNegative: boolean;
-    readonly payoutsCents: string;
-    readonly realizedMultiple: string;
-    readonly sortValues: RoundSortValues;
-    readonly status: RoundStatus;
-    readonly statusLabel: string;
-    readonly toDateMultiple: string;
 }
 
 interface RoundSortValues {
@@ -233,7 +234,7 @@ interface RoundSortValues {
     readonly toDateMultiple: null | number;
 }
 
-export function firmColumnsFromSelectValue(value: string): FirmColumns | null {
+export function firmColumnsFromSelectValue(value: string): FirmChoice | null {
     const separatorIndex = value.indexOf(':');
     if (separatorIndex === -1) return null;
     const kind = value.slice(0, separatorIndex);
@@ -404,6 +405,18 @@ export function nextRoundResultSummaryOf(
     };
 }
 
+export function roundNameFor(
+    format: LocaleFormat,
+    suggestion: Pick<RoundSuggestionRow, 'earliestPurchase' | 'firm'>,
+    takenNames: ReadonlySet<string>,
+): string {
+    const { earliestPurchase, firm } = suggestion;
+    const name = `${firm}, ${format.month(earliestPurchase)}`;
+    return takenNames.has(name)
+        ? `${firm}, ${format.date(earliestPurchase)}`
+        : name;
+}
+
 export function roundsPageModel(
     text: RoundsText,
     accountsText: AccountsText,
@@ -419,7 +432,7 @@ export function roundsPageModel(
         DEFAULT_REALIZED_HORIZON_DAYS,
     ).map((cents) => cents / 100);
     const result = roundReturns({
-        draws: ROUNDS_BOOTSTRAP_DRAWS,
+        draws: ROUNDS_CHANCE_DRAWS,
         ledger,
         poolNetValuesDollars,
         sampleThresholds,
@@ -438,6 +451,10 @@ export function roundsPageModel(
             purchasedOn: entry.row.purchasedOn,
         }));
     return {
+        chanceMissingReason:
+            result.sampleNote === null
+                ? null
+                : accountsPartText(accountsText, result.sampleNote.message),
         perFirm: result.perFirm.map((row) =>
             roundFirmSummaryRow(
                 text,
@@ -453,25 +470,30 @@ export function roundsPageModel(
                     compareText(b.openedOn, a.openedOn) ||
                     compareText(a.label, b.label),
             )
-            .map((row) =>
-                roundRow(
-                    text,
-                    accountsText,
-                    row,
-                    firms,
-                    result.sampleNote === null
-                        ? null
-                        : accountsPartText(
-                              accountsText,
-                              result.sampleNote.message,
-                          ),
-                ),
-            ),
+            .map((row) => roundRow(text, accountsText, row, firms)),
         suggestions: roundSuggestions(candidates, roundGapDays).map((row) =>
             roundSuggestionRow(accountsText, row, firms),
         ),
         unassignedRoundCount: result.unassignedRoundCount,
     };
+}
+
+function chanceBasisOf(
+    { format, t }: RoundsText,
+    round: RoundReturn,
+): null | string {
+    if (round.likeThisEndsNetNegative === null) return null;
+    const { attempts } = round.likeThisEndsNetNegative;
+    const basis = { attempts: String(attempts), count: attempts };
+    return round.likeThisEndsNetNegativeClosedForm === null
+        ? t('rounds.chanceBasis', basis)
+        : t('rounds.chanceBasisWithEstimate', {
+              ...basis,
+              estimate: format.simulatedShare(
+                  round.likeThisEndsNetNegativeClosedForm,
+                  null,
+              ),
+          });
 }
 
 function formatCycleDays(
@@ -684,9 +706,7 @@ function roundFirmSummaryRow(
         closedRounds: String(row.closedRounds),
         firm: firmKeyLabel(accountsText, row.firmKey, firms),
         key: firmKeyId(row.firmKey),
-        max: formatMultiple(text.format, row.max),
         mean: formatMultiple(text.format, row.mean),
-        min: formatMultiple(text.format, row.min),
         rounds: String(row.rounds),
         sampleLevel: row.sampleLevel,
         sharePositive: formatSharePositive(
@@ -697,9 +717,7 @@ function roundFirmSummaryRow(
         ),
         sortValues: {
             closedRounds: row.closedRounds,
-            max: row.max,
             mean: row.mean,
-            min: row.min,
             rounds: row.rounds,
             sharePositive:
                 row.sharePositive === null ||
@@ -711,6 +729,13 @@ function roundFirmSummaryRow(
                     ? null
                     : row.sharePositive.value,
         },
+        spread:
+            row.min === null || row.max === null || row.min === row.max
+                ? null
+                : text.t('byFirm.spread', {
+                      best: formatMultiple(text.format, row.max),
+                      worst: formatMultiple(text.format, row.min),
+                  }),
     };
 }
 
@@ -719,7 +744,6 @@ function roundRow(
     accountsText: AccountsText,
     round: RoundReturn,
     firms: readonly ExternalFirmName[],
-    sampleNoteText: null | string,
 ): RoundRow {
     const { format, t } = text;
     const { budget } = round;
@@ -739,6 +763,14 @@ function roundRow(
                       ),
                       spent,
                   }),
+        chance:
+            round.likeThisEndsNetNegative === null
+                ? format.notApplicable
+                : format.simulatedShare(
+                      round.likeThisEndsNetNegative.value.value,
+                      round.likeThisEndsNetNegative.value.n,
+                  ),
+        chanceBasis: chanceBasisOf(text, round),
         closedOn: round.closedOn,
         cycleDays: formatCycleDays(text, round.cycleDays),
         firm:
@@ -746,32 +778,7 @@ function roundRow(
                 ? format.notApplicable
                 : firmKeyLabel(accountsText, round.firmKey, firms),
         id: round.id,
-        inProgressText:
-            round.openMemberCount === 0
-                ? t('rounds.noneInProgress')
-                : t('rounds.inProgress', {
-                      accounts: String(round.openMemberCount),
-                  }),
         label: round.label,
-        likeThisEndsNetNegativeClosedForm:
-            round.likeThisEndsNetNegativeClosedForm === null
-                ? format.notApplicable
-                : format.simulatedShare(
-                      round.likeThisEndsNetNegativeClosedForm,
-                      null,
-                  ),
-        likeThisEndsNetNegativeModeled:
-            round.likeThisEndsNetNegative === null
-                ? (sampleNoteText ?? format.notApplicable)
-                : t('rounds.likeThis', {
-                      attempts: String(round.likeThisEndsNetNegative.attempts),
-                      chance: format.simulatedShare(
-                          round.likeThisEndsNetNegative.value.value,
-                          round.likeThisEndsNetNegative.value.n,
-                      ),
-                      count: round.likeThisEndsNetNegative.attempts,
-                      resamples: String(round.likeThisEndsNetNegative.value.n),
-                  }),
         netCents: usdCentsText(format, usdCents(round.netCents)),
         openedOn: round.openedOn,
         openMemberCount: round.openMemberCount,
@@ -807,7 +814,6 @@ function roundSuggestionRow(
         firm: firmKeyLabel(accountsText, suggestion.firmKey, firms),
         firmValue: firmKeyId(suggestion.firmKey),
         key: `${firmKeyId(suggestion.firmKey)}-${suggestion.earliestPurchase}`,
-        label: `${firmKeyLabel(accountsText, suggestion.firmKey, firms)} ${suggestion.earliestPurchase}`,
         latestPurchase: suggestion.latestPurchase,
         memberAccountIds: suggestion.memberAccountIds,
         memberCount: suggestion.memberAccountIds.length,

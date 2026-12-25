@@ -1,6 +1,10 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
+import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import {
     EVENT_LIST_INPUT,
@@ -19,10 +23,11 @@ import { CopyGroupsView } from './CopyGroupsView';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await serverText('propAccountPages.copyGroups');
-    return { description: t('metaDescription'), title: t('metaTitle') };
+    return pageMetadata(routes.propCalculator.accounts.copyGroups, t('lead'));
 }
 
-export default function PropAccountsCopyGroupsPage() {
+export default async function PropAccountsCopyGroupsPage() {
+    const title = await readPageName(routes.propCalculator.accounts.copyGroups);
     return (
         <PageTransition>
             <ScopedMessages
@@ -32,11 +37,11 @@ export default function PropAccountsCopyGroupsPage() {
                     <Suspense
                         fallback={
                             <PendingPage>
-                                <CopyGroupsView userId="" />
+                                <CopyGroupsView title={title} userId="" />
                             </PendingPage>
                         }
                     >
-                        <PropAccountsCopyGroupsContent />
+                        <PropAccountsCopyGroupsContent title={title} />
                     </Suspense>
                 </div>
             </ScopedMessages>
@@ -44,7 +49,11 @@ export default function PropAccountsCopyGroupsPage() {
     );
 }
 
-async function PropAccountsCopyGroupsContent() {
+async function PropAccountsCopyGroupsContent({
+    title,
+}: {
+    readonly title: string;
+}) {
     const user = await requireSessionUser(
         loginRedirectFor(routes.propCalculator.accounts.copyGroups),
     );
@@ -60,7 +69,7 @@ async function PropAccountsCopyGroupsContent() {
     ]);
     return (
         <HydrateClient>
-            <CopyGroupsView userId={user.id} />
+            <CopyGroupsView title={title} userId={user.id} />
         </HydrateClient>
     );
 }

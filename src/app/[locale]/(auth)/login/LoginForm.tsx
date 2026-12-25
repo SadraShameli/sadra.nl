@@ -29,11 +29,15 @@ import { UnverifiedNotice } from './UnverifiedNotice';
 const UNVERIFIED_EMAIL_CODE = 'EMAIL_NOT_VERIFIED';
 
 export function LoginForm({
+    lead,
     notice,
     providers,
+    wayBack,
 }: {
+    readonly lead?: ReactNode;
     readonly notice?: ReactNode;
     readonly providers: readonly OAuthProvider[];
+    readonly wayBack?: ReactNode;
 }) {
     const t = useTranslations('auth');
     const authErrorText = useAuthErrorText();
@@ -80,13 +84,16 @@ export function LoginForm({
         <AuthCard
             footer={
                 <>
-                    {t.rich('login.noAccount', {
-                        link: (chunks) => (
-                            <AuthLink href={routes.auth.signup}>
-                                {chunks}
-                            </AuthLink>
-                        ),
-                    })}
+                    <span>
+                        {t.rich('login.noAccount', {
+                            link: (chunks) => (
+                                <AuthLink href={routes.auth.signup}>
+                                    {chunks}
+                                </AuthLink>
+                            ),
+                        })}
+                    </span>
+                    {wayBack}
                 </>
             }
             heading="login"
@@ -99,15 +106,7 @@ export function LoginForm({
             }
             refusals={attempt.refusals}
         >
-            {notice}
-            <ObjectCardNotice>{attempt.failure}</ObjectCardNotice>
-            {unverifiedEmail === null ? null : (
-                <UnverifiedNotice
-                    email={unverifiedEmail}
-                    onFailure={attempt.refuse}
-                    onSend={attempt.reset}
-                />
-            )}
+            <p className="object-card__lead">{lead ?? t('login.lead')}</p>
             <form
                 className="app-auth__form"
                 method="post"
@@ -133,6 +132,15 @@ export function LoginForm({
                         {t('login.forgotPassword')}
                     </AuthLink>
                 </div>
+                {unverifiedEmail === null ? null : (
+                    <UnverifiedNotice
+                        email={unverifiedEmail}
+                        onFailure={attempt.refuse}
+                        onSend={attempt.reset}
+                    />
+                )}
+                {attempt.refusals === 0 ? notice : null}
+                <ObjectCardNotice>{attempt.failure}</ObjectCardNotice>
                 <SubmitButton
                     isPending={attempt.isPending || isOpen}
                     label={t('login.submit')}
@@ -144,10 +152,17 @@ export function LoginForm({
                 <Button asChild variant="outline">
                     <AuthLink href={routes.auth.emailLink}>
                         <Mail aria-hidden />
-                        {t('emailLink.submit')}
+                        {t('emailLink.title')}
                     </AuthLink>
                 </Button>
-                <OAuthButtons providers={providers} />
+                <OAuthButtons
+                    onFailure={attempt.refuse}
+                    onStart={() => {
+                        attempt.reset();
+                        setUnverifiedEmail(null);
+                    }}
+                    providers={providers}
+                />
             </div>
         </AuthCard>
     );

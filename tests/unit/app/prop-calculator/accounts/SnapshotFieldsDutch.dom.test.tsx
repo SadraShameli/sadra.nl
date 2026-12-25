@@ -39,7 +39,7 @@ describe('SnapshotFields in Dutch', () => {
         vi.unstubAllGlobals();
     });
 
-    it('writes the field labels, the hints and every kind of message in Dutch', () => {
+    it('writes the field labels and every kind of message in Dutch, an error in the place of its hint', () => {
         if (EVAL_PLAN === undefined) throw new Error('no eval plan is modeled');
         act(() => {
             root.render(
@@ -74,9 +74,10 @@ describe('SnapshotFields in Dutch', () => {
         });
         const { textContent } = container;
         expect(textContent).toContain('Datum');
-        expect(textContent).toContain('Zoals je firm het toont.');
+        expect(textContent).toContain('(optioneel)');
+        expect(textContent).not.toContain('Zoals je firm het toont.');
         expect(textContent).toContain(
-            'Vul een dollarbedrag met maximaal 2 decimalen in',
+            'Gebruik een komma voor centen en maximaal 2 decimalen',
         );
         expect(textContent).toContain('mag niet leeg zijn');
         expect(textContent).toContain(

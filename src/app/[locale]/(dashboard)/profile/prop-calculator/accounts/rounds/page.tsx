@@ -1,6 +1,10 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
+import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import { AccountsPageHeader } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountsPageHeader';
 import {
@@ -20,19 +24,17 @@ import { RoundsView } from './RoundsView';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await serverText('propAccountPages.rounds');
-    return { description: t('metaDescription'), title: t('metaTitle') };
+    return pageMetadata(routes.propCalculator.accounts.rounds, t('lead'));
 }
 
 export default async function PropAccountsRoundsPage() {
     const { t } = await serverText('propAccountPages.rounds');
+    const title = await readPageName(routes.propCalculator.accounts.rounds);
     return (
         <PageTransition>
             <ScopedMessages namespaces={['propAccountPages']}>
                 <div className="app-prop-accounts__rounds">
-                    <AccountsPageHeader
-                        description={t('lead')}
-                        title={t('title')}
-                    />
+                    <AccountsPageHeader description={t('lead')} title={title} />
                     <Suspense
                         fallback={
                             <PendingPage>

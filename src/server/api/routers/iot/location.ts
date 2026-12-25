@@ -1,4 +1,14 @@
-import { and, desc, eq, gte, lt } from 'drizzle-orm';
+import {
+    and,
+    asc,
+    desc,
+    eq,
+    exists,
+    getTableColumns,
+    gte,
+    lt,
+    sql,
+} from 'drizzle-orm';
 import { z } from 'zod';
 
 import { LocationCreatedEmail } from '~/lib/email';
@@ -11,6 +21,7 @@ import {
     adminProcedure,
     type ContextType,
     createTRPCRouter,
+    protectedProcedure,
     publicProcedure,
 } from '~/server/api/trpc';
 import { type Result } from '~/server/api/types/types';
@@ -141,7 +152,7 @@ export const locationRouter = createTRPCRouter({
             };
         }),
 
-    getLocationRecordings: publicProcedure
+    getLocationRecordings: protectedProcedure
         .input(locationRecordingsProperties)
         .query(async ({ ctx, input }): Promise<Result<PublicRecording[]>> => {
             const location = await getLocation(
@@ -209,9 +220,23 @@ export const locationRouter = createTRPCRouter({
     }),
 
     listAdmin: adminProcedure.query(async ({ ctx }) => {
-        return await ctx.db.query.location.findMany({
-            orderBy: (l, { asc }) => [asc(l.location_id)],
-        });
+        const readings = ctx.db
+            .select({ id: reading.id })
+            .from(reading)
+            .where(eq(reading.location_id, location.id));
+        const recordings = ctx.db
+            .select({ id: recording.id })
+            .from(recording)
+            .where(eq(recording.location_id, location.id));
+        return await ctx.db
+            .select({
+                ...getTableColumns(location),
+                has_data: sql`${exists(readings)} or ${exists(recordings)}`
+                    .mapWith(Boolean)
+                    .as('has_data'),
+            })
+            .from(location)
+            .orderBy(asc(location.location_id));
     }),
 
     update: adminProcedure

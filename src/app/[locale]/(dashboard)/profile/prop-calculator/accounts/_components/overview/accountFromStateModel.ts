@@ -111,11 +111,11 @@ type AccountFromStateMilestoneValueModel =
 
 interface AccountFromStateNextPayoutModel {
     readonly accountLostBeforePayout: string;
-    readonly breachAtFirstPayout: string;
+    readonly breachAtFirstPayout: null | string;
     readonly calendarDays: string;
-    readonly payingTrials: string;
-    readonly resetFee: string;
-    readonly sessionDays: string;
+    readonly payingTrials: null | string;
+    readonly resetFee: null | string;
+    readonly sessionDays: null | string;
 }
 
 interface AccountFromStateSortValues {
@@ -146,6 +146,15 @@ interface PreviousAccountInputs {
     readonly state: AccountStateResult;
     readonly tracked: ModeledAccountRow<SnapshotAccountRow>;
 }
+
+const DAYS_WITHOUT_DECIMALS = 10;
+
+const NEXT_PAYOUT_STATEMENT = {
+    [NextPayoutTimingKind.AlreadyEligible]: 'advisor.nextPayout.eligibleNow',
+    [NextPayoutTimingKind.NeedsNewSnapshot]:
+        'advisor.nextPayout.payoutAfterSnapshot',
+    [NextPayoutTimingKind.NoTrialPaid]: 'advisor.nextPayout.noTrialPaid',
+} as const;
 
 export function accountFromStateViewOf(
     text: OverviewText,
@@ -428,78 +437,66 @@ function nextPayoutModelOf(
     projection: NextPayoutProjection,
 ): AccountFromStateNextPayoutModel {
     const timing = nextPayoutTimingOf(projection);
-    const timed = (
+    const isTimed = timing.kind === NextPayoutTimingKind.InDays;
+    const hasResetFee =
+        isTimed && projection.expectedResetFeeBeforeFirstPayout.value > 0;
+    const daysText = (
         estimate: UncertainValue,
         unit: 'calendarDays' | 'sessionDays',
-    ): string => {
-        switch (timing.kind) {
-            case NextPayoutTimingKind.AlreadyEligible: {
-                return engineText.t('advisor.nextPayout.eligibleNow');
-            }
-            case NextPayoutTimingKind.InDays: {
-                return t(`fromState.${unit}`, {
-                    error:
-                        estimate.standardError === null
-                            ? 'none'
-                            : format.number(estimate.standardError, 1),
-                    value: format.number(estimate.value, 1),
-                });
-            }
-            case NextPayoutTimingKind.NeedsNewSnapshot: {
-                return engineText.t('advisor.nextPayout.payoutAfterSnapshot');
-            }
-            case NextPayoutTimingKind.NoTrialPaid: {
-                return engineText.t('advisor.nextPayout.noTrialPaid');
-            }
-        }
-    };
-    const breach =
-        projection.firstPayoutCausedBreachProbability === null
-            ? timing.kind === NextPayoutTimingKind.NeedsNewSnapshot
-                ? format.notApplicable
-                : engineText.t('advisor.nextPayout.noTrialPaid')
-            : estimatePercent(
-                  format,
-                  {
-                      standardError:
-                          projection.firstPayoutCausedBreachStandardError,
-                      value: projection.firstPayoutCausedBreachProbability,
-                  },
-                  projection.payingTrials,
-              );
-    const lost =
-        projection.accountLostBeforeFirstPayoutProbability === null
-            ? format.notApplicable
-            : estimatePercent(
-                  format,
-                  {
-                      standardError:
-                          projection.accountLostBeforeFirstPayoutStandardError,
-                      value: projection.accountLostBeforeFirstPayoutProbability,
-                  },
-                  projection.trials,
-              );
+    ): string =>
+        t(`fromState.${unit}`, {
+            error:
+                estimate.standardError === null
+                    ? 'none'
+                    : format.number(estimate.standardError, 1),
+            value: format.number(estimate.value, wholeDaysDigits(estimate)),
+        });
     return {
-        accountLostBeforePayout: lost,
-        breachAtFirstPayout: breach,
-        calendarDays: timed(
-            projection.expectedCalendarDaysToFirstPayout,
-            'calendarDays',
-        ),
-        payingTrials: nextPayoutEvidenceText(engineText, projection),
-        resetFee:
-            timing.kind === NextPayoutTimingKind.NeedsNewSnapshot
+        accountLostBeforePayout:
+            projection.accountLostBeforeFirstPayoutProbability === null
                 ? format.notApplicable
-                : timing.kind === NextPayoutTimingKind.NoTrialPaid
-                  ? engineText.t('advisor.nextPayout.noTrialPaid')
-                  : estimateCurrency(
-                        format,
-                        projection.expectedResetFeeBeforeFirstPayout,
-                    ),
-        sessionDays: timed(
-            projection.expectedSessionDaysToFirstPayout,
-            'sessionDays',
-        ),
+                : estimatePercent(
+                      format,
+                      {
+                          standardError:
+                              projection.accountLostBeforeFirstPayoutStandardError,
+                          value: projection.accountLostBeforeFirstPayoutProbability,
+                      },
+                      projection.trials,
+                  ),
+        breachAtFirstPayout:
+            projection.firstPayoutCausedBreachProbability === null
+                ? null
+                : estimatePercent(
+                      format,
+                      {
+                          standardError:
+                              projection.firstPayoutCausedBreachStandardError,
+                          value: projection.firstPayoutCausedBreachProbability,
+                      },
+                      projection.payingTrials,
+                  ),
+        calendarDays: isTimed
+            ? daysText(
+                  projection.expectedCalendarDaysToFirstPayout,
+                  'calendarDays',
+              )
+            : engineText.t(NEXT_PAYOUT_STATEMENT[timing.kind]),
+        payingTrials: isTimed
+            ? nextPayoutEvidenceText(engineText, projection)
+            : null,
+        resetFee: hasResetFee
+            ? estimateCurrency(
+                  format,
+                  projection.expectedResetFeeBeforeFirstPayout,
+              )
+            : null,
+        sessionDays: isTimed
+            ? daysText(
+                  projection.expectedSessionDaysToFirstPayout,
+                  'sessionDays',
+              )
+            : null,
     };
 }
 
@@ -508,4 +505,8 @@ function signedEstimate(
     estimate: UncertainValue,
 ): string {
     return estimateCurrency(format, estimate, format.signedCurrency);
+}
+
+function wholeDaysDigits({ value }: UncertainValue): number {
+    return value < DAYS_WITHOUT_DECIMALS ? 1 : 0;
 }

@@ -1,1 +1,1 @@
-export const RECENT_ASSESSMENT_LIMIT = 50;
+export const RECENT_ASSESSMENT_LIMIT = 5;

@@ -3,7 +3,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
-import TailRiskPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/TailRiskPanel';
+import TailRiskPanel, {
+    type LossLimits,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/TailRiskPanel';
 import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
 import { type SimOutputs, simulate } from '~/lib/prop-calculator';
 
@@ -16,6 +18,18 @@ const TAIL_RATIO_LABEL = 'Best against worst cases';
 const TRIALS_PER_SIDE = 50;
 
 const DOWNSIDE_LOSS = 1000;
+
+const WIDE_LIMITS: LossLimits = {
+    accountSize: 50_000,
+    drawdown: { amount: 30_000 },
+    fundedDrawdown: { amount: 30_000 },
+};
+
+const TIGHT_LIMITS: LossLimits = {
+    accountSize: 50_000,
+    drawdown: { amount: 2000 },
+    fundedDrawdown: { amount: 2000 },
+};
 
 function resultWithUpsideGain(base: SimOutputs, gain: number): SimOutputs {
     return {
@@ -55,9 +69,9 @@ describe('TailRiskPanel grades the tail ratio in words, not colour (wave 7 revie
         vi.unstubAllGlobals();
     });
 
-    function render(result: SimOutputs): void {
+    function render(result: SimOutputs, plan = WIDE_LIMITS): void {
         act(() => {
-            root.render(<TailRiskPanel result={result} />);
+            root.render(<TailRiskPanel plan={plan} result={result} />);
         });
     }
 
@@ -131,9 +145,9 @@ describe('TailRiskPanel grades P(loss) and P(gain) in words, not colour (wave 8)
         vi.unstubAllGlobals();
     });
 
-    function render(result: SimOutputs): void {
+    function render(result: SimOutputs, plan = WIDE_LIMITS): void {
         act(() => {
-            root.render(<TailRiskPanel result={result} />);
+            root.render(<TailRiskPanel plan={plan} result={result} />);
         });
     }
 
@@ -150,18 +164,53 @@ describe('TailRiskPanel grades P(loss) and P(gain) in words, not colour (wave 8)
         );
         const [, lossAt10, gainAt10] = scenarioCells(
             container,
-            'Lose 10% of capital',
+            '10% of capital',
         );
         const [, lossAt25, gainAt25] = scenarioCells(
             container,
-            'Lose 25% of capital',
+            '25% of capital',
         );
-        const [, lossAt50] = scenarioCells(container, 'Lose 50% of capital');
+        const [, lossAt50] = scenarioCells(container, '50% of capital');
         expect(figureLines(lossAt10)).toStrictEqual(['30%', 'High']);
         expect(figureLines(lossAt25)).toStrictEqual(['20%', 'Moderate']);
         expect(figureLines(lossAt50)).toStrictEqual(['5%', 'Low']);
         expect(figureLines(gainAt10)).toStrictEqual(['60%', 'Large']);
         expect(figureLines(gainAt25)).toStrictEqual(['30%', 'Fair']);
+    });
+
+    it('leaves out losses the limit of the account makes impossible, says so, and keeps the gains', () => {
+        render(
+            resultWithOutcomes(base, [
+                { count: 70, share: -0.04 },
+                { count: 30, share: 0.15 },
+            ]),
+            TIGHT_LIMITS,
+        );
+        expect(container.textContent).toContain(
+            'You cannot lose 10% of the capital: the account is lost at $2,000 below the start.',
+        );
+        expect(container.textContent).not.toContain('Chance to lose this much');
+        const [, gainAt10] = scenarioCells(container, '10% of capital');
+        expect(figureLines(gainAt10)).toStrictEqual(['30%', 'Fair']);
+    });
+
+    it('shows one loss when all bad cases end at the same one, and four when they differ', () => {
+        render(resultWithOutcomes(base, [{ count: 100, share: -0.04 }]));
+        expect(container.textContent).toContain(
+            'All bad cases end at the same loss',
+        );
+        expect(container.textContent).not.toContain('Average of the worst 1%');
+        render(
+            resultWithOutcomes(base, [
+                { count: 2, share: -0.3 },
+                { count: 8, share: -0.1 },
+                { count: 90, share: 0.1 },
+            ]),
+        );
+        expect(container.textContent).toContain('Average of the worst 1%');
+        expect(container.textContent).not.toContain(
+            'All bad cases end at the same loss',
+        );
     });
 
     it('keeps the unmeasured gain last in both sort directions', () => {
@@ -182,9 +231,9 @@ describe('TailRiskPanel grades P(loss) and P(gain) in words, not colour (wave 8)
         render(resultWithOutcomes(base, [{ count: 100, share: -0.05 }]));
         const [, lossAt10, gainAt10] = scenarioCells(
             container,
-            'Lose 10% of capital',
+            '10% of capital',
         );
-        const gainAt50 = scenarioCells(container, 'Lose 50% of capital')[2];
+        const gainAt50 = scenarioCells(container, '50% of capital')[2];
         expect(figureLines(lossAt10)).toStrictEqual(['0%', 'Low']);
         expect(figureLines(gainAt10)).toStrictEqual(['0%', 'Small']);
         expect(gainAt50?.textContent).not.toMatch(/slim|fair|strong/);

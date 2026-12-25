@@ -82,10 +82,9 @@ const NO_CHECKS = {
 const PREP = (
     <PrepChecklist
         date="2026-10-01"
-        existing={null}
         initialChecks={NO_CHECKS}
         initialNotes=""
-        isToday
+        isSaved={false}
         planId={null}
     />
 );

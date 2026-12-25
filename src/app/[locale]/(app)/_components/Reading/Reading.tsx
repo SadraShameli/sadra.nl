@@ -11,6 +11,7 @@ import type { location } from '~/server/db/schemas/iot';
 import { ListLimitNote } from '~/components/ListLimitNote';
 import { LoadNotice } from '~/components/LoadedContent';
 import { StatStrip, StatStripSize } from '~/components/StatStrip';
+import { TabsStrip } from '~/components/TabsStrip';
 import { ChartEmpty } from '~/components/ui/chart/chart-empty';
 import { unitTicks } from '~/components/ui/chart/tick-text';
 import { ClearFiltersButton } from '~/components/ui/clear-filters-button';
@@ -46,6 +47,9 @@ const TimeLineChart = lazy(
 );
 
 const EARLY_PX = 6000;
+const TABS_CLASS = 'flex h-auto w-max justify-start bg-transparent p-0';
+const TAB_CLASS =
+    'min-h-10 px-3.5 md:min-h-9 data-[state=active]:bg-surface-high data-[state=active]:shadow-none';
 const PENDING_LOCATION = 'pending';
 const PENDING_SENSOR_WIDTHS = ['w-20', 'w-16', 'w-24'] as const;
 
@@ -266,16 +270,19 @@ export default function ReadingSection() {
                 />
                 {sensors && (
                     <div className="border-b border-line-faint px-4 py-3">
-                        <TabsList className="flex w-fit max-w-full scrollbar-none justify-start overflow-x-auto">
-                            {sensors.map((sensor) => (
-                                <TabsTrigger
-                                    key={sensor.id}
-                                    value={String(sensor.id)}
-                                >
-                                    {sensorText.nameOf(sensor.name)}
-                                </TabsTrigger>
-                            ))}
-                        </TabsList>
+                        <TabsStrip activeKey={String(activeSensor?.id ?? '')}>
+                            <TabsList className={TABS_CLASS}>
+                                {sensors.map((sensor) => (
+                                    <TabsTrigger
+                                        className={TAB_CLASS}
+                                        key={sensor.id}
+                                        value={String(sensor.id)}
+                                    >
+                                        {sensorText.nameOf(sensor.name)}
+                                    </TabsTrigger>
+                                ))}
+                            </TabsList>
+                        </TabsStrip>
                     </div>
                 )}
 
@@ -415,9 +422,16 @@ function PendingReadings() {
         <div aria-busy="true" aria-label={t('loading')} role="group">
             <div className="border-b border-line-faint px-4 py-3">
                 <Tabs value="">
-                    <TabsList className="flex w-fit max-w-full scrollbar-none justify-start overflow-x-auto">
+                    <TabsList
+                        className={cn(TABS_CLASS, 'max-w-full overflow-hidden')}
+                    >
                         {PENDING_SENSOR_WIDTHS.map((width) => (
-                            <TabsTrigger disabled key={width} value={width}>
+                            <TabsTrigger
+                                className={TAB_CLASS}
+                                disabled
+                                key={width}
+                                value={width}
+                            >
                                 <SkeletonText className={width} />
                             </TabsTrigger>
                         ))}
@@ -450,8 +464,10 @@ function ReadingFigure({
     const { numberOf, unitOf } = useSensorText();
     return (
         <>
-            {numberOf(value, unit)}
-            <span className="text-2xl text-ink-muted italic">
+            <span className="whitespace-nowrap max-md:text-2xl">
+                {numberOf(value, unit)}
+            </span>
+            <span className="text-sm text-ink-muted italic md:text-2xl">
                 {format.withUnit('', unitOf(unit))}
             </span>
         </>

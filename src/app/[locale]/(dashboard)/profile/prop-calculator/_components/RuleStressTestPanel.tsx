@@ -9,25 +9,25 @@ import { NearViewport } from '~/components/NearViewport';
 import { ChartEmpty } from '~/components/ui/chart/chart-empty';
 import {
     DataTable,
+    DataTableCardPriority,
     type DataTableColumn,
+    DataTableColumnKind,
     DataTableKind,
 } from '~/components/ui/data-table';
-import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
 import { type SimInputs, type SimOutputs } from '~/lib/prop-calculator';
-import {
-    shareOfTrialsText,
-    simInputsSizingIssue,
-} from '~/lib/prop-calculator/simulator';
+import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
 
 import { PlotPlaceholder } from './charts/PlotPlaceholder';
 import { ComputationId } from './ComputationId';
+import { PRINT_READY_AFTER_MS } from './printReady';
 import {
     buildStressScenarios,
     type StressScenarioKind,
 } from './ruleStressScenarios';
 import { runSimulation } from './runSimulation';
 import { simInputsCacheKey } from './simInputsCacheKey';
+import { chanceColumn, netColumn, SimOutputColumn } from './simOutputColumns';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
 import { useSectionComputing } from './ToolSection';
 import { useDebouncedComputation } from './useDebouncedSimulation';
@@ -43,6 +43,8 @@ interface RuleStressTestPanelProperties {
 }
 
 const DEBOUNCE_MS = 500;
+const DELTA_PERCENT_COLUMN = 'deltaPercent';
+const HIDDEN_COLUMNS = { [DELTA_PERCENT_COLUMN]: false };
 
 const NEAR_PX = 300;
 
@@ -53,7 +55,8 @@ const RuleStressBarChartView = lazy(
 export default function RuleStressTestPanel({
     baseInputs,
 }: RuleStressTestPanelProperties) {
-    const { format, t } = useText('propTools');
+    const toolsText = useText('propTools');
+    const { format, t } = toolsText;
     const chartText = useText('propToolPages.chart');
     const key = buildCacheKey(baseInputs);
     const {
@@ -74,11 +77,17 @@ export default function RuleStressTestPanel({
 
     const chartRows = useMemo(
         () =>
-            rows.map((r) => ({
-                label: t(`ruleStress.scenario.${r.kind}`),
-                monthlyNet: r.out.expectedMonthlyNet,
-            })),
-        [rows, t],
+            baseline === null
+                ? []
+                : rows
+                      .filter((row) => row !== baseline && !row.isNoOp)
+                      .map((row) => ({
+                          difference:
+                              row.out.expectedMonthlyNet -
+                              baseline.out.expectedMonthlyNet,
+                          label: t(`ruleStress.scenario.${row.kind}`),
+                      })),
+        [baseline, rows, t],
     );
 
     const columns = useMemo<DataTableColumn<ScenarioRow>[]>(
@@ -91,23 +100,17 @@ export default function RuleStressTestPanel({
                             {t(`ruleStress.scenario.${row.original.kind}`)}
                         </span>
                         {row.original.isNoOp && (
-                            <WarningNote className="text-xs">
+                            <span className="text-xs font-normal text-muted-foreground">
                                 {t('ruleStress.noDailyLossLimit')}
-                            </WarningNote>
+                            </span>
                         )}
                     </div>
                 ),
                 header: t('column.scenario'),
                 id: 'scenario',
-                meta: { isRowHeader: true },
+                meta: { isLongText: true, isRowHeader: true },
             },
-            {
-                accessorFn: (r) => r.out.expectedMonthlyNet,
-                cell: ({ row }) =>
-                    format.currency(row.original.out.expectedMonthlyNet),
-                header: t('column.monthlyNet'),
-                id: 'monthlyNet',
-            },
+            netColumn<ScenarioRow>(toolsText, SimOutputColumn.MonthlyNet),
             {
                 accessorFn: (r) =>
                     baseline === null
@@ -128,6 +131,10 @@ export default function RuleStressTestPanel({
                 },
                 header: t('ruleStress.deltaDollars'),
                 id: 'deltaDollars',
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Number,
+                },
             },
             {
                 accessorFn: (r) => pctDelta(r.out.expectedMonthlyNet, baseline),
@@ -143,43 +150,14 @@ export default function RuleStressTestPanel({
                     );
                 },
                 header: t('ruleStress.deltaPercent'),
-                id: 'deltaPercent',
+                id: DELTA_PERCENT_COLUMN,
+                meta: { kind: DataTableColumnKind.Number },
             },
-            {
-                accessorFn: (r) => r.out.evalPassProbability,
-                cell: ({ row }) =>
-                    shareOfTrialsText(
-                        format,
-                        row.original.out,
-                        row.original.out.evalPassProbability,
-                    ),
-                header: t('column.evalPass'),
-                id: 'evalPass',
-            },
-            {
-                accessorFn: (r) => r.out.fundedSurvivalProbability,
-                cell: ({ row }) =>
-                    shareOfTrialsText(
-                        format,
-                        row.original.out,
-                        row.original.out.fundedSurvivalProbability,
-                    ),
-                header: t('column.fundedSurvive'),
-                id: 'fundedSurvive',
-            },
-            {
-                accessorFn: (r) => r.out.bustProbability,
-                cell: ({ row }) =>
-                    shareOfTrialsText(
-                        format,
-                        row.original.out,
-                        row.original.out.bustProbability,
-                    ),
-                header: t('column.bust'),
-                id: 'bust',
-            },
+            chanceColumn<ScenarioRow>(toolsText, SimOutputColumn.EvalPass),
+            chanceColumn<ScenarioRow>(toolsText, SimOutputColumn.FundedSurvive),
+            chanceColumn<ScenarioRow>(toolsText, SimOutputColumn.Bust),
         ],
-        [baseline, format, t],
+        [baseline, format, t, toolsText],
     );
 
     const scenarioCount = useMemo(
@@ -187,11 +165,11 @@ export default function RuleStressTestPanel({
         [baseInputs.plan],
     );
     const placeholder = (
-        <PlotPlaceholder xAxisLabel={chartText.t('axis.monthlyNet')} />
+        <PlotPlaceholder xAxisLabel={chartText.t('axis.netDifference')} />
     );
 
     return (
-        <div className="app-prop-calculator__rule-stress-test flex flex-col gap-4">
+        <>
             {error === null ? (
                 !pending && rows.length === 0 ? (
                     <ChartEmpty
@@ -201,7 +179,11 @@ export default function RuleStressTestPanel({
                     />
                 ) : (
                     <>
-                        <NearViewport fallback={placeholder} margin={NEAR_PX}>
+                        <NearViewport
+                            fallback={placeholder}
+                            idleAfterMs={PRINT_READY_AFTER_MS}
+                            margin={NEAR_PX}
+                        >
                             {rows.length === 0 ? (
                                 placeholder
                             ) : (
@@ -212,6 +194,8 @@ export default function RuleStressTestPanel({
                             className="app-prop-calculator__rule-stress-table tabular-nums"
                             columns={columns}
                             data={rows}
+                            hasColumnsMenu
+                            initialColumnVisibility={HIDDEN_COLUMNS}
                             isLoading={rows.length === 0}
                             kind={DataTableKind.Comparison}
                             rowId={(r) => r.kind}
@@ -222,7 +206,7 @@ export default function RuleStressTestPanel({
             ) : (
                 <SimulationFailureNotice message={error} />
             )}
-        </div>
+        </>
     );
 }
 

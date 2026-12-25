@@ -3,15 +3,16 @@ export const propOverviewFundedPayoutsMessages = {
     chartRealized: 'Payouts per funded account, your own',
     differs:
         'Really different from what was expected: {realized} instead of {modeled}.',
-    distributionTitle: '{plan}: number of payouts',
+    distributionTitle: 'How many payouts to expect',
     emptyTitle: 'No funded account yet',
     modeledPending: 'The expected number of payouts is being calculated.',
     modeledReady: 'The expected number of payouts comes from the simulation.',
-    modeledShare: '{plan} (expected)',
-    modeledUnavailable: 'Expected:',
     modeledValue: 'Expected payouts',
-    noModeled: 'Expected: not available for this plan.',
     noRealized: 'Your own: no funded account is old enough yet.',
+    ownCount:
+        '{accounts, number} with {payouts, plural, =0 {none} one {1 payout} other {{payouts, number}{isLast, select, yes {+} other {}} payouts}}',
+    realizedCounts: 'Your own accounts',
     realizedValue: 'Your own payouts',
     tooYoung: 'Not old enough',
+    withoutPayout: 'Chance of no payout',
 } as const;

@@ -24,11 +24,9 @@ export const propOverviewPayoutSizesMessages = {
     lowBalanceUnavailable:
         'Not checked yet whether enough was left in the account.',
     mean: 'Average',
-    meanPayout: 'Average payout',
     meanRange:
         'Your long-term average payout is most likely between {lower} and {upper} (95% confidence).',
     median: 'Middle',
-    medianPayout: 'Middle payout',
     netPayout: 'Payout',
     p10: 'Low (1 in 10 is lower)',
     p90: 'High (1 in 10 is higher)',

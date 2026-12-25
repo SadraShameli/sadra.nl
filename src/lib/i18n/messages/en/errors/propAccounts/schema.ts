@@ -23,7 +23,7 @@ export const accountSchemaErrorMessages = {
 
 export const entryErrorMessages = {
     count: 'Enter a whole number of 0 or more',
-    money: 'Enter a dollar amount with at most 2 decimals',
+    money: 'Use a point for cents and at most 2 decimals, like 51200.50',
     moneyOutOfRange: 'Dollar amount out of range: "{amount}"',
 } as const;
 

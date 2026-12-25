@@ -8,6 +8,7 @@ export const dutchPropOverviewRepeatabilityMessages: Translated<
     best: 'Beste maand',
     deviation: 'Verschil tussen maanden',
     emptyTitle: 'Nog geen volle maand',
+    figure: 'Cijfer',
     mean: 'Gemiddelde maand',
     months: 'Maanden',
     overall: 'Alle volle maanden',

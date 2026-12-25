@@ -125,7 +125,7 @@ describe('SensorHubTab', () => {
     it.each([
         ['', ['Add location']],
         [`tab=${SensorHubTabId.Devices}`, ['Add device']],
-        [`tab=${SensorHubTabId.Sensors}`, ['Add sensor']],
+        [`tab=${SensorHubTabId.Sensors}`, ['Manage units', 'Add sensor']],
         [`tab=${SensorHubTabId.Readings}`, ['Add reading']],
         [`tab=${SensorHubTabId.Recordings}`, ['Add recording']],
         [`tab=${SensorHubTabId.Subscriptions}`, []],
@@ -152,7 +152,9 @@ describe('SensorHubTab', () => {
         const openForm = () => {
             act(() => {
                 container
-                    .querySelector<HTMLButtonElement>(':scope header button')
+                    .querySelector<HTMLButtonElement>(
+                        ':scope header button:last-of-type',
+                    )
                     ?.click();
             });
             return dialogField(label);

@@ -90,7 +90,7 @@ describe('the file picker drop zone', () => {
     it('names the picked file and offers to replace it', () => {
         render(vi.fn(), 'accounts.csv');
         expect(zone().textContent).toBe(
-            'accounts.csvChoose or drop another file to replace it',
+            'accounts.csvChoose another file to replace it',
         );
     });
 });

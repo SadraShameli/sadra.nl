@@ -230,7 +230,21 @@ describe('signupInputSchema', () => {
         );
         expect(
             errorTextIn(Locale.English)(result.errors.password?.message ?? ''),
-        ).toBe('Password is too weak or too common');
+        ).toBe(
+            'This password is too easy to guess. Make it longer or use a few unrelated words.',
+        );
+    });
+
+    it('reports a mismatch together with the other wrong fields', async () => {
+        const r = await signupInputSchema.safeParseAsync({
+            confirm: 'CorrectHorseBattery8',
+            email: 'nope',
+            name: '',
+            password: 'CorrectHorseBattery9',
+        });
+        expect(new Set(r.error?.issues.map(({ path }) => path[0]))).toEqual(
+            new Set(['confirm', 'email', 'name']),
+        );
     });
 
     it('rejects mismatched passwords', async () => {

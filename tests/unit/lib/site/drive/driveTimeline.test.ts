@@ -48,7 +48,7 @@ describe('DriveTimeline', () => {
     });
 
     it('keeps the title clear until the first text arrives and holds the last text', () => {
-        const title = 108 / 635;
+        const title = 108 / 520;
         expect(timeline.scrim(title)).toBe(0);
         expect(timeline.textAt(0, title)).toBe(0);
         expect(timeline.textAt(3, 1)).toBe(1);
@@ -68,6 +68,6 @@ describe('DriveTimeline', () => {
             TitlePresence.Near,
             TitlePresence.Away,
         ]);
-        expect(timeline.titleAt(108 / 635)).toBe(TitlePresence.Readable);
+        expect(timeline.titleAt(108 / 520)).toBe(TitlePresence.Readable);
     });
 });

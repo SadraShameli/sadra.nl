@@ -1,9 +1,9 @@
 export const profilePlansMessages = {
+    actions: 'Actions',
     activate: 'Activate',
     active: 'Active',
     allPlans: 'All plans',
     checklist: 'Start checklist',
-    create: 'Add plan',
     creating: 'Adding…',
     deleteDescription: 'Saved assessments keep the settings from that moment.',
     deleteTitle: 'Delete “{name}”?',
@@ -19,7 +19,7 @@ export const profilePlansMessages = {
     new: 'Add plan',
     newDescription:
         'It starts with the standard settings. You can change them after.',
-    newTitle: 'Add plan',
+    order: 'Order',
     plan: 'Plan',
     reorder: 'Reorder {name}',
     requestFailures: {
@@ -29,6 +29,10 @@ export const profilePlansMessages = {
         duplicate: 'The plan could not be duplicated.',
         reorder: 'The new order of the plans could not be saved.',
     },
+    starterAction: 'Review plan',
+    starterDetail:
+        'Open it and fill in your own rules before you use the checklist.',
+    starterTitle: '“{name}” is a starter plan with standard rules',
     status: 'Status',
     successes: {
         plan_activated: 'Plan activated.',

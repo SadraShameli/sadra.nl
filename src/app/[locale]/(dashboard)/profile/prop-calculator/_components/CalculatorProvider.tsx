@@ -79,7 +79,10 @@ export interface CalculatorLabSlots {
 }
 
 export interface CalculatorProviderActions extends CalculatorActions {
-    pinScenario: (result: SimOutputs) => void;
+    pinScenario: (
+        source: Pick<CalculatorState, 'firm' | 'plan'>,
+        result: SimOutputs,
+    ) => void;
     registerBaseResultConsumer: () => () => void;
     setChartType: (chartType: ChartType) => void;
     unpinScenario: () => void;
@@ -255,7 +258,8 @@ export function CalculatorProvider({ children }: CalculatorProviderProperties) {
     const actions = useMemo<CalculatorProviderActions>(
         () => ({
             ...calculatorActions,
-            pinScenario: (result) => setPinned(pinScenario(result)),
+            pinScenario: (source, result) =>
+                setPinned(pinScenario(source, result)),
             registerBaseResultConsumer: () => {
                 setConsumerCount((count) => count + 1);
                 return () => setConsumerCount((count) => count - 1);

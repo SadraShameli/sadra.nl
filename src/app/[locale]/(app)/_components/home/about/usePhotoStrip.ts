@@ -63,11 +63,7 @@ export function usePhotoStrip(
         const reach = window.innerHeight;
         if (top > reach * 2 || bottom < -reach) return null;
         const height = pinned.offsetHeight;
-        const turn = new TurningScroll(
-            section.offsetHeight - height,
-            document.documentElement.clientWidth,
-            height,
-        );
+        const turn = new TurningScroll(section.offsetHeight - height, height);
         pinned.style.transform = `translate3d(0, ${turn.settle(-top).toFixed(2)}px, 0)`;
         return turn.sideways(-top);
     }, [track, view]);

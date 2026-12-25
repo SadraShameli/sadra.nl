@@ -1,32 +1,32 @@
-import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
+import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
 import { HistoryView } from '~/app/[locale]/(dashboard)/profile/lifting/_components/HistoryView';
 import { HISTORY_LIMIT } from '~/app/[locale]/(dashboard)/profile/lifting/_components/initialQueries';
-import { LiftingPageHeader } from '~/app/[locale]/(dashboard)/profile/lifting/_components/LiftingPageHeader';
+import { DashboardPage } from '~/components/dashboard';
 import { PageTransition } from '~/components/PageTransition';
 import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
+import { routes } from '~/lib/site/routes';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata() {
     const { t } = await serverText('lifting');
-    return {
-        description: t('pages.history.metaDescription'),
-        title: t('pages.history.metaTitle'),
-    };
+    return pageMetadata(routes.lifting.history, t('pages.history.lead'));
 }
 
 export default async function LiftingHistoryPage() {
     const { t } = await serverText('lifting');
     return (
         <PageTransition>
-            <div className="app-lifting__history">
-                <LiftingPageHeader
-                    description={t('pages.history.lead')}
-                    title={t('pages.history.title')}
-                />
+            <DashboardPage
+                description={t('pages.history.lead')}
+                title={await readPageName(routes.lifting.history)}
+            >
                 <Suspense
                     fallback={
                         <PendingPage>
@@ -36,21 +36,22 @@ export default async function LiftingHistoryPage() {
                 >
                     <LiftingHistoryContent />
                 </Suspense>
-            </div>
+            </DashboardPage>
         </PageTransition>
     );
 }
 
 async function LiftingHistoryContent() {
     await requireSessionUser();
-
-    await prefetch(
-        trpc.lifting.workout.list.queryOptions({
-            limit: HISTORY_LIMIT,
-            offset: 0,
-        }),
-    );
-
+    await Promise.all([
+        prefetch(trpc.lifting.settings.get.queryOptions()),
+        prefetch(
+            trpc.lifting.workout.list.queryOptions({
+                limit: HISTORY_LIMIT,
+                offset: 0,
+            }),
+        ),
+    ]);
     return (
         <HydrateClient>
             <HistoryView />

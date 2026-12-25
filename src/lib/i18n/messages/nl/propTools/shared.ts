@@ -5,23 +5,21 @@ export const dutchPropToolsSharedMessages: Translated<
     typeof propToolsSharedMessages
 > = {
     accountsPassedChart: {
-        caption: 'Aantal accounts dat slaagt',
-        half: 'Helft geslaagd',
         probability: 'Kans',
     },
     column: {
         accounts: 'Accounts',
-        bust: 'Verloren',
+        bust: 'Kans account kwijt',
+        cost: 'Kosten',
         cycleNet: 'Netto per cyclus',
-        days: 'Dagen',
-        daysP50: 'Mediaan dagen',
-        evalPass: 'Eval gehaald',
+        days: 'Dagen tot gehaald',
+        evalPass: 'Kans eval halen',
         firm: 'Firm',
-        fundedSurvive: 'Blijft funded',
+        fundedSurvive: 'Kans funded blijven',
         instrument: 'Instrument',
         monthlyNet: 'Netto per maand',
-        monthlyNetScore: 'Score voor netto per maand',
         netPerScreenHour: 'Netto per schermuur',
+        noEval: 'Geen eval',
         noPayout: 'Kans op geen payout',
         plan: 'Plan',
         roi: 'Rendement',
@@ -32,16 +30,13 @@ export const dutchPropToolsSharedMessages: Translated<
             'after-k-losses':
                 '{losses, plural, one {Na # verlies} other {Na # verliezen}}',
             'after-target': 'Bij $ {dollars} winst',
-            'day-green': 'Bij winst op de dag',
-            'first-win': 'Na een winst',
-            none: 'Geen stop',
         },
         kind: {
             'after-k-losses': 'Na een aantal verliezen',
             'after-target': 'Bij een winst in $',
             'day-green': 'Als de dag winst heeft',
             'first-win': 'Na de eerste winst',
-            none: 'Geen stop',
+            none: 'Geen dagstop',
         },
         label: 'Stoppen voor de dag',
         losses: 'Aantal verliezen',
@@ -77,9 +72,9 @@ export const dutchPropToolsSharedMessages: Translated<
     },
     fieldLabel: {
         fundedHorizonDays: 'Funded handelsdagen',
-        instrument: 'Instrument (voor de contractlimiet)',
+        instrument: 'Instrument',
         payoutRequestOverride: 'Bedrag per payout ($)',
-        rebuyLagDays: 'Handelsdagen tot nieuwe koop',
+        rebuyLagDays: 'Nieuwe koop na (dagen)',
         retainedCushionRequest: 'Buffer die je houdt bij een payout ($)',
         stopPoints: 'Stop (punten)',
     },
@@ -90,13 +85,20 @@ export const dutchPropToolsSharedMessages: Translated<
     },
     firstPayoutGate: {
         balance: 'Saldo van minstens {amount}',
+        newProfit: 'Nieuwe winst in elke cyclus',
         perCycle: '{amount} per cyclus',
         profit: '{amount} winst',
+    },
+    foldedSection: {
+        hide: 'Verbergen',
+        hideNamed: '{title} verbergen',
+        show: 'Tonen',
+        showNamed: '{title} tonen',
     },
     linkNotice: {
         lab: 'De scenario’s in deze link konden niet worden gebruikt ({issue}). Je ziet je eigen scenario’s.',
         parameter:
-            '{parameter, select, ds {De dagstopregel} dp {De eval-ladder} other {Het portfolio}} in deze link of dit opgeslagen scenario is geweigerd ({issue}), dus {parameter, select, ds {de getoonde dagstopregel} dp {de getoonde eval-ladder} other {het getoonde portfolio}} komt daar niet vandaan.',
+            '{parameter, select, ds {De dagstopregel} dp {De evalladder} other {Het portfolio}} in deze link of dit opgeslagen scenario is geweigerd ({issue}), dus {parameter, select, ds {de getoonde dagstopregel} dp {de getoonde evalladder} other {het getoonde portfolio}} komt daar niet vandaan.',
     },
     missingReason: {
         accountLostChance:
@@ -187,7 +189,8 @@ export const dutchPropToolsSharedMessages: Translated<
         drawdown: 'Drawdown',
         label: 'Planregels',
         minDays: 'Minimum aantal dagen',
-        payout: 'Payout',
+        payout: 'Jouw deel van payouts',
+        payoutRange: '{first} tot {last}',
         ptdd: 'Winstdoel/drawdown',
         ptddValue: '{ratio} ({bench})',
     },

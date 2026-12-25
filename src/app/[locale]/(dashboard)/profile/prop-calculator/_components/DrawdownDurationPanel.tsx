@@ -14,6 +14,7 @@ import { knownCaption, StatStrip } from '~/components/StatStrip';
 import {
     DataTable,
     type DataTableColumn,
+    DataTableColumnKind,
     DataTableKind,
 } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -23,9 +24,8 @@ import { mean } from '~/lib/prop-calculator/stats';
 
 import { readyValue } from './bankroll/bankrollStatItems';
 import { benchCaption } from './benchCaption';
-import { CaptionedFigure, PendingCaptionedFigure } from './CaptionedFigure';
+import { CaptionedFigure } from './CaptionedFigure';
 import { SAMPLE_COUNT } from './pendingSamples';
-import { recoveryTaxBench } from './recoveryTaxBench';
 import { ValueOrMissing } from './ValueOrMissing';
 
 interface DdEpisode {
@@ -224,7 +224,7 @@ export default function DrawdownDurationPanel({
                 ]}
             />
 
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-3">
                 <PanelSubheading>
                     {t('drawdownDuration.recoveryTax')}
                 </PanelSubheading>
@@ -361,19 +361,10 @@ function RecoveryTaxTable({ avgDepth }: { avgDepth: null | number }) {
             },
             {
                 accessorFn: (r) => r.recovery,
-                cell: ({ row }) => (
-                    <CaptionedFigure
-                        caption={t(
-                            `drawdownDuration.recoveryTaxBench.${recoveryTaxBench(row.original.recovery)}`,
-                        )}
-                        figure={t('drawdownDuration.gainRequired', {
-                            percent: format.percent(row.original.recovery),
-                        })}
-                    />
-                ),
+                cell: ({ row }) => format.percent(row.original.recovery),
                 header: t('drawdownDuration.gainToBreakEven'),
                 id: 'gain',
-                meta: { pending: PendingCaptionedFigure },
+                meta: { kind: DataTableColumnKind.Number },
             },
         ],
         [format, t],

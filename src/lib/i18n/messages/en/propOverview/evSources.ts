@@ -3,13 +3,13 @@ export const propOverviewEvSourcesMessages = {
     assumptionsLabel: 'How this is calculated',
     conversion:
         'An attempt is worth the chance to pass times the value of a new funded account, minus the cost.',
-    conversionModeled: 'Expected per attempt',
+    conversionModeled: 'Worth per attempt',
     conversionRealized: 'Your own per attempt',
     freshEval: '{plan}, value of a new eval',
     freshFunded: '{plan}, value of a new funded account',
     freshFundedValue: 'Value of a new funded account',
     fundedAccount: 'Funded account',
-    held: 'More than a new one ({label})',
+    held: 'More than a new one',
     heldLabel: 'what you lose if the account is lost',
     heldNote:
         'The difference shows how much more your account is worth now than a new funded account.',

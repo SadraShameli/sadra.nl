@@ -71,7 +71,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PlanStatsBadges',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PlanStats',
     () => ({
         default: () => null,
     }),
@@ -121,9 +121,8 @@ describe('CalculatorInputsForm rebuy lag field (PT-111, F-76)', () => {
 
     it('shows a labelled field beside the funded horizon holding the state value', () => {
         const label = container.querySelector('label[for="rebuy-lag-days"]');
-        expect(label?.textContent).toBe('Trading days until rebuy');
+        expect(label?.textContent).toBe('Rebuy after (days)');
         expect(field().value).toBe('2.5');
-        expect(field().type).toBe('number');
         const ids = [...container.querySelectorAll('input')].map(
             (input) => input.id,
         );
@@ -132,10 +131,23 @@ describe('CalculatorInputsForm rebuy lag field (PT-111, F-76)', () => {
         );
     });
 
-    it('takes its bounds from the shared scalar bounds and allows half days', () => {
-        expect(field().min).toBe(String(CALCULATOR_SCALAR_BOUNDS.rebuyLag.min));
-        expect(field().max).toBe(String(CALCULATOR_SCALAR_BOUNDS.rebuyLag.max));
-        expect(Number(field().step)).toBeLessThanOrEqual(0.5);
+    it('takes its bounds from the shared scalar bounds, marks a value outside them and passes nothing on', () => {
+        const tooMuch = CALCULATOR_SCALAR_BOUNDS.rebuyLag.max + 1;
+        act(() => {
+            Reflect.set(
+                HTMLInputElement.prototype,
+                'value',
+                String(tooMuch),
+                field(),
+            );
+            field().dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        expect(harness.typed).toEqual([]);
+        expect(field().value).toBe(String(tooMuch));
+        expect(field().getAttribute('aria-invalid')).toBe('true');
+        expect(
+            container.querySelector('[role="alert"]')?.textContent,
+        ).toContain(String(CALCULATOR_SCALAR_BOUNDS.rebuyLag.max));
     });
 
     it('sends the typed lag to the setter as a number', () => {
@@ -147,7 +159,7 @@ describe('CalculatorInputsForm rebuy lag field (PT-111, F-76)', () => {
     });
 
     it('explains what the lag is', () => {
-        expect(infoText(container, 'Trading days until rebuy')).toContain(
+        expect(infoText(container, 'Rebuy after (days)')).toContain(
             'Trading days between losing an account and starting the next one.',
         );
         expect(defaultCalculatorState().rebuyLagDays).toBe(0);

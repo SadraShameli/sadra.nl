@@ -1,18 +1,12 @@
 export const accountDetailFromStateMessages = {
     chain: {
-        failed: '{reason}',
-        pending: 'Calculating…',
-        position:
-            'This account is worth {below, select, none {more than {above}} other {{above, select, none {at most as much as {below}} other {more than {above} and at most as much as {below}}}}}.',
+        account: 'This account',
         title: 'Compared with a new account',
         unavailable: '{step}: not calculated: {reason}',
     },
     notModeled: 'This plan cannot be calculated.',
-    pathTitle: 'Next payout',
     personalRules: {
         note: 'Your own limits for this account are counted.',
-        simulated: 'With your own limits.',
-        title: 'Your own limits',
     },
     retire: {
         basis: {
@@ -23,10 +17,8 @@ export const accountDetailFromStateMessages = {
         cost: 'Cost of a new account',
         days: '{days, select, 1 {1 day} other {{days} days}}',
         daysLeft: 'Days counted',
-        failed: '{reason}',
         fresh: 'A new account',
         freshAfterCost: 'A new account, after its cost',
-        hazardLabel: 'How this is calculated',
         keeping: 'Keep this account',
         notComparable: {
             hazard: 'Cannot be compared: a new account does not count the chance to go live',
@@ -35,9 +27,8 @@ export const accountDetailFromStateMessages = {
             trigger:
                 'Cannot be compared: a new account does not count going live after a total of payouts',
         },
-        pending: 'Calculating…',
-        perDay: '{amount} per day',
-        perDayWithError: '{amount} ± {standardError} per day',
+        perDay: 'per day',
+        perDayWithError: 'per day, ± {standardError}',
         reason: {
             'no-remaining-horizon': 'There are no days left to count.',
             'not-capacity-bound':
@@ -56,7 +47,4 @@ export const accountDetailFromStateMessages = {
             'switch-beats-keep': 'A new account would earn more',
         },
     },
-    rulebookFailed:
-        'Not calculated, because your rulebook could not be loaded: {reason}',
-    rulebookPending: 'Calculated once your rulebook is loaded.',
 } as const;

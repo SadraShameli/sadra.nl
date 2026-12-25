@@ -9,6 +9,7 @@ export const dutchProfileShellMessages: Translated<
     loadingName: 'De naam wordt geladen',
     menu: 'Menu',
     menuDescription: 'Alle pagina’s van je profiel en de tools ernaast.',
+    needsLogin: 'Inloggen nodig',
     notFound: {
         description: 'Dit adres bestaat niet, of de pagina is verwijderd.',
         title: 'Pagina niet gevonden',
@@ -19,5 +20,5 @@ export const dutchProfileShellMessages: Translated<
     profile: 'Profiel',
     section: 'Je profiel',
     toggleSidebar: 'Zijbalk tonen of verbergen',
-    viewSite: 'Naar site',
+    viewSite: 'Naar de site',
 };

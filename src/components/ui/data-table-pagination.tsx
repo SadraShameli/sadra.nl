@@ -3,6 +3,7 @@
 import { type RowData } from '@tanstack/react-table';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { type MouseEvent } from 'react';
 
 import { Button } from '~/components/ui/button';
 import {
@@ -16,6 +17,7 @@ import {
 import {
     Pagination,
     PaginationContent,
+    PaginationEllipsis,
     PaginationItem,
 } from '~/components/ui/pagination';
 import {
@@ -29,11 +31,17 @@ import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
-const SHOWN_PAGES = 5;
-const PAGES_BEFORE_CURRENT = 2;
+const PAGE_SLOTS = 7;
+const PAGES_AT_AN_END = 5;
+const TABLE_SELECTOR = '[data-slot="data-table"]';
 const PAGER_CLASS =
     'flex min-h-10 items-center gap-4 text-sm text-muted-foreground md:min-h-8';
 const PAGE_BUTTON_CLASS = 'max-md:size-10';
+
+enum PageGap {
+    After = 'after',
+    Before = 'before',
+}
 
 interface PagerProperties {
     readonly hasNextPage: boolean;
@@ -139,6 +147,10 @@ function DataTablePager({
             </span>
         );
     }
+    const openPage = (event: MouseEvent, next: number) => {
+        onPageIndexChange(next);
+        showTableTop(event.currentTarget);
+    };
     return (
         <div className={PAGER_CLASS} data-slot="data-table-pager">
             <span
@@ -179,7 +191,9 @@ function DataTablePager({
                                 aria-label={t('pagination.previous')}
                                 className={PAGE_BUTTON_CLASS}
                                 disabled={pageIndex === 0 || isPending}
-                                onClick={() => onPageIndexChange(pageIndex - 1)}
+                                onClick={(event) =>
+                                    openPage(event, pageIndex - 1)
+                                }
                                 size="icon-sm"
                                 type="button"
                                 variant="outline"
@@ -187,40 +201,55 @@ function DataTablePager({
                                 <ChevronLeft aria-hidden />
                             </Button>
                         </PaginationItem>
-                        {shownPagesOf(pageIndex, pageCount).map((page) => (
-                            <PaginationItem
-                                className={cn(
-                                    page !== pageIndex && 'max-md:hidden',
-                                )}
-                                key={page}
-                            >
-                                <Button
-                                    aria-current={
-                                        page === pageIndex ? 'page' : undefined
-                                    }
-                                    aria-label={t('pagination.page', {
-                                        page: String(page + 1),
-                                    })}
-                                    className="font-normal text-muted-foreground tabular-nums aria-[current=page]:bg-surface-high aria-[current=page]:font-medium aria-[current=page]:text-ink max-md:size-10"
-                                    disabled={isPending && page !== pageIndex}
-                                    onClick={() => {
-                                        if (page !== pageIndex)
-                                            onPageIndexChange(page);
-                                    }}
-                                    size="icon-sm"
-                                    type="button"
-                                    variant="ghost"
+                        {shownPagesOf(pageIndex, pageCount).map((page) =>
+                            typeof page === 'string' ? (
+                                <PaginationItem
+                                    className="max-md:hidden"
+                                    key={page}
                                 >
-                                    {page + 1}
-                                </Button>
-                            </PaginationItem>
-                        ))}
+                                    <PaginationEllipsis className="size-8" />
+                                </PaginationItem>
+                            ) : (
+                                <PaginationItem
+                                    className={cn(
+                                        page !== pageIndex && 'max-md:hidden',
+                                    )}
+                                    key={page}
+                                >
+                                    <Button
+                                        aria-current={
+                                            page === pageIndex
+                                                ? 'page'
+                                                : undefined
+                                        }
+                                        aria-label={t('pagination.page', {
+                                            page: String(page + 1),
+                                        })}
+                                        className="font-normal text-muted-foreground tabular-nums aria-[current=page]:bg-surface-high aria-[current=page]:font-medium aria-[current=page]:text-ink max-md:size-10"
+                                        disabled={
+                                            isPending && page !== pageIndex
+                                        }
+                                        onClick={(event) => {
+                                            if (page !== pageIndex)
+                                                openPage(event, page);
+                                        }}
+                                        size="icon-sm"
+                                        type="button"
+                                        variant="ghost"
+                                    >
+                                        {page + 1}
+                                    </Button>
+                                </PaginationItem>
+                            ),
+                        )}
                         <PaginationItem>
                             <Button
                                 aria-label={t('pagination.next')}
                                 className={PAGE_BUTTON_CLASS}
                                 disabled={!hasNextPage || isPending}
-                                onClick={() => onPageIndexChange(pageIndex + 1)}
+                                onClick={(event) =>
+                                    openPage(event, pageIndex + 1)
+                                }
                                 size="icon-sm"
                                 type="button"
                                 variant="outline"
@@ -235,15 +264,37 @@ function DataTablePager({
     );
 }
 
-function shownPagesOf(pageIndex: number, pageCount: number): readonly number[] {
-    const first = Math.max(
-        0,
-        Math.min(pageIndex - PAGES_BEFORE_CURRENT, pageCount - SHOWN_PAGES),
-    );
-    return Array.from(
-        { length: Math.min(SHOWN_PAGES, pageCount) },
-        (_, index) => first + index,
-    );
+function pagesFrom(first: number, length: number): number[] {
+    return Array.from({ length }, (_, index) => first + index);
+}
+
+function shownPagesOf(
+    pageIndex: number,
+    pageCount: number,
+): readonly (number | PageGap)[] {
+    if (pageCount <= PAGE_SLOTS) return pagesFrom(0, pageCount);
+    const last = pageCount - 1;
+    if (pageIndex < PAGES_AT_AN_END - 1)
+        return [...pagesFrom(0, PAGES_AT_AN_END), PageGap.After, last];
+    return pageIndex > last - PAGES_AT_AN_END + 1
+        ? [
+              0,
+              PageGap.Before,
+              ...pagesFrom(pageCount - PAGES_AT_AN_END, PAGES_AT_AN_END),
+          ]
+        : [
+              0,
+              PageGap.Before,
+              ...pagesFrom(pageIndex - 1, PAGE_SLOTS - 4),
+              PageGap.After,
+              last,
+          ];
+}
+
+function showTableTop(button: Element): void {
+    const table = button.closest(TABLE_SELECTOR);
+    if (table !== null && table.getBoundingClientRect().top < 0)
+        table.scrollIntoView({ block: 'start' });
 }
 
 function usePageRangeLabel(

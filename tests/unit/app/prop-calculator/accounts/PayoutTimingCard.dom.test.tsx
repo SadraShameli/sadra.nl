@@ -7,7 +7,6 @@ import {
     type PayoutTimingCardModel,
     type PayoutTimingRow,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/payoutTimingModel';
-import { SampleLevel } from '~/lib/prop-accounts/core';
 
 import { infoText } from '../infoPopover';
 
@@ -20,7 +19,6 @@ const UNPAID_NOTE =
 const EMPTY_FIGURE = {
     mean: 'n/a',
     n: 0,
-    sampleLevel: null,
     standardError: 'n/a',
     value: null,
 } as const;
@@ -61,7 +59,7 @@ describe('PayoutTimingCard', () => {
         });
     }
 
-    it('renders both columns per plan with mean, standard error, n and the sample badge', () => {
+    it('renders both columns per plan with mean, standard error and n', () => {
         render({
             explanation: EXPLANATION,
             rows: [
@@ -69,14 +67,12 @@ describe('PayoutTimingCard', () => {
                     betweenPayouts: {
                         mean: '14.0 days',
                         n: 1,
-                        sampleLevel: SampleLevel.Low,
                         standardError: 'n/a',
                         value: 14,
                     },
                     toFirstPayout: {
                         mean: '25.0 days',
                         n: 2,
-                        sampleLevel: SampleLevel.Low,
                         standardError: '5.0 days',
                         value: 25,
                     },
@@ -100,11 +96,9 @@ describe('PayoutTimingCard', () => {
         expect(cells[0]).toContain('25.0 days');
         expect(cells[0]).toContain('± 5.0 days');
         expect(cells[0]).toContain('from 2');
-        expect(cells[0]).toContain('Few results');
         expect(cells[1]).toContain('14.0 days');
         expect(cells[1]).not.toContain('SE');
         expect(cells[1]).toContain('from 1');
-        expect(cells[1]).toContain('Few results');
     });
 
     it('shows a missing value, not n/a, for a plan whose funded accounts have not paid yet', () => {
@@ -115,8 +109,8 @@ describe('PayoutTimingCard', () => {
         const cells = [...container.querySelectorAll(':scope tbody td')].map(
             (cell) => cell.textContent,
         );
-        expect(cells[0]).toBe('-Not availableNo payout on this plan yet.');
-        expect(cells[1]).toBe('-Not availableNo payout on this plan yet.');
+        expect(cells[0]).toBe('-Not availableNo payout yet.');
+        expect(cells[1]).toBe('-Not availableNo payout yet.');
         expect(container.textContent).not.toContain('n/a');
     });
 
@@ -142,12 +136,6 @@ describe('PayoutTimingCard', () => {
 
     it('says so when no plan has a funded account', () => {
         render({ explanation: EXPLANATION, rows: [] });
-        expect(container.textContent).toContain('No payouts yet');
-        expect(container.querySelector('table')).toBeNull();
-    });
-
-    it('shows one empty state instead of a table of missing values when no plan has observed timing', () => {
-        render({ explanation: EXPLANATION, rows: [row({})] });
         expect(container.textContent).toContain('No payouts yet');
         expect(container.querySelector('table')).toBeNull();
     });

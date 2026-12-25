@@ -17,17 +17,19 @@ const KPIS_WITHOUT_A_USUAL_VALUE: ReadonlySet<OverviewKpiKind> = new Set([
 const PENDING_DETAIL_CHARACTERS: Readonly<
     Partial<Record<OverviewKpiKind, number>>
 > = {
-    [OverviewKpiKind.AveragePayout]: 38,
-    [OverviewKpiKind.ExpectedNet]: 180,
-    [OverviewKpiKind.FollowedRecommendations]: 135,
-    [OverviewKpiKind.Net]: 28,
-    [OverviewKpiKind.PayoutMultiple]: 33,
-    [OverviewKpiKind.RealizedNetPerSlot]: 60,
-    [OverviewKpiKind.Roi]: 28,
-    [OverviewKpiKind.TotalFunding]: 110,
+    [OverviewKpiKind.AveragePayout]: 30,
+    [OverviewKpiKind.ExpectedNet]: 30,
+    [OverviewKpiKind.FollowedRecommendations]: 24,
+    [OverviewKpiKind.RealizedNetPerSlot]: 24,
 };
 
-export function KpiRow({ kpis }: { readonly kpis: readonly OverviewKpi[] }) {
+export function KpiRow({
+    kpis,
+    slotNotices = [],
+}: {
+    readonly kpis: readonly OverviewKpi[];
+    readonly slotNotices?: readonly string[];
+}) {
     const isPending = useIsPagePending();
     return (
         <StatStrip
@@ -53,7 +55,7 @@ export function KpiRow({ kpis }: { readonly kpis: readonly OverviewKpi[] }) {
                                   ? ''
                                   : undefined)),
                         id: kpi.kind,
-                        info: kpi.note ?? undefined,
+                        info: infoOf(kpi, slotNotices),
                         isLoading,
                         label: kpi.label,
                         pendingCaption:
@@ -75,4 +77,15 @@ export function KpiRow({ kpis }: { readonly kpis: readonly OverviewKpi[] }) {
                 })}
         />
     );
+}
+
+function infoOf(
+    { kind, note }: OverviewKpi,
+    slotNotices: readonly string[],
+): string | undefined {
+    const lines = [
+        ...(note === null ? [] : [sentenceOf(note)]),
+        ...(kind === OverviewKpiKind.RealizedNetPerSlot ? slotNotices : []),
+    ];
+    return lines.length === 0 ? undefined : lines.join(' ');
 }

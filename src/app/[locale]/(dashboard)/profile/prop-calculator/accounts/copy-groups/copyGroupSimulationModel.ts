@@ -100,9 +100,12 @@ interface CopyGroupBuiltMember {
 interface CopyGroupFigureRow {
     readonly key: CopyGroupFigureKey;
     readonly label: string;
+    readonly margin: null | string;
     readonly note: string;
     readonly value: string;
 }
+
+const SMALLEST_SHOWN_MARGIN = 0.0005;
 
 export const COPY_GROUP_SIMULATION_SEED = 42;
 export const COPY_GROUP_SIMULATION_TRIALS = 5000;
@@ -116,76 +119,100 @@ export function copyGroupFigureRowsOf(
         {
             key: CopyGroupFigureKey.AnyBust,
             label: t('simulation.figure.any-bust.label'),
+            margin: shareErrorText(format, outputs.pAnyBust),
             note: t('simulation.figure.any-bust.note'),
-            value: withStandardError(
-                format.simulatedShare(outputs.pAnyBust.value, outputs.trials),
-                shareErrorText(format, outputs.pAnyBust),
+            value: format.simulatedShare(
+                outputs.pAnyBust.value,
+                outputs.trials,
             ),
         },
         {
             key: CopyGroupFigureKey.AllBustSameDay,
             label: t('simulation.figure.all-bust-same-day.label'),
+            margin: shareErrorText(format, outputs.pAllBustSameDay),
             note: t('simulation.figure.all-bust-same-day.note'),
-            value: withStandardError(
-                format.simulatedShare(
-                    outputs.pAllBustSameDay.value,
-                    outputs.trials,
-                ),
-                shareErrorText(format, outputs.pAllBustSameDay),
+            value: format.simulatedShare(
+                outputs.pAllBustSameDay.value,
+                outputs.trials,
             ),
         },
         {
             key: CopyGroupFigureKey.RealizedPayout,
-            label: t('simulation.figure.realized-payout.label'),
-            note: t('simulation.figure.realized-payout.note', {
+            label: t('simulation.figure.realized-payout.label', {
                 days: String(horizonDays),
             }),
-            value: withStandardError(
-                format.currency(outputs.expectedRealizedGroupPayout.value),
-                format.currency(
-                    outputs.expectedRealizedGroupPayout.standardError,
-                ),
+            margin: format.currency(
+                outputs.expectedRealizedGroupPayout.standardError,
             ),
+            note: t('simulation.figure.realized-payout.note'),
+            value: format.currency(outputs.expectedRealizedGroupPayout.value),
         },
         {
             key: CopyGroupFigureKey.HorizonCredit,
             label: t('simulation.figure.horizon-credit.label'),
-            note: t('simulation.figure.horizon-credit.note'),
-            value: withStandardError(
-                format.currency(outputs.expectedGroupHorizonCredit.value),
-                format.currency(
-                    outputs.expectedGroupHorizonCredit.standardError,
-                ),
+            margin: format.currency(
+                outputs.expectedGroupHorizonCredit.standardError,
             ),
+            note: t('simulation.figure.horizon-credit.note'),
+            value: format.currency(outputs.expectedGroupHorizonCredit.value),
         },
     ];
     if (outputs.expectedGroupResetFees.value > 0) {
         rows.push({
             key: CopyGroupFigureKey.ResetFees,
             label: t('simulation.figure.reset-fees.label'),
-            note: t('simulation.figure.reset-fees.note'),
-            value: withStandardError(
-                format.currency(outputs.expectedGroupResetFees.value),
-                format.currency(outputs.expectedGroupResetFees.standardError),
+            margin: format.currency(
+                outputs.expectedGroupResetFees.standardError,
             ),
+            note: t('simulation.figure.reset-fees.note'),
+            value: format.currency(outputs.expectedGroupResetFees.value),
         });
     }
     const firstBust = outputs.expectedDaysToFirstBustGivenBust;
     rows.push({
         key: CopyGroupFigureKey.DaysToFirstBust,
         label: t('simulation.figure.days-to-first-bust.label'),
+        margin:
+            firstBust?.standardError == null
+                ? null
+                : format.number(firstBust.standardError, 1),
         note: t('simulation.figure.days-to-first-bust.note'),
         value:
             firstBust === null
                 ? t('simulation.noBust')
-                : withStandardError(
-                      format.days(firstBust.value),
-                      firstBust.standardError === null
-                          ? null
-                          : format.number(firstBust.standardError, 1),
-                  ),
+                : format.days(Math.round(firstBust.value)),
     });
     return rows;
+}
+
+export function copyGroupPendingFigures(
+    { t }: CopyGroupsText,
+    horizonDays: number,
+): readonly Pick<CopyGroupFigureRow, 'key' | 'label'>[] {
+    return [
+        {
+            key: CopyGroupFigureKey.AnyBust,
+            label: t('simulation.figure.any-bust.label'),
+        },
+        {
+            key: CopyGroupFigureKey.AllBustSameDay,
+            label: t('simulation.figure.all-bust-same-day.label'),
+        },
+        {
+            key: CopyGroupFigureKey.RealizedPayout,
+            label: t('simulation.figure.realized-payout.label', {
+                days: String(horizonDays),
+            }),
+        },
+        {
+            key: CopyGroupFigureKey.HorizonCredit,
+            label: t('simulation.figure.horizon-credit.label'),
+        },
+        {
+            key: CopyGroupFigureKey.DaysToFirstBust,
+            label: t('simulation.figure.days-to-first-bust.label'),
+        },
+    ];
 }
 
 export function copyGroupSimulationPlanOf(
@@ -263,7 +290,10 @@ function shareErrorText(
     { percent }: LocaleFormat,
     share: CopyGroupSimulationOutputs['pAnyBust'],
 ): null | string {
-    return share.standardError === 0 ? null : percent(share.standardError);
+    const { standardError } = share;
+    return standardError < SMALLEST_SHOWN_MARGIN
+        ? null
+        : percent(standardError);
 }
 
 function unavailable(reason: string): CopyGroupSimulationPlan {
@@ -297,13 +327,6 @@ function unpricedLiveTransferAssumptionsOf(
               ),
           ]
         : [];
-}
-
-function withStandardError(
-    value: string,
-    standardError: null | string,
-): string {
-    return standardError === null ? value : `${value} ± ${standardError}`;
 }
 
 function workerMemberOf(

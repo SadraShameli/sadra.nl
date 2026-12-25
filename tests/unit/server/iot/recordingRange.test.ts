@@ -5,16 +5,14 @@ import { GET as getRecordingRoute } from '~/app/(app)/api/recording/[id]/route';
 
 const mocks = vi.hoisted(() => ({ findRecordingFile: vi.fn() }));
 
-vi.mock('next/cache', () => ({
-    cacheLife: vi.fn(),
-    cacheTag: vi.fn(),
-    revalidateTag: vi.fn(),
-}));
 vi.mock('~/environment', () => ({ environment: { NODE_ENV: 'test' } }));
 vi.mock('~/server/db', () => ({ db: {} }));
+vi.mock('~/lib/auth/server', () => ({
+    auth: { api: { getSession: vi.fn() } },
+    getServerSession: () => Promise.resolve({ user: { id: 'u1' } }),
+}));
 vi.mock('~/lib/email', () => ({}));
 vi.mock('~/lib/notify', () => ({ scheduleFanOut: vi.fn() }));
-vi.mock('~/server/api/root', () => ({ createCaller: vi.fn() }));
 vi.mock('~/trpc/server', () => ({ caller: {} }));
 vi.mock('~/server/iot/RecordingFile', () => ({
     findRecordingFile: mocks.findRecordingFile,

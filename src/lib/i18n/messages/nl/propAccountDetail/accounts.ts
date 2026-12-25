@@ -8,18 +8,14 @@ export const dutchAccountDetailAccountsMessages: Translated<
         archive: 'Archiveren',
         archiveDescription:
             'Het verdwijnt uit de lijst, maar de geschiedenis blijft in je totalen. Je kunt het terugzetten.',
-        archiveNamed: '{account} archiveren',
         archiveTitle: '“{account}” archiveren?',
         deleteDescription:
             'Het account en alles wat erin zit wordt definitief verwijderd. Archiveer het om het in je totalen te houden.',
-        deleteNamed: '{account} verwijderen',
         deleteTitle: '“{account}” verwijderen?',
         open: 'Openen',
         restore: 'Terugzetten',
-        restoreNamed: '{account} terugzetten',
     },
     archived: 'Gearchiveerd',
-    asOf: 'Op {date}',
     balancesFailed: 'Je saldo’s konden niet worden geladen',
     column: {
         account: 'Account',
@@ -27,10 +23,9 @@ export const dutchAccountDetailAccountsMessages: Translated<
         copyGroup: 'Copy group',
         cushion: 'Buffer',
         expectedPayouts: 'Verwachte payouts',
-        firmAndPlan: 'Firm en plan',
         nextAction: 'Volgende actie',
         nextPayout: 'Volgende payout',
-        stage: 'Fase',
+        notes: 'Notities',
         status: 'Status',
     },
     copyGroup: {
@@ -46,10 +41,14 @@ export const dutchAccountDetailAccountsMessages: Translated<
     copyGroupsFailed: 'Je copy groups konden niet worden geladen',
     cushionNotLoaded: 'Verschijnt zodra alles geladen is.',
     empty: {
+        add: 'Account toevoegen',
         description:
-            'Voeg een account toe om het saldo en de payouts bij te houden.',
+            'Voeg een account toe of importeer een lijst. Je regelboek bepaalt het risico per trade.',
+        import: 'Accounts importeren',
+        rulebook: 'Regelboek bekijken',
         title: 'Nog geen accounts',
     },
+    ended: 'Dit account is afgelopen.',
     filter: {
         all: {
             copyGroups: 'Alle copy groups',
@@ -61,7 +60,7 @@ export const dutchAccountDetailAccountsMessages: Translated<
         copyGroup: 'Copy group',
         firm: 'Firm',
         search: 'Accounts zoeken',
-        showArchived: 'Gearchiveerde accounts tonen',
+        showArchived: 'Gearchiveerde tonen',
         stage: 'Fase',
         status: 'Status',
         tag: 'Tag',
@@ -74,8 +73,6 @@ export const dutchAccountDetailAccountsMessages: Translated<
         description: 'Geen account past bij deze filters.',
         title: 'Geen accounts gevonden',
     },
-    noNextPayout: 'Geen',
-    notValued: 'Niet berekend',
     readOnly: {
         archivedCushion: 'Niet berekend voor gearchiveerde accounts.',
         badge: '{issue}. Alleen bekijken.',

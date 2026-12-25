@@ -15,6 +15,7 @@ import {
     AccountAdvicePhase,
     type AccountAdviceState,
     AdviceValuesPhase,
+    OptimaPhase,
     useAccountAdvice,
     type UseAccountAdviceInput,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/useAccountAdvice';
@@ -142,6 +143,14 @@ function Harness({
     return null;
 }
 
+function optimaPhaseOf(
+    state: AccountAdviceState | null,
+): OptimaPhase | undefined {
+    return state?.phase === AccountAdvicePhase.Ready
+        ? state.optima.phase
+        : undefined;
+}
+
 function RecordingHarness({
     frames,
     input,
@@ -198,11 +207,13 @@ describe('useAccountAdvice (PT-34b)', () => {
                 runId: 1,
             });
         });
-        expect(latest.current?.phase).toBe(AccountAdvicePhase.Failed);
-        if (latest.current?.phase !== AccountAdvicePhase.Failed) {
-            throw new Error('expected a failed state');
+        if (
+            latest.current?.phase !== AccountAdvicePhase.Ready ||
+            latest.current.optima.phase !== OptimaPhase.Failed
+        ) {
+            throw new Error('expected failed simulations');
         }
-        const { retry } = latest.current;
+        const { retry } = latest.current.optima;
 
         act(() => {
             retry();
@@ -249,7 +260,7 @@ describe('useAccountAdvice (PT-34b)', () => {
             });
         });
 
-        expect(latest.current?.phase).toBe(AccountAdvicePhase.Ready);
+        expect(optimaPhaseOf(latest.current)).toBe(OptimaPhase.Ready);
         expect(setSpy).toHaveBeenCalledWith(
             ComputationId.Advice,
             expect.any(String),
@@ -288,14 +299,14 @@ describe('useAccountAdvice (PT-34b)', () => {
                 runId: 1,
             });
         });
-        expect(latest.current?.phase).toBe(AccountAdvicePhase.Ready);
+        expect(optimaPhaseOf(latest.current)).toBe(OptimaPhase.Ready);
 
         act(() => root.unmount());
         root = createRoot(container);
         latest.current = null as AccountAdviceState | null;
         renderWithSharedCache();
 
-        expect(latest.current?.phase).toBe(AccountAdvicePhase.Ready);
+        expect(optimaPhaseOf(latest.current)).toBe(OptimaPhase.Ready);
         expect(FakeWorker.instances).toHaveLength(1);
     });
 
@@ -316,7 +327,9 @@ describe('useAccountAdvice (PT-34b)', () => {
                 runId: 1,
             });
         });
-        expect(frames.at(-1)?.phase).toBe(AccountAdvicePhase.Ready);
+        expect(frames.map((frame) => optimaPhaseOf(frame)).at(-1)).toBe(
+            OptimaPhase.Ready,
+        );
 
         frames.length = 0;
         act(() => {
@@ -324,8 +337,8 @@ describe('useAccountAdvice (PT-34b)', () => {
         });
 
         expect(frames.length).toBeGreaterThan(0);
-        expect(frames.map((frame) => frame.phase)).not.toContain(
-            AccountAdvicePhase.Ready,
+        expect(frames.map((frame) => optimaPhaseOf(frame))).not.toContain(
+            OptimaPhase.Ready,
         );
         expect(FakeWorker.instances).toHaveLength(2);
     });
@@ -347,7 +360,9 @@ describe('useAccountAdvice (PT-34b)', () => {
                 runId: 1,
             });
         });
-        expect(frames.at(-1)?.phase).toBe(AccountAdvicePhase.Failed);
+        expect(frames.map((frame) => optimaPhaseOf(frame)).at(-1)).toBe(
+            OptimaPhase.Failed,
+        );
 
         frames.length = 0;
         act(() => {
@@ -359,8 +374,8 @@ describe('useAccountAdvice (PT-34b)', () => {
             );
         });
 
-        expect(frames.map((frame) => frame.phase)).not.toContain(
-            AccountAdvicePhase.Failed,
+        expect(frames.map((frame) => optimaPhaseOf(frame))).not.toContain(
+            OptimaPhase.Failed,
         );
     });
 });
@@ -484,7 +499,7 @@ describe('useAccountAdvice value requests (PT-67)', () => {
 
         finishEngine();
 
-        expect(latest.current?.phase).toBe(AccountAdvicePhase.Ready);
+        expect(optimaPhaseOf(latest.current)).toBe(OptimaPhase.Ready);
         if (latest.current?.phase !== AccountAdvicePhase.Ready) return;
         expect(latest.current.values.phase).toBe(AdviceValuesPhase.Loading);
     });
@@ -597,7 +612,7 @@ describe('useAccountAdvice value requests (PT-67)', () => {
 
         expect(FakeWorker.instances).toHaveLength(3);
         expect(postedRequest(2).values?.rungs[0]?.risk).toBe(750);
-        expect(latest.current?.phase).toBe(AccountAdvicePhase.Ready);
+        expect(optimaPhaseOf(latest.current)).toBe(OptimaPhase.Ready);
         if (latest.current?.phase !== AccountAdvicePhase.Ready) return;
         expect(latest.current.values.phase).toBe(AdviceValuesPhase.Loading);
     });

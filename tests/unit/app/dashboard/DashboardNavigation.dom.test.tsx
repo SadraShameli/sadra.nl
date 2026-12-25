@@ -153,7 +153,7 @@ describe('the dashboard navigation', () => {
         expect(container.textContent).not.toContain('Werkruimte');
         expect(container.textContent).toContain('Beheer');
         expect(container.querySelector('header')?.textContent).toBe(
-            'KrachttrainingInstellingenNaar sitenl',
+            'KrachttrainingInstellingenNaar de sitenl',
         );
     });
 
@@ -165,7 +165,7 @@ describe('the dashboard navigation', () => {
         expect(picker).not.toBeNull();
         expect(picker?.className).not.toContain('hidden');
         expect(picker?.nextElementSibling?.getAttribute('aria-label')).toBe(
-            'Wisselen tussen lichte en donkere modus',
+            'Wisselen tussen licht en donker',
         );
     });
 
@@ -293,5 +293,50 @@ describe('the dashboard navigation', () => {
         expect(login?.textContent).toBe('Log in');
         expect(container.querySelector('[aria-busy="true"]')).toBeNull();
         expect(navigationLinks()).not.toContain('Accounting');
+    });
+
+    it('shows a visitor a lock behind every tool that needs an account, and nobody else', async () => {
+        const lockedTools = () =>
+            [...container.querySelectorAll('a')]
+                .filter((link) => link.textContent.includes('Needs a login'))
+                .map((link) => link.getAttribute('href'));
+        navigation.pathname = routes.propCalculator.simulator;
+        await render(Locale.English, { user: null });
+        expect(lockedTools()).toContain(routes.profile.index);
+        expect(lockedTools()).toContain(routes.propCalculator.accounts.index);
+        expect(lockedTools()).not.toContain(routes.propCalculator.index);
+        expect(
+            container.querySelector(
+                `a[href="${CSS.escape(routes.auth.signup)}"]`,
+            )?.textContent,
+        ).toBe('Sign up');
+    });
+
+    it('locks nothing for somebody who is logged in', async () => {
+        await render(Locale.English);
+        expect(container.textContent).not.toContain('Needs a login');
+    });
+
+    it('offers a visitor Log in on the phone, not Account or Log out', async () => {
+        navigation.pathname = routes.propCalculator.simulator;
+        await render(Locale.English, { isPhone: true, user: null });
+        act(() =>
+            container
+                .querySelector<HTMLButtonElement>(
+                    ':scope header [aria-label="Open navigation"]',
+                )
+                ?.click(),
+        );
+        const menu = document.querySelector('[role="dialog"]');
+        expect(
+            menu?.querySelector(`a[href="${CSS.escape(routes.auth.login)}"]`)
+                ?.textContent,
+        ).toBe('Log in');
+        expect(menu?.textContent).not.toContain('Log out');
+        expect(
+            menu?.querySelector(
+                `a[href="${CSS.escape(routes.profile.account)}"]`,
+            ),
+        ).toBeNull();
     });
 });

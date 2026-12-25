@@ -40,7 +40,7 @@ function compactDayStopRule(
         case DayStopRuleKind.DayGreen:
         case DayStopRuleKind.FirstWin:
         case DayStopRuleKind.None: {
-            return t(`dayStop.compact.${rule.kind}`);
+            return t(`dayStop.kind.${rule.kind}`);
         }
     }
 }

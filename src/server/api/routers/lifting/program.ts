@@ -1,18 +1,22 @@
 import 'server-only';
 import { TRPCError } from '@trpc/server';
 import { and, asc, eq } from 'drizzle-orm';
-import { z } from 'zod';
 
 import { errorText } from '~/lib/i18n/ErrorText';
 import { localeFromHeaders } from '~/lib/i18n/requestLocale';
 import { textIn } from '~/lib/i18n/textIn';
-import { loadOfficialPrograms } from '~/lib/lifting/OfficialCatalog';
 import {
+    programDayName,
+    programDescription,
+    programName,
+} from '~/lib/lifting/programs/BuiltInProgramText';
+import { positionWithin } from '~/lib/lifting/programs/programPosition';
+import {
+    customProgramInputSchema,
     enrollProgramInputSchema,
     exerciseSlugActionSchema,
     idActionSchema,
-    programCategorySchema,
-    programScheduleSchema,
+    updateCustomProgramInputSchema,
     updateUserProgramInputSchema,
 } from '~/lib/lifting/schemas';
 import { USER_PROGRAM_STATUS } from '~/lib/lifting/types';
@@ -21,40 +25,8 @@ import { liftingProgram, liftingUserProgram } from '~/server/db';
 
 import { programVisibleTo } from './visibility';
 
-const customProgramInputSchema = z
-    .object({
-        category: programCategorySchema,
-        daysPerWeek: z.number().int().min(1).max(7),
-        description: z.string().max(2000).optional(),
-        lengthWeeks: z.number().int().min(1).max(52),
-        name: z.string().trim().min(1).max(128),
-        schedule: programScheduleSchema,
-    })
-    .superRefine((input, context) => {
-        if (input.schedule.weeks.length !== input.lengthWeeks) {
-            context.addIssue({
-                code: 'custom',
-                message: errorText('lifting.scheduleWeeks', {
-                    scheduled: input.schedule.weeks.length,
-                    weeks: input.lengthWeeks,
-                }),
-                path: ['schedule', 'weeks'],
-            });
-        }
-        if (
-            input.schedule.weeks.some(
-                (week) => week.days.length > input.daysPerWeek,
-            )
-        ) {
-            context.addIssue({
-                code: 'custom',
-                message: errorText('lifting.scheduleDays', {
-                    days: input.daysPerWeek,
-                }),
-                path: ['schedule', 'weeks'],
-            });
-        }
-    });
+const NAME_LENGTH = 128;
+const SLUG_NAME_LENGTH = 80;
 
 export const liftingProgramRouter = createTRPCRouter({
     advance: protectedProcedure
@@ -125,22 +97,32 @@ export const liftingProgramRouter = createTRPCRouter({
                     message: errorText('lifting.programNotFound'),
                 });
             }
-            const slug = `${program.slug}-copy-${Date.now().toString(36)}`;
+            const locale = localeFromHeaders(ctx.headers);
+            const { t } = textIn(locale, 'lifting');
+            const common = textIn(locale, 'common');
+            const slug = `${program.slug.slice(0, SLUG_NAME_LENGTH)}-copy-${Date.now().toString(36)}`;
             const [row] = await ctx.db
                 .insert(liftingProgram)
                 .values({
                     category: program.category,
                     daysPerWeek: program.daysPerWeek,
-                    description: program.description,
+                    description: programDescription(t, program),
                     isOfficial: false,
                     isPublic: false,
                     lengthWeeks: program.lengthWeeks,
-                    name: textIn(localeFromHeaders(ctx.headers), 'lifting').t(
-                        'programs.copyName',
-                        { name: program.name },
-                    ),
+                    name: t('programs.copyName', {
+                        name: programName(common.t, program.name),
+                    }).slice(0, NAME_LENGTH),
                     ownerId: ctx.userId,
-                    schedule: program.schedule,
+                    schedule: {
+                        weeks: program.schedule.weeks.map((week) => ({
+                            ...week,
+                            days: week.days.map((day) => ({
+                                ...day,
+                                name: programDayName(t, day.name),
+                            })),
+                        })),
+                    },
                     slug,
                 })
                 .returning({
@@ -163,7 +145,7 @@ export const liftingProgramRouter = createTRPCRouter({
                 .toLowerCase()
                 .replaceAll(/[^a-z0-9]+/g, '-')
                 .replaceAll(/^-+|-+$/g, '')
-                .slice(0, 80);
+                .slice(0, SLUG_NAME_LENGTH);
             const slug = `${baseSlug || 'program'}-${Date.now().toString(36)}`;
             const [row] = await ctx.db
                 .insert(liftingProgram)
@@ -283,28 +265,6 @@ export const liftingProgramRouter = createTRPCRouter({
         return { enrollments, owned };
     }),
 
-    listOfficial: protectedProcedure.query(async () => loadOfficialPrograms()),
-
-    nextDay: protectedProcedure
-        .input(idActionSchema)
-        .query(async ({ ctx, input }) => {
-            const enrollment = await ctx.db.query.liftingUserProgram.findFirst({
-                where: (u, { and: a, eq: equals }) =>
-                    a(equals(u.id, input.id), equals(u.userId, ctx.userId)),
-                with: { program: true },
-            });
-            if (!enrollment) {
-                throw new TRPCError({
-                    code: 'NOT_FOUND',
-                    message: errorText('lifting.enrollmentNotFound'),
-                });
-            }
-            const week =
-                enrollment.program.schedule.weeks[enrollment.currentWeek - 1];
-            const day = week?.days[enrollment.currentDay - 1];
-            return { day: day ?? null, enrollment };
-        }),
-
     unenroll: protectedProcedure
         .input(idActionSchema)
         .mutation(async ({ ctx, input }) => {
@@ -318,6 +278,73 @@ export const liftingProgramRouter = createTRPCRouter({
                 );
             return { ok: true };
         }),
+
+    updateCustom: protectedProcedure
+        .input(updateCustomProgramInputSchema)
+        .mutation(async ({ ctx, input }) =>
+            ctx.db.transaction(async (tx) => {
+                const [row] = await tx
+                    .update(liftingProgram)
+                    .set({
+                        category: input.category,
+                        daysPerWeek: input.daysPerWeek,
+                        description: input.description ?? null,
+                        lengthWeeks: input.lengthWeeks,
+                        name: input.name,
+                        schedule: input.schedule,
+                        updatedAt: new Date(),
+                    })
+                    .where(
+                        and(
+                            eq(liftingProgram.id, input.id),
+                            eq(liftingProgram.ownerId, ctx.userId),
+                            eq(liftingProgram.isOfficial, false),
+                        ),
+                    )
+                    .returning({ slug: liftingProgram.slug });
+                if (!row) {
+                    throw new TRPCError({
+                        code: 'NOT_FOUND',
+                        message: errorText('lifting.programNotFound'),
+                    });
+                }
+                const enrollments = await tx
+                    .select({
+                        day: liftingUserProgram.currentDay,
+                        id: liftingUserProgram.id,
+                        week: liftingUserProgram.currentWeek,
+                    })
+                    .from(liftingUserProgram)
+                    .where(
+                        and(
+                            eq(liftingUserProgram.programId, input.id),
+                            eq(liftingUserProgram.userId, ctx.userId),
+                        ),
+                    );
+                for (const { id, ...position } of enrollments) {
+                    const { day, week } = positionWithin(
+                        input.schedule,
+                        position,
+                    );
+                    if (day === position.day && week === position.week)
+                        continue;
+                    await tx
+                        .update(liftingUserProgram)
+                        .set({
+                            currentDay: day,
+                            currentWeek: week,
+                            updatedAt: new Date(),
+                        })
+                        .where(
+                            and(
+                                eq(liftingUserProgram.id, id),
+                                eq(liftingUserProgram.userId, ctx.userId),
+                            ),
+                        );
+                }
+                return row;
+            }),
+        ),
 
     updateEnrollment: protectedProcedure
         .input(updateUserProgramInputSchema)

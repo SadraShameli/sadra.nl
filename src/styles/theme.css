@@ -1,4 +1,10 @@
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark {
+    @media screen {
+        &:where(.dark, .dark *) {
+            @slot;
+        }
+    }
+}
 
 @custom-variant wide-stage {
     @media (width >= 560px) and (aspect-ratio >= 9 / 10) {
@@ -90,6 +96,7 @@
     --color-on-status: var(--on-status);
     --color-capsule: var(--capsule);
     --color-glass: var(--glass);
+    --color-dim: var(--dim);
     --color-scrim: var(--scrim);
     --color-media-black: var(--media-black);
     --color-metal-hi: var(--metal-hi);

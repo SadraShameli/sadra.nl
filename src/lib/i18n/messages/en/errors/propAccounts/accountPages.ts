@@ -1,14 +1,15 @@
 export const accountPagesErrorMessages = {
     amountRequired: 'Enter the amount',
     basisRequired: 'Choose whether the reported total is gross or net',
-    pickFirm: 'Pick a firm',
+    pickFirm: 'Choose a firm',
+    reasonRequired: 'Choose a reason',
     reportedTotalRequired: 'Enter the reported total',
     rulebook: {
         count: 'Enter a whole number',
         dollarAmount: 'Enter a dollar amount',
-        everyFraction: 'Enter every rung fraction',
+        everyFraction: 'Enter every step',
         fractions:
-            'Enter fractions separated by commas, for example 0.2, 0.3, 0.4, 0.1',
+            'Enter percentages with commas between them, for example 20, 30, 40, 10',
         notWholeCents:
             '{dollars, number, ::.########## group-off} dollars is not a whole number of cents',
         number: 'Enter a number',
@@ -21,4 +22,5 @@ export const accountPagesErrorMessages = {
             'the funded take profit scaled to keep the reward multiple: {problem}',
         singleValue: 'Enter a single value',
     },
+    transferKindRequired: 'Choose deposit or withdrawal',
 } as const;

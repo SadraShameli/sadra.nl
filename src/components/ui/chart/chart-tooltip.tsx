@@ -63,7 +63,7 @@ export function ChartTooltipBox({
     return (
         <div
             className={cn(
-                'grid min-w-40 gap-2 rounded-md border border-line-hover bg-surface-raised px-3 py-2.5 text-xs whitespace-nowrap text-ink-muted shadow-float',
+                'grid min-w-24 gap-2 rounded-md border border-line-hover bg-surface-raised px-3 py-2.5 text-xs whitespace-nowrap text-ink-muted shadow-float',
                 className,
             )}
             data-slot="chart-tooltip"

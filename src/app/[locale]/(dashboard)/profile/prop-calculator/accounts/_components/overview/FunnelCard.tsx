@@ -1,27 +1,30 @@
 import { Filter } from 'lucide-react';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 
 import { figureColumns } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
+import { SegmentedSwitch } from '~/components/dashboard';
+import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
-import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
+import {
+    DataTableAlign,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 
-import { type FunnelCardModel } from './overviewModel';
+import { FUNNEL_COHORT_STAGES, type FunnelCardModel } from './overviewModel';
 import { infoLinesOf, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
 import { OverviewTable } from './OverviewTable';
 
 enum FunnelByFirmColumn {
-    Fees = 'fees',
     Firm = 'firm',
     FirstPayout = 'first-payout',
     Funded = 'funded',
     MovedLive = 'moved-live',
-    Net = 'net',
-    NetPayouts = 'net-payouts',
     Passed = 'passed',
     PayoutRate = 'payout-rate',
     Purchased = 'purchased',
@@ -30,15 +33,11 @@ enum FunnelByFirmColumn {
     WithinPlanBusts = 'within-plan-busts',
 }
 
-enum FunnelByStageColumn {
+enum StageFigure {
     Fees = 'fees',
-    Firm = 'firm',
     Net = 'net',
-    NetPayouts = 'net-payouts',
-    Stage = 'stage',
+    NetPayouts = 'netPayouts',
 }
-
-const PENDING_STAGES = 5;
 
 export const FunnelCard = memo(function FunnelCard({
     model,
@@ -48,6 +47,11 @@ export const FunnelCard = memo(function FunnelCard({
     const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
+    const hasCopies = model.rows.some((row) =>
+        [row.purchased, row.passed, row.funded, row.firstPayout].some((count) =>
+            count.includes('('),
+        ),
+    );
     return (
         <OverviewPanel
             info={infoLinesOf(model.disclosures)}
@@ -149,83 +153,25 @@ export const FunnelCard = memo(function FunnelCard({
                                 sortValueOf: (row) => row.sortValues.payoutRate,
                                 textOf: (row) => row.payoutRate,
                             },
-                            {
-                                align: DataTableAlign.End,
-                                header: t('columns.fees'),
-                                id: FunnelByFirmColumn.Fees,
-                                sortValueOf: (row) => row.sortValues.fees,
-                                textOf: (row) => row.fees,
-                            },
-                            {
-                                align: DataTableAlign.End,
-                                header: t('funnel.netPayouts'),
-                                id: FunnelByFirmColumn.NetPayouts,
-                                sortValueOf: (row) => row.sortValues.netPayouts,
-                                textOf: (row) => row.netPayouts,
-                            },
-                            {
-                                align: DataTableAlign.End,
-                                header: t('columns.net'),
-                                id: FunnelByFirmColumn.Net,
-                                sortValueOf: (row) => row.sortValues.net,
-                                textOf: (row) => row.net,
-                            },
                         ],
                         model.rows,
                         { isLoading: isPending },
                     )}
                     data={[...model.rows]}
+                    initialSorting={[
+                        { desc: true, id: FunnelByFirmColumn.Purchased },
+                    ]}
                     kind={DataTableKind.Comparison}
                     rowId={(row) => row.key}
                 />
             )}
+            {hasCopies && (
+                <p className="text-xs text-muted-foreground">
+                    {t('funnel.copies')}
+                </p>
+            )}
             {(isPending || model.stageDollars.length > 0) && (
-                <div className="flex flex-col gap-2">
-                    <PanelSubheading>
-                        {t('funnel.dollarsTitle')}
-                    </PanelSubheading>
-                    <OverviewTable
-                        columns={figureColumns(
-                            [
-                                {
-                                    header: t('columns.firm'),
-                                    id: FunnelByStageColumn.Firm,
-                                    isRowHeader: true,
-                                    textOf: (row) => row.firm,
-                                },
-                                {
-                                    header: t('columns.stage'),
-                                    id: FunnelByStageColumn.Stage,
-                                    textOf: (row) => row.stage,
-                                },
-                                {
-                                    align: DataTableAlign.End,
-                                    header: t('columns.fees'),
-                                    id: FunnelByStageColumn.Fees,
-                                    textOf: (row) => row.fees,
-                                },
-                                {
-                                    align: DataTableAlign.End,
-                                    header: t('funnel.netPayouts'),
-                                    id: FunnelByStageColumn.NetPayouts,
-                                    textOf: (row) => row.netPayouts,
-                                },
-                                {
-                                    align: DataTableAlign.End,
-                                    header: t('columns.net'),
-                                    id: FunnelByStageColumn.Net,
-                                    textOf: (row) => row.net,
-                                },
-                            ],
-                            model.stageDollars,
-                            { isLoading: isPending },
-                        )}
-                        data={[...model.stageDollars]}
-                        kind={DataTableKind.Sequence}
-                        rowId={(row) => row.key}
-                        skeletonRows={PENDING_STAGES}
-                    />
-                </div>
+                <StageDollars rows={model.stageDollars} />
             )}
             {model.unresolvedNote !== null && (
                 <p className="text-xs text-muted-foreground">
@@ -281,3 +227,66 @@ export const FunnelCard = memo(function FunnelCard({
         </OverviewPanel>
     );
 });
+
+function StageDollars({
+    rows,
+}: {
+    readonly rows: FunnelCardModel['stageDollars'];
+}) {
+    const { t } = useText('propOverview');
+    const [figure, setFigure] = useState(StageFigure.Net);
+    return (
+        <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <PanelSubheading>{t('funnel.dollarsTitle')}</PanelSubheading>
+                <SegmentedSwitch
+                    label={t('funnel.dollarsTitle')}
+                    onValueChange={setFigure}
+                    options={[
+                        { label: t('columns.net'), value: StageFigure.Net },
+                        { label: t('columns.spend'), value: StageFigure.Fees },
+                        {
+                            label: t('columns.payouts'),
+                            value: StageFigure.NetPayouts,
+                        },
+                    ]}
+                    value={figure}
+                />
+            </div>
+            <OverviewTable
+                columns={[
+                    {
+                        cell: ({ row }) => row.original.firm,
+                        header: t('columns.firm'),
+                        id: FunnelByFirmColumn.Firm,
+                        meta: { isRowHeader: true },
+                    },
+                    ...FUNNEL_COHORT_STAGES.map(
+                        (
+                            stage,
+                        ): DataTableColumn<
+                            FunnelCardModel['stageDollars'][number]
+                        > => ({
+                            cell: ({ row }) => {
+                                const dollars = row.original.stages[stage];
+                                return dollars === null ? (
+                                    <MissingValue
+                                        reason={t('funnel.notReached')}
+                                    />
+                                ) : (
+                                    dollars[figure]
+                                );
+                            },
+                            header: t(`funnel.stage.${stage}`),
+                            id: stage,
+                            meta: { align: DataTableAlign.End },
+                        }),
+                    ),
+                ]}
+                data={[...rows]}
+                kind={DataTableKind.Sequence}
+                rowId={(row) => row.key}
+            />
+        </>
+    );
+}

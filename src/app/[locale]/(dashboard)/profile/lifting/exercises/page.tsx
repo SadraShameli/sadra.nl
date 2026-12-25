@@ -1,21 +1,27 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
+import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
+import { AddExerciseButton } from '~/app/[locale]/(dashboard)/profile/lifting/_components/ExerciseDialog';
 import { ExercisesBrowser } from '~/app/[locale]/(dashboard)/profile/lifting/_components/ExercisesBrowser';
 import { INITIAL_EXERCISES } from '~/app/[locale]/(dashboard)/profile/lifting/_components/initialQueries';
-import { LiftingPageHeader } from '~/app/[locale]/(dashboard)/profile/lifting/_components/LiftingPageHeader';
+import { DashboardPage } from '~/components/dashboard';
 import { PageTransition } from '~/components/PageTransition';
 import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
+import { routes } from '~/lib/site/routes';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await serverText('lifting');
-    return {
-        description: t('pages.exercises.metaDescription'),
-        title: t('pages.exercises.title'),
-    };
+    return pageMetadata(
+        routes.lifting.exercises,
+        t('pages.exercises.metaDescription'),
+    );
 }
 
 export default async function LiftingExercisesPage() {
@@ -23,19 +29,21 @@ export default async function LiftingExercisesPage() {
     return (
         <PageTransition>
             <div className="app-lifting__exercises">
-                <LiftingPageHeader
+                <DashboardPage
+                    actions={<AddExerciseButton />}
                     description={t('pages.exercises.lead')}
-                    title={t('pages.exercises.title')}
-                />
-                <Suspense
-                    fallback={
-                        <PendingPage>
-                            <ExercisesBrowser />
-                        </PendingPage>
-                    }
+                    title={await readPageName(routes.lifting.exercises)}
                 >
-                    <LiftingExercisesContent />
-                </Suspense>
+                    <Suspense
+                        fallback={
+                            <PendingPage>
+                                <ExercisesBrowser />
+                            </PendingPage>
+                        }
+                    >
+                        <LiftingExercisesContent />
+                    </Suspense>
+                </DashboardPage>
             </div>
         </PageTransition>
     );

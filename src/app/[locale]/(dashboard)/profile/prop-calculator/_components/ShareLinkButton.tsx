@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import { Button } from '~/components/ui/button';
-import { cn } from '~/lib/utilities';
 
 enum ShareStatus {
     Copied = 'copied',
@@ -24,6 +23,7 @@ export default function ShareLinkButton({
 }: ShareLinkButtonProperties) {
     const t = useTranslations('propTools.shareLink');
     const [status, setStatus] = useState<ShareStatus>(ShareStatus.Idle);
+    const [width, setWidth] = useState<number>();
 
     useEffect(() => {
         if (status === ShareStatus.Idle) return;
@@ -34,7 +34,8 @@ export default function ShareLinkButton({
         return () => clearTimeout(timer);
     }, [status]);
 
-    const handleCopy = async () => {
+    const handleCopy = async (button: HTMLButtonElement) => {
+        setWidth(button.offsetWidth);
         if (typeof window === 'undefined') return;
         try {
             await navigator.clipboard.writeText(
@@ -49,13 +50,11 @@ export default function ShareLinkButton({
     return (
         <>
             <Button
-                className={cn(
-                    'app-prop-calculator__share-link',
-                    'h-7 gap-1.5 px-2 text-xs',
-                )}
+                className="app-prop-calculator__share-link"
                 data-state={status}
-                onClick={handleCopy}
+                onClick={(event) => void handleCopy(event.currentTarget)}
                 size="sm"
+                style={{ minWidth: width }}
                 variant="outline"
             >
                 <ShareStatusLabel status={status} />
@@ -73,7 +72,7 @@ function ShareStatusLabel({ status }: { status: ShareStatus }) {
         case ShareStatus.Copied: {
             return (
                 <>
-                    <Check className="size-3.5" />
+                    <Check />
                     {t('copied')}
                 </>
             );
@@ -81,7 +80,7 @@ function ShareStatusLabel({ status }: { status: ShareStatus }) {
         case ShareStatus.Failed: {
             return (
                 <>
-                    <TriangleAlert className="size-3.5" />
+                    <TriangleAlert />
                     {t('failed')}
                 </>
             );
@@ -89,7 +88,7 @@ function ShareStatusLabel({ status }: { status: ShareStatus }) {
         case ShareStatus.Idle: {
             return (
                 <>
-                    <Link2 className="size-3.5" />
+                    <Link2 />
                     {t('share')}
                 </>
             );

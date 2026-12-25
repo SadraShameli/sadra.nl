@@ -4,7 +4,8 @@ export const propOverviewFunnelMessages = {
         pending: 'Why accounts were lost appears once everything is loaded.',
         ready: '“Rule broken” means that a rule was broken or you took too much risk. “Followed the plan” means that you kept to it and still lost.',
     },
-    dollarsTitle: 'Spend per stage',
+    copies: 'Between brackets: copied accounts counted once.',
+    dollarsTitle: 'Money per stage',
     gap: '{stage}: {perAttempt} per attempt, {perMonth} per month compared with the simulation.',
     gapNoiseUnknown:
         '{stage}: {perAttempt} per attempt, {perMonth} per month compared with the simulation. This can be luck.',
@@ -18,6 +19,7 @@ export const propOverviewFunnelMessages = {
     majorityVote:
         'Accounts bought together in one copy group count once, as passed when more than half of them did.',
     netPayouts: 'Payouts received',
+    notReached: 'No account got this far.',
     noWeakness: 'No stage is clearly worse than expected.',
     noWeaknessUntested:
         'No stage is clearly worse than expected. The largest difference is in {stages}, but that can be luck.',

@@ -1,6 +1,6 @@
 'use client';
 
-import { ClipboardCheck, ClipboardList, Eye } from 'lucide-react';
+import { ClipboardCheck, ClipboardList } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { z } from 'zod';
@@ -8,25 +8,38 @@ import { z } from 'zod';
 import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 import type { Outcome } from '~/lib/trading/types';
 
+import { StatusBadge, StatusBadgeTone } from '~/components/dashboard';
+import { MissingValue } from '~/components/MissingValue';
 import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import { RelativeTime } from '~/components/RelativeTime';
-import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
 import { ToolPanel } from '~/components/ToolPanel';
-import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import {
+    DataTable,
+    DataTableCardPriority,
+    type DataTableColumn,
+    DataTableColumnKind,
+} from '~/components/ui/data-table';
+import {
+    EmptyState,
+    EmptyStatePanel,
+    EmptyStateSize,
+} from '~/components/ui/empty-state';
 import { SkeletonText } from '~/components/ui/skeleton';
-import { useDisplayDateTime } from '~/components/useDisplayDateTime';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '~/components/ui/tooltip';
 import { Link, useRouter } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { routes } from '~/lib/site/routes';
-import { dateKey, filterAssessments } from '~/lib/trading/analytics';
-import { cn } from '~/lib/utilities';
+import { filterAssessments } from '~/lib/trading/analytics';
+import { planDateTime } from '~/lib/trading/planTime';
 
 import {
     assessmentLabel,
-    GradeTile,
+    gradeText,
     MENTAL_FLAGS,
     type MentalFlag,
     OutcomeBadge,
@@ -35,9 +48,12 @@ import { AssessmentDetailDialog } from './journal/AssessmentDetailDialog';
 import {
     GRADES,
     isJournalFiltered,
+    JournalDateFilter,
     JournalFilters,
     type JournalFilterState,
 } from './journal/JournalFilters';
+
+const HIDDEN_AT_FIRST = { mental: false };
 
 const NEWEST_FIRST = [{ desc: true, id: 'when' }];
 
@@ -50,11 +66,10 @@ const UNFILTERED_JOURNAL: JournalFilterState = {
     planIds: [],
     query: null,
     setupTypes: [],
-    singleDate: null,
     windowIds: [],
 };
 
-const SINGLE_DATE_SCHEMA = z.iso.date();
+const DATE_SCHEMA = z.iso.date();
 
 interface JournalViewProperties {
     history: StoredAssessment[];
@@ -121,8 +136,12 @@ function buildSearchParameters(state: JournalFilterState): URLSearchParams {
         sp.set('q', state.query.trim());
     if (state.dateFrom) sp.set('dateFrom', state.dateFrom);
     if (state.dateTo) sp.set('dateTo', state.dateTo);
-    if (state.singleDate) sp.set('date', state.singleDate);
     return sp;
+}
+
+function dateParameter(sp: URLSearchParams, key: string): null | string {
+    const parsed = DATE_SCHEMA.safeParse(sp.get(key));
+    return parsed.success ? parsed.data : null;
 }
 
 function ignoreChange(): void {
@@ -140,7 +159,6 @@ function JournalScreen({
 }) {
     const { format, t } = useText('tradeChecklist');
     const isPending = useIsPagePending();
-    const displayDateTime = useDisplayDateTime();
     const [selectedId, setSelectedId] = useState<null | string>(null);
 
     const projected = useMemo(
@@ -184,7 +202,7 @@ function JournalScreen({
     );
 
     const filtered = useMemo(() => {
-        const result = filterAssessments(projected, {
+        return filterAssessments(projected, {
             dateFrom: state.dateFrom,
             dateTo: state.dateTo,
             grades: state.grades,
@@ -195,9 +213,6 @@ function JournalScreen({
             setupTypes: state.setupTypes,
             windowIds: state.windowIds,
         });
-        return state.singleDate
-            ? result.filter((r) => dateKey(r.createdAt) === state.singleDate)
-            : result;
     }, [projected, state]);
 
     const clear = () => onStateChange(UNFILTERED_JOURNAL);
@@ -208,31 +223,34 @@ function JournalScreen({
         () => [
             {
                 accessorFn: (row) => -GRADES.indexOf(row.grade),
-                cell: ({ row }) => <GradeTile grade={row.original.grade} />,
+                cell: ({ row }) => (
+                    <>
+                        <span aria-hidden className="font-medium">
+                            {gradeText(row.original.grade)}
+                        </span>
+                        <span className="sr-only">
+                            {assessmentLabel(
+                                { format, t },
+                                row.original,
+                                (value) => planDateTime(format, value),
+                            )}
+                        </span>
+                    </>
+                ),
                 header: t('shared.grade'),
                 id: 'grade',
                 meta: {
                     isRowHeader: true,
-                    pending: () => <GradeTile grade="" />,
+                    pending: () => <SkeletonText className="w-6" />,
                 },
-            },
-            {
-                accessorKey: 'score',
-                cell: ({ row }) => (
-                    <span className="tabular-nums">
-                        {format.score(row.original.score)}
-                    </span>
-                ),
-                header: t('journal.score'),
-                id: 'score',
             },
             {
                 accessorFn: (row) => row.outcomeR,
                 cell: ({ row }) =>
                     row.original.outcome === null ? (
-                        <span className="text-muted-foreground">
+                        <StatusBadge tone={StatusBadgeTone.Quiet}>
                             {t('journal.outcomeOpen')}
-                        </span>
+                        </StatusBadge>
                     ) : (
                         <OutcomeBadge
                             outcome={row.original.outcome}
@@ -241,17 +259,49 @@ function JournalScreen({
                     ),
                 header: t('shared.outcome'),
                 id: 'outcome',
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    pending: () => (
+                        <StatusBadge>
+                            <SkeletonText className="w-10" />
+                        </StatusBadge>
+                    ),
+                },
+            },
+            {
+                accessorKey: 'score',
+                cell: ({ row }) => format.number(row.original.score, 0),
+                header: t('journal.score'),
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Number,
+                },
+            },
+            {
+                accessorFn: (row) => new Date(row.createdAt).getTime(),
+                cell: ({ row }) => (
+                    <RelativeTime
+                        text={planDateTime(format, row.original.createdAt)}
+                        value={row.original.createdAt}
+                    />
+                ),
+                header: t('journal.when'),
+                id: 'when',
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Date,
+                },
             },
             {
                 accessorFn: (row) => row.windowLabel,
                 cell: ({ row }) =>
                     row.original.hasReadableWindow ? (
                         <span
-                            className={cn(
-                                'whitespace-nowrap',
-                                row.original.windowLabel === null &&
-                                    'text-muted-foreground',
-                            )}
+                            className={
+                                row.original.windowLabel === null
+                                    ? 'text-muted-foreground'
+                                    : undefined
+                            }
                         >
                             {row.original.windowLabel ??
                                 t('journal.outsideWindow')}
@@ -267,17 +317,15 @@ function JournalScreen({
                 cell: ({ row }) =>
                     row.original.hasReadableMental ? (
                         row.original.mentalFlags.length === 0 ? (
-                            <span className="text-muted-foreground">
-                                {t('journal.noMentalFlags')}
-                            </span>
+                            <MissingValue />
                         ) : (
-                            <div className="flex flex-wrap gap-1">
-                                {row.original.mentalFlags.map((flag) => (
-                                    <Badge key={flag}>
-                                        {t(`labels.mentalFlags.${flag}`)}
-                                    </Badge>
-                                ))}
-                            </div>
+                            <span className="block max-w-48 whitespace-normal table-cards:max-w-none">
+                                {row.original.mentalFlags
+                                    .map((flag) =>
+                                        t(`labels.mentalFlags.${flag}`),
+                                    )
+                                    .join(', ')}
+                            </span>
                         )
                     ) : (
                         <UnreadableDetail />
@@ -286,88 +334,73 @@ function JournalScreen({
                 id: 'mental',
             },
             {
+                accessorFn: (row) => row.notesSnippet,
                 cell: ({ row }) =>
-                    row.original.notesSnippet ||
-                    row.original.hasReadableNotes ? (
-                        <p className="m-0 line-clamp-2 max-w-80 text-muted-foreground">
-                            {row.original.notesSnippet || t('journal.noNotes')}
-                        </p>
+                    row.original.notesSnippet ? (
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <span className="line-clamp-1 text-muted-foreground table-cards:line-clamp-none">
+                                    {row.original.notesSnippet}
+                                </span>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-96 whitespace-normal">
+                                {row.original.notesSnippet}
+                            </TooltipContent>
+                        </Tooltip>
+                    ) : row.original.hasReadableNotes ? (
+                        <MissingValue />
                     ) : (
                         <UnreadableDetail />
                     ),
                 enableSorting: false,
                 header: t('shared.notes'),
                 id: 'notes',
+                meta: { isLongText: true },
             },
-            {
-                accessorFn: (r) => new Date(r.createdAt).getTime(),
-                cell: ({ row }) => (
-                    <RelativeTime
-                        className="whitespace-nowrap text-muted-foreground"
-                        value={row.original.createdAt}
-                    />
-                ),
-                header: t('journal.when'),
-                id: 'when',
-            },
-            rowActionsColumn<Row>({
-                actionsOf: (row) => [
-                    {
-                        icon: Eye,
-                        kind: RowActionKind.Select,
-                        label: t('journal.view'),
-                        onSelect: () => setSelectedId(row.id),
-                    },
-                ],
-                labelOf: (row) =>
-                    assessmentLabel({ format, t }, row, displayDateTime),
-            }),
         ],
-        [displayDateTime, format, t],
+        [format, t],
     );
+
+    const selected = history.find(({ id }) => id === selectedId) ?? null;
 
     if (!isPending && history.length === 0) {
         return (
-            <ToolPanel
-                className="app-trade-checklist__journal-view"
-                title={t('journal.assessments')}
-            >
-                <EmptyState
-                    action={
-                        <Button asChild>
-                            <Link href={routes.tradeChecklist.index}>
-                                <ClipboardCheck data-icon="inline-start" />
-                                {t('shared.runChecklist')}
-                            </Link>
-                        </Button>
-                    }
-                    description={t('journal.emptyDescription')}
-                    icon={ClipboardList}
-                    title={t('shared.noAssessmentsYet')}
-                />
-            </ToolPanel>
+            <EmptyStatePanel
+                action={
+                    <Button asChild>
+                        <Link href={routes.tradeChecklist.index}>
+                            <ClipboardCheck data-icon="inline-start" />
+                            {t('shared.runChecklist')}
+                        </Link>
+                    </Button>
+                }
+                description={t('journal.emptyDescription')}
+                icon={ClipboardList}
+                title={t('shared.noAssessmentsYet')}
+            />
         );
     }
 
     return (
         <ToolPanel
-            className="app-trade-checklist__journal-view"
-            description={
-                isPending ? (
-                    <SkeletonText />
-                ) : (
-                    t(
-                        hasFiltersActive
-                            ? 'journal.countFiltered'
-                            : 'journal.count',
-                        { shown: filtered.length, total: history.length },
-                    )
+            actions={
+                hasFiltersActive && (
+                    <span
+                        className="text-sm text-muted-foreground tabular-nums"
+                        role="status"
+                    >
+                        {t('journal.count', {
+                            shown: filtered.length,
+                            total: history.length,
+                        })}
+                    </span>
                 )
             }
-            info={t('journal.filterInfo')}
+            className="app-trade-checklist__journal-view"
             title={t('journal.assessments')}
         >
             <DataTable<Row>
+                areFiltersFolded
                 columns={columns}
                 data={filtered}
                 emptyState={
@@ -388,19 +421,26 @@ function JournalScreen({
                         state={state}
                     />
                 }
+                initialColumnVisibility={HIDDEN_AT_FIRST}
                 initialSorting={NEWEST_FIRST}
                 onResetFilters={clear}
+                onRowOpen={(row) => setSelectedId(row.id)}
                 rowId={(r) => r.id}
                 search={{
                     onChange: (query) =>
                         onStateChange({ ...state, query: query || null }),
                     value: state.query ?? '',
                 }}
+                toolbarEnd={
+                    <JournalDateFilter onChange={onStateChange} state={state} />
+                }
+                totalRows={history.length}
             />
 
             <AssessmentDetailDialog
                 onClose={() => setSelectedId(null)}
-                row={history.find(({ id }) => id === selectedId) ?? null}
+                planName={plans.find(({ id }) => id === selected?.planId)?.name}
+                row={selected}
             />
         </ToolPanel>
     );
@@ -412,9 +452,10 @@ function parseMulti(sp: URLSearchParams, key: string): string[] {
 }
 
 function parseStateFromUrl(sp: URLSearchParams): JournalFilterState {
+    const day = dateParameter(sp, 'date');
     return {
-        dateFrom: sp.get('dateFrom'),
-        dateTo: sp.get('dateTo'),
+        dateFrom: day ?? dateParameter(sp, 'dateFrom'),
+        dateTo: day ?? dateParameter(sp, 'dateTo'),
         grades: parseMulti(sp, 'grade'),
         mentalFlags: parseMulti(
             sp,
@@ -424,14 +465,8 @@ function parseStateFromUrl(sp: URLSearchParams): JournalFilterState {
         planIds: parseMulti(sp, 'planId'),
         query: sp.get('q'),
         setupTypes: parseMulti(sp, 'setupType'),
-        singleDate: singleDateParameter(sp.get('date')),
         windowIds: parseMulti(sp, 'windowId'),
     };
-}
-
-function singleDateParameter(raw: null | string): null | string {
-    const parsed = SINGLE_DATE_SCHEMA.safeParse(raw);
-    return parsed.success ? parsed.data : null;
 }
 
 function UnreadableDetail() {

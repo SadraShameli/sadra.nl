@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    buildDefaultLabScenarios,
     CalculatorActionType,
     calculatorReducer,
     defaultCalculatorState,
@@ -17,6 +16,8 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { OBJECTIVE_URL_PARAMETER } from '~/lib/schemas/url';
+
+import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
 
 describe('buildShareLink', () => {
     it('adds the page inputs the page passes to the shared calculator state', () => {
@@ -58,7 +59,7 @@ describe('buildShareLink', () => {
         ['/profile/prop-calculator/strategy-lab', 'lab'],
         ['/profile/prop-calculator/planner', 'pf'],
     ])('carries the data of %s in a Dutch link too', (pathname, name) => {
-        const state = defaultCalculatorState(buildDefaultLabScenarios());
+        const state = namedCalculatorState();
         const link = new URL(
             buildShareLink('https://sadra.nl', `/nl${pathname}`, state, {}),
         );
@@ -68,7 +69,7 @@ describe('buildShareLink', () => {
     });
 
     it('carries the lab scenarios and the portfolio only on the page that uses them (PT-119)', () => {
-        const state = defaultCalculatorState();
+        const state = namedCalculatorState();
         const parametersOn = (pathname: string) =>
             new URL(buildShareLink('https://sadra.nl', pathname, state, {}))
                 .searchParams;

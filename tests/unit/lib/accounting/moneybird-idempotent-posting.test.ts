@@ -234,7 +234,7 @@ describe('MoneybirdSession.postBooking idempotency', () => {
 
         await expect(
             session.postBooking(booking, firstAttempt()),
-        ).rejects.toThrow('2 mutations');
+        ).rejects.toThrow('2 entries');
         expect(created).toEqual([]);
     });
 

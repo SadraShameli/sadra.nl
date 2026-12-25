@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 
 import { isAwaitingToolsResult } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/BankrollRunStatus';
 import { useToolsRequest } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useToolsRequest';
+import { CheckedField } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CheckedField';
 import {
     SAMPLE_AMOUNT,
     SAMPLE_COUNT,
@@ -19,11 +20,7 @@ import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/profile/prop-calcu
 import { InfoNote } from '~/components/InfoNote';
 import { SampledSentence, SampledText } from '~/components/SampledText';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
-import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
-import { FieldError } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
-import { Label } from '~/components/ui/label';
 import { useErrorText, useText } from '~/lib/i18n/useText';
 import {
     assumptionText,
@@ -33,13 +30,13 @@ import { type FundedValueEstimateResult } from '~/lib/prop-calculator/advisor/va
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import { stableJson } from '~/lib/stableJson';
 
+import { ValueBlock } from './ValueBlock';
 import {
     dollarRangeText,
     fundedValueEstimateToolsRequest,
     fundedValueSampleSize,
     isInvalidSampleSizeField,
     parseFundedValueSampleSizeField,
-    sampleRangeCaption,
     sampleRangeText,
     toolsWorkerCancelledText,
     toolsWorkerFailureReason,
@@ -50,7 +47,6 @@ import {
 } from './valueCardsModel';
 
 const PENDING_SAMPLE_SIZE = 5;
-const SAMPLE_SIZE_ERROR_ID = 'funded-value-sample-size-error';
 
 export function FundedValueCard({
     cards,
@@ -118,92 +114,66 @@ export function FundedValueCard({
         shouldShowWorkerOutput && isAwaitingToolsResult(worker.state);
 
     return (
-        <section aria-labelledby="funded-value-heading">
-            <ToolPanel
-                description={toolText.t('fundedValue.window', {
-                    days: toolText.format.exact(fundedHorizonDays),
-                })}
-                info={
-                    result === null ||
-                    (result.liveTransfer === undefined &&
-                        result.cumulativePayoutTrigger ===
-                            undefined) ? undefined : (
-                        <FundedValueAssumptions result={result} />
-                    )
-                }
-                isComputing={isComputing}
-                title={t('title')}
-                titleAs="h3"
-                titleId="funded-value-heading"
-            >
-                <div className="flex flex-col gap-1">
-                    <Label htmlFor="funded-value-sample-size">
-                        {t('sampleSize')}
-                    </Label>
-                    <Input
-                        aria-describedby={
-                            isSampleSizeInvalid
-                                ? SAMPLE_SIZE_ERROR_ID
-                                : undefined
-                        }
-                        aria-invalid={isSampleSizeInvalid}
-                        className="max-w-40"
-                        disabled={isRefused}
-                        id="funded-value-sample-size"
-                        inputMode="numeric"
-                        onChange={(event) => {
-                            setSampleSizeText(event.target.value);
-                        }}
-                        placeholder={
-                            rulebookSampleThreshold === null
-                                ? t('sampleSizePlaceholder')
-                                : String(rulebookSampleThreshold)
-                        }
-                        type="number"
-                        value={sampleSizeText}
+        <ValueBlock
+            description={toolText.t('fundedValue.window', {
+                days: toolText.format.exact(fundedHorizonDays),
+            })}
+            id="funded-value"
+            info={
+                result === null ||
+                (result.liveTransfer === undefined &&
+                    result.cumulativePayoutTrigger ===
+                        undefined) ? undefined : (
+                    <FundedValueAssumptions result={result} />
+                )
+            }
+            isComputing={isComputing}
+            title={t('title')}
+        >
+            <div className="md:max-w-80">
+                <CheckedField
+                    error={isSampleSizeInvalid ? t('sampleSizeInvalid') : null}
+                    hint={t(isRefused ? 'refused' : 'sampleSizeHint')}
+                    id="funded-value-sample-size"
+                    isDisabled={isRefused}
+                    isWhole
+                    label={t('sampleSize')}
+                    onTextChange={setSampleSizeText}
+                    placeholder={
+                        rulebookSampleThreshold === null
+                            ? t('sampleSizePlaceholder')
+                            : String(rulebookSampleThreshold)
+                    }
+                    text={sampleSizeText}
+                />
+            </div>
+            <div aria-live="polite" className="flex flex-col gap-3">
+                {failureReason === null ? null : (
+                    <Alert variant="destructive">
+                        <AlertDescription>
+                            {writeError(failureReason)}
+                        </AlertDescription>
+                    </Alert>
+                )}
+                {cancelledText === null ? null : (
+                    <InfoNote>{cancelledText}</InfoNote>
+                )}
+                {result === null && !isComputing ? null : (
+                    <StatStrip
+                        isLoading={result === null}
+                        items={fundedValueItems(
+                            toolText,
+                            toolsText,
+                            engineText,
+                            result,
+                            result === null
+                                ? pendingSampleSize
+                                : settled.sampleSize,
+                        )}
                     />
-                    {isRefused ? (
-                        <p className="text-xs text-muted-foreground">
-                            {t('refused')}
-                        </p>
-                    ) : null}
-                    {isSampleSizeInvalid ? (
-                        <FieldError
-                            className="text-xs"
-                            id={SAMPLE_SIZE_ERROR_ID}
-                        >
-                            {t('sampleSizeInvalid')}
-                        </FieldError>
-                    ) : null}
-                </div>
-                <div aria-live="polite" className="flex flex-col gap-3">
-                    {failureReason === null ? null : (
-                        <Alert variant="destructive">
-                            <AlertDescription>
-                                {writeError(failureReason)}
-                            </AlertDescription>
-                        </Alert>
-                    )}
-                    {cancelledText === null ? null : (
-                        <InfoNote>{cancelledText}</InfoNote>
-                    )}
-                    {result === null && !isComputing ? null : (
-                        <StatStrip
-                            isLoading={result === null}
-                            items={fundedValueItems(
-                                toolText,
-                                toolsText,
-                                engineText,
-                                result,
-                                result === null
-                                    ? pendingSampleSize
-                                    : settled.sampleSize,
-                            )}
-                        />
-                    )}
-                </div>
-            </ToolPanel>
-        </section>
+                )}
+            </div>
+        </ValueBlock>
     );
 }
 
@@ -274,16 +244,7 @@ function fundedValueItems(
             />
         ),
     };
-    const pendingRangeCaption = (
-        <SampledSentence
-            write={(sampled) =>
-                t('fundedValue.rangeCaption', {
-                    caption: engineText.t('advisor.value.sampleRange'),
-                    count: sampled(format.count(sampleSize ?? 0)),
-                })
-            }
-        />
-    );
+    const rangeCount = format.count(sampleSize ?? 0);
     const sampleRange = (lower: string, upper: string) => (
         <SampledText>{t('fundedValue.range', { lower, upper })}</SampledText>
     );
@@ -301,17 +262,10 @@ function fundedValueItems(
         ...(hasSampleSize
             ? [
                   {
-                      caption:
-                          result === null
-                              ? null
-                              : sampleRangeCaption(
-                                    toolText,
-                                    engineText,
-                                    result.dollarSampleRange,
-                                ),
                       id: 'dollar-range',
-                      label: t('fundedValue.dollarRange'),
-                      pendingCaption: pendingRangeCaption,
+                      label: t('fundedValue.dollarRange', {
+                          count: rangeCount,
+                      }),
                       pendingValue: sampleRange(
                           format.currency(SAMPLE_COUNT),
                           format.currency(SAMPLE_AMOUNT),
@@ -354,17 +308,10 @@ function fundedValueItems(
         ...(hasSampleSize
             ? [
                   {
-                      caption:
-                          result === null
-                              ? null
-                              : sampleRangeCaption(
-                                    toolText,
-                                    engineText,
-                                    result.sampleRange,
-                                ),
                       id: 'payout-range',
-                      label: t('fundedValue.payoutRange'),
-                      pendingCaption: pendingRangeCaption,
+                      label: t('fundedValue.payoutRange', {
+                          count: rangeCount,
+                      }),
                       pendingValue: sampleRange(
                           format.number(1, 2),
                           format.number(1, 2),

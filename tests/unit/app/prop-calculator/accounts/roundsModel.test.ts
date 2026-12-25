@@ -8,6 +8,7 @@ import {
     nextRoundCardModelOf,
     NextRoundRecommendation,
     nextRoundResultSummaryOf,
+    roundNameFor,
     roundsPageModel,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rounds/roundsModel';
 import { NOT_APPLICABLE } from '~/lib/format';
@@ -230,7 +231,7 @@ describe('roundsPageModel', () => {
             model.rounds.find((row) => row.label === label);
         expect(rowOf('Closed push')).toMatchObject({
             cycleDays: '41 days',
-            inProgressText: 'None',
+            openMemberCount: 0,
             payoutsCents: '$300',
             sortValues: {
                 cycleDays: 41,
@@ -243,7 +244,7 @@ describe('roundsPageModel', () => {
         });
         expect(rowOf('Open push')).toMatchObject({
             cycleDays: NOT_APPLICABLE,
-            inProgressText: '1 active',
+            openMemberCount: 1,
             payoutsCents: '$0',
             sortValues: {
                 cycleDays: null,
@@ -298,18 +299,16 @@ describe('roundsPageModel', () => {
         expect(model.perFirm[0]).toMatchObject({
             closedRounds: '3',
             firm: EVAL_PLAN.firm.displayName,
-            max: '2×',
-            min: '0.5×',
+            mean: '1.5×',
             rounds: '3',
             sharePositive: 'only 3 results',
             sortValues: {
                 closedRounds: 3,
-                max: 2,
                 mean: 1.5,
-                min: 0.5,
                 rounds: 3,
                 sharePositive: null,
             },
+            spread: '0.5× to 2×',
         });
     });
 
@@ -369,19 +368,16 @@ describe('roundsPageModel', () => {
         );
         expect(model.perFirm[0]).toMatchObject({
             closedRounds: '1',
-            max: '2×',
             mean: '2×',
-            min: '2×',
             rounds: '3',
             sharePositive: 'only 1 result',
             sortValues: {
                 closedRounds: 1,
-                max: 2,
                 mean: 2,
-                min: 2,
                 rounds: 3,
                 sharePositive: null,
             },
+            spread: null,
         });
     });
 
@@ -451,11 +447,9 @@ describe('roundsPageModel', () => {
         );
         const [row] = model.rounds;
         if (row === undefined) throw new Error('expected the round to appear');
-        expect(row.likeThisEndsNetNegativeModeled).toMatch(
-            /^\d\d% \(1 attempt, 500 draws\)$/,
-        );
-        expect(row.likeThisEndsNetNegativeClosedForm).toBe('50%');
-        expect(row.likeThisEndsNetNegativeModeled).toContain(
+        expect(row.chanceBasis).toBe('1 attempt, quick estimate 50%');
+        expect(model.chanceMissingReason).toBeNull();
+        expect(row.chance).toBe(
             ROUNDS_TEXT.format.simulatedShare(
                 row.sortValues.likeThisEndsNetNegative ?? NaN,
                 500,
@@ -492,10 +486,9 @@ describe('roundsPageModel', () => {
         );
         const [row] = model.rounds;
         if (row === undefined) throw new Error('expected the round to appear');
-        expect(row.likeThisEndsNetNegativeModeled).toBe(
-            '1 ended attempt is too few to say something',
-        );
-        expect(row.likeThisEndsNetNegativeClosedForm).toBe(NOT_APPLICABLE);
+        expect(model.chanceMissingReason).toBe('1 ended attempt is too few');
+        expect(row.chance).toBe(NOT_APPLICABLE);
+        expect(row.chanceBasis).toBeNull();
         expect(row.sortValues.likeThisEndsNetNegative).toBeNull();
         expect(model.perFirm[0]?.sharePositive).toBe('only 1 result');
     });
@@ -529,6 +522,17 @@ describe('roundsPageModel', () => {
             latestPurchase: '2026-06-05',
             memberCount: 2,
         });
+    });
+
+    it('names a suggested round after its firm and month, and after the day when that name is taken', () => {
+        const suggestion = { earliestPurchase: '2026-10-19', firm: 'Topstep' };
+        const { format } = ROUNDS_TEXT;
+        expect(roundNameFor(format, suggestion, new Set())).toBe(
+            'Topstep, Oct 2026',
+        );
+        expect(
+            roundNameFor(format, suggestion, new Set(['Topstep, Oct 2026'])),
+        ).toBe('Topstep, 19 Oct 2026');
     });
 
     it('does not suggest a round for a single ungrouped account', () => {
@@ -1051,8 +1055,8 @@ describe('the rounds model in Dutch', () => {
         expect(model.rounds[0]).toMatchObject({
             budgetText: '$\u{A0}100 van $\u{A0}1.000',
             cycleDays: '41 dagen',
-            inProgressText: 'Geen',
             label: 'Q1 push',
+            openMemberCount: 0,
             realizedMultiple: '3,5×',
             status: RoundStatus.Closed,
             statusLabel: 'Gesloten',

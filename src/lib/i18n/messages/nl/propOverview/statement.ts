@@ -10,13 +10,12 @@ export const dutchPropOverviewStatementMessages: Translated<
         section: 'Payouts per maand',
         target: 'Doel',
     },
-    cohort: '{multiple}{range, select, shown { (tussen {lower} en {upper})} other {}}, uit {n}',
+    cohort: '{multiple}{range, select, shown { (tussen {lower} en {upper})} other {}}{n, select, 1 {} other {, uit {n}}}',
     cohorts: {
         emptyTitle: 'Nog geen accounts gekocht',
         inProgress: 'Nog actief',
         month: 'Gekocht in',
         realizedMultiple: 'Rendement van afgelopen accounts',
-        section: 'Per maand van aankoop',
         tab: 'Per maand van aankoop',
         toDate: 'Rendement tot nu toe',
     },
@@ -35,4 +34,5 @@ export const dutchPropOverviewStatementMessages: Translated<
     payoutCount: 'Aantal payouts',
     payoutsReceived: 'Ontvangen payouts',
     trailingMultiple: 'Rendement, laatste 3 maanden',
+    view: 'Tabel',
 };

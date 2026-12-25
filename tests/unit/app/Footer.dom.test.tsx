@@ -11,7 +11,12 @@ import { routes } from '~/lib/site/routes';
 
 import { resolveServerTree } from './resolveServerTree';
 
-vi.mock('next/navigation', () => ({ useRouter: vi.fn() }));
+const navigation = vi.hoisted(() => ({ pathname: '/' }));
+
+vi.mock('next/navigation', () => ({
+    usePathname: () => navigation.pathname,
+    useRouter: vi.fn(),
+}));
 vi.mock('next/cache', () => ({ cacheLife: vi.fn() }));
 
 const FROZEN_NOW = new Date('2026-10-18T12:00:00Z');
@@ -56,6 +61,7 @@ describe('Footer', () => {
     }
 
     beforeEach(() => {
+        navigation.pathname = routes.home;
         vi.useFakeTimers({ now: FROZEN_NOW, toFake: ['Date'] });
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         container = document.createElement('div');
@@ -88,6 +94,27 @@ describe('Footer', () => {
             expect(element.textContent).toContain(word);
         }
     });
+
+    it('does not invite to the contact page on the contact page itself', async () => {
+        navigation.pathname = routes.contact;
+        await render();
+
+        expect(
+            footer().querySelector(`a[href="${CSS.escape(routes.contact)}"]`),
+        ).toBeNull();
+        expect(footer().querySelector('h2')).toBeNull();
+        expect(linksIn(t('elsewhere'))).not.toHaveLength(0);
+    });
+
+    it.each([routes.contact, routes.legal.terms])(
+        'keeps the moving line off %s',
+        async (pathname) => {
+            navigation.pathname = pathname;
+            await render();
+
+            expect(wordStyles(t('marqueeTrader'))).toEqual([]);
+        },
+    );
 
     it('always fills Trader, leaves Engineer outlined and reacts to neither', async () => {
         await render();

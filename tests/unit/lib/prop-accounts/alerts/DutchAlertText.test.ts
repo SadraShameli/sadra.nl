@@ -55,16 +55,10 @@ describe('alert text in Dutch', () => {
         );
     });
 
-    it('puts the verb of the profit concentration in the right number', () => {
+    it('counts the accounts of the profit concentration in the right number', () => {
         const values = {
             firm: 'Topstep',
-            recentAmount: dollarsPart(1000),
-            recentCount: 1,
-            recentDays: 30,
             share: percentPart(0.625),
-            since: 'never',
-            sinceAmount: dollarsPart(1000),
-            sinceCount: 1,
             withdrawable: dollarsPart(5000),
         };
         const one = dutch(
@@ -80,11 +74,9 @@ describe('alert text in Dutch', () => {
             }),
         );
         expect(one).toBe(
-            'Topstep: 1 funded account heeft winst en je kunt $ 5.000 opnemen (63% van het totaal); 1 payout in 30 dagen ($ 1.000), 1 in totaal ($ 1.000).',
+            'Je kunt $ 5.000 opnemen bij Topstep, 63% van je totaal, uit 1 funded account met winst.',
         );
-        expect(two).toContain(
-            '2 funded accounts hebben winst en je kunt $ 5.000 opnemen (63% van het totaal); 1 payout in 30 dagen ($ 1.000), 1 in totaal ($ 1.000).',
-        );
+        expect(two).toContain('uit 2 funded accounts met winst.');
     });
 
     it('names the stage and the date in Dutch', () => {

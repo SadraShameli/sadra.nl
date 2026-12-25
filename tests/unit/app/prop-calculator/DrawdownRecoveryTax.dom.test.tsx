@@ -40,7 +40,7 @@ describe('the recovery tax table', () => {
         expect(firstRow?.textContent.match(/5\.3%/g)).toHaveLength(1);
     });
 
-    it('writes a grade word under the gain each drawdown needs, in place of the old colours', () => {
+    it('shows only the gain in each row, under the heading that says what it is', () => {
         act(() => {
             root.render(
                 <DrawdownDurationPanel
@@ -53,19 +53,13 @@ describe('the recovery tax table', () => {
                 ':scope .app-prop-calculator__recovery-tax-table tbody tr td',
             ),
         ];
-        expect(
-            gainCells.map((cell) =>
-                [...(cell.querySelector('span')?.children ?? [])].map(
-                    (line) => line.textContent,
-                ),
-            ),
-        ).toStrictEqual([
-            ['Needs a gain of 5.3%', 'Light'],
-            ['Needs a gain of 11%', 'Light'],
-            ['Needs a gain of 18%', 'Moderate'],
-            ['Needs a gain of 25%', 'Heavy'],
-            ['Needs a gain of 33%', 'Heavy'],
-            ['Needs a gain of 49%', 'Heavy'],
+        expect(gainCells.map((cell) => cell.textContent)).toStrictEqual([
+            '5.3%',
+            '11%',
+            '18%',
+            '25%',
+            '33%',
+            '49%',
         ]);
     });
 });

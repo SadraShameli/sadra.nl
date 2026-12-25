@@ -2,12 +2,14 @@
 
 import { useTranslations } from 'next-intl';
 
+import { AnalysisKeyFigures } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/AnalysisKeyFigures';
 import {
     useBaseResult,
     useCalculatorInputs,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
 import { DeferredPanel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/DeferredPanel';
 import DrawdownDurationPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/DrawdownDurationPanel';
+import { FoldedToolSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FoldedToolSection';
 import { InputsSummary } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary';
 import { panelDescription } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/kpiDescriptions';
 import ResiliencePanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ResiliencePanel';
@@ -25,7 +27,7 @@ import { ToolSectionId } from '~/lib/site/toolSectionIds';
 export function AnalysisView() {
     const t = useTranslations('propToolPages.section.analysis');
     const toolText = useText('propToolPages');
-    const { simInputs } = useCalculatorInputs();
+    const { simInputs, state } = useCalculatorInputs();
     const { error, isPending, result } = useBaseResult();
     const failure = currentBaseFailure(simInputs, {
         error,
@@ -39,64 +41,67 @@ export function AnalysisView() {
     return (
         <>
             <ToolPageHeading toolId={ToolId.Analysis} />
-            <div className="mb-10 flex flex-col gap-6">
+            <div className="flex flex-col gap-6">
                 <InputsSummary />
-
-                <ToolSection
-                    id={ToolSectionId.Strategy}
-                    info={panelDescription(toolText, 'strategyAnalysis')}
-                    isComputing={isPending}
-                    isPanel
-                    title={t('strategy')}
-                >
-                    {failureNotice ?? (
-                        <StrategyAnalysis
+                {failureNotice ?? (
+                    <>
+                        <AnalysisKeyFigures
                             baseInputs={simInputs}
+                            isComputing={isPending}
                             result={current}
                         />
-                    )}
-                </ToolSection>
-
+                        <FoldedToolSection
+                            description={panelDescription(
+                                toolText,
+                                'strategyAnalysis',
+                            )}
+                            id={ToolSectionId.Strategy}
+                            isComputing={isPending}
+                            title={t('strategy')}
+                        >
+                            <StrategyAnalysis
+                                baseInputs={simInputs}
+                                result={current}
+                            />
+                        </FoldedToolSection>
+                        <FoldedToolSection
+                            description={panelDescription(toolText, 'tailRisk')}
+                            id={ToolSectionId.TailRisk}
+                            isComputing={isPending}
+                            title={t('tailRisk')}
+                        >
+                            <TailRiskPanel plan={state.plan} result={current} />
+                        </FoldedToolSection>
+                        <FoldedToolSection
+                            description={panelDescription(
+                                toolText,
+                                'drawdownDuration',
+                            )}
+                            id={ToolSectionId.Drawdown}
+                            isComputing={isPending}
+                            title={t('drawdown')}
+                        >
+                            <DrawdownDurationPanel result={current} />
+                        </FoldedToolSection>
+                        <FoldedToolSection
+                            description={panelDescription(
+                                toolText,
+                                'resilience',
+                            )}
+                            id={ToolSectionId.Resilience}
+                            isComputing={isPending}
+                            title={t('resilience')}
+                        >
+                            <ResiliencePanel
+                                baseInputs={simInputs}
+                                result={current}
+                            />
+                        </FoldedToolSection>
+                    </>
+                )}
                 <ToolSection
-                    id={ToolSectionId.TailRisk}
-                    info={panelDescription(toolText, 'tailRisk')}
-                    isComputing={isPending}
-                    isPanel
-                    title={t('tailRisk')}
-                >
-                    {failureNotice ?? <TailRiskPanel result={current} />}
-                </ToolSection>
-
-                <ToolSection
-                    id={ToolSectionId.Drawdown}
-                    info={panelDescription(toolText, 'drawdownDuration')}
-                    isComputing={isPending}
-                    isPanel
-                    title={t('drawdown')}
-                >
-                    {failureNotice ?? (
-                        <DrawdownDurationPanel result={current} />
-                    )}
-                </ToolSection>
-
-                <ToolSection
-                    id={ToolSectionId.Resilience}
-                    info={panelDescription(toolText, 'resilience')}
-                    isComputing={isPending}
-                    isPanel
-                    title={t('resilience')}
-                >
-                    {failureNotice ?? (
-                        <ResiliencePanel
-                            baseInputs={simInputs}
-                            result={current}
-                        />
-                    )}
-                </ToolSection>
-
-                <ToolSection
+                    description={panelDescription(toolText, 'ruleStressTest')}
                     id={ToolSectionId.RuleStressTest}
-                    info={panelDescription(toolText, 'ruleStressTest')}
                     isPanel
                     title={t('ruleStressTest')}
                 >

@@ -46,14 +46,9 @@ export function RecordingList({
     );
 
     return (
-        <div
-            className={cn(
-                'app-recording__list',
-                'grid max-h-48 grid-rows-[auto_minmax(0,1fr)] gap-3 lg:max-h-[clamp(5rem,calc(100svh-30.5rem),12rem)]',
-            )}
-        >
+        <div className={cn('app-recording__list', 'flex flex-col gap-3')}>
             <div className="flex items-center justify-between gap-3">
-                <p className="m-0 type-micro text-ink-muted">{t('upNext')}</p>
+                <p className="m-0 type-micro text-ink-muted">{t('all')}</p>
                 <div className="relative w-40">
                     <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3 -translate-y-1/2 text-muted-foreground" />
                     <Input
@@ -71,12 +66,12 @@ export function RecordingList({
                 </div>
             </div>
 
-            <ScrollArea>
+            <ScrollArea className="-mx-2 *:data-[slot=scroll-area-viewport]:max-h-40 lg:*:data-[slot=scroll-area-viewport]:max-h-[round(down,clamp(2rem,calc(100svh-33.25rem),9.25rem),2rem)]">
                 {isLoading ? (
                     <ul
                         aria-busy="true"
                         aria-label={t('loading')}
-                        className="flex flex-col pr-3"
+                        className="flex flex-col"
                     >
                         {LOADING_ROWS.map((width) => (
                             <li
@@ -99,7 +94,7 @@ export function RecordingList({
                         <ul
                             className={cn(
                                 'app-recording__list-items',
-                                'flex animate-in flex-col pr-3 duration-300 fade-in',
+                                'flex animate-in flex-col duration-300 fade-in',
                             )}
                         >
                             {filtered.map((recording) => {

@@ -202,7 +202,7 @@ describe('the mutations table', () => {
         harness.totalCount = 2310;
         render();
         expect(container.textContent).toContain(
-            'The newest 2,000 mutations are listed of 2,310. Pick dates to see older ones.',
+            'The newest 2,000 entries are listed of 2,310. Pick dates to see older ones.',
         );
     });
 

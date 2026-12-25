@@ -1,19 +1,15 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Layers } from 'lucide-react';
-import { useCallback, useId, useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { CircleCheck, Layers, Plus } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { z } from 'zod';
 
 import { useToolsRequest } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useToolsRequest';
 import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate';
 import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
-import { parsedOrIssues } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/formParsing';
 import { FigureText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
 import { hasFigure } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
 import {
@@ -23,32 +19,34 @@ import {
 import { SampleBadge } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/SampleBadge';
 import { PendingBadge } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingBadge';
 import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingSentence';
+import { PendingTwoLines } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingTwoLines';
 import {
     QueryErrorNotice,
     RulebookErrorNotice,
     UnlistedFirmsErrorNotice,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
+import { StatusBadge, StatusBadgeTone } from '~/components/dashboard';
 import { useIsPagePending } from '~/components/PendingPage';
+import {
+    deleteRowAction,
+    editRowAction,
+    RowActionKind,
+    rowActionsColumn,
+} from '~/components/RowActionsMenu';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
-import { MoneyInput } from '~/components/TypedNumberInput';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import {
     DataTable,
-    DataTableAlign,
+    DataTableCardPriority,
+    type DataTableColumn,
+    DataTableColumnKind,
     DataTableKind,
 } from '~/components/ui/data-table';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import {
-    Field,
-    FieldDescription,
-    FieldError,
-    FieldLabel,
-} from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
-import { IsoDatePicker } from '~/components/ui/iso-date-picker';
+import { Dialog } from '~/components/ui/dialog';
+import { EmptyState } from '~/components/ui/empty-state';
 import {
     Item,
     ItemActions,
@@ -58,52 +56,52 @@ import {
     ItemTitle,
 } from '~/components/ui/item';
 import { Progress } from '~/components/ui/progress';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '~/components/ui/select';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { WarningNote } from '~/components/WarningNote';
 import { useSession } from '~/lib/auth/client';
-import { errorText } from '~/lib/i18n/ErrorText';
+import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import {
-    EntryTextKind,
-    parseMoneyText,
+    firmColumnsOf,
+    firmKeyId,
+    firmKeyOf,
     PortfolioLedger,
+    RoundStatus,
+    usdCentsToText,
 } from '~/lib/prop-accounts';
 import { ALL_JOURNAL_DAYS } from '~/lib/prop-accounts/edge';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
-import { roundCreateSchema } from '~/lib/schemas/propAccounts';
+import { routes } from '~/lib/site/routes';
 import { stableJson } from '~/lib/stableJson';
 import { useTRPC } from '~/trpc/react';
 
+import { CloseRoundDialog } from './CloseRoundDialog';
+import { RoundDialog, type RoundDraft } from './RoundDialog';
+import { roundMemberIds, type StoredRound } from './roundRecords';
 import {
-    firmColumnsFromSelectValue,
-    firmSelectOptions,
+    type firmSelectOptions,
     type NextRoundCardModel,
     nextRoundCardModelOf,
     type NextRoundOptionSummary,
     NextRoundRecommendation,
     type NextRoundResultSummary,
     nextRoundResultSummaryOf,
+    roundNameFor,
+    type RoundRow,
+    ROUNDS_CHANCE_DRAWS,
     roundsPageModel,
+    type RoundsText,
     type RoundSuggestionRow,
 } from './roundsModel';
 
 enum RoundColumn {
     Budget = 'budget',
-    Cycle = 'cycle',
-    Firm = 'firm',
+    Chance = 'chance',
     InProgress = 'in-progress',
     Label = 'label',
     Net = 'net',
     Payouts = 'payouts',
-    PRoundLikeThisNetNegative = 'p-round-like-this-net-negative',
-    RealizedMultiple = 'realized-multiple',
+    Started = 'started',
     Status = 'status',
     ToDateMultiple = 'to-date-multiple',
 }
@@ -111,37 +109,20 @@ enum RoundColumn {
 enum RoundsByFirmColumn {
     Closed = 'closed',
     Firm = 'firm',
-    MaxMultiple = 'max-multiple',
     MeanMultiple = 'mean-multiple',
-    MinMultiple = 'min-multiple',
     Rounds = 'rounds',
     Sample = 'sample',
     SharePositive = 'share-positive',
 }
 
 const EMPTY_EXTERNAL_FIRMS: Parameters<typeof firmSelectOptions>[0] = [];
+const NEWEST_ROUND_FIRST = [{ desc: true, id: RoundColumn.Started }];
 const PENDING_FIRM_ROWS = 2;
 const PENDING_ROUNDS = 3;
 
-const roundFormShape = z.object({
-    budgetCents: z.string(),
-    firmValue: z.string(),
-    label: z.string(),
-    openedOn: z.string(),
-});
-
-type RoundFormValues = z.input<typeof roundFormShape>;
-
-interface RoundPrefill {
-    readonly firmValue: string;
-    readonly label: string;
-    readonly memberAccountIds: readonly string[];
-    readonly openedOn: string;
-}
-
 export function RoundsView() {
     const text = useText('propAccountPages.rounds');
-    const { t } = text;
+    const { format, t } = text;
     const accountsText = useText('propAccounts');
     const engineText = useText('propEngine');
     const api = useTRPC();
@@ -171,17 +152,32 @@ export function RoundsView() {
     const edgeQuery = useQuery(
         api.propAccounts.edge.summary.queryOptions(ALL_JOURNAL_DAYS),
     );
-    const [prefill, setPrefill] = useState<null | RoundPrefill>(null);
+    const queryClient = useQueryClient();
+    const [draft, setDraft] = useState<null | RoundDraft>(null);
+    const [closing, setClosing] = useState<null | StoredRound>(null);
+    const remove = useMutation(
+        api.propAccounts.round.remove.mutationOptions({
+            onError: (error) => {
+                toast.error(error.message);
+            },
+            onSettled: () =>
+                queryClient.invalidateQueries(api.propAccounts.pathFilter()),
+        }),
+    );
 
     const externalFirms = externalFirmsQuery.data ?? EMPTY_EXTERNAL_FIRMS;
+    const isRulebookLoading = rulebookQuery.isPending;
     const rulebook = rulebookQuery.data ?? DEFAULT_RULEBOOK;
     const availableCents = bankrollSummaryQuery.data?.availableCents ?? null;
     const trades = edgeQuery.data?.summary.sampleSize ?? 0;
+    const areNextRoundInputsLoading =
+        bankrollSummaryQuery.isPending || edgeQuery.isPending;
 
     const isHeld = useIsPagePending();
     const ledger = useMemo(() => {
         if (
             isHeld ||
+            isRulebookLoading ||
             session.data?.user.id === undefined ||
             accountsQuery.data === undefined ||
             eventsQuery.data === undefined ||
@@ -203,6 +199,7 @@ export function RoundsView() {
         eventsQuery.data,
         feesQuery.data,
         isHeld,
+        isRulebookLoading,
         payoutsQuery.data,
         roundsQuery.data,
         session.data?.user.id,
@@ -227,7 +224,7 @@ export function RoundsView() {
 
     const nextRound = useMemo(
         () =>
-            ledger === null
+            ledger === null || areNextRoundInputsLoading
                 ? null
                 : nextRoundCardModelOf(text, accountsText, {
                       availableCents,
@@ -237,7 +234,16 @@ export function RoundsView() {
                       today,
                       trades,
                   }),
-        [accountsText, availableCents, ledger, rulebook, text, today, trades],
+        [
+            accountsText,
+            areNextRoundInputsLoading,
+            availableCents,
+            ledger,
+            rulebook,
+            text,
+            today,
+            trades,
+        ],
     );
     const nextRoundRequestKey =
         nextRound === null ? null : stableJson(nextRound.request);
@@ -287,6 +293,106 @@ export function RoundsView() {
             : null;
 
     const hasPerFirmRows = model === null || model.perFirm.length > 0;
+    const isEmpty = model?.rounds.length === 0;
+    const accounts = accountsQuery.data ?? [];
+    const rounds = roundsQuery.data ?? [];
+    const hasNoAccounts = model !== null && accounts.length === 0;
+    const allNames = new Set(rounds.map((round) => round.label));
+    const takenNames = new Set(
+        rounds
+            .filter((round) => round.id !== draft?.round?.id)
+            .map((round) => round.label),
+    );
+    const startAdding = () => {
+        setDraft({
+            accountIds: [],
+            budgetCents: '',
+            firmValue: '',
+            name: '',
+            openedOn: today,
+            round: null,
+        });
+    };
+    const startEditing = (round: StoredRound) => {
+        const firm = firmColumnsOf(round);
+        setDraft({
+            accountIds: roundMemberIds(accounts, round),
+            budgetCents:
+                round.budgetCents === null
+                    ? ''
+                    : usdCentsToText(round.budgetCents),
+            firmValue:
+                round.firmId === null && round.externalFirmId === null
+                    ? ''
+                    : firmKeyId(firmKeyOf(firm)),
+            name: round.label,
+            openedOn: round.openedOn,
+            round,
+        });
+    };
+    const storedRoundOf = (row: RoundRow) =>
+        rounds.find((round) => round.id === row.id);
+    const addButton = (
+        <Button
+            disabled={model === null || isOutdated}
+            onClick={startAdding}
+            size="sm"
+            type="button"
+        >
+            <Plus />
+            {t('form.add')}
+        </Button>
+    );
+    const actionsColumn = rowActionsColumn<RoundRow>({
+        actionsOf: (row) => {
+            const round = storedRoundOf(row);
+            if (round === undefined) return [];
+            const memberCount = roundMemberIds(accounts, round).length;
+            return [
+                editRowAction(() => {
+                    startEditing(round);
+                }, isOutdated),
+                ...(round.closedOn === null
+                    ? [
+                          {
+                              icon: CircleCheck,
+                              isDisabled: isOutdated,
+                              kind: RowActionKind.Select as const,
+                              label: t('close.action'),
+                              onSelect: () => {
+                                  setClosing(round);
+                              },
+                          },
+                      ]
+                    : []),
+                deleteRowAction({
+                    description: t('delete.description', {
+                        accounts: String(memberCount),
+                        count: memberCount,
+                    }),
+                    isDisabled: isOutdated,
+                    onDelete: () => {
+                        remove.mutate(
+                            { id: round.id },
+                            {
+                                onSuccess: () => {
+                                    toast.success(
+                                        t('delete.deleted', {
+                                            name: round.label,
+                                        }),
+                                    );
+                                },
+                            },
+                        );
+                    },
+                    title: t('delete.title', { name: round.label }),
+                }),
+            ];
+        },
+        isPendingOf: (row) =>
+            remove.isPending && remove.variables.id === row.id,
+        labelOf: (row) => row.label,
+    });
 
     return (
         <div className="flex flex-col gap-6">
@@ -320,26 +426,87 @@ export function RoundsView() {
                         title={t('bankrollLoadFailed')}
                     />
                 )}
-            {model !== null && model.suggestions.length > 0 && (
-                <SuggestionsCard
-                    onAccept={(row) => {
-                        setPrefill({
-                            firmValue: row.firmValue,
-                            label: row.label,
-                            memberAccountIds: row.memberAccountIds,
-                            openedOn: row.earliestPurchase,
-                        });
-                    }}
-                    suggestions={model.suggestions}
-                />
-            )}
-            {nextRound !== null && (
-                <NextRoundCard
-                    failureReason={nextRoundFailureReason}
-                    model={nextRound}
-                    result={nextRoundResult}
-                />
-            )}
+            <ToolPanel
+                actions={hasNoAccounts || isEmpty ? undefined : addButton}
+                info={
+                    <>
+                        <p>{t('rounds.infoReturn')}</p>
+                        <p>{t('rounds.infoCycle')}</p>
+                    </>
+                }
+                title={t('rounds.title')}
+            >
+                {isEmpty ? (
+                    <EmptyState
+                        action={
+                            hasNoAccounts ? (
+                                <Button asChild size="sm">
+                                    <Link
+                                        href={
+                                            routes.propCalculator.accounts.new
+                                        }
+                                    >
+                                        <Plus />
+                                        {t('addAccount')}
+                                    </Link>
+                                </Button>
+                            ) : (
+                                addButton
+                            )
+                        }
+                        description={t(
+                            hasNoAccounts
+                                ? 'rounds.emptyWithoutAccounts'
+                                : 'rounds.emptyDescription',
+                        )}
+                        icon={Layers}
+                        title={t('rounds.emptyTitle')}
+                    />
+                ) : (
+                    <DataTable
+                        aria-label={t('rounds.table')}
+                        columns={[
+                            ...roundColumns(
+                                text,
+                                model !== null &&
+                                    model.chanceMissingReason === null,
+                            ),
+                            actionsColumn,
+                        ]}
+                        data={[...(model?.rounds ?? [])]}
+                        initialSorting={NEWEST_ROUND_FIRST}
+                        isLoading={model === null}
+                        onRowOpen={(row) => {
+                            const round = storedRoundOf(row);
+                            if (round !== undefined && !isOutdated) {
+                                startEditing(round);
+                            }
+                        }}
+                        rowId={(row) => row.id}
+                        skeletonRows={PENDING_ROUNDS}
+                    />
+                )}
+                {!isEmpty && (
+                    <p className="m-0 text-sm text-muted-foreground">
+                        {model === null ? (
+                            <PendingSentence
+                                className="w-48"
+                                write={(reason) =>
+                                    t('rounds.chanceMissing', { reason })
+                                }
+                            />
+                        ) : model.chanceMissingReason === null ? (
+                            t('rounds.chanceKnown', {
+                                draws: format.number(ROUNDS_CHANCE_DRAWS),
+                            })
+                        ) : (
+                            t('rounds.chanceMissing', {
+                                reason: model.chanceMissingReason,
+                            })
+                        )}
+                    </p>
+                )}
+            </ToolPanel>
             {(model === null ||
                 hasPerFirmRows ||
                 model.unassignedRoundCount > 0) && (
@@ -370,7 +537,7 @@ export function RoundsView() {
                                     ),
                                     header: t('byFirm.columns.rounds'),
                                     id: RoundsByFirmColumn.Rounds,
-                                    meta: { align: DataTableAlign.End },
+                                    meta: { kind: DataTableColumnKind.Number },
                                 },
                                 {
                                     accessorFn: (row) =>
@@ -382,43 +549,28 @@ export function RoundsView() {
                                     ),
                                     header: t('byFirm.columns.closed'),
                                     id: RoundsByFirmColumn.Closed,
-                                    meta: { align: DataTableAlign.End },
-                                },
-                                {
-                                    accessorFn: (row) => row.sortValues.min,
-                                    cell: ({ row }) => (
-                                        <FigureText
-                                            reason={t('missing.closedRound')}
-                                            text={row.original.min}
-                                        />
-                                    ),
-                                    header: t('byFirm.columns.minMultiple'),
-                                    id: RoundsByFirmColumn.MinMultiple,
-                                    meta: { align: DataTableAlign.End },
+                                    meta: { kind: DataTableColumnKind.Number },
                                 },
                                 {
                                     accessorFn: (row) => row.sortValues.mean,
                                     cell: ({ row }) => (
-                                        <FigureText
-                                            reason={t('missing.closedRound')}
-                                            text={row.original.mean}
-                                        />
+                                        <>
+                                            <FigureText
+                                                reason={t(
+                                                    'missing.closedRound',
+                                                )}
+                                                text={row.original.mean}
+                                            />
+                                            {row.original.spread !== null && (
+                                                <div className="text-xs text-muted-foreground">
+                                                    {row.original.spread}
+                                                </div>
+                                            )}
+                                        </>
                                     ),
                                     header: t('byFirm.columns.meanMultiple'),
                                     id: RoundsByFirmColumn.MeanMultiple,
-                                    meta: { align: DataTableAlign.End },
-                                },
-                                {
-                                    accessorFn: (row) => row.sortValues.max,
-                                    cell: ({ row }) => (
-                                        <FigureText
-                                            reason={t('missing.closedRound')}
-                                            text={row.original.max}
-                                        />
-                                    ),
-                                    header: t('byFirm.columns.maxMultiple'),
-                                    id: RoundsByFirmColumn.MaxMultiple,
-                                    meta: { align: DataTableAlign.End },
+                                    meta: { kind: DataTableColumnKind.Number },
                                 },
                                 {
                                     accessorFn: (row) =>
@@ -431,7 +583,7 @@ export function RoundsView() {
                                     ),
                                     header: t('byFirm.columns.sharePositive'),
                                     id: RoundsByFirmColumn.SharePositive,
-                                    meta: { align: DataTableAlign.End },
+                                    meta: { kind: DataTableColumnKind.Number },
                                 },
                                 {
                                     accessorFn: (row) =>
@@ -472,191 +624,71 @@ export function RoundsView() {
                     )}
                 </ToolPanel>
             )}
-            <ToolPanel title={t('rounds.title')}>
-                {model?.rounds.length === 0 ? (
-                    <EmptyState
-                        description={t('rounds.emptyDescription')}
-                        icon={Layers}
-                        size={EmptyStateSize.Compact}
-                        title={t('rounds.emptyTitle')}
-                    />
-                ) : (
-                    <DataTable
-                        aria-label={t('rounds.table')}
-                        columns={[
-                            {
-                                accessorFn: (row) => row.label,
-                                cell: ({ row }) => (
-                                    <FigureText text={row.original.label} />
-                                ),
-                                header: t('rounds.columns.label'),
-                                id: RoundColumn.Label,
-                                meta: { isRowHeader: true },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    hasFigure(row.firm) ? row.firm : undefined,
-                                cell: ({ row }) => (
-                                    <FigureText text={row.original.firm} />
-                                ),
-                                header: t('rounds.columns.firm'),
-                                id: RoundColumn.Firm,
-                            },
-                            {
-                                accessorFn: (row) => row.statusLabel,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        text={row.original.statusLabel}
-                                    />
-                                ),
-                                header: t('rounds.columns.status'),
-                                id: RoundColumn.Status,
-                            },
-                            {
-                                accessorFn: (row) => row.sortValues.spentCents,
-                                cell: ({ row }) => (
-                                    <>
-                                        <div className="flex flex-col gap-1">
-                                            <span className="text-muted-foreground">
-                                                {row.original.budgetText}
-                                            </span>
-                                            {row.original.budgetPercentUsed !==
-                                                null && (
-                                                <Progress
-                                                    value={
-                                                        row.original
-                                                            .budgetPercentUsed
-                                                    }
-                                                />
-                                            )}
-                                        </div>
-                                    </>
-                                ),
-                                header: t('rounds.columns.budget'),
-                                id: RoundColumn.Budget,
-                                meta: { pending: () => <PendingBudget /> },
-                            },
-                            {
-                                accessorFn: (row) => row.sortValues.netCents,
-                                cell: ({ row }) => (
-                                    <FigureText text={row.original.netCents} />
-                                ),
-                                header: t('rounds.columns.net'),
-                                id: RoundColumn.Net,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    row.sortValues.payoutsCents,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        text={row.original.payoutsCents}
-                                    />
-                                ),
-                                header: t('rounds.columns.payouts'),
-                                id: RoundColumn.Payouts,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    row.sortValues.realizedMultiple,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        reason={t('missing.endedAccount')}
-                                        text={row.original.realizedMultiple}
-                                    />
-                                ),
-                                header: t('rounds.columns.realizedMultiple'),
-                                id: RoundColumn.RealizedMultiple,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    row.sortValues.toDateMultiple,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        reason={t('missing.spend')}
-                                        text={row.original.toDateMultiple}
-                                    />
-                                ),
-                                header: t('rounds.columns.toDateMultiple'),
-                                id: RoundColumn.ToDateMultiple,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) => row.openMemberCount,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        text={row.original.inProgressText}
-                                    />
-                                ),
-                                header: t('rounds.columns.inProgress'),
-                                id: RoundColumn.InProgress,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) => row.sortValues.cycleDays,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        reason={t('missing.cycle')}
-                                        text={row.original.cycleDays}
-                                    />
-                                ),
-                                header: t('rounds.columns.cycle'),
-                                id: RoundColumn.Cycle,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    row.sortValues.likeThisEndsNetNegative,
-                                cell: ({ row }) => (
-                                    <>
-                                        <div>
-                                            {
-                                                row.original
-                                                    .likeThisEndsNetNegativeModeled
-                                            }
-                                        </div>
-                                        <div className="text-xs text-muted-foreground">
-                                            {t('rounds.closedForm', {
-                                                chance: row.original
-                                                    .likeThisEndsNetNegativeClosedForm,
-                                            })}
-                                        </div>
-                                    </>
-                                ),
-                                header: t('rounds.columns.likeThisNetNegative'),
-                                id: RoundColumn.PRoundLikeThisNetNegative,
-                                meta: {
-                                    align: DataTableAlign.End,
-                                    pending: () => <PendingLikeThis />,
-                                },
-                            },
-                        ]}
-                        data={[...(model?.rounds ?? [])]}
-                        isLoading={model === null}
-                        rowId={(row) => row.id}
-                        skeletonRows={PENDING_ROUNDS}
+            {model !== null && model.suggestions.length > 0 && (
+                <SuggestionsCard
+                    isDisabled={isOutdated}
+                    onAccept={(row) => {
+                        setDraft({
+                            accountIds: row.memberAccountIds,
+                            budgetCents: '',
+                            firmValue: row.firmValue,
+                            name: roundNameFor(format, row, allNames),
+                            openedOn: row.earliestPurchase,
+                            round: null,
+                        });
+                    }}
+                    suggestions={model.suggestions}
+                />
+            )}
+            {nextRound !== null && (
+                <NextRoundCard
+                    failureReason={nextRoundFailureReason}
+                    model={nextRound}
+                    result={nextRoundResult}
+                />
+            )}
+            <Dialog
+                onOpenChange={(isOpen) => {
+                    if (!isOpen) setDraft(null);
+                }}
+                open={draft !== null}
+            >
+                {draft !== null && (
+                    <RoundDialog
+                        accounts={accounts}
+                        draft={draft}
+                        externalFirms={externalFirms}
+                        isOutdated={isOutdated}
+                        onDone={() => {
+                            setDraft(null);
+                        }}
+                        spentCents={
+                            model?.rounds.find(
+                                (row) => row.id === draft.round?.id,
+                            )?.sortValues.spentCents ?? 0
+                        }
+                        takenNames={takenNames}
                     />
                 )}
-            </ToolPanel>
-            <RoundForm
-                externalFirms={externalFirms}
-                isOutdated={isOutdated}
-                key={prefill === null ? 'empty' : JSON.stringify(prefill)}
-                prefill={prefill}
-            />
+            </Dialog>
+            <Dialog
+                onOpenChange={(isOpen) => {
+                    if (!isOpen) setClosing(null);
+                }}
+                open={closing !== null}
+            >
+                {closing !== null && (
+                    <CloseRoundDialog
+                        onDone={() => {
+                            setClosing(null);
+                        }}
+                        round={closing}
+                        today={today}
+                    />
+                )}
+            </Dialog>
         </div>
     );
-}
-
-function emptyRoundFormValues(today: string): RoundFormValues {
-    return {
-        budgetCents: '',
-        firmValue: '',
-        label: '',
-        openedOn: today,
-    };
 }
 
 function NextRoundCard({
@@ -803,7 +835,7 @@ function NextRoundOption({
 
 function PendingBudget() {
     return (
-        <div className="flex flex-col gap-1">
+        <div className="flex w-32 flex-col gap-1.5">
             <span>
                 <SkeletonText className="w-20" />
             </span>
@@ -812,249 +844,164 @@ function PendingBudget() {
     );
 }
 
-function PendingLikeThis() {
-    const { t } = useText('propAccountPages.rounds');
-    return (
-        <div>
-            <div>
-                <SkeletonText className="w-20" />
-            </div>
-            <div className="text-xs text-muted-foreground">
-                <PendingSentence
-                    className="w-6"
-                    write={(chance) => t('rounds.closedForm', { chance })}
-                />
-            </div>
-        </div>
-    );
-}
-
-function RoundForm({
-    externalFirms,
-    isOutdated,
-    prefill,
-}: {
-    readonly externalFirms: Parameters<typeof firmSelectOptions>[0];
-    readonly isOutdated: boolean;
-    readonly prefill: null | RoundPrefill;
-}) {
-    const { t } = useText('propAccountPages.rounds');
-    const api = useTRPC();
-    const queryClient = useQueryClient();
-    const create = useMutation(api.propAccounts.round.create.mutationOptions());
-    const assign = useMutation(api.propAccounts.round.assign.mutationOptions());
-    const options = firmSelectOptions(externalFirms);
-    const schema = roundFormSchema();
-    const today = useTodayIsoDate();
-    const form = useForm<RoundFormValues>({
-        defaultValues:
-            prefill === null
-                ? emptyRoundFormValues(today)
-                : {
-                      ...emptyRoundFormValues(today),
-                      firmValue: prefill.firmValue,
-                      label: prefill.label,
-                      openedOn: prefill.openedOn,
-                  },
-        resolver: zodResolver(schema, undefined, { raw: true }),
-    });
-    const formId = useId();
-
-    const assignSuggestedAccounts = async (roundId: string) => {
-        if (prefill === null || prefill.memberAccountIds.length === 0) return;
-        for (const accountId of prefill.memberAccountIds) {
-            try {
-                await assign.mutateAsync({ accountId, roundId });
-            } catch (error) {
-                toast.error(
-                    t('form.assignFailed', {
-                        reason:
-                            error instanceof Error
-                                ? error.message
-                                : t('form.couldNotSave'),
-                    }),
-                );
-            }
-        }
-    };
-
-    const save = async (values: RoundFormValues) => {
-        const parsed = schema.safeParse(values);
-        if (!parsed.success) return;
-        try {
-            const created = await create.mutateAsync(parsed.data);
-            await assignSuggestedAccounts(created.id);
-            toast.success(t('form.created', { label: parsed.data.label }));
-            form.reset(emptyRoundFormValues(today));
-        } catch (error) {
-            toast.error(
-                error instanceof Error ? error.message : t('form.couldNotSave'),
-            );
-        } finally {
-            await queryClient.invalidateQueries(api.propAccounts.pathFilter());
-        }
-    };
-
-    return (
-        <ToolPanel title={t('form.title')}>
-            <form
-                aria-label={t('form.name')}
-                className="grid gap-4 md:grid-cols-2"
-                noValidate
-                onSubmit={(event) => {
-                    void form.handleSubmit(save)(event);
-                }}
-            >
-                <Controller
-                    control={form.control}
-                    name="firmValue"
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={`${formId}-firmValue`}>
-                                {t('form.firm')}
-                            </FieldLabel>
-                            <Select
-                                onValueChange={field.onChange}
-                                value={field.value}
-                            >
-                                <SelectTrigger
-                                    aria-invalid={fieldState.invalid}
-                                    id={`${formId}-firmValue`}
-                                    ref={field.ref}
-                                >
-                                    <SelectValue
-                                        placeholder={t('form.chooseFirm')}
-                                    >
-                                        {
-                                            options.find(
-                                                (option) =>
-                                                    option.value ===
-                                                    field.value,
-                                            )?.label
-                                        }
-                                    </SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {options.map((option) => (
-                                        <SelectItem
-                                            key={option.value}
-                                            value={option.value}
-                                        >
-                                            {option.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FieldError errors={[fieldState.error]} />
-                        </Field>
+function roundColumns(
+    { format, t }: RoundsText,
+    hasChance: boolean,
+): DataTableColumn<RoundRow>[] {
+    const columns: DataTableColumn<RoundRow>[] = [
+        {
+            accessorFn: (row) => row.label,
+            cell: ({ row: { original: row } }) => (
+                <>
+                    <div>{row.label}</div>
+                    {hasFigure(row.firm) && (
+                        <div className="text-xs font-normal text-muted-foreground">
+                            {row.firm}
+                        </div>
                     )}
-                />
-                <Controller
-                    control={form.control}
-                    name="label"
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={`${formId}-label`}>
-                                {t('form.label')}
-                            </FieldLabel>
-                            <Input
-                                aria-invalid={fieldState.invalid}
-                                id={`${formId}-label`}
-                                {...field}
-                            />
-                            <FieldError errors={[fieldState.error]} />
-                        </Field>
+                </>
+            ),
+            header: t('rounds.columns.label'),
+            id: RoundColumn.Label,
+            meta: { isRowHeader: true, pending: () => <PendingTwoLines /> },
+        },
+        {
+            accessorFn: (row) => row.statusLabel,
+            cell: ({ row: { original: row } }) => (
+                <StatusBadge
+                    tone={
+                        row.status === RoundStatus.Closed
+                            ? StatusBadgeTone.Quiet
+                            : StatusBadgeTone.Neutral
+                    }
+                >
+                    {row.statusLabel}
+                </StatusBadge>
+            ),
+            header: t('rounds.columns.status'),
+            id: RoundColumn.Status,
+            meta: {
+                cardPriority: DataTableCardPriority.Main,
+                pending: () => <PendingBadge className="w-14" />,
+            },
+        },
+        {
+            accessorFn: (row) => row.openedOn,
+            cell: ({ row: { original: row } }) => (
+                <>
+                    <div>{format.date(row.openedOn)}</div>
+                    {row.closedOn !== null && (
+                        <div className="text-xs text-muted-foreground">
+                            {t('rounds.closedOn', {
+                                date: format.date(row.closedOn),
+                            })}
+                        </div>
                     )}
-                />
-                <Controller
-                    control={form.control}
-                    name="openedOn"
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={`${formId}-openedOn`}>
-                                {t('form.openedOn')}
-                            </FieldLabel>
-                            <IsoDatePicker
-                                aria-invalid={fieldState.invalid}
-                                id={`${formId}-openedOn`}
-                                {...field}
-                            />
-                            <FieldError errors={[fieldState.error]} />
-                        </Field>
+                </>
+            ),
+            header: t('rounds.columns.started'),
+            id: RoundColumn.Started,
+            meta: { kind: DataTableColumnKind.Date },
+        },
+        {
+            accessorFn: (row) => row.sortValues.netCents,
+            cell: ({ row }) => <FigureText text={row.original.netCents} />,
+            header: t('rounds.columns.net'),
+            id: RoundColumn.Net,
+            meta: {
+                cardPriority: DataTableCardPriority.Main,
+                kind: DataTableColumnKind.Number,
+            },
+        },
+        {
+            accessorFn: (row) => row.sortValues.payoutsCents,
+            cell: ({ row }) => <FigureText text={row.original.payoutsCents} />,
+            header: t('rounds.columns.payouts'),
+            id: RoundColumn.Payouts,
+            meta: { kind: DataTableColumnKind.Number },
+        },
+        {
+            accessorFn: (row) => row.sortValues.spentCents,
+            cell: ({ row: { original: row } }) => (
+                <div className="flex w-32 flex-col gap-1.5">
+                    <span className="whitespace-nowrap tabular-nums">
+                        {row.budgetText}
+                    </span>
+                    {row.budgetPercentUsed !== null && (
+                        <Progress
+                            aria-label={row.budgetText}
+                            value={row.budgetPercentUsed}
+                        />
                     )}
-                />
-                <Controller
-                    control={form.control}
-                    name="budgetCents"
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={`${formId}-budgetCents`}>
-                                {t('form.budget')}
-                            </FieldLabel>
-                            <MoneyInput
-                                aria-invalid={fieldState.invalid}
-                                id={`${formId}-budgetCents`}
-                                {...field}
-                            />
-                            <FieldDescription>
-                                {t('form.budgetHint')}
-                            </FieldDescription>
-                            <FieldError errors={[fieldState.error]} />
-                        </Field>
-                    )}
-                />
-                <div className="md:col-span-2">
-                    <Button
-                        disabled={
-                            create.isPending ||
-                            form.formState.isSubmitting ||
-                            isOutdated
-                        }
-                        type="submit"
-                    >
-                        {t('form.submit')}
-                    </Button>
                 </div>
-            </form>
-        </ToolPanel>
-    );
-}
-
-function roundFormSchema() {
-    return roundFormShape.transform((values, context) => {
-        const firmColumns = firmColumnsFromSelectValue(values.firmValue);
-        if (firmColumns === null) {
-            context.addIssue({
-                code: 'custom',
-                message: errorText('propAccounts.accountPages.pickFirm'),
-                path: ['firmValue'],
-            });
-            return z.NEVER;
-        }
-        const budget = parseMoneyText(values.budgetCents);
-        if (budget.kind === EntryTextKind.Invalid) {
-            context.addIssue({
-                code: 'custom',
-                message: budget.message,
-                path: ['budgetCents'],
-            });
-            return z.NEVER;
-        }
-        const parsed = roundCreateSchema.safeParse({
-            ...firmColumns,
-            budgetCents:
-                budget.kind === EntryTextKind.Valid ? budget.cents : null,
-            label: values.label,
-            openedOn: values.openedOn,
-        });
-        return parsedOrIssues(parsed, context);
-    });
+            ),
+            header: t('rounds.columns.budget'),
+            id: RoundColumn.Budget,
+            meta: {
+                cardPriority: DataTableCardPriority.Main,
+                pending: () => <PendingBudget />,
+            },
+        },
+        {
+            accessorFn: (row) => row.sortValues.toDateMultiple,
+            cell: ({ row: { original: row } }) => (
+                <>
+                    <FigureText
+                        reason={t('missing.spend')}
+                        text={row.toDateMultiple}
+                    />
+                    {hasFigure(row.cycleDays) && (
+                        <div className="text-xs text-muted-foreground">
+                            {t('rounds.inDays', { days: row.cycleDays })}
+                        </div>
+                    )}
+                    {hasFigure(row.realizedMultiple) && (
+                        <div className="text-xs text-muted-foreground">
+                            {t('rounds.endedMultiple', {
+                                multiple: row.realizedMultiple,
+                            })}
+                        </div>
+                    )}
+                </>
+            ),
+            header: t('rounds.columns.toDateMultiple'),
+            id: RoundColumn.ToDateMultiple,
+            meta: { kind: DataTableColumnKind.Number },
+        },
+        {
+            accessorFn: (row) => row.openMemberCount,
+            header: t('rounds.columns.inProgress'),
+            id: RoundColumn.InProgress,
+            meta: { kind: DataTableColumnKind.Number },
+        },
+        {
+            accessorFn: (row) => row.sortValues.likeThisEndsNetNegative,
+            cell: ({ row: { original: row } }) => (
+                <>
+                    <FigureText text={row.chance} />
+                    {row.chanceBasis !== null && (
+                        <div className="max-w-32 text-xs whitespace-normal text-muted-foreground">
+                            {row.chanceBasis}
+                        </div>
+                    )}
+                </>
+            ),
+            header: t('rounds.columns.chance'),
+            id: RoundColumn.Chance,
+            meta: { kind: DataTableColumnKind.Number },
+        },
+    ];
+    return hasChance
+        ? columns
+        : columns.filter((column) => column.id !== RoundColumn.Chance);
 }
 
 function SuggestionsCard({
+    isDisabled,
     onAccept,
     suggestions,
 }: {
+    readonly isDisabled: boolean;
     readonly onAccept: (row: RoundSuggestionRow) => void;
     readonly suggestions: readonly RoundSuggestionRow[];
 }) {
@@ -1094,6 +1041,7 @@ function SuggestionsCard({
                         </ItemContent>
                         <ItemActions>
                             <Button
+                                disabled={isDisabled}
                                 onClick={() => {
                                     onAccept(row);
                                 }}
@@ -1101,7 +1049,8 @@ function SuggestionsCard({
                                 type="button"
                                 variant="outline"
                             >
-                                {t('suggestions.prefill')}
+                                <Plus />
+                                {t('suggestions.accept')}
                             </Button>
                         </ItemActions>
                     </Item>

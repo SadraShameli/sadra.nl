@@ -1,13 +1,14 @@
 'use client';
 
+import { X } from 'lucide-react';
 import { useMemo } from 'react';
 
 import {
+    gradeText,
     MENTAL_FLAGS,
     type MentalFlag,
 } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AssessmentBadges';
-import { useIsPagePending } from '~/components/PendingPage';
-import { Badge } from '~/components/ui/badge';
+import { Button } from '~/components/ui/button';
 import { FilterIsoDateRange } from '~/components/ui/filter-iso-date-range';
 import { FilterMultiSelect } from '~/components/ui/filter-multi-select';
 import { useText } from '~/lib/i18n/useText';
@@ -22,7 +23,6 @@ export interface JournalFilterState {
     planIds: string[];
     query: null | string;
     setupTypes: string[];
-    singleDate: null | string;
     windowIds: string[];
 }
 
@@ -40,13 +40,19 @@ export const GRADES: readonly string[] = [
     'F',
 ];
 
-const GRADE_OPTIONS = GRADES.map((value) => ({ label: value, value }));
+const GRADE_OPTIONS = GRADES.map((value) => ({
+    label: gradeText(value),
+    value,
+}));
 
-interface JournalFiltersProperties {
-    onChange: (state: JournalFilterState) => void;
+interface FilterProperties {
+    readonly onChange: (state: JournalFilterState) => void;
+    readonly state: JournalFilterState;
+}
+
+interface JournalFiltersProperties extends FilterProperties {
     plans: { id: string; name: string }[];
     rows: { planSnapshotWindows: { id: string; label: string }[] }[];
-    state: JournalFilterState;
 }
 
 export function isJournalFiltered(state: JournalFilterState): boolean {
@@ -59,8 +65,40 @@ export function isJournalFiltered(state: JournalFilterState): boolean {
         state.planIds.length > 0 ||
         (state.query !== null && state.query.length > 0) ||
         state.dateFrom !== null ||
-        state.dateTo !== null ||
-        state.singleDate !== null
+        state.dateTo !== null
+    );
+}
+
+export function JournalDateFilter({ onChange, state }: FilterProperties) {
+    const { t } = useText('tradeChecklist');
+    const change = ({
+        from,
+        to,
+    }: {
+        readonly from: null | string;
+        readonly to: null | string;
+    }) => onChange({ ...state, dateFrom: from, dateTo: to });
+    return (
+        <>
+            {(state.dateFrom !== null || state.dateTo !== null) && (
+                <Button
+                    aria-label={t('journal.clearDate')}
+                    onClick={() => change({ from: null, to: null })}
+                    size="icon"
+                    type="button"
+                    variant="ghost"
+                >
+                    <X />
+                </Button>
+            )}
+            <FilterIsoDateRange
+                align="end"
+                label={t('journal.when')}
+                onChange={change}
+                placeholder={t('journal.anyDate')}
+                value={{ from: state.dateFrom, to: state.dateTo }}
+            />
+        </>
     );
 }
 
@@ -70,8 +108,7 @@ export function JournalFilters({
     rows,
     state,
 }: JournalFiltersProperties) {
-    const { format, t } = useText('tradeChecklist');
-    const isPending = useIsPagePending();
+    const { t } = useText('tradeChecklist');
     const windowOptions = useMemo(() => {
         const seen = new Map<string, string>();
         for (const r of rows) {
@@ -81,8 +118,6 @@ export function JournalFilters({
         }
         return [...seen].map(([value, label]) => ({ label, value }));
     }, [rows]);
-
-    const planOptions = plans.map((p) => ({ label: p.name, value: p.id }));
 
     return (
         <>
@@ -123,7 +158,7 @@ export function JournalFilters({
                 placeholder={t('journal.allSetupTypes')}
                 selected={state.setupTypes}
             />
-            {(isPending || windowOptions.length > 0) && (
+            {windowOptions.length > 0 && (
                 <FilterMultiSelect
                     label={t('journal.window')}
                     onChange={(windowIds) => onChange({ ...state, windowIds })}
@@ -132,34 +167,17 @@ export function JournalFilters({
                     selected={state.windowIds}
                 />
             )}
-            {(isPending || planOptions.length > 0) && (
+            {plans.length > 1 && (
                 <FilterMultiSelect
                     label={t('shared.plan')}
                     onChange={(planIds) => onChange({ ...state, planIds })}
-                    options={planOptions}
+                    options={plans.map(({ id, name }) => ({
+                        label: name,
+                        value: id,
+                    }))}
                     placeholder={t('shared.allPlans')}
                     selected={state.planIds}
                 />
-            )}
-            <FilterIsoDateRange
-                label={t('journal.date')}
-                onChange={(range) =>
-                    onChange({
-                        ...state,
-                        dateFrom: range.from,
-                        dateTo: range.to,
-                        singleDate: null,
-                    })
-                }
-                placeholder={t('journal.filterByDate')}
-                value={{ from: state.dateFrom, to: state.dateTo }}
-            />
-            {state.singleDate !== null && (
-                <Badge>
-                    {t('journal.onDate', {
-                        date: format.date(state.singleDate),
-                    })}
-                </Badge>
             )}
         </>
     );

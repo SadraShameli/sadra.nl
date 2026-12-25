@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,7 +16,6 @@ import {
     chooseRowAction,
     clickRowAction,
     confirmRowAction,
-    isRowActionDisabled,
     openRowActions,
     rowActionLabels,
 } from '../../components/rowActionsMenu';
@@ -68,8 +68,7 @@ vi.mock('~/lib/trading/actions', () => ({
     },
 }));
 
-const { DashboardPage } = await import('~/components/dashboard');
-const { TradingPlanTab } =
+const { PendingTradingPlans, TradingPlanTab } =
     await import('~/app/[locale]/(dashboard)/profile/_components/TradingPlanTab');
 const { NavigationBlockerProvider } =
     await import('~/components/NavigationBlocker');
@@ -108,9 +107,11 @@ describe('TradingPlanTab row menu', () => {
         act(() => {
             root.render(
                 <NavigationBlockerProvider>
-                    <DashboardPage description="" title="Trading plans">
-                        <TradingPlanTab plans={plans} />
-                    </DashboardPage>
+                    <TradingPlanTab
+                        description="Your plans."
+                        plans={plans}
+                        title="Trading plans"
+                    />
                 </NavigationBlockerProvider>,
             );
         });
@@ -199,6 +200,7 @@ describe('TradingPlanTab row menu', () => {
         expect(container.textContent).toContain('Editor of Eval');
         expect(container.textContent).toContain('All plans');
         expect(container.textContent).not.toContain('Add plan');
+        expect(container.querySelector('h1')?.textContent).toBe('Eval');
         expect(container.querySelector('.app-profile__plan-row')).toBeNull();
     });
 
@@ -240,6 +242,48 @@ describe('TradingPlanTab row menu', () => {
 
         renderPlans([plan('plan-a', 'Funded', true)]);
         openRowActions('Funded');
-        expect(isRowActionDisabled('Delete')).toBe(true);
+        expect(rowActionLabels()).toEqual(['Edit', 'Duplicate']);
+    });
+
+    it('shows a drag handle only when there is something to reorder', () => {
+        renderPlans([plan('plan-a', 'Funded', true)]);
+        expect(container.querySelector('[aria-label^="Reorder"]')).toBeNull();
+        renderPlans([
+            plan('plan-a', 'Funded', true),
+            plan('plan-b', 'Eval', false),
+        ]);
+        expect(
+            container.querySelectorAll('[aria-label^="Reorder"]'),
+        ).toHaveLength(2);
+    });
+
+    it('says that the plan the site made is a starter until it is edited', () => {
+        const starter = plan('plan-a', 'My trading plan', true);
+        renderPlans([starter]);
+        expect(container.textContent).toContain('is a starter plan');
+        renderPlans([
+            { ...starter, updatedAt: new Date('2026-10-02T09:00:00Z') },
+        ]);
+        expect(container.textContent).not.toContain('is a starter plan');
+    });
+
+    it('shows its real frame before the plans are there', () => {
+        act(() => {
+            root.render(
+                <NavigationBlockerProvider>
+                    <QueryClientProvider client={new QueryClient()}>
+                        <PendingTradingPlans
+                            description="Your plans."
+                            title="Trading plans"
+                        />
+                    </QueryClientProvider>
+                </NavigationBlockerProvider>,
+            );
+        });
+        for (const text of ['Trading plans', 'Plan', 'Status', 'Updated'])
+            expect(container.textContent).toContain(text);
+        expect(
+            container.querySelectorAll('[data-slot="skeleton"]').length,
+        ).toBeGreaterThan(0);
     });
 });

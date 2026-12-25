@@ -1,13 +1,13 @@
 import { type Metadata } from 'next';
 
+import { readPageName } from '~/app/[locale]/(dashboard)/_components/readPageName';
 import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
 import { ScopedMessages } from '~/components/ScopedMessages';
 import { serverText } from '~/lib/i18n/serverText';
+import { routes } from '~/lib/site/routes';
 
-import { HubAccountsTeaser } from './_components/hub/HubAccountsTeaser';
-import { HubRecentTools } from './_components/hub/HubRecentTools';
-import { HubToolCards } from './_components/HubToolCards';
+import { HubBody } from './_components/hub/HubBody';
 import { buildHubMetadata } from './_components/pageMetadata';
 
 export function generateMetadata(): Promise<Metadata> {
@@ -29,11 +29,11 @@ export default async function PropertyCalculatorPage() {
         >
             <PageTransition>
                 <div className="app-prop-calculator">
-                    <PageHeader lead={t('lead')} title={t('title')} />
-
-                    <HubRecentTools />
-                    <HubToolCards />
-                    <HubAccountsTeaser />
+                    <PageHeader
+                        lead={t('lead')}
+                        title={await readPageName(routes.propCalculator.index)}
+                    />
+                    <HubBody />
                 </div>
             </PageTransition>
         </ScopedMessages>

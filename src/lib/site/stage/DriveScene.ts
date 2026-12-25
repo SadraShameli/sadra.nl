@@ -299,6 +299,7 @@ export class DriveScene extends StageScene {
         const isNight = palette.mode === ColorMode.Dark;
         this.materials.apply(palette);
         this.road.applyPalette(palette);
+        this.unit.applyMode(palette.mode);
         this.skyline.applyPalette(palette);
         this.title.applyPalette(palette);
         this.lights.applyPalette(palette);

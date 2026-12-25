@@ -109,14 +109,6 @@ vi.mock(
     }),
 );
 
-vi.mock('~/lib/auth/client', () => ({
-    useSession: () => ({
-        data: { user: { id: 'user-a' } },
-        error: null,
-        isPending: false,
-    }),
-}));
-
 vi.mock('next/navigation', () => ({
     usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -170,13 +162,17 @@ vi.mock(
         const actual = await importOriginal<typeof UseAccountAdviceModule>();
         return {
             ...actual,
-            useAccountAdvice: (input: {
-                advisor: { assemble: (results: []) => unknown };
-            }) => {
+            useAccountAdvice: (
+                input: null | {
+                    advisor: { assemble: (results: []) => unknown };
+                },
+            ) => {
                 adviceBox.inputs.push(input);
+                if (input === null) return { phase: 'loading' };
                 return {
                     advice: input.advisor.assemble([]),
                     failedOptima: [],
+                    optima: { phase: 'ready' },
                     phase: 'ready',
                     values: { phase: 'idle' },
                 };
@@ -185,8 +181,7 @@ vi.mock(
     },
 );
 
-const { AdvicePanel } =
-    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel');
+const { AdvicePanel } = await import('./AdvicePanel');
 
 const CONFIRMED_SOURCE = {
     fetchedOn: '2026-09-01',
@@ -407,7 +402,7 @@ describe('the advice panel passes the firm payout count to the advisor (PT-36g, 
             isPending: true,
         });
         withPolicy(render);
-        expect(adviceBox.inputs).toEqual([]);
+        expect(adviceBox.inputs.filter((input) => input !== null)).toEqual([]);
         expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
     });
 
@@ -512,11 +507,11 @@ describe('a suspended account never reaches the value request builder through a 
         expect(request.kind).toBe(AdviceValueRequestKind.NotRequested);
     });
 
-    it('does not test isSuspended before building the value request in AdvicePanel', () => {
+    it('does not test isSuspended before building the value request in adviceInputOf', () => {
         const source = readFileSync(
             path.resolve(
                 import.meta.dirname,
-                '../../../../../src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel.tsx',
+                '../../../../../src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceInput.ts',
             ),
             'utf8',
         );

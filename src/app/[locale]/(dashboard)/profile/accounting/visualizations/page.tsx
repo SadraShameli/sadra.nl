@@ -10,12 +10,14 @@ import {
     AccountingVisualizations,
     PendingVisualizations,
 } from './_components/AccountingVisualizations';
+import { RefreshAccountingButton } from './_components/RefreshAccountingButton';
 
 const SECTION = AccountingSection.Visualizations;
 
 export default function AccountingVisualizationsPage() {
     return (
         <AccountingPageFrame
+            actions={<RefreshAccountingButton />}
             className="app-accounting__visualizations"
             pending={<PendingVisualizations />}
             section={SECTION}

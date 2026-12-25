@@ -151,6 +151,37 @@ describe('previewAccountCsv', () => {
         ]);
     });
 
+    it('accepts the names the site shows for the firm, the plan and the stage', () => {
+        for (const entry of [EVAL_PLAN, INSTANT_PLAN]) {
+            const isInstant = entry.plan.isInstantFunded;
+            const shouted = entry.firm.displayName.toUpperCase();
+            const named = previewAccountCsv(
+                csv(
+                    row(entry, {
+                        [AccountCsvColumn.Firm]: ` ${shouted} `,
+                        [AccountCsvColumn.Plan]: entry.plan.label,
+                        [AccountCsvColumn.Stage]: isInstant
+                            ? 'Funded'
+                            : 'Evaluation',
+                    }),
+                ),
+                [],
+            );
+            const coded = previewAccountCsv(
+                csv(
+                    row(entry, {
+                        [AccountCsvColumn.Stage]: isInstant
+                            ? AccountStage.Funded
+                            : AccountStage.Eval,
+                    }),
+                ),
+                [],
+            );
+            expect(issuesOf(named)).toEqual([]);
+            expect(csvCommitPayload(named)).toEqual(csvCommitPayload(coded));
+        }
+    });
+
     it('imports a ledger-only row: the plan column holds its plan label and any positive whole-dollar size is accepted', () => {
         const preview = previewAccountCsv(
             [
@@ -233,7 +264,7 @@ describe('previewAccountCsv', () => {
             [
                 3,
                 AccountCsvColumn.FundedReset,
-                'opt-ins apply to modeled plans only; leave it empty on a ledger-only row',
+                'opt-ins apply to modeled plans only; leave it empty on a ledger-only line',
             ],
         ]);
         expect(csvCommitPayload(preview)).toBeNull();
@@ -504,7 +535,7 @@ describe('previewAccountCsv', () => {
             {
                 column: AccountCsvColumn.Label,
                 kind: CsvIssueKind.Batch,
-                message: 'repeats the label "Twin" from row 2',
+                message: 'repeats the label "Twin" from line 2',
                 rowNumber: 4,
             },
         ]);

@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { History } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId, useMemo, useState } from 'react';
+import { type ReactNode, useId, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -19,11 +19,13 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import { accountEventKindLabel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
+import { FormDialog } from '~/components/FormDialog';
 import { InfoNote } from '~/components/InfoNote';
 import { type LoadedQuery } from '~/components/LoadedContent';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard } from '~/components/ToggleCard';
 import { Button } from '~/components/ui/button';
+import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import {
     Field,
@@ -46,7 +48,6 @@ import { useText } from '~/lib/i18n/useText';
 import {
     AccountEventKind,
     type AccountLifecycleState,
-    AccountTracking,
     BustCause,
     bustCauseLabel,
     type ExternalFirmName,
@@ -60,7 +61,13 @@ import { type FirmId, parseFirmId } from '~/lib/prop-calculator';
 import { eventRecordSchema } from '~/lib/schemas/propAccounts';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
-import { isListPending, type ListQuery, ListQueryStatus } from './DetailParts';
+import {
+    AddRecordButton,
+    DetailSection,
+    isListPending,
+    type ListQuery,
+    ListQueryStatus,
+} from './DetailParts';
 import { eventChangeTexts } from './eventChangeText';
 import {
     type EventOption,
@@ -100,7 +107,6 @@ export function EventsSection({
     preview = NO_EVENT_PREVIEW,
     query,
     state,
-    tracking,
 }: {
     readonly accountId: string;
     readonly onFailure: (error: unknown) => void;
@@ -108,7 +114,6 @@ export function EventsSection({
     readonly preview?: EventPreviewer;
     readonly query: ListQuery<EventRow>;
     readonly state: AccountLifecycleState;
-    readonly tracking: AccountTracking;
 }) {
     const text = useText('propAccountDetail');
     const { format, t } = text;
@@ -131,8 +136,26 @@ export function EventsSection({
     const firmColumns = firmColumnsOf(accountQuery.data);
     const externalFirms = externalFirmsQuery.data ?? [];
     const [movedLiveOn, setMovedLiveOn] = useState<null | string>(null);
+    const [isAdding, setIsAdding] = useState(false);
+    const stopAdding = () => {
+        setIsAdding(false);
+    };
     return (
-        <>
+        <DetailSection
+            actions={
+                options.length > 0 && (
+                    <AddRecordButton
+                        isDisabled={query.error !== null}
+                        label={t('ledgerRecords.events.record')}
+                        onAdd={() => {
+                            setIsAdding(true);
+                        }}
+                    />
+                )
+            }
+            id="events"
+            title={t('state.section.events')}
+        >
             <ListQueryStatus query={query} subject="account events" />
             {rows?.length === 0 && (
                 <EmptyState
@@ -142,86 +165,69 @@ export function EventsSection({
                 />
             )}
             {isListPending(query) && (
-                <ol className="flex flex-col gap-2 text-sm">
+                <EventTimeline>
                     {PENDING_EVENT_WIDTHS.map((width) => (
-                        <li className="flex flex-col" key={width}>
-                            <span>
-                                <SkeletonText className="w-20" />{' '}
-                                <SkeletonText className={width} />
-                            </span>
-                        </li>
+                        <EventEntry
+                            date={<SkeletonText className="w-20" />}
+                            key={width}
+                            title={<SkeletonText className={width} />}
+                        />
                     ))}
-                </ol>
+                </EventTimeline>
             )}
             {rows !== undefined && rows.length > 0 && (
-                <ol className="flex flex-col gap-2 text-sm">
+                <EventTimeline>
                     {rows.map((row) => (
-                        <li className="flex flex-col" key={row.id}>
-                            <span>
-                                <span className="tabular-nums">
-                                    {format.date(row.occurredOn)}
-                                </span>{' '}
-                                <span className="font-medium">
-                                    {accountEventKindLabel(
-                                        accountsText,
-                                        row.kind,
-                                    )}
-                                </span>
-                            </span>
-                            {eventChangeTexts(
-                                text,
+                        <EventEntry
+                            date={format.date(row.occurredOn)}
+                            details={[
+                                ...eventChangeTexts(
+                                    text,
+                                    accountsText,
+                                    row.detail.changes,
+                                ),
+                                ...(row.detail.note === null
+                                    ? []
+                                    : [row.detail.note]),
+                            ]}
+                            key={row.id}
+                            title={accountEventKindLabel(
                                 accountsText,
-                                row.detail.changes,
-                            ).map((change) => (
-                                <span
-                                    className="text-xs text-muted-foreground"
-                                    key={change}
-                                >
-                                    {change}
-                                </span>
-                            ))}
-                            {row.detail.note !== null && (
-                                <span className="text-xs whitespace-pre-line text-muted-foreground">
-                                    {row.detail.note}
-                                </span>
+                                row.kind,
                             )}
-                        </li>
+                        />
                     ))}
-                </ol>
-            )}
-            {plan !== null && tracking === AccountTracking.LedgerOnly && (
-                <p className="text-sm text-muted-foreground">
-                    {t('ledgerRecords.events.ledgerOnly')}
-                </p>
+                </EventTimeline>
             )}
             {plan === null && (
                 <p className="text-sm text-muted-foreground">
                     {t('ledgerRecords.events.planUnreadable')}
                 </p>
             )}
-            {plan !== null && options.length === 0 && (
-                <EmptyState
-                    size={EmptyStateSize.Compact}
-                    title={t('ledgerRecords.events.noneApply')}
-                />
-            )}
-            {options.length > 0 && (
-                <EventForm
-                    accountId={accountId}
-                    accountsQuery={accountsQuery}
-                    key={options.map((option) => option.kind).join(',')}
-                    onFailure={onFailure}
-                    onRecorded={(kind, occurredOn) => {
-                        setMovedLiveOn(
-                            kind === AccountEventKind.MovedLive
-                                ? occurredOn
-                                : null,
-                        );
-                    }}
-                    options={options}
-                    preview={preview}
-                />
-            )}
+            <Dialog
+                onOpenChange={(isOpen) => {
+                    if (!isOpen) stopAdding();
+                }}
+                open={isAdding}
+            >
+                {isAdding && (
+                    <EventForm
+                        accountId={accountId}
+                        accountsQuery={accountsQuery}
+                        onDone={stopAdding}
+                        onFailure={onFailure}
+                        onRecorded={(kind, occurredOn) => {
+                            setMovedLiveOn(
+                                kind === AccountEventKind.MovedLive
+                                    ? occurredOn
+                                    : null,
+                            );
+                        }}
+                        options={options}
+                        preview={preview}
+                    />
+                )}
+            </Dialog>
             {movedLiveOn !== null && firmColumns !== null && (
                 <MovedLiveSuggestion
                     externalFirms={externalFirms}
@@ -232,13 +238,41 @@ export function EventsSection({
                     sentLiveOn={movedLiveOn}
                 />
             )}
-        </>
+        </DetailSection>
+    );
+}
+
+function EventEntry({
+    date,
+    details = [],
+    title,
+}: {
+    readonly date: ReactNode;
+    readonly details?: readonly string[];
+    readonly title: ReactNode;
+}) {
+    return (
+        <li className="grid gap-x-4 gap-y-0.5 py-3 text-sm first:pt-0 last:pb-0 md:grid-cols-[7rem_minmax(0,1fr)]">
+            <span className="text-ink-muted tabular-nums">{date}</span>
+            <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="font-medium">{title}</span>
+                {details.map((detail) => (
+                    <span
+                        className="whitespace-pre-line text-ink-muted"
+                        key={detail}
+                    >
+                        {detail}
+                    </span>
+                ))}
+            </div>
+        </li>
     );
 }
 
 function EventForm({
     accountId,
     accountsQuery,
+    onDone,
     onFailure,
     onRecorded,
     options,
@@ -248,6 +282,7 @@ function EventForm({
     readonly accountsQuery: LoadedQuery & {
         readonly data: readonly AccountListAccount[] | undefined;
     };
+    readonly onDone: () => void;
     readonly onFailure: (error: unknown) => void;
     readonly onRecorded: (kind: AccountEventKind, occurredOn: string) => void;
     readonly options: readonly EventOption[];
@@ -347,15 +382,8 @@ function EventForm({
                     ),
                 }),
             );
-            setConfirmedKey(null);
-            setSuspendedKey(null);
             onRecorded(parsed.data.kind, parsed.data.occurredOn);
-            form.reset({
-                bustCause: BustCause.Unknown,
-                kind: UNSET_SELECT_VALUE,
-                note: '',
-                occurredOn: today,
-            });
+            onDone();
         } catch (error) {
             onFailure(error);
         } finally {
@@ -364,13 +392,19 @@ function EventForm({
     };
 
     return (
-        <form
-            aria-label={t('ledgerRecords.events.formLabel')}
-            className="grid gap-4 md:grid-cols-2"
-            noValidate
-            onSubmit={(event) => {
-                void form.handleSubmit(save)(event);
-            }}
+        <FormDialog
+            form={form}
+            onCancel={onDone}
+            onSubmit={save}
+            pending={record.isPending}
+            submitDisabled={
+                isAwaitingConfirmation ||
+                isAwaitingAccounts ||
+                isAccountListOutdated ||
+                isAwaitingSuspensions
+            }
+            submitLabel={t('ledgerRecords.events.record')}
+            title={t('ledgerRecords.events.record')}
         >
             <Controller
                 control={form.control}
@@ -423,9 +457,6 @@ function EventForm({
                                 ))}
                             </SelectContent>
                         </Select>
-                        <FieldDescription>
-                            {t('ledgerRecords.events.eventHint')}
-                        </FieldDescription>
                         <FieldError errors={[fieldState.error]} />
                     </Field>
                 )}
@@ -499,11 +530,11 @@ function EventForm({
                 control={form.control}
                 name="note"
                 render={({ field, fieldState }) => (
-                    <Field
-                        className="md:col-span-2"
-                        data-invalid={fieldState.invalid}
-                    >
-                        <FieldLabel htmlFor={`${formId}-note`}>
+                    <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel
+                            htmlFor={`${formId}-note`}
+                            isOptional={selected?.requiresNote !== true}
+                        >
                             {t('ledgerRecords.note')}
                         </FieldLabel>
                         <Textarea
@@ -512,18 +543,18 @@ function EventForm({
                             rows={2}
                             {...field}
                         />
-                        {selected?.requiresNote === true && (
-                            <FieldDescription>
-                                {t('ledgerRecords.events.reversalNote')}
-                            </FieldDescription>
-                        )}
                         <FieldError errors={[fieldState.error]} />
+                        {selected?.requiresNote === true &&
+                            !fieldState.invalid && (
+                                <FieldDescription>
+                                    {t('ledgerRecords.events.reversalNote')}
+                                </FieldDescription>
+                            )}
                     </Field>
                 )}
             />
             {shown !== null && (
                 <StatusRow
-                    className="md:col-span-2"
                     detail={<LineSpans lines={shown.lines} />}
                     title={shown.title}
                     tone={
@@ -534,9 +565,7 @@ function EventForm({
                 />
             )}
             {isAwaitingAccounts && (
-                <InfoNote className="md:col-span-2">
-                    {t('ledgerRecords.events.affectedLoading')}
-                </InfoNote>
+                <InfoNote>{t('ledgerRecords.events.affectedLoading')}</InfoNote>
             )}
             {isAccountListOutdated && (
                 <QueryErrorNotice
@@ -551,7 +580,6 @@ function EventForm({
                             {tCommon('tryAgain')}
                         </Button>
                     }
-                    className="md:col-span-2"
                     message={t(
                         accounts === undefined
                             ? 'ledgerRecords.events.affectedUnavailable'
@@ -566,7 +594,6 @@ function EventForm({
             )}
             {exclusivity !== null && (
                 <StatusRow
-                    className="md:col-span-2"
                     detail={<LineSpans lines={exclusivity.lines} />}
                     title={exclusivity.title}
                     tone={
@@ -580,7 +607,6 @@ function EventForm({
                 exclusivity.confirmedAccountIds.length > 0 && (
                     <CheckboxCard
                         checked={suspendedIds.length > 0}
-                        className="md:col-span-2"
                         id={suspendId}
                         label={t('ledgerRecords.events.suspend')}
                         onCheckedChange={(isChecked) => {
@@ -589,14 +615,13 @@ function EventForm({
                     />
                 )}
             {isAwaitingSuspensions && (
-                <p className="text-sm text-muted-foreground md:col-span-2">
+                <p className="text-sm text-muted-foreground">
                     {t('ledgerRecords.events.suspendRequired')}
                 </p>
             )}
             {shown?.requiresConfirmation === true && (
                 <CheckboxCard
                     checked={isConfirmed}
-                    className="md:col-span-2"
                     id={confirmId}
                     label={t('ledgerRecords.events.confirmRead')}
                     onCheckedChange={(isChecked) => {
@@ -604,21 +629,7 @@ function EventForm({
                     }}
                 />
             )}
-            <div className="md:col-span-2">
-                <Button
-                    disabled={
-                        record.isPending ||
-                        isAwaitingConfirmation ||
-                        isAwaitingAccounts ||
-                        isAccountListOutdated ||
-                        isAwaitingSuspensions
-                    }
-                    type="submit"
-                >
-                    {t('ledgerRecords.events.record')}
-                </Button>
-            </div>
-        </form>
+        </FormDialog>
     );
 }
 
@@ -644,6 +655,10 @@ function eventFormSchema(accountId: string) {
         });
         return parsedOrIssues(parsed, context);
     });
+}
+
+function EventTimeline({ children }: { readonly children: ReactNode }) {
+    return <ol className="flex flex-col divide-y divide-line">{children}</ol>;
 }
 
 function firmColumnsOf(
@@ -736,7 +751,7 @@ function MovedLiveSuggestion({
                         onClick={onDismiss}
                         size="sm"
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                     >
                         {t('ledgerRecords.events.sentLive.notNow')}
                     </Button>

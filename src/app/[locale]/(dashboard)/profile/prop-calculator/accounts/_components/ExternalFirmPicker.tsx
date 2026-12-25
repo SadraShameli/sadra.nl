@@ -30,6 +30,8 @@ import {
     ledgerOnlyFirmOptions,
 } from './externalFirmOptions';
 
+const NEW_FIRM = 'new';
+
 const FIRM_ERROR_ID = 'account-ledger-firm-error';
 const NEW_FIRM_ERROR_ID = 'account-new-firm-error';
 
@@ -53,6 +55,7 @@ export function ExternalFirmPicker({
     value,
 }: ExternalFirmPickerProperties) {
     const { format, t } = useText('propAccountDetail');
+    const [isNaming, setIsNaming] = useState(false);
     const [created, setCreated] = useState<readonly ExternalFirmName[]>([]);
     const known = [
         ...externalFirms,
@@ -74,26 +77,38 @@ export function ExternalFirmPicker({
                 <Select
                     disabled={disabled}
                     onValueChange={(next) => {
+                        setIsNaming(next === NEW_FIRM);
                         const firmKey = firmKeyOfOption(options, next);
                         if (firmKey !== null) onChange(firmKey);
                     }}
-                    value={value === null ? '' : firmKeyId(value)}
+                    value={
+                        isNaming
+                            ? NEW_FIRM
+                            : value === null
+                              ? ''
+                              : firmKeyId(value)
+                    }
                 >
                     <SelectTrigger
                         id="account-ledger-firm"
                         {...errorProperties}
                     >
                         <SelectValue placeholder={t('form.picker.pick')}>
-                            {value === null
-                                ? undefined
-                                : options.find(
-                                      (option) =>
-                                          option.value === firmKeyId(value),
-                                  )?.label}
+                            {isNaming
+                                ? t('form.picker.newFirm')
+                                : value === null
+                                  ? undefined
+                                  : options.find(
+                                        (option) =>
+                                            option.value === firmKeyId(value),
+                                    )?.label}
                         </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                        {Object.values(LedgerOnlyFirmGroup).map((group) => {
+                        {[
+                            LedgerOnlyFirmGroup.Own,
+                            LedgerOnlyFirmGroup.Listed,
+                        ].map((group) => {
                             const inGroup = options.filter(
                                 (option) => option.group === group,
                             );
@@ -113,18 +128,26 @@ export function ExternalFirmPicker({
                                 </SelectGroup>
                             );
                         })}
+                        {onCreate !== null && (
+                            <SelectGroup>
+                                <SelectItem value={NEW_FIRM}>
+                                    {t('form.picker.newFirm')}
+                                </SelectItem>
+                            </SelectGroup>
+                        )}
                     </SelectContent>
                 </Select>
                 {error !== null && (
                     <FieldError id={FIRM_ERROR_ID}>{error}</FieldError>
                 )}
             </Field>
-            {onCreate !== null && !disabled && (
+            {onCreate !== null && isNaming && (
                 <NewFirmField
                     externalFirms={known}
                     onCreate={onCreate}
                     onCreated={(firm) => {
                         setCreated((current) => [...current, firm]);
+                        setIsNaming(false);
                         onChange({
                             externalFirmId: firm.id,
                             kind: FirmKeyKind.External,
@@ -169,7 +192,7 @@ function NewFirmField({
     return (
         <Field data-invalid={problem !== null}>
             <FieldLabel htmlFor="account-new-firm">
-                {t('form.picker.newFirm')}
+                {t('form.picker.newFirmName')}
             </FieldLabel>
             <div className="flex gap-2">
                 <Input
@@ -187,7 +210,6 @@ function NewFirmField({
                         event.preventDefault();
                         void add();
                     }}
-                    placeholder={t('form.picker.newFirmPlaceholder')}
                     value={name}
                 />
                 <Button

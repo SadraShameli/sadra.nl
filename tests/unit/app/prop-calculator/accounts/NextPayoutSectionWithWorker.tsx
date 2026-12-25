@@ -5,50 +5,47 @@ import {
     FromStateDetailKind,
     fromStateDetailRequestsOf,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/fromStateDetail';
-import { NextPayoutSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/NextPayoutSection';
+import { useAccountFigures } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/useAccountFigures';
+import {
+    KeepOrStartAgain,
+    ValueNow,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/ValueOutlook';
 import { useOverviewWorker } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/useOverviewWorker';
-import { type PersonalRules } from '~/lib/prop-accounts';
+import { AccountStage, type PersonalRules } from '~/lib/prop-accounts';
 import { type Plan } from '~/lib/prop-calculator';
 import {
     type AccountSnapshotInput,
     type MeasuredRebuyLag,
     NO_PENDING_PAYOUT_COUNTS,
-    type ReconstructedAccount,
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
 
 const FROM_STATE_NOT_MODELED_TEXT = 'This plan cannot be calculated.';
 
 export function NextPayoutSectionWithWorker({
-    account,
     input,
     measuredRebuyLag,
     personalRules,
     plan,
     rulebook,
-    rulebookError,
 }: {
-    readonly account: ReconstructedAccount;
     readonly input: AccountSnapshotInput;
     readonly measuredRebuyLag: MeasuredRebuyLag | null;
     readonly personalRules?: null | PersonalRules;
     readonly plan: Plan;
-    readonly rulebook: RulebookParameters | undefined;
-    readonly rulebookError: null | string;
+    readonly rulebook: RulebookParameters;
 }) {
     const requests = useMemo(
         () =>
-            rulebook === undefined
-                ? null
-                : fromStateDetailRequestsOf({
-                      input,
-                      measuredRebuyLag,
-                      pendingPayoutCounts: NO_PENDING_PAYOUT_COUNTS,
-                      personalMaxRiskPerTrade: null,
-                      personalRules,
-                      plan,
-                      rulebook,
-                  }),
+            fromStateDetailRequestsOf({
+                input,
+                measuredRebuyLag,
+                pendingPayoutCounts: NO_PENDING_PAYOUT_COUNTS,
+                personalMaxRiskPerTrade: null,
+                personalRules,
+                plan,
+                rulebook,
+            }),
         [input, measuredRebuyLag, personalRules, plan, rulebook],
     );
     const engineRequests = useMemo(
@@ -66,13 +63,22 @@ export function NextPayoutSectionWithWorker({
                   reason: FROM_STATE_NOT_MODELED_TEXT,
               }
             : { engine, kind: FromStateDetailKind.Ready, requests };
+    const { isRunning, outlook } = useAccountFigures({
+        accountId: 'account-a',
+        columns: undefined,
+        detail,
+        stage: AccountStage.Funded,
+        userId: 'user-a',
+    });
+    if (outlook === null) return <p>{FROM_STATE_NOT_MODELED_TEXT}</p>;
     return (
-        <NextPayoutSection
-            account={account}
-            detail={detail}
-            input={input}
-            rulebook={rulebook}
-            rulebookError={rulebookError}
-        />
+        <>
+            <ValueNow isComputing={isRunning} view={outlook.account} />
+            <KeepOrStartAgain
+                chain={outlook.chain}
+                isComputing={isRunning}
+                retire={outlook.retire}
+            />
+        </>
     );
 }

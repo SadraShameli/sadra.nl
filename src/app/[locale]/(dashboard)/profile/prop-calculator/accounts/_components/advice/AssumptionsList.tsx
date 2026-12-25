@@ -1,49 +1,45 @@
-import { Badge } from '~/components/ui/badge';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
+import {
+    AssumptionBias,
+    type SizingAssumption,
+} from '~/lib/prop-calculator/advisor';
 
 import { type AssumptionView } from './adviceViewModel';
 
 export function AssumptionsList({
     assumptions,
     isFirmDataUnverified = false,
+    sizing = [],
 }: {
     readonly assumptions: readonly AssumptionView[];
     readonly isFirmDataUnverified?: boolean;
+    readonly sizing?: readonly SizingAssumption[];
 }) {
     const { t } = useText('propAccountDetail');
+    const engineText = useText('propEngine');
     return (
-        <div className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-1 text-sm">
             {isFirmDataUnverified && (
-                <p className="text-sm">
-                    {t.rich('advicePanel.assumptions.unverified', {
-                        badge: (chunks) => (
-                            <Badge asChild>
-                                <span>{chunks}</span>
-                            </Badge>
-                        ),
-                    })}
-                </p>
+                <li>{t('advicePanel.assumptions.unverified')}</li>
             )}
-            {assumptions.length === 0 ? (
-                <EmptyState
-                    size={EmptyStateSize.Compact}
-                    title={t('advicePanel.assumptions.empty')}
-                />
-            ) : (
-                <ul className="flex flex-col gap-1 text-sm">
-                    {assumptions.map((assumption, index) => (
-                        <li key={String(index)}>
-                            {assumption.text}{' '}
-                            <Badge>
-                                {t(
-                                    `advicePanel.assumptions.bias.${assumption.bias}`,
-                                )}
-                            </Badge>
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </div>
+            {sizing.map((assumption) => (
+                <li key={assumption}>
+                    {engineText.t(`advisor.assumption.sizing.${assumption}`)}
+                </li>
+            ))}
+            {assumptions.map((assumption) => (
+                <li key={assumption.text}>
+                    {assumption.bias === AssumptionBias.Neutral
+                        ? assumption.text
+                        : t(`advicePanel.assumptions.bias.${assumption.bias}`, {
+                              text: assumption.text,
+                          })}
+                </li>
+            ))}
+            {assumptions.length + sizing.length === 0 &&
+                !isFirmDataUnverified && (
+                    <li>{t('advicePanel.assumptions.empty')}</li>
+                )}
+        </ul>
     );
 }

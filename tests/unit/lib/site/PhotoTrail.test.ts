@@ -8,7 +8,7 @@ const DISTANCE = 3000;
 const VIEW_WIDTH = 428;
 const VIEW_HEIGHT = 821;
 
-const scroll = new TurningScroll(DISTANCE, VIEW_WIDTH, VIEW_HEIGHT);
+const scroll = new TurningScroll(DISTANCE, VIEW_HEIGHT);
 const trail = new PhotoTrail(scroll, VIEW_WIDTH);
 const [arriving, leaving] = scroll.bends;
 

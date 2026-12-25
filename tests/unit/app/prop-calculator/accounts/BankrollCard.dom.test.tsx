@@ -28,7 +28,6 @@ function model(overrides: Partial<BankrollCardModel> = {}): BankrollCardModel {
     return {
         available: '$130.00',
         deposits: '$100.00',
-        grownFromText: 'You put in $100.00.',
         lossRisk: {
             attemptPays: '16.7% (n = 6)',
             attemptsAtBankroll: '6 attempts',
@@ -77,7 +76,7 @@ describe('BankrollCard', () => {
 
     function typeBudget(text: string) {
         const input = container.querySelector<HTMLInputElement>(
-            'input[aria-label="Budget per month ($)"]',
+            'input[aria-label="Budget per month to test"]',
         );
         if (input === null) throw new Error('no candidate budget field');
         act(() => {
@@ -150,14 +149,14 @@ describe('BankrollCard', () => {
         );
         expect(labels.filter((label) => label === 'Put in')).toHaveLength(1);
         expect(labels).toContain('Payouts used again');
-        expect(container.textContent).toContain('You put in $100.00.');
+        expect(container.textContent).not.toContain('You put in');
     });
 
     it('recomputes the scale line from a candidate monthly budget typed on the card', () => {
         render(model());
-        expect(container.textContent).toContain('expected once:');
+        expect(container.textContent).toContain('Expected back, bought once');
         typeBudget('200');
-        expect(container.textContent).toContain('expected per month:');
+        expect(container.textContent).toContain('Expected back per month');
         expect(container.textContent).toContain('the budget you entered');
         expect(container.textContent).toContain('$400');
     });
@@ -200,7 +199,7 @@ describe('BankrollCard', () => {
                 }),
             );
             expect(container.textContent).toContain(
-                'With the accounts that ended you got back 2× what you spent on them',
+                'Your ended accounts gave back 2×',
             );
             expect(container.textContent).toContain(
                 `from ${String(n)} accounts`,
@@ -215,7 +214,7 @@ describe('BankrollCard', () => {
         render(model());
         typeBudget('200');
         typeBudget('');
-        expect(container.textContent).toContain('expected once:');
+        expect(container.textContent).toContain('Expected back, bought once');
     });
 
     it('lets a candidate budget stand in when no capacity is set but an account has ended', () => {
@@ -230,7 +229,7 @@ describe('BankrollCard', () => {
             'Fill in your rulebook how many accounts you can trade a day.',
         );
         typeBudget('200');
-        expect(container.textContent).toContain('expected per month:');
+        expect(container.textContent).toContain('Expected back per month');
         expect(container.textContent).toContain('$400');
     });
 
@@ -245,7 +244,9 @@ describe('BankrollCard', () => {
             }),
         );
         expect(
-            container.querySelector('input[aria-label="Budget per month ($)"]'),
+            container.querySelector(
+                'input[aria-label="Budget per month to test"]',
+            ),
         ).toBeNull();
         expect(container.textContent).toContain('No account has ended yet');
     });

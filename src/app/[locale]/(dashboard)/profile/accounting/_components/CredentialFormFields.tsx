@@ -6,18 +6,26 @@ import { z } from 'zod';
 
 import type { CredentialDescriptor } from '~/lib/accounting/credentials/index';
 
-import { LabelWithInfo } from '~/components/LabelWithInfo';
-import { FieldError } from '~/components/ui/field';
+import {
+    Field,
+    FieldDescription,
+    FieldError,
+    FieldLabel,
+} from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
-import { Label } from '~/components/ui/label';
 import {
     Select,
     SelectContent,
+    SelectGroup,
     SelectItem,
+    SelectLabel,
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
-import { CredentialKind } from '~/lib/accounting/credentials/registry';
+import {
+    CredentialKind,
+    CredentialRole,
+} from '~/lib/accounting/credentials/registry';
 
 import { MetaFieldInput } from './MetaFieldInput';
 
@@ -40,7 +48,6 @@ interface Properties {
     onMetaChange: (meta: Record<string, unknown>) => void;
     onSecretChange: (secret: string) => void;
     secret: string;
-    secretRequired?: boolean;
 }
 
 export function CredentialFormFields({
@@ -56,25 +63,19 @@ export function CredentialFormFields({
     onMetaChange,
     onSecretChange,
     secret,
-    secretRequired = true,
 }: Properties) {
     const t = useTranslations('accounting.connections.form');
     const credentialText = useTranslations(
         'accounting.connections.credentials',
     );
-    const descriptorLabel = ({ label, role }: CredentialDescriptor) =>
-        t('providerOption', { label, role });
+    const roleText = useTranslations(
+        'accounting.connections.manager.sectionTitle',
+    );
+    const isSecretStored = credentialId !== undefined;
     return (
         <>
-            <div className="flex flex-col gap-2">
-                <LabelWithInfo
-                    htmlFor="cred-kind"
-                    info={
-                        descriptor.descriptionKey &&
-                        credentialText(descriptor.descriptionKey)
-                    }
-                    label={t('provider')}
-                />
+            <Field>
+                <FieldLabel htmlFor="cred-kind">{t('provider')}</FieldLabel>
                 {kindEditable === true && descriptors && onKindChange ? (
                     <Select
                         onValueChange={(v) =>
@@ -83,62 +84,66 @@ export function CredentialFormFields({
                         value={descriptor.id}
                     >
                         <SelectTrigger id="cred-kind">
-                            <SelectValue>
-                                {descriptorLabel(descriptor)}
-                            </SelectValue>
+                            <SelectValue>{descriptor.label}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>
-                            {descriptors.map((d) => (
-                                <SelectItem key={d.id} value={d.id}>
-                                    {descriptorLabel(d)}
-                                </SelectItem>
+                            {Object.values(CredentialRole).map((role) => (
+                                <SelectGroup key={role}>
+                                    <SelectLabel>{roleText(role)}</SelectLabel>
+                                    {descriptors
+                                        .filter((d) => d.role === role)
+                                        .map((d) => (
+                                            <SelectItem key={d.id} value={d.id}>
+                                                {d.label}
+                                            </SelectItem>
+                                        ))}
+                                </SelectGroup>
                             ))}
                         </SelectContent>
                     </Select>
                 ) : (
-                    <Input
-                        disabled
-                        id="cred-kind"
-                        value={descriptorLabel(descriptor)}
-                    />
+                    <Input disabled id="cred-kind" value={descriptor.label} />
                 )}
-            </div>
+                {descriptor.descriptionKey !== undefined && (
+                    <FieldDescription>
+                        {credentialText(descriptor.descriptionKey)}
+                    </FieldDescription>
+                )}
+            </Field>
 
-            <div className="flex flex-col gap-2">
-                <Label htmlFor="cred-label">{t('label')}</Label>
+            <Field data-invalid={errors?.label !== undefined}>
+                <FieldLabel htmlFor="cred-label">{t('label')}</FieldLabel>
                 <Input
                     aria-invalid={errors?.label !== undefined}
+                    autoComplete="off"
                     id="cred-label"
                     onChange={(event) => onLabelChange(event.target.value)}
                     placeholder={t('labelPlaceholder')}
-                    required
                     value={label}
                 />
                 <FieldError errors={[errors?.label]} />
-            </div>
+            </Field>
 
             {descriptor.secret && (
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor="cred-secret">
+                <Field data-invalid={errors?.secret !== undefined}>
+                    <FieldLabel htmlFor="cred-secret">
                         {credentialText(descriptor.secret.labelKey)}
-                    </Label>
+                    </FieldLabel>
                     <Input
                         aria-invalid={errors?.secret !== undefined}
                         autoComplete="new-password"
                         id="cred-secret"
-                        minLength={
-                            !secretRequired && secret.length === 0
-                                ? 0
-                                : descriptor.secret.minLength
-                        }
                         onChange={(event) => onSecretChange(event.target.value)}
-                        placeholder={descriptor.secret.placeholder}
-                        required={secretRequired}
+                        placeholder={
+                            isSecretStored
+                                ? t('secretSaved')
+                                : descriptor.secret.placeholder
+                        }
                         type="password"
                         value={secret}
                     />
                     <FieldError errors={[errors?.secret]} />
-                </div>
+                </Field>
             )}
 
             {descriptor.metaFields.map((field) => (

@@ -1,11 +1,9 @@
 export const propOverviewProjectionMessages = {
-    accounts:
-        '{count, plural, one {{count, number} account} other {{count, number} accounts}} simulated',
-    accountsCapped:
-        '{simulated} of {requested} accounts simulated, the most this plan allows',
+    accounts: '{count, number}',
+    accountsCapped: '{simulated} of {requested} (limit of the plan)',
     breakEven: '{months, select, 1 {1 month} other {{months} months}}',
     breakEvenHeader: 'Break-even after',
-    chartTitle: '{plan}: net per month',
+    chartTitle: 'Net per month',
     creditBasis: 'Counts only payouts you receive.',
     disclosure: {
         freshStart:
@@ -26,10 +24,10 @@ export const propOverviewProjectionMessages = {
     finalNetP10: 'Bad case',
     finalNetP90: 'Good case',
     horizon: '{days} trading days',
+    lessExact: 'With an intraday trailing drawdown this chart is less exact.',
     medianPayouts: 'Payouts',
     medianSpend: 'Spend',
     noPlans: 'None of your plans can be calculated.',
-    notHonoured: 'Not counted for {plan}',
     notReached: 'Not in this period',
     rulebookFailed: 'Not calculated: your {sources} could not be loaded.',
     rulebookPending: 'Calculated once your {sources} is loaded.',

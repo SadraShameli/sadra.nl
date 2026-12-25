@@ -40,6 +40,15 @@ describe('stored assessment reasons', () => {
         expect(readAssessmentText(dutch, flags)).toBe(
             'Gemoedstoestand: aarzeling, afleiding.',
         );
+        const direction = assessmentText('biasAligned', {
+            direction: 'bullish',
+        });
+        expect(readAssessmentText(english, direction)).toBe(
+            'The weekly and daily direction agree: up.',
+        );
+        expect(readAssessmentText(dutch, direction)).toBe(
+            'De richting per week en per dag is gelijk: omhoog.',
+        );
         const confluences = assessmentText('confluencesStacked', {
             confluences: codeList(['OB', 'Trend line', 'NWOG']),
             count: 3,

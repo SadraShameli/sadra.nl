@@ -1,6 +1,11 @@
+import { Plus } from 'lucide-react';
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
+import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
 import { AccountsPageHeader } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountsPageHeader';
 import { PageTransition } from '~/components/PageTransition';
 import { ScopedMessages } from '~/components/ScopedMessages';
@@ -8,7 +13,6 @@ import { Button } from '~/components/ui/button';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { Link } from '~/lib/i18n/navigation';
 import { serverText } from '~/lib/i18n/serverText';
-import { ALL_JOURNAL_DAYS } from '~/lib/prop-accounts/edge';
 import { loginRedirectFor } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
@@ -25,11 +29,15 @@ import {
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await serverText('propOverview.page');
-    return { description: t('metaDescription'), title: t('title') };
+    return pageMetadata(
+        routes.propCalculator.accounts.index,
+        t('metaDescription'),
+    );
 }
 
 export default async function PropAccountsPage() {
     const { t } = await serverText('propOverview.page');
+    const title = await readPageName(routes.propCalculator.accounts.index);
     return (
         <PageTransition>
             <div className="app-prop-accounts__overview">
@@ -37,12 +45,13 @@ export default async function PropAccountsPage() {
                     action={
                         <Button asChild>
                             <Link href={routes.propCalculator.accounts.new}>
+                                <Plus />
                                 {t('addAccount')}
                             </Link>
                         </Button>
                     }
                     description={t('description')}
-                    title={t('title')}
+                    title={title}
                 />
                 <ScopedMessages
                     namespaces={['propOverview', 'propToolPages', 'propTools']}
@@ -80,8 +89,6 @@ async function PropAccountsContent() {
         prefetch(trpc.propAccounts.bankroll.list.queryOptions()),
         prefetch(trpc.propAccounts.firmStatement.list.queryOptions()),
         prefetch(trpc.propAccounts.round.list.queryOptions()),
-        prefetch(trpc.propAccounts.firmEngagement.list.queryOptions()),
-        prefetch(trpc.propAccounts.edge.summary.queryOptions(ALL_JOURNAL_DAYS)),
     ]);
     return (
         <HydrateClient>

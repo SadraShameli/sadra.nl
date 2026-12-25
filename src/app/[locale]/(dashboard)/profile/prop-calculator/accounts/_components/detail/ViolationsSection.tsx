@@ -22,7 +22,11 @@ import {
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
 import { MoneyInput } from '~/components/TypedNumberInput';
-import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import {
+    DataTable,
+    DataTableCardPriority,
+    DataTableColumnKind,
+} from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import {
@@ -46,16 +50,17 @@ import {
     ruleViolationKindLabel,
     usdCentsText,
 } from '~/lib/prop-accounts';
-import { type AccountsText } from '~/lib/prop-accounts/core';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import {
     AddRecordButton,
+    DetailSection,
     hasListRows,
     isListPending,
     type ListQuery,
     ListQueryStatus,
 } from './DetailParts';
+import { UNSET_SELECT_VALUE } from './formParsing';
 import { useRecordDialog } from './useRecordDialog';
 import {
     emptyViolationFormValues,
@@ -194,11 +199,17 @@ export function ViolationForm({
                                 id={`${formId}-kind`}
                                 ref={field.ref}
                             >
-                                <SelectValue>
-                                    {ruleViolationKindLabel(
-                                        accountsText,
-                                        field.value,
+                                <SelectValue
+                                    placeholder={t(
+                                        'ledgerRecords.violations.chooseKind',
                                     )}
+                                >
+                                    {field.value === UNSET_SELECT_VALUE
+                                        ? undefined
+                                        : ruleViolationKindLabel(
+                                              accountsText,
+                                              field.value,
+                                          )}
                                 </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
@@ -217,10 +228,12 @@ export function ViolationForm({
                                 )}
                             </SelectContent>
                         </Select>
-                        <FieldDescription>
-                            {violationKindHelpText(text, accountsText, kind)}
-                        </FieldDescription>
                         <FieldError errors={[fieldState.error]} />
+                        {kind === RuleViolationKind.ForcedRecovery && (
+                            <FieldDescription>
+                                {t('ledgerRecords.violations.forcedRecovery')}
+                            </FieldDescription>
+                        )}
                     </Field>
                 )}
             />
@@ -246,7 +259,7 @@ export function ViolationForm({
                 name="costCents"
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-costCents`}>
+                        <FieldLabel htmlFor={`${formId}-costCents`} isOptional>
                             {t('ledgerRecords.violations.cost')}
                         </FieldLabel>
                         <MoneyInput
@@ -254,10 +267,12 @@ export function ViolationForm({
                             id={`${formId}-costCents`}
                             {...field}
                         />
-                        <FieldDescription>
-                            {t('ledgerRecords.violations.costHint')}
-                        </FieldDescription>
                         <FieldError errors={[fieldState.error]} />
+                        {!fieldState.invalid && (
+                            <FieldDescription>
+                                {t('ledgerRecords.violations.costHint')}
+                            </FieldDescription>
+                        )}
                     </Field>
                 )}
             />
@@ -266,7 +281,7 @@ export function ViolationForm({
                 name="decisionId"
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-decisionId`}>
+                        <FieldLabel htmlFor={`${formId}-decisionId`} isOptional>
                             {t('ledgerRecords.violations.linkedDecision')}
                         </FieldLabel>
                         <Select
@@ -314,7 +329,7 @@ export function ViolationForm({
                 name="note"
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-note`}>
+                        <FieldLabel htmlFor={`${formId}-note`} isOptional>
                             {t('ledgerRecords.note')}
                         </FieldLabel>
                         <Textarea
@@ -371,7 +386,19 @@ export function ViolationsSection({
     );
     const rows = query.data;
     return (
-        <>
+        <DetailSection
+            actions={
+                canRecord && (
+                    <AddRecordButton
+                        isDisabled={query.error !== null}
+                        label={t('ledgerRecords.violations.add')}
+                        onAdd={dialog.startAdding}
+                    />
+                )
+            }
+            id="violations"
+            title={t('state.section.violations')}
+        >
             <ListQueryStatus query={query} subject="rule violations" />
             <LoadNotice
                 noun={t('ledgerRecords.violations.linkedDecisions')}
@@ -396,7 +423,10 @@ export function ViolationsSection({
                             ),
                             header: t('ledgerRecords.date'),
                             id: ViolationsSectionColumn.Date,
-                            meta: { isRowHeader: true },
+                            meta: {
+                                isRowHeader: true,
+                                kind: DataTableColumnKind.Date,
+                            },
                         },
                         {
                             accessorFn: (row) =>
@@ -410,6 +440,7 @@ export function ViolationsSection({
                             },
                             header: t('ledgerRecords.kind'),
                             id: ViolationsSectionColumn.Kind,
+                            meta: { cardPriority: DataTableCardPriority.Main },
                         },
                         {
                             accessorFn: (row) => row.costCents,
@@ -428,26 +459,20 @@ export function ViolationsSection({
                             ),
                             header: t('ledgerRecords.violations.cost'),
                             id: ViolationsSectionColumn.Cost,
-                            meta: { align: DataTableAlign.End },
+                            meta: {
+                                cardPriority: DataTableCardPriority.Main,
+                                kind: DataTableColumnKind.Number,
+                            },
                         },
                         {
                             accessorFn: (row) =>
                                 linkedDecisionOf(row)?.decidedOn,
                             cell: ({ row: { original: row } }) => {
                                 const linkedDecision = linkedDecisionOf(row);
-                                return (
-                                    <div className="tabular-nums">
-                                        {linkedDecision === undefined
-                                            ? ''
-                                            : t(
-                                                  'ledgerRecords.violations.decisionOn',
-                                                  {
-                                                      date: format.date(
-                                                          linkedDecision.decidedOn,
-                                                      ),
-                                                  },
-                                              )}
-                                    </div>
+                                return linkedDecision === undefined ? (
+                                    <MissingValue />
+                                ) : (
+                                    format.date(linkedDecision.decidedOn)
                                 );
                             },
                             header: t(
@@ -457,13 +482,11 @@ export function ViolationsSection({
                         },
                         {
                             accessorFn: (row) => row.note,
-                            cell: ({ row: { original: row } }) => (
-                                <div className="max-w-xs whitespace-pre-line text-muted-foreground">
-                                    {row.note ?? ''}
-                                </div>
-                            ),
+                            cell: ({ row: { original: row } }) =>
+                                row.note ?? <MissingValue />,
                             header: t('ledgerRecords.note'),
                             id: ViolationsSectionColumn.Note,
+                            meta: { isLongText: true },
                         },
                         rowActionsColumn<ViolationRow>({
                             actionsOf: (row) => [
@@ -483,6 +506,13 @@ export function ViolationsSection({
                                     },
                                     title: t(
                                         'ledgerRecords.violations.deleteTitle',
+                                        {
+                                            date: format.date(row.occurredOn),
+                                            kind: ruleViolationKindLabel(
+                                                accountsText,
+                                                row.kind,
+                                            ),
+                                        },
                                     ),
                                 }),
                             ],
@@ -506,13 +536,6 @@ export function ViolationsSection({
                     skeletonRows={1}
                 />
             )}
-            {canRecord && (
-                <AddRecordButton
-                    isDisabled={query.error !== null}
-                    label={t('ledgerRecords.violations.add')}
-                    onAdd={dialog.startAdding}
-                />
-            )}
             <Dialog onOpenChange={dialog.onOpenChange} open={dialog.isOpen}>
                 {dialog.isOpen && (
                     <ViolationForm
@@ -524,7 +547,7 @@ export function ViolationsSection({
                     />
                 )}
             </Dialog>
-        </>
+        </DetailSection>
     );
 }
 
@@ -555,15 +578,4 @@ function formTitleOf(
             ? 'ledgerRecords.violations.addTitle'
             : 'ledgerRecords.violations.logTitle',
     );
-}
-
-function violationKindHelpText(
-    { t }: AccountDetailText,
-    accountsText: AccountsText,
-    kind: RuleViolationKind,
-): string {
-    const label = ruleViolationKindLabel(accountsText, kind);
-    return kind === RuleViolationKind.ForcedRecovery
-        ? t('ledgerRecords.violations.forcedRecovery', { kind: label })
-        : label;
 }

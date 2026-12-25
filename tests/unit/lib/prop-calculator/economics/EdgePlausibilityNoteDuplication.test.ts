@@ -8,7 +8,7 @@ const OWNED_FILES = [
     'src/lib/prop-calculator/economics/EdgePlausibilityText.ts',
     'src/cli/commands/prop/shared.ts',
     'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/TradingInputs.tsx',
-    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rulebook/RulebookView.tsx',
+    'src/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rulebook/RulebookSections.tsx',
     'src/lib/i18n/messages/en/propEngine/economics.ts',
 ] as const;
 

@@ -6,7 +6,7 @@ export const dutchAuthErrorMessages: Translated<typeof authErrorMessages> = {
     codes: {
         ACCOUNT_NOT_FOUND: 'Account niet gevonden',
         BANNED_USER:
-            'Je bent geblokkeerd voor deze applicatie. Neem contact op met support als je denkt dat dit een fout is.',
+            'Je account is geblokkeerd. Neem contact op als je denkt dat dit niet klopt.',
         CREDENTIAL_ACCOUNT_NOT_FOUND: 'Dit account heeft geen wachtwoord',
         EMAIL_CAN_NOT_BE_UPDATED:
             'Dit e-mailadres kan niet worden gebruikt. Probeer een ander.',
@@ -39,6 +39,7 @@ export const dutchAuthErrorMessages: Translated<typeof authErrorMessages> = {
             'Je mag de lijst met gebruikers niet bekijken',
         YOU_CANNOT_REMOVE_YOURSELF: 'Je kunt jezelf niet verwijderen',
     },
+    confirmPasswordRequired: 'Vul het wachtwoord nog een keer in',
     currentPasswordRequired: 'Vul je huidige wachtwoord in',
     passwordDigit: 'Moet een cijfer bevatten',
     passwordLowercase: 'Moet een kleine letter bevatten',
@@ -46,7 +47,8 @@ export const dutchAuthErrorMessages: Translated<typeof authErrorMessages> = {
     passwordsDiffer: 'Wachtwoorden komen niet overeen',
     passwordTooShort: 'Wachtwoord moet minstens {min, number} tekens hebben',
     passwordUppercase: 'Moet een hoofdletter bevatten',
-    passwordWeak: 'Wachtwoord is te zwak of komt te vaak voor',
+    passwordWeak:
+        'Dit wachtwoord is te makkelijk te raden. Maak het langer of gebruik een paar losse woorden.',
     resetTokenRequired: 'Deze link werkt niet meer. Vraag een nieuwe aan.',
     tooManyRequests: 'Te veel verzoeken. Probeer het later opnieuw.',
 };

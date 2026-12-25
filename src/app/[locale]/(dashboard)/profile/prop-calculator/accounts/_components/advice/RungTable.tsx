@@ -1,8 +1,9 @@
 import { type AccountDetailText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountDetailText';
+import { MissingValue } from '~/components/MissingValue';
 import {
     DataTable,
-    DataTableAlign,
     type DataTableColumn,
+    DataTableColumnKind,
     DataTableKind,
 } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
@@ -34,20 +35,25 @@ export function RungTable({
 }) {
     const text = useText('propAccountDetail');
     return (
-        <DataTable
-            caption={label}
-            columns={rungColumns(text)}
-            data={[...rungs]}
-            kind={DataTableKind.Sequence}
-            skeletonRows={PENDING_RUNGS}
-        />
+        <div className="[&_table]:table-fixed">
+            <DataTable
+                caption={label}
+                columns={rungColumns(
+                    text,
+                    rungs.some((rung) => rung.cappedByText.length > 0),
+                )}
+                data={[...rungs]}
+                kind={DataTableKind.Sequence}
+                skeletonRows={PENDING_RUNGS}
+            />
+        </div>
     );
 }
 
-function rungColumns({
-    format,
-    t,
-}: AccountDetailText): DataTableColumn<RungTableRow>[] {
+function rungColumns(
+    { format, t }: AccountDetailText,
+    isCapped: boolean,
+): DataTableColumn<RungTableRow>[] {
     return [
         {
             cell: ({ row }) => row.index + 1,
@@ -60,26 +66,35 @@ function rungColumns({
                 format.currency(rung.risk, CURRENCY_DECIMALS),
             header: t('advicePanel.rung.column.risk'),
             id: RungColumn.Risk,
-            meta: { align: DataTableAlign.End },
+            meta: { kind: DataTableColumnKind.Number },
         },
         {
             cell: ({ row: { original: rung } }) =>
                 format.currency(rung.takeProfit, CURRENCY_DECIMALS),
             header: t('advicePanel.rung.column.takeProfit'),
             id: RungColumn.TakeProfit,
-            meta: { align: DataTableAlign.End },
+            meta: { kind: DataTableColumnKind.Number },
         },
         {
             cell: ({ row: { original: rung } }) =>
                 format.currency(rung.runningLossAfter, CURRENCY_DECIMALS),
             header: t('advicePanel.rung.column.runningLoss'),
             id: RungColumn.RunningLossAfter,
-            meta: { align: DataTableAlign.End },
+            meta: { kind: DataTableColumnKind.Number },
         },
-        {
-            cell: ({ row: { original: rung } }) => rung.cappedByText.join(', '),
-            header: t('advicePanel.rung.column.cappedBy'),
-            id: RungColumn.CappedBy,
-        },
+        ...(isCapped
+            ? [
+                  {
+                      cell: ({ row: { original: rung } }) =>
+                          rung.cappedByText.length === 0 ? (
+                              <MissingValue />
+                          ) : (
+                              rung.cappedByText.join(', ')
+                          ),
+                      header: t('advicePanel.rung.column.cappedBy'),
+                      id: RungColumn.CappedBy,
+                  } satisfies DataTableColumn<RungTableRow>,
+              ]
+            : []),
     ];
 }

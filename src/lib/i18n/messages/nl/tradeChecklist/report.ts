@@ -4,7 +4,9 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchTradeChecklistReportMessages: Translated<
     typeof tradeChecklistReportMessages
 > = {
-    doNotTrade: 'Neem deze trade niet.',
+    changeAnswers: 'Antwoorden wijzigen',
+    comparable:
+        '{count, plural, one {# trade} other {# trades}} met dit cijfer, waarvan {withR, number} met een resultaat in R.',
     headlines: {
         hardSkip: 'Neem deze trade niet.',
         marginal: 'Twijfelachtige setup: riskeer {sized} in plaats van {base}.',
@@ -14,28 +16,24 @@ export const dutchTradeChecklistReportMessages: Translated<
         take: 'Neem deze trade ({sized}).',
     },
     hindsight: 'Je resultaten met cijfer {grade}',
-    hindsightMissing: 'Nog te weinig resultaten met dit cijfer: {outcomes}.',
-    hindsightMissingDetail:
-        'Sla je beoordelingen op en leg vast hoe de trades afliepen.',
+    hindsightMissing:
+        '{count, plural, =0 {Geen trade heeft} one {Maar # trade heeft} other {Maar # trades hebben}} een resultaat bij dit cijfer. Vanaf {needed, number} zie je hoe ze afliepen.',
     improvements: 'Zo maak je deze setup beter',
+    normalRisk: 'Normaal risico: {risk}',
     notScored: 'Geen score',
     notScoredDescription:
         'Een van je eigen regels sloot deze trade uit, dus de onderdelen hebben geen score.',
     notWeighted: 'Telt niet mee',
-    planRisk: 'Plan: {plan} · Risico op dit account: {risk}',
-    recommendedRisk: 'Aanbevolen risico',
+    plan: 'Plan: {plan}',
     recordOutcome: 'Resultaat vastleggen',
     restart: 'Opnieuw beginnen',
-    sample: 'Trades',
-    save: 'Beoordeling opslaan',
-    saveAndRecord: 'Opslaan en resultaat vastleggen',
+    save: 'Opslaan',
+    saveAndRecord: 'Opslaan met resultaat',
     saved: 'Opgeslagen',
     saveFailed: 'De beoordeling kon niet worden opgeslagen.',
     scorecard: 'Score per onderdeel',
-    shareOfRisk: '{share} van het normale risico in je plan.',
-    strengthsEmpty: 'Geen duidelijke sterke punten.',
-    weaknessesEmpty: 'Geen duidelijke zwakke punten.',
+    unsaved: 'Nog niet opgeslagen',
+    whatNow: 'Wat je nu doet',
     whySkip: 'Waarom overslaan',
     whyTake: 'Waarom nemen',
-    withR: '{count, number} met R',
 };

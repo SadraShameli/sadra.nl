@@ -308,10 +308,10 @@ describe('WeeklyReviewView adherence and violations', () => {
         seed();
         render();
         expect(container.textContent).toContain(
-            'You followed 1 of your 2 latest decisions (50%)',
+            '50%, 1 of your 2 latest decisions followed',
         );
         expect(container.textContent).toContain(
-            'You followed 1 of your 2 latest decisions (50%)',
+            '50%, 1 of your 2 latest decisions followed',
         );
     });
 
@@ -329,7 +329,7 @@ describe('WeeklyReviewView adherence and violations', () => {
             'Followed means that your real risk was within',
         );
         expect(container.textContent).toContain(
-            'You followed 1 of your 1 latest decisions (100%)',
+            '100%, 1 of your 1 latest decisions followed',
         );
     });
 
@@ -671,7 +671,7 @@ describe('WeeklyReviewView adherence and violations', () => {
         });
         render();
         expect(container.textContent).toContain(
-            'You followed 1 of your 2 latest decisions (50%)',
+            '50%, 1 of your 2 latest decisions followed',
         );
         expect(container.textContent).toContain('Could not refresh');
         const [submit, retry] = [/^Save this week/, /^Try again$/].map((name) =>
@@ -701,7 +701,7 @@ describe('WeeklyReviewView adherence and violations', () => {
         );
         render();
         expect(container.textContent).toContain(
-            '1 account with only a balance is not in this review.',
+            '1 account is not in this review: only its balance is known.',
         );
     });
 

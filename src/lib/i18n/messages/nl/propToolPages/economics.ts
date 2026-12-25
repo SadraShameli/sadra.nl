@@ -17,6 +17,6 @@ export const dutchEconomicsMessages: Translated<typeof economicsMessages> = {
     payoutsPerPaidFunded: 'Payouts per account dat uitbetaalt',
     perAttemptPass: 'Kans om te slagen',
     ratio: '{ratio}, na kosten {net}',
-    title: 'Eén poging',
+    title: 'Kosten en opbrengst per poging',
     trials: '({count} simulaties)',
 };

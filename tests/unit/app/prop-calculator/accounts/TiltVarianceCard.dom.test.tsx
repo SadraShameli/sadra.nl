@@ -3,7 +3,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type TiltVarianceCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
-import { TiltVarianceCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/TiltVarianceCard';
+import {
+    TiltVarianceCard,
+    violatedRowsOf,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/TiltVarianceCard';
 
 function model(
     overrides: Partial<TiltVarianceCardModel> = {},
@@ -14,6 +17,7 @@ function model(
         rows: [
             {
                 firm: 'Alpha Prop',
+                hasUnpriced: false,
                 key: 'alpha-2026-02',
                 month: '2026-02',
                 netCash: '$0.00',
@@ -56,6 +60,22 @@ describe('TiltVarianceCard', () => {
         });
         expect(container.textContent).toContain('Feb 2026');
         expect(container.textContent).toContain('$200.00');
+    });
+
+    it('leaves out a month without a broken rule, but keeps one whose cost is not known', () => {
+        const [first] = model().rows;
+        if (first === undefined) throw new Error('no row');
+        const free = {
+            ...first,
+            key: 'free',
+            sortValues: { ...first.sortValues, violationCost: 0 },
+        };
+        const unpriced = { ...free, hasUnpriced: true, key: 'unpriced' };
+        expect(
+            violatedRowsOf(model({ rows: [first, free, unpriced] })).map(
+                ({ key }) => key,
+            ),
+        ).toEqual([first.key, 'unpriced']);
     });
 
     it('states how many violations the split dropped', () => {

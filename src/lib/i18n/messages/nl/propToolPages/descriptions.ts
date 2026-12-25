@@ -13,8 +13,6 @@ export const dutchDescriptionMessages: Translated<typeof descriptionMessages> =
                 'De winst op een funded account waarmee je al je kosten terugverdient.',
             breakevenPassRate:
                 'Hoe vaak je moet slagen om de kosten terug te verdienen. Daarboven verdien je geld.',
-            bustBeforePassing:
-                'Hoe vaak het account verloren gaat voordat je het winstdoel haalt.',
             daysToPass:
                 'Hoe lang het duurt om te slagen. Een smalle grafiek betekent dat het elke keer ongeveer even lang duurt.',
             evalPass:
@@ -60,10 +58,10 @@ export const dutchDescriptionMessages: Translated<typeof descriptionMessages> =
             'days-to-pass-hist':
                 'Hoeveel handelsdagen het duurt om te slagen. Een lange staart rechts betekent dat sommige pogingen heel lang duren.',
             drawdown:
-                'Hoe ver elk gesimuleerd account onder zijn hoogste saldo staat. Bij de stippellijn is het account verloren.',
+                'Hoe ver elk gesimuleerd account onder zijn hoogste saldo staat. Bij de stippellijn is het account verloren. Rond de middelste dag van slagen beginnen geslaagde accounts weer op nul, dus de dikke lijn kan verspringen.',
             drawdownDuration:
                 'Hoelang drawdowns duren en hoe snel het saldo herstelt.',
-            equity: 'Elke dunne lijn is één gesimuleerd account, de dikke lijn is de middelste. De stippellijnen tonen het winstdoel en de drawdown.',
+            equity: 'Elke dunne lijn is één gesimuleerd account, de dikke lijn is de middelste. De stippellijnen tonen het winstdoel en de drawdown. Rond de middelste dag van slagen beginnen geslaagde accounts weer op het startsaldo, dus de dikke lijn kan dalen zonder verlies.',
             'final-balance-hist':
                 'Waar het saldo in alle simulaties uitkomt. Twee pieken betekenen dat accounts óf slagen óf verloren gaan.',
             firmComparison:
@@ -71,6 +69,8 @@ export const dutchDescriptionMessages: Translated<typeof descriptionMessages> =
             optimalRiskSweep:
                 'Je invoer met 10 verschillende risico’s per trade. De ster staat bij het beste risico voor je doel.',
             'pass-rate': 'Hoeveel simulaties op elke dag zijn geslaagd.',
+            'payout-count':
+                'Hoeveel payouts een funded account krijgt. De balk bij 0 is de kans op geen payout.',
             planComparison:
                 'Alle plannen van deze firm met jouw invoer. Winstdoel/drawdown toont hoeveel winst je nodig hebt vergeleken met wat je mag verliezen: {scale}.',
             portfolio:

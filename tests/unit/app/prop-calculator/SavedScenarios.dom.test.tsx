@@ -5,11 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import SavedScenarios from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SavedScenarios';
 import {
+    encodeState,
     type EncodeStateOptions,
     ObjectiveUrlMode,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
-import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 import { OBJECTIVE_URL_PARAMETER } from '~/lib/schemas/url';
 
 import {
@@ -178,7 +178,7 @@ function panelText(): string {
 async function saveNamed(name: string) {
     typeName(name);
     const save = [...document.body.querySelectorAll('button')].find(
-        (button) => button.textContent === 'Save scenario',
+        (button) => button.textContent === 'Save',
     );
     if (save === undefined) throw new Error('no Save button');
     await act(async () => {
@@ -247,10 +247,11 @@ describe('SavedScenarios session stores', () => {
         act(() => {
             root.render(
                 <SavedScenarios
-                    encodeOptions={encodeOptions}
-                    firms={ALL_FIRMS}
                     onLoad={vi.fn()}
-                    state={defaultCalculatorState()}
+                    query={encodeState(
+                        defaultCalculatorState(),
+                        encodeOptions,
+                    ).toString()}
                 />,
             );
         });
@@ -461,7 +462,7 @@ describe('SavedScenarios session stores', () => {
         };
         await openPanel();
         act(() => {
-            buttonNamed('Delete all').click();
+            buttonNamed('Delete all scenarios').click();
         });
         await flush();
         expect(scenarioApi.removeAll).not.toHaveBeenCalled();
@@ -471,7 +472,7 @@ describe('SavedScenarios session stores', () => {
         );
         expect(dialog?.textContent).toContain('another device');
         act(() => {
-            buttonNamed('Delete all', dialogOf()).click();
+            buttonNamed('Delete all scenarios', dialogOf()).click();
         });
         await flush();
         expect(scenarioApi.removeAll).toHaveBeenCalledTimes(1);
@@ -494,7 +495,7 @@ describe('SavedScenarios session stores', () => {
         };
         await openPanel();
         act(() => {
-            buttonNamed('Delete all').click();
+            buttonNamed('Delete all scenarios').click();
         });
         await flush();
         act(() => {

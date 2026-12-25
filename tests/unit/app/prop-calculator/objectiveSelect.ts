@@ -3,7 +3,7 @@ import { type SizingObjective } from '~/lib/prop-calculator/advisor';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { pickOption } from './accounts/pickOption';
-import { labelledSelect, optionTexts, selectedText } from './labelledControl';
+import { labelledSelect, selectedText } from './labelledControl';
 
 const OBJECTIVE_SELECT_LABEL = 'Goal';
 
@@ -20,12 +20,6 @@ export function hasObjectiveSelect(scope: ParentNode): boolean {
     return [...scope.querySelectorAll('label')].some(
         (label) => label.textContent.trim() === OBJECTIVE_SELECT_LABEL,
     );
-}
-
-export async function objectiveOptionTexts(
-    scope: ParentNode,
-): Promise<string[]> {
-    return optionTexts(objectiveSelect(scope));
 }
 
 export function objectiveSelect(scope: ParentNode): HTMLButtonElement {

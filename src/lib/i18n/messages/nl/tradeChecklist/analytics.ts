@@ -4,7 +4,6 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchTradeChecklistAnalyticsMessages: Translated<
     typeof tradeChecklistAnalyticsMessages
 > = {
-    acrossWithR: 'Over {outcomes} met R',
     averageOutcome: 'Gemiddeld resultaat (R)',
     averageOverR: 'Gemiddelde R over {outcomes}',
     calibrationEmptyDescription:
@@ -20,7 +19,6 @@ export const dutchTradeChecklistAnalyticsMessages: Translated<
     correlationEmptyDescription:
         'Leg meer resultaten vast om dit onderdeel te vergelijken.',
     correlationEmptyTitle: 'Nog niet genoeg resultaten',
-    correlationFilter: 'Onderdeel',
     correlationInfo:
         'Trades zijn gegroepeerd op hun score voor dit onderdeel. Als het onderdeel ertoe doet, hebben hogere scores een beter gemiddeld resultaat.',
     correlationTitle: 'Resultaat per score van elk onderdeel',
@@ -29,46 +27,40 @@ export const dutchTradeChecklistAnalyticsMessages: Translated<
     cumulativeEmptyTitle: 'Nog geen resultaten in R',
     cumulativeR: 'Totale R',
     cumulativeTitle: 'Totaal resultaat in de tijd (R)',
-    currentStreak: 'Trades op rij',
     deviated: 'Afgeweken',
-    deviationDetail:
-        '{count, plural, one {# trade} other {# trades}} · winstpercentage {winRate}',
+    deviation: 'Afwijking',
     deviationsEmptyDescription:
         'Afwijkingen die je bij een resultaat vastlegt, verschijnen hier.',
     deviationsEmptyTitle: 'Nog geen afwijkingen',
     deviationsTitle: 'Meest voorkomende afwijkingen',
-    distributionEmptyDescription:
-        'Leg resultaten vast om de verdeling te zien.',
     distributionTitle: 'Winst, verlies en break-even',
     emptyDescription:
         'Beoordeel setups en leg de resultaten vast om ze hier te zien.',
     executionTitle: 'Het plan volgen',
     expectancy: 'Gemiddeld per trade',
-    filters: 'Filters',
     followedPlan: 'Plan gevolgd',
     followedVersusDeviated: 'Plan gevolgd of niet',
-    lossStreak: 'Verliezen op rij',
-    noOutcomesReason:
-        'Hiervoor is minstens één winst, verlies of break-even nodig.',
+    noOutcomesDescription:
+        'Open een trade in het journal en leg het resultaat vast.',
     noOutcomesYet: 'Nog geen resultaten',
     noRReason: 'Hiervoor is minstens één resultaat met een R-waarde nodig.',
-    noStreak: 'Geen reeks',
+    openJournal: 'Journal openen',
     outcomeCount: '{count, plural, one {# resultaat} other {# resultaten}}',
     outcomesWithR: '{outcomes}, {withR, number} met R',
-    sampleSize: '{count, plural, one {# trade} other {# trades}}',
     shareOfPoints: 'Deel van de behaalde punten',
+    showAllDeviations: 'Alle {count, number} tonen',
     trades: 'Trades',
     tradesGraded: 'Beoordeelde trades',
     unreadableDetail:
-        'Hun resultaten tellen mee, maar ze ontbreken in de grafieken per venster, onderdeel en afwijking.',
+        'Hun resultaten tellen mee, maar ze ontbreken in de grafieken per tijdvak, onderdeel en afwijking.',
     unreadableTitle:
         'Sommige details van {count, plural, one {# beoordeling} other {# beoordelingen}} zijn niet te lezen',
     windowsEmptyDescription:
-        'Leg resultaten vast van trades binnen je handelstijden om de vensters te vergelijken.',
-    windowsEmptyTitle: 'Nog geen resultaten per venster',
-    windowsTitle: 'Winstpercentage per venster',
-    winRateByGradeEmptyDescription:
-        'Leg resultaten vast om het winstpercentage per cijfer te zien.',
+        'Leg resultaten vast van trades binnen je handelstijden om de tijdvakken te vergelijken.',
+    windowsEmptyTitle: 'Nog geen resultaten per tijdvak',
+    windowsTitle: 'Winstpercentage per tijdvak',
     winRateByGradeTitle: 'Winstpercentage per cijfer',
-    winStreak: 'Winsten op rij',
+    winRateShort: 'Winst%',
+    winRateValue: '{winRate} winst',
+    withTradeCount: '{name} (aantal trades)',
 };

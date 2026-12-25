@@ -4,15 +4,14 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchTradeChecklistWizardMessages: Translated<
     typeof tradeChecklistWizardMessages
 > = {
-    accountCaption: '{account}-account',
     accountType: 'Soort account',
     back: 'Terug',
     bias: { bearish: 'Omlaag', bullish: 'Omhoog', unclear: 'Onduidelijk' },
     biasConviction: 'Hoe zeker je bent van de richting',
     biasLegend: 'Richting, {timeframe}',
-    bothSided: 'Koersdoelen aan beide kanten?',
-    bothSidedDescription: 'Zo ja, dan is er geen trade tot er één is geraakt.',
-    clearAll: 'Keuze wissen',
+    bothSided: 'Zijn er koersdoelen aan beide kanten?',
+    bothSidedDescription:
+        'De prijs kan beide kanten op: wacht tot er één is geraakt.',
     dayType: 'Soort dag',
     dayTypeHints: {
         balanced: 'Past bij een omkering',
@@ -33,24 +32,38 @@ export const dutchTradeChecklistWizardMessages: Translated<
     dolDistance: 'Afstand tot het doel (R)',
     dolSingular: 'Eén duidelijk koersdoel',
     dolSingularDescription: 'Eén niveau boven of onder de prijs.',
-    dolTaken: 'Koersdoel al geraakt',
-    dolTakenDescription: 'Zo ja, dan is er geen trade.',
+    dolTaken: 'Is het koersdoel al geraakt?',
+    dolTakenDescription: 'Dan is er weinig meer te winnen.',
     dolType: 'Soort koersdoel',
+    done: 'Klaar',
+    effects: {
+        costsPoints: 'Ja: kost punten.',
+        none: 'Ja: verandert niets in je plan.',
+        noTrade: 'Ja: geen trade.',
+        warningOnly: 'Ja: alleen een waarschuwing.',
+    },
     expectedSlippage: 'Verwachte slippage (R)',
-    flag: 'Waarschuwing',
     gradeSetup: 'Deze setup beoordelen',
-    knockoutFlag: 'Geen trade',
-    macroWindow: 'Handelstijd nu',
+    hours: {
+        closed: 'Nu {now}. Geen handelstijden in je plan.',
+        later: 'Nu {now}. Volgend tijdvak op {start}.',
+        next: 'Nu {now}. Volgend tijdvak om {start}, over {wait}.',
+        open: 'Nu {now}. Je zit in een tijdvak tot {end}.',
+        wait: '{hours, plural, =0 {} other {# uur }}{minutes, number} min',
+        yours: '{start} tot {end} bij jou',
+    },
+    jump: 'Naar een stap gaan',
+    macroWindow: 'Handelstijden (tijd in New York)',
     mental: {
         boredomHunt: 'Zoek ik een trade omdat ik wil traden?',
         distracted: 'Leidt iets me af?',
         hesitation: 'Ben ik bang terwijl de setup goed is?',
-        revengeOrFomo: 'Heb ik net een trade gemist of verlies genomen?',
+        revengeOrFomo: 'Heb ik net een trade gemist of verloren?',
     },
     mentalRules: {
         boredomHunt: 'Als je ernaar moet zoeken, is hij er niet.',
-        distracted: 'Neem geen trade zonder volle aandacht.',
-        hesitation: 'Klopt de setup, neem hem dan. Wacht niet op meer bewijs.',
+        distracted: 'Een trade vraagt je volle aandacht.',
+        hesitation: 'Klopt de setup, neem hem dan.',
         revengeOrFomo:
             'Probeer het niet terug te verdienen. Wacht op de volgende sessie.',
     },
@@ -60,28 +73,34 @@ export const dutchTradeChecklistWizardMessages: Translated<
     narrativeMismatchDetail:
         'Een zijwaartse dag past bij een omkering, een dag met één richting bij een voortzetting.',
     next: 'Volgende',
+    noTargetHint: 'Kost punten',
     notesPlaceholder: 'Alles wat je over deze trade wilt onthouden.',
     opposingSweep: 'Stops aan de andere kant zijn geraakt',
     opposingSweepDescription:
         'Ging de prijs eerst door een top of bodem in de andere richting?',
-    outsideWindow: 'Buiten handelstijden: geen trade',
-    overExtended: 'De markt is al ver doorgelopen',
-    overExtendedDescription: 'Laat instappen kost punten.',
-    planMinimum: 'Minimum van je plan: {minimum, number}R',
+    outsideWindow: 'Buiten je handelstijden',
+    overExtended: 'Is de markt al ver doorgelopen?',
+    overExtendedDescription: 'Je bent misschien te laat.',
     planMinimumBelow: 'Onder het minimum van je plan',
-    planMinimumDetail: 'Doel min slippage. Je plan vraagt {minimum, number}R.',
+    planMinimumDetail:
+        'Doel min slippage. Je plan vraagt minstens {minimum, number}R.',
     planMinimumMet: 'Haalt het minimum van je plan',
+    planMinimumOpen: 'Vul een doel in om het met je plan te vergelijken',
+    progress: 'Voortgang van de checklist',
     quotaDescription:
-        'Je plan staat {limit, plural, one {# trade} other {# trades}} per venster toe op elk account.',
-    quotaUsed: 'Trades van dit venster al genomen?',
+        'Je plan staat {limit, plural, one {# trade} other {# trades}} per tijdvak toe op elk account.',
+    quotaUsed: 'Heb je de trades van dit tijdvak al genomen?',
     riskHint: '{amount} risico',
-    riskThisTrade: 'Risico van deze trade',
-    selectAll: 'Alles selecteren',
+    ruleEffects: {
+        costsPoints: 'Dit kost punten.',
+        none: 'Dit verandert niets in je plan.',
+        noTrade: 'Je plan sluit een trade uit.',
+        warningOnly: 'Dit is alleen een waarschuwing.',
+    },
     setupTypeHints: {
         continuation: 'Mee met de richting',
         reversal: 'Aan de rand van het prijsbereik',
     },
-    softFlag: 'Kost punten',
     step: 'Stap {step, number} van {steps, number}',
     steps: {
         bias: {
@@ -107,8 +126,8 @@ export const dutchTradeChecklistWizardMessages: Translated<
             title: 'Laatste controles',
         },
         mental: {
-            subtitle: 'Eén keer ja betekent hier: geen trade.',
-            title: 'Gemoedstoestand',
+            subtitle: 'Antwoord eerlijk. Onder elke vraag staat wat ja doet.',
+            title: 'Hoe zit je erbij?',
         },
         rr: {
             subtitle:
@@ -116,8 +135,7 @@ export const dutchTradeChecklistWizardMessages: Translated<
             title: 'Opbrengst/risico',
         },
         sl: {
-            subtitle:
-                'De stop moet achter genoeg prijszones liggen, anders is er geen trade.',
+            subtitle: 'Wat er tussen de prijs en je stop staat.',
             title: 'Bescherming van de stop',
         },
         state: {
@@ -125,12 +143,14 @@ export const dutchTradeChecklistWizardMessages: Translated<
             title: 'Markt',
         },
     },
-    stopExposed: 'Geen trade: de stop is niet beschermd',
-    stopHints: {
-        bb: 'De stop ligt achter een breaker block.',
-        ob: 'De stop ligt achter een order block.',
-        swing: 'De stop ligt achter een duidelijke top of bodem.',
+    stopEffects: {
+        costsPoints: 'Met minder kost het punten.',
+        none: 'Met minder verandert er niets.',
+        noTrade: 'Met minder is er geen trade.',
+        warningOnly: 'Met minder krijg je een waarschuwing.',
     },
+    stopExposed: 'Stop is niet genoeg beschermd',
+    stopOpen: 'Vink aan wat je stop beschermt',
     stopProtected: 'De stop is beschermd',
     stopRequirement:
         'Je plan vraagt {required, plural, one {# prijszone} other {# prijszones}} achter de stop.',

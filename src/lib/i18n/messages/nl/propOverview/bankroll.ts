@@ -5,9 +5,10 @@ export const dutchPropOverviewBankrollMessages: Translated<
     typeof propOverviewBankrollMessages
 > = {
     available: 'Je bankroll',
-    candidateBudget: 'Budget per maand ($)',
+    candidateBudget: 'Budget per maand om te proberen',
+    candidateBudgetHint:
+        'Kijk wat je kunt terugverwachten. Er wordt niets opgeslagen.',
     candidateBudgetInvalid: 'Vul een bedrag boven {zero} in.',
-    grownFrom: 'Je hebt {amount} ingelegd.',
     injected: 'Ingelegd',
     lossRisk: {
         attemptPays: 'Pogingen die uitbetaalden',
@@ -24,7 +25,6 @@ export const dutchPropOverviewBankrollMessages: Translated<
         title: 'Kans om je bankroll te verliezen',
     },
     moneyWeightedReturn: 'Rendement per jaar: {value}',
-    optional: 'Optioneel',
     reinvested: 'Payouts opnieuw gebruikt',
     scale: {
         basis: {
@@ -34,23 +34,24 @@ export const dutchPropOverviewBankrollMessages: Translated<
             'plan-limit':
                 'alle accounts die je plannen nog toestaan, één keer gekocht',
         },
-        basisLine: 'Budget: {basis}.',
+        basisLine:
+            'Voor {budget}: {basis}. Je afgelopen accounts gaven {multiple}{range, select, shown { (tussen {lower} en {upper})} other {}} terug van wat je eraan uitgaf (uit {n, select, 1 {1 account} other {{n} accounts}}).',
         capped: {
             capacity:
                 'Je kunt niet meer accounts handelen dan je voor {budget} koopt, dus dat bedrag wordt gebruikt.',
             'plan-limits':
                 'Je plannen staan niet meer accounts toe dan je voor {budget} koopt, dus dat bedrag wordt gebruikt.',
         },
-        line: 'Met de accounts die zijn beëindigd kreeg je {multiple} je uitgaven eraan terug ({range, select, shown {tussen {lower} en {upper}, } other {}}uit {n, select, 1 {1 account} other {{n} accounts}}) <level></level> {label} {projected} met een budget van {budget}.',
         projection: {
-            fill: 'verwacht één keer:',
-            monthly: 'verwacht per maand:',
+            fill: 'Verwacht terug, één keer gekocht',
+            monthly: 'Verwacht terug per maand',
         },
         reason: {
             'capacity-not-set':
                 'Vul in je regelboek in hoeveel accounts je per dag kunt handelen.',
             'no-ended-accounts': 'Er is nog geen account afgelopen.',
         },
+        tooFew: 'Dat is te weinig om op te vertrouwen.',
     },
     withdrawals: 'Opnames',
 };

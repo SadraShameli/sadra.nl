@@ -3,6 +3,7 @@ import { type Metadata } from 'next';
 import { accountingMetadata } from '~/app/[locale]/(dashboard)/profile/accounting/_components/accountingMetadata';
 import { AccountingPageFrame } from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingPageFrame';
 import { AccountingSection } from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingSection';
+import { RECENT_RUN_LIST } from '~/app/[locale]/(dashboard)/profile/accounting/_components/runListInput';
 import { requireRootUser } from '~/lib/auth/guards';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
@@ -26,7 +27,10 @@ export function generateMetadata(): Promise<Metadata> {
 
 async function AccountingDashboardContent() {
     await requireRootUser();
-    await prefetch(trpc.accounting.credentials.list.queryOptions());
+    await Promise.all([
+        prefetch(trpc.accounting.credentials.list.queryOptions()),
+        prefetch(trpc.accounting.runs.list.queryOptions(RECENT_RUN_LIST)),
+    ]);
     return (
         <HydrateClient>
             <AccountingDashboard />

@@ -1,18 +1,10 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-    ArrowLeft,
-    Check,
-    Copy,
-    GripVertical,
-    MoreHorizontal,
-    Pencil,
-    Plus,
-} from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { Check, Copy, GripVertical, Pencil, Plus } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import {
+    type ComponentProps,
     useEffect,
     useOptimistic,
     useRef,
@@ -24,8 +16,10 @@ import { toast } from 'sonner';
 
 import type { TradingPlanRow } from '~/lib/trading/types';
 
+import { PageCrumb } from '~/app/[locale]/(dashboard)/_components/PageCrumb';
+import { ActionPlaceholder } from '~/app/[locale]/(dashboard)/profile/_components/ActionPlaceholder';
 import { DefaultTradingPlanSetup } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/DefaultTradingPlanSetup';
-import { DashboardActions } from '~/components/dashboard';
+import { DashboardPage } from '~/components/dashboard';
 import { FormDialog } from '~/components/FormDialog';
 import { FormTextField } from '~/components/FormFields';
 import { BlockableLink } from '~/components/NavigationBlocker';
@@ -38,8 +32,10 @@ import {
     RowActionKind,
     RowActionsMenu,
 } from '~/components/RowActionsMenu';
+import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
+import { Card, CardContent } from '~/components/ui/card';
 import { Dialog } from '~/components/ui/dialog';
 import { SkeletonText } from '~/components/ui/skeleton';
 import {
@@ -48,14 +44,22 @@ import {
     SortableItem,
     SortableItemHandle,
 } from '~/components/ui/sortable';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '~/components/ui/table';
 import { useIsClient } from '~/components/useIsClient';
 import { Link, usePathname, useRouter } from '~/lib/i18n/navigation';
 import { type MessageKey } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import {
-    type TradingPlanCreateInput,
-    tradingPlanCreateSchema,
-} from '~/lib/schemas/sensor-hub';
+    type CreateTradingPlanInput,
+    tradingPlanCreationSchema,
+} from '~/lib/schemas/trading';
 import { routes, sameOriginRoute, withQuery } from '~/lib/site/routes';
 import {
     cloneTradingPlan,
@@ -64,7 +68,7 @@ import {
     reorderTradingPlans,
     setActiveTradingPlan,
 } from '~/lib/trading/actions';
-import { cn } from '~/lib/utilities';
+import { isStarterPlan } from '~/lib/trading/planText';
 
 import { PlanEditor } from './PlanEditor';
 
@@ -86,57 +90,79 @@ const PLAN_FAILURES: Readonly<
     plan_not_found: 'plan_not_found',
 };
 
-const PLAN_COLUMNS_CLASS =
-    'md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)_2rem]';
-
-const PLAN_ROW_CLASS = cn(
-    'app-profile__plan-row',
-    'relative grid min-h-13 grid-cols-[minmax(0,1fr)_auto_2rem] items-center gap-x-3 border-b border-line-faint bg-ground py-2',
-    PLAN_COLUMNS_CLASS,
-);
-
-const PLAN_DATE_CLASS =
-    'm-0 type-dashboard-detail text-ink-muted tabular-nums max-md:order-last max-md:col-span-full max-md:pl-7';
-
 const PENDING_PLAN_ROWS = 3;
 
-export function PendingTradingPlans() {
+interface PageTexts {
+    readonly description: string;
+    readonly title: string;
+}
+
+interface PlanActions {
+    readonly onActivate: (planId: string) => void;
+    readonly onDelete: (planId: string) => void;
+    readonly onDuplicate: (planId: string) => void;
+    readonly onReorder: (orderedIds: string[]) => void;
+    readonly pendingId: null | string;
+}
+
+const NO_ACTIONS: PlanActions = {
+    onActivate: () => undefined,
+    onDelete: () => undefined,
+    onDuplicate: () => undefined,
+    onReorder: () => undefined,
+    pendingId: null,
+};
+
+export function PendingTradingPlans(page: PageTexts) {
+    const { t } = useText('profile.plans');
     return (
-        <PendingPage>
-            <div className="app-profile__trading-plans">
-                <PlanList plans={[]} />
-            </div>
-        </PendingPage>
+        <DashboardPage
+            {...page}
+            actions={
+                <>
+                    <ChecklistLink />
+                    <ActionPlaceholder label={t('new')} />
+                </>
+            }
+        >
+            <PendingPlanTable />
+        </DashboardPage>
     );
 }
 
-export function TradingPlanTab({ plans }: { plans: TradingPlanRow[] }) {
-    const t = useTranslations('profile.plans');
+export function TradingPlanTab({
+    plans,
+    ...page
+}: PageTexts & { readonly plans: TradingPlanRow[] }) {
+    const { t } = useText('profile.plans');
+    const editor = useText('profile.planEditor');
+    const checklist = useText('tradeChecklist');
     const editingId = useSearchParams().get('plan');
     const editing = plans.find((plan) => plan.id === editingId);
     usePlanToast();
 
+    if (editing === undefined) return <PlanListPage {...page} plans={plans} />;
     return (
-        <div className="app-profile__trading-plans">
-            {editing !== undefined && (
-                <DashboardActions>
-                    <Button asChild className="order-first" variant="ghost">
-                        <BlockableLink href={routes.profile.tradingPlans}>
-                            <ArrowLeft />
-                            {t('allPlans')}
-                        </BlockableLink>
-                    </Button>
-                </DashboardActions>
+        <DashboardPage
+            backLink={{
+                href: routes.profile.tradingPlans,
+                label: t('allPlans'),
+            }}
+            description={editor.t(
+                isStarterPlan(checklist, editing)
+                    ? 'starterNote'
+                    : editing.isActive
+                      ? 'activeNote'
+                      : 'inactiveNote',
             )}
-            {editing === undefined ? (
-                <PlanList plans={plans} />
-            ) : (
-                <PlanEditor
-                    key={`${editing.id}:${editing.updatedAt.toISOString()}`}
-                    plan={editing}
-                />
-            )}
-        </div>
+            title={editing.name}
+        >
+            <PageCrumb name={editing.name} />
+            <PlanEditor
+                key={`${editing.id}:${editing.updatedAt.toISOString()}`}
+                plan={editing}
+            />
+        </DashboardPage>
     );
 }
 
@@ -147,198 +173,384 @@ function activatePlan(
     return plans.map((plan) => ({ ...plan, isActive: plan.id === planId }));
 }
 
-function PendingPlanRow() {
-    const t = useTranslations('profile.plans');
+function ChecklistLink() {
+    const { t } = useText('profile.plans');
     return (
-        <li className={PLAN_ROW_CLASS}>
-            <div className="flex min-w-0 items-center gap-1">
-                <Button
-                    aria-hidden
-                    className="-ml-2 text-ink-muted"
-                    size="icon-sm"
-                    tabIndex={-1}
-                    type="button"
-                    variant="ghost"
-                >
-                    <GripVertical />
-                </Button>
-                <SkeletonText className="w-36" />
-            </div>
-            <div />
-            <p className={PLAN_DATE_CLASS}>
-                <span className="md:sr-only">{t('updated')} </span>
-                <SkeletonText className="w-32" />
-            </p>
-            <Button
-                aria-hidden
-                className="justify-self-end"
-                size="icon-sm"
-                tabIndex={-1}
-                type="button"
-                variant="ghost"
-            >
-                <MoreHorizontal />
-            </Button>
-        </li>
+        <Button asChild variant="outline">
+            <BlockableLink href={routes.tradeChecklist.index}>
+                {t('checklist')}
+            </BlockableLink>
+        </Button>
     );
 }
 
-function PlanList({ plans }: { plans: TradingPlanRow[] }) {
+function DragHandle({
+    label,
+    ...properties
+}: ComponentProps<typeof Button> & { readonly label?: string }) {
+    return (
+        <Button
+            {...properties}
+            aria-hidden={label === undefined || undefined}
+            aria-label={label}
+            className="relative z-1 -mx-2 touch-none text-ink-muted"
+            size="icon-sm"
+            tabIndex={label === undefined ? -1 : undefined}
+            type="button"
+            variant="ghost"
+        >
+            <GripVertical />
+        </Button>
+    );
+}
+
+function PendingPlanRow() {
+    return (
+        <TableRow>
+            <TableCell>
+                <DragHandle />
+            </TableCell>
+            <TableCell>
+                <SkeletonText className="w-36" />
+                <p className="m-0 text-xs md:hidden">
+                    <SkeletonText className="w-28" />
+                </p>
+            </TableCell>
+            <TableCell />
+            <TableCell className="max-md:hidden">
+                <SkeletonText className="w-32" />
+            </TableCell>
+            <TableCell>
+                <span className="block size-8" />
+            </TableCell>
+        </TableRow>
+    );
+}
+
+function PendingPlanTable() {
+    return (
+        <PendingPage>
+            <PlanTable actions={NO_ACTIONS} plans={[]} />
+        </PendingPage>
+    );
+}
+
+function planHref({ id }: TradingPlanRow) {
+    return withQuery(routes.profile.tradingPlans, { plan: id });
+}
+
+function PlanListPage({
+    plans,
+    ...page
+}: PageTexts & { readonly plans: TradingPlanRow[] }) {
     type PlanListChange = (plans: TradingPlanRow[]) => TradingPlanRow[];
-    const t = useTranslations('profile.plans');
-    const isPending = useIsPagePending();
+    const { t } = useText('profile.plans');
+    const checklist = useText('tradeChecklist');
     const [displayedPlans, applyOptimisticChange] = useOptimistic(
         plans,
         (current: TradingPlanRow[], change: PlanListChange) => change(current),
     );
-    const [newDialogOpen, setNewDialogOpen] = useState(false);
-    const newPlanForm = useForm<TradingPlanCreateInput>({
+    const [isAdding, setIsAdding] = useState(false);
+    const form = useForm<CreateTradingPlanInput>({
         defaultValues: { name: '' },
-        resolver: zodResolver(tradingPlanCreateSchema),
+        resolver: zodResolver(tradingPlanCreationSchema),
     });
-    const [creating, startCreate] = useTransition();
-    const [pendingActionId, setPendingActionId] = useState<null | string>(null);
-    const [pending, startPlanAction] = useTransition();
+    const [isCreating, startCreate] = useTransition();
+    const [actedId, setActedId] = useState<null | string>(null);
+    const [isActing, startPlanAction] = useTransition();
+    const starter = displayedPlans.find(
+        (plan) => plan.isActive && isStarterPlan(checklist, plan),
+    );
 
-    const reorder = (orderedIds: string[]) => {
+    const act = (
+        planId: null | string,
+        run: () => Promise<void>,
+        failure: MessageKey<'profile.plans.requestFailures'>,
+        change?: PlanListChange,
+    ) => {
+        setActedId(planId);
         startPlanAction(async () => {
-            applyOptimisticChange((current) =>
-                reorderPlans(current, orderedIds),
-            );
+            if (change !== undefined) applyOptimisticChange(change);
             try {
-                await reorderTradingPlans({ orderedIds });
+                await run();
             } catch (error) {
-                reportActionFailure(error, t('requestFailures.reorder'));
+                reportActionFailure(error, t(`requestFailures.${failure}`));
             }
         });
     };
 
-    const create = (values: TradingPlanCreateInput) => {
+    const actions: PlanActions = {
+        onActivate: (planId) =>
+            act(
+                planId,
+                () => setActiveTradingPlan({ planId }),
+                'activate',
+                (current) => activatePlan(current, planId),
+            ),
+        onDelete: (planId) =>
+            act(planId, () => deleteTradingPlan({ planId }), 'delete'),
+        onDuplicate: (planId) =>
+            act(planId, () => cloneTradingPlan({ planId }), 'duplicate'),
+        onReorder: (orderedIds) =>
+            act(
+                null,
+                () => reorderTradingPlans({ orderedIds }),
+                'reorder',
+                (current) => reorderPlans(current, orderedIds),
+            ),
+        pendingId: isActing ? actedId : null,
+    };
+
+    const create = ({ name }: CreateTradingPlanInput) => {
         startCreate(async () => {
             try {
-                await createTradingPlan({ name: values.name });
+                await createTradingPlan({ name });
             } catch (error) {
                 reportActionFailure(error, t('requestFailures.create'));
             }
         });
     };
 
-    const setActive = (planId: string) => {
-        setPendingActionId(planId);
-        startPlanAction(async () => {
-            applyOptimisticChange((current) => activatePlan(current, planId));
-            try {
-                await setActiveTradingPlan({ planId });
-            } catch (error) {
-                reportActionFailure(error, t('requestFailures.activate'));
-            }
-        });
-    };
-
-    const clone = (planId: string) => {
-        setPendingActionId(planId);
-        startPlanAction(async () => {
-            try {
-                await cloneTradingPlan({ planId });
-            } catch (error) {
-                reportActionFailure(error, t('requestFailures.duplicate'));
-            }
-        });
-    };
-
-    const remove = (planId: string) => {
-        setPendingActionId(planId);
-        startPlanAction(async () => {
-            try {
-                await deleteTradingPlan({ planId });
-            } catch (error) {
-                reportActionFailure(error, t('requestFailures.delete'));
-            }
-        });
-    };
-
     return (
-        <>
-            {!isPending && (
-                <DashboardActions>
-                    <Button onClick={() => setNewDialogOpen(true)}>
+        <DashboardPage
+            {...page}
+            actions={
+                <>
+                    <ChecklistLink />
+                    <Button onClick={() => setIsAdding(true)} type="button">
                         <Plus />
                         {t('new')}
                     </Button>
-                </DashboardActions>
-            )}
-            {!isPending && displayedPlans.length === 0 ? (
+                </>
+            }
+        >
+            {displayedPlans.length === 0 ? (
                 <DefaultTradingPlanSetup>
-                    <PendingTradingPlans />
+                    <PendingPlanTable />
                 </DefaultTradingPlanSetup>
             ) : (
-                <>
-                    <div
-                        aria-hidden
-                        className={cn(
-                            'hidden h-10 items-center gap-x-3 border-b border-line text-xs font-medium text-ink-muted md:grid',
-                            PLAN_COLUMNS_CLASS,
-                        )}
-                    >
-                        <span>{t('plan')}</span>
-                        <span>{t('status')}</span>
-                        <span>{t('updated')}</span>
-                    </div>
-                    <Sortable
-                        getItemLabel={(id) =>
-                            displayedPlans.find((plan) => plan.id === id)
-                                ?.name ?? t('plan')
-                        }
-                        onValueChange={reorder}
-                        value={displayedPlans.map((plan) => plan.id)}
-                    >
-                        <SortableContent asChild>
-                            <ul className="m-0 list-none p-0">
-                                {isPending &&
-                                    Array.from(
-                                        { length: PENDING_PLAN_ROWS },
-                                        (_, index) => (
-                                            <PendingPlanRow key={index} />
-                                        ),
-                                    )}
-                                {displayedPlans.map((p) => (
-                                    <SortablePlanRow
-                                        canDelete={displayedPlans.length > 1}
-                                        key={p.id}
-                                        onActivate={setActive}
-                                        onClone={clone}
-                                        onDelete={remove}
-                                        pending={pending}
-                                        pendingActionId={pendingActionId}
-                                        plan={p}
-                                    />
-                                ))}
-                            </ul>
-                        </SortableContent>
-                    </Sortable>
-                </>
+                <div className="flex flex-col gap-6">
+                    <PlanTable actions={actions} plans={displayedPlans} />
+                    {starter !== undefined && (
+                        <StatusRow
+                            actions={
+                                <Button asChild size="sm" variant="outline">
+                                    <Link href={planHref(starter)}>
+                                        {t('starterAction')}
+                                    </Link>
+                                </Button>
+                            }
+                            detail={t('starterDetail')}
+                            title={t('starterTitle', { name: starter.name })}
+                            tone={StatusTone.Neutral}
+                        />
+                    )}
+                </div>
             )}
 
-            <Dialog onOpenChange={setNewDialogOpen} open={newDialogOpen}>
+            <Dialog onOpenChange={setIsAdding} open={isAdding}>
                 <FormDialog
                     description={t('newDescription')}
-                    form={newPlanForm}
-                    onCancel={() => setNewDialogOpen(false)}
+                    form={form}
+                    onCancel={() => setIsAdding(false)}
                     onSubmit={create}
-                    pending={creating}
+                    pending={isCreating}
                     pendingLabel={t('creating')}
-                    submitLabel={t('create')}
-                    title={t('newTitle')}
+                    submitLabel={t('new')}
+                    title={t('new')}
                 >
                     <FormTextField
-                        control={newPlanForm.control}
+                        control={form.control}
                         label={t('name')}
                         name="name"
                         placeholder={t('namePlaceholder')}
                     />
                 </FormDialog>
             </Dialog>
-        </>
+        </DashboardPage>
+    );
+}
+
+function PlanRow({
+    actions,
+    isOnly,
+    plan,
+}: {
+    readonly actions: PlanActions;
+    readonly isOnly: boolean;
+    readonly plan: TradingPlanRow;
+}) {
+    const { format, t } = useText('profile.plans');
+    const href = planHref(plan);
+    const isBusy = actions.pendingId === plan.id;
+    const isClient = useIsClient();
+    const updated = isClient ? (
+        format.dateTime(plan.updatedAt)
+    ) : (
+        <SkeletonText className="w-32" />
+    );
+
+    return (
+        <SortableItem asChild value={plan.id}>
+            <TableRow
+                className="app-profile__plan-row relative bg-card data-dragging:z-10"
+                data-state={plan.isActive ? 'active' : undefined}
+            >
+                {!isOnly && (
+                    <TableCell>
+                        <SortableItemHandle asChild>
+                            <DragHandle
+                                label={t('reorder', { name: plan.name })}
+                            />
+                        </SortableItemHandle>
+                    </TableCell>
+                )}
+                <TableCell>
+                    <Link
+                        className="font-medium wrap-anywhere text-ink focus-camel after:absolute after:inset-0"
+                        href={href}
+                    >
+                        {plan.name}
+                    </Link>
+                    <p className="m-0 text-xs text-ink-muted tabular-nums md:hidden">
+                        {updated}
+                    </p>
+                </TableCell>
+                <TableCell>
+                    {plan.isActive && <Badge>{t('active')}</Badge>}
+                </TableCell>
+                <TableCell className="whitespace-nowrap tabular-nums max-md:hidden">
+                    {updated}
+                </TableCell>
+                <TableCell>
+                    <div className="relative z-1 -mr-2">
+                        <RowActionsMenu
+                            actions={[
+                                linkRowAction({
+                                    href,
+                                    icon: Pencil,
+                                    label: t('edit'),
+                                }),
+                                ...(plan.isActive
+                                    ? []
+                                    : [
+                                          {
+                                              icon: Check,
+                                              isDisabled: isBusy,
+                                              kind: RowActionKind.Select,
+                                              label: t('activate'),
+                                              onSelect: () =>
+                                                  actions.onActivate(plan.id),
+                                          } satisfies RowAction,
+                                      ]),
+                                {
+                                    icon: Copy,
+                                    isDisabled: isBusy,
+                                    kind: RowActionKind.Select,
+                                    label: t('duplicate'),
+                                    onSelect: () =>
+                                        actions.onDuplicate(plan.id),
+                                },
+                                ...(isOnly
+                                    ? []
+                                    : [
+                                          deleteRowAction({
+                                              description:
+                                                  t('deleteDescription'),
+                                              isDisabled: isBusy,
+                                              onDelete: () =>
+                                                  actions.onDelete(plan.id),
+                                              title: t('deleteTitle', {
+                                                  name: plan.name,
+                                              }),
+                                          }),
+                                      ]),
+                            ]}
+                            label={plan.name}
+                        />
+                    </div>
+                </TableCell>
+            </TableRow>
+        </SortableItem>
+    );
+}
+
+function PlanTable({
+    actions,
+    plans,
+}: {
+    readonly actions: PlanActions;
+    readonly plans: TradingPlanRow[];
+}) {
+    const { t } = useText('profile.plans');
+    const isPending = useIsPagePending();
+    const isSortable = isPending || plans.length > 1;
+    return (
+        <Sortable
+            getItemLabel={(id) =>
+                plans.find((plan) => plan.id === id)?.name ?? t('plan')
+            }
+            onValueChange={actions.onReorder}
+            value={plans.map((plan) => plan.id)}
+        >
+            <Card className="app-profile__trading-plans">
+                <CardContent>
+                    <div data-slot="data-table">
+                        <div
+                            className="overflow-hidden border"
+                            data-slot="data-table-frame"
+                        >
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        {isSortable && (
+                                            <TableHead className="w-8">
+                                                <span className="sr-only">
+                                                    {t('order')}
+                                                </span>
+                                            </TableHead>
+                                        )}
+                                        <TableHead className="w-full">
+                                            {t('plan')}
+                                        </TableHead>
+                                        <TableHead>{t('status')}</TableHead>
+                                        <TableHead className="max-md:hidden">
+                                            {t('updated')}
+                                        </TableHead>
+                                        <TableHead>
+                                            <span className="sr-only">
+                                                {t('actions')}
+                                            </span>
+                                        </TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <SortableContent asChild>
+                                    <TableBody>
+                                        {isPending &&
+                                            Array.from(
+                                                { length: PENDING_PLAN_ROWS },
+                                                (_, index) => (
+                                                    <PendingPlanRow
+                                                        key={index}
+                                                    />
+                                                ),
+                                            )}
+                                        {plans.map((plan) => (
+                                            <PlanRow
+                                                actions={actions}
+                                                isOnly={!isSortable}
+                                                key={plan.id}
+                                                plan={plan}
+                                            />
+                                        ))}
+                                    </TableBody>
+                                </SortableContent>
+                            </Table>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+        </Sortable>
     );
 }
 
@@ -354,108 +566,8 @@ function reorderPlans(
     );
 }
 
-function SortablePlanRow({
-    canDelete,
-    onActivate,
-    onClone,
-    onDelete,
-    pending,
-    pendingActionId,
-    plan,
-}: {
-    canDelete: boolean;
-    onActivate: (id: string) => void;
-    onClone: (id: string) => void;
-    onDelete: (id: string) => void;
-    pending: boolean;
-    pendingActionId: null | string;
-    plan: TradingPlanRow;
-}) {
-    const { format, t } = useText('profile.plans');
-    const href = withQuery(routes.profile.tradingPlans, { plan: plan.id });
-    const isActionPending = pending && pendingActionId === plan.id;
-    const isClient = useIsClient();
-
-    return (
-        <SortableItem asChild value={plan.id}>
-            <li
-                className={cn(
-                    PLAN_ROW_CLASS,
-                    'transition-colors hover:bg-muted data-dragging:z-10 motion-reduce:transition-none',
-                )}
-                data-state={plan.isActive ? 'active' : undefined}
-            >
-                <div className="flex min-w-0 items-center gap-1">
-                    <SortableItemHandle asChild>
-                        <Button
-                            aria-label={t('reorder', { name: plan.name })}
-                            className="relative z-1 -ml-2 touch-none text-ink-muted"
-                            size="icon-sm"
-                            type="button"
-                            variant="ghost"
-                        >
-                            <GripVertical />
-                        </Button>
-                    </SortableItemHandle>
-                    <Link
-                        className="truncate font-medium text-ink focus-camel after:absolute after:inset-0"
-                        href={href}
-                    >
-                        {plan.name}
-                    </Link>
-                </div>
-                <div>{plan.isActive && <Badge>{t('active')}</Badge>}</div>
-                <p className={PLAN_DATE_CLASS}>
-                    <span className="md:sr-only">{t('updated')} </span>
-                    {isClient ? (
-                        format.dateTime(plan.updatedAt)
-                    ) : (
-                        <SkeletonText className="w-32" />
-                    )}
-                </p>
-                <div className="relative z-1 justify-self-end">
-                    <RowActionsMenu
-                        actions={[
-                            linkRowAction({
-                                href,
-                                icon: Pencil,
-                                label: t('edit'),
-                            }),
-                            ...(plan.isActive
-                                ? []
-                                : [
-                                      {
-                                          icon: Check,
-                                          isDisabled: isActionPending,
-                                          kind: RowActionKind.Select,
-                                          label: t('activate'),
-                                          onSelect: () => onActivate(plan.id),
-                                      } satisfies RowAction,
-                                  ]),
-                            {
-                                icon: Copy,
-                                isDisabled: isActionPending,
-                                kind: RowActionKind.Select,
-                                label: t('duplicate'),
-                                onSelect: () => onClone(plan.id),
-                            },
-                            deleteRowAction({
-                                description: t('deleteDescription'),
-                                isDisabled: !canDelete,
-                                onDelete: () => onDelete(plan.id),
-                                title: t('deleteTitle', { name: plan.name }),
-                            }),
-                        ]}
-                        label={plan.name}
-                    />
-                </div>
-            </li>
-        </SortableItem>
-    );
-}
-
 function usePlanToast(): void {
-    const t = useTranslations('profile.plans');
+    const { t } = useText('profile.plans');
     const router = useRouter();
     const pathname = usePathname();
     const searchParameters = useSearchParams();

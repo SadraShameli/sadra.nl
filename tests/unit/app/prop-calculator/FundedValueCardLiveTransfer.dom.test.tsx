@@ -319,9 +319,7 @@ describe('FundedValueCard speaks dollars (F-V17, PT-82)', () => {
         const text = container.textContent;
         expect(text).toContain('$4,500 ± $300');
         expect(text).toContain('$2,100 to $6,900');
-        expect(text).toContain(
-            'What you can see with this many accounts, 10 accounts',
-        );
+        expect(text).toContain('Average payout with 10 accounts, usually');
         expect(text.indexOf('$4,500 ± $300')).toBeLessThan(
             text.indexOf('Number of payouts per funded account'),
         );
@@ -356,7 +354,7 @@ describe('FundedValueCard speaks dollars (F-V17, PT-82)', () => {
 
         const text = container.textContent;
         expect(text).toContain('$4,500');
-        expect(text).toContain('Too few funded accounts for a margin');
+        expect(text).toContain('Average payout with 10 accounts, usually');
         expect(text).toContain(missingValueText());
         expect(text).not.toContain('n/a');
     });

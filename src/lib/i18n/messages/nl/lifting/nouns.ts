@@ -6,7 +6,7 @@ export const dutchLiftingNounsMessages: Translated<
 > = {
     activeWorkout: 'je actieve training',
     frequencyHeatmap: 'je trainingsdagen',
-    officialPrograms: 'de ingebouwde programma’s',
+    goalProgress: 'de voortgang van je doelen',
     oneRepMaxTrend: 'de 1RM-trend',
     personalRecords: 'persoonlijke records',
     programs: 'je programma’s',
@@ -14,8 +14,6 @@ export const dutchLiftingNounsMessages: Translated<
     streaks: 'je weken op rij',
     trainingSummary: 'je trainingsoverzicht',
     trainingVolume: 'je trainingsvolume',
-    trend: 'de trend',
     unitSettings: 'je eenheden',
-    upcomingSession: 'de volgende training',
     workout: 'de training',
 };

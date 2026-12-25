@@ -1,7 +1,7 @@
 export const profileSessionsMessages = {
     activeNoun: 'active sessions',
     allRevoked: 'Logged out everywhere else.',
-    current: 'Current',
+    current: 'This device',
     device: '{browser} on {system}',
     emptyTitle: 'No active sessions',
     filters: {
@@ -9,6 +9,7 @@ export const profileSessionsMessages = {
         current: 'Current only',
         others: 'Other sessions',
     },
+    hint: 'Every device that is logged in to your account.',
     ip: 'IP address',
     lastRefreshed: 'Last active',
     noun: 'sessions',
@@ -20,6 +21,7 @@ export const profileSessionsMessages = {
     search: 'Search sessions',
     session: 'Session',
     signOutOthers: 'Log out everywhere else',
+    title: 'Active sessions',
     unknownBrowser: 'Browser',
     unknownDevice: 'Unknown device',
     unknownSystem: 'an unknown system',

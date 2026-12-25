@@ -3,45 +3,65 @@
 import { FileText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { BlockableLink } from '~/components/NavigationBlocker';
+import { SaveBar } from '~/components/dashboard';
 import { Button } from '~/components/ui/button';
 import { RESUME_NAME } from '~/lib/schemas/resume';
 import { routes, withQuery } from '~/lib/site/routes';
+import { cn } from '~/lib/utilities';
 
 export function CvEditorActions({
     cvId,
+    isDirty,
     isPending,
+    onCancel,
 }: {
     readonly cvId: null | string;
+    readonly isDirty: boolean;
     readonly isPending: boolean;
+    readonly onCancel: () => void;
 }) {
     const t = useTranslations('resume.editor');
+    const footer = useTranslations('profile.footer');
     return (
-        <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
-            {cvId !== null && (
-                <Button asChild type="button" variant="ghost">
-                    <a
-                        href={withQuery(routes.resume.pdf(RESUME_NAME), {
-                            cv: cvId,
-                        })}
-                        rel="noopener noreferrer"
-                        target="_blank"
+        <SaveBar
+            cancel={
+                isDirty && (
+                    <Button
+                        disabled={isPending}
+                        onClick={onCancel}
+                        type="button"
+                        variant="outline"
                     >
-                        <FileText />
-                        {t('viewSavedPdf')}
-                    </a>
-                </Button>
-            )}
-            <div className="ms-auto flex items-center gap-2">
-                <Button asChild type="button" variant="outline">
-                    <BlockableLink href={routes.resume.index}>
-                        {t('back')}
-                    </BlockableLink>
-                </Button>
+                        {footer('cancel')}
+                    </Button>
+                )
+            }
+            note={isDirty ? footer('unsaved') : null}
+            save={
                 <Button disabled={isPending} type="submit">
                     {t(isPending ? 'saving' : 'save')}
                 </Button>
-            </div>
-        </div>
+            }
+            start={
+                cvId !== null && (
+                    <Button
+                        asChild
+                        className={cn(isDirty && 'max-md:hidden')}
+                        variant="outline"
+                    >
+                        <a
+                            href={withQuery(routes.resume.pdf(RESUME_NAME), {
+                                cv: cvId,
+                            })}
+                            rel="noopener noreferrer"
+                            target="_blank"
+                        >
+                            <FileText />
+                            {t('viewSavedPdf')}
+                        </a>
+                    </Button>
+                )
+            }
+        />
     );
 }

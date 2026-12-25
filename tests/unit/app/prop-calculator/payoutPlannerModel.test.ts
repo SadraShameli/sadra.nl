@@ -580,7 +580,7 @@ describe('planPayoutReadiness: payoutPath (F-V19)', () => {
         for (const step of result.path) {
             expect(step.satisfied).toBe(true);
             expect(payoutPathStepText(TOOL_PAGES_TEXT, step)).toBe(
-                `Done: ${TOOL_PAGES_TEXT.t(`payoutGate.cleared.${step.gate}`)}`,
+                TOOL_PAGES_TEXT.t(`payoutGate.cleared.${step.gate}`),
             );
             expect(payoutPathStepText(TOOL_PAGES_TEXT, step)).not.toContain(
                 TOOL_PAGES_TEXT.t(`payoutGate.blocked.${step.gate}`),

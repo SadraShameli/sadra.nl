@@ -3,9 +3,11 @@ import { z } from 'zod';
 import { errorText } from '~/lib/i18n/ErrorText';
 import {
     EQUIPMENT_VALUES,
+    EXERCISE_GOAL_KINDS,
     FORCE_VALUES,
     GOAL_KIND_VALUES,
     GOAL_STATUS_VALUES,
+    type GoalKind,
     MEASUREMENT_KIND_VALUES,
     MEASUREMENT_UNIT_VALUES,
     MECHANIC_VALUES,
@@ -20,9 +22,14 @@ import {
     UNIT_WEIGHT_VALUES,
     USER_PROGRAM_STATUS_VALUES,
     WEEK_START_VALUES,
+    WEIGHT_GOAL_KINDS,
 } from '~/lib/lifting/types';
-import { formPositiveNumberSchema } from '~/lib/schemas/formNumber';
-import { formNameSchema } from '~/lib/schemas/formText';
+import {
+    formBoundedNumberSchema,
+    formNumberSchema,
+    formPositiveNumberSchema,
+} from '~/lib/schemas/formNumber';
+import { formNameSchema, tooLongText } from '~/lib/schemas/formText';
 
 export const equipmentSchema = z.enum(EQUIPMENT_VALUES);
 export const mechanicSchema = z.enum(MECHANIC_VALUES);
@@ -101,8 +108,14 @@ export const availablePlatesSchema = z
 
 export const settingsFormSchema = z.object({
     availablePlatesKg: availablePlatesSchema,
-    barWeightKg: z.number().positive().max(100),
-    defaultRestSeconds: z.number().int().min(0).max(3600),
+    barWeightKg: formNumberSchema()
+        .positive({ error: errorText('validation.enterPositiveNumber') })
+        .max(100, { error: errorText('validation.numberTooLarge') }),
+    defaultRestSeconds: formBoundedNumberSchema({
+        isInteger: true,
+        max: 3600,
+        min: 0,
+    }),
     unitDistance: unitDistanceSchema,
     unitLength: unitLengthSchema,
     unitWeight: unitWeightSchema,
@@ -200,7 +213,7 @@ const programBlockSchema: z.ZodType<ProgramBlock> = z.discriminatedUnion(
 const programDaySchema = z.object({
     blocks: z.array(programBlockSchema).min(1),
     isDeload: z.boolean().optional(),
-    name: formNameSchema(128),
+    name: z.string().trim().max(128),
 });
 
 const programWeekSchema = z.object({
@@ -212,8 +225,51 @@ export const programScheduleSchema = z.object({
     weeks: z.array(programWeekSchema).min(1).max(52),
 }) satisfies z.ZodType<ProgramSchedule>;
 
+export const customProgramInputSchema = z
+    .object({
+        category: programCategorySchema,
+        daysPerWeek: z.number().int().min(1).max(7),
+        description: z.string().max(2000).optional(),
+        lengthWeeks: z.number().int().min(1).max(52),
+        name: formNameSchema(128),
+        schedule: programScheduleSchema,
+    })
+    .superRefine((input, context) => {
+        if (input.schedule.weeks.length !== input.lengthWeeks) {
+            context.addIssue({
+                code: 'custom',
+                message: errorText('lifting.scheduleWeeks', {
+                    scheduled: input.schedule.weeks.length,
+                    weeks: input.lengthWeeks,
+                }),
+                path: ['schedule', 'weeks'],
+            });
+        }
+        if (
+            input.schedule.weeks.some(
+                (week) => week.days.length > input.daysPerWeek,
+            )
+        ) {
+            context.addIssue({
+                code: 'custom',
+                message: errorText('lifting.scheduleDays', {
+                    days: input.daysPerWeek,
+                }),
+                path: ['schedule', 'weeks'],
+            });
+        }
+    });
+export type CustomProgramInput = z.infer<typeof customProgramInputSchema>;
+
+export const updateCustomProgramInputSchema =
+    customProgramInputSchema.safeExtend({ id: z.uuid() });
+
 export const idActionSchema = z.object({ id: z.uuid() });
 export type IdAction = z.infer<typeof idActionSchema>;
+
+export const endWorkoutInputSchema = idActionSchema.extend({
+    endedAt: z.date().optional(),
+});
 
 export const startWorkoutInputSchema = z.object({
     name: z.string().trim().max(128).optional(),
@@ -347,9 +403,18 @@ export const measurementInputSchema = z.object({
     notes: z.string().max(1024).nullable().optional(),
     takenAt: z.date().optional(),
     unit: measurementUnitSchema,
-    valueNumeric: z.number().min(0).max(1000),
+    valueNumeric: formPositiveNumberSchema(1000),
 });
 export type CreateMeasurementInput = z.infer<typeof measurementInputSchema>;
+
+export const measurementFormSchema = z.object({
+    kind: measurementKindSchema.nullable().transform(requireChoice),
+    notes: z.string().max(1024, { error: tooLongText(1024) }),
+    takenAt: z.date({ error: errorText('validation.enterDate') }),
+    valueNumeric: formPositiveNumberSchema(1000),
+});
+
+export type MeasurementFormValues = z.input<typeof measurementFormSchema>;
 
 export const updateMeasurementInputSchema = measurementInputSchema.extend({
     id: z.uuid(),
@@ -365,15 +430,41 @@ export const listMeasurementsInputSchema = z.object({
 });
 export type ListMeasurementsInput = z.infer<typeof listMeasurementsInputSchema>;
 
-export const goalInputSchema = z.object({
+const goalValuesSchema = z.object({
     exerciseId: z.uuid().nullable().optional(),
     kind: goalKindSchema,
     targetDate: dateStringSchema.nullable().optional(),
     targetValue: formPositiveNumberSchema(100_000),
 });
-export type CreateGoalInput = z.infer<typeof goalInputSchema>;
 
-export const updateGoalInputSchema = goalInputSchema.extend({
+const goalRules = {
+    exercise: {
+        error: errorText('validation.pickOne'),
+        path: ['exerciseId'],
+        when: () => true,
+    },
+    wholeTarget: {
+        error: errorText('validation.enterWholeNumber'),
+        path: ['targetValue'],
+        when: () => true,
+    },
+};
+
+export const goalInputSchema = goalValuesSchema
+    .refine(hasNeededExercise, goalRules.exercise)
+    .refine(hasFittingTarget, goalRules.wholeTarget);
+
+export const goalFormSchema = goalValuesSchema
+    .extend({
+        kind: goalKindSchema.nullable().transform(requireChoice),
+    })
+    .refine(hasNeededExercise, goalRules.exercise)
+    .refine(hasFittingTarget, goalRules.wholeTarget);
+
+export type CreateGoalInput = z.infer<typeof goalInputSchema>;
+export type GoalFormValues = z.input<typeof goalFormSchema>;
+
+export const updateGoalInputSchema = goalValuesSchema.extend({
     id: z.uuid(),
     status: goalStatusSchema.optional(),
 });
@@ -396,3 +487,39 @@ export const exerciseRangeInputSchema = z.object({
     to: z.date().optional(),
 });
 export type ExerciseRangeInput = z.infer<typeof exerciseRangeInputSchema>;
+
+function hasFittingTarget({
+    kind,
+    targetValue,
+}: {
+    readonly kind: GoalKind;
+    readonly targetValue: number;
+}): boolean {
+    return (
+        !Number.isFinite(targetValue) ||
+        WEIGHT_GOAL_KINDS.has(kind) ||
+        Number.isSafeInteger(targetValue)
+    );
+}
+
+function hasNeededExercise({
+    exerciseId,
+    kind,
+}: {
+    readonly exerciseId?: null | string;
+    readonly kind: GoalKind;
+}): boolean {
+    return !EXERCISE_GOAL_KINDS.has(kind) || Boolean(exerciseId);
+}
+
+function requireChoice<Choice>(
+    choice: Choice | null,
+    context: z.RefinementCtx,
+): Choice {
+    if (choice !== null) return choice;
+    context.addIssue({
+        code: 'custom',
+        message: errorText('validation.pickOne'),
+    });
+    return z.NEVER;
+}

@@ -11,8 +11,6 @@ describe('the entry-step confluence groups', () => {
             textIn(Locale.English, 'tradeChecklist'),
         ).find((group) => group.items.includes(DOL_CONFLUENCE_KEYS[0]));
         expect(liquidity?.label).toBe('Extra price targets');
-        expect(liquidity?.hint).toBe(
-            'Price levels at the entry, besides the main target you chose in step 4.',
-        );
+        expect(liquidity?.hint).toBe('Levels besides your target from step 4.');
     });
 });

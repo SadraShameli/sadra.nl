@@ -9,20 +9,17 @@ import {
     PENDING_FIGURE,
     UNAVAILABLE_FIGURE,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
-import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingSentence';
 import { useIsPagePending } from '~/components/PendingPage';
-import {
-    Accordion,
-    AccordionContent,
-    AccordionItem,
-    AccordionTrigger,
-} from '~/components/ui/accordion';
 import {
     DataTableAlign,
     type DataTableColumn,
+    dataTableExpanderColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
+import { Spinner } from '~/components/ui/spinner';
+import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
+import { routes } from '~/lib/site/routes';
 
 import { AccountFromStateDetails } from './AccountFromStateDetails';
 import {
@@ -50,6 +47,7 @@ export const NextPayoutCard = memo(function NextPayoutCard({
     const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
+    const { t: engineT } = useText('propEngine');
     if (!isPending && model.rows.length === 0) {
         return (
             <OverviewEmptyPanel
@@ -63,24 +61,27 @@ export const NextPayoutCard = memo(function NextPayoutCard({
     }
     return (
         <OverviewPanel
+            hasCalculatedFigures
             info={infoLinesOf(model.disclosures)}
-            isComputing={model.rows.some(
-                (row) => row.view.kind === AccountFromStateViewKind.Pending,
-            )}
             section={OverviewSectionId.NextPayout}
         >
             <OverviewTable
-                columns={nextPayoutColumns(t, toolsT)}
+                columns={nextPayoutColumns(
+                    t,
+                    toolsT,
+                    engineT('advisor.nextPayout.payoutAfterSnapshot'),
+                )}
                 data={[...model.rows]}
+                getRowCanExpand={() => true}
+                initialSorting={[{ desc: false, id: NextPayoutColumn.Account }]}
                 kind={DataTableKind.Comparison}
+                renderExpanded={({ original }) => (
+                    <div className="px-(--table-gutter) py-4 whitespace-normal">
+                        <NextPayoutDetails row={original} />
+                    </div>
+                )}
                 rowId={(row) => row.accountId}
             />
-            <Accordion type="multiple">
-                {isPending && <PendingRowNotes />}
-                {model.rows.map((row) => (
-                    <NextPayoutRowNotes key={row.accountId} row={row} />
-                ))}
-            </Accordion>
         </OverviewPanel>
     );
 });
@@ -88,9 +89,7 @@ export const NextPayoutCard = memo(function NextPayoutCard({
 enum NextPayoutColumn {
     Account = 'account',
     CreditFree = 'credit-free',
-    CreditInclusive = 'credit-inclusive',
     Lost = 'lost',
-    Plan = 'plan',
     Time = 'time',
 }
 
@@ -99,7 +98,6 @@ function cellsOf(
     row: NextPayoutCardRow,
 ): {
     readonly creditFree: string;
-    readonly creditInclusive: string;
     readonly lost: string;
     readonly time: string;
 } {
@@ -109,7 +107,6 @@ function cellsOf(
         case AccountFromStateViewKind.Refused: {
             return {
                 creditFree: UNAVAILABLE_FIGURE,
-                creditInclusive: UNAVAILABLE_FIGURE,
                 lost: UNAVAILABLE_FIGURE,
                 time: UNAVAILABLE_FIGURE,
             };
@@ -117,7 +114,6 @@ function cellsOf(
         case AccountFromStateViewKind.Pending: {
             return {
                 creditFree: PENDING_FIGURE,
-                creditInclusive: PENDING_FIGURE,
                 lost: PENDING_FIGURE,
                 time: PENDING_FIGURE,
             };
@@ -128,29 +124,42 @@ function cellsOf(
     }
 }
 
+function failureOf({ view }: NextPayoutCardRow): string | undefined {
+    return view.kind === AccountFromStateViewKind.Failed ||
+        view.kind === AccountFromStateViewKind.Refused
+        ? view.reason
+        : undefined;
+}
+
 function nextPayoutColumns(
     t: OverviewText['t'],
     toolsT: ToolsText['t'],
+    balanceNeeded: string,
 ): DataTableColumn<NextPayoutCardRow>[] {
     return [
+        dataTableExpanderColumn<NextPayoutCardRow>(),
         {
             accessorFn: (row) => row.label,
-            cell: ({ row: { original: row } }) => row.label,
+            cell: ({ row: { original: row } }) => (
+                <>
+                    {row.label}
+                    <span className="block text-xs font-normal text-muted-foreground">
+                        {row.plan}
+                    </span>
+                </>
+            ),
             header: t('columns.account'),
             id: NextPayoutColumn.Account,
-            meta: { isRowHeader: true },
-        },
-        {
-            accessorFn: (row) => row.plan,
-            cell: ({ row: { original: row } }) => row.plan,
-            header: t('columns.plan'),
-            id: NextPayoutColumn.Plan,
+            meta: { isLongText: true, isRowHeader: true },
         },
         {
             accessorFn: (row) => readySortValuesOf(row)?.creditFree,
             cell: ({ row }) => (
                 <FigureText
-                    reason={toolsT('missingReason.engine')}
+                    reason={
+                        failureOf(row.original) ??
+                        toolsT('missingReason.engine')
+                    }
                     text={cellsOf(t, row.original).creditFree}
                 />
             ),
@@ -159,25 +168,23 @@ function nextPayoutColumns(
             meta: { align: DataTableAlign.End },
         },
         {
-            accessorFn: (row) => readySortValuesOf(row)?.creditInclusive,
-            cell: ({ row }) => (
-                <FigureText
-                    reason={toolsT('missingReason.engine')}
-                    text={cellsOf(t, row.original).creditInclusive}
-                />
-            ),
-            header: t('fromState.valueWithCredit'),
-            id: NextPayoutColumn.CreditInclusive,
-            meta: { align: DataTableAlign.End },
-        },
-        {
             accessorFn: (row) => readySortValuesOf(row)?.calendarDays,
-            cell: ({ row }) => (
-                <FigureText
-                    reason={toolsT('missingReason.engine')}
-                    text={cellsOf(t, row.original).time}
-                />
-            ),
+            cell: ({ row }) => {
+                const { time } = cellsOf(t, row.original);
+                return time === balanceNeeded ? (
+                    <Link
+                        className="font-medium underline underline-offset-4"
+                        href={routes.propCalculator.accounts.review}
+                    >
+                        {t('fromState.balanceFirst')}
+                    </Link>
+                ) : (
+                    <FigureText
+                        reason={toolsT('missingReason.engine')}
+                        text={time}
+                    />
+                );
+            },
             header: t('fromState.expectedTime'),
             id: NextPayoutColumn.Time,
             meta: { align: DataTableAlign.End },
@@ -198,64 +205,31 @@ function nextPayoutColumns(
     ];
 }
 
-function NextPayoutRowNotes({ row }: { readonly row: NextPayoutCardRow }) {
+function NextPayoutDetails({ row }: { readonly row: NextPayoutCardRow }) {
     const { t } = useText('propOverview');
     const { view } = row;
     switch (view.kind) {
         case AccountFromStateViewKind.Failed:
         case AccountFromStateViewKind.Refused: {
-            return (
-                <SimulationFailureNotice
-                    message={`${row.label}: ${view.reason}`}
-                />
-            );
+            return <SimulationFailureNotice message={view.reason} />;
         }
         case AccountFromStateViewKind.Pending: {
             return (
-                <AccordionItem disabled value={row.accountId}>
-                    <AccordionTrigger>
-                        {t('fromState.ownState', { account: row.label })}
-                    </AccordionTrigger>
-                </AccordionItem>
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Spinner aria-hidden className="size-4" />
+                    {t('shared.pending')}
+                </p>
             );
         }
         case AccountFromStateViewKind.Ready: {
-            return (
-                <AccordionItem value={row.accountId}>
-                    <AccordionTrigger>
-                        {t('fromState.ownState', { account: row.label })}
-                    </AccordionTrigger>
-                    <AccordionContent>
-                        <AccountFromStateDetails model={view.model} />
-                    </AccordionContent>
-                </AccordionItem>
-            );
+            return <AccountFromStateDetails model={view.model} />;
         }
     }
-}
-
-function PendingRowNotes() {
-    const { t } = useText('propOverview');
-    return (
-        <AccordionItem disabled value="pending">
-            <AccordionTrigger>
-                <span>
-                    <PendingSentence
-                        className="w-28"
-                        write={(account) =>
-                            t('fromState.ownState', { account })
-                        }
-                    />
-                </span>
-            </AccordionTrigger>
-        </AccordionItem>
-    );
 }
 
 function readyCellsOf(t: OverviewText['t'], model: AccountFromStateModel) {
     return {
         creditFree: model.value.creditFree,
-        creditInclusive: model.value.creditInclusive,
         lost:
             model.nextPayout?.accountLostBeforePayout ??
             t('fromState.notFunded'),

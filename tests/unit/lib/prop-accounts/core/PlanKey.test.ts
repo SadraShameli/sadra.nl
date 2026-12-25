@@ -457,7 +457,9 @@ describe('describeUnresolvedPlan', () => {
                 key,
                 UnresolvedPlanReason.UnknownPlanSerial,
             ),
-        ).toContain('“nope”');
+        ).toBe(
+            `“nope” is not a plan of “${findStoredFirm(key.firmId)?.displayName ?? ''}”`,
+        );
     });
 });
 

@@ -12,16 +12,10 @@ import {
     AccountStatus,
     AccountTracking,
     CushionRatioBasis,
-    PayoutReadinessRowKind,
     usdCents,
 } from '~/lib/prop-accounts';
-import { ALL_FIRMS, PayoutGate, serializePlanId } from '~/lib/prop-calculator';
-import {
-    LiveTriggerCoverage,
-    PayoutBlockReasonKind,
-    PayoutWaitBasis,
-    ReconstructionErrorReason,
-} from '~/lib/prop-calculator/advisor';
+import { ALL_FIRMS, serializePlanId } from '~/lib/prop-calculator';
+import { ReconstructionErrorReason } from '~/lib/prop-calculator/advisor';
 import { routes } from '~/lib/site/routes';
 
 import { typeInto } from '../../../components/formDialog';
@@ -162,10 +156,7 @@ function answer(data: unknown): FakeQuery {
 function archivedToggle(scope: ParentNode): HTMLButtonElement {
     const toggle = [
         ...scope.querySelectorAll<HTMLButtonElement>('button[aria-pressed]'),
-    ].find(
-        (candidate) =>
-            candidate.textContent.trim() === 'Show archived accounts',
-    );
+    ].find((candidate) => candidate.textContent.trim() === 'Show archived');
     if (toggle === undefined) throw new Error('no show archived toggle');
     return toggle;
 }
@@ -624,7 +615,7 @@ describe('AccountsTable', () => {
         );
     });
 
-    it('offers each firm you added in the firm filter', async () => {
+    it('offers a firm you added in the firm filter once an account is there, and no firm without an account', async () => {
         const externalFirmId = '5d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6';
         harness.queries.set(
             'externalFirm.list',
@@ -632,11 +623,16 @@ describe('AccountsTable', () => {
         );
         harness.queries.set(
             'account.list',
-            answer([account(ALPHA_ID, 'Alpha')]),
+            answer([
+                ledgerAccount(ALPHA_ID, 'Alpha', externalFirmId),
+                account(BRAVO_ID, 'Bravo'),
+                ...otherAccounts(),
+            ]),
         );
         render();
         const trigger = ariaLabelledSelect(container, 'Firm');
         await openListbox(trigger);
+        expect(offeredOptionTexts()).toHaveLength(3);
         expect(offeredOptionTexts()).toContain('Hola Prime');
     });
 
@@ -651,6 +647,7 @@ describe('AccountsTable', () => {
             answer([
                 account(ALPHA_ID, 'Alpha'),
                 ledgerAccount(BRAVO_ID, 'Bravo', externalFirmId),
+                ...otherAccounts(),
             ]),
         );
         render();
@@ -666,6 +663,7 @@ describe('AccountsTable', () => {
             answer([
                 taggedAccount(ALPHA_ID, 'Alpha', ['all']),
                 taggedAccount(BRAVO_ID, 'Bravo', ['swing']),
+                ...otherAccounts(),
             ]),
         );
         render();
@@ -675,14 +673,11 @@ describe('AccountsTable', () => {
         await pickOption(trigger, 'all');
         expect(rowLabelsOf(container)).toEqual(['Alpha']);
         await pickOption(trigger, 'All tags');
-        expect(rowLabelsOf(container).toSorted(byText)).toEqual([
-            'Alpha',
-            'Bravo',
-        ]);
+        expect(rowLabelsOf(container)).toHaveLength(10);
     });
 
     describe('the list rows and filters through the DOM (F-58)', () => {
-        it('shows tags as badges and the notes as a clamped line on the row', () => {
+        it('shows the tags on the row and keeps the notes behind the columns menu', () => {
             harness.queries.set(
                 'account.list',
                 answer([
@@ -695,19 +690,24 @@ describe('AccountsTable', () => {
                 ]),
             );
             render();
-            const alphaRow = rowOf(container, 'Alpha');
-            const bravoRow = rowOf(container, 'Bravo');
-            const badges = [
-                ...alphaRow.querySelectorAll('[data-slot="badge"], span'),
-            ]
-                .filter((badge) => badge.children.length === 0)
-                .map((badge) => badge.textContent.trim())
-                .filter((text) => text === 'swing' || text === 'apex');
-            expect(badges.toSorted(byText)).toEqual(['apex', 'swing']);
-            const notes = alphaRow.querySelector('p.line-clamp-2');
-            expect(notes?.textContent).toBe('Check the payout on Monday');
-            expect(bravoRow.querySelector('p.line-clamp-2')).toBeNull();
-            expect(bravoRow.textContent).not.toContain('swing');
+            expect(rowOf(container, 'Alpha').textContent).toContain(
+                '#swing #apex',
+            );
+            expect(rowOf(container, 'Bravo').textContent).not.toContain('#');
+            expect(container.textContent).not.toContain('Check the payout');
+        });
+
+        it('offers no search and no filters for fewer than ten accounts', () => {
+            harness.queries.set(
+                'account.list',
+                answer([
+                    account(ALPHA_ID, 'Alpha'),
+                    account(BRAVO_ID, 'Bravo'),
+                ]),
+            );
+            render();
+            expect(container.querySelector('input[type="search"]')).toBeNull();
+            expect(container.querySelector('[role="combobox"]')).toBeNull();
         });
 
         it('hides archived accounts until the archive switch is on, then shows them marked', () => {
@@ -749,6 +749,10 @@ describe('AccountsTable', () => {
                         ...account(BRAVO_ID, 'Bravo'),
                         stage: AccountStage.Funded,
                     },
+                    ...otherAccounts().map((other) => ({
+                        ...other,
+                        stage: AccountStage.Eval,
+                    })),
                 ]),
             );
             render();
@@ -765,6 +769,7 @@ describe('AccountsTable', () => {
                         ...account(BRAVO_ID, 'Bravo'),
                         status: AccountStatus.Busted,
                     },
+                    ...otherAccounts(),
                 ]),
             );
             render();
@@ -772,7 +777,7 @@ describe('AccountsTable', () => {
             expect(rowLabelsOf(container)).toEqual(['Bravo']);
         });
 
-        it('filters by copy group and names the group on the row', async () => {
+        it('filters by copy group', async () => {
             const groupId = '7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
             harness.queries.set(
                 'copyGroup.list',
@@ -783,6 +788,7 @@ describe('AccountsTable', () => {
                 answer([
                     account(ALPHA_ID, 'Alpha'),
                     { ...account(BRAVO_ID, 'Bravo'), copyGroupId: groupId },
+                    ...otherAccounts(),
                 ]),
             );
             render();
@@ -791,9 +797,6 @@ describe('AccountsTable', () => {
                 'Morning group',
             );
             expect(rowLabelsOf(container)).toEqual(['Bravo']);
-            expect(rowOf(container, 'Bravo').textContent).toContain(
-                'Morning group',
-            );
         });
     });
 
@@ -811,10 +814,9 @@ describe('AccountsTable', () => {
             );
         }
 
-        it('sorts by label A to Z and the exact reverse', () => {
+        it('lists by name at first, and the header gives the exact reverse', () => {
             threeAccounts();
             render();
-            clickColumnHeader(container, 'Account');
             expect(rowLabelsOf(container)).toEqual([
                 'Alpha',
                 'Bravo',
@@ -887,58 +889,19 @@ describe('AccountsTable', () => {
             ]);
         });
 
-        it('lists accounts without a value by payout readiness, the most ready first', () => {
-            threeAccounts();
-            const asOf = '2026-09-24';
-            const boards: AccountListBoards = {
-                cushion: { rows: [], unavailable: [] },
-                readiness: {
-                    notApplicable: [],
-                    rows: [
-                        {
-                            accountId: ALPHA_ID,
-                            asOf,
-                            kind: PayoutReadinessRowKind.Blocked,
-                            pendingAmountCents: null,
-                            reason: {
-                                gate: PayoutGate.DayGateNotMet,
-                                kind: PayoutBlockReasonKind.Gate,
-                            },
-                            wait: { basis: PayoutWaitBasis.NoClosedForm },
-                        },
-                        {
-                            accountId: BRAVO_ID,
-                            asOf,
-                            firmMinimumNotice: null,
-                            kind: PayoutReadinessRowKind.Eligible,
-                            liveTriggerCoverage: LiveTriggerCoverage.NotChecked,
-                            requestedAmountCents: usdCents(50_000),
-                            traderReceivesCents: usdCents(40_000),
-                        },
-                        {
-                            accountId: CHARLIE_ID,
-                            asOf,
-                            kind: PayoutReadinessRowKind.Blocked,
-                            pendingAmountCents: null,
-                            reason: {
-                                gate: PayoutGate.DayGateNotMet,
-                                kind: PayoutBlockReasonKind.Gate,
-                            },
-                            wait: {
-                                basis: PayoutWaitBasis.QualifyingDays,
-                                daysStillNeeded: 3,
-                            },
-                        },
-                    ],
-                },
-            };
-            harness.values = { boards, columns: new Map(), notice: null };
+        it('puts an account that ended below every account you still trade', () => {
+            harness.queries.set(
+                'account.list',
+                answer([
+                    {
+                        ...account(ALPHA_ID, 'Alpha'),
+                        status: AccountStatus.Busted,
+                    },
+                    account(BRAVO_ID, 'Bravo'),
+                ]),
+            );
             render();
-            expect(rowLabelsOf(container)).toEqual([
-                'Bravo',
-                'Charlie',
-                'Alpha',
-            ]);
+            expect(rowLabelsOf(container)).toEqual(['Bravo', 'Alpha']);
         });
     });
 
@@ -953,7 +916,6 @@ describe('AccountsTable', () => {
                 ]),
             );
             render();
-            clickColumnHeader(container, 'Account');
             expect(rowLabelsOf(container).slice(0, 2)).toEqual([
                 'Alpha',
                 'Alpha 2',
@@ -988,7 +950,11 @@ describe('AccountsTable', () => {
         it('keeps the filters and Reset on screen when nothing matches, and Reset brings the rows back', async () => {
             harness.queries.set(
                 'account.list',
-                answer([account(ALPHA_ID, 'Alpha')]),
+                answer([
+                    account(ALPHA_ID, 'Alpha'),
+                    ...otherAccounts(),
+                    account(BRAVO_ID, 'Bravo'),
+                ]),
             );
             render();
             expect(resetButton(container)?.disabled).toBe(true);
@@ -999,7 +965,7 @@ describe('AccountsTable', () => {
             act(() => {
                 resetButton(container)?.click();
             });
-            expect(rowLabelsOf(container)).toEqual(['Alpha']);
+            expect(rowLabelsOf(container)).toHaveLength(10);
         });
     });
 });

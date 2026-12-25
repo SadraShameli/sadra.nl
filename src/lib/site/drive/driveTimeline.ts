@@ -5,8 +5,8 @@ const FULL_TURN = Math.PI * 2;
 const SCREEN = 100;
 const TITLE_AT = 8;
 const SETTLE = 14;
-const TEXT_ENTERS = [-20, -2] as const;
-const TEXT_LEAVES = [54, 90] as const;
+const TEXT_ENTERS = [-26, -10] as const;
+const TEXT_LEAVES = [38, 56] as const;
 const SCRIM_ENTERS = [12, 44] as const;
 const TITLE_IN_SIGHT = [-48, 44] as const;
 const TITLE_READABLE = [-16, 34] as const;
@@ -18,8 +18,8 @@ export enum TitlePresence {
 }
 
 export const INTRO_HEIGHT = 80;
-export const STOP_HEIGHT = 130;
-export const LAST_STOP_HEIGHT = 165;
+export const STOP_HEIGHT = 100;
+export const LAST_STOP_HEIGHT = 140;
 
 export interface DriveMoment {
     readonly from: number;

@@ -30,8 +30,6 @@ export interface InputsSummaryRow {
     value: string;
 }
 
-const PERCENT_RISK_DIGITS = 2;
-
 export function describeAppliedEvalLadder(
     toolsText: ToolsText,
     state: Pick<CalculatorState, 'evalDayPolicy'>,
@@ -75,10 +73,7 @@ export function inputsSummaryRows(
     const values: { field: InputsSummaryField; value: string }[] = [
         { field: InputsSummaryField.Firm, value: state.firm.displayName },
         { field: InputsSummaryField.Plan, value: state.plan.label },
-        {
-            field: InputsSummaryField.OptIns,
-            value: describeOptIns(toolsText, accountsText, state),
-        },
+        ...optInRows(accountsText, state),
         {
             field: InputsSummaryField.Winrate,
             value: format.exactPercent(state.winrate),
@@ -97,7 +92,7 @@ export function inputsSummaryRows(
         },
         {
             field: InputsSummaryField.FundedHorizon,
-            value: format.days(state.fundedHorizonDays),
+            value: String(state.fundedHorizonDays),
         },
     ];
     if (state.rebuyLagDays > SIM_DEFAULTS.rebuyLagDays) {
@@ -123,19 +118,6 @@ export function inputsSummaryRows(
     }));
 }
 
-function describeOptIns(
-    { t }: ToolsText,
-    accountsText: AccountsText,
-    state: CalculatorState,
-): string {
-    const taken = takenOptIns(state);
-    return taken.length === 0
-        ? t('inputsSummary.noOptIns')
-        : taken
-              .map((optIn) => describePlanOptIn(accountsText, optIn))
-              .join(', ');
-}
-
 function describeRisk(
     { format, t }: ToolsText,
     state: CalculatorState,
@@ -153,13 +135,27 @@ function describeRisk(
             );
             return t('inputsSummary.riskPercent', {
                 amount: format.currency(dollars),
-                percent: format.percent(
-                    state.riskPercent / 100,
-                    PERCENT_RISK_DIGITS,
-                ),
+                percent: format.exactPercent(state.riskPercent / 100),
             });
         }
     }
+}
+
+function optInRows(
+    accountsText: AccountsText,
+    state: CalculatorState,
+): { field: InputsSummaryField; value: string }[] {
+    const taken = takenOptIns(state);
+    return taken.length === 0
+        ? []
+        : [
+              {
+                  field: InputsSummaryField.OptIns,
+                  value: taken
+                      .map((optIn) => describePlanOptIn(accountsText, optIn))
+                      .join(', '),
+              },
+          ];
 }
 
 function takenOptIns(state: CalculatorState): PlanOptIn[] {

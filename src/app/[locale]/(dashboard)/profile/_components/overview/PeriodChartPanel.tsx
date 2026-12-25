@@ -6,10 +6,12 @@ import { useState } from 'react';
 
 import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { SegmentedSwitch } from '~/components/dashboard';
+import { Button } from '~/components/ui/button';
 import { ChartEmpty } from '~/components/ui/chart/chart-empty';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { type PeriodSummary } from '~/lib/dashboard';
 import { type AppRoute } from '~/lib/i18n/AppRoute';
+import { Link } from '~/lib/i18n/navigation';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import { routes } from '~/lib/site/routes';
@@ -25,29 +27,32 @@ const OverviewChart = dynamic(
     { loading: () => <ChartSkeleton size={ChartSize.Compact} />, ssr: false },
 );
 
-const MEASURES = [
-    OverviewMeasure.Result,
-    OverviewMeasure.PlanFollowed,
-    OverviewMeasure.Workouts,
-] as const;
-
 const MEASURE_ROUTE: Readonly<Record<OverviewMeasure, AppRoute>> = {
     [OverviewMeasure.PlanFollowed]: routes.tradeChecklist.analytics,
     [OverviewMeasure.Result]: routes.tradeChecklist.analytics,
     [OverviewMeasure.Workouts]: routes.lifting.analytics,
 };
 
+const EMPTY_ROUTE: Readonly<Record<OverviewMeasure, AppRoute>> = {
+    [OverviewMeasure.PlanFollowed]: routes.tradeChecklist.index,
+    [OverviewMeasure.Result]: routes.tradeChecklist.index,
+    [OverviewMeasure.Workouts]: routes.lifting.log,
+};
+
 export function PeriodChartPanel({
     isLoading,
+    measures,
     summary,
 }: {
     readonly isLoading: boolean;
+    readonly measures: readonly OverviewMeasure[];
     readonly summary: PeriodSummary;
 }) {
     const text = useText('profile.overview.chart');
     const { t } = text;
     const checklist = useText('tradeChecklist');
-    const [measure, setMeasure] = useState(OverviewMeasure.Result);
+    const [chosen, setChosen] = useState<null | OverviewMeasure>(null);
+    const measure = chosen ?? measures[0] ?? OverviewMeasure.Result;
     const hasData = {
         [OverviewMeasure.PlanFollowed]: summary.judged > 0,
         [OverviewMeasure.Result]: summary.resultCount > 0,
@@ -56,15 +61,17 @@ export function PeriodChartPanel({
     return (
         <OverviewPanel
             actions={
-                <SegmentedSwitch
-                    label={t('show')}
-                    onValueChange={setMeasure}
-                    options={MEASURES.map((value) => ({
-                        label: t(`measures.${value}`),
-                        value,
-                    }))}
-                    value={measure}
-                />
+                measures.length > 1 && (
+                    <SegmentedSwitch
+                        label={t('show')}
+                        onValueChange={setChosen}
+                        options={measures.map((value) => ({
+                            label: t(`measures.${value}`),
+                            value,
+                        }))}
+                        value={measure}
+                    />
+                )
             }
             description={
                 isLoading ? (
@@ -74,7 +81,7 @@ export function PeriodChartPanel({
                 )
             }
             href={MEASURE_ROUTE[measure]}
-            title={t(`measures.${measure}`)}
+            title={t('title')}
         >
             {isLoading ? (
                 <ChartSkeleton size={ChartSize.Compact} />
@@ -82,6 +89,13 @@ export function PeriodChartPanel({
                 <OverviewChart measure={measure} summary={summary} />
             ) : (
                 <ChartEmpty
+                    action={
+                        <Button asChild size="sm" variant="outline">
+                            <Link href={EMPTY_ROUTE[measure]}>
+                                {t(`emptyAction.${measure}`)}
+                            </Link>
+                        </Button>
+                    }
                     description={t(`empty.${measure}`)}
                     icon={ChartLine}
                     size={ChartSize.Compact}
@@ -100,6 +114,7 @@ function noteOf(
 ): string {
     switch (measure) {
         case OverviewMeasure.PlanFollowed: {
+            if (summary.judged === 0) return t('planNote');
             return summary.topDeviation === null
                 ? t('noDeviation')
                 : t('topDeviation', {
@@ -112,7 +127,9 @@ function noteOf(
             return t('resultNote');
         }
         case OverviewMeasure.Workouts: {
-            return t('workoutsNote', { count: summary.sets });
+            return summary.sets === 0
+                ? t('emptyWorkoutsNote')
+                : t('workoutsNote', { count: summary.sets });
         }
     }
 }

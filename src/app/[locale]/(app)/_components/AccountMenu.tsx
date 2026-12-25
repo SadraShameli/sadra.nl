@@ -43,8 +43,8 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
     const { content, menu, trigger } = useHoverMenu();
     const colorMode = parseColorMode(resolvedTheme);
     const themeLabel: Readonly<Record<ColorMode, string>> = {
-        [ColorMode.Dark]: t('night'),
-        [ColorMode.Light]: t('day'),
+        [ColorMode.Dark]: t('dark'),
+        [ColorMode.Light]: t('light'),
     };
     return (
         <DropdownMenu {...menu}>
@@ -63,7 +63,7 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                 align="end"
                 alignOffset={-9}
                 aria-label={t('menu')}
-                className="w-58 rounded-2xl glass p-1.5"
+                className="w-58 rounded-2xl border-line bg-ground p-1.5"
                 sideOffset={18}
                 {...content}
             >
@@ -137,7 +137,7 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                     {siteContent.socialLinks.map((profile) => (
                         <DropdownMenuItem
                             asChild
-                            className="size-7.5 justify-center rounded-full p-0 text-ink-nav"
+                            className="size-10 justify-center rounded-full p-0 text-ink-nav md:size-7.5"
                             key={profile.url}
                         >
                             <a

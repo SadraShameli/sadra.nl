@@ -43,10 +43,10 @@ export function SensorStage({ children }: { readonly children: ReactNode }) {
 
     return (
         <div
-            className="h-[320svh] motion-reduce:h-auto flat-stage:h-auto"
+            className="h-[210svh] motion-reduce:h-auto flat-stage:h-auto"
             ref={track}
         >
-            <div className="sticky top-0 box-content h-svh min-h-120 overflow-clip pb-(--stage-overhang) motion-reduce:relative flat-stage:relative">
+            <div className="sticky top-0 box-content h-svh min-h-120 overflow-clip pb-(--stage-overhang) motion-reduce:relative motion-reduce:h-[72svh] flat-stage:relative">
                 {status === StageStatus.Unavailable ? (
                     <div className="absolute inset-0 mx-auto flex max-w-site items-end justify-end px-6 pb-16 wide-stage:items-center wide-stage:pb-0">
                         <MediaFrame className="w-4/5 md:w-1/2 wide-stage:w-[56%]">

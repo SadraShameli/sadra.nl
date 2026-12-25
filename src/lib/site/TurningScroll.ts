@@ -1,6 +1,4 @@
-export const TURN_SHARE = 0.14;
-const RAMP_SHARE_OF_HEIGHT = 0.84;
-const RAMP_SHARE_OF_WIDTH = 0.6;
+export const TURN_SHARE = 0.1;
 
 interface Bend {
     readonly from: number;
@@ -8,27 +6,13 @@ interface Bend {
 }
 
 export class TurningScroll {
-    private readonly ramp: number;
     private readonly turn: number;
 
     constructor(
         private readonly distance: number,
-        viewWidth: number,
         viewHeight: number,
     ) {
         this.turn = viewHeight * TURN_SHARE;
-        this.ramp = Math.max(
-            2 * this.turn,
-            Math.min(
-                viewHeight * RAMP_SHARE_OF_HEIGHT,
-                viewWidth * RAMP_SHARE_OF_WIDTH,
-            ),
-        );
-    }
-
-    private easedDistance(beyond: number): number {
-        const reached = Math.min(beyond, this.ramp);
-        return reached - reached ** 2 / (2 * this.ramp);
     }
 
     private roundedCorner(away: number): number {
@@ -37,19 +21,15 @@ export class TurningScroll {
     }
 
     get bends(): readonly [Bend, Bend] {
-        const end = this.distance - this.turn;
+        const { distance, turn } = this;
         return [
-            { from: this.turn - this.ramp, to: this.turn },
-            { from: end, to: end + this.ramp },
+            { from: -turn, to: turn },
+            { from: distance - turn, to: distance + turn },
         ];
     }
 
     get pinnedBetween(): readonly [number, number] {
         return [0, this.distance];
-    }
-
-    scrolledAt(steadyShift: number): number {
-        return steadyShift + this.turn;
     }
 
     settle(scrolled: number): number {
@@ -60,11 +40,11 @@ export class TurningScroll {
     }
 
     sideways(scrolled: number): number {
-        const steady = this.distance - 2 * this.turn;
-        const travelled = scrolled - this.turn;
-        if (travelled < 0) return -this.easedDistance(-travelled);
-        if (travelled > steady)
-            return steady + this.easedDistance(travelled - steady);
-        return travelled;
+        const travelled = Math.min(this.distance, Math.max(0, scrolled));
+        return (
+            travelled +
+            this.roundedCorner(scrolled) -
+            this.roundedCorner(this.distance - scrolled)
+        );
     }
 }

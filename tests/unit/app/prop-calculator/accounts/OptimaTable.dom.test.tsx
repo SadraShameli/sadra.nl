@@ -75,17 +75,17 @@ describe('the optima table prints every figure with its standard error (PT-108 s
         render([LADDER_ROW]);
 
         const text = container.textContent;
-        expect(text).toContain('Pass rate 42.8% ± 1.1%');
-        expect(text).toContain('Days to funded 5.5 ± 0.3');
+        expect(text).toContain('Pass rate42.8% ± 1.1%');
+        expect(text).toContain('Days to funded5.5 ± 0.3');
     });
 
     it('prints a figure without a standard error with no "(SE" after it', () => {
         render([LADDER_ROW]);
 
-        const items = [...container.querySelectorAll('li')].map(
+        const values = [...container.querySelectorAll('dd')].map(
             (item) => item.textContent,
         );
-        expect(items).toContain('Cost per funded account $264.00');
+        expect(values).toContain('$264.00');
     });
 
     it('prints the row sentence beside its figures', () => {

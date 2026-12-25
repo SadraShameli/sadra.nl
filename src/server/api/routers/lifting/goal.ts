@@ -1,5 +1,5 @@
 import { TRPCError } from '@trpc/server';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, max, ne } from 'drizzle-orm';
 import 'server-only';
 
 import { errorText } from '~/lib/i18n/ErrorText';
@@ -11,7 +11,15 @@ import {
 } from '~/lib/lifting/schemas';
 import { GOAL_STATUS } from '~/lib/lifting/types';
 import { createTRPCRouter, protectedProcedure } from '~/server/api/trpc';
-import { liftingExercise, liftingGoal } from '~/server/db';
+import {
+    type db,
+    liftingExercise,
+    liftingGoal,
+    liftingMeasurement,
+    liftingSet,
+    liftingWorkout,
+    liftingWorkoutExercise,
+} from '~/server/db';
 
 import { assertExerciseVisible, exerciseVisibleTo } from './visibility';
 
@@ -108,6 +116,22 @@ export const liftingGoalRouter = createTRPCRouter({
             return { ok: true };
         }),
 
+    progress: protectedProcedure.query(async ({ ctx }) => {
+        const [exercises, [bodyweight = null]] = await Promise.all([
+            loadExerciseBests(ctx.db, ctx.userId),
+            ctx.db
+                .select({
+                    unit: liftingMeasurement.unit,
+                    value: liftingMeasurement.valueNumeric,
+                })
+                .from(liftingMeasurement)
+                .where(isWeightOf(ctx.userId))
+                .orderBy(desc(liftingMeasurement.takenAt))
+                .limit(1),
+        ]);
+        return { bodyweight, exercises };
+    }),
+
     update: protectedProcedure
         .input(updateGoalInputSchema)
         .mutation(async ({ ctx, input }) => {
@@ -137,3 +161,44 @@ export const liftingGoalRouter = createTRPCRouter({
             return { ok: true };
         }),
 });
+
+function isWeightOf(userId: string) {
+    return and(
+        eq(liftingMeasurement.userId, userId),
+        eq(liftingMeasurement.kind, 'weight'),
+    );
+}
+
+function loadExerciseBests(database: typeof db, userId: string) {
+    const isGoalExercise = and(
+        eq(liftingGoal.userId, userId),
+        isNotNull(liftingGoal.exerciseId),
+    );
+    const goalExerciseIds = database
+        .select({ id: liftingGoal.exerciseId })
+        .from(liftingGoal)
+        .where(isGoalExercise);
+    const isDoneWorkingSet = and(
+        eq(liftingWorkout.userId, userId),
+        isNotNull(liftingSet.completedAt),
+        ne(liftingSet.type, 'warmup'),
+        inArray(liftingWorkoutExercise.exerciseId, goalExerciseIds),
+    );
+    return database
+        .select({
+            exerciseId: liftingWorkoutExercise.exerciseId,
+            heaviestKg: max(liftingSet.weightKg),
+            mostReps: max(liftingSet.reps),
+        })
+        .from(liftingSet)
+        .innerJoin(
+            liftingWorkoutExercise,
+            eq(liftingWorkoutExercise.id, liftingSet.workoutExerciseId),
+        )
+        .innerJoin(
+            liftingWorkout,
+            eq(liftingWorkout.id, liftingWorkoutExercise.workoutId),
+        )
+        .where(isDoneWorkingSet)
+        .groupBy(liftingWorkoutExercise.exerciseId);
+}

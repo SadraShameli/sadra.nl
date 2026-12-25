@@ -8,10 +8,8 @@ import {
     usdCentsToDollars,
 } from '~/lib/prop-accounts';
 import {
-    rulebookDeviation,
     type RulebookParameters,
     rulebookSchema,
-    RuleSource,
 } from '~/lib/prop-calculator/advisor';
 import {
     type TradingPlanConfig,
@@ -54,7 +52,6 @@ export interface StoredTradingPlan {
 
 export interface TradingPlanImport {
     readonly changes: readonly TradingPlanImportChange[];
-    readonly deviation: RulebookDeviationDiff;
     readonly hasChanges: boolean;
     readonly rulebook: RulebookParameters;
 }
@@ -84,6 +81,13 @@ export type TradingPlanImportChange =
           readonly rulebookValue: number;
       });
 
+export interface TradingPlanImportRow {
+    readonly after: null | string;
+    readonly note: null | string;
+    readonly now: null | string;
+    readonly setting: string;
+}
+
 export type TradingPlanRisk = TradingPlanConfig['risk'];
 
 export type TradingPlanSource =
@@ -97,9 +101,6 @@ export type TradingPlanSource =
           readonly kind: TradingPlanSourceKind.Unreadable;
           readonly name: string;
       };
-
-type ImportRuleSource =
-    RuleSource.HardRule3 | RuleSource.HardRule5 | RuleSource.HardRule6;
 
 interface LinkedParameter {
     readonly path: readonly string[];
@@ -116,16 +117,8 @@ interface MappedField {
     readonly path: readonly string[];
     readonly planValue: (risk: TradingPlanRisk) => number;
     readonly read: (rulebook: RulebookParameters) => number;
-    readonly source: ImportRuleSource;
     readonly toRulebookUnit: (planValue: number) => number;
     readonly unit: ImportUnit;
-}
-
-interface RulebookDeviationDiff {
-    readonly added: readonly RuleSource[];
-    readonly after: readonly RuleSource[];
-    readonly before: readonly RuleSource[];
-    readonly cleared: readonly RuleSource[];
 }
 
 interface ScaledTakeProfitChange {
@@ -134,13 +127,11 @@ interface ScaledTakeProfitChange {
     readonly outcome: TradingPlanImportOutcome.Scaled;
     readonly rewardMultiple: number;
     readonly rulebookValue: number;
-    readonly source: ImportRuleSource;
 }
 
 interface TradingPlanValueChange {
     readonly field: TradingPlanImportField;
     readonly planValue: number;
-    readonly source: ImportRuleSource;
 }
 
 const REWARD_MULTIPLE_DIGITS = 2;
@@ -169,7 +160,6 @@ const MAPPED_FIELDS: readonly MappedField[] = [
         path: ['funded', 'riskCents'],
         planValue: (risk) => risk.fundedDollars,
         read: (rulebook) => rulebook.funded.riskCents,
-        source: RuleSource.HardRule5,
         toRulebookUnit: wholeCentsFromDollars,
         unit: ImportUnit.UsdCents,
     },
@@ -183,7 +173,6 @@ const MAPPED_FIELDS: readonly MappedField[] = [
         path: ['execution', 'maxTradesPerWindow'],
         planValue: (risk) => risk.maxTradesPerWindow,
         read: (rulebook) => rulebook.execution.maxTradesPerWindow,
-        source: RuleSource.HardRule6,
         toRulebookUnit: (planValue) => planValue,
         unit: ImportUnit.Count,
     },
@@ -195,60 +184,6 @@ const UNIT_OF_FIELD: Readonly<Record<TradingPlanImportField, ImportUnit>> = {
     [TradingPlanImportField.FundedTakeProfit]: ImportUnit.UsdCents,
     [TradingPlanImportField.MaxTradesPerWindow]: ImportUnit.Count,
 };
-
-export function describeTradingPlanImportChange(
-    { format, t }: RulebookText,
-    change: TradingPlanImportChange,
-): string {
-    const field = t(`import.field.${change.field}`);
-    const unit = UNIT_OF_FIELD[change.field];
-    switch (change.outcome) {
-        case TradingPlanImportOutcome.Applied: {
-            return t('import.change.applied', {
-                field,
-                from: rulebookValueText(format, change.rulebookValue, unit),
-                rule: t(`import.rule.${change.source}`),
-                to: rulebookValueText(format, change.importedValue, unit),
-            });
-        }
-        case TradingPlanImportOutcome.IgnoredZero: {
-            return t('import.change.ignored-zero', {
-                current: rulebookValueText(format, change.rulebookValue, unit),
-                field,
-            });
-        }
-        case TradingPlanImportOutcome.NotStored: {
-            return t('import.change.not-stored', {
-                field,
-                rule: t(`import.rule.${change.source}`),
-                value: planValueText(format, change.planValue, unit),
-            });
-        }
-        case TradingPlanImportOutcome.Rejected: {
-            return t('import.change.rejected', {
-                current: rulebookValueText(format, change.rulebookValue, unit),
-                field: field.toLowerCase(),
-                problem: change.rejection,
-                value: planValueText(format, change.planValue, unit),
-            });
-        }
-        case TradingPlanImportOutcome.Scaled: {
-            return t('import.change.scaled', {
-                field,
-                from: rulebookValueText(format, change.rulebookValue, unit),
-                reward: rewardMultipleText(format, change.rewardMultiple),
-                rule: t(`import.rule.${change.source}`),
-                to: rulebookValueText(format, change.importedValue, unit),
-            });
-        }
-        case TradingPlanImportOutcome.Unchanged: {
-            return t('import.change.unchanged', {
-                field,
-                value: planValueText(format, change.planValue, unit),
-            });
-        }
-    }
-}
 
 export function rulebookFromTradingPlan(
     rulebook: RulebookParameters,
@@ -268,23 +203,77 @@ export function rulebookFromTradingPlan(
         field: TradingPlanImportField.EvalRisk,
         outcome: TradingPlanImportOutcome.NotStored,
         planValue: risk.evalDollars,
-        source: RuleSource.HardRule3,
     });
-    const before = rulebookDeviation(rulebook);
-    const after = rulebookDeviation(imported);
     return {
         changes,
-        deviation: {
-            added: after.filter((source) => !before.includes(source)),
-            after,
-            before,
-            cleared: before.filter((source) => !after.includes(source)),
-        },
         hasChanges: changes.some(
             (change) => change.outcome === TradingPlanImportOutcome.Applied,
         ),
         rulebook: imported,
     };
+}
+
+export function tradingPlanImportRow(
+    { format, t }: RulebookText,
+    change: TradingPlanImportChange,
+): TradingPlanImportRow {
+    const unit = UNIT_OF_FIELD[change.field];
+    const setting = t(`import.field.${change.field}`);
+    switch (change.outcome) {
+        case TradingPlanImportOutcome.Applied: {
+            return {
+                after: rulebookValueText(format, change.importedValue, unit),
+                note: null,
+                now: rulebookValueText(format, change.rulebookValue, unit),
+                setting,
+            };
+        }
+        case TradingPlanImportOutcome.IgnoredZero: {
+            const value = rulebookValueText(format, change.rulebookValue, unit);
+            return {
+                after: value,
+                note: t('import.note.ignored-zero'),
+                now: value,
+                setting,
+            };
+        }
+        case TradingPlanImportOutcome.NotStored: {
+            return {
+                after: null,
+                note: t('import.note.not-stored', {
+                    value: planValueText(format, change.planValue, unit),
+                }),
+                now: null,
+                setting,
+            };
+        }
+        case TradingPlanImportOutcome.Rejected: {
+            const value = rulebookValueText(format, change.rulebookValue, unit);
+            return {
+                after: value,
+                note: t('import.note.rejected', {
+                    problem: change.rejection,
+                    value: planValueText(format, change.planValue, unit),
+                }),
+                now: value,
+                setting,
+            };
+        }
+        case TradingPlanImportOutcome.Scaled: {
+            return {
+                after: rulebookValueText(format, change.importedValue, unit),
+                note: t('import.note.scaled', {
+                    reward: rewardMultipleText(format, change.rewardMultiple),
+                }),
+                now: rulebookValueText(format, change.rulebookValue, unit),
+                setting,
+            };
+        }
+        case TradingPlanImportOutcome.Unchanged: {
+            const value = rulebookValueText(format, change.rulebookValue, unit);
+            return { after: value, note: null, now: value, setting };
+        }
+    }
 }
 
 export function tradingPlanSourceFrom(
@@ -316,7 +305,6 @@ function importField(
         field: mapped.field,
         planValue,
         rulebookValue,
-        source: mapped.source,
     };
     if (planValue === 0) {
         return { ...base, outcome: TradingPlanImportOutcome.IgnoredZero };
@@ -422,7 +410,6 @@ function takeProfitChanges(
                   rewardMultiple:
                       before.funded.takeProfitCents / before.funded.riskCents,
                   rulebookValue: before.funded.takeProfitCents,
-                  source: RuleSource.HardRule5,
               },
           ];
 }

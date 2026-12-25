@@ -222,9 +222,7 @@ export function payoutPathStepText(
     step: PayoutPathStep,
 ): string {
     if (step.satisfied) {
-        return t('payoutGate.step.cleared', {
-            gate: t(`payoutGate.cleared.${step.gate}`),
-        });
+        return t(`payoutGate.cleared.${step.gate}`);
     }
     const gate = t(`payoutGate.blocked.${step.gate}`);
     if (step.remaining === null) return gate;

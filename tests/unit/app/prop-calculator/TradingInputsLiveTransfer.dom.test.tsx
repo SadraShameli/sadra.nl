@@ -52,10 +52,11 @@ describe('TradingInputs live-transfer hazard input (PT-73, F-V26)', () => {
     });
 
     function openAdvanced() {
-        const trigger = container.querySelector<HTMLButtonElement>(
-            'button[aria-label="Advanced settings"]',
+        const trigger = [...container.querySelectorAll('button')].find(
+            (button) => button.textContent.trim() === 'More settings',
         );
-        if (trigger === null) throw new Error('no advanced settings trigger');
+        if (trigger === undefined)
+            throw new Error('no advanced settings trigger');
         act(() => {
             trigger.click();
         });

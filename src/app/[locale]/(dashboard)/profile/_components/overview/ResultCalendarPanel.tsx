@@ -19,7 +19,8 @@ const FAINT_SHARE = 8;
 const STRONG_SHARE = 22;
 
 const CELL_CLASS =
-    'flex h-9 items-center justify-center rounded-md border text-xs tabular-nums md:text-sm';
+    'flex h-9 items-center justify-center rounded-md border border-line text-xs md:text-sm';
+const TODAY_CLASS = 'border-ink-muted';
 const GRID_CLASS = {
     week: 'grid grid-cols-[2.5rem_repeat(5,minmax(0,1fr))] items-center gap-1 md:grid-cols-[4rem_repeat(5,minmax(0,1fr))] md:gap-1.5',
     withWeekend:
@@ -61,13 +62,7 @@ export function ResultCalendarPanel({
                           <div className={gridClass} key={week}>
                               <SkeletonText className="w-10 text-xs" />
                               {Array.from({ length: dayCount }, (_day, day) => (
-                                  <span
-                                      className={cn(
-                                          CELL_CLASS,
-                                          'border-line-faint',
-                                      )}
-                                      key={day}
-                                  />
+                                  <span className={CELL_CLASS} key={day} />
                               ))}
                           </div>
                       ))
@@ -89,13 +84,10 @@ export function ResultCalendarPanel({
 function DayCell({ cell }: { readonly cell: ResultCell }) {
     const { format, t } = useText('profile.overview.calendar');
     const { date, isToday, resultR } = cell;
-    const className = cn(
-        CELL_CLASS,
-        isToday && 'ring-2 ring-ink ring-offset-2 ring-offset-card',
-    );
+    const className = cn(CELL_CLASS);
     if (resultR === null)
         return (
-            <span className={cn(className, 'border-line-faint')}>
+            <span className={cn(className, isToday && TODAY_CLASS)}>
                 <span className="sr-only">
                     {t('noTrades', { date: format.dayMonth(date) })}
                 </span>
@@ -110,10 +102,11 @@ function DayCell({ cell }: { readonly cell: ResultCell }) {
                 'transition-colors hover:border-ink focus-camel motion-reduce:transition-none',
                 resultR > 0
                     ? 'border-transparent font-medium text-ink'
-                    : 'border-line text-ink-muted',
+                    : 'text-ink',
+                isToday && TODAY_CLASS,
             )}
             href={withQuery(routes.tradeChecklist.journal, { date })}
-            style={{ backgroundColor: fillOf(resultR) }}
+            style={{ background: fillOf(resultR) }}
         >
             <span className="md:hidden">{format.signed(resultR, 1)}</span>
             <span className="max-md:hidden">{result}</span>
@@ -122,8 +115,11 @@ function DayCell({ cell }: { readonly cell: ResultCell }) {
 }
 
 function fillOf(resultR: number): string | undefined {
-    if (resultR <= 0) return undefined;
-    const strength = Math.min(resultR / STRONG_DAY_R, 1);
+    if (resultR === 0) return undefined;
+    const strength = Math.min(Math.abs(resultR) / STRONG_DAY_R, 1);
     const share = FAINT_SHARE + strength * (STRONG_SHARE - FAINT_SHARE);
-    return `color-mix(in oklab, var(--ink) ${String(Math.round(share))}%, transparent)`;
+    const shade = `color-mix(in oklab, var(--ink) ${String(Math.round(share))}%, transparent)`;
+    return resultR > 0
+        ? shade
+        : `repeating-linear-gradient(135deg, ${shade} 0 2px, transparent 2px 6px)`;
 }

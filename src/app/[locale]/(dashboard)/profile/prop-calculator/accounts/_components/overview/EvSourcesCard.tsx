@@ -7,8 +7,13 @@ import {
     figureColumns,
     FigureText,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
+import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
-import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
+import {
+    DataTableAlign,
+    DataTableCardPriority,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
@@ -32,7 +37,6 @@ enum FundedProgressColumn {
     HeldInFundedProgress = 'held-in-funded-progress',
     Plan = 'plan',
     ValueFromItsOwnState = 'value-from-its-own-state',
-    ValueOfAFreshFundedAccount = 'value-of-a-fresh-funded-account',
 }
 
 type EvSourcePlanRow = EvSourcesCardModel['plans'][number];
@@ -51,6 +55,7 @@ function evPlanColumns(
         },
         {
             align: DataTableAlign.End,
+            cardPriority: DataTableCardPriority.Detail,
             header: t('columns.attemptCost'),
             id: ConversionEvColumn.AttemptCost,
             missingReason: toolsT('missingReason.engine'),
@@ -67,6 +72,7 @@ function evPlanColumns(
         },
         {
             align: DataTableAlign.End,
+            cardPriority: DataTableCardPriority.Detail,
             header: t('evSources.freshFundedValue'),
             id: ConversionEvColumn.ValueOfAFreshFundedAccount,
             missingReason: toolsT('missingReason.engine'),
@@ -108,6 +114,7 @@ export const EvSourcesCard = memo(function EvSourcesCard({
     );
     return (
         <OverviewPanel
+            hasCalculatedFigures
             info={
                 <InfoStack>
                     {model.liveTransferNotes.length > 0 && (
@@ -125,6 +132,7 @@ export const EvSourcesCard = memo(function EvSourcesCard({
             }
             section={OverviewSectionId.EvSources}
         >
+            <PanelSubheading>{t('evSources.plansLabel')}</PanelSubheading>
             {!isPending && (!hasPlanFigures || model.plans.length === 0) ? (
                 <EmptyState
                     icon={Sigma}
@@ -145,71 +153,70 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                 />
             )}
             {model.accounts.length > 0 && (
-                <OverviewTable
-                    aria-label={t('evSources.accountsLabel')}
-                    columns={[
-                        {
-                            accessorFn: (row) => row.account,
-                            cell: ({ row: { original: row } }) => (
-                                <FigureText text={row.account} />
-                            ),
-                            header: t('evSources.fundedAccount'),
-                            id: FundedProgressColumn.FundedAccount,
-                            meta: { isRowHeader: true },
-                        },
-                        {
-                            accessorFn: (row) => row.plan,
-                            cell: ({ row: { original: row } }) => (
-                                <FigureText text={row.plan} />
-                            ),
-                            header: t('columns.plan'),
-                            id: FundedProgressColumn.Plan,
-                        },
-                        {
-                            accessorFn: (row) => row.sortValues.valueNow,
-                            cell: ({ row: { original: row } }) => (
-                                <FigureText
-                                    reason={toolsT('missingReason.engine')}
-                                    text={row.valueNow}
-                                />
-                            ),
-                            header: t('evSources.valueFromState'),
-                            id: FundedProgressColumn.ValueFromItsOwnState,
-                            meta: { align: DataTableAlign.End },
-                        },
-                        {
-                            accessorFn: (row) =>
-                                row.sortValues.freshFundedValue,
-                            cell: ({ row: { original: row } }) => (
-                                <FigureText
-                                    reason={toolsT('missingReason.engine')}
-                                    text={row.freshFundedValue}
-                                />
-                            ),
-                            header: t('evSources.freshFundedValue'),
-                            id: FundedProgressColumn.ValueOfAFreshFundedAccount,
-                            meta: { align: DataTableAlign.End },
-                        },
-                        {
-                            accessorFn: (row) =>
-                                row.sortValues.heldInFundedProgress,
-                            cell: ({ row: { original: row } }) => (
-                                <FigureText
-                                    reason={toolsT('missingReason.engine')}
-                                    text={row.heldInFundedProgress}
-                                />
-                            ),
-                            header: t('evSources.held', {
-                                label: model.heldLabel,
-                            }),
-                            id: FundedProgressColumn.HeldInFundedProgress,
-                            meta: { align: DataTableAlign.End },
-                        },
-                    ]}
-                    data={[...model.accounts]}
-                    kind={DataTableKind.Comparison}
-                    rowId={(row) => row.key}
-                />
+                <>
+                    <PanelSubheading>
+                        {t('evSources.accountsLabel')}
+                    </PanelSubheading>
+                    <OverviewTable
+                        aria-label={t('evSources.accountsLabel')}
+                        columns={[
+                            {
+                                accessorFn: (row) => row.account,
+                                cell: ({ row: { original: row } }) => (
+                                    <FigureText text={row.account} />
+                                ),
+                                header: t('evSources.fundedAccount'),
+                                id: FundedProgressColumn.FundedAccount,
+                                meta: { isRowHeader: true },
+                            },
+                            {
+                                accessorFn: (row) => row.plan,
+                                cell: ({ row: { original: row } }) => (
+                                    <FigureText text={row.plan} />
+                                ),
+                                header: t('columns.plan'),
+                                id: FundedProgressColumn.Plan,
+                                meta: {
+                                    cardPriority: DataTableCardPriority.Detail,
+                                },
+                            },
+                            {
+                                accessorFn: (row) => row.sortValues.valueNow,
+                                cell: ({ row: { original: row } }) => (
+                                    <FigureText
+                                        reason={toolsT('missingReason.engine')}
+                                        text={row.valueNow}
+                                    />
+                                ),
+                                header: t('evSources.valueFromState'),
+                                id: FundedProgressColumn.ValueFromItsOwnState,
+                                meta: { align: DataTableAlign.End },
+                            },
+                            {
+                                accessorFn: (row) =>
+                                    row.sortValues.heldInFundedProgress,
+                                cell: ({ row: { original: row } }) => (
+                                    <FigureText
+                                        reason={toolsT('missingReason.engine')}
+                                        text={row.heldInFundedProgress}
+                                    />
+                                ),
+                                header: t('evSources.held'),
+                                id: FundedProgressColumn.HeldInFundedProgress,
+                                meta: { align: DataTableAlign.End },
+                            },
+                        ]}
+                        data={[...model.accounts]}
+                        initialSorting={[
+                            {
+                                desc: false,
+                                id: FundedProgressColumn.FundedAccount,
+                            },
+                        ]}
+                        kind={DataTableKind.Comparison}
+                        rowId={(row) => row.key}
+                    />
+                </>
             )}
         </OverviewPanel>
     );

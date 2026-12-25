@@ -6,9 +6,12 @@ export const dutchPropOverviewTimelineMessages: Translated<
 > = {
     cash: 'Bedrag',
     date: 'Datum',
+    edits: 'Wijzigingen aan een account staan in het logboek van dat account.',
     emptyTitle: 'Er is nog niets gebeurd',
-    entry: 'Wat er gebeurde',
+    entry: 'Soort',
     info: 'Geld dat je ontving heeft een plus, geld dat je uitgaf een min.',
+    noMatch: 'Niets gevonden',
     payoutGrossCounted: '{status} (bruto geteld)',
     payoutNoCash: '{status} ({amount}, niet ontvangen)',
+    search: 'Tijdlijn doorzoeken',
 };

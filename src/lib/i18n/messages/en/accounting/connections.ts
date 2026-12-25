@@ -18,6 +18,8 @@ export const connectionMessages = {
     credentials: {
         eboekhoudenSecret: 'Access token',
         eboekhoudenSource: 'Name for this link in eBoekhouden',
+        eboekhoudenSourceDescription:
+            'The name this site uses to log in there. You can leave it as it is.',
         moneybirdAdministration: 'Administration',
         moneybirdSecret: 'Personal access token',
         planeDescription:
@@ -26,34 +28,31 @@ export const connectionMessages = {
             'Books payouts when they reach your Rise balance. The same payment coming in through Wise is skipped.',
         wiseIncoming: 'Imports incoming transfers too',
         wiseIncomingDescription:
-            'Also imports payouts that arrive in Wise. A payout that is already in a Plane or Rise CSV is skipped.',
+            'A payout that is already in a Plane or Rise CSV is skipped.',
         wiseProfile: 'Profile',
         wiseSandbox: 'Test environment',
         wiseSecret: 'API token',
     },
     form: {
         add: 'Add connection',
-        cancel: 'Cancel',
         clearSelection: 'Clear selection',
         created: 'Connection added.',
         currentOption: 'Current: {value}',
         label: 'Label',
         labelPlaceholder: 'e.g. Primary account',
         load: 'Load',
-        loadFirst: 'Load options first',
-        newTitle: 'Add connection',
+        loadField: 'Load the choices for {field}',
+        loadFirst: 'Load the choices first',
         pickOne: 'Choose one',
         provider: 'Provider',
-        providerOption:
-            '{label} ({role, select, accounting {accounting} other {transactions}})',
         refresh: 'Refresh',
-        saveFailed: 'The connection could not be saved.',
+        secretSaved: 'Saved. Fill in only to replace.',
+        tokenFirst: 'Fill in the token first',
     },
     manager: {
         activated: '{label} is now active.',
         active: 'Active',
         added: 'Added {date}',
-        addedAndUsed: 'Added {date} · last used {lastUsed}',
         close: 'Close',
         deleted: 'Connection deleted.',
         deleteDescription:
@@ -63,8 +62,10 @@ export const connectionMessages = {
         emptyDescription:
             'Add a bank, card or accounting connection to start importing.',
         emptyTitle: 'No connections yet',
-        metaSet: 'Set',
+        inactive: 'Inactive',
+        lastUsed: 'Last used {date}',
         metaValue: '{label}: {value}',
+        neverUsed: 'Never used',
         sectionDescription: {
             accounting:
                 'Where bookings are posted. The active one is used for every import.',
@@ -77,8 +78,8 @@ export const connectionMessages = {
         },
         setActive: 'Set active',
         test: 'Test',
-        testFailed: '{label}: {detail}',
-        testPassed: '{label}: OK · {detail} · {latency} ms',
+        testing: 'Testing the connection…',
+        testPassed: 'Works, {detail}.',
         unknownKind: 'This type of connection is not supported: {kind}.',
         updated: 'Connection updated.',
     },

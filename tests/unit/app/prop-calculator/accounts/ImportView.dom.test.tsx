@@ -2,9 +2,16 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+    EXAMPLE_ACCOUNT_CSV,
+    EXAMPLE_SNAPSHOT_CSV,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/import/exampleCsv';
 import { ImportView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/import/ImportView';
-
-import { clickColumnHeader, columnTexts } from '../tableSorting';
+import {
+    csvIssues,
+    previewAccountCsv,
+    REQUIRED_SNAPSHOT_CSV_COLUMNS,
+} from '~/lib/prop-accounts/csv';
 
 interface FakeQuery {
     data: unknown;
@@ -77,6 +84,16 @@ function failed(data: unknown): FakeQuery {
         isError: true,
         isPending: false,
     };
+}
+
+function pageButton(name: string): HTMLButtonElement {
+    const found = [...document.querySelectorAll('button')].find(
+        (candidate) =>
+            (candidate.getAttribute('aria-label') ??
+                candidate.textContent.trim()) === name,
+    );
+    if (found === undefined) throw new Error(`no ${name} button`);
+    return found;
 }
 
 describe('ImportView error notices', () => {
@@ -165,26 +182,78 @@ describe('ImportView error notices', () => {
         );
     });
 
-    it('sorts the plan reference by account size as a number', () => {
+    function pasteCsv(text: string) {
+        const area = container.querySelector('textarea');
+        if (area === null) throw new Error('no text field');
+        act(() => {
+            Reflect.set(HTMLTextAreaElement.prototype, 'value', text, area);
+            area.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+    }
+
+    it('copies the code of a plan', () => {
+        const writeText = vi.fn(() => Promise.resolve());
+        vi.stubGlobal('navigator', { clipboard: { writeText } });
         harness.queries.set('propAccounts.account.list', answer([]));
         render();
-        const trigger = [...container.querySelectorAll('button')].find(
-            (candidate) =>
-                candidate.textContent.trim() === 'Codes of the plans',
-        );
-        if (trigger === undefined) throw new Error('no plan reference button');
         act(() => {
-            trigger.click();
+            pageButton('Plan codes').click();
         });
-        const dialog = document.querySelector('[role="dialog"]');
-        if (dialog === null) throw new Error('no plan reference dialog');
-        clickColumnHeader(dialog, 'accountSize');
-        const smallest = columnTexts(dialog, 'accountSize').map(Number);
-        expect(smallest).toEqual(smallest.toSorted((a, b) => a - b));
-        clickColumnHeader(dialog, 'accountSize');
-        const largest = columnTexts(dialog, 'accountSize').map(Number);
-        expect(largest).toEqual(largest.toSorted((a, b) => b - a));
-        expect(largest[0]).toBeGreaterThan(smallest[0] ?? Infinity);
+        const copy = document.querySelector<HTMLButtonElement>(
+            '[role="dialog"] [aria-label^="Copy "]',
+        );
+        if (copy === null) throw new Error('no copy button');
+        const code = copy.getAttribute('aria-label')?.slice('Copy '.length);
+        act(() => {
+            copy.click();
+        });
+        expect(writeText).toHaveBeenCalledWith(code);
+    });
+
+    it('shows the needed columns on the page and the others on request', () => {
+        harness.queries.set('propAccounts.account.list', answer([]));
+        render();
+        expect(container.textContent).toContain('purchasedOn');
+        expect(container.textContent).not.toContain('retainedCushion');
+        act(() => {
+            pageButton('Show 17 optional columns').click();
+        });
+        expect(container.textContent).toContain('retainedCushion');
+    });
+
+    it('offers example files that can be imported as they are', () => {
+        expect(csvIssues(previewAccountCsv(EXAMPLE_ACCOUNT_CSV, []))).toEqual(
+            [],
+        );
+        const [header = ''] = EXAMPLE_SNAPSHOT_CSV.split('\n', 1);
+        expect(header.split(',')).toEqual([...REQUIRED_SNAPSHOT_CSV_COLUMNS]);
+    });
+
+    it('puts what is wrong right behind the line number and names no file for pasted text', () => {
+        harness.queries.set('propAccounts.account.list', answer([]));
+        render();
+        pasteCsv(EXAMPLE_ACCOUNT_CSV.replace('2026-12-24', 'yesterday'));
+        const table = container.querySelector('table');
+        expect(
+            [...(table?.querySelectorAll(':scope thead th') ?? [])].map(
+                (cell) => cell.textContent,
+            ),
+        ).toEqual(['Line', 'Check', 'Name', 'Firm', 'Plan', 'Stage']);
+        expect(table?.textContent).toContain('Line 2purchasedOn: must be');
+        expect(container.textContent).toContain(
+            '1 line read; 1 line needs your attention.',
+        );
+        expect(container.textContent).not.toContain('Choose another file');
+    });
+
+    it('names the columns that can be used when a header is unknown', () => {
+        harness.queries.set('propAccounts.account.list', answer([]));
+        render();
+        openSnapshotsTab();
+        pasteCsv('account,date,balance\nA,2026-12-24,1');
+        expect(container.textContent).toContain(
+            'These columns are not known: date. You can use: account, asOf, balance',
+        );
     });
 
     it('says the loaded firms and snapshots may be out of date when their refresh failed', () => {

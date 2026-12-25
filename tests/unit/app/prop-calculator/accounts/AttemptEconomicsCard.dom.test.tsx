@@ -53,6 +53,8 @@ function row(overrides: Partial<Row> = {}): Row {
     };
 }
 
+const RATE_NOTE = 'A percentage appears from 10 attempts.';
+
 describe('AttemptEconomicsCard', () => {
     let container: HTMLDivElement;
     let root: Root;
@@ -76,30 +78,42 @@ describe('AttemptEconomicsCard', () => {
         act(() => {
             root.render(
                 <AttemptEconomicsCard
-                    model={{ disclosures: [], horizonDays: 365, rows }}
+                    model={{
+                        disclosures: [],
+                        horizonDays: 365,
+                        rateNote: RATE_NOTE,
+                        rows,
+                    }}
                 />,
             );
         });
     }
 
-    it('shows realized funded value over attempt cost with its label', () => {
+    it('compares your own result with the simulation and keeps the rest behind the columns button', () => {
         render([row()]);
         const headers = [...container.querySelectorAll(':scope thead th')].map(
             (header) => header.textContent,
         );
-        expect(headers).toContain('Payouts for each $1 of cost');
-        expect(container.textContent).toContain(
-            'for each $1 of cost; 2.33:1 after cost',
-        );
+        expect(headers).toContain('Your own per attempt');
+        expect(headers).toContain('Expected per attempt');
+        expect(headers).not.toContain('Payouts for each $1 of cost');
+        expect(
+            [...container.querySelectorAll('button')].map(
+                (button) => button.textContent,
+            ),
+        ).toContain('Columns');
     });
 
-    it('prints the filled formula under each plan and the sample size of every factor', () => {
+    it('says from how many results a percentage appears', () => {
+        render([row()]);
+        expect(container.textContent).toContain(RATE_NOTE);
+    });
+
+    it('prints the filled formula for each plan', () => {
         render([row()]);
         expect(infoText(container, 'What your attempts earn')).toContain(
             'Alpha Prop $50K: Pass rate 25.0% x funded value $500.00 - attempt cost $150.00 = -$25.00 per attempt',
         );
-        expect(container.textContent).toContain('1.00, n = 2');
-        expect(container.textContent).toContain('$500.00, n = 2');
         expect(container.textContent).toContain('25.0% (n = 8)');
     });
 

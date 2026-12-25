@@ -52,7 +52,7 @@ const NO_OPT_INS: PlanOptIns = {
 const state = { ...defaultCalculatorState(), trials: 100 };
 const { firm, plan } = state;
 const ROW_LABEL = `${firm.displayName} ${plan.label}`;
-const ACCOUNTS_LABEL = `Accounts (at most ${firm.maxFundedAccounts(plan)} with ${firm.displayName})`;
+const ACCOUNTS_LABEL = 'Accounts';
 const STOP_LABEL = 'Stop (points)';
 const STOP_POINTS_BOUNDS = CALCULATOR_SCALAR_BOUNDS.sp;
 
@@ -140,7 +140,7 @@ describe('the planner rows end in a row menu with an edit dialog', () => {
             ),
         ).toEqual(['Show details', `Actions for ${ROW_LABEL}`]);
         expect(body?.querySelector('th[scope="row"]')?.textContent).toBe(
-            firm.displayName,
+            `${firm.displayName}${plan.label}, no contract limit used`,
         );
         openRowActions(ROW_LABEL);
         expect(rowActionLabels()).toEqual(['Edit', 'Remove']);
@@ -150,6 +150,38 @@ describe('the planner rows end in a row menu with an edit dialog', () => {
         await render([entry]);
         chooseRowAction(ROW_LABEL, 'Edit');
         expectDialogFieldGridsOneColumnBelowMd();
+    });
+
+    it('empties the whole planner only after a question that names it', async () => {
+        await render([entry]);
+        const clear = container.querySelector<HTMLButtonElement>(
+            'button[aria-label="Delete all"]',
+        );
+        act(() => {
+            clear?.click();
+        });
+        expect(onPortfolioChange).not.toHaveBeenCalled();
+        expect(
+            document.querySelector('[role="alertdialog"]')?.textContent,
+        ).toContain('Delete 1 firm?');
+        confirmRowAction('Delete all');
+        expect(onPortfolioChange).toHaveBeenCalledExactlyOnceWith([]);
+    });
+
+    it('shows only the discounts of fees that the plan has', async () => {
+        await render([entry]);
+        chooseRowAction(ROW_LABEL, 'Edit');
+        const shown = dialogText();
+        expect(shown.includes(TOOLS_TEXT.t('discount.eval'))).toBe(
+            plan.fees.oneTimeEval > 0,
+        );
+        expect(shown.includes(TOOLS_TEXT.t('discount.activation'))).toBe(
+            plan.fees.activation > 0,
+        );
+        expect(
+            shown.includes(TOOLS_TEXT.t('discount.monthlySubscription')),
+        ).toBe(plan.fees.monthlySubscription > 0);
+        expect(shown).not.toContain('No monthly fee');
     });
 
     it('removes a row only after the remove is confirmed', async () => {
@@ -302,7 +334,7 @@ describe('a planner row waiting for its first run', () => {
         const headers = [...container.querySelectorAll(':scope thead th')].map(
             (node) => node.textContent.trim(),
         );
-        const column = headers.indexOf('Eval passed');
+        const column = headers.indexOf('Passed');
         return [
             ...container.querySelectorAll<HTMLTableRowElement>(
                 ':scope tbody tr',
@@ -351,7 +383,7 @@ describe('a planner row waiting for its first run', () => {
         render([refused, entry]);
         await flush();
         for (let click = 0; click < 2; click++) {
-            clickColumnHeader(container, 'Eval passed');
+            clickColumnHeader(container, 'Passed');
             expect(evalPassCells().at(-1)?.textContent).toContain(
                 missingValueText(),
             );

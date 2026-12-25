@@ -571,9 +571,7 @@ describe('the account list passes the firm payout count to the advice and the bo
 
         it('says the account is not valued because its firm payout count is unknown', () => {
             twoAccounts(2, undefined, 2);
-            render(
-                <AccountDetailValuesProbe accountId="alpha" userId={USER_ID} />,
-            );
+            render(<AccountsTable userId={USER_ID} />);
             expect(withInfoTexts(container)).toContain(
                 'Not calculated, because the payouts at this firm are not known.',
             );

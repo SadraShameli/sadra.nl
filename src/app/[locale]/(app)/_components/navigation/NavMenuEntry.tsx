@@ -11,7 +11,7 @@ import { cn } from '~/lib/utilities';
 import { NAV_ENTRY_ICONS } from './navEntryIcons';
 import { NavEntryTile } from './NavEntryTile';
 import { NavSelectionContext } from './navSelection';
-import { type NavEntry, navEntryPages } from './siteNavigation';
+import { type NavEntry } from './siteNavigation';
 
 export function NavMenuEntry({ entry }: { readonly entry: NavEntry }) {
     const t = useTranslations('navigation');
@@ -27,7 +27,7 @@ export function NavMenuEntry({ entry }: { readonly entry: NavEntry }) {
                 aria-controls={paneId}
                 aria-expanded={isActive}
                 className={cn(
-                    'group/row col-start-1 mx-2.5 h-11.5 justify-start gap-3 rounded-xl px-3.5 text-sm',
+                    'group/row col-start-1 mx-2.5 h-10 justify-start gap-3 rounded-xl px-3.5 text-sm',
                     'aria-expanded:bg-surface-high aria-expanded:text-ink',
                 )}
                 onClick={select}
@@ -67,7 +67,7 @@ export function NavMenuEntry({ entry }: { readonly entry: NavEntry }) {
                     {t(entry.descriptionKey)}
                 </p>
                 <ul className="m-0 grid list-none grid-cols-3 gap-x-4 gap-y-1 p-0">
-                    {navEntryPages(entry, selection.overview).map((page) => (
+                    {entry.links.map((page) => (
                         <li key={page.labelKey}>
                             <BlockableLink
                                 className="inline-block rounded-sm py-0.5 text-sm text-ink-soft underline-offset-4 focus-camel hover:text-ink hover:underline"

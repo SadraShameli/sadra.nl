@@ -5,8 +5,6 @@ import {
     ToolsRequestKind,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 
-import { type ToolsText } from './ToolsText';
-
 export const DEFAULT_TAKE_PROFIT_RR_CANDIDATES: readonly number[] = [
     1, 1.5, 2, 3,
 ];
@@ -22,7 +20,6 @@ export interface TakeProfitWhatIfRowView {
     readonly expectedMonthlyNet: number;
     readonly expectedNet: number;
     readonly isAnchor: boolean;
-    readonly label: string;
     readonly rrRatio: number;
     readonly trials: number;
     readonly winrate: number;
@@ -35,13 +32,6 @@ export function defaultTakeProfitWhatIfInputs(
         anchorRrRatio: calculatorRrRatio,
         rrCandidates: takeProfitCandidatesAround(calculatorRrRatio),
     };
-}
-
-export function takeProfitWhatIfNonAnchorLabel(
-    { format, t }: ToolsText,
-    anchorRrRatio: number,
-): string {
-    return t('takeProfit.whatIf', { ratio: format.number(anchorRrRatio, 2) });
 }
 
 export function takeProfitWhatIfRequest(
@@ -59,7 +49,6 @@ export function takeProfitWhatIfRequest(
 }
 
 export function takeProfitWhatIfRowViews(
-    toolsText: ToolsText,
     rows: readonly TakeProfitRowSummary[],
     anchorRrRatio: number,
 ): readonly TakeProfitWhatIfRowView[] {
@@ -70,10 +59,6 @@ export function takeProfitWhatIfRowViews(
             expectedMonthlyNet: row.expectedMonthlyNet,
             expectedNet: row.expectedNet,
             isAnchor: row.rrRatio === anchorRrRatio,
-            label:
-                row.rrRatio === anchorRrRatio
-                    ? toolsText.t('takeProfit.documented')
-                    : takeProfitWhatIfNonAnchorLabel(toolsText, anchorRrRatio),
             rrRatio: row.rrRatio,
             trials: row.trials,
             winrate: row.winrate,

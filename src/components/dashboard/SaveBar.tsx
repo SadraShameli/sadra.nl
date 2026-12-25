@@ -1,5 +1,7 @@
 import { type ReactNode } from 'react';
 
+import { cn } from '~/lib/utilities';
+
 export function SaveBar({
     cancel,
     note,
@@ -18,12 +20,16 @@ export function SaveBar({
         >
             {start}
             <p
-                className="m-0 min-w-0 flex-1 type-dashboard-detail text-ink-muted"
+                className={cn(
+                    'm-0 min-w-0 flex-1 type-dashboard-detail text-ink-muted',
+                    start !== undefined &&
+                        'max-md:order-first max-md:basis-full max-md:empty:hidden',
+                )}
                 role="status"
             >
                 {note}
             </p>
-            <div className="flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-2">
                 {cancel}
                 {save}
             </div>

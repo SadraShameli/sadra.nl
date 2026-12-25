@@ -88,7 +88,10 @@ describe('ChecklistShell history', () => {
         vi.unstubAllGlobals();
     });
 
-    function render(history: TradeAssessmentRow[]): void {
+    function render(
+        history: TradeAssessmentRow[],
+        historyTotal = history.length,
+    ): void {
         act(() => {
             root.render(
                 <NavigationBlockerProvider>
@@ -96,6 +99,7 @@ describe('ChecklistShell history', () => {
                         activePlan={ACTIVE_PLAN}
                         gradeTallies={{}}
                         history={history}
+                        historyTotal={historyTotal}
                         plans={[ACTIVE_PLAN]}
                     />
                 </NavigationBlockerProvider>,
@@ -113,11 +117,28 @@ describe('ChecklistShell history', () => {
         });
     }
 
-    it('shows a past assessment with the plan risk it was graded under', () => {
-        render([assessment()]);
+    it('says how many of all assessments the list shows', () => {
+        render(
+            Array.from({ length: 5 }, (_, index) =>
+                assessment({ id: `row-${String(index)}` }),
+            ),
+            71,
+        );
+        expect(container.textContent).toContain('Newest 5 of 71');
+        expect(container.textContent).not.toContain('5 assessments');
+    });
+
+    it('opens a past assessment as the saved trade, with its plan and result, not as fresh advice', () => {
+        render([assessment({ outcome: 'loss', outcomeR: -1.2 })]);
         selectFirst();
-        expect(container.textContent).toContain('Risk on this account: $100');
-        expect(container.textContent).not.toContain('Current plan ·');
+        const dialog = document.body.querySelector('[role="dialog"]');
+        expect(dialog?.textContent).toContain('10 Sep 2026');
+        expect(dialog?.textContent).toContain('Loss');
+        expect(dialog?.textContent).toContain(
+            'Plan at the time of this assessment',
+        );
+        expect(document.body.textContent).not.toContain('Take this trade');
+        expect(container.textContent).toContain('Step 1 of 9');
     });
 
     it('opens the outcome of a saved loss as that loss, not a blank win', async () => {
@@ -130,9 +151,11 @@ describe('ChecklistShell history', () => {
         ]);
         selectFirst();
         act(() => {
-            buttonNamed('Record result').click();
+            buttonNamed('Edit result').click();
         });
-        const form = document.body.querySelector(':scope [role="dialog"] form');
+        const form = document.body.querySelector(
+            ':scope .app-trade-checklist__outcome-dialog form',
+        );
         if (!(form instanceof HTMLFormElement)) {
             throw new TypeError('no outcome form');
         }
@@ -156,11 +179,17 @@ describe('ChecklistShell history', () => {
         const row = assessment();
         render([row]);
         chooseRowAction(
-            assessmentLabel(textIn(Locale.English, 'tradeChecklist'), row),
+            assessmentLabel(
+                textIn(Locale.English, 'tradeChecklist'),
+                row,
+                () => '10 Sep 2026, 10:00 ET',
+            ),
             'Delete',
         );
         expect(actions.deleteAssessment).not.toHaveBeenCalled();
-        expect(document.body.textContent).toContain('Delete assessment?');
+        expect(document.body.textContent).toContain(
+            'Delete the assessment of 10 Sep 2026, 10:00 ET?',
+        );
         await act(async () => {
             confirmButton('Delete').click();
             await new Promise((resolve) => setTimeout(resolve, 0));

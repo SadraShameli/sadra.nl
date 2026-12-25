@@ -1,90 +1,64 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, Dumbbell, Flag, Play, Square } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Dumbbell, Flag, Play } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 import { PENDING_WORKOUT } from '~/app/[locale]/(dashboard)/profile/lifting/_components/pendingRecords';
-import { RestTimerOverlay } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/RestTimerOverlay';
 import { LoadNotice } from '~/components/LoadedContent';
 import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import { Button } from '~/components/ui/button';
+import { ConfirmDialog, ConfirmTone } from '~/components/ui/confirm-dialog';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { SkeletonText } from '~/components/ui/skeleton';
+import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { useRouter } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { DurationFormat } from '~/lib/lifting/format';
-import {
-    UNIT_DISTANCE_VALUES,
-    UNIT_WEIGHT_VALUES,
-    type UnitDistance,
-    type UnitWeight,
-} from '~/lib/lifting/types';
+import { workoutName } from '~/lib/lifting/workout-name';
 import { routes } from '~/lib/site/routes';
-import { cn } from '~/lib/utilities';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { AddExerciseSheet } from './AddExerciseSheet';
 import { ExerciseCard } from './ExerciseCard';
+import { type Rest, RestTimer } from './RestTimer';
 
-interface LogShellProperties {
-    initialSettings: Settings;
-}
-
+type ActiveWorkout = NonNullable<
+    RouterOutputs['lifting']['workout']['getActive']
+>;
 type Settings = RouterOutputs['lifting']['settings']['get'];
 
-export function LogShell({ initialSettings }: LogShellProperties) {
-    const { format, t } = useText('lifting');
+const FORGOTTEN_AFTER_MS = 4 * 60 * 60 * 1000;
+
+export function LogShell({
+    initialSettings,
+}: {
+    readonly initialSettings: Settings;
+}) {
+    const { t } = useText('lifting');
     const isPagePending = useIsPagePending();
     const api = useTRPC();
-    const router = useRouter();
     const queryClient = useQueryClient();
     const activeWorkout = useQuery(
         api.lifting.workout.getActive.queryOptions(),
     );
+    const settled = {
+        onError: (error: { readonly message: string }) =>
+            toast.error(error.message),
+        onSuccess: () =>
+            queryClient.invalidateQueries(
+                api.lifting.workout.getActive.pathFilter(),
+            ),
+    };
     const startWorkout = useMutation(
-        api.lifting.workout.start.mutationOptions({
-            onSuccess: () =>
-                queryClient.invalidateQueries(
-                    api.lifting.workout.getActive.pathFilter(),
-                ),
-        }),
+        api.lifting.workout.start.mutationOptions(settled),
     );
-    const endWorkout = useMutation(
-        api.lifting.workout.end.mutationOptions({
-            onSuccess: async () => {
-                await queryClient.invalidateQueries(
-                    api.lifting.workout.getActive.pathFilter(),
-                );
-                router.push(routes.lifting.history);
-            },
-        }),
+    const addExercise = useMutation(
+        api.lifting.workout.addExercise.mutationOptions(settled),
     );
-    const exerciseAddition = useMutation(
-        api.lifting.workout.addExercise.mutationOptions({
-            onSuccess: () =>
-                queryClient.invalidateQueries(
-                    api.lifting.workout.getActive.pathFilter(),
-                ),
-        }),
-    );
-
-    const [timerOpen, setTimerOpen] = useState(false);
-    const [timerSeconds, setTimerSeconds] = useState(
-        initialSettings.defaultRestSeconds,
-    );
-    const [elapsedMs, setElapsedMs] = useState<number>();
-
-    useEffect(() => {
-        const w = activeWorkout.data;
-        if (!w) return;
-        const startMs = new Date(w.startedAt).getTime();
-        setElapsedMs(Date.now() - startMs);
-        const tick = setInterval(() => {
-            setElapsedMs(Date.now() - startMs);
-        }, 1000);
-        return () => clearInterval(tick);
-    }, [activeWorkout.data]);
+    const [rest, setRest] = useState<null | Rest>(null);
+    const closeRest = useCallback(() => setRest(null), []);
 
     if (!isPagePending && activeWorkout.isPending) {
         return (
@@ -104,83 +78,43 @@ export function LogShell({ initialSettings }: LogShellProperties) {
 
     if (!workout) {
         return (
-            <div>
-                <EmptyStatePanel
-                    action={
-                        <Button
-                            className="gap-2"
-                            disabled={startWorkout.isPending}
-                            onClick={() => startWorkout.mutate({})}
-                            type="button"
-                        >
-                            <Play className="size-4" />
-                            {t(
-                                startWorkout.isPending
-                                    ? 'shared.starting'
-                                    : 'shared.startWorkout',
-                            )}
-                        </Button>
-                    }
-                    description={t('log.emptyDescription')}
-                    icon={Dumbbell}
-                    title={t('log.emptyTitle')}
-                />
-            </div>
+            <EmptyStatePanel
+                action={
+                    <Button
+                        disabled={startWorkout.isPending}
+                        onClick={() => startWorkout.mutate({})}
+                        type="button"
+                    >
+                        <Play />
+                        {t(
+                            startWorkout.isPending
+                                ? 'shared.starting'
+                                : 'shared.startWorkout',
+                        )}
+                    </Button>
+                }
+                description={t('log.emptyDescription')}
+                icon={Dumbbell}
+                title={t('log.emptyTitle')}
+            />
         );
     }
 
-    const unitWeight = normalizeUnitWeight(initialSettings.unitWeight);
     const exercisePicker = (
         <AddExerciseSheet
-            onAdd={(exerciseId) =>
-                exerciseAddition.mutate({
-                    exerciseId,
+            onAdd={(exercise) =>
+                addExercise.mutate({
+                    exerciseId: exercise.id,
                     workoutId: workout.id,
                 })
             }
         />
     );
-    const unitDistance = normalizeUnitDistance(initialSettings.unitDistance);
 
     return (
-        <div className="pb-8">
-            <LoadNotice
-                className="mb-4"
-                noun={t('nouns.activeWorkout')}
-                query={activeWorkout}
-            />
-            <header className="sticky top-0 z-10 -mx-4 mb-4 flex items-center justify-between gap-2 border-b border-border/40 bg-background/80 px-4 py-3 backdrop-blur-xl sm:mx-0 sm:rounded-lg sm:border sm:px-5">
-                <div className="flex items-center gap-3">
-                    <Clock className="size-4 text-muted-foreground" />
-                    <div>
-                        <p className="text-xs text-muted-foreground">
-                            {t('log.elapsed')}
-                        </p>
-                        <p className="text-lg font-semibold tabular-nums">
-                            {elapsedMs === undefined ? (
-                                <SkeletonText className="w-16" />
-                            ) : (
-                                DurationFormat.elapsedSince(
-                                    format,
-                                    0,
-                                    elapsedMs,
-                                )
-                            )}
-                        </p>
-                    </div>
-                </div>
-                <Button
-                    className="gap-1"
-                    disabled={endWorkout.isPending}
-                    onClick={() => endWorkout.mutate({ id: workout.id })}
-                    type="button"
-                    variant="outline"
-                >
-                    <Flag className="size-4" />
-                    {t(endWorkout.isPending ? 'log.finishing' : 'log.finish')}
-                </Button>
-            </header>
-
+        <div className="flex flex-col gap-6 pb-24">
+            <LoadNotice noun={t('nouns.activeWorkout')} query={activeWorkout} />
+            <WorkoutBar workout={workout} />
             {workout.exercises.length === 0 ? (
                 <EmptyStatePanel
                     action={exercisePicker}
@@ -190,9 +124,9 @@ export function LogShell({ initialSettings }: LogShellProperties) {
                 />
             ) : (
                 <>
-                    <ul className="flex flex-col gap-4">
-                        {workout.exercises.map((wex) => (
-                            <li key={wex.id}>
+                    <ul className="flex flex-col gap-6">
+                        {workout.exercises.map((workoutExercise) => (
+                            <li key={workoutExercise.id}>
                                 <ExerciseCard
                                     availablePlatesKg={
                                         initialSettings.availablePlatesKg
@@ -201,50 +135,149 @@ export function LogShell({ initialSettings }: LogShellProperties) {
                                     defaultRestSeconds={
                                         initialSettings.defaultRestSeconds
                                     }
-                                    onRequestRest={(seconds) => {
-                                        setTimerSeconds(seconds);
-                                        setTimerOpen(true);
-                                    }}
-                                    unitDistance={unitDistance}
-                                    unitWeight={unitWeight}
-                                    workoutExercise={wex}
+                                    onRequestRest={(seconds) =>
+                                        setRest({
+                                            seconds,
+                                            startedAt: Date.now(),
+                                        })
+                                    }
+                                    unitDistance={initialSettings.unitDistance}
+                                    unitWeight={initialSettings.unitWeight}
+                                    workoutExercise={workoutExercise}
                                 />
                             </li>
                         ))}
                     </ul>
-
-                    <div className="mt-6">{exercisePicker}</div>
+                    <div className="flex flex-col md:items-start">
+                        {exercisePicker}
+                    </div>
                 </>
             )}
-
-            <div className="fixed inset-x-0 bottom-4 z-20 flex justify-center px-4 sm:hidden">
-                <Button
-                    className={cn(
-                        'flex h-12 w-full items-center justify-center gap-2 rounded-full shadow-lg',
-                    )}
-                    onClick={() => endWorkout.mutate({ id: workout.id })}
-                    type="button"
-                    variant="outline"
-                >
-                    <Square className="size-4" /> {t('log.finishWorkout')}
-                </Button>
-            </div>
-
-            <RestTimerOverlay
-                onClose={() => setTimerOpen(false)}
-                open={timerOpen}
-                seconds={timerSeconds}
-            />
+            {rest !== null && rest.seconds > 0 && (
+                <RestTimer
+                    key={rest.startedAt}
+                    onClose={closeRest}
+                    rest={rest}
+                />
+            )}
         </div>
     );
 }
 
-function normalizeUnitDistance(value: string): UnitDistance {
-    const trimmed = value.trim() as UnitDistance;
-    return UNIT_DISTANCE_VALUES.includes(trimmed) ? trimmed : 'm';
+function FinishButton({
+    isForgotten,
+    workout,
+}: {
+    readonly isForgotten: boolean;
+    readonly workout: ActiveWorkout;
+}) {
+    const { t } = useText('lifting');
+    const formatDateTime = useDisplayDateTime();
+    const api = useTRPC();
+    const router = useRouter();
+    const queryClient = useQueryClient();
+    const [isAsking, setIsAsking] = useState(false);
+    const finish = useMutation(
+        api.lifting.workout.end.mutationOptions({
+            onError: (error) => toast.error(error.message),
+            onSuccess: async () => {
+                router.push(routes.lifting.history);
+                await queryClient.invalidateQueries(api.lifting.pathFilter());
+            },
+        }),
+    );
+    const sets = workout.exercises.flatMap((exercise) => exercise.sets);
+    const openSets = sets.filter(({ completedAt }) => completedAt === null);
+    const lastSetAt = isForgotten ? lastCompletedAt(sets) : undefined;
+    const end = () => finish.mutate({ endedAt: lastSetAt, id: workout.id });
+    return (
+        <>
+            <Button
+                disabled={finish.isPending}
+                onClick={() => {
+                    if (lastSetAt !== undefined || openSets.length > 0)
+                        setIsAsking(true);
+                    else end();
+                }}
+                type="button"
+            >
+                <Flag />
+                {t(finish.isPending ? 'log.finishing' : 'log.finish')}
+            </Button>
+            <ConfirmDialog
+                confirmLabel={t('log.finishWorkout')}
+                description={[
+                    openSets.length > 0 &&
+                        t('log.finishOpenSets', { count: openSets.length }),
+                    lastSetAt !== undefined &&
+                        t('log.finishAtLastSet', {
+                            date: formatDateTime(lastSetAt),
+                        }),
+                ]
+                    .filter(Boolean)
+                    .join(' ')}
+                isPending={finish.isPending}
+                onConfirm={end}
+                onOpenChange={setIsAsking}
+                open={isAsking}
+                title={t('log.finishTitle', {
+                    name: workoutName({ t }, workout),
+                })}
+                tone={ConfirmTone.Default}
+            />
+        </>
+    );
 }
 
-function normalizeUnitWeight(value: string): UnitWeight {
-    const trimmed = value.trim() as UnitWeight;
-    return UNIT_WEIGHT_VALUES.includes(trimmed) ? trimmed : 'kg';
+function lastCompletedAt(
+    sets: readonly { readonly completedAt: Date | null }[],
+): Date | undefined {
+    const times = sets.flatMap(({ completedAt }) =>
+        completedAt === null ? [] : [completedAt.getTime()],
+    );
+    return times.length === 0 ? undefined : new Date(Math.max(...times));
+}
+
+function WorkoutBar({ workout }: { readonly workout: ActiveWorkout }) {
+    const { format, t } = useText('lifting');
+    const isPending = useIsPagePending();
+    const formatDateTime = useDisplayDateTime();
+    const [now, setNow] = useState<number>();
+    useEffect(() => {
+        if (isPending) return;
+        setNow(Date.now());
+        const tick = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(tick);
+    }, [isPending]);
+    const startedAt = workout.startedAt.getTime();
+    const isForgotten =
+        now !== undefined && now - startedAt > FORGOTTEN_AFTER_MS;
+    return (
+        <div
+            className="sticky top-14 z-10 -mx-4 flex items-center justify-between gap-4 border-y border-line bg-ground px-4 py-3 lg:-top-6 lg:-mx-6 lg:px-6"
+            data-slot="workout-bar"
+        >
+            <div className="flex min-w-0 flex-col gap-0.5">
+                <p className="m-0 truncate font-semibold">
+                    {isPending ? (
+                        <SkeletonText className="w-24" />
+                    ) : (
+                        workoutName({ t }, workout)
+                    )}
+                </p>
+                <p className="m-0 text-sm text-muted-foreground tabular-nums">
+                    {now === undefined ? (
+                        <SkeletonText className="w-28" />
+                    ) : isForgotten ? (
+                        t('log.openSince', {
+                            date: formatDateTime(workout.startedAt),
+                        })
+                    ) : (
+                        DurationFormat.elapsedSince(format, startedAt, now)
+                    )}
+                </p>
+            </div>
+            <FinishButton isForgotten={isForgotten} workout={workout} />
+        </div>
+    );
 }

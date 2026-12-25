@@ -7,5 +7,4 @@ export const dutchPropOverviewPageMessages: Translated<
     addAccount: 'Account toevoegen',
     description: 'Je prop-accounts, wat ze kosten en wat ze uitbetalen.',
     metaDescription: 'Je prop-accounts, wat ze kosten en wat ze uitbetalen.',
-    title: 'Prop-accounts',
 };

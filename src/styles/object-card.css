@@ -16,8 +16,8 @@
     width: 100%;
 }
 
-.object-card[data-size='slim'] {
-    max-width: 600px;
+.object-card:is([data-size='slim'], [data-size='wide']) {
+    max-width: 640px;
 }
 
 .object-card[data-size='wide'] {
@@ -26,23 +26,12 @@
 }
 
 .object-card[data-size='compact'] {
-    --card-object-lift: 72px;
-
-    margin-top: calc(var(--card-object-lift) + 4px);
-    padding-block: 28px;
-}
-
-.object-card[data-size='stage'] {
     --card-object-lift: 84px;
 
-    gap: 20px;
-    margin-top: calc(var(--card-object-lift) + 8px);
-    max-width: 680px;
-    padding-block: 32px;
-}
-
-.object-card__edge {
-    display: contents;
+    border-color: var(--line-strong);
+    gap: 16px;
+    margin-top: calc(var(--card-object-lift) + 4px);
+    padding-block: 24px;
 }
 
 .object-card__object {
@@ -53,19 +42,50 @@
     z-index: 1;
 }
 
-.object-card[data-size='wide'] .object-card__object {
-    top: -62px;
-    width: 124px;
+@media (width < 768px) {
+    .object-card[data-size='wide'] {
+        --card-object-lift: 92px;
+    }
+
+    .object-card[data-size='wide'] .object-card__title {
+        padding-right: 0;
+    }
+
+    .object-card[data-size='wide'] .object-card__object {
+        width: 124px;
+    }
 }
 
 .object-card[data-size='compact'] .object-card__object {
-    right: 16px;
-    width: 124px;
+    right: 11px;
+    width: 112px;
 }
 
-.object-card[data-size='stage'] .object-card__object {
-    right: 8px;
-    width: 160px;
+.object-card[data-size='compact'] .object {
+    &[data-kind='padlock'] {
+        translate: 8.75%;
+    }
+
+    &[data-kind='code-lock'] {
+        translate: -4%;
+    }
+
+    &[data-kind='card'] {
+        translate: -14.5%;
+    }
+
+    &[data-kind='power-switch'] {
+        translate: -19.8%;
+    }
+}
+
+.object-card[data-size='compact']
+    .object-card__object:has([data-kind='key'], [data-kind='power-switch']) {
+    translate: 0 -14px;
+}
+
+.object-card[data-size='compact'] .object-card__title {
+    padding-right: 0;
 }
 
 .object-card__eyebrow {
@@ -74,16 +94,6 @@
     font-variant-numeric: lining-nums tabular-nums;
     font-weight: 500;
     margin: 0;
-}
-
-.object-card[data-size='stage'] .object-card__header {
-    align-content: end;
-    gap: 10px;
-    min-height: 104px;
-}
-
-.object-card[data-size='stage'] .object-card__title {
-    padding-right: 132px;
 }
 
 .object-card__actions {
@@ -159,6 +169,7 @@
 
 .object-card [data-slot='button'][data-variant='outline'] {
     background: none;
+    border-color: var(--line-hover);
     box-shadow: none;
 }
 
@@ -183,6 +194,19 @@
 
 .object-card [data-slot='field'] {
     gap: 8px;
+}
+
+.object-card
+    :is(
+        [data-slot='input'],
+        [data-slot='textarea'],
+        [data-slot='field-label']
+    ) {
+    color: var(--ink);
+}
+
+.dark .object-card [data-slot='button'][data-variant='default']:not(:hover) {
+    background: white;
 }
 
 .object-card :is([data-slot='input'], [data-slot='textarea']) {
@@ -214,13 +238,7 @@
 
 .object-card
     :is([data-slot='input'], [data-slot='textarea'])[aria-invalid='true'] {
-    border-color: var(--ink);
-    border-width: 2px;
-    padding-inline: 13px;
-}
-
-.object-card [data-slot='textarea'][aria-invalid='true'] {
-    padding-block: 11px;
+    border-color: var(--danger);
 }
 
 .object-card [data-slot='input']:-webkit-autofill {
@@ -285,26 +303,18 @@
 
     .object-card[data-size='wide'] {
         gap: 34px;
-        padding: 48px 56px 56px;
+        padding: 48px 40px;
     }
 
     .object-card[data-size='compact'] {
-        --card-object-lift: 84px;
+        --card-object-lift: 106px;
 
-        margin-top: calc(var(--card-object-lift) + 8px);
-        padding: 36px;
-    }
-
-    .object-card[data-size='stage'] {
-        --card-object-lift: 104px;
-
-        gap: 26px;
-        margin-top: calc(var(--card-object-lift) + 8px);
-        padding: 48px;
+        margin-top: calc(var(--card-object-lift) + 4px);
+        padding: 28px 36px;
     }
 
     .object-card__object {
-        right: 28px;
+        right: 21px;
         width: 190px;
     }
 
@@ -320,35 +330,6 @@
         min-width: 150px;
     }
 
-    .object-card[data-size='stage'] .object-card__object {
-        right: 12px;
-        width: 290px;
-    }
-
-    .object-card[data-size='stage'] .object-card__title,
-    .object-card[data-size='stage'] .object-card__lead {
-        padding-right: 0;
-        width: min(100%, 300px);
-    }
-
-    .object-card[data-size='wide'] .object-card__edge {
-        display: block;
-        inset: 0 -12px 0 auto;
-        pointer-events: none;
-        position: absolute;
-        width: 0;
-        z-index: 1;
-    }
-
-    .object-card[data-size='wide'] .object-card__object {
-        margin: -72px 0 0 -176px;
-        pointer-events: auto;
-        position: sticky;
-        right: auto;
-        top: calc(var(--app-header-height) + 12px);
-        width: 176px;
-    }
-
     .object-card__title {
         font-size: 32px;
         padding-right: 180px;
@@ -356,17 +337,6 @@
 
     .object-card[data-size='compact'] .object-card__title {
         font-size: 30px;
-        padding-right: 128px;
-    }
-
-    .object-card[data-size='wide'] .object-card__title {
-        padding-right: 100px;
-    }
-}
-
-@media (width >= 1024px) {
-    .object-card[data-size='wide'] .object-card__edge {
-        right: -48px;
     }
 }
 

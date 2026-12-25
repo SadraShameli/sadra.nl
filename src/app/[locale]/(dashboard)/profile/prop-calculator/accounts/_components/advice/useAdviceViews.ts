@@ -3,15 +3,15 @@
 import { useMemo } from 'react';
 
 import { useText } from '~/lib/i18n/useText';
-import { type Plan, TradingPhase } from '~/lib/prop-calculator';
-import { type RiskDisplayUnit } from '~/lib/prop-calculator/advisor';
+import { TradingPhase } from '~/lib/prop-calculator';
 
+import { type ReadyAdviceInput } from './adviceInput';
 import {
     type AdviceValueView,
     adviceValueViewOf,
     adviceWithValues,
 } from './adviceValueModel';
-import { adviceViewModel, type PersonalLimits } from './adviceViewModel';
+import { adviceViewModel } from './adviceViewModel';
 import {
     AccountAdvicePhase,
     type AccountAdviceState,
@@ -25,16 +25,10 @@ export interface AdviceViews {
 
 export function useAdviceViews({
     adviceState,
-    limits,
-    phase,
-    plan,
-    riskUnit,
+    input,
 }: {
     readonly adviceState: AccountAdviceState;
-    readonly limits: PersonalLimits;
-    readonly phase: null | TradingPhase;
-    readonly plan: Plan;
-    readonly riskUnit: RiskDisplayUnit;
+    readonly input: null | ReadyAdviceInput;
 }): AdviceViews | null {
     const text = useText('propAccountDetail');
     const toolPagesText = useText('propToolPages');
@@ -50,7 +44,8 @@ export function useAdviceViews({
             ? adviceState.values.result
             : null;
     return useMemo(() => {
-        if (advice === null) return null;
+        if (advice === null || input === null) return null;
+        const { limits, phase, plan, riskUnit } = input;
         const valueView = adviceValueViewOf(text, toolsText, engineText, {
             context: {
                 phase: phase ?? TradingPhase.Funded,
@@ -73,16 +68,5 @@ export function useAdviceViews({
                 limits,
             ),
         };
-    }, [
-        advice,
-        engineText,
-        limits,
-        outcome,
-        phase,
-        plan,
-        riskUnit,
-        text,
-        toolPagesText,
-        toolsText,
-    ]);
+    }, [advice, engineText, input, outcome, text, toolPagesText, toolsText]);
 }

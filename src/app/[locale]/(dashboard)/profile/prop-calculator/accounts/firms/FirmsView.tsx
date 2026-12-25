@@ -2,9 +2,9 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Pencil } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Building2, Pencil, Plus } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
@@ -15,13 +15,14 @@ import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/profile/prop-calc
 import {
     nullIfBlank,
     parsedOrIssues,
+    UNSET_SELECT_VALUE,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/formParsing';
 import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import { PendingBadge } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingBadge';
-import { PendingText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingText';
+import { PendingTwoLines } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingTwoLines';
 import {
     EngagementsErrorNotice,
     JournalErrorNotice,
@@ -30,30 +31,29 @@ import {
     UnlistedFirmsErrorNotice,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
 import { sentenceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
+import { StatusBadge, StatusBadgeTone } from '~/components/dashboard';
 import { FormDialog } from '~/components/FormDialog';
+import { FormControlField, FormSelectField } from '~/components/FormFields';
 import { MissingValue } from '~/components/MissingValue';
 import { useIsPagePending } from '~/components/PendingPage';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
-import { Badge } from '~/components/ui/badge';
-import { DataTable, DataTableAlign } from '~/components/ui/data-table';
-import { Dialog } from '~/components/ui/dialog';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { Field, FieldError, FieldLabel } from '~/components/ui/field';
-import { IsoDatePicker } from '~/components/ui/iso-date-picker';
+import { Button } from '~/components/ui/button';
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '~/components/ui/select';
+    DataTable,
+    DataTableCardPriority,
+    DataTableColumnKind,
+} from '~/components/ui/data-table';
+import { Dialog } from '~/components/ui/dialog';
+import { EmptyState } from '~/components/ui/empty-state';
+import { IsoDatePicker } from '~/components/ui/iso-date-picker';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { useSession } from '~/lib/auth/client';
+import { errorText } from '~/lib/i18n/ErrorText';
+import { Link } from '~/lib/i18n/navigation';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
-import { localIsoDate } from '~/lib/localDate';
 import {
     type ExternalFirmName,
     type FirmColumns,
@@ -68,28 +68,29 @@ import {
     PortfolioLedger,
     tooFewForRateText,
 } from '~/lib/prop-accounts';
-import { type ScaleGate, ScaleGateStatus } from '~/lib/prop-accounts/bankroll';
-import { type AccountsText } from '~/lib/prop-accounts/core';
-import { accountsMessage, accountsPartText } from '~/lib/prop-accounts/core';
+import {
+    type AccountsText,
+    DEFAULT_MIN_RATE_SAMPLES,
+} from '~/lib/prop-accounts/core';
 import { ALL_JOURNAL_DAYS } from '~/lib/prop-accounts/edge';
 import {
     firmEngagementFor,
     type FirmLiveTransferRate,
     type FirmRosterEntry,
-    type LiveTransferRateUnavailable,
     liveTransferUnavailableText,
 } from '~/lib/prop-accounts/firms';
 import { type SampledEstimate } from '~/lib/prop-accounts/metrics';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import { firmEngagementSetSchema } from '~/lib/schemas/propAccounts';
+import { routes } from '~/lib/site/routes';
 import { useTRPC } from '~/trpc/react';
 
 import { firmsModelOf } from './firmsModel';
+import { ScaleGateCard } from './ScaleGateCard';
 
 enum FirmRosterColumn {
     Active = 'active',
     Firm = 'firm',
-    FirstPurchase = 'first-purchase',
     LastActivity = 'last-activity',
     Lifetime = 'lifetime',
     MovedLive = 'moved-live',
@@ -101,10 +102,14 @@ type FirmEngagementRow = z.infer<typeof propFirmEngagementOutputSchema>;
 
 const EMPTY_EXTERNAL_FIRMS: readonly ExternalFirmName[] = [];
 const EMPTY_ENGAGEMENTS: readonly FirmEngagementRow[] = [];
-const PENDING_CONDITION_LENGTHS = [39, 38, 50, 41] as const;
+const FIRM_ORDER = [{ desc: false, id: FirmRosterColumn.Firm }];
+const PENDING_FIRMS = 5;
 
 const firmStatusFormShape = z.object({
-    reason: z.enum(FirmEngagementReason),
+    reason: z.union([
+        z.enum(FirmEngagementReason),
+        z.literal(UNSET_SELECT_VALUE),
+    ]),
     sentLiveOn: z.string(),
     sinceOn: z.string(),
     status: z.enum(FirmEngagementStatus),
@@ -191,6 +196,8 @@ export function FirmsView() {
     const isRosterLoading =
         model === null || areEngagementsLoading || externalFirmsQuery.isPending;
 
+    const hasNoFirms = model?.roster.firms.length === 0;
+
     if (model === null) {
         const failed = [
             accountsQuery,
@@ -242,19 +249,19 @@ export function FirmsView() {
             {edgeQuery.isError && edgeQuery.data === undefined && (
                 <JournalErrorNotice message={edgeQuery.error.message} />
             )}
-            <ScaleGateCard
-                scaleGate={
-                    rulebookQuery.isPending || edgeQuery.isPending
-                        ? null
-                        : (model?.scaleGate ?? null)
-                }
-            />
             <ToolPanel title={t('rosterTitle')}>
-                {model?.roster.firms.length === 0 ? (
+                {hasNoFirms ? (
                     <EmptyState
+                        action={
+                            <Button asChild size="sm">
+                                <Link href={routes.propCalculator.accounts.new}>
+                                    <Plus />
+                                    {t('addAccount')}
+                                </Link>
+                            </Button>
+                        }
                         description={t('emptyDescription')}
                         icon={Building2}
-                        size={EmptyStateSize.Compact}
                         title={t('emptyTitle')}
                     />
                 ) : (
@@ -267,15 +274,32 @@ export function FirmsView() {
                                         entry.firmKey,
                                         externalFirms,
                                     ),
-                                cell: ({ row: { original: entry } }) =>
-                                    firmKeyLabel(
-                                        accountsText,
-                                        entry.firmKey,
-                                        externalFirms,
-                                    ),
+                                cell: ({ row: { original: entry } }) => (
+                                    <>
+                                        <div>
+                                            {firmKeyLabel(
+                                                accountsText,
+                                                entry.firmKey,
+                                                externalFirms,
+                                            )}
+                                        </div>
+                                        {entry.firstPurchaseOn !== null && (
+                                            <div className="text-xs font-normal whitespace-nowrap text-muted-foreground">
+                                                {t('cells.firstPurchase', {
+                                                    date: format.date(
+                                                        entry.firstPurchaseOn,
+                                                    ),
+                                                })}
+                                            </div>
+                                        )}
+                                    </>
+                                ),
                                 header: t('columns.firm'),
                                 id: FirmRosterColumn.Firm,
-                                meta: { isRowHeader: true },
+                                meta: {
+                                    isRowHeader: true,
+                                    pending: () => <PendingTwoLines />,
+                                },
                             },
                             {
                                 accessorFn: (entry) =>
@@ -290,7 +314,6 @@ export function FirmsView() {
                                     ),
                                 cell: ({ row: { original: entry } }) => (
                                     <FirmStatusCell
-                                        entry={entry}
                                         existingEngagement={firmEngagementFor(
                                             entry.firmKey,
                                             engagements,
@@ -299,6 +322,10 @@ export function FirmsView() {
                                 ),
                                 header: t('columns.status'),
                                 id: FirmRosterColumn.Status,
+                                meta: {
+                                    cardPriority: DataTableCardPriority.Main,
+                                    pending: () => <PendingFirmStatus />,
+                                },
                             },
                             {
                                 accessorFn: (entry) => entry.lifetimeAccounts,
@@ -306,7 +333,10 @@ export function FirmsView() {
                                     entry.lifetimeAccounts,
                                 header: t('columns.lifetime'),
                                 id: FirmRosterColumn.Lifetime,
-                                meta: { align: DataTableAlign.End },
+                                meta: {
+                                    cardPriority: DataTableCardPriority.Main,
+                                    kind: DataTableColumnKind.Number,
+                                },
                             },
                             {
                                 accessorFn: (entry) => entry.activeAccounts,
@@ -314,7 +344,10 @@ export function FirmsView() {
                                     entry.activeAccounts,
                                 header: t('columns.active'),
                                 id: FirmRosterColumn.Active,
-                                meta: { align: DataTableAlign.End },
+                                meta: {
+                                    cardPriority: DataTableCardPriority.Main,
+                                    kind: DataTableColumnKind.Number,
+                                },
                             },
                             {
                                 accessorFn: (entry) => entry.movedLiveCount,
@@ -322,20 +355,9 @@ export function FirmsView() {
                                     entry.movedLiveCount,
                                 header: t('columns.movedLive'),
                                 id: FirmRosterColumn.MovedLive,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (entry) => entry.firstPurchaseOn,
-                                cell: ({ row: { original: entry } }) =>
-                                    entry.firstPurchaseOn === null ? (
-                                        <MissingValue
-                                            reason={t('missing.firstPurchase')}
-                                        />
-                                    ) : (
-                                        format.date(entry.firstPurchaseOn)
-                                    ),
-                                header: t('columns.firstPurchase'),
-                                id: FirmRosterColumn.FirstPurchase,
+                                meta: {
+                                    kind: DataTableColumnKind.Number,
+                                },
                             },
                             {
                                 accessorFn: (entry) => entry.lastActivityOn,
@@ -349,6 +371,7 @@ export function FirmsView() {
                                     ),
                                 header: t('columns.lastActivity'),
                                 id: FirmRosterColumn.LastActivity,
+                                meta: { kind: DataTableColumnKind.Date },
                             },
                             {
                                 accessorFn: (entry) =>
@@ -370,7 +393,10 @@ export function FirmsView() {
                                 header: t('columns.transferRate'),
                                 id: FirmRosterColumn.TransferRate,
                                 meta: {
-                                    pending: () => <PendingTransferRate />,
+                                    isLongText: true,
+                                    pending: () => (
+                                        <SkeletonText className="w-20" />
+                                    ),
                                 },
                             },
                             rowActionsColumn<FirmRosterEntry>({
@@ -393,11 +419,31 @@ export function FirmsView() {
                             }),
                         ]}
                         data={[...(model?.roster.firms ?? [])]}
+                        initialSorting={FIRM_ORDER}
                         isLoading={isRosterLoading}
+                        onRowOpen={setEditing}
                         rowId={(entry) => firmKeyId(entry.firmKey)}
+                        skeletonRows={PENDING_FIRMS}
                     />
                 )}
+                {!hasNoFirms && (
+                    <p className="m-0 text-sm text-muted-foreground">
+                        {t('transferRate.minimum', {
+                            minimum: String(DEFAULT_MIN_RATE_SAMPLES),
+                        })}
+                    </p>
+                )}
             </ToolPanel>
+            {!hasNoFirms && (
+                <ScaleGateCard
+                    inputs={model?.scaleGateInputs ?? null}
+                    scaleGate={
+                        rulebookQuery.isPending || edgeQuery.isPending
+                            ? null
+                            : (model?.scaleGate ?? null)
+                    }
+                />
+            )}
             <Dialog
                 onOpenChange={(isOpen) => {
                     if (!isOpen) setEditing(null);
@@ -421,6 +467,7 @@ export function FirmsView() {
                         onClose={() => {
                             setEditing(null);
                         }}
+                        today={today}
                     />
                 )}
             </Dialog>
@@ -435,22 +482,29 @@ function firmColumnsFromKey(key: FirmKey): FirmColumns {
 }
 
 function FirmStatusCell({
-    entry,
     existingEngagement,
 }: {
-    readonly entry: FirmRosterEntry;
     readonly existingEngagement: FirmEngagementRow | null;
 }) {
     const accountsText = useText('propAccounts');
     const { format, t } = useText('propAccountPages.firms');
     const status = firmStatusOf(existingEngagement);
-    const sinceOn = existingEngagement?.sinceOn ?? entry.firstPurchaseOn;
     return (
-        <div className="flex flex-wrap items-center gap-2">
-            <Badge>{firmEngagementStatusLabel(accountsText, status)}</Badge>
-            {sinceOn !== null && (
-                <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                    {t('cells.since', { date: format.date(sinceOn) })}
+        <div className="flex flex-col items-start gap-1 table-cards:items-end">
+            <StatusBadge
+                tone={
+                    status === FirmEngagementStatus.Active
+                        ? StatusBadgeTone.Neutral
+                        : StatusBadgeTone.Quiet
+                }
+            >
+                {firmEngagementStatusLabel(accountsText, status)}
+            </StatusBadge>
+            {existingEngagement !== null && (
+                <span className="text-xs whitespace-nowrap text-muted-foreground">
+                    {t('cells.since', {
+                        date: format.date(existingEngagement.sinceOn),
+                    })}
                 </span>
             )}
         </div>
@@ -463,12 +517,14 @@ function FirmStatusForm({
     existingEngagement,
     firmLabel,
     onClose,
+    today,
 }: {
     readonly canEditEngagement: boolean;
     readonly entry: FirmRosterEntry;
     readonly existingEngagement: FirmEngagementRow | null;
     readonly firmLabel: string;
     readonly onClose: () => void;
+    readonly today: string;
 }) {
     const accountsText = useText('propAccounts');
     const { t } = useText('propAccountPages.firms');
@@ -484,17 +540,14 @@ function FirmStatusForm({
     );
     const form = useForm<FirmStatusFormValues>({
         defaultValues: {
-            reason: existingEngagement?.reason ?? FirmEngagementReason.Other,
+            reason: existingEngagement?.reason ?? UNSET_SELECT_VALUE,
             sentLiveOn: existingEngagement?.sentLiveOn ?? '',
             sinceOn:
-                existingEngagement?.sinceOn ??
-                entry.firstPurchaseOn ??
-                localIsoDate(new Date()),
+                existingEngagement?.sinceOn ?? entry.firstPurchaseOn ?? today,
             status: firmStatusOf(existingEngagement),
         },
         resolver: zodResolver(schema, undefined, { raw: true }),
     });
-    const formId = useId();
     const status = useWatch({ control: form.control, name: 'status' });
     const reason = useWatch({ control: form.control, name: 'reason' });
 
@@ -531,136 +584,73 @@ function FirmStatusForm({
             pending={set.isPending || form.formState.isSubmitting}
             submitDisabled={!canEditEngagement}
             submitLabel={t('form.save')}
-            title={firmLabel}
+            title={t('form.title', { firm: firmLabel })}
         >
-            <Controller
+            <FormSelectField
                 control={form.control}
+                isDisabled={!canEditEngagement}
+                keyOf={(value) => value}
+                label={t('form.status')}
                 name="status"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-status`}>
-                            {t('form.status')}
-                        </FieldLabel>
-                        <Select
-                            disabled={!canEditEngagement}
-                            onValueChange={field.onChange}
-                            value={field.value}
-                        >
-                            <SelectTrigger
-                                aria-invalid={fieldState.invalid}
-                                id={`${formId}-status`}
-                                ref={field.ref}
-                            >
-                                <SelectValue>
-                                    {firmEngagementStatusLabel(
-                                        accountsText,
-                                        field.value,
-                                    )}
-                                </SelectValue>
-                            </SelectTrigger>
-                            <SelectContent>
-                                {Object.values(FirmEngagementStatus).map(
-                                    (value) => (
-                                        <SelectItem key={value} value={value}>
-                                            {firmEngagementStatusLabel(
-                                                accountsText,
-                                                value,
-                                            )}
-                                        </SelectItem>
-                                    ),
-                                )}
-                            </SelectContent>
-                        </Select>
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
+                options={Object.values(FirmEngagementStatus).map((value) => ({
+                    label: firmEngagementStatusLabel(accountsText, value),
+                    value,
+                }))}
             />
             {status !== FirmEngagementStatus.Active && (
-                <Controller
+                <FormSelectField
                     control={form.control}
+                    isDisabled={!canEditEngagement}
+                    keyOf={(value) => value}
+                    label={t('form.reason')}
                     name="reason"
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={`${formId}-reason`}>
-                                {t('form.reason')}
-                            </FieldLabel>
-                            <Select
-                                disabled={!canEditEngagement}
-                                onValueChange={field.onChange}
-                                value={field.value}
-                            >
-                                <SelectTrigger
-                                    aria-invalid={fieldState.invalid}
-                                    id={`${formId}-reason`}
-                                    ref={field.ref}
-                                >
-                                    <SelectValue>
-                                        {firmEngagementReasonLabel(
-                                            accountsText,
-                                            field.value,
-                                        )}
-                                    </SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {Object.values(FirmEngagementReason).map(
-                                        (value) => (
-                                            <SelectItem
-                                                key={value}
-                                                value={value}
-                                            >
-                                                {firmEngagementReasonLabel(
-                                                    accountsText,
-                                                    value,
-                                                )}
-                                            </SelectItem>
-                                        ),
-                                    )}
-                                </SelectContent>
-                            </Select>
-                            <FieldError errors={[fieldState.error]} />
-                        </Field>
+                    options={Object.values(FirmEngagementReason).map(
+                        (value) => ({
+                            label: firmEngagementReasonLabel(
+                                accountsText,
+                                value,
+                            ),
+                            value,
+                        }),
                     )}
+                    placeholder={t('form.chooseReason')}
                 />
             )}
             {status !== FirmEngagementStatus.Active &&
                 reason === FirmEngagementReason.SentLive && (
-                    <Controller
+                    <FormControlField
                         control={form.control}
+                        isDisabled={!canEditEngagement}
+                        label={t('form.sentLiveOn')}
                         name="sentLiveOn"
-                        render={({ field, fieldState }) => (
-                            <Field data-invalid={fieldState.invalid}>
-                                <FieldLabel htmlFor={`${formId}-sentLiveOn`}>
-                                    {t('form.sentLiveOn')}
-                                </FieldLabel>
-                                <IsoDatePicker
-                                    aria-invalid={fieldState.invalid}
-                                    disabled={!canEditEngagement}
-                                    id={`${formId}-sentLiveOn`}
-                                    {...field}
-                                />
-                                <FieldError errors={[fieldState.error]} />
-                            </Field>
+                    >
+                        {({ describedBy, field, id, isInvalid }) => (
+                            <IsoDatePicker
+                                {...field}
+                                aria-describedby={describedBy}
+                                aria-invalid={isInvalid}
+                                disabled={!canEditEngagement}
+                                id={id}
+                            />
                         )}
+                    </FormControlField>
+                )}
+            <FormControlField
+                control={form.control}
+                isDisabled={!canEditEngagement}
+                label={t('form.since')}
+                name="sinceOn"
+            >
+                {({ describedBy, field, id, isInvalid }) => (
+                    <IsoDatePicker
+                        {...field}
+                        aria-describedby={describedBy}
+                        aria-invalid={isInvalid}
+                        disabled={!canEditEngagement}
+                        id={id}
                     />
                 )}
-            <Controller
-                control={form.control}
-                name="sinceOn"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-sinceOn`}>
-                            {t('form.since')}
-                        </FieldLabel>
-                        <IsoDatePicker
-                            aria-invalid={fieldState.invalid}
-                            disabled={!canEditEngagement}
-                            id={`${formId}-sinceOn`}
-                            {...field}
-                        />
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
-            />
+            </FormControlField>
         </FormDialog>
     );
 }
@@ -674,8 +664,22 @@ function firmStatusOf(
 function firmStatusSchema(firmKey: FirmKey, existingNote: null | string) {
     return firmStatusFormShape.transform((values, context) => {
         const status = values.status;
+        const isActive = status === FirmEngagementStatus.Active;
+        if (!isActive && values.reason === UNSET_SELECT_VALUE) {
+            context.addIssue({
+                code: 'custom',
+                message: errorText('propAccounts.accountPages.reasonRequired'),
+                path: ['reason'],
+            });
+            const { success } = firmEngagementSetSchema.shape.sinceOn.safeParse(
+                values.sinceOn,
+            );
+            if (success) return z.NEVER;
+        }
         const reason =
-            status === FirmEngagementStatus.Active ? null : values.reason;
+            isActive || values.reason === UNSET_SELECT_VALUE
+                ? null
+                : values.reason;
         const sentLiveOn =
             reason === FirmEngagementReason.SentLive
                 ? nullIfBlank(values.sentLiveOn)
@@ -711,68 +715,14 @@ function formatRate(
           });
 }
 
-function PendingTransferRate() {
+function PendingFirmStatus() {
     return (
-        <div>
-            <div>
-                <SkeletonText className="w-20" />
-            </div>
-            <div className="text-xs">
-                <SkeletonText className="w-16" />
-            </div>
+        <div className="flex flex-col items-start gap-1 table-cards:items-end">
+            <PendingBadge className="w-14" />
+            <span className="text-xs">
+                <SkeletonText className="w-24" />
+            </span>
         </div>
-    );
-}
-
-function ScaleGateCard({
-    scaleGate,
-}: {
-    readonly scaleGate: null | ScaleGate;
-}) {
-    const accountsText = useText('propAccounts');
-    const { t } = useText('propAccountPages.firms');
-    return (
-        <ToolPanel
-            actions={
-                scaleGate === null ? (
-                    <PendingBadge className="w-28" />
-                ) : (
-                    <Badge>
-                        {accountsPartText(
-                            accountsText,
-                            accountsMessage(`scaleGate.${scaleGate.status}`),
-                        )}
-                    </Badge>
-                )
-            }
-            title={t('scaleGate.title')}
-        >
-            {scaleGate === null ? (
-                <ul className="list-disc pl-5 text-sm text-muted-foreground">
-                    {PENDING_CONDITION_LENGTHS.map((characters) => (
-                        <li key={characters}>
-                            <PendingText characters={characters} />
-                        </li>
-                    ))}
-                </ul>
-            ) : scaleGate.status === ScaleGateStatus.ThresholdsNotSet ? (
-                <p className="text-sm text-muted-foreground">
-                    {t('scaleGate.thresholdsNotSet')}
-                </p>
-            ) : scaleGate.unmetConditions.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                    {t('scaleGate.allMet')}
-                </p>
-            ) : (
-                <ul className="list-disc pl-5 text-sm text-muted-foreground">
-                    {scaleGate.unmetConditions.map((condition) => (
-                        <li key={condition}>
-                            {t(`scaleGate.unmet.${condition}`)}
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </ToolPanel>
     );
 }
 
@@ -791,26 +741,68 @@ function TransferRateCell({
 }: {
     readonly transferRate: FirmLiveTransferRate | null;
 }) {
+    const accountsText = useText('propAccounts');
+    const text = useText('propAccountPages.firms');
+    if (transferRate === null) return <MissingValue />;
+    const { t } = text;
+    const lines = [
+        {
+            estimate: transferRate.perPaidPayout,
+            label: t('transferRate.perPaidPayout'),
+            unavailable: transferRate.perPaidPayoutUnavailable,
+        },
+        {
+            estimate: transferRate.perFundedAccountMonth,
+            label: t('transferRate.perFundedAccountMonth'),
+            unavailable: transferRate.perFundedAccountMonthUnavailable,
+        },
+    ].map(({ estimate, label, unavailable }) => ({
+        isKnown:
+            estimate !== null &&
+            tooFewForRateText(accountsText, estimate.n) === null,
+        label,
+        text:
+            estimate === null
+                ? unavailable === null
+                    ? null
+                    : liveTransferUnavailableText(
+                          accountsText,
+                          unavailable,
+                          transferRate,
+                      )
+                : formatRate(text, accountsText, estimate),
+    }));
+    if (lines.every((line) => !line.isKnown)) {
+        return (
+            <MissingValue
+                reason={lines
+                    .flatMap((line) =>
+                        line.text === null
+                            ? []
+                            : sentenceOf(`${line.label}: ${line.text}`),
+                    )
+                    .join(' ')}
+            />
+        );
+    }
     return (
         <>
-            <div>
-                <TransferRateLine
-                    basis="perPaidPayout"
-                    estimate={transferRate?.perPaidPayout ?? null}
-                    rate={transferRate}
-                    unavailable={transferRate?.perPaidPayoutUnavailable ?? null}
-                />
-            </div>
-            <div className="text-xs text-muted-foreground">
-                <TransferRateLine
-                    basis="perFundedAccountMonth"
-                    estimate={transferRate?.perFundedAccountMonth ?? null}
-                    rate={transferRate}
-                    unavailable={
-                        transferRate?.perFundedAccountMonthUnavailable ?? null
-                    }
-                />
-            </div>
+            {lines.map((line) => (
+                <div key={line.label}>
+                    {line.label}:{' '}
+                    {line.isKnown ? (
+                        line.text
+                    ) : (
+                        <MissingValue
+                            reason={
+                                line.text === null
+                                    ? undefined
+                                    : sentenceOf(line.text)
+                            }
+                        />
+                    )}
+                </div>
+            ))}
         </>
     );
 }
@@ -822,39 +814,5 @@ function transferRateFor(
     const targetKey = firmKeyId(firmKey);
     return (
         perFirm.find((rate) => firmKeyId(rate.firmKey) === targetKey) ?? null
-    );
-}
-
-function TransferRateLine({
-    basis,
-    estimate,
-    rate,
-    unavailable,
-}: {
-    readonly basis: 'perFundedAccountMonth' | 'perPaidPayout';
-    readonly estimate: null | SampledEstimate;
-    readonly rate: FirmLiveTransferRate | null;
-    readonly unavailable: LiveTransferRateUnavailable | null;
-}) {
-    const accountsText = useText('propAccounts');
-    const text = useText('propAccountPages.firms');
-    if (estimate !== null)
-        return text.t(`transferRate.${basis}`, {
-            estimate: formatRate(text, accountsText, estimate),
-        });
-    return (
-        <MissingValue
-            reason={
-                rate === null || unavailable === null
-                    ? undefined
-                    : sentenceOf(
-                          liveTransferUnavailableText(
-                              accountsText,
-                              unavailable,
-                              rate,
-                          ),
-                      )
-            }
-        />
     );
 }

@@ -28,7 +28,7 @@ function HeldPage({ children }: { readonly children: ReactNode }) {
         const client = new QueryClient({
             defaultOptions: shared.getDefaultOptions(),
         });
-        hydrate(client, dehydrate(shared));
+        if (typeof window !== 'undefined') hydrate(client, dehydrate(shared));
         return client;
     });
     return (

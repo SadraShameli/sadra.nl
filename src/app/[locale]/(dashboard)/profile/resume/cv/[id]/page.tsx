@@ -1,5 +1,5 @@
 import { type Metadata } from 'next';
-import { Suspense } from 'react';
+import { cache, Suspense } from 'react';
 
 import {
     CvEditorPage,
@@ -21,17 +21,23 @@ export default function EditCvPage({ params }: EditCvPageProperties) {
     );
 }
 
-export async function generateMetadata(): Promise<Metadata> {
-    const { t } = await serverText('resume.editor');
-    return { title: t('metaTitle') };
+export async function generateMetadata({
+    params,
+}: EditCvPageProperties): Promise<Metadata> {
+    await requireRootUser();
+    const { id } = await params;
+    const { title } = await loadCv(id);
+    return { title };
 }
+
+const loadCv = cache((id: string) =>
+    loadOrNotFound(() => caller.resume.cvs.get({ id: routeIdOrNotFound(id) })),
+);
 
 async function EditCvContent({ params }: Pick<EditCvPageProperties, 'params'>) {
     await requireRootUser();
     const { id } = await params;
-    const cv = await loadOrNotFound(() =>
-        caller.resume.cvs.get({ id: routeIdOrNotFound(id) }),
-    );
+    const cv = await loadCv(id);
     const { format, t } = await serverText('resume.editor');
     const language = resumeEditorFormat(format.locale).format.languageName(
         cv.locale,

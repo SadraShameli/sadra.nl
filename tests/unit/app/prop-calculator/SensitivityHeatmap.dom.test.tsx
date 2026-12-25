@@ -207,7 +207,7 @@ describe('SensitivityHeatmap shows an EV-per-attempt metric (F-V9, PT-61b)', () 
                 (header) => header.textContent,
             ),
         ).toEqual([
-            'Win rate ↓ Reward to risk →',
+            'Win %',
             '1:1',
             '1.5:1',
             '2:1',
@@ -221,30 +221,42 @@ describe('SensitivityHeatmap shows an EV-per-attempt metric (F-V9, PT-61b)', () 
         ).toHaveLength(7);
     });
 
-    it('pins a narrow winrate column on phone so the RR columns scroll beside it', () => {
-        const baseInputs = buildSimInputs({
-            ...defaultCalculatorState(),
-            trials: TEST_TRIALS,
-        });
-        act(() => {
-            root.render(
-                <SensitivityHeatmap
-                    baseInputs={baseInputs}
-                    currentRR={baseInputs.rrRatio}
-                    currentWinrate={baseInputs.winrate}
-                />,
+    it('shows one of the four grids on the phone, chosen by name', () => {
+        renderHeatmap();
+        const hiddenOnPhone = [
+            'eval-pass',
+            'funded-survive',
+            'net',
+            'ev-per-attempt',
+        ].filter((metric) =>
+            container
+                .querySelector(`.app-prop-calculator__sensitivity-${metric}`)
+                ?.classList.contains('max-md:hidden'),
+        );
+        expect(hiddenOnPhone).toEqual([
+            'funded-survive',
+            'net',
+            'ev-per-attempt',
+        ]);
+        expect(
+            container.querySelector('[role="combobox"]')?.textContent,
+        ).toContain('Chance to pass the eval');
+    });
+
+    it('draws a line where loss turns into profit in the two money grids, and explains it', () => {
+        renderHeatmap();
+        expect(container.textContent).toContain('Profit starts here');
+        for (const metric of ['net', 'ev-per-attempt']) {
+            const marked = tilesOf(metric).filter(
+                (tile) =>
+                    tile.classList.contains('before:bg-ink') ||
+                    tile.classList.contains('after:bg-ink'),
             );
-        });
-        const tables = [...container.querySelectorAll('table')];
-        expect(tables).toHaveLength(4);
-        for (const table of tables) {
-            for (const token of [
-                'max-md:[&_tr>*:first-child]:sticky',
-                'max-md:[&_tr>*:first-child]:left-0',
-                'max-md:[&_tr>*:first-child]:bg-background',
-                'max-md:[&_td]:px-1',
-            ]) {
-                expect(table.classList.contains(token)).toBe(true);
+            expect(marked.length).toBeGreaterThan(0);
+            for (const tile of marked) {
+                expect(parseTileValue(tile.textContent)).toBeGreaterThanOrEqual(
+                    0,
+                );
             }
         }
     });

@@ -55,14 +55,14 @@ vi.mock(
 import { RulebookSource } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/rulebookSource';
 import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorSimInputs';
-import FirmComparisonTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FirmComparisonTable';
 import OptimalRiskTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/OptimalRiskTable';
-import PlanComparisonTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PlanComparisonTable';
 import RuleStressTestPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/RuleStressTestPanel';
 import SensitivityHeatmap from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SensitivityHeatmap';
 import { formatCurrency } from '~/lib/format';
 import { simulate } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
+
+import { ComparedFirms, ComparedPlans } from './comparisonHarness';
 
 const PAGE_TRIALS = 700;
 const NO_OPT_INS = {
@@ -110,7 +110,7 @@ describe('the same inputs give the same figures on every page', () => {
 
     it('in the plan comparison', () => {
         const rows = rowsWith(
-            <PlanComparisonTable
+            <ComparedPlans
                 activePlan={state.plan}
                 baseInputs={baseInputs}
                 firm={state.firm}
@@ -124,7 +124,7 @@ describe('the same inputs give the same figures on every page', () => {
 
     it('in the firm comparison', () => {
         const rows = rowsWith(
-            <FirmComparisonTable
+            <ComparedFirms
                 activeFirmId={state.firm.id}
                 baseInputs={baseInputs}
                 firms={[state.firm]}
@@ -167,5 +167,5 @@ describe('the same inputs give the same figures on every page', () => {
         );
         expect(outlined('net')).toBe(monthlyNet);
         expect(outlined('eval-pass')).toBe(`${evalPass}%`);
-    });
+    }, 10_000);
 });

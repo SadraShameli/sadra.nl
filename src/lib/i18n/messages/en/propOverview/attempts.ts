@@ -31,11 +31,8 @@ export const propOverviewAttemptsMessages = {
         engine: 'A funded account counts once it has ended or is {calendarDays} days old ({tradingDays} trading days), the same period as in the simulation.',
     },
     throughput: {
-        byFirm: 'Attempts per month by firm',
         emptyTitle: 'No attempts yet',
-        mean: 'On average {mean} attempts per month{perFirm, select, none {} other {, {perFirm} per firm}}.',
-        meanByFirm: 'Average attempts per month by firm',
         meanPerMonth: 'Average per month',
-        perMonth: 'Attempts per month',
+        total: 'All firms',
     },
 } as const;

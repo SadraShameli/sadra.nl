@@ -17,7 +17,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function NewCvPage() {
     const { t } = await serverText('resume.cvs');
     return (
-        <Suspense fallback={<PendingCvEditorPage newTitle={t('new')} />}>
+        <Suspense
+            fallback={
+                <PendingCvEditorPage
+                    newPage={{ lead: t('newLead'), title: t('new') }}
+                />
+            }
+        >
             <NewCvContent />
         </Suspense>
     );
@@ -30,6 +36,11 @@ async function NewCvContent() {
         t,
     } = await serverText('resume.cvs');
     return (
-        <CvEditorPage cvId={null} initial={emptyCv(locale)} title={t('new')} />
+        <CvEditorPage
+            cvId={null}
+            initial={emptyCv(locale)}
+            lead={t('newLead')}
+            title={t('new')}
+        />
     );
 }

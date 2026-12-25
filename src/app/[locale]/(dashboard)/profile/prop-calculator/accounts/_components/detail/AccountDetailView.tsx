@@ -1,14 +1,14 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChartLine, Pencil, RefreshCw } from 'lucide-react';
-import dynamic from 'next/dynamic';
+import { useQuery } from '@tanstack/react-query';
+import { Pencil } from 'lucide-react';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import { useIntentPrefetch } from '~/app/[locale]/(app)/_components/useIntentPrefetch';
 import { PageCrumb } from '~/app/[locale]/(dashboard)/_components/PageCrumb';
 import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate';
+import { AccountActionsMenu } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountActionsMenu';
 import { type AccountDetailText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountDetailText';
 import {
     ACCOUNT_LIST_INPUT,
@@ -18,56 +18,45 @@ import {
     readIssuesOf,
     readOnlyAccountNotice,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
-import {
-    AccountPlanIntent,
-    type AccountPlanSelection,
-    upgradePlanSelection,
-} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPlanOptions';
-import { AccountPlanPicker } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountPlanPicker';
-import { ArchiveAccountButton } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountsTable';
+import { missingCushionReason } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountStateReasonText';
 import { ACCOUNT_STATUS_TONE } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountStatusTone';
+import { adviceRunOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdviceOutlook';
+import { useAdvice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdviceProvider';
+import { type LastFigures } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/lastFigures';
 import { reconstructedMaxRiskOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/personalRuleOptions';
-import { DeleteAccountDialog } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/DeleteAccountDialog';
+import { FiguresRun } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FiguresRun';
 import {
     measuredRebuyLagOf,
-    type RebuyLagLine,
     RebuyLagLineKind,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/measuredRebuyLag';
-import { AlertsCenter } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/AlertsCenter';
+import { AccountFromStateViewKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/accountFromStateModel';
 import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
+    type OverviewAlert,
     type OverviewAlerts,
     OverviewSectionStatus,
     PortfolioSource,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
-import { PendingText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingText';
 import {
     ErrorNoticeTitle,
     FirmListNotice,
     QueryErrorNotice,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
-import { periodTerminated } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
 import { useAccountDetailValues } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/useAccountValues';
-import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { StatusBadge, StatusBadgeTone } from '~/components/dashboard';
+import { DetailList } from '~/components/DetailList';
 import { InfoNote } from '~/components/InfoNote';
-import { NearViewport } from '~/components/NearViewport';
 import { PageHeader } from '~/components/PageHeader';
-import { PanelSubheading } from '~/components/PanelSubheading';
+import { type PageTab, PageTabs, UrlPageTabs } from '~/components/PageTabs';
 import { PendingPage } from '~/components/PendingPage';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
-import { deleteRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
-import { CheckboxCard } from '~/components/ToggleCard';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import { ChartEmpty } from '~/components/ui/chart/chart-empty';
-import { DataTable, DataTableAlign } from '~/components/ui/data-table';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { SkeletonText } from '~/components/ui/skeleton';
+import { Dialog } from '~/components/ui/dialog';
+import { WarningNote } from '~/components/WarningNote';
 import { errorMessage } from '~/lib/errorMessage';
-import { type Messages } from '~/lib/i18n/messages';
 import { Link, useRouter } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -76,158 +65,143 @@ import {
     accountStageLabel,
     AccountStatus,
     AccountTracking,
+    AlertKind,
+    AlertSeverity,
     bustDiagnosisOfAttempt,
-    type ExternalFirmName,
     hasUnreadablePersonalRules,
     isActiveAccount,
     isEndedAccountRow,
     isModeledAccount,
     latestTwoSnapshots,
     LEDGER_ONLY_LIFECYCLE_FACTS,
-    type ModeledAccountRow,
     PlanKeyResolutionKind,
     resolvePlanKey,
-    type SnapshotAccountRow,
     trackedAccountOf,
     type TrackedAccountRow,
-    upgradeChanges,
-    upgradeChangeText,
-    usdCentsText,
 } from '~/lib/prop-accounts';
-import { type Plan, TradingPhase } from '~/lib/prop-calculator';
+import { accountsPartText, type AccountsText } from '~/lib/prop-accounts/core';
 import {
-    type MeasuredRebuyLag,
-    pendingPayoutCountsOf,
-    type RulebookParameters,
+    PerformanceComparabilityKind,
+    PerformanceIncomparabilityReason,
+} from '~/lib/prop-accounts/metrics';
+import {
+    AccountAction,
+    AssumptionKind,
+    assumptionText,
+    PENDING_PAYOUT_COUNTS_NOT_CHECKED,
 } from '~/lib/prop-calculator/advisor';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import {
-    PropRecord,
-    type PropRejection,
     propRejectionOf,
     PropStoredRecordRejection,
 } from '~/lib/schemas/propAccountOutputs';
 import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
+import { AccountAlertList } from './AccountAlertList';
 import { accountAlerts } from './accountAlerts';
-import { BustDiagnosisCard } from './BustDiagnosisCard';
-import { DetailHeaderFigures } from './DetailHeaderFigures';
+import { type OutlookViews } from './accountFigures';
+import { accountRoomOf } from './accountRoom';
+import { AccountRules } from './AccountRules';
+import {
+    ACCOUNT_TAB_PARAMETER,
+    AccountTab,
+    accountTabsOf,
+} from './accountTabs';
+import { BalanceDialog } from './BalanceDialog';
+import { type BalanceFormContext, type BalanceRow } from './balanceForm';
+import { balancePointsOf } from './balancePoints';
+import { BalancesSection } from './BalancesSection';
 import {
     DetailSection,
-    hasListRows,
     isListPending,
     type ListQuery,
     ListQueryStatus,
-    RemoveRecordDialog,
 } from './DetailParts';
 import {
     FirmPayoutCountKind,
-    type FirmPayoutCountOutcome,
     firmPayoutCountOutcomeOf,
     ledgerQueryFailureOf,
     liveAccountOf,
     liveRulesCardOf,
     performanceCardOf,
+    type PerformanceCardView,
     previousReconstructionOf,
     StateCardKind,
     stateCardOf,
+    type StateCardView,
 } from './detailState';
 import { EventsSection } from './EventsSection';
 import { FeesSection } from './FeesSection';
-import { type FromStateDetail } from './fromStateDetail';
-import { LedgerOnlySnapshotForm } from './LedgerOnlySnapshotForm';
-import { LiveRulesCard } from './LiveRulesCard';
-import { LiveTransitionPreviewCard } from './LiveTransitionPreviewCard';
-import { NextPayoutSection } from './NextPayoutSection';
-import { PayoutsSection } from './PayoutsSection';
 import {
-    PendingAccountHeader,
-    PendingAccountState,
-    PendingHeaderFigures,
-    PendingPlanRules,
-} from './PendingDetailParts';
-import { PerformanceCard } from './PerformanceCard';
-import { PlanPayoutLink } from './PlanPayoutLink';
-import { LedgerOnlyPlanSummary, PlanRulesSummary } from './PlanRulesSummary';
+    ChainPositionViewKind,
+    FromStateDetailKind,
+    RetireViewKind,
+} from './fromStateDetail';
+import { LiveTransitionPreviewCard } from './LiveTransitionPreviewCard';
+import { AccountStrip, NowCard, PendingNow } from './NowCard';
+import { PayoutsSection } from './PayoutsSection';
+import { PendingAccountHeader, PendingPlanRules } from './PendingDetailParts';
+import { ReplacementChain } from './ReplacementChain';
 import { SimulateAccountLink } from './SimulateAccountLink';
-import { snapshotSeries } from './snapshotSeries';
-import { StateCard } from './StateCard';
+import {
+    type StoredRecordIssue,
+    StoredRecordNotice,
+} from './StoredRecordNotice';
+import { UpgradeDialog } from './UpgradeDialog';
+import {
+    type ShownAccountFigures,
+    useAccountFigures,
+} from './useAccountFigures';
+import { useRecordDialog } from './useRecordDialog';
+import { KeepOrStartAgain, ValueNow } from './ValueOutlook';
 import { ViolationsSection } from './ViolationsSection';
-
-const SnapshotHistoryChart = dynamic(
-    async () => {
-        const chart = await import('./SnapshotHistoryChart');
-        return chart.SnapshotHistoryChart;
-    },
-    { loading: () => <ChartSkeleton size={ChartSize.Compact} /> },
-);
-
-enum AccountDetailViewColumn {
-    AsOf = 'as-of',
-    Balance = 'balance',
-    HighestEndOfDay = 'highest-end-of-day',
-    TradingDays = 'trading-days',
-}
 
 const PENDING_LIFECYCLE: AccountLifecycleState = {
     stage: AccountStage.Funded,
     status: AccountStatus.Active,
 };
 
-const PENDING_ACCOUNT_ALERTS = 1;
-
 const PENDING_LIST = { data: undefined, error: null } as const;
 
-const NEWEST_SNAPSHOT_FIRST = [
-    { desc: true, id: AccountDetailViewColumn.AsOf },
-];
-
-enum LagLineKind {
-    Failed = 'failed',
-    Measured = 'measured',
-}
+const ALERTS_IN_NEXT_ACTION: Partial<
+    Readonly<Record<AccountAction, readonly AlertKind[]>>
+> = {
+    [AccountAction.EnterSnapshot]: [AlertKind.StaleSnapshot],
+    [AccountAction.RequestPayout]: [AlertKind.PayoutEligible],
+};
 
 type AccountEventRow = RouterOutputs['propAccounts']['event']['list'][number];
 
 type DecisionRow =
     RouterOutputs['propAccounts']['decision']['listForAccount'][number];
 
-interface LagLine {
-    readonly kind: LagLineKind;
-    readonly text: string;
-}
-
-type ListedAccount = RouterOutputs['propAccounts']['account']['list'][number];
-
-type PayoutRow = RouterOutputs['propAccounts']['payout']['list'][number];
-
-interface ReplacementView {
-    readonly lag: LagLine | null;
-    readonly replacedBy: readonly ListedAccount[];
-    readonly replaces: ListedAccount | null;
-}
-
-type SnapshotRow =
-    RouterOutputs['propAccounts']['snapshot']['listForAccount'][number];
+type ReadyState = Extract<
+    StateCardView,
+    { readonly kind: StateCardKind.Ready }
+>;
 
 type StoredAccount = TrackedAccountRow<
     RouterOutputs['propAccounts']['account']['get']
 >;
 
-interface StoredRecordIssue {
-    readonly message: string;
-    readonly rejection: PropRejection;
-}
-
 type ViolationRow = RouterOutputs['propAccounts']['violation']['list'][number];
 
+const PENDING_OUTLOOK: OutlookViews = {
+    account: { kind: AccountFromStateViewKind.Pending },
+    chain: { kind: ChainPositionViewKind.Pending },
+    retire: { kind: RetireViewKind.Pending },
+};
+
 export function AccountDetailView({
-    advice,
     id,
+    outlook,
+    today: todayPanels,
     userId,
 }: {
-    readonly advice?: ReactNode;
     readonly id: string;
+    readonly outlook?: ReactNode;
+    readonly today?: ReactNode;
     readonly userId: string;
 }) {
     const text = useText('propAccountDetail');
@@ -310,10 +284,13 @@ export function AccountDetailView({
         toast.error(errorMessage(error));
     }, []);
 
-    const account =
-        accountQuery.data === undefined
-            ? undefined
-            : trackedAccountOf(accountQuery.data);
+    const account = useMemo(
+        () =>
+            accountQuery.data === undefined
+                ? undefined
+                : trackedAccountOf(accountQuery.data),
+        [accountQuery.data],
+    );
     const today = useTodayIsoDate();
     const rebuyLagPlanSerial =
         account === undefined || account.tracking === AccountTracking.LedgerOnly
@@ -445,9 +422,129 @@ export function AccountDetailView({
         ],
     );
 
-    if (account === undefined) {
+    const columns = accountValues.columns.get(id);
+    const figures = useAccountFigures({
+        accountId: id,
+        columns,
+        detail: fromStateDetail,
+        stage: accountQuery.data?.stage,
+        userId,
+    });
+    const adviceRun = adviceRunOf(useAdvice());
+    const balanceDialog = useRecordDialog<BalanceRow>();
+    const [isUpgrading, setIsUpgrading] = useState(false);
+
+    const resolution = useMemo(
+        () => (account === undefined ? null : resolvePlanKey(account)),
+        [account],
+    );
+    const plan =
+        resolution?.kind === PlanKeyResolutionKind.Resolved
+            ? resolution.plan
+            : null;
+    const isLedgerOnly = account?.tracking === AccountTracking.LedgerOnly;
+    const lifecycleFacts = isLedgerOnly ? LEDGER_ONLY_LIFECYCLE_FACTS : plan;
+    const events = eventsQuery.data;
+    const payouts = payoutsQuery.data;
+    const snapshots = snapshotsQuery.data;
+    const rulebook = rulebookQuery.data;
+    const state = useMemo(() => {
+        if (
+            account === undefined ||
+            plan === null ||
+            events === undefined ||
+            payouts === undefined ||
+            snapshots === undefined ||
+            rulebook === undefined ||
+            !isModeledAccount(account) ||
+            firmPayoutCount.kind !== FirmPayoutCountKind.Ready
+        ) {
+            return null;
+        }
+        const { cushionPercent } = rulebook.live;
+        const { latest, previous } = latestTwoSnapshots(snapshots);
+        const view = stateCardOf(
+            plan,
+            account,
+            latest,
+            events,
+            payouts,
+            today,
+            firmPayoutCount.count,
+            cushionPercent,
+        );
+        const previousCount =
+            previous === null ? null : firmPayoutCountAt(previous.asOf);
+        const previousReconstruction =
+            previous === null ||
+            previousCount?.kind !== FirmPayoutCountKind.Ready
+                ? null
+                : previousReconstructionOf(
+                      plan,
+                      account,
+                      previous,
+                      events,
+                      payouts,
+                      previous.asOf,
+                      previousCount.count,
+                      cushionPercent,
+                  );
+        return {
+            liveRules: liveRulesCardOf(plan, liveAccountOf(view)),
+            performance:
+                view.kind === StateCardKind.Ready
+                    ? performanceCardOf(
+                          view,
+                          previousReconstruction,
+                          events,
+                          payouts,
+                      )
+                    : null,
+            view,
+        };
+    }, [
+        account,
+        events,
+        firmPayoutCount,
+        firmPayoutCountAt,
+        payouts,
+        plan,
+        rulebook,
+        snapshots,
+        today,
+    ]);
+    const points = useMemo(
+        () =>
+            account === undefined
+                ? []
+                : balancePointsOf({
+                      account,
+                      cushionAt: (snapshot) =>
+                          plan === null ||
+                          payouts === undefined ||
+                          rulebook === undefined ||
+                          !isModeledAccount(account)
+                              ? null
+                              : (previousReconstructionOf(
+                                    plan,
+                                    account,
+                                    snapshot,
+                                    events ?? [],
+                                    payouts,
+                                    snapshot.asOf,
+                                    PENDING_PAYOUT_COUNTS_NOT_CHECKED,
+                                    rulebook.live.cushionPercent,
+                                )?.account.cushion ?? null),
+                      events: events ?? [],
+                      facts: lifecycleFacts,
+                      snapshots: snapshots ?? [],
+                  }),
+        [account, events, lifecycleFacts, payouts, plan, rulebook, snapshots],
+    );
+
+    if (account === undefined || resolution === null) {
         return accountQuery.error === null ? (
-            <PendingAccountDetail advice={advice} />
+            <PendingAccountDetail outlook={outlook} today={todayPanels} />
         ) : (
             <QueryErrorNotice
                 query={accountQuery}
@@ -457,23 +554,231 @@ export function AccountDetailView({
         );
     }
 
-    const resolution = resolvePlanKey(account);
     const issues = readIssuesOf(account, resolution);
-    const plan =
-        resolution.kind === PlanKeyResolutionKind.Resolved
-            ? resolution.plan
-            : null;
-    const isLedgerOnly = account.tracking === AccountTracking.LedgerOnly;
     const isReadOnly = (plan === null && !isLedgerOnly) || issues.length > 0;
+    const isActive = isActiveAccount(account);
     const externalFirms = externalFirmsQuery.data ?? [];
-    const firmName = accountFirmLabel(accountsText, account, externalFirms);
-    const lifecycleFacts = isLedgerOnly ? LEDGER_ONLY_LIFECYCLE_FACTS : plan;
+    const ready = state?.view.kind === StateCardKind.Ready ? state.view : null;
+    const room = ready === null ? null : accountRoomOf(ready.account, ready);
+    const shownAlerts =
+        alerts.kind === OverviewSectionStatus.Ready ? alerts.alerts : [];
+    const urgent = isActive ? urgentAlertOf(shownAlerts) : null;
+    const uncheckedAlerts =
+        alerts.kind === OverviewSectionStatus.Ready &&
+        [
+            allEventsQuery,
+            ledgerDecisionsQuery,
+            ledgerFeesQuery,
+            transfersQuery,
+        ].some(({ error }) => error !== null)
+            ? alerts.accountStatesCaveat
+            : null;
+    const hasAdvice =
+        !isEndedAccountRow(account) && !isLedgerOnly && !isReadOnly;
+    const alertsInAction =
+        hasAdvice && columns !== undefined
+            ? (ALERTS_IN_NEXT_ACTION[columns.action.action] ?? [])
+            : [];
+    const otherAlerts =
+        hasAdvice && columns === undefined
+            ? []
+            : shownAlerts.filter(
+                  (alert) =>
+                      alert.key !== urgent?.key &&
+                      !alertsInAction.includes(alert.kind),
+              );
+    const alertPanel = (
+        <>
+            {alerts.kind === OverviewSectionStatus.Failed && (
+                <QueryErrorNotice message={alerts.message} />
+            )}
+            {(otherAlerts.length > 0 || uncheckedAlerts !== null) && (
+                <DetailSection id="alerts" title={t('state.section.alerts')}>
+                    {uncheckedAlerts !== null && (
+                        <WarningNote>{uncheckedAlerts}</WarningNote>
+                    )}
+                    <AccountAlertList alerts={otherAlerts} />
+                </DetailSection>
+            )}
+        </>
+    );
+    const isRunning = figures.isRunning || adviceRun !== null;
+    const hasOutlook =
+        hasAdvice &&
+        account.stage !== AccountStage.Live &&
+        account.status === AccountStatus.Active &&
+        snapshots?.length !== 0;
+    const simulateLink = ready !== null &&
+        plan !== null &&
+        !hasUnreadablePersonalRules(account) && (
+            <SimulateAccountLink
+                measuredRebuyLag={
+                    rebuyLag?.kind === RebuyLagLineKind.Measured
+                        ? rebuyLag.value
+                        : null
+                }
+                personalMaxRiskPerTrade={reconstructedMaxRiskOf(ready.account)}
+                plan={plan}
+                rulebook={rulebook}
+                rulebookError={
+                    rulebookQuery.error === null
+                        ? null
+                        : errorMessage(rulebookQuery.error)
+                }
+                stage={ready.input.stage}
+            />
+        );
+    const tabs = accountTabsOf({ hasAdvice, hasOutlook });
+    const canRecord = !isReadOnly;
+    const contents: Readonly<Record<AccountTab, ReactNode>> = {
+        [AccountTab.Balances]: (
+            <BalancesSection
+                canRecord={canRecord}
+                onAdd={balanceDialog.startAdding}
+                onEdit={balanceDialog.startEditing}
+                onFailure={reportFailure}
+                performance={performanceTextOf(
+                    text,
+                    state?.performance ?? null,
+                )}
+                points={points}
+                query={snapshotsQuery}
+            />
+        ),
+        [AccountTab.Log]: (
+            <>
+                <EventsSection
+                    accountId={account.id}
+                    onFailure={reportFailure}
+                    plan={isReadOnly ? null : lifecycleFacts}
+                    query={eventsQuery}
+                    state={account}
+                />
+                <ViolationsSection
+                    accountId={account.id}
+                    canRecord={canRecord}
+                    onFailure={reportFailure}
+                    query={violationsQuery}
+                />
+                <ReplacementChain
+                    account={account}
+                    accountsQuery={accountsQuery}
+                    eventsQuery={allEventsQuery}
+                    rebuyLag={rebuyLag}
+                />
+            </>
+        ),
+        [AccountTab.Money]: (
+            <>
+                <PayoutsSection
+                    accountId={account.id}
+                    canRecord={canRecord}
+                    onFailure={reportFailure}
+                    query={payoutsQuery}
+                />
+                <FeesSection
+                    accountId={account.id}
+                    canRecord={canRecord}
+                    onFailure={reportFailure}
+                    plan={plan}
+                    query={feesQuery}
+                />
+            </>
+        ),
+        [AccountTab.Outlook]: (
+            <>
+                {isRunning && (
+                    <FiguresRun
+                        last={olderRunOf(figures, adviceRun?.last ?? null)}
+                    />
+                )}
+                {figures.outlook === null ? (
+                    fromStateDetail.kind ===
+                        FromStateDetailKind.Unavailable && (
+                        <InfoNote>{fromStateDetail.reason}</InfoNote>
+                    )
+                ) : (
+                    <>
+                        <ValueNow
+                            isComputing={figures.isRunning}
+                            view={figures.outlook.account}
+                        />
+                        <KeepOrStartAgain
+                            chain={figures.outlook.chain}
+                            isComputing={figures.isRunning}
+                            retire={figures.outlook.retire}
+                        />
+                    </>
+                )}
+                {outlook}
+                {ready !== null && plan !== null && (
+                    <>
+                        <LiveTransitionPreviewCard
+                            account={ready.account}
+                            plan={plan}
+                        />
+                        {simulateLink}
+                    </>
+                )}
+            </>
+        ),
+        [AccountTab.Rules]: (
+            <>
+                <DetailSection id="rules" title={t('state.section.planRules')}>
+                    {plan === null ? (
+                        <>
+                            <p className="text-sm text-ink-muted">
+                                {t(
+                                    isLedgerOnly
+                                        ? 'state.planRules.unknown'
+                                        : 'state.planRules.unavailable',
+                                )}
+                            </p>
+                            <DetailList
+                                items={[
+                                    {
+                                        id: 'account-size',
+                                        label: t('form.plan.accountSize'),
+                                        value: text.format.currency(
+                                            account.accountSize,
+                                        ),
+                                    },
+                                ]}
+                            />
+                        </>
+                    ) : (
+                        <AccountRules
+                            alias={account.externalAlias}
+                            consistency={
+                                state?.performance?.consistency ?? null
+                            }
+                            liveRules={state?.liveRules ?? null}
+                            optIns={account.optIns}
+                            plan={plan}
+                            stage={account.stage}
+                        />
+                    )}
+                </DetailSection>
+                {!hasOutlook && simulateLink}
+            </>
+        ),
+        [AccountTab.Today]: (
+            <>
+                {todayPanels}
+                {alertPanel}
+            </>
+        ),
+    };
 
     return (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-6">
             <AccountHeader
                 account={account}
-                firmName={firmName}
+                firmName={accountFirmLabel(
+                    accountsText,
+                    account,
+                    externalFirms,
+                )}
                 isReadOnly={isReadOnly}
             />
             {accountQuery.error !== null && (
@@ -511,259 +816,218 @@ export function AccountDetailView({
                     }}
                 />
             )}
-            {isActiveAccount(account) && (
-                <DetailHeaderFigures
-                    accountId={account.id}
-                    values={accountValues}
+            {isLedgerOnly && !isEndedAccountRow(account) && (
+                <StatusRow
+                    actions={
+                        canRecord && (
+                            <Button
+                                onClick={() => {
+                                    setIsUpgrading(true);
+                                }}
+                                type="button"
+                                variant="outline"
+                            >
+                                {t('state.upgrade.title')}
+                            </Button>
+                        )
+                    }
+                    detail={t('state.moneyOnly.detail')}
+                    title={t('state.moneyOnly.title')}
+                    tone={StatusTone.Neutral}
                 />
             )}
-            <DetailSection id="rules" title={t('state.section.planRules')}>
-                {account.tracking === AccountTracking.LedgerOnly ? (
-                    <>
-                        <LedgerOnlyPlanSummary
-                            accountSize={account.accountSize}
-                            firmName={firmName}
-                            planLabel={account.planLabel}
-                        />
-                        {issues.length === 0 && (
-                            <UpgradeToModeled
-                                account={account}
-                                externalFirms={externalFirms}
-                            />
-                        )}
-                    </>
-                ) : plan === null ? (
-                    <p className="text-sm text-muted-foreground">
-                        {t('state.planRules.unavailable')}
-                    </p>
-                ) : (
-                    <PlanRulesSummary
-                        firmName={firmName}
-                        optIns={account.optIns}
-                        plan={plan}
-                        stage={account.stage}
-                    />
-                )}
-            </DetailSection>
-            {plan !== null && isModeledAccount(account) && (
-                <DetailSection
-                    id="state"
-                    title={t('state.section.accountState')}
-                >
-                    <AccountStateSection
-                        account={account}
+            {isEndedAccountRow(account) && (
+                <EndedNotice
+                    account={account}
+                    decisionsQuery={decisionsQuery}
+                    eventsQuery={eventsQuery}
+                    violationsQuery={violationsQuery}
+                />
+            )}
+            {hasAdvice && (
+                <>
+                    <StateLoadErrors
                         eventsQuery={eventsQuery}
-                        firmPayoutCount={firmPayoutCount}
-                        firmPayoutCountAt={firmPayoutCountAt}
-                        fromStateDetail={fromStateDetail}
-                        measuredRebuyLag={
-                            rebuyLag?.kind === RebuyLagLineKind.Measured
-                                ? rebuyLag.value
+                        firmCountError={
+                            firmPayoutCount.kind === FirmPayoutCountKind.Failed
+                                ? firmPayoutCount.message
                                 : null
                         }
                         payoutsQuery={payoutsQuery}
-                        plan={plan}
-                        rulebook={rulebookQuery.data}
                         rulebookError={
-                            rulebookQuery.error === null
-                                ? null
-                                : errorMessage(rulebookQuery.error)
+                            rulebook === undefined
+                                ? (rulebookQuery.error?.message ?? null)
+                                : null
                         }
                         snapshotsQuery={snapshotsQuery}
-                        today={today}
                     />
-                </DetailSection>
+                    {accountValues.notice !== null && (
+                        <QueryErrorNotice
+                            message={accountValues.notice}
+                            title={ErrorNoticeTitle.Values}
+                        />
+                    )}
+                    {columns === undefined || isListPending(snapshotsQuery) ? (
+                        accountValues.notice === null && (
+                            <PendingPage>
+                                <PendingNow />
+                            </PendingPage>
+                        )
+                    ) : (
+                        <>
+                            <NowCard
+                                action={columns.action}
+                                issues={
+                                    state === null ||
+                                    state.view.kind === StateCardKind.NoSnapshot
+                                        ? []
+                                        : state.view.issues
+                                }
+                                onEnterBalance={balanceDialog.startAdding}
+                                room={room}
+                                urgent={urgent}
+                            />
+                            <AccountStrip
+                                columns={columns}
+                                last={figures.last}
+                                room={room}
+                                roomGap={roomGapOf(text, accountsText, ready)}
+                                roomNotes={roomNotesOf(engineText, ready)}
+                            />
+                        </>
+                    )}
+                </>
             )}
-            {advice}
-            <DetailSection id="alerts" title={t('state.section.alerts')}>
-                <AccountAlerts alerts={alerts} />
-            </DetailSection>
-            <DetailSection id="snapshots" title={t('state.section.snapshots')}>
-                <SnapshotHistory
-                    eventsQuery={eventsQuery}
-                    onFailure={reportFailure}
-                    query={snapshotsQuery}
-                />
-                {isLedgerOnly && !isReadOnly && (
-                    <LedgerOnlySnapshotForm
-                        accountId={account.id}
-                        onFailure={reportFailure}
-                    />
-                )}
-            </DetailSection>
-            <DetailSection id="payouts" title={t('state.section.payouts')}>
-                <PayoutsSection
-                    accountId={account.id}
-                    canRecord={!isReadOnly}
-                    onFailure={reportFailure}
-                    query={payoutsQuery}
-                />
-            </DetailSection>
-            <DetailSection id="fees" title={t('state.section.fees')}>
-                <FeesSection
-                    accountId={account.id}
-                    canRecord={!isReadOnly}
-                    onFailure={reportFailure}
-                    plan={plan}
-                    query={feesQuery}
-                />
-            </DetailSection>
-            <DetailSection id="events" title={t('state.section.events')}>
-                <EventsSection
-                    accountId={account.id}
-                    onFailure={reportFailure}
-                    plan={isReadOnly ? null : lifecycleFacts}
-                    query={eventsQuery}
-                    state={account}
-                    tracking={account.tracking}
-                />
-            </DetailSection>
-            <DetailSection
-                id="violations"
-                title={t('state.section.violations')}
-            >
-                <ViolationsSection
-                    accountId={account.id}
-                    canRecord={!isReadOnly}
-                    onFailure={reportFailure}
-                    query={violationsQuery}
-                />
-                {account.status === AccountStatus.Busted && (
-                    <BustDiagnosisSubsection
+            {!hasAdvice && (
+                <>
+                    {ready !== null && (
+                        <AccountStrip
+                            columns={undefined}
+                            isSimulated={false}
+                            last={null}
+                            room={room}
+                            roomGap={roomGapOf(text, accountsText, ready)}
+                            roomNotes={roomNotesOf(engineText, ready)}
+                        />
+                    )}
+                    {alertPanel}
+                </>
+            )}
+            <UrlPageTabs
+                defaultValue={tabs[0]}
+                keepsOpenedTabs
+                key={tabs.join(',')}
+                searchParameter={ACCOUNT_TAB_PARAMETER}
+                tabs={accountPageTabs(text, tabs, contents)}
+            />
+            <BalanceDialog
+                accountId={account.id}
+                context={balanceContextOf(account, events ?? [], plan)}
+                editing={balanceDialog.editing}
+                isOpen={balanceDialog.isOpen}
+                onClose={balanceDialog.close}
+                onFailure={reportFailure}
+            />
+            <Dialog onOpenChange={setIsUpgrading} open={isUpgrading}>
+                {isUpgrading && (
+                    <UpgradeDialog
                         account={account}
-                        decisionsQuery={decisionsQuery}
-                        eventsQuery={eventsQuery}
-                        violationsQuery={violationsQuery}
+                        externalFirms={externalFirms}
+                        onDone={() => {
+                            setIsUpgrading(false);
+                        }}
                     />
                 )}
-            </DetailSection>
-            <DetailSection
-                id="replacement"
-                title={t('state.section.replacement')}
-            >
-                <ReplacementChain
-                    account={account}
-                    accountsQuery={accountsQuery}
-                    eventsQuery={allEventsQuery}
-                    rebuyLag={rebuyLag}
-                />
-            </DetailSection>
+            </Dialog>
         </div>
     );
 }
 
 export function PendingAccountDetail({
-    advice,
+    outlook,
+    today,
 }: {
-    readonly advice?: ReactNode;
+    readonly outlook?: ReactNode;
+    readonly today?: ReactNode;
 }) {
-    const { t } = useText('propAccountDetail');
+    const text = useText('propAccountDetail');
+    const { t } = text;
+    const tabs = accountTabsOf({ hasAdvice: true, hasOutlook: true });
+    const contents: Readonly<Record<AccountTab, ReactNode>> = {
+        [AccountTab.Balances]: (
+            <BalancesSection
+                canRecord
+                onAdd={ignore}
+                onEdit={ignore}
+                onFailure={ignore}
+                points={[]}
+                query={PENDING_LIST}
+            />
+        ),
+        [AccountTab.Log]: (
+            <>
+                <EventsSection
+                    accountId=""
+                    onFailure={ignore}
+                    plan={LEDGER_ONLY_LIFECYCLE_FACTS}
+                    query={PENDING_LIST}
+                    state={PENDING_LIFECYCLE}
+                />
+                <ViolationsSection
+                    accountId=""
+                    canRecord
+                    onFailure={ignore}
+                    query={PENDING_LIST}
+                />
+            </>
+        ),
+        [AccountTab.Money]: (
+            <>
+                <PayoutsSection
+                    accountId=""
+                    canRecord
+                    onFailure={ignore}
+                    query={PENDING_LIST}
+                />
+                <FeesSection
+                    accountId=""
+                    canRecord
+                    onFailure={ignore}
+                    plan={null}
+                    query={PENDING_LIST}
+                />
+            </>
+        ),
+        [AccountTab.Outlook]: (
+            <>
+                <ValueNow isComputing view={PENDING_OUTLOOK.account} />
+                <KeepOrStartAgain
+                    chain={PENDING_OUTLOOK.chain}
+                    isComputing
+                    retire={PENDING_OUTLOOK.retire}
+                />
+                {outlook}
+            </>
+        ),
+        [AccountTab.Rules]: (
+            <DetailSection id="rules" title={t('state.section.planRules')}>
+                <PendingPlanRules />
+            </DetailSection>
+        ),
+        [AccountTab.Today]: today,
+    };
     return (
         <PendingPage>
-            <div className="flex flex-col gap-8">
+            <div className="flex flex-col gap-6">
                 <PendingAccountHeader />
-                <PendingHeaderFigures />
-                <DetailSection id="rules" title={t('state.section.planRules')}>
-                    <PendingPlanRules />
-                </DetailSection>
-                <DetailSection
-                    id="state"
-                    title={t('state.section.accountState')}
-                >
-                    <PendingAccountState />
-                </DetailSection>
-                {advice}
-                <DetailSection id="alerts" title={t('state.section.alerts')}>
-                    <AlertsCenter
-                        alerts={[]}
-                        pendingAlerts={PENDING_ACCOUNT_ALERTS}
-                    />
-                </DetailSection>
-                <DetailSection
-                    id="snapshots"
-                    title={t('state.section.snapshots')}
-                >
-                    <SnapshotHistory
-                        eventsQuery={PENDING_LIST}
-                        onFailure={ignoreFailure}
-                        query={PENDING_LIST}
-                    />
-                </DetailSection>
-                <DetailSection id="payouts" title={t('state.section.payouts')}>
-                    <PayoutsSection
-                        accountId=""
-                        canRecord
-                        onFailure={ignoreFailure}
-                        query={PENDING_LIST}
-                    />
-                </DetailSection>
-                <DetailSection id="fees" title={t('state.section.fees')}>
-                    <FeesSection
-                        accountId=""
-                        canRecord
-                        onFailure={ignoreFailure}
-                        plan={null}
-                        query={PENDING_LIST}
-                    />
-                </DetailSection>
-                <DetailSection id="events" title={t('state.section.events')}>
-                    <EventsSection
-                        accountId=""
-                        onFailure={ignoreFailure}
-                        plan={LEDGER_ONLY_LIFECYCLE_FACTS}
-                        query={PENDING_LIST}
-                        state={PENDING_LIFECYCLE}
-                        tracking={AccountTracking.Modeled}
-                    />
-                </DetailSection>
-                <DetailSection
-                    id="violations"
-                    title={t('state.section.violations')}
-                >
-                    <ViolationsSection
-                        accountId=""
-                        canRecord
-                        onFailure={ignoreFailure}
-                        query={PENDING_LIST}
-                    />
-                </DetailSection>
-                <DetailSection
-                    id="replacement"
-                    title={t('state.section.replacement')}
-                >
-                    <PendingReplacement />
-                </DetailSection>
+                <PendingNow />
+                <PageTabs
+                    defaultValue={tabs[0]}
+                    tabs={accountPageTabs(text, tabs, contents)}
+                />
             </div>
         </PendingPage>
     );
-}
-
-function AccountAlerts({ alerts }: { readonly alerts: OverviewAlerts }) {
-    switch (alerts.kind) {
-        case OverviewSectionStatus.Failed: {
-            return <QueryErrorNotice message={alerts.message} />;
-        }
-        case OverviewSectionStatus.Pending: {
-            return (
-                <PendingPage>
-                    <AlertsCenter
-                        alerts={[]}
-                        pendingAlerts={PENDING_ACCOUNT_ALERTS}
-                    />
-                </PendingPage>
-            );
-        }
-        case OverviewSectionStatus.Ready: {
-            return (
-                <>
-                    {alerts.accountStatesCaveat !== null && (
-                        <InfoNote>{alerts.accountStatesCaveat}</InfoNote>
-                    )}
-                    <AlertsCenter alerts={alerts.alerts} />
-                </>
-            );
-        }
-    }
 }
 
 function AccountHeader({
@@ -781,10 +1045,15 @@ function AccountHeader({
     const accountsText = useText('propAccounts');
     const editIntent = useIntentPrefetch();
     const router = useRouter();
-    const planName = t('state.planRules.name', {
-        firm: firmName,
-        plan: accountPlanLabel(account),
-    });
+    const labels = new Set(
+        [
+            accountStageLabel(accountsText, account.stage),
+            accountStatusLabel(text, account.status),
+            t('accounts.archived'),
+            t('accounts.ledgerOnly'),
+        ].map((label) => label.toLowerCase()),
+    );
+    const tags = account.tags.filter((tag) => !labels.has(tag.toLowerCase()));
     return (
         <>
             <PageCrumb name={account.label} />
@@ -804,10 +1073,8 @@ function AccountHeader({
                                 </Link>
                             </Button>
                         )}
-                        <ArchiveAccountButton account={account} />
-                        <DeleteAccountDialog
-                            accountId={account.id}
-                            label={account.label}
+                        <AccountActionsMenu
+                            account={account}
                             onDeleted={() => {
                                 router.push(
                                     routes.propCalculator.accounts.index,
@@ -821,14 +1088,10 @@ function AccountHeader({
                     label: t('state.allAccounts'),
                 }}
                 className="mb-0"
-                lead={
-                    account.externalAlias === null
-                        ? planName
-                        : t('state.dashboardName', {
-                              alias: account.externalAlias,
-                              plan: planName,
-                          })
-                }
+                lead={t('state.planRules.name', {
+                    firm: firmName,
+                    plan: accountPlanLabel(account),
+                })}
                 meta={
                     <>
                         <Badge>
@@ -845,8 +1108,10 @@ function AccountHeader({
                         {account.tracking === AccountTracking.LedgerOnly && (
                             <Badge>{t('accounts.ledgerOnly')}</Badge>
                         )}
-                        {account.tags.map((tag) => (
-                            <Badge key={tag}>{tag}</Badge>
+                        {tags.map((tag) => (
+                            <span className="text-xs text-ink-muted" key={tag}>
+                                #{tag}
+                            </span>
                         ))}
                     </>
                 }
@@ -856,886 +1121,189 @@ function AccountHeader({
     );
 }
 
-function AccountStateQueryErrors({
-    eventsQuery,
-    payoutsQuery,
-    snapshotsQuery,
-}: {
-    readonly eventsQuery: ListQuery<AccountEventRow>;
-    readonly payoutsQuery: ListQuery<PayoutRow>;
-    readonly snapshotsQuery: ListQuery<SnapshotRow>;
-}) {
-    return (
-        <div className="flex flex-col gap-4">
-            <ListQueryStatus query={eventsQuery} subject="account events" />
-            <ListQueryStatus query={payoutsQuery} subject="payouts" />
-            <ListQueryStatus query={snapshotsQuery} subject="balances" />
-        </div>
-    );
+function accountPageTabs(
+    { t }: AccountDetailText,
+    tabs: readonly AccountTab[],
+    contents: Readonly<Record<AccountTab, ReactNode>>,
+): readonly PageTab<AccountTab>[] {
+    return tabs.map((tab) => ({
+        content: <div className="flex flex-col gap-6">{contents[tab]}</div>,
+        label: t(`state.tab.${tab}`),
+        value: tab,
+    }));
 }
 
-function AccountStateSection({
-    account,
-    eventsQuery,
-    firmPayoutCount,
-    firmPayoutCountAt,
-    fromStateDetail,
-    measuredRebuyLag,
-    payoutsQuery,
-    plan,
-    rulebook,
-    rulebookError,
-    snapshotsQuery,
-    today,
-}: {
-    readonly account: ModeledAccountRow<
-        Pick<
-            StoredAccount,
-            'archivedAt' | 'personalRules' | 'readIssues' | 'status'
-        > &
-            SnapshotAccountRow
-    >;
-    readonly eventsQuery: ListQuery<AccountEventRow>;
-    readonly firmPayoutCount: FirmPayoutCountOutcome;
-    readonly firmPayoutCountAt: (asOf: string) => FirmPayoutCountOutcome;
-    readonly fromStateDetail: FromStateDetail;
-    readonly measuredRebuyLag: MeasuredRebuyLag | null;
-    readonly payoutsQuery: ListQuery<PayoutRow>;
-    readonly plan: Plan;
-    readonly rulebook: RulebookParameters | undefined;
-    readonly rulebookError: null | string;
-    readonly snapshotsQuery: ListQuery<SnapshotRow>;
-    readonly today: string;
-}) {
-    const { t } = useText('propAccountDetail');
-    const isEnded = isEndedAccountRow(account);
-    const events = eventsQuery.data;
-    const payouts = payoutsQuery.data;
-    const snapshots = snapshotsQuery.data;
-    const view = useMemo(() => {
-        if (
-            events === undefined ||
-            payouts === undefined ||
-            snapshots === undefined ||
-            rulebook === undefined ||
-            firmPayoutCount.kind !== FirmPayoutCountKind.Ready
-        ) {
-            return null;
-        }
-        const { latest, previous } = latestTwoSnapshots(snapshots);
-        const state = stateCardOf(
-            plan,
-            account,
-            latest,
-            events,
-            payouts,
-            today,
-            firmPayoutCount.count,
-            rulebook.live.cushionPercent,
-        );
-        const previousCount =
-            previous === null ? null : firmPayoutCountAt(previous.asOf);
-        const previousReconstruction =
-            previous === null ||
-            previousCount?.kind !== FirmPayoutCountKind.Ready
-                ? null
-                : previousReconstructionOf(
-                      plan,
-                      account,
-                      previous,
-                      events,
-                      payouts,
-                      previous.asOf,
-                      previousCount.count,
-                      rulebook.live.cushionPercent,
-                  );
-        const liveRules = liveRulesCardOf(plan, liveAccountOf(state));
-        const performance =
-            state.kind === StateCardKind.Ready
-                ? performanceCardOf(
-                      {
-                          account: state.account,
-                          asOf: state.asOf,
-                          input: state.input,
-                      },
-                      previousReconstruction,
-                      events,
-                      payouts,
-                  )
-                : null;
-        return {
-            liveRules,
-            paidPayoutsSinceLastLiveAccount:
-                firmPayoutCount.count.paidPayoutsSinceLastLiveAccount,
-            performance,
-            state,
-        };
-    }, [
+function balanceContextOf(
+    account: StoredAccount,
+    events: readonly AccountEventRow[],
+    plan: BalanceFormContext['plan'],
+): BalanceFormContext {
+    return {
         account,
         events,
-        firmPayoutCount,
-        firmPayoutCountAt,
-        payouts,
-        plan,
-        rulebook,
-        snapshots,
-        today,
-    ]);
-
-    const hasQueryError =
-        eventsQuery.error !== null ||
-        payoutsQuery.error !== null ||
-        snapshotsQuery.error !== null;
-    const queryErrors = hasQueryError && (
-        <AccountStateQueryErrors
-            eventsQuery={eventsQuery}
-            payoutsQuery={payoutsQuery}
-            snapshotsQuery={snapshotsQuery}
-        />
-    );
-
-    const firmCountFailure = firmPayoutCount.kind ===
-        FirmPayoutCountKind.Failed && (
-        <QueryErrorNotice
-            canRetry
-            consequence={t('state.firmCountConsequence')}
-            message={firmPayoutCount.message}
-            title={ErrorNoticeTitle.FirmPayoutCount}
-        />
-    );
-
-    const rulebookFailure = rulebook === undefined &&
-        rulebookError !== null && (
-            <QueryErrorNotice
-                canRetry
-                consequence={t('state.rulebookConsequence')}
-                message={rulebookError}
-                title={ErrorNoticeTitle.Rulebook}
-            />
-        );
-
-    if (view === null) {
-        return hasQueryError || firmCountFailure || rulebookFailure ? (
-            <>
-                {queryErrors}
-                {firmCountFailure}
-                {rulebookFailure}
-            </>
-        ) : (
-            <PendingPage>
-                <PendingAccountState />
-            </PendingPage>
-        );
-    }
-
-    return (
-        <div className="flex flex-col gap-6">
-            {queryErrors}
-            <StateCard view={view.state} />
-            {view.performance !== null && (
-                <div className="flex flex-col gap-2">
-                    <PanelSubheading>
-                        {t('state.section.performance')}
-                    </PanelSubheading>
-                    <PerformanceCard view={view.performance} />
-                </div>
-            )}
-            {account.stage === AccountStage.Live && (
-                <div className="flex flex-col gap-2">
-                    <PanelSubheading>
-                        {t('state.section.liveRules')}
-                    </PanelSubheading>
-                    <LiveRulesCard view={view.liveRules} />
-                </div>
-            )}
-            {view.state.kind === StateCardKind.Ready && (
-                <>
-                    {isEnded ? (
-                        <EndedAccountValue />
-                    ) : (
-                        <>
-                            <div className="flex flex-col gap-2">
-                                <PanelSubheading>
-                                    {t('state.section.valueAndPayout')}
-                                </PanelSubheading>
-                                <NextPayoutSection
-                                    account={view.state.account}
-                                    detail={fromStateDetail}
-                                    input={view.state.input}
-                                    rulebook={rulebook}
-                                    rulebookError={rulebookError}
-                                />
-                                {view.state.account.kind ===
-                                TradingPhase.Funded ? (
-                                    <PlanPayoutLink
-                                        account={account}
-                                        paidPayoutsSinceLastLiveAccount={
-                                            view.paidPayoutsSinceLastLiveAccount
-                                        }
-                                        pendingPayoutCounts={pendingPayoutCountsOf(
-                                            view.state.account,
-                                        )}
-                                        plan={plan}
-                                        snapshot={view.state.input}
-                                    />
-                                ) : null}
-                            </div>
-                            <div className="flex flex-col gap-2">
-                                <PanelSubheading>
-                                    {t('state.section.livePreview')}
-                                </PanelSubheading>
-                                <LiveTransitionPreviewCard
-                                    account={view.state.account}
-                                    plan={plan}
-                                />
-                            </div>
-                        </>
-                    )}
-                    {!hasUnreadablePersonalRules(account) && (
-                        <div className="flex flex-col gap-2">
-                            <PanelSubheading>
-                                {t('state.section.simulate')}
-                            </PanelSubheading>
-                            <SimulateAccountLink
-                                measuredRebuyLag={measuredRebuyLag}
-                                personalMaxRiskPerTrade={reconstructedMaxRiskOf(
-                                    view.state.account,
-                                )}
-                                plan={plan}
-                                rulebook={rulebook}
-                                rulebookError={rulebookError}
-                                stage={view.state.input.stage}
-                            />
-                        </div>
-                    )}
-                </>
-            )}
-        </div>
-    );
+        plan: account.tracking === AccountTracking.LedgerOnly ? null : plan,
+    };
 }
 
-function BustDiagnosisSubsection({
+function EndedNotice({
     account,
     decisionsQuery,
     eventsQuery,
     violationsQuery,
 }: {
-    readonly account: Pick<StoredAccount, 'purchasedOn'>;
+    readonly account: StoredAccount;
     readonly decisionsQuery: ListQuery<DecisionRow>;
     readonly eventsQuery: ListQuery<AccountEventRow>;
     readonly violationsQuery: ListQuery<ViolationRow>;
 }) {
     const { t } = useText('propAccountDetail');
+    const accountsText = useText('propAccounts');
+    if (account.status !== AccountStatus.Busted) {
+        return <InfoNote>{t('values.endedNotValued')}</InfoNote>;
+    }
+    if (isListPending(eventsQuery) || isListPending(violationsQuery)) {
+        return null;
+    }
     const diagnosis = bustDiagnosisOfAttempt(
-        { events: eventsQuery.data ?? [], purchasedOn: account.purchasedOn },
+        {
+            events: eventsQuery.data ?? [],
+            purchasedOn: account.purchasedOn,
+        },
         decisionsQuery.data ?? [],
         violationsQuery.data ?? [],
     );
-    if (diagnosis === null) return null;
-    return (
-        <div className="flex flex-col gap-2">
-            <PanelSubheading>{t('state.bust.title')}</PanelSubheading>
-            <BustDiagnosisCard diagnosis={diagnosis} />
-        </div>
-    );
-}
-
-function EndedAccountValue() {
-    const { t } = useText('propAccountDetail');
-    return (
-        <div className="flex flex-col gap-2">
-            <PanelSubheading>
-                {t('state.section.valueAndPayout')}
-            </PanelSubheading>
-            <InfoNote>{t('values.endedNotValued')}</InfoNote>
-        </div>
-    );
-}
-
-function ignoreFailure(): void {
-    return;
-}
-
-function lagLineOf(
-    { format, t, writeError }: AccountDetailText,
-    line: null | RebuyLagLine,
-): LagLine | null {
-    if (line === null) return null;
-    return line.kind === RebuyLagLineKind.Failed
-        ? {
-              kind: LagLineKind.Failed,
-              text: t('state.replacement.rebuyLagFailed', {
-                  reason: periodTerminated(writeError(line.message)),
-              }),
-          }
-        : {
-              kind: LagLineKind.Measured,
-              text: t('state.replacement.measuredLag', {
-                  days: format.number(line.value.days, 1),
-                  n: String(line.value.samples),
-              }),
-          };
-}
-
-function PendingReplacement() {
-    return (
-        <p className="text-sm">
-            <SkeletonText className="w-72" />
-        </p>
-    );
-}
-
-function ReplacedAccount({ account }: { readonly account: ListedAccount }) {
-    const { t } = useText('propAccountDetail');
-    return t.rich('state.replacement.replaces', {
-        account: (chunks) => (
-            <Link
-                className="font-medium underline underline-offset-4"
-                href={routes.propCalculator.accounts.detail(account.id)}
-            >
-                {chunks}
-            </Link>
-        ),
-        name: account.label,
-    });
-}
-
-function ReplacementChain({
-    account,
-    accountsQuery,
-    eventsQuery,
-    rebuyLag,
-}: {
-    readonly account: StoredAccount;
-    readonly accountsQuery: ListQuery<ListedAccount>;
-    readonly eventsQuery: ListQuery<AccountEventRow>;
-    readonly rebuyLag: null | RebuyLagLine;
-}) {
-    const text = useText('propAccountDetail');
-    const { t } = text;
-    const accounts = accountsQuery.data;
-    const events = eventsQuery.data;
-    const view = useMemo<null | ReplacementView>(
-        () =>
-            accounts === undefined || events === undefined
-                ? null
-                : {
-                      lag: lagLineOf(text, rebuyLag),
-                      replacedBy: accounts.filter(
-                          (candidate) =>
-                              candidate.replacesAccountId === account.id,
-                      ),
-                      replaces:
-                          accounts.find(
-                              (candidate) =>
-                                  candidate.id === account.replacesAccountId,
-                          ) ?? null,
-                  },
-        [account, accounts, events, rebuyLag, text],
-    );
-    return (
-        <>
-            <ListQueryStatus query={accountsQuery} subject="accounts" />
-            <ListQueryStatus query={eventsQuery} subject="account events" />
-            {(isListPending(accountsQuery) || isListPending(eventsQuery)) && (
-                <PendingReplacement />
-            )}
-            {view?.replaces === null &&
-                account.replacesAccountId === null &&
-                view.replacedBy.length === 0 &&
-                view.lag === null && (
-                    <EmptyState
-                        icon={RefreshCw}
-                        size={EmptyStateSize.Compact}
-                        title={t('state.replacement.empty')}
-                    />
-                )}
-            {view !== null && (
-                <div className="flex flex-col gap-2 text-sm">
-                    {view.replaces === null ? (
-                        account.replacesAccountId !== null && (
-                            <p className="text-muted-foreground">
-                                {t('state.replacement.missing')}
-                            </p>
-                        )
-                    ) : (
-                        <p>
-                            <ReplacedAccount account={view.replaces} />
-                        </p>
-                    )}
-                    {view.replacedBy.length > 0 && (
-                        <p>
-                            {t.rich('state.replacement.replacedBy', {
-                                accounts: () =>
-                                    view.replacedBy.map(
-                                        (replacement, index) => (
-                                            <span key={replacement.id}>
-                                                {index > 0 && ', '}
-                                                <Link
-                                                    className="font-medium underline underline-offset-4"
-                                                    href={routes.propCalculator.accounts.detail(
-                                                        replacement.id,
-                                                    )}
-                                                >
-                                                    {replacement.label}
-                                                </Link>
-                                            </span>
-                                        ),
-                                    ),
-                            })}
-                        </p>
-                    )}
-                    {view.lag !== null &&
-                        (view.lag.kind === LagLineKind.Failed ? (
-                            <QueryErrorNotice message={view.lag.text} />
-                        ) : (
-                            <p className="text-muted-foreground">
-                                {view.lag.text}
-                            </p>
-                        ))}
-                </div>
-            )}
-        </>
-    );
-}
-
-function SnapshotHistory({
-    eventsQuery,
-    onFailure,
-    query,
-}: {
-    readonly eventsQuery: ListQuery<AccountEventRow>;
-    readonly onFailure: (error: unknown) => void;
-    readonly query: ListQuery<SnapshotRow>;
-}) {
-    const { format, t } = useText('propAccountDetail');
-    const accountsText = useText('propAccounts');
-    const api = useTRPC();
-    const queryClient = useQueryClient();
-    const remove = useMutation(
-        api.propAccounts.snapshot.remove.mutationOptions({
-            onError: onFailure,
-            onSuccess: () => {
-                toast.success(t('state.history.deleted'));
-                return queryClient.invalidateQueries(
-                    api.propAccounts.pathFilter(),
-                );
-            },
-        }),
-    );
-    const rows = query.data;
-    const events = eventsQuery.data;
-    const series = useMemo(
-        () => snapshotSeries(accountsText, rows ?? [], events ?? []),
-        [accountsText, rows, events],
-    );
-    const [latest] = rows ?? [];
-    return (
-        <>
-            <ListQueryStatus query={query} subject="balances" />
-            {(rows !== undefined || isListPending(query)) && (
-                <>
-                    {rows === undefined && (
-                        <p className="text-sm">
-                            <PendingText characters={110} />
-                        </p>
-                    )}
-                    {latest !== undefined && (
-                        <p className="text-sm">
-                            {t.rich('state.history.latest', {
-                                balance: usdCentsText(
-                                    format,
-                                    latest.balanceCents,
-                                ),
-                                date: format.date(latest.asOf),
-                                days:
-                                    latest.tradingDays === null
-                                        ? 'none'
-                                        : String(latest.tradingDays),
-                                highest:
-                                    latest.highestEodBalanceCents === null
-                                        ? 'none'
-                                        : usdCentsText(
-                                              format,
-                                              latest.highestEodBalanceCents,
-                                          ),
-                                strong: (chunks) => (
-                                    <span className="font-medium tabular-nums">
-                                        {chunks}
-                                    </span>
-                                ),
-                            })}
-                        </p>
-                    )}
-                    <div className="flex flex-col gap-3">
-                        {rows === undefined ? (
-                            <ChartSkeleton size={ChartSize.Compact} />
-                        ) : series.points.length === 0 ? (
-                            <ChartEmpty
-                                icon={ChartLine}
-                                size={ChartSize.Compact}
-                                title={t('state.history.empty')}
-                            />
-                        ) : (
-                            <NearViewport
-                                fallback={
-                                    <ChartSkeleton size={ChartSize.Compact} />
-                                }
-                                margin={240}
-                            >
-                                <SnapshotHistoryChart series={series} />
-                            </NearViewport>
-                        )}
-                        {rows === undefined && (
-                            <p className="text-xs">
-                                <PendingText characters={40} />
-                            </p>
-                        )}
-                        {series.markers.length > 0 && (
-                            <ul
-                                aria-label={t('state.history.lifecycleEvents')}
-                                className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
-                            >
-                                {series.markers.map((marker) => (
-                                    <li key={marker.id}>
-                                        <span className="tabular-nums">
-                                            {format.date(marker.on)}
-                                        </span>{' '}
-                                        {marker.label}
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
-                    {hasListRows(query) && (
-                        <DataTable
-                            columns={[
-                                {
-                                    accessorFn: (row) => row.asOf,
-                                    cell: ({ row: { original: row } }) => (
-                                        <div className="tabular-nums">
-                                            {format.date(row.asOf)}
-                                        </div>
-                                    ),
-                                    header: t('state.history.asOf'),
-                                    id: AccountDetailViewColumn.AsOf,
-                                    meta: { isRowHeader: true },
-                                },
-                                {
-                                    accessorFn: (row) => row.balanceCents,
-                                    cell: ({ row: { original: row } }) => (
-                                        <>
-                                            {usdCentsText(
-                                                format,
-                                                row.balanceCents,
-                                            )}
-                                        </>
-                                    ),
-                                    header: t('state.history.balance'),
-                                    id: AccountDetailViewColumn.Balance,
-                                    meta: { align: DataTableAlign.End },
-                                },
-                                {
-                                    accessorFn: (row) =>
-                                        row.highestEodBalanceCents,
-                                    cell: ({ row: { original: row } }) => (
-                                        <>
-                                            {row.highestEodBalanceCents === null
-                                                ? ''
-                                                : usdCentsText(
-                                                      format,
-                                                      row.highestEodBalanceCents,
-                                                  )}
-                                        </>
-                                    ),
-                                    header: t('state.history.highestEod'),
-                                    id: AccountDetailViewColumn.HighestEndOfDay,
-                                    meta: { align: DataTableAlign.End },
-                                },
-                                {
-                                    accessorFn: (row) => row.tradingDays,
-                                    cell: ({ row: { original: row } }) => (
-                                        <>{row.tradingDays ?? ''}</>
-                                    ),
-                                    header: t('state.history.tradingDays'),
-                                    id: AccountDetailViewColumn.TradingDays,
-                                    meta: { align: DataTableAlign.End },
-                                },
-                                rowActionsColumn<SnapshotRow>({
-                                    actionsOf: (row) => [
-                                        deleteRowAction({
-                                            description: t(
-                                                'state.history.deleteDescription',
-                                            ),
-                                            onDelete: () => {
-                                                remove.mutate({ id: row.id });
-                                            },
-                                            title: t(
-                                                'state.history.deleteTitle',
-                                            ),
-                                        }),
-                                    ],
-                                    isPendingOf: (row) =>
-                                        remove.isPending &&
-                                        remove.variables.id === row.id,
-                                    labelOf: (row) =>
-                                        t('state.history.row', {
-                                            date: format.date(row.asOf),
-                                        }),
-                                }),
-                            ]}
-                            data={[...(rows ?? [])]}
-                            initialSorting={NEWEST_SNAPSHOT_FIRST}
-                            isLoading={isListPending(query)}
-                            rowId={(row) => row.id}
-                        />
-                    )}
-                </>
-            )}
-        </>
-    );
-}
-
-function StoredRecordActions({
-    account,
-    onResolved,
-    rejection,
-}: {
-    readonly account: StoredAccount;
-    readonly onResolved: () => void;
-    readonly rejection: PropRejection;
-}) {
-    const api = useTRPC();
-    const router = useRouter();
-    const queryClient = useQueryClient();
-    const removed = {
-        onError: (error: { readonly message: string }) => {
-            toast.error(error.message);
-        },
-        onSuccess: () => {
-            onResolved();
-            return queryClient.invalidateQueries(api.propAccounts.pathFilter());
-        },
-    };
-    const payoutRemoval = useMutation(
-        api.propAccounts.payout.remove.mutationOptions(removed),
-    );
-    const feeRemoval = useMutation(
-        api.propAccounts.fee.remove.mutationOptions(removed),
-    );
-    const snapshotRemoval = useMutation(
-        api.propAccounts.snapshot.remove.mutationOptions(removed),
-    );
-    const { record, recordId } = rejection;
-    if (record === null || recordId === null) return null;
-    switch (record) {
-        case PropRecord.Account: {
-            return recordId === account.id ? (
-                <div className="mt-2 flex items-center gap-1">
-                    <ArchiveAccountButton account={account} />
-                    <DeleteAccountDialog
-                        accountId={account.id}
-                        label={account.label}
-                        onDeleted={() => {
-                            router.push(routes.propCalculator.accounts.index);
-                        }}
-                    />
-                </div>
-            ) : null;
-        }
-        case PropRecord.BankrollTransfer:
-        case PropRecord.CopyGroup:
-        case PropRecord.Decision:
-        case PropRecord.Event:
-        case PropRecord.ExternalFirm:
-        case PropRecord.FirmEngagement:
-        case PropRecord.FirmStatement:
-        case PropRecord.Round:
-        case PropRecord.Rulebook:
-        case PropRecord.Scenario:
-        case PropRecord.Violation: {
-            return null;
-        }
-        case PropRecord.Fee: {
-            return (
-                <StoredRecordRemoval
-                    isPending={feeRemoval.isPending}
-                    onConfirm={() => {
-                        feeRemoval.mutate({ id: recordId });
-                    }}
-                    record={record}
-                />
-            );
-        }
-        case PropRecord.Payout: {
-            return (
-                <StoredRecordRemoval
-                    isPending={payoutRemoval.isPending}
-                    onConfirm={() => {
-                        payoutRemoval.mutate({ id: recordId });
-                    }}
-                    record={record}
-                />
-            );
-        }
-        case PropRecord.Snapshot: {
-            return (
-                <StoredRecordRemoval
-                    isPending={snapshotRemoval.isPending}
-                    onConfirm={() => {
-                        snapshotRemoval.mutate({ id: recordId });
-                    }}
-                    record={record}
-                />
-            );
-        }
+    if (diagnosis === null) {
+        return <InfoNote>{t('values.endedNotValued')}</InfoNote>;
     }
-}
-
-function StoredRecordNotice({
-    account,
-    issue,
-    onResolved,
-}: {
-    readonly account: StoredAccount;
-    readonly issue: StoredRecordIssue;
-    readonly onResolved: () => void;
-}) {
-    const { t } = useText('propAccountDetail');
     return (
-        <QueryErrorNotice
-            actions={
-                <StoredRecordActions
-                    account={account}
-                    onResolved={onResolved}
-                    rejection={issue.rejection}
-                />
+        <StatusRow
+            detail={
+                diagnosis.evidence.length === 0
+                    ? t('state.bust.empty')
+                    : diagnosis.evidence.map((item, index) => (
+                          <span
+                              className="block"
+                              key={`${item.kind}-${String(index)}`}
+                          >
+                              {accountsPartText(accountsText, item.detail)}
+                          </span>
+                      ))
             }
-            message={issue.message}
-            title={t('state.storedRecord.title')}
+            title={t(`state.bust.kind.${diagnosis.kind}`)}
+            tone={StatusTone.Fail}
         />
     );
 }
 
-function StoredRecordRemoval({
-    isPending,
-    onConfirm,
-    record,
+function ignore(): void {
+    return;
+}
+
+function olderRunOf(
+    { isRunning, last }: ShownAccountFigures,
+    adviceLast: LastFigures<unknown> | null,
+): LastFigures<unknown> | null {
+    return isRunning ? last : adviceLast;
+}
+
+function performanceTextOf(
+    { format, t }: AccountDetailText,
+    view: null | PerformanceCardView,
+): string | undefined {
+    const performance = view?.performance;
+    if (performance === undefined) return undefined;
+    if (performance.kind === PerformanceComparabilityKind.NotComparable) {
+        return performance.reason ===
+            PerformanceIncomparabilityReason.NoPreviousSnapshot
+            ? undefined
+            : t(`state.performance.incomparable.${performance.reason}`);
+    }
+    const {
+        payoutsDebitedGross,
+        profitPerTradingDay,
+        profitSinceSnapshot,
+        tradingDaysElapsed,
+    } = performance;
+    return t('state.performance.since', {
+        days:
+            tradingDaysElapsed === null
+                ? 'none'
+                : format.days(tradingDaysElapsed),
+        pace:
+            tradingDaysElapsed === null || profitPerTradingDay === null
+                ? 'none'
+                : format.currency(profitPerTradingDay),
+        payouts:
+            payoutsDebitedGross > 0
+                ? format.currency(payoutsDebitedGross)
+                : 'none',
+        profit: format.signedCurrency(profitSinceSnapshot),
+    });
+}
+
+function roomGapOf(
+    { t }: AccountDetailText,
+    accountsText: AccountsText,
+    ready: null | ReadyState,
+): null | string {
+    if (ready?.account.cushion !== null) return null;
+    return ready.account.state === null
+        ? t('state.roomNotKnown')
+        : missingCushionReason(accountsText, ready.account.pendingPayouts);
+}
+
+function roomNotesOf(
+    engineText: EngineText,
+    ready: null | ReadyState,
+): readonly string[] {
+    return (ready?.account.assumptions ?? [])
+        .filter(({ kind }) => kind !== AssumptionKind.SizingRule)
+        .map((assumption) => assumptionText(engineText, assumption));
+}
+
+function StateLoadErrors({
+    eventsQuery,
+    firmCountError,
+    payoutsQuery,
+    rulebookError,
+    snapshotsQuery,
 }: {
-    readonly isPending: boolean;
-    readonly onConfirm: () => void;
-    readonly record: `${PropRecord}` &
-        keyof Messages['propAccountDetail']['state']['storedRecord'];
+    readonly eventsQuery: ListQuery<unknown>;
+    readonly firmCountError: null | string;
+    readonly payoutsQuery: ListQuery<unknown>;
+    readonly rulebookError: null | string;
+    readonly snapshotsQuery: ListQuery<unknown>;
 }) {
     const { t } = useText('propAccountDetail');
     return (
-        <div className="mt-2">
-            <RemoveRecordDialog
-                confirmText={t('state.storedRecord.remove')}
-                description={t(`state.storedRecord.${record}.description`)}
-                isPending={isPending}
-                onConfirm={onConfirm}
-                title={t(`state.storedRecord.${record}.title`)}
-                triggerLabel={t(`state.storedRecord.${record}.trigger`)}
-            />
-        </div>
+        <>
+            <ListQueryStatus query={eventsQuery} subject="account events" />
+            <ListQueryStatus query={payoutsQuery} subject="payouts" />
+            <ListQueryStatus query={snapshotsQuery} subject="balances" />
+            {firmCountError !== null && (
+                <QueryErrorNotice
+                    canRetry
+                    consequence={t('state.firmCountConsequence')}
+                    message={firmCountError}
+                    title={ErrorNoticeTitle.FirmPayoutCount}
+                />
+            )}
+            {rulebookError !== null && (
+                <QueryErrorNotice
+                    canRetry
+                    consequence={t('state.rulebookConsequence')}
+                    message={rulebookError}
+                    title={ErrorNoticeTitle.Rulebook}
+                />
+            )}
+        </>
     );
 }
 
-function UpgradeToModeled({
-    account,
-    externalFirms,
-}: {
-    readonly account: StoredAccount;
-    readonly externalFirms: readonly ExternalFirmName[];
-}) {
-    const { t } = useText('propAccountDetail');
-    const accountsText = useText('propAccounts');
-    const api = useTRPC();
-    const queryClient = useQueryClient();
-    const upgrade = useMutation(
-        api.propAccounts.account.upgradeToModeled.mutationOptions(),
-    );
-    const [selection, setSelection] = useState<AccountPlanSelection>(() =>
-        upgradePlanSelection(
-            account.firmId,
-            account.accountSize,
-            AccountPlanIntent.ExistingAccount,
-        ),
-    );
-    const [isConfirmed, setConfirmed] = useState(false);
-    const changes = upgradeChanges(account, selection).map((change) =>
-        t('state.upgrade.change', {
-            change: upgradeChangeText(accountsText, change, externalFirms),
-        }),
-    );
-    const requiresConfirmation = changes.length > 0;
-    const changesId = 'account-upgrade-changes';
-    const submit = async () => {
-        try {
-            await upgrade.mutateAsync({
-                ...selection,
-                confirmSizeOrFirmChange: requiresConfirmation,
-                id: account.id,
-            });
-            toast.success(t('state.upgrade.done', { account: account.label }));
-            await queryClient.invalidateQueries(api.propAccounts.pathFilter());
-        } catch (error) {
-            toast.error(errorMessage(error));
-        }
-    };
+function urgentAlertOf(alerts: readonly OverviewAlert[]): null | OverviewAlert {
     return (
-        <form
-            className="flex flex-col gap-4"
-            noValidate
-            onSubmit={(event) => {
-                event.preventDefault();
-                void submit();
-            }}
-        >
-            <PanelSubheading>{t('state.upgrade.title')}</PanelSubheading>
-            <p className="text-sm text-muted-foreground">
-                {t('state.upgrade.intro')}
-            </p>
-            <AccountPlanPicker
-                errors={[]}
-                intent={AccountPlanIntent.ExistingAccount}
-                onChange={(next) => {
-                    setSelection(next);
-                    setConfirmed(false);
-                }}
-                value={selection}
-            />
-            <div
-                className="flex flex-col gap-2 text-sm"
-                id={changesId}
-                role="status"
-            >
-                {changes.map((change, index) => (
-                    <p key={String(index)}>{change}</p>
-                ))}
-            </div>
-            {requiresConfirmation && (
-                <CheckboxCard
-                    aria-describedby={changesId}
-                    checked={isConfirmed}
-                    id="account-upgrade-confirm"
-                    label={t('state.upgrade.confirm')}
-                    onCheckedChange={setConfirmed}
-                />
-            )}
-            <Button
-                aria-describedby={requiresConfirmation ? changesId : undefined}
-                className="self-start"
-                disabled={
-                    upgrade.isPending || (requiresConfirmation && !isConfirmed)
-                }
-                id="account-upgrade"
-                type="submit"
-                variant="outline"
-            >
-                {t('state.upgrade.submit')}
-            </Button>
-        </form>
+        alerts.find(({ kind }) => kind === AlertKind.NearFloor) ??
+        alerts.find(({ severity }) => severity === AlertSeverity.Critical) ??
+        null
     );
 }

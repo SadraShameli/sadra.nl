@@ -10,7 +10,8 @@ export const dutchPropOverviewFunnelMessages: Translated<
             'Waarom accounts verloren gingen, verschijnt zodra alles geladen is.',
         ready: '“Regel overtreden” betekent dat een regel is overtreden of dat je te veel risico nam. “Plan gevolgd” betekent dat je je eraan hield en toch verloor.',
     },
-    dollarsTitle: 'Uitgaven per fase',
+    copies: 'Tussen haakjes: gekopieerde accounts één keer geteld.',
+    dollarsTitle: 'Geld per fase',
     gap: '{stage}: {perAttempt} per poging, {perMonth} per maand vergeleken met de simulatie.',
     gapNoiseUnknown:
         '{stage}: {perAttempt} per poging, {perMonth} per maand vergeleken met de simulatie. Dit kan toeval zijn.',
@@ -24,6 +25,7 @@ export const dutchPropOverviewFunnelMessages: Translated<
     majorityVote:
         'Accounts die samen in één copy group zijn gekocht tellen één keer, als geslaagd wanneer meer dan de helft dat deed.',
     netPayouts: 'Ontvangen payouts',
+    notReached: 'Geen account kwam zo ver.',
     noWeakness: 'Geen enkele fase is duidelijk slechter dan verwacht.',
     noWeaknessUntested:
         'Geen enkele fase is duidelijk slechter dan verwacht. Het grootste verschil zit in {stages}, maar dat kan toeval zijn.',

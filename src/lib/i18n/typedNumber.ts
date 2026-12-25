@@ -5,6 +5,12 @@ export enum TypedNumberShape {
     Single = 'single',
 }
 
+export enum TypedNumberUnit {
+    Dollar = '$',
+    Percent = '%',
+    ToOne = ':1',
+}
+
 interface NumberNotation {
     readonly read: (text: string) => string;
     readonly write: (canonical: string) => string;
@@ -12,6 +18,7 @@ interface NumberNotation {
 
 const UNREADABLE_MARK = '?';
 const CANONICAL_LIST_SEPARATOR = ',';
+const PLAIN_NUMBER = /^-?\d+(?:\.(?=\d))?(?<decimals>\d*)$/u;
 const DUTCH_LIST_SEPARATOR = /;|,(?=\s)/u;
 const DUTCH_NUMBER = /^([+-]?)(?:(\$)\s*)?([+-]?)([\d.,]+(?:e[+-]?\d+)?)$/iu;
 const DUTCH_GROUPED = /^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d*)?$/u;
@@ -21,6 +28,14 @@ const DUTCH_NOTATIONS: Readonly<Record<TypedNumberShape, NumberNotation>> = {
     [TypedNumberShape.List]: { read: readDutchList, write: writeDutchList },
     [TypedNumberShape.Single]: { read: readDutch, write: writeDutch },
 };
+
+export function groupTypedNumber(locale: Locale, canonical: string): string {
+    const decimals = PLAIN_NUMBER.exec(canonical)?.groups?.decimals;
+    if (decimals === undefined) return writeTypedNumber(locale, canonical);
+    return new Intl.NumberFormat(locale, {
+        minimumFractionDigits: decimals.length,
+    }).format(Number(canonical));
+}
 
 export function readTypedNumber(
     locale: Locale,

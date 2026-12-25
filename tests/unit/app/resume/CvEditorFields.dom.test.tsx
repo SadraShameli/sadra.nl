@@ -2,6 +2,7 @@ import { type TiptapEditorHTMLElement } from '@tiptap/core';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CvEditorFields } from '~/app/[locale]/(dashboard)/profile/resume/_components/cvEditor/CvEditorFields';
@@ -22,6 +23,8 @@ import {
 
 import { pickOption } from '../prop-calculator/accounts/pickOption';
 import { labelledSelect } from '../prop-calculator/labelledControl';
+
+vi.mock('sonner', () => ({ toast: vi.fn() }));
 
 function button(name: string): HTMLButtonElement {
     const match = [...document.querySelectorAll('button')].find(
@@ -208,10 +211,30 @@ describe('CvEditorFields', () => {
         ]);
     });
 
+    it('puts a removed section back with everything in it', async () => {
+        await click(button('Remove Systems'));
+        expect(container.textContent).not.toContain('TradingBot');
+        const [message, options] = vi.mocked(toast).mock.lastCall ?? [];
+        expect(message).toBe('Systems removed.');
+        const action = options?.action;
+        if (
+            typeof action !== 'object' ||
+            action === null ||
+            !('onClick' in action)
+        )
+            throw new TypeError('expected an undo action');
+        await act(async () => action.onClick({} as never));
+
+        await click(button('Save test CV'));
+        expect(onSave.mock.calls[0]?.[0].document.sections).toEqual(
+            CUSTOM_SECTIONS,
+        );
+    });
+
     it('offers entries and missing singleton kinds and gives a new languages section a Dutch title', async () => {
         const items = await openSectionMenu();
         expect(items.map((item) => item.textContent.trim())).toEqual([
-            'Entries',
+            'Section with entries',
             'Languages',
         ]);
         const languages = items.find(
@@ -226,10 +249,9 @@ describe('CvEditorFields', () => {
             'Systems',
             'Talen',
         ]);
-        const remainingItems = await openSectionMenu();
-        expect(remainingItems.map((item) => item.textContent.trim())).toEqual([
-            'Entries',
-        ]);
+        await click(button('Add section'));
+        expect(document.querySelector('[role="menuitem"]')).toBeNull();
+        expect(sectionTitleInputs()).toHaveLength(4);
     });
 
     it('retitles the default sections when a new CV changes language, keeping titles the user wrote', async () => {

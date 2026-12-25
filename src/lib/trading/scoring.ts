@@ -168,6 +168,12 @@ export function scoreAssessment(
     };
 }
 
+function biasNoteKey({ daily, weekly }: Answers['bias']) {
+    if (daily === 'unclear') return 'biasUnclearNote';
+    if (weekly === daily) return 'biasAlignedNote';
+    return weekly === 'unclear' ? 'biasDailyNote' : 'biasOppositeNote';
+}
+
 function emptyComponentScores(): Record<WeightCategory, ComponentScore> {
     const blank = { earned: 0, label: '', max: 0, note: '' };
     return {
@@ -296,9 +302,7 @@ function scoreBias(
             earned: Math.min(earned, max),
             label: 'HTF bias',
             max,
-            note: assessmentText(
-                isHtfAligned ? 'biasAlignedNote' : 'biasPartialNote',
-            ),
+            note: assessmentText(biasNoteKey(answers)),
         },
         strengths,
         weaknesses,
@@ -327,7 +331,15 @@ function scoreContext(
     }
 
     return {
-        score: { earned, label: 'Session context', max, note: '' },
+        score: {
+            earned,
+            label: 'Session context',
+            max,
+            note: assessmentText('contextNote', {
+                hours: answers.windowId ? 'inside' : 'outside',
+                trades: answers.windowQuotaUsed ? 'used' : 'left',
+            }),
+        },
         strengths,
         weaknesses,
     };
@@ -354,23 +366,47 @@ function scoreDol(
         weaknesses.push(assessmentText('dolNotSingular'));
     }
 
-    if (answers.distanceR >= 1.5 && answers.distanceR <= 5) {
-        earned += max * 0.2;
-        strengths.push(
-            assessmentText('dolRoom', { distance: answers.distanceR }),
-        );
-    } else if (answers.distanceR < 1.5 && answers.distanceR > 0) {
-        weaknesses.push(
-            assessmentText('dolNear', { distance: answers.distanceR }),
-        );
-    } else if (answers.distanceR > 5) {
-        weaknesses.push(
-            assessmentText('dolFar', { distance: answers.distanceR }),
-        );
+    const room = targetRoom(answers.distanceR);
+    switch (room) {
+        case 'enough': {
+            earned += max * 0.2;
+            strengths.push(
+                assessmentText('dolRoom', { distance: answers.distanceR }),
+            );
+
+            break;
+        }
+        case 'far': {
+            weaknesses.push(
+                assessmentText('dolFar', { distance: answers.distanceR }),
+            );
+
+            break;
+        }
+        case 'near': {
+            weaknesses.push(
+                assessmentText('dolNear', { distance: answers.distanceR }),
+            );
+
+            break;
+        }
+        case 'none': {
+            break;
+        }
+        // No default
     }
 
     return {
-        score: { earned, label: 'Draw on liquidity', max, note: '' },
+        score: {
+            earned,
+            label: 'Draw on liquidity',
+            max,
+            note: assessmentText('dolNote', {
+                clarity: answers.singular ? 'single' : 'several',
+                room,
+                target: answers.type === 'None' ? 'missing' : 'chosen',
+            }),
+        },
         strengths,
         weaknesses,
     };
@@ -560,7 +596,16 @@ function scoreState(
     }
 
     return {
-        score: { earned, label: 'Market state', max, note: '' },
+        score: {
+            earned,
+            label: 'Market state',
+            max,
+            note: assessmentText('stateNote', {
+                fit: isCoherent ? 'fits' : 'differs',
+                move: answers.displacement,
+                sweep: answers.opposingSweep ? 'taken' : 'missing',
+            }),
+        },
         strengths,
         weaknesses,
     };
@@ -616,4 +661,10 @@ function scoreStopLoss(
         strengths,
         weaknesses,
     };
+}
+
+function targetRoom(distanceR: number): 'enough' | 'far' | 'near' | 'none' {
+    if (distanceR <= 0) return 'none';
+    if (distanceR < 1.5) return 'near';
+    return distanceR > 5 ? 'far' : 'enough';
 }

@@ -116,7 +116,7 @@ describe('the shell in Dutch', () => {
                 (item) => item.textContent,
             ),
         ).toEqual([
-            'Ongeldig e-mailadres of wachtwoord',
+            'Ongeldig e-mailadres of wachtwoord.',
             'Te veel verzoeken. Probeer het later opnieuw.',
             'fallback',
         ]);

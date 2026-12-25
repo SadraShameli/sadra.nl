@@ -8,19 +8,19 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchFundedValueMessages: Translated<typeof fundedValueMessages> =
     {
         assumptionsLabel: 'Hoe dit is berekend',
-        dollarRange: 'Gemiddelde payout die je kunt verwachten',
+        dollarRange: 'Gemiddelde payout met {count} accounts, meestal',
         expectedPayout: 'Uitbetaald per funded account',
         meanPayouts: 'Aantal payouts per funded account',
         noPayouts: 'Kans op geen payout',
-        payoutRange: 'Aantal payouts dat je kunt verwachten',
+        payoutRange: 'Aantal payouts met {count} accounts, meestal',
         range: '{lower} tot {upper}',
-        rangeCaption: '{caption}, {count} accounts',
         refused: 'Niet berekend. De reden staat onder “Waarde per stap”.',
         sampleSize: 'Aantal accounts',
+        sampleSizeHint:
+            'Met weinig accounts telt toeval zwaarder. Dit bepaalt de twee bereiken hieronder.',
         sampleSizeInvalid: 'Vul een heel getal van minstens 1 in.',
         sampleSizePlaceholder: 'Bijvoorbeeld 10',
         title: 'Waarde van een funded account',
-        tooFewTrials: 'Te weinig funded accounts voor een marge',
         trials: '{count} simulaties',
         triggerLabel: 'Wanneer de firm het account live zet',
         window: 'Telt één funded account over {days} handelsdagen, zonder een nieuw account erna.',
@@ -39,12 +39,12 @@ export const dutchValueMessages: Translated<typeof valueMessages> = {
 export const dutchValueChainMessages: Translated<typeof valueChainMessages> = {
     assumptions: 'Hoe dit is berekend: {step}',
     assumptionsLabel: 'Hoe de waarde van “{step}” is berekend',
-    credit: '{value} met de laatste payout die nog openstaat',
+    credit: 'Met laatste payout {value}',
     gap: '{gap} vergeleken met de vorige stap',
     hazard: 'Kans om live te gaan: {step}',
     lead: 'Wat een account in elke fase waard is, als je het regelboek volgt.',
     title: 'Waarde per stap',
     trigger: 'Wanneer het live gaat: {step}',
     triggerLabel: 'Wanneer de firm het account live zet: {step}',
-    window: 'Telt {days} funded handelsdagen. Eindigt een account eerder, dan komt er een nieuw account voor in de plaats. “Verwacht per poging” hierboven telt maar één poging.',
+    window: 'Telt {days} funded handelsdagen en vervangt, anders dan “Verwacht per poging”, een account dat eindigt. “Met laatste payout” telt mee wat je op de laatste dag nog kunt aanvragen.',
 };

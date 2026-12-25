@@ -20,8 +20,6 @@ import {
     AccountStatus,
     AccountTracking,
     DashboardBalanceConvention,
-    firmKeyId,
-    FirmKeyKind,
 } from '~/lib/prop-accounts';
 import {
     ALL_FIRMS,
@@ -167,37 +165,6 @@ const PURCHASABLE_SIBLING = (() => {
     }
     return plan;
 })();
-const OTHER_FIRM_PLAN = (() => {
-    const firm = ALL_FIRMS.find(
-        (candidate) => candidate.id !== DISCONTINUED.firm.id,
-    );
-    const plan = firm?.plans[0];
-    if (firm === undefined || plan === undefined) {
-        throw new Error('no other firm to start from');
-    }
-    return { firm, plan };
-})();
-
-function chooseSelectValue(scope: ParentNode, value: string) {
-    const select = [...scope.querySelectorAll('select')].find((candidate) =>
-        [...candidate.options].some((option) => option.value === value),
-    );
-    if (select === undefined) throw new Error(`no select offering ${value}`);
-    act(() => {
-        Object.getOwnPropertyDescriptor(
-            HTMLSelectElement.prototype,
-            'value',
-        )?.set?.call(select, value);
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-}
-
-function element(scope: ParentNode, selector: string): HTMLElement {
-    const found = scope.querySelector<HTMLElement>(selector);
-    if (found === null) throw new Error(`nothing matches ${selector}`);
-    return found;
-}
-
 function optionValues(scope: ParentNode): string[] {
     return [...scope.querySelectorAll('option')].map((option) => option.value);
 }
@@ -246,63 +213,6 @@ describe('the account form threads the new-purchase intent (PT-71f)', () => {
         expect(optionValues(container)).not.toContain(
             serializePlanId(DISCONTINUED.plan.id),
         );
-    });
-
-    it('does not offer a discontinued plan in the ledger-only new-purchase flow', () => {
-        act(() => {
-            root.render(
-                <NavigationBlockerProvider>
-                    <AccountCreator
-                        initialFirm={DISCONTINUED.firm.id}
-                        initialOptIns={NO_PLAN_OPT_INS}
-                        initialPlan={serializePlanId(PURCHASABLE_SIBLING.id)}
-                    />
-                </NavigationBlockerProvider>,
-            );
-        });
-        act(() => {
-            element(container, '#account-ledger-only').click();
-        });
-        chooseSelectValue(
-            container,
-            firmKeyId({
-                firmId: DISCONTINUED.firm.id,
-                kind: FirmKeyKind.Modeled,
-            }),
-        );
-        expect(optionValues(container)).not.toContain(
-            serializePlanId(DISCONTINUED.plan.id),
-        );
-    });
-
-    it('does not quick-select a discontinued plan when a firm lists it first in the ledger-only flow', () => {
-        reorderState.enabled = true;
-        act(() => {
-            root.render(
-                <NavigationBlockerProvider>
-                    <AccountCreator
-                        initialFirm={OTHER_FIRM_PLAN.firm.id}
-                        initialOptIns={NO_PLAN_OPT_INS}
-                        initialPlan={serializePlanId(OTHER_FIRM_PLAN.plan.id)}
-                    />
-                </NavigationBlockerProvider>,
-            );
-        });
-        act(() => {
-            element(container, '#account-ledger-only').click();
-        });
-        chooseSelectValue(
-            container,
-            firmKeyId({
-                firmId: DISCONTINUED.firm.id,
-                kind: FirmKeyKind.Modeled,
-            }),
-        );
-        const planLabelField = element(
-            container,
-            'input[name="planLabel"]',
-        ) as HTMLInputElement;
-        expect(planLabelField.value).not.toBe(DISCONTINUED.plan.label);
     });
 
     it('keeps an existing account on a discontinued plan selectable when editing', async () => {

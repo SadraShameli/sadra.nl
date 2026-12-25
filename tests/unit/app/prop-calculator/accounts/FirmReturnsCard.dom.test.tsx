@@ -3,8 +3,12 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FirmReturnsCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/FirmReturnsCard';
-import { type FirmReturnsCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
-import { SampleLevel } from '~/lib/prop-accounts';
+import {
+    type CostCardModel,
+    type FirmReturnsCardModel,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+
+import { infoText } from '../infoPopover';
 
 type FirmReturnRow = FirmReturnsCardModel['rows'][number];
 
@@ -42,6 +46,17 @@ function row(
         ...overrides,
     };
 }
+
+const NO_COSTS: CostCardModel = {
+    byAccountSize: [],
+    byFirm: [],
+    byFirmAttemptCost: [],
+    byKind: [],
+    disclosures: [],
+    discountsByFirm: [],
+    discountsNote: null,
+    perPlan: [],
+};
 
 describe('FirmReturnsCard', () => {
     let container: HTMLDivElement;
@@ -81,10 +96,12 @@ describe('FirmReturnsCard', () => {
             ],
         };
         act(() => {
-            root.render(<FirmReturnsCard model={model} />);
+            root.render(
+                <FirmReturnsCard cost={NO_COSTS} model={model} notices={[]} />,
+            );
         });
         const multipleHeader = [...container.querySelectorAll('button')].find(
-            (button) => button.textContent === 'Multiple',
+            (button) => button.textContent === 'Return',
         );
         act(() => {
             multipleHeader?.dispatchEvent(
@@ -101,25 +118,54 @@ describe('FirmReturnsCard', () => {
         ]);
     });
 
-    it('shows a sample-level badge next to the attempts and funded counts once a threshold is set', () => {
-        const model: FirmReturnsCardModel = {
-            rows: [
-                row({
-                    attempts: '2',
-                    attemptsSampleLevel: SampleLevel.Low,
-                    firm: 'Thin sample firm',
-                    fundedAccounts: '1',
-                    fundedSampleLevel: SampleLevel.Adequate,
-                    key: 'thin',
-                    multiple: '1.00x',
-                }),
-            ],
-        };
+    it('adds the cost per attempt of the firm to its only table and links to the firms', () => {
         act(() => {
-            root.render(<FirmReturnsCard model={model} />);
+            root.render(
+                <FirmReturnsCard
+                    cost={{
+                        ...NO_COSTS,
+                        byFirmAttemptCost: [
+                            {
+                                attempts: '4',
+                                attemptsSampleLevel: null,
+                                costPerAttempt: '$133',
+                                firm: 'Alpha Prop',
+                                impliedAttempts: '3.5',
+                                key: 'alpha',
+                                retryFeeAttempts: '0',
+                                sortValues: {
+                                    attempts: 4,
+                                    costPerAttempt: 13_250,
+                                    impliedAttempts: 3.5,
+                                    retryFeeAttempts: 0,
+                                },
+                            },
+                        ],
+                    }}
+                    model={{
+                        rows: [
+                            row({
+                                firm: 'Alpha Prop',
+                                key: 'alpha',
+                                multiple: '1×',
+                            }),
+                        ],
+                    }}
+                    notices={['Harbor has no plan.']}
+                />,
+            );
         });
-        expect(container.textContent).toContain('Few results');
-        expect(container.textContent).toContain('Enough results');
+        expect(container.querySelector(':scope tbody')?.textContent).toContain(
+            '$133',
+        );
+        expect(
+            [...container.querySelectorAll('a')].map(
+                (link) => link.textContent,
+            ),
+        ).toContain('Open your firms');
+        expect(infoText(container, 'Return per firm')).toContain(
+            'Harbor has no plan.',
+        );
     });
 
     it('discloses the accounts of a firm that have no timeline', () => {
@@ -135,7 +181,9 @@ describe('FirmReturnsCard', () => {
             ],
         };
         act(() => {
-            root.render(<FirmReturnsCard model={model} />);
+            root.render(
+                <FirmReturnsCard cost={NO_COSTS} model={model} notices={[]} />,
+            );
         });
         expect(container.textContent).toContain(
             'Mixed firm: 1 account with an old plan and 1 account without a plan are not fully counted.',

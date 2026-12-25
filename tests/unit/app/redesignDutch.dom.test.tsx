@@ -65,7 +65,7 @@ afterEach(async () => {
 
 it('asks for a message in Dutch and explains what is missing', async () => {
     await renderDutch(<ContactPage />);
-    expect(title()).toBe('Neem contact op.');
+    expect(title()).toBe('Neem contact op');
     expect(document.querySelector('input')?.placeholder).toBe('Je naam');
     await submitForm();
     expect(pageText()).toContain('Vul je naam in');
@@ -73,9 +73,9 @@ it('asks for a message in Dutch and explains what is missing', async () => {
 
 it('translates the whole privacy policy', async () => {
     await renderDutch(await PrivacyPage());
-    expect(title()).toBe('Ons privacybeleid.');
+    expect(title()).toBe('Privacybeleid');
     expect(document.querySelectorAll('.legal-list > li')).toHaveLength(11);
-    expect(pageText()).toContain('Laatst bijgewerkt: 24 dec 2026');
+    expect(pageText()).toContain('Laatst bijgewerkt: 25 dec 2026');
     expect(pageText()).toContain('Een inloglink werkt 5 minuten;');
     expect(pageText()).toContain(
         'De site draait op Vercel. De database staat bij Neon in de EU (Frankfurt).',
@@ -85,7 +85,7 @@ it('translates the whole privacy policy', async () => {
 
 it('translates the terms and their link to the policy', async () => {
     await renderDutch(await TermsPage());
-    expect(title()).toBe('Onze voorwaarden.');
+    expect(title()).toBe('Gebruiksvoorwaarden');
     expect(document.querySelector('nav a')?.textContent).toBe('Privacybeleid');
 });
 

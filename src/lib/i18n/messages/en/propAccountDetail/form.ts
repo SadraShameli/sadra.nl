@@ -21,6 +21,8 @@ export const accountDetailFormMessages = {
         firstFundedTradeOn: 'First funded trade',
         fundedOn: 'Funded since',
         label: 'Name',
+        more: 'More details',
+        moreDescription: 'Copy group, round, tags and notes. All optional.',
         notes: 'Notes',
         overrideBudget: 'Allow more than the budget of the round',
         overrideBudgetHint:
@@ -38,22 +40,22 @@ export const accountDetailFormMessages = {
         title: 'Details',
     },
     firmsConsequence: 'Your own firms appear once they are loaded.',
-    fixFields: 'Correct the marked fields first.',
-    fixSnapshot: 'Correct the first balance first.',
+    fold: {
+        hide: 'Hide',
+        hideNamed: 'Hide {title}',
+        show: 'Show',
+        showNamed: 'Show {title}',
+    },
     ledgerOnly: {
-        accountSize: 'Account size ($)',
         accountSizeHint: 'Any size, in whole dollars.',
-        locked: 'You only keep track of the money here. You can choose a plan on the account page.',
         note: 'You only keep track of money here; there is no advice.',
         plan: 'Plan',
         planHint: 'The name your firm uses.',
-        statusNote:
-            'Record what happens to the account under “Events” on the account page.',
         toggle: 'My firm or size is not in the list',
     },
     liveStart: {
         hint: 'The balance the live account started with.',
-        label: 'Live balance at the start ($)',
+        label: 'Live balance at the start',
     },
     noun: {
         accounts: 'your accounts',
@@ -80,7 +82,6 @@ export const accountDetailFormMessages = {
             label: 'Risk per trade, at most',
         },
         maxTradesPerDay: {
-            hint: 'The most trades in one day.',
             label: 'Trades per day',
         },
         payoutRequestOverrideCents: {
@@ -92,6 +93,8 @@ export const accountDetailFormMessages = {
             label: 'Cushion you keep',
         },
     },
+    personalRulesDescription:
+        'Only for this account, when they are stricter than your rulebook. All optional.',
     personalRulesTitle: 'Your own limits',
     picker: {
         add: 'Add firm',
@@ -100,32 +103,26 @@ export const accountDetailFormMessages = {
             own: 'Your firms',
         },
         newFirm: 'Another firm',
-        newFirmPlaceholder: 'Name of the firm',
+        newFirmName: 'Name of the firm',
         pick: 'Choose a firm',
     },
     plan: {
         accountSize: 'Account size',
+        changeStage: 'Change the stage or status under Log',
         firm: 'Firm',
         instantFunded: 'This plan has no eval.',
-        noOptIns: 'This plan has no extra options.',
         options: 'Extra options',
         optionTakes: 'With the {option}',
         pickPlan: 'Choose a plan',
         planAndVariant: 'Plan',
         stage: 'Stage',
-        stageAndStatus: 'Stage: {stage}, status: {status}',
-        stageHint:
-            'You change the stage and status under “Events” on the account page.',
         tag: {
             'call-up-only': 'By invitation',
             discontinued: 'No longer sold',
             'instant-funded': 'No eval',
         },
         title: 'Firm and plan',
-        unmodeledSize: {
-            'ledger-only': '{size} (money only)',
-            modeled: '{size} (not known here)',
-        },
+        unmodeledSize: '{size} (not known here)',
     },
     readOnly: {
         archived: 'Archived',
@@ -138,10 +135,15 @@ export const accountDetailFormMessages = {
     snapshot: {
         check: 'Check this balance first',
         enterNow: 'Enter today’s balance now',
+        hideOptional: 'Hide optional figures',
         initial: 'First balance',
         ledgerOnlyNotice:
             'You only keep track of the money here, so this balance is not checked against plan rules.',
         misfit: 'This balance does not fit the account',
         saveFailed: 'The account was saved, but its balance was not: {reason}',
+        showOptional:
+            '{count, plural, one {Show {count, number} optional figure} other {Show {count, number} optional figures}}',
     },
+    wrongFields:
+        '{count, plural, one {{count, number} field needs your attention} other {{count, number} fields need your attention}}',
 } as const;

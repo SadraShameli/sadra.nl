@@ -17,12 +17,14 @@ import { rTicks } from '~/components/ui/chart/tick-text';
 import TimeLineChart from '~/components/ui/chart/time-line-chart';
 import { valueScaleOf } from '~/components/ui/chart/value-scale';
 import { type PeriodSummary } from '~/lib/dashboard';
+import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 
 import { OverviewMeasure } from './OverviewMeasure';
 
 interface PeriodRow {
     readonly label: string;
+    readonly title: string;
 }
 
 export function OverviewChart({
@@ -34,15 +36,24 @@ export function OverviewChart({
 }) {
     switch (measure) {
         case OverviewMeasure.PlanFollowed: {
-            return <PlanFollowedChart bars={summary.adherence} />;
+            return <PlanFollowedChart summary={summary} />;
         }
         case OverviewMeasure.Result: {
             return <ResultChart days={summary.resultDays} />;
         }
         case OverviewMeasure.Workouts: {
-            return <WorkoutsChart bars={summary.workouts} />;
+            return <WorkoutsChart summary={summary} />;
         }
     }
+}
+
+function partLabels(
+    { format, t }: TextContext<'profile.overview.chart'>,
+    date: Date,
+    isWeekly: boolean,
+): PeriodRow {
+    const label = format.dayMonth(date);
+    return { label, title: isWeekly ? t('weekOf', { date: label }) : label };
 }
 
 function PeriodBarChart({
@@ -64,7 +75,7 @@ function PeriodBarChart({
                 <ChartValueAxis scale={scale} text={format.count} />
                 <ChartPeriodAxis dataKey="label" />
                 <ChartTooltip<PeriodRow>
-                    labelOf={({ label }) => label}
+                    labelOf={({ title }) => title}
                     valueText={format.count}
                 />
                 {children}
@@ -73,12 +84,10 @@ function PeriodBarChart({
     );
 }
 
-function PlanFollowedChart({
-    bars,
-}: {
-    readonly bars: PeriodSummary['adherence'];
-}) {
-    const { format, t } = useText('profile.overview.chart');
+function PlanFollowedChart({ summary }: { readonly summary: PeriodSummary }) {
+    const text = useText('profile.overview.chart');
+    const { t } = text;
+    const bars = summary.adherence;
     return (
         <PeriodBarChart
             config={{
@@ -96,7 +105,7 @@ function PlanFollowedChart({
             rows={bars.map(({ date, followed, total }) => ({
                 deviated: total - followed,
                 followed,
-                label: format.dayMonth(date),
+                ...partLabels(text, date, summary.isWeekly),
             }))}
             totals={bars.map(({ total }) => total)}
         >
@@ -121,7 +130,7 @@ function ResultChart({ days }: { readonly days: PeriodSummary['resultDays'] }) {
     return (
         <TimeLineChart
             hasZero
-            label={t('measures.result')}
+            label={t('total')}
             points={points}
             size={ChartSize.Compact}
             tickTextOf={(scale) => rTicks(format, scale)}
@@ -130,8 +139,10 @@ function ResultChart({ days }: { readonly days: PeriodSummary['resultDays'] }) {
     );
 }
 
-function WorkoutsChart({ bars }: { readonly bars: PeriodSummary['workouts'] }) {
-    const { format, t } = useText('profile.overview.chart');
+function WorkoutsChart({ summary }: { readonly summary: PeriodSummary }) {
+    const text = useText('profile.overview.chart');
+    const { t } = text;
+    const bars = summary.workouts;
     return (
         <PeriodBarChart
             config={{
@@ -142,7 +153,7 @@ function WorkoutsChart({ bars }: { readonly bars: PeriodSummary['workouts'] }) {
                 },
             }}
             rows={bars.map(({ date, workouts }) => ({
-                label: format.dayMonth(date),
+                ...partLabels(text, date, summary.isWeekly),
                 workouts,
             }))}
             totals={bars.map(({ workouts }) => workouts)}

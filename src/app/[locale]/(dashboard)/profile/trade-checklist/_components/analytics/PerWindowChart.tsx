@@ -43,6 +43,7 @@ export function PerWindowChart({
             bars={bars}
             className="app-trade-checklist__per-window-chart"
             measure={OutcomeMeasure.WinRate}
+            nameLabel={t('journal.window')}
         />
     );
 }

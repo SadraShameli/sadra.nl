@@ -16,17 +16,18 @@ import {
     type CopyGroupWorkerRequest,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/copyGroupWorkerMessages';
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
-import { ComputingIndicator } from '~/components/ComputingIndicator';
 import { InfoNote } from '~/components/InfoNote';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { Button } from '~/components/ui/button';
+import { Spinner } from '~/components/ui/spinner';
 import { useText } from '~/lib/i18n/useText';
 import { assumptionText } from '~/lib/prop-calculator/advisor';
 import { CopyGroupSimulationRejectionKind } from '~/lib/prop-calculator/simulator';
 
 import {
     copyGroupFigureRowsOf,
+    copyGroupPendingFigures,
     type CopyGroupSimulationPlan,
     CopyGroupSimulationPlanKind,
     type CopyGroupSimulationPlanMember,
@@ -133,6 +134,12 @@ function Outcome({
                         outcome.result,
                         plan.horizonDays,
                     ).map((row) => ({
+                        caption:
+                            row.margin === null
+                                ? ''
+                                : t('simulation.margin', {
+                                      margin: row.margin,
+                                  }),
                         id: row.key,
                         info: row.note,
                         label: row.label,
@@ -145,7 +152,8 @@ function Outcome({
 }
 
 function ReadyCard({ plan }: { readonly plan: ReadyPlan }) {
-    const { format, t } = useText('propAccountPages.copyGroups');
+    const text = useText('propAccountPages.copyGroups');
+    const { format, t } = text;
     const engineText = useText('propEngine');
     const toolsText = useText('propTools');
     const task = useWorkerTask<
@@ -212,7 +220,14 @@ function ReadyCard({ plan }: { readonly plan: ReadyPlan }) {
                     size="sm"
                     variant="outline"
                 >
-                    {t(hasRun ? 'simulation.runAgain' : 'simulation.run')}
+                    {isRunning && <Spinner />}
+                    {t(
+                        isRunning
+                            ? 'simulation.running'
+                            : hasRun
+                              ? 'simulation.runAgain'
+                              : 'simulation.run',
+                    )}
                 </Button>
             </div>
             <div aria-busy={isRunning} role="status">
@@ -221,7 +236,21 @@ function ReadyCard({ plan }: { readonly plan: ReadyPlan }) {
                         {t('simulation.changed')}
                     </p>
                 )}
-                {isRunning && <ComputingIndicator />}
+                {isRunning && (
+                    <StatStrip
+                        isLoading
+                        items={copyGroupPendingFigures(
+                            text,
+                            plan.horizonDays,
+                        ).map(({ key: id, label }) => ({
+                            caption: '',
+                            id,
+                            info: '',
+                            label,
+                            value: null,
+                        }))}
+                    />
+                )}
                 {state.phase === WorkerTaskPhase.Done &&
                     state.result.kind ===
                         CopyGroupWorkerOutcomeKind.Simulated && (

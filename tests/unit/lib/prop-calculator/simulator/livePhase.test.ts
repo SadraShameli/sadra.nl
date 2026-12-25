@@ -2432,3 +2432,47 @@ describe('N-76: simulateLiveAccount refuses percent-of-cushion live risk without
         expect(out.liveBustProbability).toBe(1);
     });
 });
+
+function apexLiveYear(seed: number, trials: number) {
+    return simulateLiveAccount({
+        horizonDays: TRADING_DAYS_PER_YEAR,
+        instrument: InstrumentSymbol.NQ,
+        payoutRequestSize: 1000,
+        plan: buildApexLivePlan({
+            postLock: fraction(0.1),
+            preLock: fraction(0.05),
+        }),
+        rrRatio: 2,
+        seed,
+        stopPoints: 25,
+        tradesPerDay: 1,
+        trials,
+        winrate: 0.4,
+    });
+}
+
+describe('the margins of a simulated live account', () => {
+    const TRIALS = 1000;
+    const SEEDS = Array.from({ length: 16 }, (_, index) => index + 1);
+    it('gives the same figures for the same inputs', () => {
+        expect(apexLiveYear(42, 300)).toStrictEqual(apexLiveYear(42, 300));
+    });
+
+    it('states a yearly average whose margin covers a long run', () => {
+        const long = apexLiveYear(1, 20_000).expectedAnnualWithdrawalRate;
+        const estimates = SEEDS.map(
+            (seed) =>
+                apexLiveYear(seed, TRIALS).estimates
+                    .expectedAnnualWithdrawalRate,
+        );
+        const errorsOff = estimates.map(({ standardError, value }) =>
+            Math.abs((value - long) / (standardError ?? 0)),
+        );
+        expect(
+            errorsOff.filter((errors) => errors <= 1).length,
+        ).toBeGreaterThanOrEqual(SEEDS.length / 2);
+        expect(
+            errorsOff.filter((errors) => errors <= 2).length,
+        ).toBeGreaterThanOrEqual(SEEDS.length - 4);
+    });
+});

@@ -83,7 +83,7 @@ describe('the shared rung table (PT-101)', () => {
             ),
         ).toEqual([
             ['1', '$250', '$500', '$250', 'Because of the daily loss limit.'],
-            ['2', '$100', '$200', '$350', ''],
+            ['2', '$100', '$200', '$350', '-Not available'],
         ]);
     });
 

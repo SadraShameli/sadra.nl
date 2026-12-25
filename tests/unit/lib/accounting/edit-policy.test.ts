@@ -29,11 +29,11 @@ describe('bookingLock', () => {
     });
 
     it('blocks editing on an interrupted run and says how to continue', () => {
-        expect(lockOf('posting', {}, 16)).toContain('Continue the run');
+        expect(lockOf('posting', {}, 16)).toContain('Continue the import');
     });
 
     it('blocks editing on a fully posted run', () => {
-        expect(lockOf('posted')).toContain('already posted');
+        expect(lockOf('posted')).toContain('Already posted');
     });
 
     it('allows editing a not-yet-posted booking on a partial run', () => {
@@ -42,7 +42,7 @@ describe('bookingLock', () => {
 
     it('blocks editing a booking that already posted on a partial run', () => {
         expect(lockOf('partial', { 't-1': { status: 'posted' } })).toContain(
-            'would not reach',
+            'Already posted',
         );
     });
 

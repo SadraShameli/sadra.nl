@@ -1,61 +1,67 @@
-import { subMonths } from 'date-fns';
-import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
+import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
 import { AnalyticsDashboard } from '~/app/[locale]/(dashboard)/profile/lifting/_components/AnalyticsDashboard';
-import { LiftingPageHeader } from '~/app/[locale]/(dashboard)/profile/lifting/_components/LiftingPageHeader';
+import {
+    DEFAULT_ANALYTICS_PERIOD,
+    periodRange,
+    yearRange,
+} from '~/app/[locale]/(dashboard)/profile/lifting/_components/analyticsPeriods';
+import { DashboardPage } from '~/components/dashboard';
 import { PageTransition } from '~/components/PageTransition';
 import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
+import { routes } from '~/lib/site/routes';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
-const PENDING_RANGE = { from: new Date(0), to: new Date(0) };
+const PENDING_NOW = new Date(0);
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata() {
     const { t } = await serverText('lifting');
-    return {
-        description: t('pages.analytics.metaDescription'),
-        title: t('pages.analytics.metaTitle'),
-    };
+    return pageMetadata(routes.lifting.analytics, t('pages.analytics.lead'));
 }
 
 export default async function LiftingAnalyticsPage() {
     const { t } = await serverText('lifting');
     return (
         <PageTransition>
-            <div className="app-lifting__analytics">
-                <LiftingPageHeader
-                    description={t('pages.analytics.lead')}
-                    title={t('pages.analytics.title')}
-                />
+            <DashboardPage
+                description={t('pages.analytics.lead')}
+                title={await readPageName(routes.lifting.analytics)}
+            >
                 <Suspense
                     fallback={
                         <PendingPage>
-                            <AnalyticsDashboard range={PENDING_RANGE} />
+                            <AnalyticsDashboard now={PENDING_NOW} />
                         </PendingPage>
                     }
                 >
                     <LiftingAnalyticsContent />
                 </Suspense>
-            </div>
+            </DashboardPage>
         </PageTransition>
     );
 }
 
 async function LiftingAnalyticsContent() {
     await requireSessionUser();
-    const to = new Date();
-    const range = { from: subMonths(to, 3), to };
+    const now = new Date();
+    const period = periodRange(DEFAULT_ANALYTICS_PERIOD, now);
+    const year = yearRange(now);
+    const { analytics } = trpc.lifting;
     await Promise.all([
         prefetch(trpc.lifting.settings.get.queryOptions()),
-        prefetch(trpc.lifting.analytics.volumePerMuscle.queryOptions(range)),
-        prefetch(trpc.lifting.analytics.consistency.queryOptions()),
-        prefetch(trpc.lifting.analytics.frequencyHeatmap.queryOptions(range)),
+        prefetch(analytics.volumePerMuscle.queryOptions(period)),
+        prefetch(analytics.frequencyHeatmap.queryOptions(year)),
+        prefetch(analytics.consistency.queryOptions()),
     ]);
     return (
         <HydrateClient>
-            <AnalyticsDashboard range={range} />
+            <AnalyticsDashboard now={now} />
         </HydrateClient>
     );
 }

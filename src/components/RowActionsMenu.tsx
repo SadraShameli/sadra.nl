@@ -6,7 +6,10 @@ import { useTranslations } from 'next-intl';
 import { type ReactNode, type RefObject, useRef, useState } from 'react';
 
 import { Button } from '~/components/ui/button';
-import { ConfirmDialog } from '~/components/ui/confirm-dialog';
+import {
+    ConfirmDialog,
+    type ConfirmTone,
+} from '~/components/ui/confirm-dialog';
 import {
     DataTableAlign,
     type DataTableColumn,
@@ -27,6 +30,7 @@ import {
 import { type AppRoute } from '~/lib/i18n/AppRoute';
 import { Link } from '~/lib/i18n/navigation';
 import { type Translator } from '~/lib/i18n/Translator';
+import { cn } from '~/lib/utilities';
 
 export enum RowActionKind {
     Download = 'download',
@@ -58,7 +62,9 @@ interface RowActionBase {
 interface RowActionConfirm {
     readonly confirmLabel: RowActionLabel;
     readonly description: ReactNode;
+    readonly isBlocked?: boolean;
     readonly title: ReactNode;
+    readonly tone?: ConfirmTone;
 }
 
 type RowActionLabel = string | { readonly standard: StandardRowAction };
@@ -82,17 +88,24 @@ const DELETE_LABEL = { standard: StandardRowAction.Delete } as const;
 
 export function deleteRowAction({
     description,
+    isBlocked,
     isDisabled,
     onDelete,
     title,
 }: {
     readonly description: ReactNode;
+    readonly isBlocked?: boolean;
     readonly isDisabled?: boolean;
     readonly onDelete: () => void;
     readonly title: ReactNode;
 }): RowSelectAction {
     return {
-        confirm: { confirmLabel: DELETE_LABEL, description, title },
+        confirm: {
+            confirmLabel: DELETE_LABEL,
+            description,
+            isBlocked,
+            title,
+        },
         icon: Trash2,
         isDestructive: true,
         isDisabled,
@@ -241,6 +254,7 @@ export function RowActionsMenu({
                 <ConfirmDialog
                     confirmLabel={labelText(t, confirming.confirm.confirmLabel)}
                     description={confirming.confirm.description}
+                    isBlocked={confirming.confirm.isBlocked}
                     isPending={isPending}
                     onConfirm={() => {
                         confirming.onSelect();
@@ -251,6 +265,7 @@ export function RowActionsMenu({
                     }}
                     open
                     title={confirming.confirm.title}
+                    tone={confirming.confirm.tone}
                 />
             )}
         </>
@@ -339,11 +354,20 @@ function SingleRowAction({
         </>
     );
     const isDisabled = isPending || action.isDisabled === true;
+    const isDestructive =
+        action.kind === RowActionKind.Select && action.isDestructive === true;
     const shared = {
         'aria-label': t('rowActions.single', { action: text, label: rowLabel }),
-        className: 'app-row-actions',
+        className: cn(
+            'app-row-actions',
+            isDestructive && isIconOnly && 'border-transparent',
+        ),
         size: isIconOnly ? 'icon-sm' : 'sm',
-        variant: isIconOnly ? 'ghost' : 'outline',
+        variant: isDestructive
+            ? 'destructive'
+            : isIconOnly
+              ? 'ghost'
+              : 'outline',
     } as const;
     const button =
         isDisabled || action.kind === RowActionKind.Select ? (

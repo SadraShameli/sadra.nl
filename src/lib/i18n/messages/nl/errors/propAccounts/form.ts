@@ -4,7 +4,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchAccountFormMessages: Translated<typeof accountFormMessages> =
     {
         accountLabelRequired:
-            'Vul een label in om dit account te herkennen, zoals “Apex 50K 1”.',
+            'Vul een naam voor dit account in, zoals “Apex 50K 1”',
         actualRisk: 'Vul een geldig risicobedrag in',
         eventKind: 'Kies de gebeurtenis die je wilt vastleggen.',
         feeAmount: 'Vul het bedrag in dat je hebt betaald',
@@ -18,4 +18,5 @@ export const dutchAccountFormMessages: Translated<typeof accountFormMessages> =
         groupNameTooLong: 'Gebruik voor de groepsnaam hoogstens {max} tekens.',
         ledgerSize: 'Vul de accountgrootte in hele dollars in',
         textTooLong: 'Gebruik hoogstens {max} tekens.',
+        violationKind: 'Kies wat er misging.',
     };

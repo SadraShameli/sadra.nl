@@ -157,3 +157,67 @@ describe('lifting program schedule validation', () => {
         expect(writesOf(queries)).toHaveLength(1);
     });
 });
+
+function callerFollowing(currentWeek: number, isOwned = true) {
+    const { database, queries } = createFakeDatabase((query) => {
+        if (readTable(query) === 'sadranl_lifting_user_program')
+            return [
+                {
+                    current_day: 1,
+                    current_week: currentWeek,
+                    id: 'enrollment',
+                },
+            ];
+        return isOwned && writeTable(query) === PROGRAM_TABLE
+            ? [{ slug: 'shorter-plan' }]
+            : [];
+    });
+    const caller = createCallerFactory(liftingProgramRouter)({
+        db: database,
+        headers: new Headers(),
+        session: { user: { id: USER_ID, role: 'user' } } as never,
+    });
+    return { caller, queries };
+}
+
+describe('changing an own program', () => {
+    const INPUT = {
+        category: 'strength',
+        daysPerWeek: 1,
+        id: PROGRAM_ID,
+        lengthWeeks: 1,
+        name: 'Shorter plan',
+        schedule: VALID_SCHEDULE,
+    } as const;
+
+    it('only changes a program of the user that is not built in', async () => {
+        const { caller, queries } = callerFollowing(1);
+        await expect(caller.updateCustom(INPUT)).resolves.toEqual({
+            slug: 'shorter-plan',
+        });
+        const [update] = writesOf(queries);
+        expect(update?.text).toMatch(/"owner_id" = \$\d+/u);
+        expect(update?.text).toMatch(/"is_official" = \$\d+/u);
+        expect(update?.params).toContain(USER_ID);
+        expect(writesOf(queries)).toHaveLength(1);
+    });
+
+    it('refuses a program of somebody else', async () => {
+        const { caller, queries } = callerFollowing(1, false);
+        await expect(caller.updateCustom(INPUT)).rejects.toMatchObject({
+            code: 'NOT_FOUND',
+        });
+        expect(writesOf(queries)).toHaveLength(1);
+    });
+
+    it('moves somebody who was further along to the last day that is left', async () => {
+        const { caller, queries } = callerFollowing(5);
+        await caller.updateCustom(INPUT);
+        const [, moved] = writesOf(queries);
+        expect(writeTable(moved ?? { params: [], text: '' })).toBe(
+            'sadranl_lifting_user_program',
+        );
+        expect(moved?.params).toContain(USER_ID);
+        expect(moved?.params.slice(0, 2)).toEqual([1, 1]);
+    });
+});

@@ -21,6 +21,7 @@ import {
 import { OverviewSectionId } from './overviewSections';
 import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
+import { TooFewResultsNote } from './TooFewResultsNote';
 
 enum AttemptEconomicsCardColumn {
     AttemptCost = 'attempt-cost',
@@ -67,19 +68,53 @@ function attemptEconomicsColumns(
         },
         {
             align: DataTableAlign.End,
-            header: t('columns.attemptCost'),
-            id: AttemptEconomicsCardColumn.AttemptCost,
-            missingReason: toolsT('missingReason.attemptCost'),
-            sortValueOf: (row) => row.sortValues.attemptCost,
-            textOf: (row) => row.attemptCost,
-        },
-        {
-            align: DataTableAlign.End,
             header: t('columns.passRate'),
             id: AttemptEconomicsCardColumn.PassRate,
             missingReason: toolsT('missingReason.attemptCost'),
             sortValueOf: (row) => row.sortValues.passRate,
             textOf: (row) => row.passRate,
+        },
+        {
+            align: DataTableAlign.End,
+            className: MODELED_CLASS,
+            header: t('columns.modeledPassRate'),
+            id: AttemptEconomicsCardColumn.ModeledPassRate,
+            missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.sortValues.modeledPassRate,
+            textOf: (row) => row.modeledPassRate,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('attempts.realizedEv'),
+            id: AttemptEconomicsCardColumn.RealizedEVPerAttempt,
+            missingReason: toolsT('missingReason.attemptCost'),
+            sortValueOf: (row) => row.sortValues.realizedEvPerAttempt,
+            textOf: (row) => row.realizedEvPerAttempt,
+        },
+        {
+            align: DataTableAlign.End,
+            className: MODELED_CLASS,
+            header: t('attempts.modeledEv'),
+            id: AttemptEconomicsCardColumn.ModeledEVPerAttempt,
+            missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.sortValues.modeledEvPerAttempt,
+            textOf: (row) => row.modeledEvPerAttempt,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('attempts.marginHeader'),
+            id: AttemptEconomicsCardColumn.MarginAboveBreakeven,
+            missingReason: toolsT('missingReason.attemptValue'),
+            sortValueOf: (row) => row.sortValues.marginAboveBreakeven,
+            textOf: (row) => row.marginAboveBreakeven,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('columns.attemptCost'),
+            id: AttemptEconomicsCardColumn.AttemptCost,
+            missingReason: toolsT('missingReason.attemptCost'),
+            sortValueOf: (row) => row.sortValues.attemptCost,
+            textOf: (row) => row.attemptCost,
         },
         {
             align: DataTableAlign.End,
@@ -131,32 +166,6 @@ function attemptEconomicsColumns(
         },
         {
             align: DataTableAlign.End,
-            header: t('attempts.realizedEv'),
-            id: AttemptEconomicsCardColumn.RealizedEVPerAttempt,
-            missingReason: toolsT('missingReason.attemptCost'),
-            sortValueOf: (row) => row.sortValues.realizedEvPerAttempt,
-            textOf: (row) => row.realizedEvPerAttempt,
-        },
-        {
-            align: DataTableAlign.End,
-            className: MODELED_CLASS,
-            header: t('attempts.modeledEv'),
-            id: AttemptEconomicsCardColumn.ModeledEVPerAttempt,
-            missingReason: toolsT('missingReason.engine'),
-            sortValueOf: (row) => row.sortValues.modeledEvPerAttempt,
-            textOf: (row) => row.modeledEvPerAttempt,
-        },
-        {
-            align: DataTableAlign.End,
-            className: MODELED_CLASS,
-            header: t('columns.modeledPassRate'),
-            id: AttemptEconomicsCardColumn.ModeledPassRate,
-            missingReason: toolsT('missingReason.engine'),
-            sortValueOf: (row) => row.sortValues.modeledPassRate,
-            textOf: (row) => row.modeledPassRate,
-        },
-        {
-            align: DataTableAlign.End,
             className: MODELED_CLASS,
             header: t('attempts.modeledPayoutRate'),
             id: AttemptEconomicsCardColumn.ModeledPayoutRate,
@@ -182,16 +191,23 @@ function attemptEconomicsColumns(
             sortValueOf: (row) => row.sortValues.modeledFundedValue,
             textOf: (row) => row.modeledFundedValue,
         },
-        {
-            align: DataTableAlign.End,
-            header: t('attempts.marginHeader'),
-            id: AttemptEconomicsCardColumn.MarginAboveBreakeven,
-            missingReason: toolsT('missingReason.attemptValue'),
-            sortValueOf: (row) => row.sortValues.marginAboveBreakeven,
-            textOf: (row) => row.marginAboveBreakeven,
-        },
     ];
 }
+
+const HIDDEN_AT_FIRST: Readonly<
+    Partial<Record<AttemptEconomicsCardColumn, false>>
+> = {
+    [AttemptEconomicsCardColumn.AttemptCost]: false,
+    [AttemptEconomicsCardColumn.AveragePayout]: false,
+    [AttemptEconomicsCardColumn.BreakevenPassRate]: false,
+    [AttemptEconomicsCardColumn.FundedValue]: false,
+    [AttemptEconomicsCardColumn.FundedValueAttemptCost]: false,
+    [AttemptEconomicsCardColumn.ModeledFundedValue]: false,
+    [AttemptEconomicsCardColumn.ModeledPayoutRate]: false,
+    [AttemptEconomicsCardColumn.ModeledPayoutsPerPaidFunded]: false,
+    [AttemptEconomicsCardColumn.PayoutRate]: false,
+    [AttemptEconomicsCardColumn.PayoutsPerPaidFunded]: false,
+};
 
 export const AttemptEconomicsCard = memo(function AttemptEconomicsCard({
     model,
@@ -212,6 +228,7 @@ export const AttemptEconomicsCard = memo(function AttemptEconomicsCard({
     }
     return (
         <OverviewPanel
+            hasCalculatedFigures
             info={
                 <InfoStack>
                     <ul
@@ -242,9 +259,15 @@ export const AttemptEconomicsCard = memo(function AttemptEconomicsCard({
                     },
                 )}
                 data={[...model.rows]}
+                hasColumnsMenu
+                initialColumnVisibility={HIDDEN_AT_FIRST}
+                initialSorting={[
+                    { desc: false, id: AttemptEconomicsCardColumn.Plan },
+                ]}
                 kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
             />
+            <TooFewResultsNote note={model.rateNote} />
         </OverviewPanel>
     );
 });

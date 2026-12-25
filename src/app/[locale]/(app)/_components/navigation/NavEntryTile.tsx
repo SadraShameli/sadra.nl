@@ -27,7 +27,7 @@ export function NavEntryTile({ entry }: { readonly entry: NavEntry }) {
                         {t(entry.labelKey)}
                     </BlockableLink>
                 </ItemTitle>
-                <ItemDescription className="line-clamp-3 text-xs text-ink-muted">
+                <ItemDescription className="line-clamp-none text-xs text-ink-muted">
                     {t(entry.descriptionKey)}
                 </ItemDescription>
             </ItemContent>

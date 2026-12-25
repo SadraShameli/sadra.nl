@@ -22,28 +22,6 @@ function currentLabels(pathname: string): string[] {
 }
 
 describe('accounting page headers', () => {
-    it('links the run detail page back to the runs page, under the runs page name', () => {
-        expect(
-            accountingSectionPage(AccountingSection.RunDetail).backLink,
-        ).toEqual({ href: accounting.runs, labelKey: 'accounting.runs' });
-        expect(
-            accountingSectionPage(AccountingSection.RunDetail).backLink
-                ?.labelKey,
-        ).toBe(accountingSectionPage(AccountingSection.Runs).titleKey);
-    });
-
-    it('gives every other section no back link, so it keeps the importer eyebrow', () => {
-        const others = Object.values(AccountingSection).filter(
-            (section) => section !== AccountingSection.RunDetail,
-        );
-
-        for (const section of others) {
-            expect(accountingSectionPage(section).backLink, section).toBe(
-                undefined,
-            );
-        }
-    });
-
     it('names each page with one short title', () => {
         expect(
             [
@@ -61,9 +39,9 @@ describe('accounting page headers', () => {
         ).toEqual([
             'Import',
             'Visualizations',
-            'Runs',
+            'Imports',
             'Transactions',
-            'Mutations',
+            'Entries',
             'Ledgers',
             'Booking rules',
             'Connections',
@@ -75,7 +53,7 @@ describe('ACCOUNTING_NAV', () => {
     it('lists the short section nav in order', () => {
         expect(
             ACCOUNTING_NAV.map((item) => navigationLabel(item.labelKey)),
-        ).toEqual(['Import', 'Visualizations', 'Runs', 'Data', 'Setup']);
+        ).toEqual(['Import', 'Visualizations', 'Imports', 'Data', 'Setup']);
         expect(ACCOUNTING_NAV.map((item) => item.href)).toEqual([
             accounting.index,
             accounting.visualizations,
@@ -101,7 +79,7 @@ describe('ACCOUNTING_NAV', () => {
                 'Data',
                 [
                     ['Transactions', accounting.transactions],
-                    ['Mutations', accounting.mutations],
+                    ['Entries', accounting.mutations],
                     ['Ledgers', accounting.ledgers],
                 ],
             ],
@@ -188,7 +166,7 @@ describe('ACCOUNTING_NAV', () => {
         for (const pathname of STATIC_ACCOUNTING_ROUTES) {
             expect(currentLabels(pathname), pathname).toHaveLength(1);
         }
-        expect(currentLabels(accounting.mutations)).toEqual(['Mutations']);
+        expect(currentLabels(accounting.mutations)).toEqual(['Entries']);
         expect(currentLabels(accounting.connections)).toEqual(['Connections']);
         expect(currentLabels(accounting.index)).toEqual(['Import']);
     });

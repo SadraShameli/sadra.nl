@@ -1,6 +1,7 @@
 export interface ScrollToTopSnapshot {
     readonly footerTop: null | number;
     readonly hasActionUnderButton: boolean;
+    readonly isScrollingUp: boolean;
     readonly scrollY: number;
     readonly viewportHeight: number;
 }
@@ -18,5 +19,10 @@ export function isScrollToTopVisible(snapshot: ScrollToTopSnapshot): boolean {
     const isFooterInView =
         snapshot.footerTop !== null &&
         snapshot.footerTop < snapshot.viewportHeight;
-    return hasScrolledFar && !isFooterInView && !snapshot.hasActionUnderButton;
+    return (
+        hasScrolledFar &&
+        snapshot.isScrollingUp &&
+        !isFooterInView &&
+        !snapshot.hasActionUnderButton
+    );
 }

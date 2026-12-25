@@ -95,12 +95,23 @@ describe('the assessment detail dialog', () => {
         expect(renderLoss(187.5)).toContain('Risked $187.50');
     });
 
-    it('says the components were not scored when a knockout skipped scoring', () => {
+    it('says once why a trade was ruled out, without scores that were never given', () => {
         const row = knockedOut();
         expect(row.recommendation).toBe('hard-skip');
         const text = renderRow(row);
-        expect(text).toContain('Not scored');
-        expect(text).not.toContain('0.0 / 0');
+        expect(text).toContain('Warnings');
+        expect(text).not.toContain('Not scored');
+        expect(text).not.toContain('Weaknesses');
+        expect(text).not.toContain('0/0');
+    });
+
+    it('names the state of mind of a trade that was ruled out', () => {
+        const row = knockedOut();
+        const mental = { ...row.answers.mental, hesitation: true };
+        expect(
+            renderRow({ ...row, answers: { ...row.answers, mental } }),
+        ).toContain('State of mindHesitation');
+        expect(renderRow(row)).not.toContain('State of mind');
     });
 
     it('marks a component the plan weights at zero as not weighted instead of skipped', () => {
@@ -110,6 +121,59 @@ describe('the assessment detail dialog', () => {
         expect(text).toContain('State of mindDoes not count');
         expect(text).not.toContain('Skipped');
         expect(text).not.toContain('Not scored');
+    });
+
+    it('shows the note before the scores, the New York time and the plan', () => {
+        const { answers } = assessment();
+        act(() => {
+            root.render(
+                <AssessmentDetailDialog
+                    onClose={vi.fn()}
+                    planName="Funded plan"
+                    row={assessment({
+                        answers: {
+                            ...answers,
+                            finals: { ...answers.finals, notes: 'My own note' },
+                        },
+                    })}
+                />,
+            );
+        });
+        const text = document.body.textContent;
+        expect(text).toContain('10 Sep 2026, 10:00 ET');
+        expect(text).toContain('Funded plan');
+        expect(text).toContain('Open');
+        expect(text.indexOf('My own note')).toBeLessThan(
+            text.indexOf('Scores per part'),
+        );
+    });
+
+    it('shows the risk of the plan as it was then, by the type of account', () => {
+        const { answers, planSnapshot } = assessment();
+        const snapshot = {
+            ...planSnapshot,
+            risk: { ...planSnapshot.risk, evalDollars: 120, fundedDollars: 80 },
+        };
+        expect(renderRow(assessment({ planSnapshot: snapshot }))).toContain(
+            'Normal risk: $120',
+        );
+        expect(
+            renderRow(
+                assessment({
+                    answers: {
+                        ...answers,
+                        context: { ...answers.context, accountType: 'funded' },
+                    },
+                    planSnapshot: snapshot,
+                }),
+            ),
+        ).toContain('Normal risk: $80');
+    });
+
+    it('explains every score and says how the setup could have been better', () => {
+        const text = renderRow(knockedOut());
+        expect(text).toContain('How to make this setup better');
+        expect(renderRow(assessment())).toContain('Clear head');
     });
 
     it('states whether the plan was followed with an icon instead of a text glyph', () => {

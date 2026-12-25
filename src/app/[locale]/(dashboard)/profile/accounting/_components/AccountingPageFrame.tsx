@@ -25,20 +25,13 @@ export function AccountingPageFrame({
 }) {
     const t = useTranslations('navigation');
     const leadOf = useTranslations('accounting.labels.leads');
-    const page = accountingSectionPage(section);
     return (
         <PageTransition>
             <div className={className}>
                 <PageHeader
                     actions={actions}
-                    backLink={
-                        page.backLink && {
-                            href: page.backLink.href,
-                            label: t(page.backLink.labelKey),
-                        }
-                    }
                     lead={leadOf(section)}
-                    title={t(page.titleKey)}
+                    title={t(accountingSectionPage(section).titleKey)}
                 />
                 <Suspense fallback={<PendingPage>{pending}</PendingPage>}>
                     {children}

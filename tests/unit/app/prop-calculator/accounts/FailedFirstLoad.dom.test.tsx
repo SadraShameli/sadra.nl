@@ -150,10 +150,16 @@ describe('a prop page whose first load failed', () => {
         ['rounds', <RoundsView key="page" />],
         ['next slot', <NextSlotView key="page" userId="user-a" />],
         ['edge', <EdgeView key="page" />],
-        ['copy groups', <CopyGroupsView key="page" userId="user-a" />],
+        [
+            'copy groups',
+            <CopyGroupsView key="page" title="Copy groups" userId="user-a" />,
+        ],
         ['import', <ImportView key="page" />],
         ['review', <WeeklyReviewView key="page" />],
-        ['rulebook', <RulebookView key="page" tradingPlan={null} />],
+        [
+            'rulebook',
+            <RulebookView key="page" title="Rulebook" tradingPlan={null} />,
+        ],
     ])(
         'says so once on the %s page, with one way to try again',
         (_page, view) => {

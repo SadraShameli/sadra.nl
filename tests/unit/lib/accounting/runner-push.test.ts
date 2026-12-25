@@ -119,7 +119,7 @@ vi.mock('~/lib/observability/logger', () => ({ captureError: vi.fn() }));
 const { runPush } = await import('~/lib/accounting/runner');
 
 const DUPLICATE_IN_ENGLISH =
-    'Not sent to Moneybird: Possible duplicate: mutation 77 on 2026-01-03 has the same amount and ledger.';
+    'Not sent to Moneybird: Possible duplicate: entry 77 on 2026-01-03 has the same amount and ledger.';
 const DUPLICATE_IN_DUTCH =
     'Niet verstuurd naar Moneybird: Mogelijk dubbel: mutatie 77 op 2026-01-03 heeft hetzelfde bedrag en dezelfde grootboekrekening.';
 const inDutch = errorTextIn(Locale.Dutch);

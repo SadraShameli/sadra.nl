@@ -2,7 +2,7 @@ import { act, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { HubAccountsTeaser } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/hub/HubAccountsTeaser';
+import { HubBody } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/hub/HubBody';
 import { type AccountListAccount } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import {
     accountStatesForRows,
@@ -23,9 +23,11 @@ import {
     type LedgerAccountRow,
     type LedgerEventRow,
     type LedgerFeeRow,
+    type LedgerFirmStatementRow,
     type LedgerPayoutRow,
     NO_ACCOUNT_STATES,
     PayoutStatus,
+    ReportedPayoutBasis,
     usdCents,
 } from '~/lib/prop-accounts';
 import {
@@ -129,7 +131,11 @@ vi.mock('~/trpc/react', async () => {
                 decision: { list: harness.query('decision.list') },
                 event: { list: harness.query('event.list') },
                 fee: { list: harness.query('fee.list') },
+                firmStatement: {
+                    list: harness.query('firmStatement.list'),
+                },
                 payout: { list: harness.query('payout.list') },
+                round: { list: harness.query('round.list') },
                 rulebook: { get: harness.query('rulebook.get') },
                 snapshot: {
                     latestForAll: harness.query('snapshot.latestForAll'),
@@ -254,7 +260,7 @@ describe('HubAccountsTeaser', () => {
 
     async function render() {
         await act(async () => {
-            root.render(<HubAccountsTeaser />);
+            root.render(<HubBody />);
         });
         await act(async () => {
             await vi.dynamicImportSettled();
@@ -312,6 +318,8 @@ describe('HubAccountsTeaser', () => {
             harness.queries.set('bankroll.list', answer([]));
             harness.queries.set('copyGroup.list', answer([]));
             harness.queries.set('decision.list', answer([]));
+            harness.queries.set('firmStatement.list', answer([]));
+            harness.queries.set('round.list', answer([]));
             harness.queries.set('rulebook.get', answer(DEFAULT_RULEBOOK));
             harness.queries.set('snapshot.latestTwoForAll', answer([]));
         });
@@ -321,6 +329,28 @@ describe('HubAccountsTeaser', () => {
             await render();
             expect(harness.queryCalls).toContain('snapshot.latestTwoForAll');
             expect(harness.queryCalls).not.toContain('snapshot.latestForAll');
+        });
+
+        it('counts the alert about a payout total that differs from the firm, like the overview', async () => {
+            harness.queries.set('event.list', answer([]));
+            await render();
+            const without = Number(statValue('Alerts'));
+            harness.queries.set(
+                'firmStatement.list',
+                answer([
+                    {
+                        asOf: '2026-09-25',
+                        basis: ReportedPayoutBasis.Net,
+                        externalFirmId: null,
+                        firmId: firm.id,
+                        id: 'statement-a',
+                        reportedPayoutCents: usdCents(99_999_900),
+                        userId: USER_ID,
+                    } satisfies LedgerFirmStatementRow,
+                ]),
+            );
+            await render();
+            expect(Number(statValue('Alerts'))).toBe(without + 1);
         });
 
         it('counts the large day loss alert that needs the previous snapshot (PT-69c)', async () => {
@@ -457,7 +487,7 @@ describe('HubAccountsTeaser', () => {
                 container.querySelector(
                     `a[href="${CSS.escape(routes.propCalculator.accounts.index)}"]`,
                 )?.textContent,
-            ).toBe('Open your accounts');
+            ).toBe('Open accounts');
         });
 
         it('discloses paid payouts counted at gross because they have no net amount', async () => {
@@ -634,11 +664,8 @@ describe('HubAccountsTeaser', () => {
             expect(
                 checklist?.querySelector('[aria-label="Progress"]'),
             ).not.toBeNull();
-            expect(checklist?.textContent).toContain('Missing: Budget set');
-            expect(checklist?.textContent).toContain(
-                'Being calculated: Expected net calculated',
-            );
-            expect(checklist?.textContent).toContain('Being calculated.');
+            expect(checklist?.textContent).toContain('Missing: Set a budget');
+            expect(checklist?.textContent).not.toContain('expected net');
         });
 
         it('gives each open setup step one action to its fix and links each missing item (PT-89, F-V28)', async () => {
@@ -651,14 +678,8 @@ describe('HubAccountsTeaser', () => {
             expect(budget?.getAttribute('href')).toBe(
                 routes.propCalculator.accounts.ledger,
             );
-            const evLink = anchors.find(
-                (anchor) => anchor.textContent === 'Show expected net',
-            );
-            expect(evLink?.getAttribute('href')).toContain(
-                routes.propCalculator.accounts.index,
-            );
             const open = anchors.find(
-                (anchor) => anchor.textContent === 'Open your accounts',
+                (anchor) => anchor.textContent === 'Open accounts',
             );
             expect(open?.closest('[data-slot="card-header"]')).not.toBeNull();
         });
@@ -717,7 +738,7 @@ describe('HubAccountsTeaser', () => {
             await render();
             expect(statValue('Alerts')).toBe('');
             expect(statValue('Spend')).toBe('');
-            expect(container.textContent).toContain('Open your accounts');
+            expect(container.textContent).toContain('Open accounts');
         });
 
         it('keeps the cash totals and marks only the alert count unavailable when an alert input fails', async () => {

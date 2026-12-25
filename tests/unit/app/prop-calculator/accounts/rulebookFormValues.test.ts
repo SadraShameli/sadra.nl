@@ -6,7 +6,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
     FieldKind,
     formPathOf,
-    hazardFieldCopy,
+    hazardFieldLabel,
     hazardFieldName,
     type HazardFieldName,
     hazardFieldSpec,
@@ -405,9 +405,7 @@ describe('rulebook form values for the v2 sections', () => {
             kind: FieldKind.Percent,
             source: null,
         });
-        expect(hazardFieldCopy(RULEBOOK_TEXT, FirmId.Mffu).label).toBe(
-            'MyFundedFutures',
-        );
+        expect(hazardFieldLabel(FirmId.Mffu)).toBe('MyFundedFutures');
     });
 
     it('offers example values only as help text, never as defaults', () => {
@@ -455,13 +453,6 @@ describe('rulebook form values for the v2 sections', () => {
                     messagesIn(locale).propAccountPages.rulebook.field,
                 ),
             ).not.toContain(EM_DASH);
-        }
-        const copies = LISTED_FIRM_IDS.map((firmId) =>
-            hazardFieldCopy(RULEBOOK_TEXT, firmId),
-        );
-        for (const copy of copies) {
-            expect(copy.label).not.toContain(EM_DASH);
-            expect(copy.hint).not.toContain(EM_DASH);
         }
     });
 });

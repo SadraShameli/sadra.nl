@@ -1,9 +1,8 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useId } from 'react';
 import { z } from 'zod';
 
-import { Input } from '~/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -11,21 +10,30 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
+import { useText } from '~/lib/i18n/useText';
 import { type DayStopRule, DayStopRuleKind } from '~/lib/prop-calculator';
-import { cn } from '~/lib/utilities';
+
+import { type NumberRule } from './numberRule';
+import { RuleNumberField } from './RuleNumberField';
 
 interface DayStopRulePickerProperties {
     id?: string;
     onChange: (rule: DayStopRule) => void;
+    onInvalid?: () => void;
     value: DayStopRule;
 }
+
+const LOSSES_RULE: NumberRule = { isWhole: true, max: 20, min: 1 };
+const TARGET_RULE: NumberRule = { max: 1_000_000, min: 1 };
 
 export default function DayStopRulePicker({
     id,
     onChange,
+    onInvalid,
     value,
 }: DayStopRulePickerProperties) {
-    const t = useTranslations('propTools.dayStop');
+    const { t } = useText('propTools.dayStop');
+    const numberId = useId();
     type Kind = DayStopRule['kind'];
     const handleKind = (kind: Kind) => {
         switch (kind) {
@@ -65,12 +73,7 @@ export default function DayStopRulePicker({
     };
 
     return (
-        <div
-            className={cn(
-                'app-prop-calculator__day-stop-picker',
-                'flex flex-col gap-2',
-            )}
-        >
+        <div className="app-prop-calculator__day-stop-picker flex flex-col gap-4">
             <Select
                 onValueChange={(v) =>
                     handleKind(z.enum(DayStopRuleKind).parse(v))
@@ -92,38 +95,29 @@ export default function DayStopRulePicker({
                 </SelectContent>
             </Select>
             {value.kind === DayStopRuleKind.AfterKLosses && (
-                <Input
-                    aria-label={t('losses')}
-                    max={20}
-                    min={1}
-                    onChange={(event) => {
-                        const parsed = Math.floor(Number(event.target.value));
-                        const n = Math.max(1, Math.min(20, parsed));
-                        if (Number.isFinite(n))
-                            onChange({
-                                k: n,
-                                kind: DayStopRuleKind.AfterKLosses,
-                            });
-                    }}
-                    step={1}
-                    type="number"
+                <RuleNumberField
+                    id={numberId}
+                    label={t('losses')}
+                    onInvalid={onInvalid}
+                    onValid={(k) =>
+                        onChange({ k, kind: DayStopRuleKind.AfterKLosses })
+                    }
+                    rule={LOSSES_RULE}
                     value={value.k}
                 />
             )}
             {value.kind === DayStopRuleKind.AfterTarget && (
-                <Input
-                    aria-label={t('targetDollars')}
-                    min={1}
-                    onChange={(event) => {
-                        const n = Math.max(1, Number(event.target.value));
-                        if (Number.isFinite(n))
-                            onChange({
-                                dollars: n,
-                                kind: DayStopRuleKind.AfterTarget,
-                            });
-                    }}
-                    step={50}
-                    type="number"
+                <RuleNumberField
+                    id={numberId}
+                    label={t('targetDollars')}
+                    onInvalid={onInvalid}
+                    onValid={(target) =>
+                        onChange({
+                            dollars: target,
+                            kind: DayStopRuleKind.AfterTarget,
+                        })
+                    }
+                    rule={TARGET_RULE}
                     value={value.dollars}
                 />
             )}

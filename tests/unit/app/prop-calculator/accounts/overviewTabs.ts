@@ -1,4 +1,5 @@
 import { act, useSyncExternalStore } from 'react';
+import { vi } from 'vitest';
 
 import { type OverviewTab } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewSections';
 
@@ -43,11 +44,17 @@ export function openOverviewTab(container: HTMLElement, tab: OverviewTab) {
         (candidate) => candidate.textContent === OVERVIEW_TEXT.t(`tab.${tab}`),
     );
     if (trigger === undefined) throw new Error(`no ${tab} tab`);
+    const address = vi
+        .spyOn(window.history, 'replaceState')
+        .mockImplementation((_state, _title, href) => {
+            overviewNavigation.replace(String(href));
+        });
     act(() => {
         trigger.dispatchEvent(
             new MouseEvent('mousedown', { bubbles: true, button: 0 }),
         );
     });
+    address.mockRestore();
 }
 
 export function useFakeSearchParams(

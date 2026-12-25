@@ -21,6 +21,8 @@ export const dutchConnectionMessages: Translated<typeof connectionMessages> = {
     credentials: {
         eboekhoudenSecret: 'Toegangstoken',
         eboekhoudenSource: 'Naam van deze koppeling in eBoekhouden',
+        eboekhoudenSourceDescription:
+            'De naam waarmee deze site daar inlogt. Je kunt hem zo laten.',
         moneybirdAdministration: 'Administratie',
         moneybirdSecret: 'Persoonlijk toegangstoken',
         planeDescription:
@@ -29,34 +31,31 @@ export const dutchConnectionMessages: Translated<typeof connectionMessages> = {
             'Boekt payouts zodra ze op je Rise-saldo staan. Dezelfde betaling die via Wise binnenkomt, wordt overgeslagen.',
         wiseIncoming: 'Importeert ook inkomende overboekingen',
         wiseIncomingDescription:
-            'Importeert ook payouts die in Wise binnenkomen. Een payout die al in een CSV van Plane of Rise staat, wordt overgeslagen.',
+            'Een payout die al in een CSV van Plane of Rise staat, wordt overgeslagen.',
         wiseProfile: 'Profiel',
         wiseSandbox: 'Testomgeving',
         wiseSecret: 'API-token',
     },
     form: {
         add: 'Koppeling toevoegen',
-        cancel: 'Annuleren',
         clearSelection: 'Selectie wissen',
         created: 'Koppeling toegevoegd.',
         currentOption: 'Huidig: {value}',
         label: 'Naam',
         labelPlaceholder: 'bijv. Hoofdrekening',
         load: 'Laden',
-        loadFirst: 'Laad eerst de opties',
-        newTitle: 'Koppeling toevoegen',
+        loadField: 'Laad de keuzes voor {field}',
+        loadFirst: 'Laad eerst de keuzes',
         pickOne: 'Kies er een',
         provider: 'Aanbieder',
-        providerOption:
-            '{label} ({role, select, accounting {boekhouding} other {transacties}})',
         refresh: 'Vernieuwen',
-        saveFailed: 'De koppeling kon niet worden opgeslagen.',
+        secretSaved: 'Opgeslagen. Vul alleen in om te vervangen.',
+        tokenFirst: 'Vul eerst het token in',
     },
     manager: {
         activated: '{label} is nu actief.',
         active: 'Actief',
         added: 'Toegevoegd {date}',
-        addedAndUsed: 'Toegevoegd {date} · laatst gebruikt {lastUsed}',
         close: 'Sluiten',
         deleted: 'Koppeling verwijderd.',
         deleteDescription:
@@ -66,11 +65,13 @@ export const dutchConnectionMessages: Translated<typeof connectionMessages> = {
         emptyDescription:
             'Voeg een bank-, kaart- of boekhoudkoppeling toe om te beginnen met importeren.',
         emptyTitle: 'Nog geen koppelingen',
-        metaSet: 'Ingesteld',
+        inactive: 'Niet actief',
+        lastUsed: 'Laatst gebruikt {date}',
         metaValue: '{label}: {value}',
+        neverUsed: 'Nooit gebruikt',
         sectionDescription: {
             accounting:
-                'Hier worden boekingen geboekt. De actieve koppeling wordt voor elke import gebruikt.',
+                'Hier komen je boekingen terecht. De actieve koppeling wordt voor elke import gebruikt.',
             transactions:
                 'Hier komen je transacties vandaan: je banken, kaarten en CSV-bestanden.',
         },
@@ -80,8 +81,8 @@ export const dutchConnectionMessages: Translated<typeof connectionMessages> = {
         },
         setActive: 'Actief maken',
         test: 'Testen',
-        testFailed: '{label}: {detail}',
-        testPassed: '{label}: OK · {detail} · {latency}ms',
+        testing: 'De koppeling testen…',
+        testPassed: 'Werkt, {detail}.',
         unknownKind: 'Dit soort koppeling wordt niet ondersteund: {kind}.',
         updated: 'Koppeling bijgewerkt.',
     },

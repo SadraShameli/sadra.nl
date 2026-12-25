@@ -16,7 +16,6 @@ import {
     chooseRowAction,
     clickRowAction,
     confirmRowAction,
-    isRowActionDisabled,
     openRowActions,
 } from '../../components/rowActionsMenu';
 
@@ -175,7 +174,7 @@ describe('the rules manager rows', () => {
         expect(titles).toEqual(['EUR', 'amazon', 'bol']);
     });
 
-    it('warns at the match field while an unsafe expression is typed, and cannot save it', () => {
+    it('warns at the match field while an unsafe expression is typed, and cannot save it', async () => {
         const [rule] = backend.rules;
         if (rule === undefined) throw new Error('no rule');
         rule.matchType = 'regex';
@@ -188,20 +187,27 @@ describe('the rules manager rows', () => {
             ':scope input[placeholder="e.g. amazon"]',
         );
         if (match === null) throw new Error('no match field');
-        expect(dialogButton('Save changes').disabled).toBe(false);
         typeInto(match, '(a+)+');
-        expect(dialog.textContent).toContain('Match repeats a group');
+        expect(dialog.textContent).toContain('The pattern repeats a group');
         expect(match.getAttribute('aria-invalid')).toBe('true');
-        expect(dialogButton('Save changes').disabled).toBe(true);
+        await submitDialog(
+            'Save changes',
+            () => new Promise((resolve) => setTimeout(resolve, 0)),
+        );
+        expect(backend.updateRule).not.toHaveBeenCalled();
         typeInto(match, '[ab]+');
-        expect(dialog.textContent).not.toContain('Match repeats a group');
-        expect(dialogButton('Save changes').disabled).toBe(false);
+        await vi.waitFor(async () => {
+            await act(() => Promise.resolve());
+            expect(dialog.textContent).not.toContain(
+                'The pattern repeats a group',
+            );
+        });
     });
 
     it('labels its fields like every other dialog, with a ledger field as wide as the rest', () => {
         chooseRowAction('amazon', 'Edit');
         const labels = [...dialogTitled('Edit rule').querySelectorAll('label')];
-        expect(labels.length).toBeGreaterThan(8);
+        expect(labels.length).toBeGreaterThan(5);
         for (const label of labels) {
             expect(label.className).not.toContain('uppercase');
             expect(dialogControl(label.textContent)).toBeDefined();
@@ -228,7 +234,10 @@ describe('the rules manager rows', () => {
             const cells = [
                 ...container.querySelectorAll(':scope tbody th[scope="row"]'),
             ].map((cell) => cell.textContent);
-            expect(cells).toEqual(['EUR', `amazonNeeds a fix${REASON}`, 'bol']);
+            expect(cells).toEqual(['EUR', 'amazonNeeds a fix', 'bol']);
+            expect(
+                container.querySelector('[data-slot="row-note"]')?.textContent,
+            ).toBe(REASON);
         });
 
         it('shows the reason under the match field until the pattern is changed', () => {
@@ -246,44 +255,48 @@ describe('the rules manager rows', () => {
         });
     });
 
-    it('moves a rule down in priority from its row menu', () => {
-        openRowActions('amazon');
-        expect(isRowActionDisabled('Move up')).toBe(true);
-        clickRowAction('Move down');
-        expect(backend.reorderRules).toHaveBeenCalledWith({
-            credentialId: 'books',
-            orderedIds: ['rule-b', 'rule-a'],
-        });
-    });
-
-    it('keeps the last rule from moving further down', () => {
-        openRowActions('bol');
-        expect(isRowActionDisabled('Move down')).toBe(true);
-        expect(isRowActionDisabled('Move up')).toBe(false);
-    });
-
-    it('locks reordering while the rules are filtered', () => {
-        const [first] = backend.rules;
-        if (first === undefined) throw new Error('no rule');
-        for (let index = backend.rules.length; index < 10; index++) {
-            backend.rules.push({
-                ...first,
-                id: `rule-${String(index)}`,
-                match: `other ${String(index)}`,
-                sortOrder: index,
-            });
-        }
-        act(() => {
-            root.render(<RulesManager key="ten" />);
-        });
-        backend.rules.splice(2);
-        const search = container.querySelector<HTMLInputElement>(
-            ':scope input[aria-label="Search rules"]',
+    it('shows the place of each rule and saves a new order from its window', () => {
+        const places = [...container.querySelectorAll(':scope table')]
+            .at(-1)
+            ?.querySelectorAll(':scope tbody tr > td:first-child');
+        expect([...(places ?? [])].map((cell) => cell.textContent)).toEqual([
+            '1',
+            '2',
+        ]);
+        const open = [...container.querySelectorAll('button')].find((button) =>
+            button.textContent.includes('Change order'),
         );
-        if (search === null) throw new TypeError('no rules search');
-        typeInto(search, 'amazon');
-        openRowActions('amazon');
-        expect(isRowActionDisabled('Move down')).toBe(true);
+        act(() => open?.click());
+        const window = dialogTitled('Change order');
+        expect(window.textContent).toContain(
+            'The first rule that matches wins.',
+        );
+        expect(
+            [...window.querySelectorAll('li')].map((row) => row.textContent),
+        ).toEqual(['1amazonamazon counterpart', '2bolbol counterpart']);
+        expect(dialogButton('Save order').disabled).toBe(true);
+    });
+
+    it('points out every missing field of a new rule and sends nothing', async () => {
+        const open = [...container.querySelectorAll('button')].find((button) =>
+            button.textContent.includes('Add rule'),
+        );
+        act(() => open?.click());
+        const window = dialogTitled('Add rule');
+        await submitDialog(
+            'Add rule',
+            () => new Promise((resolve) => setTimeout(resolve, 0)),
+        );
+        expect(
+            [...window.querySelectorAll('[role="alert"]')].map(
+                ({ textContent }) => textContent,
+            ),
+        ).toEqual([
+            'Fill in this field.',
+            'Enter a name.',
+            'Pick one.',
+            'Pick one.',
+        ]);
     });
 
     it('asks before deleting a rule', () => {

@@ -2,16 +2,16 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { BalanceDialog } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/BalanceDialog';
 import { EventsSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/EventsSection';
 import { FeesSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/FeesSection';
-import { LedgerOnlySnapshotForm } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/LedgerOnlySnapshotForm';
 import { PayoutsSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/PayoutsSection';
 import { ViolationsSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/ViolationsSection';
 import { readTypedDate } from '~/lib/i18n/typedDate';
 import {
     AccountStage,
     AccountStatus,
-    AccountTracking,
+    DashboardBalanceConvention,
     LEDGER_ONLY_LIFECYCLE_FACTS,
     SnapshotField,
 } from '~/lib/prop-accounts';
@@ -20,6 +20,18 @@ import { dialogTitled, typeInto } from '../../../components/formDialog';
 import { pickOption } from './pickOption';
 
 const ACCOUNT_ID = 'a1111111-1111-4111-8111-111111111111';
+const MONEY_ONLY_CONTEXT = {
+    account: {
+        accountSize: 100_000,
+        dashboardConvention: DashboardBalanceConvention.Nominal,
+        fundedOn: null,
+        liveStartBalanceCents: null,
+        purchasedOn: '2026-08-01',
+        stage: AccountStage.Funded,
+    },
+    events: [],
+    plan: null,
+} as const;
 const FIRST_DAY = '2026-09-26';
 const NEXT_DAY = '2026-09-27';
 const EARLIER_DAY = '2026-09-20';
@@ -104,7 +116,7 @@ interface FormCase {
 
 interface FormDialogOpener {
     readonly title: string;
-    readonly trigger: string;
+    readonly trigger: null | string;
 }
 
 async function clickButton(scope: ParentNode, label: string) {
@@ -191,6 +203,9 @@ const CASES: readonly FormCase[] = [
         date: (container) => inputLabelled(container, 'Date'),
         dateKey: 'occurredOn',
         dialog: { title: 'Add violation', trigger: 'Add violation' },
+        fill: async (form) => {
+            await pickOption(inputLabelled(form, 'Type'), 'Position too large');
+        },
         name: 'the violation form',
         render: (root) => {
             root.render(
@@ -208,6 +223,7 @@ const CASES: readonly FormCase[] = [
         create: 'propAccounts.event.record',
         date: (container) => inputLabelled(container, 'Date'),
         dateKey: 'occurredOn',
+        dialog: { title: 'Add event', trigger: 'Add event' },
         fill: async (container) => {
             await pickOption(inputLabelled(container, 'Event'), 'Lost');
         },
@@ -223,7 +239,6 @@ const CASES: readonly FormCase[] = [
                         stage: AccountStage.Eval,
                         status: AccountStatus.Active,
                     }}
-                    tracking={AccountTracking.LedgerOnly}
                 />,
             );
         },
@@ -239,6 +254,7 @@ const CASES: readonly FormCase[] = [
             return input;
         },
         dateKey: 'asOf',
+        dialog: { title: 'Add balance', trigger: null },
         fill: () => {
             const balance = document.querySelector<HTMLInputElement>(
                 `#snapshot-${SnapshotField.Balance}`,
@@ -251,11 +267,15 @@ const CASES: readonly FormCase[] = [
             if (floor === null) throw new Error('no floor input');
             typeInto(floor, '96,000');
         },
-        name: 'the ledger-only snapshot form',
+        name: 'the balance form of a money-only account',
         render: (root) => {
             root.render(
-                <LedgerOnlySnapshotForm
+                <BalanceDialog
                     accountId={ACCOUNT_ID}
+                    context={MONEY_ONLY_CONTEXT}
+                    editing={null}
+                    isOpen
+                    onClose={vi.fn()}
                     onFailure={vi.fn()}
                 />,
             );
@@ -296,6 +316,7 @@ describe('an open form follows the day across midnight while its date is untouch
             });
             const { dialog } = formCase;
             if (dialog === undefined) return container;
+            if (dialog.trigger === null) return dialogTitled(dialog.title);
             const trigger = [...container.querySelectorAll('button')].find(
                 (candidate) => candidate.textContent.trim() === dialog.trigger,
             );

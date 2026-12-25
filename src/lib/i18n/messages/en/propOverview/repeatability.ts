@@ -3,6 +3,7 @@ export const propOverviewRepeatabilityMessages = {
     best: 'Best month',
     deviation: 'Difference between months',
     emptyTitle: 'No full month yet',
+    figure: 'Figure',
     mean: 'Average month',
     months: 'Months',
     overall: 'All full months',

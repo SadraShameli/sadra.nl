@@ -17,6 +17,7 @@ import { parseEnum } from '~/lib/utilities';
 import { LatestTradesPanel } from './LatestTradesPanel';
 import { LiftingPanel } from './LiftingPanel';
 import { NeedsYouPanel } from './NeedsYouPanel';
+import { OverviewMeasure } from './OverviewMeasure';
 import { OverviewStats } from './OverviewStats';
 import { PeriodChartPanel } from './PeriodChartPanel';
 import { ResultCalendarPanel } from './ResultCalendarPanel';
@@ -27,6 +28,7 @@ const PERIODS = Object.values(OverviewPeriod);
 const UNKNOWN_OVERVIEW: ProfileOverview = {
     assessments: [],
     attention: [],
+    isPlanToReview: false,
     payouts: [],
     prep: null,
     program: null,
@@ -45,47 +47,81 @@ export function OverviewView({
 }) {
     const { format, t } = useText('profile.overview');
     const minute = useCurrentMinute();
-    const now = useIsPagePending() ? null : minute;
+    const isPending = useIsPagePending();
+    const now = isPending ? null : minute;
     const [period, setPeriod] = useState(OverviewPeriod.Days28);
     const summary = useMemo(
         () => summarizePeriod(overview, period, now ?? NO_DAY_YET),
         [now, overview, period],
     );
     const isLoading = now === null;
+    const hasTrades = isPending || overview.assessments.length > 0;
+    const hasWorkouts = isPending || overview.workouts.length > 0;
+    const hasAccounts =
+        isPending ||
+        overview.propAccounts.active > 0 ||
+        overview.payouts.length > 0;
+    const hasFigures = hasTrades || hasWorkouts || hasAccounts;
+    const measures = [
+        ...(hasTrades
+            ? [OverviewMeasure.Result, OverviewMeasure.PlanFollowed]
+            : []),
+        ...(hasWorkouts ? [OverviewMeasure.Workouts] : []),
+    ];
     return (
         <DashboardPage
             actions={
-                <ToolbarSelect
-                    label={t('period')}
-                    onValueChange={(value) =>
-                        setPeriod(parseEnum(OverviewPeriod, value) ?? period)
-                    }
-                    options={PERIODS.map((value) => ({
-                        label: t(`periods.${value}`),
-                        value,
-                    }))}
-                    value={period}
-                />
+                hasFigures && (
+                    <ToolbarSelect
+                        label={t('period')}
+                        onValueChange={(value) =>
+                            setPeriod(
+                                parseEnum(OverviewPeriod, value) ?? period,
+                            )
+                        }
+                        options={PERIODS.map((value) => ({
+                            label: t(`periods.${value}`),
+                            value,
+                        }))}
+                        value={period}
+                    />
+                )
             }
             description={
-                isLoading ? (
-                    <SkeletonText className="w-40" />
+                hasFigures ? (
+                    isLoading ? (
+                        <SkeletonText className="w-72" />
+                    ) : (
+                        t('lead', { date: format.weekdayDateTitle(now) })
+                    )
                 ) : (
-                    format.weekdayDateTitle(now)
+                    t('welcome')
                 )
             }
             title={t('title')}
         >
             <div className="flex flex-col gap-6">
-                <OverviewStats
-                    isLoading={isLoading}
-                    overview={overview}
-                    summary={summary}
-                />
-                <PeriodChartPanel isLoading={isLoading} summary={summary} />
-                <div className="grid gap-6 lg:grid-cols-2">
+                {hasFigures && (
+                    <OverviewStats
+                        hasAccounts={hasAccounts}
+                        hasTrades={hasTrades}
+                        hasWorkouts={hasWorkouts}
+                        isLoading={isLoading}
+                        overview={overview}
+                        summary={summary}
+                    />
+                )}
+                {measures.length > 0 && (
+                    <PeriodChartPanel
+                        isLoading={isLoading}
+                        measures={measures}
+                        summary={summary}
+                    />
+                )}
+                <div className="grid items-start gap-6 lg:grid-cols-2">
                     <NeedsYouPanel
                         entries={overview.attention}
+                        isPlanToReview={overview.isPlanToReview}
                         now={now}
                         prep={overview.prep}
                     />
@@ -97,10 +133,12 @@ export function OverviewView({
                         workouts={overview.workouts}
                     />
                 </div>
-                <ResultCalendarPanel
-                    assessments={overview.assessments}
-                    now={now}
-                />
+                {hasTrades && (
+                    <ResultCalendarPanel
+                        assessments={overview.assessments}
+                        now={now}
+                    />
+                )}
                 <LatestTradesPanel
                     assessments={overview.assessments}
                     now={now}

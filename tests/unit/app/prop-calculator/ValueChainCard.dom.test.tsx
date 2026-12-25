@@ -294,12 +294,8 @@ describe('ValueChainCard (PT-66)', () => {
         expect(container.textContent).toContain(
             '+$800 compared with the previous step',
         );
-        expect(container.textContent).toContain(
-            'with the last payout that is still open',
-        );
-        expect(container.textContent).toContain(
-            '$100 ± $5 with the last payout that is still open',
-        );
+        expect(container.textContent).toContain('With last payout');
+        expect(container.textContent).toContain('With last payout $100 ± $5');
     });
 
     it('lists every failed step by its label with the reason in an alert paragraph next to the built steps', () => {
@@ -868,9 +864,7 @@ describe('FundedValueCard (PT-66)', () => {
         });
         succeedFundedValue({ lower: 1.5, sampleSize: 10, upper: 3.5 });
         expect(container.textContent).toContain('1.5 to 3.5');
-        expect(container.textContent).toContain(
-            'What you can see with this many accounts',
-        );
+        expect(container.textContent).toContain('accounts, usually');
     });
 
     it('requests again with the entered sample size only after typing settles', () => {
@@ -1027,7 +1021,10 @@ describe('FundedValueCard (PT-66)', () => {
                 const input = container.querySelector('input');
                 expect(input?.getAttribute('aria-invalid')).toBe('true');
                 const describedBy =
-                    input?.getAttribute('aria-describedby') ?? '';
+                    input
+                        ?.getAttribute('aria-describedby')
+                        ?.split(' ')
+                        .at(-1) ?? '';
                 expect(describedBy).not.toBe('');
                 expect(
                     container.querySelector(`#${describedBy}`)?.textContent,
@@ -1051,7 +1048,7 @@ describe('FundedValueCard (PT-66)', () => {
             );
         });
         const input = container.querySelector('input');
-        expect(input?.getAttribute('aria-invalid')).toBe('false');
+        expect(input?.getAttribute('aria-invalid')).toBeNull();
         expect(container.querySelector('[id$="sample-size-error"]')).toBeNull();
     });
 

@@ -11,13 +11,18 @@ export function NearViewport({
     children,
     early,
     fallback,
+    idleAfterMs,
     margin,
-}: Pick<NearViewportOptions, 'early' | 'margin'> & {
+}: Pick<NearViewportOptions, 'early' | 'idleAfterMs' | 'margin'> & {
     readonly children: ReactNode;
     readonly fallback: ReactNode;
 }) {
     const container = useRef<HTMLDivElement>(null);
-    const ready = useIsNearViewport(container, { early, margin });
+    const ready = useIsNearViewport(container, {
+        early,
+        idleAfterMs,
+        margin,
+    });
     return (
         <div className="min-w-0" ref={container}>
             {ready ? (

@@ -1,14 +1,17 @@
 import { desc, eq } from 'drizzle-orm';
-import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import type { LightAssessment } from '~/lib/trading/analytics';
 
 import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
+import {
     CalendarView,
     PendingCalendar,
 } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/CalendarView';
-import { PageHeader } from '~/components/PageHeader';
+import { DashboardPage } from '~/components/dashboard';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
@@ -16,13 +19,8 @@ import { routes } from '~/lib/site/routes';
 import { dateKey } from '~/lib/trading/analytics';
 import { db, tradeAssessments } from '~/server/db';
 
-export async function generateMetadata(): Promise<Metadata> {
-    const { t } = await serverText('tradeChecklist');
-    return {
-        description: t('pages.calendar.metaDescription'),
-        title: t('pages.calendar.metaTitle'),
-    };
-}
+export const generateMetadata = () =>
+    pageMetadata(routes.tradeChecklist.calendar);
 
 export default async function TradeCalendarPage({
     searchParams,
@@ -31,20 +29,17 @@ export default async function TradeCalendarPage({
     return (
         <PageTransition>
             <div className="app-trade-checklist__calendar-view">
-                <PageHeader
-                    lead={t('pages.calendar.lead')}
-                    title={t('pages.calendar.title')}
-                />
-                <Suspense fallback={<PendingCalendar />}>
-                    <TradeCalendarContent searchParams={searchParams} />
-                </Suspense>
+                <DashboardPage
+                    description={t('pages.calendar.lead')}
+                    title={await readPageName(routes.tradeChecklist.calendar)}
+                >
+                    <Suspense fallback={<PendingCalendar />}>
+                        <TradeCalendarContent searchParams={searchParams} />
+                    </Suspense>
+                </DashboardPage>
             </div>
         </PageTransition>
     );
-}
-
-function defaultMonth(): string {
-    return dateKey(new Date()).slice(0, 7);
 }
 
 function isValidMonth(s: string): boolean {
@@ -61,10 +56,11 @@ async function TradeCalendarContent({
     const userId = user.id;
 
     const { month: requestedMonth } = await searchParams;
+    const today = dateKey(new Date());
     const month =
         typeof requestedMonth === 'string' && isValidMonth(requestedMonth)
             ? requestedMonth
-            : defaultMonth();
+            : today.slice(0, 7);
 
     const assessments: LightAssessment[] = await db
         .select({
@@ -80,5 +76,7 @@ async function TradeCalendarContent({
         .where(eq(tradeAssessments.userId, userId))
         .orderBy(desc(tradeAssessments.createdAt));
 
-    return <CalendarView assessments={assessments} month={month} />;
+    return (
+        <CalendarView assessments={assessments} month={month} today={today} />
+    );
 }

@@ -15,13 +15,13 @@ import { type Plan, type SimOutputs } from '~/lib/prop-calculator';
 import { shareOfTrialsText } from '~/lib/prop-calculator/simulator';
 
 import { readyValue } from './bankroll/bankrollStatItems';
-import { DeferredDistributionChart } from './DeferredDistributionChart';
 import AttemptEconomicsCard from './economics/AttemptEconomicsCard';
 import { attemptEconomicsCardModel } from './economics/attemptEconomicsModel';
 import { describeFirstPayoutGate } from './firstPayoutGate';
 import { kpiDescription } from './kpiDescriptions';
 import { SAMPLE_AMOUNT, SAMPLE_SHARE } from './pendingSamples';
 import { type ToolsText } from './ToolsText';
+import { type PinnedScenario } from './useCalculator';
 import { ValueOrMissing } from './ValueOrMissing';
 
 enum CostRow {
@@ -48,7 +48,7 @@ interface KpiItemProperties {
     info: ReactNode;
     label: string;
     pendingSub?: ReactNode;
-    sub: ReactNode;
+    sub?: ReactNode;
     value: ReactNode;
 }
 
@@ -58,7 +58,7 @@ interface ResultsPanelProperties {
     maxAttempts?: number;
     onPin: () => void;
     onUnpin: () => void;
-    pinned: null | SimOutputs;
+    pinned: null | PinnedScenario;
     plan: Plan;
     result: null | SimOutputs;
 }
@@ -69,10 +69,12 @@ export default function ResultsPanel({
     maxAttempts = 1,
     onPin,
     onUnpin,
-    pinned,
+    pinned: pinnedScenario,
     plan,
     result: latest,
 }: ResultsPanelProperties) {
+    const pinned = pinnedScenario?.result ?? null;
+    const pinnedName = pinnedScenario?.planName ?? '';
     const toolsText = useText('propTools');
     const { format, t } = toolsText;
     const pagesText = useText('propToolPages');
@@ -155,7 +157,7 @@ export default function ResultsPanel({
         <ToolPanel
             actions={
                 <Toggle
-                    className="h-7 gap-1.5 px-2 text-xs"
+                    className="print:hidden"
                     disabled={latest === null}
                     onPressedChange={(isPressed) =>
                         isPressed ? onPin() : onUnpin()
@@ -166,12 +168,12 @@ export default function ResultsPanel({
                 >
                     {pinned ? (
                         <>
-                            <PinOff className="size-3.5" />
+                            <PinOff />
                             {t('results.unpin')}
                         </>
                     ) : (
                         <>
-                            <Pin className="size-3.5" />
+                            <Pin />
                             {t('results.pin')}
                         </>
                     )}
@@ -181,17 +183,14 @@ export default function ResultsPanel({
             data-state={isPending ? 'pending' : 'idle'}
             description={
                 pinned
-                    ? t('results.pinned', {
-                          size: format.compactCurrency(pinned.accountSize),
-                      })
+                    ? t('results.pinned', { plan: pinnedName })
                     : t('results.pinHint')
             }
             isComputing={isPending}
             title={t('results.title')}
-            titleAs="h3"
         >
             <div>
-                <PanelSubheading as="h4" className="mb-2">
+                <PanelSubheading className="mb-2">
                     {t('results.outcome')}
                 </PanelSubheading>
                 <StatStrip
@@ -515,6 +514,17 @@ export default function ResultsPanel({
                                 format.currency(result.expectedMonthlyNet),
                             ),
                         }),
+                    ]}
+                />
+            </div>
+
+            <div>
+                <PanelSubheading className="mb-2">
+                    {t('results.riskAndReturn')}
+                </PanelSubheading>
+                <StatStrip
+                    isLoading={latest === null}
+                    items={[
                         ...(fundedHorizonDays === undefined
                             ? []
                             : [
@@ -536,7 +546,6 @@ export default function ResultsPanel({
                                           </>
                                       ),
                                       label: t('results.evPerAttempt'),
-                                      ...knownSub(t('results.evPerAttemptSub')),
                                       value: (
                                           <ValueOrMissing
                                               reason={t(
@@ -556,17 +565,6 @@ export default function ResultsPanel({
                                       ),
                                   }),
                               ]),
-                    ]}
-                />
-            </div>
-
-            <div>
-                <PanelSubheading as="h4" className="mb-2">
-                    {t('results.tradingEdge')}
-                </PanelSubheading>
-                <StatStrip
-                    isLoading={latest === null}
-                    items={[
                         kpiItem(toolsText, {
                             id: 'max-losing-streak',
                             info: (
@@ -596,26 +594,6 @@ export default function ResultsPanel({
                             value: show(
                                 (result) =>
                                     `${format.streak(result.maxLosingStreakP50)} / ${format.streak(result.maxLosingStreakP95)}`,
-                            ),
-                        }),
-                        kpiItem(toolsText, {
-                            id: 'bust-before-passing',
-                            info: (
-                                <p>
-                                    {kpiDescription(
-                                        pagesText,
-                                        'bustBeforePassing',
-                                    )}
-                                </p>
-                            ),
-                            label: t('results.bustBeforePassing'),
-                            ...knownSub(t('results.bustBeforePassingSub')),
-                            value: show((result) =>
-                                shareOfTrialsText(
-                                    format,
-                                    result,
-                                    result.bustProbability,
-                                ),
                             ),
                         }),
                         kpiItem(toolsText, {
@@ -754,26 +732,9 @@ export default function ResultsPanel({
                 />
             )}
 
-            {(latest === null ||
-                latest.fundedPayoutCountDistribution.length > 0) && (
-                <div>
-                    <PanelSubheading as="h4" className="mb-2">
-                        {t('results.payoutsPerFunded')}
-                    </PanelSubheading>
-                    <DeferredDistributionChart
-                        caption={t('results.payoutsPerFundedCaption')}
-                        distribution={
-                            latest?.fundedPayoutCountDistribution ?? null
-                        }
-                        halfThreshold={false}
-                        hasOpenEnd
-                    />
-                </div>
-            )}
-
             {isShowCycleEconomics && (
                 <div>
-                    <PanelSubheading as="h4" className="mb-2">
+                    <PanelSubheading className="mb-2">
                         {t('results.cycleEconomics')}
                     </PanelSubheading>
                     <StatStrip
@@ -965,11 +926,6 @@ function CostBreakdownBody({ plan, result }: CostBreakdownBodyProperties) {
     );
 }
 
-function deltaVerdict({ positive }: DeltaChip): string {
-    if (positive === null) return 'none';
-    return positive ? 'better' : 'worse';
-}
-
 function knownSub(
     text: ReactNode,
 ): Pick<KpiItemProperties, 'pendingSub' | 'sub'> {
@@ -981,19 +937,24 @@ function kpiItem(
     { delta, id, info, label, pendingSub, sub, value }: KpiItemProperties,
 ): StatStripItem {
     return {
-        caption: (
-            <>
-                {sub}
-                {delta && (
-                    <span className="mt-0.5 block tabular-nums">
-                        {t('results.delta', {
-                            delta: delta.text,
-                            verdict: deltaVerdict(delta),
-                        })}
-                    </span>
-                )}
-            </>
-        ),
+        caption:
+            sub === undefined && !delta ? undefined : (
+                <>
+                    {sub}
+                    {delta && (
+                        <span className="mt-0.5 block tabular-nums">
+                            {delta.positive === null
+                                ? t('results.unchanged')
+                                : t('results.delta', {
+                                      delta: delta.text,
+                                      verdict: delta.positive
+                                          ? 'better'
+                                          : 'worse',
+                                  })}
+                        </span>
+                    )}
+                </>
+            ),
         id,
         info,
         label,

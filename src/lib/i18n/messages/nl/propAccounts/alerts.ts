@@ -67,18 +67,17 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
         'Je hebt {units} accounts om per dag te handelen, meer dan de {capacity} die je aankunt. Dat zijn {active} actieve accounts, waarbij elke copy group één keer telt',
     concentratedFirmProfit: {
         caveat: 'Deze bedragen kunnen verouderd zijn: {caveats}.',
-        firm: '{firm}: {accounts, plural, one {{accounts, number} funded account heeft} other {{accounts, number} funded accounts hebben}} winst en je kunt {withdrawable} opnemen{share, select, none {} other { ({share} van het totaal)}}; {recentCount, select, 1 {1 payout} other {{recentCount} payouts}} in {recentDays} dagen ({recentAmount}), {sinceCount} {since, select, never {in totaal} other {sinds je live ging op {since}}} ({sinceAmount}).',
+        firm: 'Je kunt {withdrawable} opnemen bij {firm}{share, select, none {} other {, {share} van je totaal}}, uit {accounts, plural, one {{accounts, number} funded account} other {{accounts, number} funded accounts}} met winst.',
         note: 'Let op: {note}.',
-        publishesNoThreshold:
-            'De firm zegt niet wanneer ze accounts live zet; deze grens is van jezelf.',
+        publishesNoThreshold: 'De firm zegt niet wanneer ze accounts live zet.',
         publishesTrigger:
-            'Deze grens is van jezelf. Je krijgt een aparte melding als de firm een account live zet.',
+            'Je krijgt een aparte melding als de firm een account live zet.',
         staleAccounts:
             '{count, plural, one {{count, number} funded account heeft} other {{count, number} funded accounts hebben}} een oud saldo',
         unreadableAccounts:
             '{count, plural, one {{count, number} account kon} other {{count, number} accounts konden}} niet worden gelezen',
         unverifiedThreshold:
-            'Het is niet bekend wanneer deze firm accounts live zet; deze grens is van jezelf.',
+            'Het is niet bekend wanneer deze firm accounts live zet.',
     },
     conductPattern: {
         rebuy: 'Je kocht binnen {days} dagen na een verloren account een nieuw account. De firm kan dit doen: “{consequence}” (“{quote}”)',
@@ -118,8 +117,9 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
     firmPayoutTotal: {
         decreased: 'Het totaal van de firm is lager dan eerst',
         mismatch:
-            'De firm zegt {reported} op {asOf}, je kasboek heeft {ledger}{grossOnly, select, none {} other { ({grossOnly} bruto geteld)}}',
-        reported: 'De firm zegt {reported} op {asOf}',
+            '{firm, select, none {De firm} other {{firm}}} zegt {reported} op {asOf}, je kasboek heeft {ledger}{grossOnly, select, none {} other { ({grossOnly} bruto geteld)}}',
+        reported:
+            '{firm, select, none {De firm} other {{firm}}} zegt {reported} op {asOf}',
     },
     idleSessionLimit:
         'Al {idleDays} dagen geen trade, sinds {lastTradedOn}. De limiet is {limit} dagen',

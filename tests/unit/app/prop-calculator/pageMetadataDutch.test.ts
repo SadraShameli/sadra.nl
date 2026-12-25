@@ -32,7 +32,7 @@ describe('the prop calculator metadata in Dutch', () => {
     it('gives a tool page its Dutch title, description, canonical and hreflang', async () => {
         const metadata = await buildToolMetadata(ToolId.PositionSize);
         const route = routes.propCalculator.positionSize;
-        expect(metadata.title).toBe('Positiegrootte · Prop-calculator');
+        expect(metadata.title).toBe('Positiegrootte');
         expect(metadata.description).toBe(
             `${dutchToolBlurbMessages['position-size']} Voor ${ALL_FIRMS.length} futures prop firms.`,
         );

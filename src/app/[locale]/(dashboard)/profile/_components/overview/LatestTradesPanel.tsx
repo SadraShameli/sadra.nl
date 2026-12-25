@@ -1,19 +1,20 @@
 import { ListChecks } from 'lucide-react';
 import { useMemo } from 'react';
 
+import { Button } from '~/components/ui/button';
 import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
+import { EmptyState } from '~/components/ui/empty-state';
 import { type OverviewAssessment } from '~/lib/dashboard';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { routes, withQuery } from '~/lib/site/routes';
 import { dateKey, GRADE_RANK } from '~/lib/trading/analytics';
 
-import { OverviewEmpty } from './OverviewEmpty';
 import { OverviewPanel } from './OverviewPanel';
 
 const SHOWN_TRADES = 6;
@@ -91,7 +92,14 @@ export function LatestTradesPanel({
     return (
         <OverviewPanel href={routes.tradeChecklist.journal} title={t('title')}>
             {now !== null && assessments.length === 0 ? (
-                <OverviewEmpty
+                <EmptyState
+                    action={
+                        <Button asChild size="sm" variant="outline">
+                            <Link href={routes.tradeChecklist.index}>
+                                {t('start')}
+                            </Link>
+                        </Button>
+                    }
                     description={t('emptyHint')}
                     icon={ListChecks}
                     title={t('emptyTitle')}
@@ -107,6 +115,7 @@ export function LatestTradesPanel({
                     kind={DataTableKind.Comparison}
                     rowId={({ id }) => id}
                     skeletonRows={SHOWN_TRADES}
+                    tableClassName="md:[&_th]:first:w-28 md:[&_th:nth-child(2)]:w-32"
                 />
             )}
         </OverviewPanel>

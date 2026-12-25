@@ -6,6 +6,7 @@ export const csvFailureMessages = {
         'The file has {actual, number} bytes; at most {limit, number} are allowed ({kilobytes, number} KB)',
     'too-many-rows':
         'The file has {actual, number} rows; at most {limit, number} are allowed',
-    'unknown-columns': 'These columns are not known: {columns}',
+    'unknown-columns':
+        'These columns are not known: {columns}. You can use: {known}',
     unnamedColumn: '(empty)',
 } as const;

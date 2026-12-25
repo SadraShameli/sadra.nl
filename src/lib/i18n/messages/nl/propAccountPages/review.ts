@@ -4,41 +4,39 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
     accept: 'Dit risico overnemen',
     adherence: {
-        description: 'Tot en met {date}.',
         info: 'Gevolgd betekent dat je echte risico binnen {step} van het risico lag dat je had overgenomen ({note}).',
         notRecorded:
             '{count, plural, one {{decisions} beslissing heeft} other {{decisions} beslissingen hebben}} nog geen echt risico. Vul het in op de accountpagina.',
-        rate: 'Je volgde {followed} van je {measured} laatste beslissingen ({rate})',
+        rate: '{rate}, {followed} van je {measured} laatste beslissingen gevolgd',
         rateMissing: 'Nog geen beslissing heeft een echt risico',
         title: 'Heb je het plan gevolgd?',
     },
-    alreadyRecorded: 'Al vastgelegd voor {date}',
+    alreadyRecorded: 'Al opgeslagen voor {date}.',
+    balanceOf: 'Vul het saldo aan het einde van {date} in.',
+    editRecorded: 'Bewerken',
     eitherField: '{first} of {second}',
     emptyAction: 'Account toevoegen',
     emptyDescription: 'Voeg een account toe om je weekreview te beginnen.',
     emptyTitle: 'Geen accounts om na te lopen',
     fieldOnDate: '{field} op {date}',
     lastDecision: {
-        accepted: '(overgenomen {accepted})',
-        acceptedAndActual: '(overgenomen {accepted}, echt {actual})',
+        accepted: 'Overgenomen {accepted}.',
+        acceptedAndActual: 'Overgenomen {accepted}, echt {actual}.',
         adherence: {
             followed: 'gevolgd',
             'not-followed': 'niet gevolgd',
             'not-recorded': 'echt risico niet ingevuld',
         },
-        line: 'Laatste beslissing op {date}: {adherence}',
+        line: 'Laatste beslissing op {date}: {adherence}.',
         lineBelow:
-            'Laatste beslissing op {date}: {adherence} (je riskeerde minder)',
+            'Laatste beslissing op {date}: {adherence} (je riskeerde minder).',
     },
     lead: 'Vul de saldo’s van deze week in en zie je nieuwe risico per trade.',
     ledgerOnly:
-        '{count, plural, =0 {Accounts met alleen een saldo staan niet} one {{accounts} account met alleen een saldo staat niet} other {{accounts} accounts met alleen een saldo staan niet}} in deze weekreview.',
+        '{count, plural, one {{accounts} account doet niet mee: daarvan is alleen het saldo bekend.} other {{accounts} accounts doen niet mee: daarvan is alleen het saldo bekend.}}',
     loadFailed: 'De weekreview kon niet worden geladen',
     loadFailedDetail:
         'Een deel van je gegevens kon niet worden geladen, dus er wordt niets getoond.',
-    metaDescription:
-        'Vul de saldo’s van deze week in en zie je nieuwe risico per trade.',
-    metaTitle: 'Weekreview',
     missingFields: 'Nog nodig: {fields}',
     navigation: {
         label: 'Accounts in deze weekreview',
@@ -53,13 +51,8 @@ export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
             recorded: 'Al opgeslagen',
         },
     },
-    nothingToRecord: 'Vul voor minstens één account een saldo in',
-    nothingToRecordUnchanged:
-        'Vul voor minstens één account een saldo in of kies “{option}”',
     notUpdated:
-        '{count, plural, one {{accounts} account heeft geen nieuw saldo en telt niet mee} other {{accounts} accounts hebben geen nieuw saldo en tellen niet mee}}.',
-    notUpdatedUnchanged:
-        '{count, plural, one {{accounts} account heeft geen nieuw saldo en telt niet mee} other {{accounts} accounts hebben geen nieuw saldo en tellen niet mee}}, tenzij je “{option}” kiest.',
+        '{count, plural, one {{accounts} account heeft nog geen nieuw saldo. Het telt pas mee als je het bijwerkt.} other {{accounts} accounts hebben nog geen nieuw saldo. Ze tellen pas mee als je ze bijwerkt.}}',
     payout: {
         newer: 'Je had een payout na het laatste saldo. Vul het saldo na die payout in.',
         sameDay:
@@ -68,7 +61,7 @@ export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
             'Je had een payout op deze datum. Vul het saldo na die payout in.',
     },
     progress:
-        '{recorded, number} van {total, number} opgeslagen{ready, plural, =0 {} other {, {ready, number} klaar om op te slaan}}{toDo, plural, =0 {} other {, nog {toDo, number} te doen}}',
+        '{recorded, number} van {total, number} opgeslagen{toDo, plural, =0 {{ready, plural, =0 {} other {, {ready, number} klaar}}} other {, {ready, plural, =0 {nog niets} other {{ready, number}}} klaar}}',
     recorded:
         '{count, plural, one {{snapshots} saldo opgeslagen} other {{snapshots} saldo’s opgeslagen}}.',
     recordUnchanged: 'Ongewijzigd opslaan',
@@ -79,23 +72,25 @@ export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
     sizing: {
         assumptions: 'Payouts na dit saldo zijn ervan afgetrokken.',
         assumptionsTitle: 'Hoe dit is berekend',
-        change: '({amount} vergeleken met vorige week)',
-        headline: 'Risico per trade volgens {rule}',
+        change: '{amount} vergeleken met vorige week',
         notReady: {
-            'new-balance-needed': 'Vul eerst het saldo na de payout in',
-            'no-eval-advice': 'Dit plan heeft geen eval',
-            'not-modeled': 'Vul eerst de velden hierboven aan',
+            'new-balance-needed':
+                'Nog niet bekend: vul het saldo na de payout in.',
+            'no-eval-advice': 'Niet beschikbaar: dit plan heeft geen eval.',
+            'not-modeled': 'Nog niet bekend: vul de velden hierboven in.',
             'reconstruction-failed':
-                'Uit dit saldo was geen risico te berekenen',
-            stale: 'Het saldo is te oud',
+                'Niet bekend: uit dit saldo was geen risico te berekenen.',
+            stale: 'Niet bekend: het saldo van {date} is te oud.',
         },
+        title: 'Risico per trade',
+        unchanged: 'Hetzelfde als vorige week',
     },
     skipped:
         '{count, plural, one {{accounts} account} other {{accounts} accounts}} overgeslagen.',
+    stillFrom: 'Nog van {date}.',
     storedUnder:
         'Je had een payout na deze week, dus dit saldo wordt opgeslagen voor {date}. Vul het saldo van die dag in.',
     submit: 'Deze week opslaan',
-    title: 'Weekreview',
     unchangedSince: 'Ongewijzigd sinds {date}',
     violations: {
         alreadyLogged:

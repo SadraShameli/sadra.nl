@@ -121,13 +121,9 @@ describe('a shared strategy lab link reaches the rendered lab page (PT-53f)', ()
     function isSharedShown(): boolean {
         return [
             ...container.querySelectorAll(
-                ':scope .app-prop-calculator__lab-scenario-chart[aria-busy="true"]',
+                ':scope tbody [data-slot="scenario-name"]',
             ),
-        ].some(
-            (panel) =>
-                panel.querySelector(':scope h3')?.textContent ===
-                sharedScenario.label,
-        );
+        ].some((name) => name.textContent === sharedScenario.label);
     }
 
     function notice(): string | undefined {

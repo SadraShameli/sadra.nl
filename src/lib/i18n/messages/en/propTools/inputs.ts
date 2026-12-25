@@ -11,7 +11,7 @@ export const propToolsInputsMessages = {
             '{rungs} per trade, {stop}, at most {losses} losses a day',
     },
     inputs: {
-        advanced: 'Advanced settings',
+        advanced: 'More settings',
         commission: 'Commission ($)',
         commissionInfo:
             'What one trade costs in commission, in and out together.',
@@ -24,7 +24,6 @@ export const propToolsInputsMessages = {
             'Fits the contract limit of the eval with a stop of {stop} points',
         copyAccounts: 'Copied accounts',
         copyAccountsMax: 'At most {max} with {firm}',
-        coupon: 'Coupon',
         dayStopHint: 'When you stop trading for the day.',
         dayStopRule: 'Stop for the day',
         earlyWithdrawal: 'One-time early withdrawal',
@@ -35,6 +34,8 @@ export const propToolsInputsMessages = {
         idleDay: 'Chance of a day without a trade',
         idleDayInfo:
             'Only matters for plans that close an account when you do not trade.',
+        instrumentInfo:
+            'With an instrument and a stop, your risk stays within the contract limit of the firm.',
         liveTransferHazard: 'Chance to go live after a payout',
         liveTransferHazardInfo:
             'How often you expect the firm to move an account to live after a payout. This is your own guess, not a rule of the firm, and only Strategy lab uses it.',
@@ -44,13 +45,12 @@ export const propToolsInputsMessages = {
         payoutRequestHint:
             'Leave empty to take out everything above the cushion you keep.',
         payoutRequestPlaceholder: 'Take out everything',
+        planTitle: 'Firm and plan',
         rebuyLagInfo:
             'Trading days between losing an account and starting the next one.',
-        reset: 'Reset',
         retainedCushionInfo:
             'What you leave in the account at a payout, above the drawdown limit. At least {floor}, the full funded drawdown of the plan.',
         rewardToRisk: 'Reward to risk',
-        rewardToRiskValue: '{ratio}:1',
         riskOfAccount: 'About {percent} of the account',
         riskOnSize: 'About {amount} on ${size}K',
         riskPerTrade: 'Risk per trade (1R)',
@@ -64,6 +64,7 @@ export const propToolsInputsMessages = {
         winrate: 'Win rate',
     },
     inputsSummary: {
+        done: 'Done',
         edit: 'Change inputs',
         editDescription:
             'Every tool uses these inputs. Changes apply right away.',
@@ -79,14 +80,13 @@ export const propToolsInputsMessages = {
             'trades-per-day': 'Trades per day',
             winrate: 'Win rate',
         },
-        noOptIns: 'None',
         riskDollars: '{amount} per trade',
         riskPercent: '{percent} of the account ({amount}) per trade',
         title: 'Inputs',
     },
     objective: {
         automatic:
-            'Chosen automatically: your bankroll of {available} is below your {threshold}, {scope}.',
+            'Chosen automatically: your bankroll of {available} is below your {threshold}.',
         bankrollFailed:
             'Your bankroll could not be loaded, so this goal was not chosen for you.',
         engineOptimum:
@@ -96,26 +96,41 @@ export const propToolsInputsMessages = {
         evalMaxRisk:
             'Your rules: in the eval you risk the most allowed by {owner} and stop for the day at a profit of {multiple}× that risk; {funded}.',
         fundedRisk: 'funded you risk {amount} per trade',
-        ruinFirstNote:
-            '“Survive first” only sorts the plans to buy. The risk per trade still aims for net per month.',
+        hint: {
+            compare: {
+                'cycle-cash':
+                    'Plans that earn the most from eval to funded come first.',
+                'monthly-net': 'Plans that earn the most per month come first.',
+                'ruin-first':
+                    'Plans with the smallest chance of a loss come first.',
+            },
+            'documented-rules': {
+                'cycle-cash':
+                    'The star marks the risk that earns the most from eval to funded.',
+                'monthly-net':
+                    'The star marks the risk that earns the most per month.',
+                'ruin-first':
+                    'The star marks the risk that earns the most per month.',
+            },
+        },
         rulebookFailed:
             'Your rulebook could not be loaded, so this goal was not chosen for you.',
-        scopePlan:
-            'so {objective} sorts the plans to buy; the risk on this page still aims for {effective}',
-        scopeRank: 'so this page is sorted by {objective}',
         select: 'Goal',
+        stillAims:
+            '“{objective}” only sorts the plans to buy; the best risk here aims for “{effective}”.',
         threshold: 'limit for this goal',
         thresholdAmount: 'limit of {amount}',
     },
     screenHour: {
-        accountsHint: 'A whole number of at least 1.',
+        accountsHint: 'Enter a whole number of at least 1.',
         accountsPerSession: 'Accounts at the same time',
         all: 'All',
-        hoursHint: 'A number above 0.',
-        hoursPerDay: 'Hours per day',
-        off: 'Off',
-        showTop: 'Show',
+        example: 'For example {value}',
+        hint: 'Fill in both to see what each plan earns per hour at the screen. Then you can show only the best ones.',
+        hoursHint: 'Enter a number above 0.',
+        hoursPerDay: 'Hours at the screen per day',
+        more: 'More choices',
+        showTop: 'Rows to show',
         top: 'First {count}',
-        topDisabled: 'Enter the hours per day and the accounts first.',
     },
 } as const;

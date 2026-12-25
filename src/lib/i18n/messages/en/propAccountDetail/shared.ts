@@ -52,6 +52,5 @@ export const accountDetailSharedMessages = {
     requirement: {
         oneOf: 'this or the other one',
         optional: 'optional',
-        required: 'required',
     },
 } as const;

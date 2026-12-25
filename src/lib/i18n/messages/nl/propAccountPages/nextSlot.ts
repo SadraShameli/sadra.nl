@@ -32,8 +32,25 @@ export const dutchNextSlotPageMessages: Translated<
         strategy:
             'Je trades: {winRate} winstpercentage, {rr}:1 opbrengst/risico, tot {trades, select, 1 {1 trade} other {{trades} trades}} per dag in de eval.',
     },
-    capacity:
-        'Je handelt {used} van {limit} accounts per dag; ruimte voor nog {remaining}. Een copy group telt één keer.',
+    before: {
+        full: {
+            detail: 'Je handelt al {used} van {limit} accounts per dag. Een copy group telt één keer. Stop eerst met een account, of wijzig het aantal in je regelboek.',
+            title: 'Geen ruimte voor nog een account',
+        },
+        noCapacity: {
+            detail: 'Vul in je regelboek in hoeveel accounts je per dag kunt handelen om hier te zien of er ruimte is.',
+            title: 'Je daglimiet is niet ingesteld',
+        },
+        room: {
+            detail: 'Je handelt {used} van {limit} accounts per dag. Een copy group telt één keer.',
+            title: 'Ruimte voor nog {count, plural, one {{count, number} account} other {{count, number} accounts}}',
+        },
+        title: 'Voordat je koopt',
+        unranked: {
+            detail: 'Bij deze firms is niet bekend wanneer ze een account live zetten, of hoeveel accounts ze toestaan. Door allebei kunnen je payouts eerder stoppen dan berekend. Vergelijk de cijfers hieronder, en vraag de firm naar deze twee regels voordat je koopt.',
+            title: 'Nog geen plan krijgt een plaats',
+        },
+    },
     columns: {
         allocatable: 'Accounts om te kopen',
         'batch-loss': 'Kans om je bankroll te verliezen',
@@ -49,17 +66,11 @@ export const dutchNextSlotPageMessages: Translated<
         'optimum-request': 'Beste payoutbedrag',
         'per-screen-hour': 'Netto per schermuur',
         plan: 'Plan',
-        'plan-reason': 'Reden',
+        'plan-reason': 'Waarom het geen plaats heeft',
         rank: 'Plaats',
         request: 'Jouw payoutbedrag',
+        size: 'Grootte',
     },
-    controls: {
-        objective: 'Doel',
-        rankBy: 'Rangschikken op',
-        screenHour: 'Netto per schermuur',
-    },
-    emptyDescription: 'Alle plannen staan hieronder met de reden.',
-    emptyTitle: 'Nu geen plan om te kopen',
     engineFailed: 'Niet alle plannen konden worden berekend',
     label: {
         documentedPolicy: 'Jouw regels',
@@ -78,33 +89,16 @@ export const dutchNextSlotPageMessages: Translated<
             'Houdt {amount} in het account in plaats van {requested}',
         trials: '{trials} simulaties',
     },
-    lead: 'Welk plan je het beste als volgende koopt, gesorteerd op verwacht netto per maand.',
+    lead: 'Welk account je het beste nu kunt kopen.',
     listed: {
-        badge: 'Niet gecontroleerd',
-        excluded: {
-            description: 'Plannen die niet in de lijst staan, met de reden.',
-            title: 'Weggelaten',
-        },
-        pending: {
-            description: 'Deze plannen worden nog berekend.',
-            title: 'Wordt berekend',
-        },
-        refused: {
-            description: 'Deze plannen konden niet worden berekend.',
-            title: 'Niet berekend',
-        },
-        unverified: {
-            description:
-                'Niet alle regels van deze firms zijn gecontroleerd, dus de cijfers kunnen te hoog zijn.',
-            title: 'Regels niet gecontroleerd',
-        },
-        why: 'Waarom {firm} niet is gecontroleerd',
+        all: 'Alle plannen',
+        description: 'Wat elk plan gemiddeld oplevert met je regelboek.',
+        others: 'Andere plannen',
     },
     loadFailed: 'Deze pagina kon niet worden geladen',
-    metaDescription:
-        'Welk plan je het beste als volgende koopt, gesorteerd op verwacht netto per maand.',
-    metaTitle: 'Volgende plek',
     missingRequest: 'dit plan is niet berekend',
+    needsHours:
+        'Vul in je regelboek in hoeveel uren en accounts je handelt om op netto per schermuur te rangschikken.',
     note: {
         belowMinimumCushion:
             'Je houdt minder over dan de {amount} die je standaardregels vragen ({rule}).',
@@ -136,10 +130,9 @@ export const dutchNextSlotPageMessages: Translated<
         notApplied:
             'De lijst is nu gesorteerd op netto per schermuur, dus {objective} beslist alleen als plannen gelijk zijn.',
     },
-    progress: {
-        detail: 'De volgorde kan nog veranderen.',
-        title: '{computed} van {requested} plannen berekend.',
-    },
+    progress:
+        '{computed} van {requested} plannen berekend. De volgorde kan nog veranderen.',
+    rankBy: 'Rangschikken op',
     rankedTitle: 'Plannen om te kopen',
     rankingBasis: {
         'cycle-cash':
@@ -150,18 +143,16 @@ export const dutchNextSlotPageMessages: Translated<
         screenHour: 'Gesorteerd op netto per schermuur.',
     },
     rankOf: '{rank} van {total}',
+    reason: {
+        'cap-scope-unverified': 'Accountlimiet onbekend.',
+        'live-trigger-discretionary': 'Kan altijd live gaan.',
+        'live-trigger-unverified': 'Overgang naar live onbekend.',
+    },
     rowAssumptions: '{plan}: {sizing}; {labels}.',
     sizing: {
         'instrument-stop': 'Met je instrument en stop',
         unsized: 'Zonder hele contracten',
     },
-    sort: {
-        hour: 'Netto per maand gedeeld door de uren die je handelt. Het doel beslist alleen als plannen gelijk zijn.',
-        needsHours:
-            'Vul eerst in je regelboek in hoeveel uren en accounts je handelt.',
-        objective: 'Gesorteerd op het doel hierboven.',
-    },
-    title: 'Volgende plek',
     transferNotes: 'Wanneer de firm dit plan live zet',
     wrongResult: 'de berekening gaf geen resultaat',
 };

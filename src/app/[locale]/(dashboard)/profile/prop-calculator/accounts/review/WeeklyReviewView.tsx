@@ -13,13 +13,16 @@ import {
     ChevronRight,
     Circle,
     CircleAlert,
+    CircleCheck,
     ClipboardList,
+    Pencil,
+    Plus,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
-import { STICKY_ACTION_BAR_PROPS } from '~/app/[locale]/(app)/_components/ScrollToTop';
 import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate';
+import { BalanceDialog } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/BalanceDialog';
 import { ViolationForm } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/ViolationsSection';
 import {
     EVENT_LIST_INPUT,
@@ -38,17 +41,19 @@ import {
     SnapshotFields,
     SnapshotHintDisplay,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/SnapshotFields';
+import { SaveBar } from '~/components/dashboard';
+import { DetailList } from '~/components/DetailList';
 import { InfoNote } from '~/components/InfoNote';
 import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
+import { TextWithInfo } from '~/components/TextWithInfo';
 import { CheckboxCard } from '~/components/ToggleCard';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { FieldError } from '~/components/ui/field';
-import InfoPopover from '~/components/ui/info-popover';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { WarningNote } from '~/components/WarningNote';
@@ -59,6 +64,7 @@ import {
     AccountTracking,
     compareText,
     ruleViolationKindLabel,
+    signedUsdCentsText,
     SnapshotField,
     type SnapshotFieldRule,
     snapshotFieldRules,
@@ -157,6 +163,9 @@ export function WeeklyReviewView() {
     const [loggingAccountId, setLoggingAccountId] = useState<null | string>(
         null,
     );
+    const [correctingAccountId, setCorrectingAccountId] = useState<
+        null | string
+    >(null);
     const [activeAccountId, setActiveAccountId] = useState<null | string>(null);
     const activeHeadingReference = useRef<HTMLHeadingElement>(null);
     const isHeadingFocusPendingReference = useRef(false);
@@ -476,10 +485,7 @@ export function WeeklyReviewView() {
     const submit = async () => {
         if (isSubmittingReference.current) return;
         const payload = reviewSubmitPayload(result, acceptedAccountIds);
-        if (payload.snapshots.length === 0) {
-            toast.error(result.nothingToRecordNotice);
-            return;
-        }
+        if (payload.snapshots.length === 0) return;
         const recordedIds = new Set(
             payload.snapshots.map((snapshot) => snapshot.accountId),
         );
@@ -537,6 +543,18 @@ export function WeeklyReviewView() {
         result.rows.find((row) => row.accountId === activeAccountId) ??
         result.rows[0];
 
+    const progress = reviewProgressOf(result.rows);
+    const correctedAccount = accounts.find(
+        (account) => account.id === correctingAccountId,
+    );
+    const correctedSnapshot = snapshotsQuery.data?.find(
+        (snapshot) => snapshot.accountId === correctingAccountId,
+    );
+    const correcting =
+        correctedAccount === undefined || correctedSnapshot === undefined
+            ? null
+            : { account: correctedAccount, snapshot: correctedSnapshot };
+
     const stepToAccount = (accountId: string) => {
         isHeadingFocusPendingReference.current = true;
         setActiveAccountId(accountId);
@@ -552,42 +570,12 @@ export function WeeklyReviewView() {
                     tone={StatusTone.Warn}
                 />
             )}
-            <AdherenceSummary
-                adherence={result.adherence}
-                asOf={result.asOf}
-                stepCents={result.adherenceStepCents}
-            />
-            {result.ledgerOnlyExcludedCount > 0 && (
-                <InfoNote>
-                    {t('ledgerOnly', {
-                        accounts: String(result.ledgerOnlyExcludedCount),
-                        count: result.ledgerOnlyExcludedCount,
-                    })}
-                </InfoNote>
-            )}
-            {result.notUpdatedNotice !== null && (
-                <StatusRow
-                    title={result.notUpdatedNotice}
-                    tone={StatusTone.Warn}
-                />
-            )}
-            {result.corruptRows.length > 0 && (
-                <QueryErrorNotice
-                    items={result.corruptRows.map((row) => ({
-                        key: row.accountId,
-                        text: `${row.label}: ${row.reasons.join('; ')}`,
-                    }))}
-                    title={t('skipped', {
-                        accounts: String(result.corruptRows.length),
-                        count: result.corruptRows.length,
-                    })}
-                />
-            )}
             {activeRow === undefined ? (
                 <EmptyStatePanel
                     action={
-                        <Button asChild>
+                        <Button asChild size="sm">
                             <Link href={routes.propCalculator.accounts.new}>
+                                <Plus />
                                 {t('emptyAction')}
                             </Link>
                         </Button>
@@ -628,20 +616,58 @@ export function WeeklyReviewView() {
                             const previous = result.rows[index - 1];
                             const next = result.rows[index + 1];
                             const { sizing } = row;
+                            const values = valuesFor(row.accountId);
+                            const isEntered = valuesByAccount.has(
+                                row.accountId,
+                            );
+                            const areWarningsShown =
+                                isEntered ||
+                                confirmedUnchanged.has(row.accountId);
+                            const previousSnapshot = latestSnapshots.get(
+                                row.accountId,
+                            );
+                            const previousValues =
+                                previousSnapshot === undefined || !isEntered
+                                    ? null
+                                    : formValuesFromDraft(
+                                          emptySnapshotFormValues(result.asOf),
+                                          previousSnapshot,
+                                          rules,
+                                      );
+                            const sizingSummary = (
+                                <SizingSummary
+                                    balanceDate={row.unchangedSince ?? row.asOf}
+                                    diffCents={row.diffCents}
+                                    sizing={sizing}
+                                />
+                            );
                             return (
                                 <ToolPanel
                                     actions={
-                                        <span className="text-xs text-muted-foreground tabular-nums">
-                                            {t('navigation.position', {
-                                                position: String(index + 1),
-                                                total: String(
-                                                    result.rows.length,
-                                                ),
-                                            })}
-                                        </span>
+                                        isAlreadyRecorded ? (
+                                            <Button
+                                                onClick={() => {
+                                                    setCorrectingAccountId(
+                                                        row.accountId,
+                                                    );
+                                                }}
+                                                size="sm"
+                                                type="button"
+                                                variant="outline"
+                                            >
+                                                <Pencil />
+                                                {t('editRecorded')}
+                                            </Button>
+                                        ) : undefined
                                     }
                                     className={cn(!isActive && 'hidden')}
                                     contentClassName="gap-4"
+                                    description={t(
+                                        isAlreadyRecorded
+                                            ? 'alreadyRecorded'
+                                            : 'balanceOf',
+                                        { date: format.date(row.asOf) },
+                                    )}
                                     hidden={!isActive}
                                     key={row.accountId}
                                     title={row.label}
@@ -651,36 +677,67 @@ export function WeeklyReviewView() {
                                             : undefined
                                     }
                                 >
-                                    <SnapshotFields
-                                        fieldWarnings={row.fieldWarnings}
-                                        formIssues={row.blockedMessages}
-                                        formWarnings={row.formWarnings}
-                                        hintDisplay={
-                                            SnapshotHintDisplay.Popover
-                                        }
-                                        idPrefix={row.accountId}
-                                        isReadOnly={isAlreadyRecorded}
-                                        issues={row.parseIssues}
-                                        labelOf={(field) =>
-                                            entryFieldLabelOf(
-                                                text,
-                                                accountsText,
-                                                field,
-                                                row.asOf,
-                                                result.asOf,
-                                            )
-                                        }
-                                        onChange={(field, value) => {
-                                            onFieldChange(
-                                                row.accountId,
-                                                field,
-                                                value,
-                                            );
-                                        }}
-                                        rules={rules}
-                                        tracking={AccountTracking.Modeled}
-                                        values={valuesFor(row.accountId)}
-                                    />
+                                    {isAlreadyRecorded ? (
+                                        <>
+                                            {sizingSummary}
+                                            <RecordedValues
+                                                draft={row.draft}
+                                                rules={rules}
+                                            />
+                                        </>
+                                    ) : (
+                                        <SnapshotFields
+                                            fieldWarnings={
+                                                areWarningsShown
+                                                    ? row.fieldWarnings
+                                                    : []
+                                            }
+                                            formIssues={row.blockedMessages}
+                                            formWarnings={
+                                                areWarningsShown
+                                                    ? row.formWarnings
+                                                    : []
+                                            }
+                                            hintDisplay={
+                                                SnapshotHintDisplay.Popover
+                                            }
+                                            idPrefix={row.accountId}
+                                            issues={row.parseIssues}
+                                            labelOf={(field) =>
+                                                entryFieldLabelOf(
+                                                    text,
+                                                    accountsText,
+                                                    field,
+                                                    row.asOf,
+                                                    result.asOf,
+                                                )
+                                            }
+                                            noteOf={(field) =>
+                                                previousSnapshot !==
+                                                    undefined &&
+                                                previousValues !== null &&
+                                                values[field] !== '' &&
+                                                values[field] ===
+                                                    previousValues[field]
+                                                    ? t('stillFrom', {
+                                                          date: format.date(
+                                                              previousSnapshot.asOf,
+                                                          ),
+                                                      })
+                                                    : null
+                                            }
+                                            onChange={(field, value) => {
+                                                onFieldChange(
+                                                    row.accountId,
+                                                    field,
+                                                    value,
+                                                );
+                                            }}
+                                            rules={rules}
+                                            tracking={AccountTracking.Modeled}
+                                            values={values}
+                                        />
+                                    )}
                                     {row.entryKind ===
                                         WeeklyReviewEntryKind.Unchanged && (
                                         <UnchangedControl
@@ -708,14 +765,6 @@ export function WeeklyReviewView() {
                                             since={row.unchangedSince}
                                         />
                                     )}
-                                    {row.entryKind ===
-                                        WeeklyReviewEntryKind.AlreadyRecorded && (
-                                        <p className="text-sm text-muted-foreground">
-                                            {t('alreadyRecorded', {
-                                                date: format.date(row.asOf),
-                                            })}
-                                        </p>
-                                    )}
                                     {isBalanceOfToday(row, result.asOf) && (
                                         <InfoNote>
                                             {t('storedUnder', {
@@ -724,16 +773,15 @@ export function WeeklyReviewView() {
                                         </InfoNote>
                                     )}
                                     <MissingFieldsLine
-                                        isEntered={valuesByAccount.has(
-                                            row.accountId,
-                                        )}
+                                        isShown={
+                                            isEntered ||
+                                            row.entryKind ===
+                                                WeeklyReviewEntryKind.Unchanged
+                                        }
                                         labels={row.missingFieldLabels}
                                     />
                                     <div className="flex flex-col gap-1 border-t border-border pt-4 text-sm">
-                                        <SizingSummary
-                                            diffCents={row.diffCents}
-                                            sizing={sizing}
-                                        />
+                                        {!isAlreadyRecorded && sizingSummary}
                                         <LastDecisionLine
                                             decision={row.lastDecision}
                                         />
@@ -787,7 +835,7 @@ export function WeeklyReviewView() {
                                                 }}
                                             />
                                         )}
-                                    <div className="flex items-center justify-between gap-2">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
                                         <Button
                                             disabled={previous === undefined}
                                             onClick={() => {
@@ -799,11 +847,19 @@ export function WeeklyReviewView() {
                                             }}
                                             size="sm"
                                             type="button"
-                                            variant="ghost"
+                                            variant="outline"
                                         >
                                             <ChevronLeft />
                                             {t('navigation.previous')}
                                         </Button>
+                                        <span className="text-xs text-muted-foreground tabular-nums max-md:order-first max-md:basis-full max-md:text-center">
+                                            {t('navigation.position', {
+                                                position: String(index + 1),
+                                                total: String(
+                                                    result.rows.length,
+                                                ),
+                                            })}
+                                        </span>
                                         <Button
                                             disabled={next === undefined}
                                             onClick={() => {
@@ -827,16 +883,88 @@ export function WeeklyReviewView() {
                     </div>
                 </div>
             )}
-            <ReviewSubmitBar
-                isDisabled={
-                    isSubmitting || submission.isPending || hasRefreshError
-                }
-                onSubmit={() => {
-                    void submit();
-                }}
-            >
-                {t('progress', reviewProgressOf(result.rows))}
-            </ReviewSubmitBar>
+            <div className="flex flex-col gap-2 empty:hidden">
+                {result.notUpdatedNotice !== null && (
+                    <InfoNote>{result.notUpdatedNotice}</InfoNote>
+                )}
+                {result.ledgerOnlyExcludedCount > 0 && (
+                    <InfoNote>
+                        {t('ledgerOnly', {
+                            accounts: String(result.ledgerOnlyExcludedCount),
+                            count: result.ledgerOnlyExcludedCount,
+                        })}
+                    </InfoNote>
+                )}
+            </div>
+            {result.corruptRows.length > 0 && (
+                <QueryErrorNotice
+                    items={result.corruptRows.map((row) => ({
+                        key: row.accountId,
+                        text: `${row.label}: ${row.reasons.join('; ')}`,
+                    }))}
+                    title={t('skipped', {
+                        accounts: String(result.corruptRows.length),
+                        count: result.corruptRows.length,
+                    })}
+                />
+            )}
+            {result.adherence.measured + result.adherence.notRecorded > 0 && (
+                <AdherenceSummary
+                    adherence={result.adherence}
+                    stepCents={result.adherenceStepCents}
+                />
+            )}
+            {activeRow !== undefined && (
+                <SaveBar
+                    note={t('progress', progress)}
+                    save={
+                        <Button
+                            disabled={
+                                progress.ready === 0 ||
+                                isSubmitting ||
+                                submission.isPending ||
+                                hasRefreshError
+                            }
+                            onClick={() => {
+                                void submit();
+                            }}
+                        >
+                            {t('submit')}
+                        </Button>
+                    }
+                />
+            )}
+            {correcting !== null && (
+                <BalanceDialog
+                    accountId={correcting.account.id}
+                    context={{
+                        account: {
+                            ...correcting.account,
+                            liveStartBalanceCents:
+                                correcting.account.liveStartBalanceCents ===
+                                null
+                                    ? null
+                                    : usdCents(
+                                          correcting.account
+                                              .liveStartBalanceCents,
+                                      ),
+                        },
+                        events: (events ?? []).filter(
+                            (event) =>
+                                event.accountId === correcting.account.id,
+                        ),
+                        plan: plansById.get(correcting.account.id) ?? null,
+                    }}
+                    editing={correcting.snapshot}
+                    isOpen
+                    onClose={() => {
+                        setCorrectingAccountId(null);
+                    }}
+                    onFailure={(error) => {
+                        toast.error(errorTextOf(t, error));
+                    }}
+                />
+            )}
         </div>
     );
 }
@@ -858,20 +986,16 @@ function acceptedAccountIdsOf(
 
 function AdherenceSummary({
     adherence,
-    asOf,
     stepCents,
 }: {
     readonly adherence: DecisionAdherence;
-    readonly asOf: string;
     readonly stepCents: number;
 }) {
     const { format, t } = useText('propAccountPages.review');
     const accountsText = useText('propAccounts');
     return (
         <ToolPanel
-            description={t('adherence.description', {
-                date: format.date(asOf),
-            })}
+            contentClassName="gap-1"
             info={
                 <p>
                     {t('adherence.info', {
@@ -885,26 +1009,26 @@ function AdherenceSummary({
             }
             title={t('adherence.title')}
         >
-            <StatusRow
-                detail={
-                    adherence.notRecorded > 0
-                        ? t('adherence.notRecorded', {
-                              count: adherence.notRecorded,
-                              decisions: String(adherence.notRecorded),
-                          })
-                        : undefined
-                }
-                title={
-                    adherence.rate === null
-                        ? t('adherence.rateMissing')
-                        : t('adherence.rate', {
-                              followed: String(adherence.followed),
-                              measured: String(adherence.measured),
-                              rate: format.percent(adherence.rate),
-                          })
-                }
-                tone={StatusTone.Neutral}
-            />
+            <p className="m-0 flex items-center gap-2 text-sm font-medium">
+                {adherence.rate === 1 && (
+                    <CircleCheck aria-hidden className="size-4 shrink-0" />
+                )}
+                {adherence.rate === null
+                    ? t('adherence.rateMissing')
+                    : t('adherence.rate', {
+                          followed: String(adherence.followed),
+                          measured: String(adherence.measured),
+                          rate: format.percent(adherence.rate),
+                      })}
+            </p>
+            {adherence.notRecorded > 0 && (
+                <p className="m-0 text-sm text-muted-foreground">
+                    {t('adherence.notRecorded', {
+                        count: adherence.notRecorded,
+                        decisions: String(adherence.notRecorded),
+                    })}
+                </p>
+            )}
         </ToolPanel>
     );
 }
@@ -978,7 +1102,7 @@ function LastDecisionLine({
                     : 'lastDecision.line',
                 line,
             )}
-            <span className="ml-2 text-muted-foreground">
+            <span className="ml-1 text-muted-foreground">
                 {decision.actualRiskCents === null
                     ? t('lastDecision.accepted', { accepted })
                     : t('lastDecision.acceptedAndActual', {
@@ -1079,19 +1203,18 @@ function LogViolationSection({
 }
 
 function MissingFieldsLine({
-    isEntered,
+    isShown,
     labels,
 }: {
-    readonly isEntered: boolean;
+    readonly isShown: boolean;
     readonly labels: readonly string[];
 }) {
     const { t } = useText('propAccountPages.review');
-    if (labels.length === 0) return null;
-    const text = t('missingFields', { fields: labels.join('; ') });
-    return isEntered ? (
-        <FieldError>{text}</FieldError>
-    ) : (
-        <p className="text-sm text-muted-foreground">{text}</p>
+    if (!isShown || labels.length === 0) return null;
+    return (
+        <FieldError>
+            {t('missingFields', { fields: labels.join('; ') })}
+        </FieldError>
     );
 }
 
@@ -1111,20 +1234,13 @@ function PendingReviewAccount() {
     const { t } = useText('propAccountPages.review');
     return (
         <ToolPanel
-            actions={
-                <span className="text-xs text-muted-foreground tabular-nums">
-                    <PendingSentence
-                        className="w-3"
-                        write={(gap) =>
-                            t('navigation.position', {
-                                position: gap,
-                                total: gap,
-                            })
-                        }
-                    />
-                </span>
-            }
             contentClassName="gap-4"
+            description={
+                <PendingSentence
+                    className="w-20"
+                    write={(date) => t('balanceOf', { date })}
+                />
+            }
             title={<SkeletonText className="w-40" />}
         >
             <SnapshotFields
@@ -1144,19 +1260,31 @@ function PendingReviewAccount() {
                 <SkeletonText className="w-40 md:hidden" />
             </p>
             <div className="flex flex-col gap-1 border-t border-border pt-4 text-sm">
-                <p>
-                    <SkeletonText className="w-56" />
+                <p>{t('sizing.title')}</p>
+                <p className="text-2xl font-semibold">
+                    <SkeletonText className="w-24" />
                 </p>
                 <p>
                     <SkeletonText className="w-80" />{' '}
                     <SkeletonText className="w-20 md:hidden" />
                 </p>
             </div>
-            <div className="flex items-center justify-between gap-2">
-                <Button disabled size="sm" type="button" variant="ghost">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <Button disabled size="sm" type="button" variant="outline">
                     <ChevronLeft />
                     {t('navigation.previous')}
                 </Button>
+                <span className="text-xs text-muted-foreground tabular-nums max-md:order-first max-md:basis-full max-md:text-center">
+                    <PendingSentence
+                        className="w-3"
+                        write={(gap) =>
+                            t('navigation.position', {
+                                position: gap,
+                                total: gap,
+                            })
+                        }
+                    />
+                </span>
                 <Button disabled size="sm" type="button" variant="outline">
                     {t('navigation.next')}
                     <ChevronRight />
@@ -1170,58 +1298,6 @@ function PendingWeeklyReview() {
     const { t } = useText('propAccountPages.review');
     return (
         <div className="flex flex-col gap-6">
-            <ToolPanel
-                description={
-                    <PendingSentence
-                        className="w-20"
-                        write={(date) => t('adherence.description', { date })}
-                    />
-                }
-                info={<SkeletonText />}
-                title={t('adherence.title')}
-            >
-                <StatusRow
-                    detail={
-                        <PendingSentence
-                            className="w-3"
-                            write={(decisions) =>
-                                t('adherence.notRecorded', {
-                                    count: 2,
-                                    decisions,
-                                })
-                            }
-                        />
-                    }
-                    title={
-                        <PendingSentence
-                            className="w-4"
-                            write={(gap) =>
-                                t('adherence.rate', {
-                                    followed: gap,
-                                    measured: gap,
-                                    rate: gap,
-                                })
-                            }
-                        />
-                    }
-                    tone={StatusTone.Neutral}
-                />
-            </ToolPanel>
-            <StatusRow
-                title={
-                    <PendingSentence
-                        className="w-4"
-                        write={(accounts) =>
-                            t('notUpdatedUnchanged', {
-                                accounts,
-                                count: 2,
-                                option: t('recordUnchanged'),
-                            })
-                        }
-                    />
-                }
-                tone={StatusTone.Warn}
-            />
             <div className="grid gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
                 <div className="md:hidden">
                     <Button
@@ -1251,70 +1327,96 @@ function PendingWeeklyReview() {
                     <PendingReviewAccount />
                 </div>
             </div>
-            <ReviewSubmitBar isDisabled>
-                <SkeletonText className="w-48" />
-            </ReviewSubmitBar>
+            <SaveBar
+                note={<SkeletonText className="w-40" />}
+                save={<Button disabled>{t('submit')}</Button>}
+            />
         </div>
     );
 }
 
-function ReviewSubmitBar({
-    children,
-    isDisabled,
-    onSubmit,
+function RecordedValues({
+    draft,
+    rules,
 }: {
-    readonly children: ReactNode;
-    readonly isDisabled: boolean;
-    readonly onSubmit?: () => void;
+    readonly draft: WeeklyReviewSnapshotValues;
+    readonly rules: readonly SnapshotFieldRule[];
 }) {
-    const { t } = useText('propAccountPages.review');
+    const { format } = useText('propAccountPages.review');
+    const accountsText = useText('propAccounts');
     return (
-        <div
-            className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border bg-background/95 py-3 backdrop-blur-sm"
-            {...STICKY_ACTION_BAR_PROPS}
-        >
-            <Button disabled={isDisabled} onClick={onSubmit}>
-                {t('submit')}
-            </Button>
-            <p className="text-sm text-muted-foreground" role="status">
-                {children}
-            </p>
-        </div>
+        <DetailList
+            items={rules.flatMap(({ field, input }) => {
+                if (field === SnapshotField.AsOf) return [];
+                const value = draft[field];
+                return value === null
+                    ? []
+                    : {
+                          id: field,
+                          label: snapshotFieldLabel(accountsText, field),
+                          value:
+                              typeof value === 'string'
+                                  ? format.date(value)
+                                  : input === SnapshotInputKind.Money
+                                    ? usdCentsText(format, usdCents(value))
+                                    : format.number(value),
+                      };
+            })}
+        />
     );
 }
 
 function SizingSummary({
+    balanceDate,
     diffCents,
     sizing,
 }: {
+    readonly balanceDate: string;
     readonly diffCents: null | number;
     readonly sizing: WeeklyReviewAccountRow['sizing'];
 }) {
     const { format, t } = useText('propAccountPages.review');
     if (sizing.kind !== WeeklyReviewSizingKind.Ready) {
         return (
-            <p className="text-sm text-muted-foreground">
-                {t(`sizing.notReady.${sizing.kind}`)}
-            </p>
+            <div className="flex flex-col gap-0.5">
+                <p className="m-0 text-muted-foreground">{t('sizing.title')}</p>
+                <p className="m-0 font-medium">
+                    {t(`sizing.notReady.${sizing.kind}`, {
+                        date: format.date(balanceDate),
+                    })}
+                </p>
+            </div>
         );
     }
     return (
-        <div className="flex flex-col gap-1">
-            <p className="flex flex-wrap items-center gap-x-2 text-sm">
-                <span>
-                    {sizing.headlineLabel}:{' '}
+        <div className="flex flex-col gap-0.5 text-sm">
+            <p className="m-0 text-muted-foreground">
+                <TextWithInfo
+                    info={t('sizing.assumptions')}
+                    title={t('sizing.assumptionsTitle')}
+                >
+                    {t('sizing.title')}
+                </TextWithInfo>
+            </p>
+            <p className="m-0 flex flex-wrap items-baseline gap-x-3">
+                <span className="text-2xl font-semibold tabular-nums">
                     {usdCentsText(format, usdCents(sizing.headlineRiskCents))}
                 </span>
                 {diffCents !== null && (
-                    <span className="text-muted-foreground">
-                        {t('sizing.change', {
-                            amount: `${diffCents > 0 ? '+' : ''}${usdCentsText(format, usdCents(diffCents))}`,
-                        })}
+                    <span className="text-muted-foreground tabular-nums">
+                        {diffCents === 0
+                            ? t('sizing.unchanged')
+                            : t('sizing.change', {
+                                  amount: signedUsdCentsText(
+                                      format,
+                                      usdCents(diffCents),
+                                  ),
+                              })}
                     </span>
                 )}
-                <InfoPopover title={t('sizing.assumptionsTitle')}>
-                    {t('sizing.assumptions')}
-                </InfoPopover>
+            </p>
+            <p className="m-0 text-xs text-muted-foreground">
+                {sizing.headlineLabel}
             </p>
         </div>
     );
@@ -1464,10 +1566,22 @@ function ReviewAccountNav({
         <>
             <div className="md:hidden">
                 <ToolbarSelect
+                    className="w-full max-w-none justify-between py-2 text-left whitespace-normal md:w-full [&>span]:line-clamp-none [&>span]:whitespace-normal"
                     label={t('navigation.select')}
                     onValueChange={onSelect}
                     options={rows.map((row) => ({
-                        label: `${row.label}: ${t(`navigation.status.${reviewRowStatusOf(row, typedAccountIds)}`)}`,
+                        label: (
+                            <span className="flex min-w-0 flex-col">
+                                <span className="wrap-anywhere">
+                                    {row.label}
+                                </span>
+                                <span className="text-xs text-muted-foreground">
+                                    {t(
+                                        `navigation.status.${reviewRowStatusOf(row, typedAccountIds)}`,
+                                    )}
+                                </span>
+                            </span>
+                        ),
                         value: row.accountId,
                     }))}
                     value={activeAccountId}
@@ -1496,7 +1610,7 @@ function ReviewAccountNav({
                                         {REVIEW_ROW_STATUS_ICON[status]}
                                     </span>
                                     <span className="flex min-w-0 flex-col gap-0.5">
-                                        <span className="truncate font-medium">
+                                        <span className="font-medium wrap-anywhere whitespace-normal">
                                             {row.label}
                                         </span>
                                         <span className="text-xs font-normal text-muted-foreground">

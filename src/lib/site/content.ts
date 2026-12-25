@@ -16,6 +16,7 @@ import { type AppRoute } from '~/lib/i18n/AppRoute';
 import { type MessageKey, type TextContext } from '~/lib/i18n/Translator';
 
 import { FeaturedProjectId } from './featuredProject';
+import { HomeSectionId } from './homeSections';
 import { routes } from './routes';
 
 export enum HeroMode {
@@ -58,12 +59,14 @@ export interface FeaturedPortfolioProject {
     readonly id: FeaturedProjectId;
     readonly image: StaticImageData;
     readonly lineKey: MessageKey<'navigation'>;
+    readonly section?: HomeSectionId;
     readonly titleKey: MessageKey<'navigation'>;
 }
 
 export interface GalleryPhoto {
     readonly id: PhotoId;
     readonly image: StaticImageData;
+    readonly placeKey?: 'places.spain';
 }
 
 export interface LoopingVideo {
@@ -214,8 +217,16 @@ export const homepageContent: HomepageData = {
             { id: PhotoId.Rooftop, image: RooftopTerraceImage },
             { id: PhotoId.Coast, image: CoastalSunsetImage },
             { id: PhotoId.Evening, image: EveningLoungeImage },
-            { id: PhotoId.Pool, image: SpainPoolImage },
-            { id: PhotoId.Church, image: SpainChurchImage },
+            {
+                id: PhotoId.Pool,
+                image: SpainPoolImage,
+                placeKey: 'places.spain',
+            },
+            {
+                id: PhotoId.Church,
+                image: SpainChurchImage,
+                placeKey: 'places.spain',
+            },
             { id: PhotoId.Garage, image: PorscheImage },
             { id: PhotoId.Desk, image: SetupImage },
         ],
@@ -254,6 +265,7 @@ export const featuredPortfolioProjects: readonly [
         id: FeaturedProjectId.SensorHub,
         image: SensorHubImage,
         lineKey: 'projectLines.sensorHub',
+        section: HomeSectionId.SensorHub,
         titleKey: 'projects.sensorHub',
     },
     {

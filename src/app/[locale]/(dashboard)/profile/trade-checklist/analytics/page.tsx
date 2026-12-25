@@ -1,14 +1,17 @@
 import { desc, eq } from 'drizzle-orm';
-import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import type { LightAssessment } from '~/lib/trading/analytics';
 
 import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
+import {
     AnalyticsDashboard,
     PendingAnalytics,
 } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AnalyticsDashboard';
-import { PageHeader } from '~/components/PageHeader';
+import { DashboardPage } from '~/components/dashboard';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
@@ -18,26 +21,23 @@ import { readAssessmentDetails } from '~/lib/trading/readStoredRecords';
 import { hasUnreadableDetails } from '~/lib/trading/storedAssessment';
 import { db, tradeAssessments, tradingPlans } from '~/server/db';
 
-export async function generateMetadata(): Promise<Metadata> {
-    const { t } = await serverText('tradeChecklist');
-    return {
-        description: t('pages.analytics.metaDescription'),
-        title: t('pages.analytics.metaTitle'),
-    };
-}
+export const generateMetadata = () =>
+    pageMetadata(routes.tradeChecklist.analytics);
 
 export default async function TradeAnalyticsPage() {
     const { t } = await serverText('tradeChecklist');
     return (
         <PageTransition>
             <div className="app-trade-checklist__analytics-dashboard">
-                <PageHeader
-                    lead={t('pages.analytics.lead')}
-                    title={t('pages.analytics.title')}
-                />
-                <Suspense fallback={<PendingAnalytics />}>
-                    <TradeAnalyticsContent />
-                </Suspense>
+                <DashboardPage
+                    areActionsBesideTitle
+                    description={t('pages.analytics.lead')}
+                    title={await readPageName(routes.tradeChecklist.analytics)}
+                >
+                    <Suspense fallback={<PendingAnalytics />}>
+                        <TradeAnalyticsContent />
+                    </Suspense>
+                </DashboardPage>
             </div>
         </PageTransition>
     );

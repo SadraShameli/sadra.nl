@@ -7,6 +7,7 @@ import { BankrollLeverKind } from '~/lib/prop-calculator/economics';
 
 import { missingValueText } from '../missingValue';
 import { clickColumnHeader, columnTexts } from '../tableSorting';
+import { CardWithFields } from './CardWithFields';
 
 const harness = vi.hoisted(() => ({
     rows: [] as unknown[],
@@ -99,7 +100,7 @@ describe('LeversCard changes (PT-81 step 3)', () => {
 
     function render(): void {
         act(() => {
-            root.render(<LeversCard />);
+            root.render(<CardWithFields card={LeversCard} query="bkb=5000" />);
         });
     }
 
@@ -118,17 +119,15 @@ describe('LeversCard changes (PT-81 step 3)', () => {
         render();
         expect(headers()).toEqual(
             expect.arrayContaining([
-                'Difference in chance to pass',
-                'Difference in chance of a payout',
-                'Difference in chance of a loss',
+                'Chance to pass',
+                'Chance of a payout',
                 'Chance of a loss',
             ]),
         );
         const cells = rowCells('Risk');
         expect(cells).toContain('+2 points');
         expect(cells).toContain('-1 point');
-        expect(cells).toContain('+5 points');
-        expect(cells).toContain('23%');
+        expect(cells).toContain('23%+5 points');
     });
 
     it('shows a loss-risk fall as a negative change', () => {
@@ -142,7 +141,7 @@ describe('LeversCard changes (PT-81 step 3)', () => {
             }),
         ];
         render();
-        expect(rowCells('Trades per day')).toContain('-8 points');
+        expect(rowCells('Trades per day')).toContain('10%-8 points');
     });
 
     it('shows the base row with zero changes', () => {
@@ -152,7 +151,9 @@ describe('LeversCard changes (PT-81 step 3)', () => {
         ];
         render();
         const cells = rowCells('As it is now');
-        expect(cells.filter((cell) => cell === '·')).toHaveLength(3);
+        expect(cells).not.toContain('·');
+        expect(cells.filter((cell) => cell === '0')).toHaveLength(4);
+        expect(cells.some((cell) => cell.endsWith('%0'))).toBe(true);
     });
 
     it('shows the library loss-risk change, not a difference of the two shown loss risks (PT-81b)', () => {
@@ -167,48 +168,47 @@ describe('LeversCard changes (PT-81 step 3)', () => {
         ];
         render();
         const cells = rowCells('Risk');
-        expect(cells).toContain('+3.1 points');
-        expect(cells).not.toContain('+5 points');
+        expect(cells).toContain('23%+3.1 points');
     });
 
     it('sorts by the dollars of a change and keeps a missing change last both ways', () => {
         harness.rows = [
-            leverRow({ deltaLossProbability: null }),
+            leverRow({ deltaLossProbability: null, lossRisk: null }),
             leverRow({
                 deltaLossProbability: 0.05,
                 deltaMonthlyNet: 1000,
                 kind: BankrollLeverKind.Risk,
+                lossRisk: 0.23,
                 value: 300,
             }),
             leverRow({
                 deltaLossProbability: -0.02,
                 deltaMonthlyNet: 200,
                 kind: BankrollLeverKind.TradesPerDay,
+                lossRisk: 0.16,
                 value: 2,
             }),
         ];
         render();
-        clickColumnHeader(container, 'Difference in net per month');
-        expect(columnTexts(container, 'Difference in net per month')).toEqual([
-            '$0',
+        clickColumnHeader(container, 'Net per month');
+        expect(columnTexts(container, 'Net per month')).toEqual([
+            '0',
             '+$200',
             '+$1,000',
         ]);
-        clickColumnHeader(container, 'Difference in chance of a loss');
-        expect(
-            columnTexts(container, 'Difference in chance of a loss').at(-1),
-        ).toContain(missingValueText());
-        clickColumnHeader(container, 'Difference in chance of a loss');
-        expect(
-            columnTexts(container, 'Difference in chance of a loss'),
-        ).toEqual([
-            '+5 points',
-            '-2 points',
+        clickColumnHeader(container, 'Chance of a loss');
+        expect(columnTexts(container, 'Chance of a loss').at(-1)).toContain(
+            missingValueText(),
+        );
+        clickColumnHeader(container, 'Chance of a loss');
+        expect(columnTexts(container, 'Chance of a loss')).toEqual([
+            '23%+5 points',
+            '16%-2 points',
             expect.stringContaining(missingValueText()),
         ]);
     });
 
-    it('shows a missing value, not n/a text, for the loss-risk change when either loss risk is missing', () => {
+    it('shows a missing value, not n/a text, for a loss risk that is missing', () => {
         harness.rows = [
             leverRow({}),
             leverRow({
@@ -223,6 +223,6 @@ describe('LeversCard changes (PT-81 step 3)', () => {
             rowCells('Amount per payout').filter((cell) =>
                 cell.startsWith(missingValueText()),
             ),
-        ).toHaveLength(2);
+        ).toHaveLength(1);
     });
 });

@@ -9,8 +9,6 @@ export const descriptionMessages = {
             'The profit on a funded account that pays back all your fees.',
         breakevenPassRate:
             'How often you must pass to earn back the cost. Above it you make money.',
-        bustBeforePassing:
-            'How often the account is lost before you reach the profit target.',
         daysToPass:
             'How long it takes to pass. A narrow chart means that it takes about the same time every time.',
         evalPass:
@@ -55,10 +53,10 @@ export const descriptionMessages = {
         'days-to-pass-hist':
             'How many trading days it takes to pass. A long tail on the right means that some attempts take very long.',
         drawdown:
-            'How far each simulated account is below its highest balance. At the dashed line the account is lost.',
+            'How far each simulated account is below its highest balance. At the dashed line the account is lost. Around the middle pass day passed accounts start again at zero, so the bold line can jump.',
         drawdownDuration:
             'How long drawdowns last and how fast the balance recovers.',
-        equity: 'Every thin line is one simulated account, the thick line is the middle one. The dashed lines show the profit target and the drawdown.',
+        equity: 'Every thin line is one simulated account, the thick line is the middle one. The dashed lines show the profit target and the drawdown limit. Around the middle pass day passed accounts start again at the starting balance, so the bold line can drop without a loss.',
         'final-balance-hist':
             'Where the balance ends in all simulations. Two peaks mean that accounts either pass or are lost.',
         firmComparison:
@@ -66,6 +64,8 @@ export const descriptionMessages = {
         optimalRiskSweep:
             'Your inputs with 10 different risks per trade. The star marks the best one for your goal.',
         'pass-rate': 'How many simulations have passed by each day.',
+        'payout-count':
+            'How many payouts a funded account gets. The bar at 0 is the chance of no payout.',
         planComparison:
             'All plans of this firm with your inputs. Target to drawdown shows how much profit you need compared with what you may lose: {scale}.',
         portfolio:

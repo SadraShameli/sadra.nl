@@ -7,7 +7,7 @@ export const accountDetailAdviceViewMessages = {
             'Not the value at the top: here you ask for another payout amount.',
     },
     bestPayoutSize:
-        'Best payout amount {size}{sensitivity, select, sensitive { (another amount is best when you count only what you receive)} other {}}. {figures}',
+        'Best payout amount {size}{sensitivity, select, sensitive { (another amount is best when you count only what you receive)} other {}}.',
     cap: {
         balanceShare:
             'At most {share} of the profit: {amount}{limits, select, yes { (this holds you back)} other {}}',
@@ -87,35 +87,34 @@ export const accountDetailAdviceViewMessages = {
     },
     firmMinimum:
         'The minimum of the firm is {minimum}, more than your {requested}.',
-    fundedCash:
-        'Expected from now on {expected}, of which {realized} is paid out.',
-    fundedMonthlyNet:
-        'Expected per month {expected}, of which {realized} is paid out.',
     fundedRefusal: {
         'ladder-rung-below-one-contract':
             'One of the risks is too small for one contract at this stop.',
         'no-candidates': 'There is nothing to compare for this plan and stop.',
         'percent-needs-stop': 'Choose an instrument and a stop first.',
     },
-    headline: '{rule}, {date}',
+    headline: '{rule}, with your balance of {date}.',
     ladder: {
         certainPass:
             'Every simulated attempt passed, but that does not mean that yours surely will.',
-        fastest:
-            'Fastest ladder: {ladder}. {passRate} chance to pass, {days} days, {cost} per funded account.',
-        fastestFromState:
-            'Fastest ladder from now on: {ladder}. {passRate} chance to pass, {days} days, {cost} still to spend.',
+        fastest: 'Fastest ladder: {ladder}.',
+        fastestFromState: 'Fastest ladder from now on: {ladder}.',
         freshAttempt:
             'A new eval: {passRate} chance to pass, {passDays} days when it passes, {failDays} days when it fails.',
         noneScored: 'No ladder could be compared.',
         recorded:
-            'Ladder found earlier: {ladder}. {passRate} chance to pass, {days} days, {cost} per funded account ({file}, {section}, {row}).',
+            'From {date, select, none {an earlier calculation} other {your calculation of {date}}}: {ladder}. {passRate} chance to pass, {days} days, {cost} per funded account.',
         recordedStale: 'This result is out of date.',
     },
-    limiter: {
-        balanceShare: 'the limit of {share} of the profit ({amount})',
-        none: 'the cushion you keep',
-        request: 'the limit of {amount} per payout',
+    limitName: {
+        'ceiling-cap': 'Profit to stop at',
+        'consistency-cap': 'Consistency rule',
+        'cushion-cap': 'All that is left of your cushion',
+        'daily-loss-cap': 'Daily loss limit',
+        'daily-profit-cap': 'Profit to stop at',
+        'no-cushion': 'No cushion left',
+        'personal-cap': 'Your own limit',
+        'remaining-target-cap': 'Left to the profit target',
     },
     limits: {
         both: 'Counts your own limits: you stop for the day at {loss} loss or {profit} profit.',
@@ -129,13 +128,11 @@ export const accountDetailAdviceViewMessages = {
         statement: '{statement} ({evidence}).',
     },
     optimumLabel: {
-        candidate: '{source}: {candidate}',
         ownRequest: '{source}: your payout amount {amount}',
-        request: '{source}: payouts of {amount}',
     },
-    ownPayoutRequest: 'Your payout amount {amount}. {figures}',
+    ownPayoutRequest: 'Your payout amount {amount}.',
     payout: {
-        notEligible: 'No payout yet: {reason}',
+        notEligible: 'No payout yet. {reason}',
         request: 'Ask for {amount}; {cushion} stays in the account ({basis}).',
         unreachable: 'With your rules this payout is not possible.',
         waitCalendarDays:
@@ -145,20 +142,8 @@ export const accountDetailAdviceViewMessages = {
         waitQualifyingDays:
             'You need {count, plural, one {{count, number} more payout day} other {{count, number} more payout days}}.',
     },
-    provenance: {
-        computed: 'computed {date}',
-        fingerprint: 'version of the plan rules {fingerprint}',
-        firmData: 'rules of the firm checked on {date}',
-        firmDataUnverified: 'rules of the firm not checked',
-        noOpenItems: 'no open questions',
-        noSimulation: 'not simulated',
-        openItems:
-            '{count, plural, one {{count, number} open question} other {{count, number} open questions}}',
-        simulated: '{trials} simulations',
-        simulatedWithSeed: '{trials} simulations (number {seed})',
-        snapshot: 'balance of {date}',
-        solver: 'version {version}',
-    },
+    simulations:
+        '{trials} simulations{seed, select, none {} other { (number {seed})}}.',
     source: {
         documented: 'Your rules',
         'dp-at-state': 'Best risk per trade, from now on',
@@ -170,25 +155,7 @@ export const accountDetailAdviceViewMessages = {
         'next-payout-projection': 'Next payout',
         'payout-size-sweep': 'Payout amounts compared',
     },
-    stale: {
-        'funded-snapshot-stale': 'Your last balance is too old.',
-        message: 'Enter today’s balance to get advice again.',
-        'plan-rules-changed':
-            'The rules of the plan changed since you bought this account.',
-        'session-snapshot-stale':
-            'Your last balance is more than one trading day old.',
-    },
-    startBasis: {
-        fresh: 'with a new account',
-        'from-state': 'from now on',
-    },
-    sweepFresh:
-        '{expected} net per month, of which {creditFree} is paid out; {bust} chance to lose the account.',
-    sweepFromState:
-        '{expected} expected from now on, of which {creditFree} is paid out; {bust} chance to lose the account.',
     uncertain: '{value} ± {standardError}',
-    windowRule:
-        'At most {count, plural, one {one trade} other {{count, number} trades}} per window',
     winner: {
         belowOneContract:
             'Best: {candidate}, {risk} with a cushion of {cushion}. That is too small for one {symbol} contract with a stop of {stop} points.',
@@ -196,5 +163,4 @@ export const accountDetailAdviceViewMessages = {
             'Best: {candidate}, {risk} with a cushion of {cushion}. That is {count, plural, one {{count, number} {symbol} contract} other {{count, number} {symbol} contracts}} ({contractRisk}) with a stop of {stop} points.',
         plain: 'Best: {candidate}, {risk} with a cushion of {cushion}.',
     },
-    withdrawable: 'You can take out {amount}, because of {limiters}',
 } as const;

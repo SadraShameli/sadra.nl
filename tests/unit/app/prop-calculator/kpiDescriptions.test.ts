@@ -95,10 +95,10 @@ describe('kpiDescriptions renames riskOfRuin to bustBeforePassing (F-V13, PT-61)
         );
     });
 
-    it('keeps the exact wording under bustBeforePassing', () => {
-        expect(kpiDescription(TOOL_PAGES_TEXT, 'bustBeforePassing')).toBe(
-            'How often the account is lost before you reach the profit target.',
-        );
+    it('has no second name for the share of lost evals, which stands under the chance to pass', () => {
+        expect(
+            Object.hasOwn(descriptionMessages.kpi, 'bustBeforePassing'),
+        ).toBe(false);
     });
 });
 

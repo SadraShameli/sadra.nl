@@ -33,23 +33,26 @@ interface OutcomeBar {
 
 interface OutcomeBarChartProperties extends Pick<
     ComponentProps<typeof ChartContainer>,
-    'className' | 'size' | 'xAxisLabel'
+    'className' | 'size'
 > {
     readonly bars: readonly OutcomeBar[];
     readonly measure: OutcomeMeasure;
+    readonly nameLabel: string;
 }
 
 interface OutcomeRow {
-    readonly count: null | number;
+    readonly count: number;
+    readonly label: string;
     readonly name: string;
     readonly value: null | number;
 }
 
-const LABEL_ROOM = 1.4;
+const LABEL_ROOM = 1.2;
 
 export function OutcomeBarChart({
     bars,
     measure,
+    nameLabel,
     ...container
 }: OutcomeBarChartProperties) {
     const { format, t } = useText('tradeChecklist');
@@ -66,13 +69,21 @@ export function OutcomeBarChart({
           );
     const valueText = (value: number) =>
         isWinRate ? format.percent(value) : format.r(value, 1);
-    const rows = bars.map(({ count, name, value }): OutcomeRow =>
-        count === 0
-            ? { count: null, name, value: null }
-            : { count, name, value },
-    );
+    const barName = (name: string, count: number) =>
+        `${name} (${format.count(count)})`;
+    const rows = bars.map(({ count, name, value }): OutcomeRow => ({
+        count,
+        label: barName(name, count),
+        name,
+        value: count === 0 ? null : value,
+    }));
     return (
-        <ChartContainer {...container} config={config} yAxisLabel={label}>
+        <ChartContainer
+            {...container}
+            config={config}
+            xAxisLabel={t('analytics.withTradeCount', { name: nameLabel })}
+            yAxisLabel={label}
+        >
             <BarChart
                 data={rows}
                 margin={isWinRate ? LABELLED_BAR_MARGIN : CHART_MARGIN}
@@ -86,32 +97,29 @@ export function OutcomeBarChart({
                     }
                 />
                 <ChartNameAxis
-                    dataKey="name"
-                    names={rows.map(({ name }) => name)}
+                    dataKey="label"
+                    names={rows.map((row) => row.label)}
                 />
                 <ChartTooltip<OutcomeRow>
                     labelOf={({ name }) => name}
-                    notesOf={({ count }) =>
-                        count === null
-                            ? []
-                            : [
-                                  {
-                                      label: t('analytics.trades'),
-                                      value: format.count(count),
-                                  },
-                              ]
-                    }
+                    notesOf={({ count }) => [
+                        {
+                            label: t('analytics.trades'),
+                            value: format.count(count),
+                        },
+                    ]}
                     valueText={valueText}
                 />
                 <ChartBar dataKey="value" />
                 <BarLabels
-                    barCount={bars.length}
+                    barCount={rows.length}
                     labels={bars
                         .filter(({ count }) => count > 0)
                         .map(({ count, name, value }) => ({
-                            name,
-                            note: t('analytics.sampleSize', { count }),
-                            text: valueText(value),
+                            name: barName(name, count),
+                            text: isWinRate
+                                ? format.percent(value)
+                                : format.signed(value, 1),
                             value,
                         }))}
                 />

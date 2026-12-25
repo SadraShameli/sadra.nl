@@ -57,13 +57,14 @@ describe('describeFirstPayoutGate', () => {
         ).toMatch(/ · Balance of at least \$52,100$/);
     });
 
-    it('prints a sub-dollar per-cycle gate in cents instead of rounding it to $0', () => {
+    it('says that every cycle needs new profit instead of naming one cent, and names no gate of $0', () => {
         const centGate = legacy.withOverrides({
+            minPayoutProfit: dollars(0),
             minPayoutProfitPerCycle: dollars(0.01),
         });
 
         expect(describeFirstPayoutGate(TOOLS_TEXT, ENGINE_TEXT, centGate)).toBe(
-            '5 payout days · $500 profit · $0.01 per cycle',
+            '5 payout days · New profit in every cycle',
         );
     });
 });

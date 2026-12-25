@@ -28,6 +28,7 @@ import {
 
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { withInfoTexts } from '../infoPopover';
+import { panelOf } from './advicePanels';
 
 const PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT =
     'Asking now also counts the chance that this payout moves you to live.';
@@ -117,27 +118,6 @@ vi.mock(
 
 vi.mock('sonner', () => ({
     toast: { error: vi.fn(), success: vi.fn() },
-}));
-
-const sessionBox = vi.hoisted(() => {
-    const box: {
-        state: {
-            data: null | { user: { id: string } };
-            error: null | { message: string };
-            isPending: boolean;
-        };
-    } = {
-        state: {
-            data: { user: { id: 'user-a' } },
-            error: null,
-            isPending: false,
-        },
-    };
-    return box;
-});
-
-vi.mock('~/lib/auth/client', () => ({
-    useSession: () => sessionBox.state,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -236,7 +216,12 @@ vi.mock(
                                   }
                               ).advisor.assemble([]),
                           );
-                return { values: { phase: 'idle' }, ...state, advice: derived };
+                return {
+                    optima: { phase: 'ready' },
+                    values: { phase: 'idle' },
+                    ...state,
+                    advice: derived,
+                };
             },
         };
     },
@@ -244,8 +229,7 @@ vi.mock(
 
 const { AccountAdvicePhase } =
     await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/useAccountAdvice');
-const { AdvicePanel } =
-    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel');
+const { AdvicePanel } = await import('./AdvicePanel');
 
 function account() {
     return {
@@ -504,8 +488,6 @@ const PAYOUT_ADVICE = (derived: unknown) => ({
     },
 });
 
-const BANNER_LIST = 'ul[aria-label="How this is calculated"]';
-
 describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
     let container: HTMLDivElement;
     let root: Root;
@@ -538,13 +520,8 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
         render();
     }
 
-    function sectionOf(heading: string): HTMLElement {
-        const found = [...container.querySelectorAll('h3')].find(
-            (candidate) => candidate.textContent === heading,
-        );
-        const section = found?.parentElement;
-        if (!section) throw new Error(`no section ${heading}`);
-        return section;
+    function sectionOf(title: string): Element {
+        return panelOf(container, title);
     }
 
     beforeEach(() => {
@@ -554,11 +531,6 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
         });
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.reset();
-        sessionBox.state = {
-            data: { user: { id: USER_ID } },
-            error: null,
-            isPending: false,
-        };
         adviceBox.state = { phase: AccountAdvicePhase.Loading };
         adviceBox.adjust = null;
         adviceBox.inputs = [];
@@ -712,9 +684,7 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
         const stake = succeeded(stakeWith(true));
         readyWith(valuesFor(risk, { payoutStake: stake }), PAYOUT_ADVICE);
 
-        const list = container.querySelector(BANNER_LIST);
-        expect(list).not.toBeNull();
-        const text = list?.textContent ?? '';
+        const text = withInfoTexts(sectionOf('Payout'));
         expect(text).toContain(HAZARD_LINE);
         expect(text).toContain(
             `Keep trading: ${liveTransferSentLiveText(ENGINE_TEXT, CONTINUE_SHARE)}`,
@@ -735,6 +705,6 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
         expect(container.textContent).toContain(
             'Ask for it now or keep trading',
         );
-        expect(container.querySelector(BANNER_LIST)).toBeNull();
+        expect(withInfoTexts(sectionOf('Payout'))).not.toContain(HAZARD_LINE);
     });
 });

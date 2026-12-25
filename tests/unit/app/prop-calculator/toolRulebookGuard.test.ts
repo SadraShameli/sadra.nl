@@ -85,7 +85,7 @@ describe('the anonymous-tools rulebook rule lives in one place (PT-112, F-155)',
     });
 
     it('has CompareView take its notes from the shared builder', () => {
-        expect(countIn(COMPARE_VIEW_FILE, 'objectiveChoiceNotes(')).toBe(1);
+        expect(countIn(COMPARE_VIEW_FILE, 'objectiveNote(')).toBe(1);
         expect(countIn(COMPARE_VIEW_FILE, 'CENTS_PER_DOLLAR')).toBe(0);
     });
 });

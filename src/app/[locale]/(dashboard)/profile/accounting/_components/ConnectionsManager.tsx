@@ -2,7 +2,13 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, CheckCircle2, KeyRound, Star } from 'lucide-react';
+import {
+    AlertCircle,
+    CheckCircle2,
+    KeyRound,
+    Star,
+    TriangleAlert,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useForm, useFormState, useWatch } from 'react-hook-form';
@@ -11,6 +17,7 @@ import { toast } from 'sonner';
 import type { CredentialDescriptor } from '~/lib/accounting/credentials/index';
 import type { CredentialKind } from '~/lib/accounting/credentials/registry';
 
+import { StatusBadge, StatusBadgeTone } from '~/components/dashboard';
 import { FormDialog } from '~/components/FormDialog';
 import { LoadNotice } from '~/components/LoadedContent';
 import {
@@ -20,6 +27,7 @@ import {
     RowActionKind,
     RowActionsMenu,
 } from '~/components/RowActionsMenu';
+import { SampledText } from '~/components/SampledText';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
@@ -43,16 +51,22 @@ import {
     CredentialRole,
     MetaFieldType,
 } from '~/lib/accounting/credentials/index';
+import { errorMessage } from '~/lib/errorMessage';
+import { sentenceOf } from '~/lib/i18n/sentenceOf';
 import {
     type CredentialUpdateInput,
     credentialUpdateSchemaFor,
 } from '~/lib/schemas/accounting';
 import { useTRPC } from '~/trpc/react';
 
-import { CredentialBadge } from './CredentialBadge';
 import { CredentialFormFields } from './CredentialFormFields';
 import { DialogMode, useDialogSubmitLabels } from './dialogSubmitLabels';
 import { useRefreshCredentials } from './useRefreshCredentials';
+
+interface ConnectionTest {
+    readonly detail: string;
+    readonly isPassed: boolean;
+}
 
 type StoredCredential = {
     createdAt: Date | string;
@@ -76,6 +90,13 @@ const PLACEHOLDER_ROWS: Readonly<Record<CredentialRole, readonly string[]>> = {
 
 export function ConnectionsManager() {
     const t = useTranslations('accounting.connections.manager');
+    const credentialText = useTranslations(
+        'accounting.connections.credentials',
+    );
+    const pendingFacts: Readonly<Record<CredentialRole, string>> = {
+        [CredentialRole.Accounting]: `eBoekhouden · ${credentialText('eboekhoudenSource')}: sadranl`,
+        [CredentialRole.Transactions]: `Wise · ${credentialText('wiseIncoming')} · ${credentialText('wiseProfile')}: 12345678`,
+    };
     const loads = useTranslations('accounting.labels.loads');
     const formatDate = useDisplayDate();
     const formatDateTime = useDisplayDateTime();
@@ -102,6 +123,9 @@ export function ConnectionsManager() {
         }),
     );
 
+    const [tests, setTests] = useState<ReadonlyMap<string, ConnectionTest>>(
+        new Map(),
+    );
     const [editing, setEditing] = useState<null | StoredCredential>(null);
 
     const grouped = useMemo(() => {
@@ -127,23 +151,18 @@ export function ConnectionsManager() {
         );
     };
 
-    const runTest = async (cred: StoredCredential) => {
-        const result = await testMut.mutateAsync({ id: cred.id });
-        if (result.ok) {
-            toast.success(
-                t('testPassed', {
-                    detail: result.detail,
-                    label: cred.label,
-                    latency: String(result.latencyMs),
-                }),
-            );
-            await queryClient.invalidateQueries(
-                api.accounting.credentials.list.pathFilter(),
-            );
-        } else {
-            toast.error(
-                t('testFailed', { detail: result.detail, label: cred.label }),
-            );
+    const runTest = async ({ id }: StoredCredential) => {
+        const show = (result: ConnectionTest) =>
+            setTests((shown) => new Map(shown).set(id, result));
+        try {
+            const { detail, ok } = await testMut.mutateAsync({ id });
+            show({ detail, isPassed: ok });
+            if (ok)
+                await queryClient.invalidateQueries(
+                    api.accounting.credentials.list.pathFilter(),
+                );
+        } catch (error) {
+            show({ detail: errorMessage(error), isPassed: false });
         }
     };
 
@@ -154,6 +173,7 @@ export function ConnectionsManager() {
     ) => {
         const descriptor = CredentialRegistry.instance.get(cred.kind);
         const isTesting = testMut.isPending && testMut.variables.id === cred.id;
+        const test = tests.get(cred.id);
         const isDeleting =
             deletionMutation.isPending &&
             deletionMutation.variables.id === cred.id;
@@ -198,26 +218,20 @@ export function ConnectionsManager() {
         ];
         return (
             <ConnectionRow
-                badges={
-                    <>
-                        <CredentialBadge kind={cred.kind} />
-                        {isActive && <Badge>{t('active')}</Badge>}
-                        <MetaSummaryBadges
-                            descriptor={descriptor}
-                            meta={cred.meta}
-                        />
-                        {(isTesting || isActivating || isDeleting) && (
-                            <Spinner className="size-3" />
-                        )}
-                    </>
-                }
-                detail={
+                dates={[
+                    t('added', { date: formatDate(cred.createdAt) }),
                     cred.lastUsedAt
-                        ? t('addedAndUsed', {
-                              date: formatDate(cred.createdAt),
-                              lastUsed: formatDateTime(cred.lastUsedAt),
+                        ? t('lastUsed', {
+                              date: formatDateTime(cred.lastUsedAt),
                           })
-                        : t('added', { date: formatDate(cred.createdAt) })
+                        : t('neverUsed'),
+                ]}
+                facts={
+                    <ConnectionFacts
+                        descriptor={descriptor}
+                        kind={cred.kind}
+                        meta={cred.meta}
+                    />
                 }
                 key={cred.id}
                 label={cred.label}
@@ -227,6 +241,47 @@ export function ConnectionsManager() {
                         isPending={isDeleting}
                         label={cred.label}
                     />
+                }
+                status={
+                    <>
+                        <StatusBadge
+                            tone={
+                                isActive
+                                    ? StatusBadgeTone.Neutral
+                                    : StatusBadgeTone.Quiet
+                            }
+                        >
+                            {t(isActive ? 'active' : 'inactive')}
+                        </StatusBadge>
+                        {(isActivating || isDeleting) && (
+                            <Spinner className="size-3" />
+                        )}
+                    </>
+                }
+                test={
+                    isTesting ? (
+                        <TestLine icon={<Spinner />}>{t('testing')}</TestLine>
+                    ) : (
+                        test && (
+                            <TestLine
+                                icon={
+                                    test.isPassed ? (
+                                        <CheckCircle2 aria-hidden />
+                                    ) : (
+                                        <TriangleAlert aria-hidden />
+                                    )
+                                }
+                            >
+                                {sentenceOf(
+                                    test.isPassed
+                                        ? t('testPassed', {
+                                              detail: test.detail,
+                                          })
+                                        : test.detail,
+                                )}
+                            </TestLine>
+                        )
+                    )
                 }
             />
         );
@@ -256,30 +311,31 @@ export function ConnectionsManager() {
                     >
                         <ul className="m-0 flex list-none flex-col p-0">
                             {credentialsQ.isPending &&
-                                PLACEHOLDER_ROWS[role].map((row, index) => (
+                                PLACEHOLDER_ROWS[role].map((row) => (
                                     <ConnectionRow
-                                        badges={
-                                            <>
-                                                <Badge className="h-5.5">
-                                                    <SkeletonText className="w-16" />
-                                                </Badge>
-                                                {index === 0 && (
-                                                    <Badge>{t('active')}</Badge>
-                                                )}
-                                                <Badge className="h-5.5">
-                                                    <SkeletonText className="w-32" />
-                                                </Badge>
-                                            </>
-                                        }
-                                        detail={
-                                            <>
-                                                <SkeletonText className="w-60" />
-                                                <SkeletonText className="mr-40 w-10 md:hidden" />
-                                            </>
+                                        dates={[
+                                            t('added', { date: '28 Oct 2025' }),
+                                            t('lastUsed', {
+                                                date: '24 Dec 2026, 08:41',
+                                            }),
+                                        ].map((text) => (
+                                            <SampledText key={text}>
+                                                {text}
+                                            </SampledText>
+                                        ))}
+                                        facts={
+                                            <SampledText>
+                                                {pendingFacts[role]}
+                                            </SampledText>
                                         }
                                         key={row}
                                         label={<SkeletonText />}
                                         menu={<SkeletonText className="w-4" />}
+                                        status={
+                                            <Badge className="h-5.5">
+                                                <SkeletonText className="w-10" />
+                                            </Badge>
+                                        }
                                     />
                                 ))}
                             {group.map((cred) =>
@@ -303,27 +359,68 @@ export function ConnectionsManager() {
     );
 }
 
+function ConnectionFacts({
+    descriptor,
+    kind,
+    meta,
+}: {
+    readonly descriptor: CredentialDescriptor | undefined;
+    readonly kind: string;
+    readonly meta: Record<string, unknown>;
+}) {
+    const t = useTranslations('accounting.connections.manager');
+    const credentialText = useTranslations(
+        'accounting.connections.credentials',
+    );
+    const settings = (descriptor?.metaFields ?? []).flatMap((field) => {
+        const value = meta[field.key];
+        const label = credentialText(field.labelKey);
+        if (field.type === MetaFieldType.Boolean)
+            return value === true ? [label] : [];
+        const isKnown =
+            (typeof value === 'string' || typeof value === 'number') &&
+            value !== '' &&
+            value !== field.defaultValue;
+        return isKnown ? [t('metaValue', { label, value: String(value) })] : [];
+    });
+    return [descriptor?.label ?? kind, ...settings].join(' · ');
+}
+
 function ConnectionRow({
-    badges,
-    detail,
+    dates,
+    facts,
     label,
     menu,
+    status,
+    test,
 }: {
-    readonly badges: ReactNode;
-    readonly detail: ReactNode;
+    readonly dates: readonly ReactNode[];
+    readonly facts: ReactNode;
     readonly label: ReactNode;
     readonly menu: ReactNode;
+    readonly status: ReactNode;
+    readonly test?: ReactNode;
 }) {
     return (
         <li className="flex items-start justify-between gap-4 border-b border-line-faint py-4 first:pt-0 last:border-b-0 last:pb-0">
             <div className="flex min-w-0 flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-2">
-                    <span className="type-small font-medium text-ink">
+                <div className="flex items-center gap-2">
+                    <span className="min-w-0 type-small font-medium wrap-anywhere text-ink">
                         {label}
                     </span>
-                    {badges}
+                    {status}
                 </div>
-                <div className="text-xs text-ink-muted">{detail}</div>
+                <div className="text-sm text-pretty text-ink-muted">
+                    {facts}
+                </div>
+                <div className="flex flex-col text-xs text-ink-muted md:flex-row md:gap-3">
+                    {dates.map((date, index) => (
+                        <span key={index}>{date}</span>
+                    ))}
+                </div>
+                <div className="empty:hidden" role="status">
+                    {test}
+                </div>
             </div>
             {menu}
         </li>
@@ -369,7 +466,6 @@ function EditCredentialFields({
     onSaved: () => Promise<void>;
 }) {
     const t = useTranslations('accounting.connections.manager');
-    const formText = useTranslations('accounting.connections.form');
     const submitLabels = useDialogSubmitLabels(DialogMode.Edit);
     const api = useTRPC();
     const updateMut = useMutation(
@@ -401,14 +497,12 @@ function EditCredentialFields({
                         ? trimmedSecret
                         : undefined,
             });
-            toast.success(t('updated'));
-            await onSaved();
-            onClose();
-        } catch (error) {
-            toast.error(
-                error instanceof Error ? error.message : formText('saveFailed'),
-            );
+        } catch {
+            return;
         }
+        toast.success(t('updated'));
+        await onSaved();
+        onClose();
     };
 
     return (
@@ -445,7 +539,6 @@ function EditCredentialFields({
                     })
                 }
                 secret={secret}
-                secretRequired={false}
             />
 
             {updateMut.error && (
@@ -484,7 +577,7 @@ function EditCredentialForm({
                     </AlertDescription>
                 </Alert>
                 <DialogFooter>
-                    <Button onClick={onClose} variant="ghost">
+                    <Button onClick={onClose} variant="outline">
                         {t('close')}
                     </Button>
                 </DialogFooter>
@@ -502,55 +595,17 @@ function EditCredentialForm({
     );
 }
 
-function MetaSummaryBadges({
-    descriptor,
-    meta,
+function TestLine({
+    children,
+    icon,
 }: {
-    descriptor?: CredentialDescriptor;
-    meta: Record<string, unknown>;
+    readonly children: ReactNode;
+    readonly icon: ReactNode;
 }) {
-    const t = useTranslations('accounting.connections.manager');
-    const credentialText = useTranslations(
-        'accounting.connections.credentials',
-    );
-    if (!descriptor) return null;
-    const badges = descriptor.metaFields
-        .map((field) => {
-            const value = meta[field.key];
-            if (field.type === MetaFieldType.Boolean) {
-                return value === true
-                    ? {
-                          key: field.key,
-                          text: credentialText(field.labelKey).toLowerCase(),
-                      }
-                    : null;
-            }
-            if (
-                (
-                    [undefined, null, '', field.defaultValue] as unknown[]
-                ).includes(value)
-            ) {
-                return null;
-            }
-            const display =
-                typeof value === 'string' || typeof value === 'number'
-                    ? String(value)
-                    : t('metaSet');
-            return {
-                key: field.key,
-                text: t('metaValue', {
-                    label: credentialText(field.labelKey),
-                    value: display,
-                }),
-            };
-        })
-        .filter((b): b is { key: string; text: string } => b !== null);
-
-    return badges.length === 0 ? null : (
-        <>
-            {badges.map((b) => (
-                <Badge key={b.key}>{b.text}</Badge>
-            ))}
-        </>
+    return (
+        <div className="flex items-start gap-2 pt-1 text-sm text-pretty text-ink [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0">
+            {icon}
+            <span className="min-w-0">{children}</span>
+        </div>
     );
 }

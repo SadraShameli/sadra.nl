@@ -26,8 +26,6 @@ function pointsOf(sensorId: number, count: number): FakeRow[] {
     return Array.from({ length: count }, (_, index) => ({
         avg: index,
         bucket: new Date(FROM.getTime() + index * 1000).toISOString(),
-        max: index,
-        min: index,
         sensor_id: sensorId,
     }));
 }
@@ -84,6 +82,13 @@ describe('reading.getReadingsInput shares its points between sensors', () => {
         );
         const { ranked } = await seriesOf(sensors, 'hour');
         expect(ranked?.params).toContain(2501);
+    });
+
+    it('takes the high and the low from the points in the chart', async () => {
+        const { series } = await seriesOf({ 1: 10 }, 'hour');
+        const values = series[0]?.readings.map(({ value }) => value) ?? [];
+        expect(series[0]?.lowest).toBe(Math.min(...values));
+        expect(series[0]?.highest).toBe(Math.max(...values));
     });
 
     it('says which sensor lost its oldest readings and keeps the newest', async () => {

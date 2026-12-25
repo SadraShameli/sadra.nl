@@ -1,6 +1,10 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
+import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import { AccountsPageHeader } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountsPageHeader';
 import { PageTransition } from '~/components/PageTransition';
@@ -16,7 +20,7 @@ import { ImportView } from './ImportView';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await serverText('propAccountPages.import');
-    return { description: t('metaDescription'), title: t('metaTitle') };
+    return pageMetadata(routes.propCalculator.accounts.import, t('lead'));
 }
 
 export default async function PropAccountsImportPage() {
@@ -27,7 +31,9 @@ export default async function PropAccountsImportPage() {
                 <div className="app-prop-accounts__import">
                     <AccountsPageHeader
                         description={t('lead')}
-                        title={t('title')}
+                        title={await readPageName(
+                            routes.propCalculator.accounts.import,
+                        )}
                     />
                     <Suspense
                         fallback={

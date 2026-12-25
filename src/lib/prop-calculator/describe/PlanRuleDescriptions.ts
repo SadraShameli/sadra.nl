@@ -8,6 +8,7 @@ import {
     describeFundedResetTerms,
     describePayoutDayGate,
     type Dollars,
+    DrawdownKind,
     type DrawdownStrategy,
     LifetimeCapScope,
     lifetimePayoutCountLimit,
@@ -384,9 +385,7 @@ export function describePlanRules(
                 PlanRuleSegmentKind.FundedBreach,
                 t('describe.segmentTerm.funded'),
                 plan.fundedReset === null
-                    ? t('describe.segmentValue.noFundedReset', {
-                          closed: t('describe.segmentValue.closedAccount'),
-                      })
+                    ? t('describe.segmentValue.noFundedReset')
                     : t('describe.segmentValue.fundedReset', {
                           closed: t('describe.segmentValue.closedAccount'),
                           terms: describeFundedResetTerms(
@@ -478,9 +477,12 @@ function describeDrawdown(
     const lock = drawdown.lock;
     if (lock === undefined) {
         return t(`describe.payoutFloorEffect.${payoutFloorEffect}`, {
-            drawdown: t('describe.segmentValue.drawdownNotLocked', {
-                drawdown: base,
-            }),
+            drawdown:
+                drawdown.kind === DrawdownKind.Static
+                    ? base
+                    : t('describe.segmentValue.drawdownNotLocked', {
+                          drawdown: base,
+                      }),
         });
     }
     const floor = describeLockFloor(
@@ -519,17 +521,42 @@ function describeFundedLimits(
     text: EngineText,
     limits: ContractLimits | null,
 ): string {
-    return limits === null ||
+    if (
+        limits === null ||
         (limits.fundedMinis === null && limits.fundedMicros === null)
-        ? text.t('describe.segmentValue.unpublished')
-        : `${describeFundedContracts(text, limits.fundedMinis, ContractUnit.Mini)} / ${describeFundedContracts(text, limits.fundedMicros, ContractUnit.Micro)}`;
+    ) {
+        return text.t('describe.segmentValue.unpublished');
+    }
+    const { fundedMicros: micros, fundedMinis: minis } = limits;
+    if (
+        minis?.kind === ContractLimitKind.Flat &&
+        micros?.kind === ContractLimitKind.Flat
+    ) {
+        return text.t('describe.segmentValue.contractLimits', {
+            micros: String(micros.maxContracts),
+            minis: String(minis.maxContracts),
+        });
+    }
+    if (
+        minis?.kind === ContractLimitKind.Tiered &&
+        micros?.kind === ContractLimitKind.Tiered
+    ) {
+        return text.t('describe.segmentValue.tieredContractLimits', {
+            micros: String(micros.tiers.at(-1)?.maxContracts ?? UNKNOWN_COUNT),
+            minis: String(minis.tiers.at(-1)?.maxContracts ?? UNKNOWN_COUNT),
+        });
+    }
+    return `${describeFundedContracts(text, limits.fundedMinis, ContractUnit.Mini)} / ${describeFundedContracts(text, limits.fundedMicros, ContractUnit.Micro)}`;
 }
 
 function describeLockFloor({ format, t }: EngineText, offset: number): string {
     if (offset === 0) return t('describe.segmentValue.breakeven');
-    return offset > 0
-        ? `+${format.currency(offset)}`
-        : `-${format.currency(-offset)}`;
+    return t(
+        offset > 0
+            ? 'describe.segmentValue.aboveStart'
+            : 'describe.segmentValue.belowStart',
+        { amount: format.currency(Math.abs(offset)) },
+    );
 }
 
 function describePayoutCapRegime(

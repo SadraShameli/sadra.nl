@@ -7,6 +7,7 @@ import {
     type ReconstructedAccount,
 } from '~/lib/prop-calculator/advisor';
 
+import { DetailSection } from './DetailParts';
 import { liveTransitionPreviewCardOf } from './liveTransitionPreviewModel';
 
 export function LiveTransitionPreviewCard({
@@ -17,6 +18,7 @@ export function LiveTransitionPreviewCard({
     readonly plan: Plan;
 }) {
     const text = useText('propAccountDetail');
+    const { t } = text;
     const engineText = useText('propEngine');
     const model = useMemo(
         () =>
@@ -28,20 +30,15 @@ export function LiveTransitionPreviewCard({
         [account, engineText, plan, text],
     );
     return (
-        <div className="flex flex-col gap-2 text-sm">
-            <p>{model.headline}</p>
-            {model.lines.map((line, index) => (
-                <p className="text-muted-foreground" key={String(index)}>
-                    {line}
-                </p>
-            ))}
-            {model.caveats.length > 0 && (
-                <ul className="flex list-disc flex-col gap-1 pl-5 text-xs text-muted-foreground">
-                    {model.caveats.map((caveat, index) => (
-                        <li key={String(index)}>{caveat}</li>
-                    ))}
-                </ul>
-            )}
-        </div>
+        <DetailSection id="live-preview" title={t('state.section.livePreview')}>
+            <div className="flex flex-col gap-2 text-sm">
+                <p className="font-medium">{model.headline}</p>
+                {[...model.lines, ...model.caveats].map((line) => (
+                    <p className="text-ink-muted" key={line}>
+                        {line}
+                    </p>
+                ))}
+            </div>
+        </DetailSection>
     );
 }

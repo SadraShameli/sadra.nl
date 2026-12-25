@@ -1,14 +1,10 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ListOrdered } from 'lucide-react';
-import { type ReactNode, useId, useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { z } from 'zod';
 
-import {
-    ObjectiveNotes,
-    ObjectiveSelect,
-} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ObjectiveChip';
+import { ObjectiveNotes } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ObjectiveChip';
 import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolsText';
 import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
@@ -17,10 +13,6 @@ import {
     figureColumns,
     FigureText,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
-import {
-    hasFigure,
-    isPendingFigure,
-} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
 import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
@@ -31,33 +23,34 @@ import {
     JournalErrorNotice,
     QueryErrorNotice,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
-import { InfoNote } from '~/components/InfoNote';
 import { useIsPagePending } from '~/components/PendingPage';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
-import { Badge } from '~/components/ui/badge';
 import {
     DataTable,
     DataTableAlign,
+    DataTableCardPriority,
     type DataTableColumn,
+    DataTableColumnKind,
     DataTableKind,
 } from '~/components/ui/data-table';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Field, FieldLabel } from '~/components/ui/field';
-import InfoPopover from '~/components/ui/info-popover';
-import { Select, SelectTrigger } from '~/components/ui/select';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
-import { NextSlotSortKey, PortfolioLedger } from '~/lib/prop-accounts';
+import {
+    NextSlotListingKind,
+    NextSlotSortKey,
+    PortfolioLedger,
+} from '~/lib/prop-accounts';
 import { ALL_JOURNAL_DAYS } from '~/lib/prop-accounts/edge';
-import { type SizingObjective } from '~/lib/prop-calculator/advisor';
+import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { useTRPC } from '~/trpc/react';
 
 import {
-    type NextSlotListedFirmGroup,
+    type NextSlotListedRow,
     type NextSlotModel,
     nextSlotModelOf,
     type NextSlotRankedViewRow,
@@ -66,9 +59,12 @@ import {
 } from './nextSlotModel';
 
 enum ListedColumn {
-    DocumentedNet = 'documented-net',
+    CycleNet = 'cycle-net',
+    MonthlyNet = 'documented-net',
+    NoPayout = 'no-payout',
     Plan = 'plan',
-    PlanReason = 'plan-reason',
+    Reason = 'plan-reason',
+    Size = 'size',
 }
 
 enum RankedColumn {
@@ -90,23 +86,9 @@ enum RankedColumn {
     Request = 'request',
 }
 
-const sortKeySchema = z.enum(NextSlotSortKey);
+const objectiveSchema = z.enum(SizingObjective);
 
 const SORT_SELECT_ID = 'next-slot-sort';
-
-enum ListedLine {
-    Firm = 'firm',
-    Plan = 'plan',
-}
-
-type ListedLineRow =
-    | {
-          readonly group: NextSlotListedFirmGroup;
-          readonly kind: ListedLine.Firm;
-      }
-    | { readonly kind: ListedLine.Plan; readonly row: ListedPlanRow };
-
-type ListedPlanRow = NextSlotListedFirmGroup['plans'][number];
 
 export function NextSlotView({ userId }: { readonly userId: string }) {
     const text = useText('propAccountPages.nextSlot');
@@ -236,8 +218,9 @@ export function NextSlotView({ userId }: { readonly userId: string }) {
         return <QueryErrorNotice query={failed} title={t('loadFailed')} />;
     }
     const engineFailure = model?.engineFailure ?? null;
+    const isRankingShown = model !== null && hasRanking(model);
     return (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-6">
             <StaleDataNotice
                 queries={[...required, edgeQuery]}
                 subject="next slot data"
@@ -251,218 +234,216 @@ export function NextSlotView({ userId }: { readonly userId: string }) {
                     title={t('engineFailed')}
                 />
             )}
-            <Progress model={model} />
-            <Section
-                id="ranked"
-                info={model === null ? undefined : <RankedInfo model={model} />}
-                isComputing={model?.isProvisional ?? true}
-                title={t('rankedTitle')}
-            >
-                <RankedTable
-                    model={model}
-                    onObjectiveChange={setObjective}
-                    onSortKeyChange={setSortKey}
-                    pickedObjective={objective}
-                />
-            </Section>
-            <ListedSection
-                description={t('listed.unverified.description')}
-                groups={model?.unverified ?? null}
-                id="unverified"
-                title={t('listed.unverified.title')}
-            />
-            <ListedSection
-                description={t('listed.refused.description')}
-                groups={model?.refused ?? []}
-                id="not-rankable"
-                title={t('listed.refused.title')}
-            />
-            <ListedSection
-                description={t('listed.pending.description')}
-                groups={model?.pending ?? []}
-                id="pending"
-                title={t('listed.pending.title')}
-            />
-            <ListedSection
-                description={t('listed.excluded.description')}
-                groups={model?.excluded ?? []}
-                id="excluded"
-                title={t('listed.excluded.title')}
-            />
+            <BeforeYouBuy model={model} />
+            {model !== null && isRankingShown && (
+                <Section
+                    id="ranked"
+                    info={<RankedInfo model={model} />}
+                    isComputing={model.isProvisional}
+                    title={t('rankedTitle')}
+                >
+                    <RankedTable
+                        model={model}
+                        onSortChange={(choice) => {
+                            const chosen = objectiveSchema.safeParse(choice);
+                            setObjective(chosen.success ? chosen.data : null);
+                            setSortKey(
+                                chosen.success
+                                    ? NextSlotSortKey.Objective
+                                    : NextSlotSortKey.Hour,
+                            );
+                        }}
+                        pickedObjective={objective}
+                    />
+                </Section>
+            )}
+            <ListedSection isRankingShown={isRankingShown} model={model} />
         </div>
     );
 }
 
-function listedColumnsOf(
-    t: NextSlotText['t'],
-    toolsT: ToolsText['t'],
-    groups: null | readonly NextSlotListedFirmGroup[],
-): DataTableColumn<ListedLineRow>[] {
-    const plans = (groups ?? []).flatMap((group) => group.plans);
-    const hasPlanReason = plans.some((row) => row.reasons.length > 0);
-    const hasDocumentedNet =
-        groups === null || plans.some((row) => hasFigure(row.documentedNet));
-    return [
-        {
-            cell: listedPlanCell((row) => row.plan),
-            header: t('columns.plan'),
-            id: ListedColumn.Plan,
-            meta: { isRowHeader: true },
-        },
-        ...(hasDocumentedNet
-            ? [
-                  {
-                      cell: listedPlanCell((row) => (
-                          <FigureText
-                              reason={toolsT('missingReason.nextSlotNet')}
-                              text={row.documentedNet}
-                          />
-                      )),
-                      header: t('columns.documented-net'),
-                      id: ListedColumn.DocumentedNet,
-                      meta: { align: DataTableAlign.End },
-                  },
-              ]
-            : []),
-        ...(hasPlanReason
-            ? [
-                  {
-                      cell: listedPlanCell((row) => (
-                          <ReasonList reasons={row.reasons} />
-                      )),
-                      header: t('columns.plan-reason'),
-                      id: ListedColumn.PlanReason,
-                  },
-              ]
-            : []),
-    ];
-}
-
-function listedLinesOf(
-    groups: readonly NextSlotListedFirmGroup[],
-): ListedLineRow[] {
-    return groups.flatMap((group): ListedLineRow[] => [
-        { group, kind: ListedLine.Firm },
-        ...group.plans.map((row): ListedLineRow => ({
-            kind: ListedLine.Plan,
-            row,
-        })),
-    ]);
-}
-
-function listedPlanCell(
-    render: (row: ListedPlanRow) => ReactNode,
-): DataTableColumn<ListedLineRow>['cell'] {
-    return ({ row: { original: line } }) =>
-        line.kind === ListedLine.Plan ? render(line.row) : null;
-}
-
-function ListedSection({
-    description,
-    groups,
-    id,
-    title,
-}: {
-    readonly description: string;
-    readonly groups: null | readonly NextSlotListedFirmGroup[];
-    readonly id: string;
-    readonly title: string;
-}) {
+function BeforeYouBuy({ model }: { readonly model: NextSlotModel | null }) {
     const { t } = useText('propAccountPages.nextSlot');
-    const { t: toolsT } = useText('propTools');
-    if (groups?.length === 0) return null;
-    const isComputing =
-        groups === null ||
-        groups.some((group) =>
-            group.plans.some((row) => isPendingFigure(row.documentedNet)),
-        );
+    const isRankingMissing = model === null || !hasRanking(model);
     return (
-        <Section
-            description={description}
-            id={id}
-            isComputing={isComputing}
-            title={title}
-        >
-            <DataTable
-                columns={listedColumnsOf(t, toolsT, groups)}
-                data={listedLinesOf(groups ?? [])}
-                isLoading={groups === null}
-                kind={DataTableKind.Sequence}
-                labelledBy={`next-slot-${id}`}
-                rowGroupHeading={(line) =>
-                    line.kind === ListedLine.Firm ? (
-                        <span className="flex flex-wrap items-center gap-2">
-                            {line.group.firm}
-                            <Badge>{t('listed.badge')}</Badge>
-                            {line.group.reasons.length > 0 && (
-                                <InfoPopover
-                                    title={t('listed.why', {
-                                        firm: line.group.firm,
-                                    })}
-                                >
-                                    <ReasonList reasons={line.group.reasons} />
-                                </InfoPopover>
-                            )}
-                        </span>
-                    ) : undefined
-                }
-                rowId={(line) =>
-                    line.kind === ListedLine.Firm
-                        ? `firm-${line.group.key}`
-                        : line.row.key
-                }
-            />
+        <Section id="before" title={t('before.title')}>
+            <CapacityRow model={model} />
+            {isRankingMissing && (
+                <StatusRow
+                    detail={t('before.unranked.detail')}
+                    title={t('before.unranked.title')}
+                    tone={StatusTone.Neutral}
+                />
+            )}
         </Section>
     );
 }
 
-function PendingObjectiveSelect() {
-    const { t } = useText('propTools');
-    const selectId = useId();
-    return (
-        <Field
-            className="w-auto max-w-full min-w-0 gap-2"
-            orientation="horizontal"
-        >
-            <FieldLabel htmlFor={selectId}>{t('objective.select')}</FieldLabel>
-            <Select disabled>
-                <SelectTrigger className="w-auto min-w-0" id={selectId}>
-                    <SkeletonText className="w-20" />
-                </SelectTrigger>
-            </Select>
-            <InfoPopover title={t('objective.select')}>
-                <SkeletonText />
-            </InfoPopover>
-        </Field>
+function CapacityRow({ model }: { readonly model: NextSlotModel | null }) {
+    const { t } = useText('propAccountPages.nextSlot');
+    if (model === null) {
+        return (
+            <StatusRow
+                detail={<SkeletonText className="w-64" />}
+                title={<SkeletonText className="w-48" />}
+                tone={StatusTone.Neutral}
+            />
+        );
+    }
+    const { capacity } = model;
+    if (capacity === null) {
+        return (
+            <StatusRow
+                detail={t('before.noCapacity.detail')}
+                title={t('before.noCapacity.title')}
+                tone={StatusTone.Neutral}
+            />
+        );
+    }
+    const figures = {
+        limit: String(capacity.limit),
+        used: String(capacity.activeUnits),
+    };
+    return capacity.remaining === 0 ? (
+        <StatusRow
+            detail={t('before.full.detail', figures)}
+            title={t('before.full.title')}
+            tone={StatusTone.Warn}
+        />
+    ) : (
+        <StatusRow
+            detail={t('before.room.detail', figures)}
+            title={t('before.room.title', { count: capacity.remaining })}
+            tone={StatusTone.Pass}
+        />
     );
 }
 
-function Progress({ model }: { readonly model: NextSlotModel | null }) {
-    const { t } = useText('propAccountPages.nextSlot');
-    if (model !== null && !model.isProvisional) return null;
+function hasRanking({ listed, ranked }: NextSlotModel): boolean {
     return (
-        <StatusRow
-            detail={t('progress.detail')}
-            title={
-                model === null ? (
+        ranked.length > 0 ||
+        listed.some(({ kind }) => kind === NextSlotListingKind.Pending)
+    );
+}
+
+function listedColumnsOf(
+    { format, t }: NextSlotText,
+    toolsT: ToolsText['t'],
+): DataTableColumn<NextSlotListedRow>[] {
+    const figure = (
+        id:
+            | ListedColumn.CycleNet
+            | ListedColumn.MonthlyNet
+            | ListedColumn.NoPayout,
+        figureOf: (row: NextSlotListedRow) => NextSlotListedRow['monthlyNet'],
+        cardPriority: DataTableCardPriority,
+    ): DataTableColumn<NextSlotListedRow> => ({
+        accessorFn: (row) => figureOf(row).value ?? undefined,
+        cell: ({ row: { original: row } }) => (
+            <FigureText
+                reason={toolsT('missingReason.nextSlotNet')}
+                text={figureOf(row).text}
+            />
+        ),
+        header: t(`columns.${id}`),
+        id,
+        meta: { cardPriority, kind: DataTableColumnKind.Number },
+    });
+    return [
+        {
+            accessorFn: (row) => `${row.firm} ${row.plan}`,
+            cell: ({ row: { original: row } }) => (
+                <span className="flex flex-col">
+                    {row.firm}
+                    <span className="font-normal text-ink-muted">
+                        {row.plan}
+                    </span>
+                </span>
+            ),
+            header: t('columns.plan'),
+            id: ListedColumn.Plan,
+            meta: { isLongText: true, isRowHeader: true },
+        },
+        {
+            accessorFn: (row) => row.size,
+            cell: ({ row: { original: row } }) =>
+                format.compactCurrency(row.size),
+            header: t('columns.size'),
+            id: ListedColumn.Size,
+            meta: {
+                cardPriority: DataTableCardPriority.Main,
+                kind: DataTableColumnKind.Number,
+            },
+        },
+        figure(
+            ListedColumn.MonthlyNet,
+            (row) => row.monthlyNet,
+            DataTableCardPriority.Main,
+        ),
+        figure(
+            ListedColumn.CycleNet,
+            (row) => row.cycleNet,
+            DataTableCardPriority.Detail,
+        ),
+        figure(
+            ListedColumn.NoPayout,
+            (row) => row.noPayout,
+            DataTableCardPriority.Detail,
+        ),
+        {
+            accessorFn: (row) => row.reasons.join(' '),
+            header: t('columns.plan-reason'),
+            id: ListedColumn.Reason,
+            meta: {
+                cardPriority: DataTableCardPriority.Detail,
+                isLongText: true,
+            },
+        },
+    ];
+}
+
+function ListedSection({
+    isRankingShown,
+    model,
+}: {
+    readonly isRankingShown: boolean;
+    readonly model: NextSlotModel | null;
+}) {
+    const text = useText('propAccountPages.nextSlot');
+    const { t } = text;
+    const { t: toolsT } = useText('propTools');
+    if (model?.listed.length === 0) return null;
+    return (
+        <Section
+            description={
+                model === null || model.isProvisional ? (
                     <PendingSentence
                         className="w-5"
-                        write={(gap) =>
-                            t('progress.title', {
-                                computed: gap,
-                                requested: gap,
+                        write={() =>
+                            t('progress', {
+                                computed: String(model?.computed ?? 0),
+                                requested: String(model?.requested ?? 0),
                             })
                         }
                     />
                 ) : (
-                    t('progress.title', {
-                        computed: String(model.computed),
-                        requested: String(model.requested),
-                    })
+                    t('listed.description')
                 )
             }
-            tone={StatusTone.Warn}
-        />
+            id="listed"
+            info={model === null ? undefined : <RankedInfo model={model} />}
+            title={t(isRankingShown ? 'listed.others' : 'listed.all')}
+        >
+            <DataTable
+                columns={listedColumnsOf(text, toolsT)}
+                data={[...(model?.listed ?? [])]}
+                initialSorting={[{ desc: true, id: ListedColumn.MonthlyNet }]}
+                isLoading={model === null}
+                kind={DataTableKind.Comparison}
+                labelledBy="next-slot-listed"
+                rowId={(row) => row.key}
+            />
+        </Section>
     );
 }
 
@@ -671,49 +652,29 @@ function rankedNotesOf(row: NextSlotRankedViewRow): readonly string[] {
 
 function RankedTable({
     model,
-    onObjectiveChange,
-    onSortKeyChange,
+    onSortChange,
     pickedObjective,
 }: {
-    readonly model: NextSlotModel | null;
-    readonly onObjectiveChange: (objective: SizingObjective) => void;
-    readonly onSortKeyChange: (sortKey: NextSlotSortKey) => void;
+    readonly model: NextSlotModel;
+    readonly onSortChange: (choice: string) => void;
     readonly pickedObjective: null | SizingObjective;
 }) {
     const { t } = useText('propAccountPages.nextSlot');
     const { t: toolsT } = useText('propTools');
-    const capacityNote = model?.capacityNote ?? null;
-    const ranked = model?.ranked ?? [];
-    const isLoading =
-        model === null || (model.isProvisional && ranked.length === 0);
-    const choiceNotes =
-        model === null
-            ? []
-            : [
-                  model.objectiveChoiceNote,
-                  model.objectiveFallbackNote,
-                  model.objectiveNotAppliedNote,
-              ].filter((note): note is string => note !== null);
+    const engineText = useText('propEngine');
+    const { ranked } = model;
+    const isLoading = model.isProvisional && ranked.length === 0;
+    const choiceNotes = [
+        model.objectiveChoiceNote,
+        model.objectiveFallbackNote,
+        model.objectiveNotAppliedNote,
+        model.isHourKeyAvailable ? null : t('needsHours'),
+    ].filter((note): note is string => note !== null);
     return (
         <>
             <ObjectiveNotes choiceNotes={choiceNotes} />
-            <InfoNote>{model?.sortNote ?? t('sort.objective')}</InfoNote>
-            {model === null && (
-                <InfoNote>
-                    <PendingSentence
-                        className="w-3"
-                        write={(gap) =>
-                            t('capacity', {
-                                limit: gap,
-                                remaining: gap,
-                                used: gap,
-                            })
-                        }
-                    />
-                </InfoNote>
-            )}
-            {capacityNote !== null && <InfoNote>{capacityNote}</InfoNote>}
             <DataTable
+                areFiltersPermanent
                 columns={[
                     ...rankedLeadColumns(t),
                     ...figureColumns(rankedFigureColumns(t, toolsT), ranked, {
@@ -721,44 +682,44 @@ function RankedTable({
                     }),
                 ]}
                 data={[...ranked]}
-                emptyState={
-                    <EmptyState
-                        description={t('emptyDescription')}
-                        icon={ListOrdered}
-                        size={EmptyStateSize.Compact}
-                        title={t('emptyTitle')}
-                    />
-                }
                 headerActions={
-                    <>
-                        {model === null ? (
-                            <PendingObjectiveSelect />
-                        ) : (
-                            <ObjectiveSelect
-                                objective={
-                                    pickedObjective ?? model.automaticObjective
-                                }
-                                onChange={onObjectiveChange}
-                            />
-                        )}
-                        <Field
-                            className="w-auto gap-2"
-                            orientation="horizontal"
-                        >
-                            <FieldLabel htmlFor={SORT_SELECT_ID}>
-                                {t('controls.rankBy')}
-                            </FieldLabel>
-                            <SortKeySelect
-                                isHourKeyAvailable={
-                                    model?.isHourKeyAvailable ?? false
-                                }
-                                onChange={onSortKeyChange}
-                                sortKey={
-                                    model?.sortKey ?? NextSlotSortKey.Objective
-                                }
-                            />
-                        </Field>
-                    </>
+                    <Field className="gap-2 md:w-auto md:flex-row md:items-center">
+                        <FieldLabel htmlFor={SORT_SELECT_ID}>
+                            {t('rankBy')}
+                        </FieldLabel>
+                        <ToolbarSelect
+                            className="max-md:w-full max-md:max-w-none"
+                            id={SORT_SELECT_ID}
+                            label={t('rankBy')}
+                            onValueChange={onSortChange}
+                            options={[
+                                ...Object.values(SizingObjective).map(
+                                    (option) => ({
+                                        label: engineText.t(
+                                            `advisor.objective.label.${option}`,
+                                        ),
+                                        value: option,
+                                    }),
+                                ),
+                                ...(model.isHourKeyAvailable
+                                    ? [
+                                          {
+                                              label: t(
+                                                  'columns.per-screen-hour',
+                                              ),
+                                              value: NextSlotSortKey.Hour,
+                                          },
+                                      ]
+                                    : []),
+                            ]}
+                            value={
+                                model.sortKey === NextSlotSortKey.Hour
+                                    ? NextSlotSortKey.Hour
+                                    : (pickedObjective ??
+                                      model.automaticObjective)
+                            }
+                        />
+                    </Field>
                 }
                 initialSorting={[{ desc: false, id: RankedColumn.Rank }]}
                 isLoading={isLoading}
@@ -767,17 +728,6 @@ function RankedTable({
                 rowId={(row) => row.key}
             />
         </>
-    );
-}
-
-function ReasonList({ reasons }: { readonly reasons: readonly string[] }) {
-    if (reasons.length === 0) return null;
-    return (
-        <ul className="flex flex-col gap-1 font-normal text-muted-foreground">
-            {reasons.map((reason, index) => (
-                <li key={index}>{reason}</li>
-            ))}
-        </ul>
     );
 }
 
@@ -790,7 +740,7 @@ function Section({
     title,
 }: {
     readonly children: ReactNode;
-    readonly description?: string;
+    readonly description?: ReactNode;
     readonly id: string;
     readonly info?: ReactNode;
     readonly isComputing?: boolean;
@@ -808,39 +758,5 @@ function Section({
                 {children}
             </ToolPanel>
         </section>
-    );
-}
-
-function SortKeySelect({
-    isHourKeyAvailable,
-    onChange,
-    sortKey,
-}: {
-    readonly isHourKeyAvailable: boolean;
-    readonly onChange: (sortKey: NextSlotSortKey) => void;
-    readonly sortKey: NextSlotSortKey;
-}) {
-    const { t } = useText('propAccountPages.nextSlot');
-    return (
-        <ToolbarSelect
-            disabled={!isHourKeyAvailable}
-            id={SORT_SELECT_ID}
-            label={t('controls.rankBy')}
-            onValueChange={(value) => {
-                const chosen = sortKeySchema.safeParse(value);
-                if (chosen.success) onChange(chosen.data);
-            }}
-            options={[
-                {
-                    label: t('controls.objective'),
-                    value: NextSlotSortKey.Objective,
-                },
-                {
-                    label: t('controls.screenHour'),
-                    value: NextSlotSortKey.Hour,
-                },
-            ]}
-            value={sortKey}
-        />
     );
 }

@@ -270,7 +270,7 @@ function PendingDocuments() {
                     <Fragment key={width}>
                         {index > 0 && <ItemSeparator />}
                         <Item
-                            className="px-0 py-4 first:pt-0 last:pb-0"
+                            className="border-0 px-0 py-4 first:pt-0 last:pb-0"
                             role="listitem"
                         >
                             <ItemContent className="min-w-0 basis-56">
@@ -341,7 +341,10 @@ function ResumeDocumentRow({
               };
 
     return (
-        <Item className="px-0 py-4 first:pt-0 last:pb-0" role="listitem">
+        <Item
+            className="border-0 px-0 py-4 first:pt-0 last:pb-0"
+            role="listitem"
+        >
             <ItemContent className="min-w-0 basis-56">
                 <ItemTitle className="text-base">
                     <span className="min-w-0 wrap-break-word">

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FirmReturnsCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/FirmReturnsCard';
 import {
+    type CostCardModel,
     type FirmReturnsCardModel,
     type PooledCapCardModel,
     PooledCapScope,
@@ -52,6 +53,17 @@ function returnRow(firm: string, net: number): FirmReturnRow {
     };
 }
 
+const NO_COSTS: CostCardModel = {
+    byAccountSize: [],
+    byFirm: [],
+    byFirmAttemptCost: [],
+    byKind: [],
+    disclosures: [],
+    discountsByFirm: [],
+    discountsNote: null,
+    perPlan: [],
+};
+
 describe('the overview cards in Dutch', () => {
     let container: HTMLDivElement;
     let root: Root;
@@ -81,6 +93,7 @@ describe('the overview cards in Dutch', () => {
     it('shows the firm returns with Dutch labels and sorts the net by amount, not by its Dutch notation', () => {
         const text = render(
             <FirmReturnsCard
+                cost={NO_COSTS}
                 model={{
                     rows: [
                         returnRow('Klein', 950.5),
@@ -88,13 +101,12 @@ describe('the overview cards in Dutch', () => {
                         returnRow('Midden', 1100),
                     ],
                 }}
+                notices={[]}
             />,
         );
         expect(text).toContain('Rendement per firm');
-        expect(text).toContain('Vergeleken met andere firms');
-        expect(text).toContain('Kan geluk zijn');
-        expect(text).toContain('Weinig resultaten');
-        expect(text).toContain('15 aug 2026');
+        expect(text).toContain('Kosten per poging');
+        expect(text).toContain('Kolommen');
         expect(text).not.toContain('n.v.t.');
         const header = [...container.querySelectorAll('button')].find(
             (button) => button.textContent === 'Netto',
@@ -112,8 +124,8 @@ describe('the overview cards in Dutch', () => {
     it('shows the pooled caps with the cap scope and the unverified firms in Dutch', () => {
         const model: PooledCapCardModel = {
             countingNote: DUTCH_OVERVIEW_TEXT.t('caps.poolCounting'),
-            disclosure: DUTCH_OVERVIEW_TEXT.t('caps.disclosure.pooledPartial'),
             householdNote: null,
+            leftOutNote: null,
             rows: [
                 {
                     cap: '5',
@@ -137,7 +149,7 @@ describe('the overview cards in Dutch', () => {
                     key: 'plan-b',
                     note: null,
                     plan: 'Firm B 100K',
-                    poolFreeSlots: DUTCH_OVERVIEW_TEXT.t('caps.unverified'),
+                    poolFreeSlots: 'n.v.t.',
                     scope: PooledCapScope.CapScopeUnverified,
                     sortValues: {
                         cap: 5,
@@ -148,15 +160,15 @@ describe('the overview cards in Dutch', () => {
                     used: '1',
                 },
             ],
-            unverifiedFirms: ['Firm B'],
+            scopeNote: DUTCH_OVERVIEW_TEXT.t('caps.scopeUnknown', {
+                firms: 'Firm B',
+            }),
         };
         const text = render(<PooledCapCard model={model} />);
-        expect(text).toContain('Toegestane accounts per firm');
+        expect(text).toContain('Toegestane accounts');
         expect(text).toContain('Niet bekend');
         expect(text).toContain('1 opgeschort account telt ook mee');
-        expect(text).toContain(
-            'Firm B: niet bekend hoe accounts worden geteld',
-        );
+        expect(text).toContain('of voor alle plannen samen: Firm B.');
         expect(text).not.toMatch(/scope|unverified|slots/iu);
     });
 });

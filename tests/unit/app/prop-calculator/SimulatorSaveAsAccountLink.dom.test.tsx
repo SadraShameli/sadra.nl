@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,10 +9,12 @@ import { NO_PLAN_OPT_INS, type PlanOptIns } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
 
 interface SimulatorHarness {
+    isVisitor: boolean;
     planOptIns: PlanOptIns;
 }
 
 const harness = vi.hoisted((): SimulatorHarness => ({
+    isVisitor: false,
     planOptIns: { takesFundedReset: false, takesOneTimeEarlyWithdrawal: false },
 }));
 
@@ -21,7 +23,8 @@ vi.mock('next/dynamic', () => ({ default: () => renderNothing }));
 vi.mock(
     '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading',
     () => ({
-        ToolPageHeading: () => null,
+        ToolPageHeading: ({ extraAction }: { extraAction?: ReactNode }) =>
+            extraAction,
     }),
 );
 
@@ -33,7 +36,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PercentileBar',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ChartPanel',
     () => ({
         default: () => null,
     }),
@@ -66,7 +69,11 @@ vi.mock(
 );
 
 vi.mock('~/lib/auth/client', () => ({
-    useSession: () => ({ data: null, error: null, isPending: false }),
+    useSession: () => ({
+        data: harness.isVisitor ? null : { user: { id: 'user-1' } },
+        error: null,
+        isPending: false,
+    }),
 }));
 
 vi.mock('~/trpc/react', async () => {
@@ -104,6 +111,7 @@ describe('the simulator Save as account link', () => {
 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        harness.isVisitor = false;
         harness.planOptIns = NO_PLAN_OPT_INS;
         container = document.createElement('div');
         document.body.append(container);
@@ -132,6 +140,14 @@ describe('the simulator Save as account link', () => {
                 ?.getAttribute('href')
                 ?.startsWith(routes.propCalculator.accounts.new),
         ).toBe(true);
+    });
+
+    it('tells a visitor to log in before it sends them to the login page', () => {
+        harness.isVisitor = true;
+        render();
+        expect(container.querySelector('a')?.textContent.trim()).toBe(
+            'Log in to add as account',
+        );
     });
 
     it('carries the plan opt-ins the page is calculating with', () => {

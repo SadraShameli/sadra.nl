@@ -5,7 +5,7 @@ import { signInAsRoot } from './support/rootSession';
 const PAGES = [
     '/profile',
     '/profile/account',
-    '/profile/workouts',
+    '/profile/lifting/history',
     '/profile/lifting/settings',
     '/profile/sensor-hub',
 ];

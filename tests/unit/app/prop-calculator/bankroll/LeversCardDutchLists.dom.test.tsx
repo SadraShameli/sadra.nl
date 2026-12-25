@@ -7,6 +7,7 @@ import { Locale } from '~/lib/i18n/Locale';
 
 import { withMessages } from '../../../../stubs/withMessages';
 import { typeInto } from '../../../components/formDialog';
+import { CardWithFields } from './CardWithFields';
 
 const harness = vi.hoisted(() => ({
     buildRequest: (_runId: number): unknown => null,
@@ -48,9 +49,13 @@ describe('the lists of the levers card in Dutch', () => {
         document.body.append(container);
         root = createRoot(container);
         act(() => {
-            root.render(withMessages(Locale.Dutch, <LeversCard />));
+            root.render(
+                withMessages(
+                    Locale.Dutch,
+                    <CardWithFields card={LeversCard} query="bkb=5000" />,
+                ),
+            );
         });
-        typeInto(field('bankroll'), '5000');
     });
 
     afterEach(() => {
@@ -76,7 +81,7 @@ describe('the lists of the levers card in Dutch', () => {
             'true',
         );
         expect(container.textContent).toContain(
-            'Vul hele getallen boven 0 in, met puntkomma’s ertussen.',
+            'Vul hele getallen van 1 tot en met 50 in, met puntkomma’s ertussen.',
         );
     });
 

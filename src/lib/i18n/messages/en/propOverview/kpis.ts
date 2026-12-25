@@ -9,31 +9,27 @@ export const propOverviewKpisMessages = {
     },
     expectedNet: {
         allRefused: 'None of your plans could be calculated.',
+        basis: 'Counts only payouts you receive. With the payout that is still open at the end it is {inclusive}.',
         label: 'Expected per account per month',
         noSlot: 'No funded account',
         pending: 'Being calculated',
-        ready: 'Average of {slots, plural, one {{slots, number} funded account} other {{slots, number} funded accounts}}{excluded, plural, =0 {} one { ({excluded, number} not calculated)} other { ({excluded, number} not calculated)}}; {inclusive} with the last open payout',
+        ready: 'Average of {slots, plural, one {{slots, number} funded account} other {{slots, number} funded accounts}}{excluded, plural, =0 {} other { ({excluded, number} not calculated)}}',
     },
     followed: {
-        basis: 'Compared with the risk you accepted. Less risk than that also counts as not followed.',
+        basis: 'Followed means that your risk was within {step} of the risk you accepted. Less risk than that also counts as not followed.{unrecorded, plural, =0 {} one { {unrecorded, number} decision without the risk you took is not counted.} other { {unrecorded, number} decisions without the risk you took are not counted.}}',
         empty: 'No decisions yet',
         label: 'Advice followed',
         noActualRisk:
             '{count, select, 1 {1 decision} other {{count} decisions}} without the risk you really took',
         noRulebook: 'Needs your rulebook',
         pending: 'Waiting for your decisions',
-        ready: '{n, select, 1 {1 decision} other {{n} decisions}}, within {step} of the advice{unrecorded, plural, =0 {} other {; {unrecorded, number} not filled in}}',
+        ready: '{n, select, 1 {{followed} of 1 decision} other {{followed} of {n} decisions}}',
     },
     funding: {
         detail: 'Not your own money. Evals: {amount} in {count, plural, one {{count, number} account} other {{count, number} accounts}}.',
         label: 'Total account size',
     },
-    multiple: {
-        detail: 'Payouts received divided by spend',
-        label: 'Return',
-    },
     net: {
-        detail: 'Payouts received minus spend',
         label: 'Net',
     },
     noSpend: 'No spend yet',
@@ -47,6 +43,10 @@ export const propOverviewKpisMessages = {
         label: 'Your own per account per month',
         ledgerOnly:
             '{count, plural, one {{count, number} account} other {{count, number} accounts}} without a plan not counted',
+    },
+    roi: {
+        basis: 'You got back {multiple} what you spent. Per year that is {yearly}.',
+        label: 'Return on spend',
     },
     sourceFailed: 'Your {sources} could not be loaded',
     spend: {

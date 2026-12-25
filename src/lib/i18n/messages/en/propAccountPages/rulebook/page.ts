@@ -4,19 +4,17 @@ export const rulebookViewMessages = {
         save: 'Save rulebook',
         saved: 'Rulebook saved.',
         unsaved: 'Unsaved changes',
+        wrongFields:
+            '{count, plural, one {{count, number} field needs your attention} other {{count, number} fields need your attention}}',
     },
-    custom: 'your own',
     dayStop: 'Stop for the day, funded',
     deviation: {
-        backInLine: 'The same as the standard rules again: {sources}.',
-        evalRisk:
-            'In the eval you risk the most that the plan allows ({rule}), so there is no amount to fill in.',
-        fixFields: 'Correct the marked fields to see what differs.',
-        headlineAfter: 'Title above your advice after the import: “{label}”.',
-        headlinePreview: 'Title above your advice: “{label}”.',
-        matches: 'The same as the standard rules',
-        new: 'Now different from the standard rules: {sources}.',
         title: 'Different from the standard rules',
+        value: '<own>{value}</own>, standard {standard}',
+    },
+    empty: {
+        notSet: 'Not set',
+        off: 'Off',
     },
     eval: {
         ladderSource: 'Risk per step',
@@ -26,18 +24,15 @@ export const rulebookViewMessages = {
             'mff-rapid-eod-search': 'Fixed steps, found for MFF Rapid 50K',
         },
         mode: 'How you trade evals',
-        modeInfo: 'Source: {sources}. Standard: {mode}.',
         modeOption: {
             ladder: 'With a ladder',
             'max-risk': 'Largest risk the plan allows',
         },
         riskNotStored:
-            'You risk the most that the plan allows ({rule}) and stop for the day at a profit you choose.',
+            'You risk the most that the plan allows and stop for the day at a profit you choose.',
     },
-    fixFieldsFirst: 'Correct the marked fields first.',
     hazard: {
-        hint: 'How often this firm moves an account to live after a payout.',
-        info: 'Your own guess; no firm publishes this. It counts in all calculations for accounts at that firm.',
+        info: 'How often a firm moves an account to live after a payout. This is your own guess, because no firm publishes it. It counts in all calculations for accounts at that firm.',
         measured:
             'From your own accounts: {rate} ({moved} went live after {payouts, select, 1 {1 payout} other {{payouts} payouts}}).',
         measuredWithRecorded:
@@ -54,17 +49,11 @@ export const rulebookViewMessages = {
     },
     import: {
         apply: 'Use these settings',
-        cancel: 'Cancel',
-        change: {
-            applied: '{field}: {from} becomes {to} ({rule})',
-            'ignored-zero':
-                '{field}: stays {current}, because your trading plan has 0',
-            'not-stored':
-                '{field} {value}: not used, because in the eval you risk the most that the plan allows ({rule})',
-            rejected:
-                '{field}: stays {current}, because {value} cannot be used ({problem})',
-            scaled: '{field}: {from} becomes {to}, so you still win {reward} ({rule})',
-            unchanged: '{field}: already {value}',
+        button: 'From trading plan',
+        column: {
+            after: 'After',
+            now: 'Now',
+            setting: 'Setting',
         },
         field: {
             'eval-risk': 'Risk per eval trade',
@@ -72,48 +61,37 @@ export const rulebookViewMessages = {
             'funded-take-profit': 'Take profit, funded',
             'max-trades-per-window': 'Trades per window, at most',
         },
-        hidePreview: 'Hide the changes',
         imported: 'Filled in. Save the rulebook to keep it.',
         info: 'Takes the risk and the number of trades from “{plan}”. Nothing changes until you save.',
         missing:
-            'You have no trading plan yet. <link>Add a trading plan</link> to use its settings here.',
-        outcome: {
-            applied: 'Changes',
-            'ignored-zero': 'Stays',
-            'not-stored': 'Not used',
-            rejected: 'Not possible',
-            scaled: 'Changes',
-            unchanged: 'The same',
+            'You have no trading plan yet. Add one to use its settings here.',
+        note: {
+            'ignored-zero': 'Your trading plan has 0, so nothing changes.',
+            'not-stored':
+                'Your plan says {value}, but in the eval you risk the most that the plan of the firm allows.',
+            rejected: 'Your trading plan has {value}. {problem}.',
+            scaled: 'You still win {reward} per trade.',
         },
-        preview: 'Show the changes',
-        region: 'Changes',
-        rule: {
-            'Hard Rule 3': 'standard rule 3',
-            'Hard Rule 5': 'standard rule 5',
-            'Hard Rule 6': 'standard rule 6',
-        },
-        title: 'Take over from your trading plan',
+        openPlans: 'Open trading plans',
+        title: 'Use the settings of your trading plan',
         unreadable: '“{plan}” could not be read',
         unreadableDetail: 'Open the trading plan and save it again first.',
     },
     lead: 'Your trading rules. The size advice uses these values.',
     loadFailed: 'Your rulebook could not be loaded',
-    metaDescription: 'Your trading rules. The size advice uses these values.',
-    metaTitle: 'Rulebook',
     overwrite: {
         button: 'Replace with a new rulebook',
         detail: 'Your saved rulebook could not be read. When you save, this one replaces it.',
         title: 'You start with the standard rules',
     },
     payout: {
-        allowBelow: 'Allow less cushion than {rule}',
-        breaks: 'This goes against {rule}',
+        allowBelow: 'Allow less than {minimum}',
+        breaks: 'This goes against the standard rules',
         breaksDetail:
-            'At least {minimum} should stay in the account ({rule}). It is listed as different from {rule}.',
+            'At least {minimum} should stay in the account after a payout.',
     },
     reset: {
-        button: 'Back to the standard rules',
-        confirm: 'Back to standard',
+        button: 'Back to standard',
         description:
             'Your own values are deleted and the standard rules apply again.',
         done: 'The standard rules apply again.',
@@ -122,7 +100,6 @@ export const rulebookViewMessages = {
     reviewDay: 'Day of the weekly review',
     riskUnit: {
         hint: 'How risk is shown on all pages.',
-        info: 'Your own choice. Standard: {unit}.',
         label: 'Show risk in',
         option: {
             'account-dollars': 'Dollars',
@@ -130,6 +107,8 @@ export const rulebookViewMessages = {
             'fee-equivalent': 'Cost of a new attempt',
         },
     },
+    samplesDescription:
+        'With fewer results than this, a figure can be luck. The pages then say so.',
     section: {
         alerts: 'Alerts',
         bankroll: 'Bankroll',
@@ -144,13 +123,19 @@ export const rulebookViewMessages = {
         strategy: 'Your trades',
         targets: 'Goals',
     },
-    setting: {
-        default: 'Your own choice. Standard: {value}.',
-        optional: 'Your own choice. Empty means that it is not used.',
-        source: 'Source: {source}.',
-        sourceDefault: 'Source: {source}. Standard: {value}.',
+    standard: {
+        own: 'Your own, standard: {standard}',
+        same: 'Standard: {standard}',
+        use: 'Put {label} back to {standard}',
     },
-    title: 'Rulebook',
+    tab: {
+        alerts: 'Alerts',
+        bankroll: 'Bankroll',
+        basics: 'Basics',
+        evals: 'Evals',
+        live: 'Live',
+        review: 'Review and display',
+    },
     weekday: {
         friday: 'Friday',
         monday: 'Monday',

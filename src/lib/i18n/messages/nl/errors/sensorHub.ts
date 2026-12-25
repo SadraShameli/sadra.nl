@@ -8,6 +8,9 @@ export const dutchSensorHubErrorMessages: Translated<
     deviceNotFoundById: 'Apparaat {id} niet gevonden',
     endBeforeStart: 'De einddatum mag niet voor de startdatum liggen',
     locationNotFound: 'Locatie niet gevonden',
+    pickDevice: 'Kies een apparaat.',
+    pickLocation: 'Kies een locatie.',
+    pickSensor: 'Kies een sensor.',
     rangeTooLong:
         'De periode is te lang voor metingen {granularity, select, day {per dag} hour {per uur} month {per maand} raw {in ruwe vorm} other {per week}}',
     sensorNotOnDevice: 'Sensor-id {id} is niet ingesteld voor {device}',

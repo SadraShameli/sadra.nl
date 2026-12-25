@@ -19,10 +19,14 @@ import { FILTER_CONTROL_CLASS } from '~/components/ui/filter-control';
 import { cn } from '~/lib/utilities';
 
 export type DataTableColumnsMenuProperties<TData extends RowData> = {
+    className?: string;
+    isIconOnly?: boolean;
     table: DataTableInstance<TData>;
 };
 
 export function DataTableColumnsMenu<TData extends RowData>({
+    className,
+    isIconOnly = false,
     table,
 }: DataTableColumnsMenuProperties<TData>) {
     const t = useTranslations('common.table');
@@ -43,15 +47,17 @@ export function DataTableColumnsMenu<TData extends RowData>({
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button
+                    aria-label={isIconOnly ? t('columns') : undefined}
                     className={cn(
                         FILTER_CONTROL_CLASS,
-                        'shrink-0 px-3 table-cards:hidden',
+                        'shrink-0 px-3',
+                        className,
                     )}
                     type="button"
                     variant="outline"
                 >
                     <Columns3 aria-hidden />
-                    {t('columns')}
+                    {!isIconOnly && t('columns')}
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" aria-label={t('columns')}>

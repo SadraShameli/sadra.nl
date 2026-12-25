@@ -249,6 +249,14 @@ const VALID_INPUTS: Readonly<Record<string, unknown>> = {
     'snapshot.latestTwoForAll': undefined,
     'snapshot.listForAccount': { id: IDS.account },
     'snapshot.remove': { id: IDS.snapshot },
+    'snapshot.update': {
+        asOf: '2026-09-21',
+        balanceCents: 5_050_000,
+        dashboardFloorCents: 4_900_000,
+        highestEodBalanceCents: 5_100_000,
+        id: IDS.snapshot,
+        tradingDays: 4,
+    },
     'violation.create': {
         accountId: IDS.account,
         costCents: 25_000,
@@ -331,6 +339,7 @@ const MUTATIONS_BY_ID = [
     'snapshot.bulkCreate',
     'snapshot.create',
     'snapshot.remove',
+    'snapshot.update',
     'violation.create',
     'violation.remove',
     'violation.update',

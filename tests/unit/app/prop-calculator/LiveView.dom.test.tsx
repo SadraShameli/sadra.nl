@@ -24,6 +24,7 @@ import {
 } from '~/lib/prop-calculator/firms';
 
 import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
+import { typeInto } from '../../components/formDialog';
 
 interface RulebookQueryResult {
     data: RulebookParameters | undefined;
@@ -81,6 +82,11 @@ vi.mock(
     }),
 );
 
+const actions = vi.hoisted(() => ({
+    setInstrument: vi.fn(),
+    setStopPoints: vi.fn(),
+}));
+
 const currentState = vi.hoisted(() => ({
     state: null as CalculatorState | null,
 }));
@@ -88,6 +94,7 @@ const currentState = vi.hoisted(() => ({
 vi.mock(
     '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
+        useCalculatorActions: () => actions,
         useCalculatorInputs: () => ({ state: currentState.state }),
     }),
 );
@@ -209,12 +216,24 @@ describe('LiveView (PT-31b)', () => {
         expect(container.querySelector(SKELETON)).toBeNull();
     });
 
-    it('shows a SimulationFailureNotice when the calculator has no instrument or stop for a modeled plan', async () => {
+    it('asks a first visitor for the instrument and the stop, without an error', async () => {
         currentState.state = stateWith({ plan: apexPlan() });
         await render(<LiveView />);
-        expect(noticeTexts()).toEqual([
-            TOOL_PAGES_TEXT.t('live.refusal.sizing'),
-        ]);
+        expect(noticeTexts()).toEqual([]);
+        expect(container.querySelector('[role="alert"]')).toBeNull();
+        expect(container.textContent).toContain(
+            'Choose an instrument and a stop first.',
+        );
+        expect(
+            container.querySelector('#live-instrument')?.textContent,
+        ).toContain('Choose an instrument');
+        const stop = container.querySelector<HTMLInputElement>('#live-stop');
+        if (stop === null) throw new Error('no stop field');
+        typeInto(stop, '0');
+        expect(stop.getAttribute('aria-invalid')).toBe('true');
+        expect(actions.setStopPoints).not.toHaveBeenCalled();
+        typeInto(stop, '25');
+        expect(actions.setStopPoints).toHaveBeenCalledExactlyOnceWith(25);
         expect(container.querySelector(SKELETON)).toBeNull();
     });
 
@@ -273,6 +292,67 @@ describe('LiveView (PT-31b)', () => {
         expect(container.querySelector(SKELETON)).toBeNull();
         expect(noticeTexts()).toEqual([]);
         expect(container.textContent).toMatch(/chance to lose the account/i);
+    });
+
+    function yearlyAverage(): string {
+        const label = TOOL_PAGES_TEXT.t('live.expectedAnnualWithdrawals');
+        const cell = [...container.querySelectorAll('dt, dd, div')].find(
+            (node) => node.textContent.startsWith(label),
+        );
+        if (cell === undefined) throw new Error(`no figure ${label}`);
+        return cell.textContent.slice(label.length);
+    }
+
+    it('runs the simulations of the page inputs and gives the same figure with its margin on every visit', async () => {
+        const state = stateWith({
+            instrument: InstrumentSymbol.NQ,
+            plan: apexPlan(),
+            stopPoints: 25,
+            trials: 700,
+        });
+        currentState.state = state;
+        await render(<LiveView key="first" />);
+        const first = yearlyAverage();
+        expect(first).toMatch(/^\$[\d,]+ ± \$[\d,]+$/);
+        expect(container.textContent).toContain('700 simulations');
+        await render(<LiveView key="second" />);
+        expect(yearlyAverage()).toBe(first);
+    });
+
+    it('names the payout size it counts with and where it comes from', async () => {
+        const inputs = {
+            instrument: InstrumentSymbol.NQ,
+            plan: apexPlan(),
+            stopPoints: 25,
+            trials: 100,
+        };
+        currentState.state = stateWith(inputs);
+        await render(<LiveView />);
+        expect(container.textContent).toContain(
+            '$500 per payout, from the standard rules',
+        );
+
+        sessionMock.mockReturnValue({
+            data: { user: { id: 'user-a' } },
+            error: null,
+            isPending: false,
+        });
+        rulebookQueryMock.mockReturnValue({
+            data: {
+                ...DEFAULT_RULEBOOK,
+                payout: { ...DEFAULT_RULEBOOK.payout, requestCents: 100_000 },
+            },
+        });
+        await render(<LiveView key="signed-in" />);
+        expect(container.textContent).toContain(
+            '$1,000 per payout, from your rulebook',
+        );
+
+        currentState.state = stateWith({ ...inputs, payoutRequestSize: 750 });
+        await render(<LiveView key="entered" />);
+        expect(container.textContent).toContain(
+            '$750 per payout, from your inputs',
+        );
     });
 
     it('queries the rulebook only with a session, and uses it once signed in', async () => {

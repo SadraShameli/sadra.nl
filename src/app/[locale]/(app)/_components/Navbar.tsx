@@ -69,7 +69,10 @@ export default function Navbar(properties: NavbarProperties) {
     useHeaderHeightVariable(headerReference);
     return (
         <header
-            className={cn('app-shell__navbar', 'sticky inset-x-0 top-0 z-50')}
+            className={cn(
+                'app-shell__navbar',
+                'sticky inset-x-0 top-0 z-50 before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-linear-to-b before:from-ground before:from-60% before:to-transparent',
+            )}
             ref={headerReference}
         >
             <Suspense fallback={<NavbarView {...properties} pathname={null} />}>
@@ -130,7 +133,7 @@ function NavbarView({
                 >
                     <PopoverAnchor asChild>
                         <div
-                            className="absolute inset-x-0 top-0 grid overflow-hidden rounded-4xl border glass transition-colors duration-200 data-[open=true]:bg-ground/95"
+                            className="absolute inset-x-0 top-0 grid overflow-hidden rounded-4xl border glass transition-colors duration-200 data-[open=true]:bg-ground"
                             data-open={openMenu !== CLOSED_MENU}
                             data-slot="navbar-shape"
                         >
@@ -141,7 +144,7 @@ function NavbarView({
                                         className="pointer-events-none absolute top-0 left-0 rounded-full bg-surface-high opacity-0 transition-[transform,width,height,opacity] duration-300 ease-out motion-reduce:transition-none"
                                         ref={indicatorReference}
                                     />
-                                    <span className="pr-1 pl-3 font-serif text-xl leading-none text-ink md:hidden">
+                                    <span className="pr-1 pl-3 font-serif text-xl leading-none text-ink md:pr-2">
                                         {siteContent.manifest.shortName}
                                     </span>
                                     <NavigationMenuList className="hidden md:flex">
@@ -241,7 +244,7 @@ function NavbarView({
                                     </PopoverTrigger>
                                     <PopoverContent
                                         className={cn(
-                                            'w-(--radix-popper-anchor-width) rounded-4xl border glass p-2',
+                                            'w-(--radix-popper-anchor-width) rounded-4xl border bg-ground p-2',
                                             NAV_MENU_SCROLL_CLASS,
                                         )}
                                         onClick={(event) => {

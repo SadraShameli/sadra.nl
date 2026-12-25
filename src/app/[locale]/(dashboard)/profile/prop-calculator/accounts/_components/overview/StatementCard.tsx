@@ -1,13 +1,13 @@
 'use client';
 
 import { CalendarRange } from 'lucide-react';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
+import { SegmentedSwitch } from '~/components/dashboard';
 import { PanelErrorBoundary } from '~/components/PanelErrorBoundary';
 import { useIsPagePending } from '~/components/PendingPage';
 import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { useText } from '~/lib/i18n/useText';
 
 import { MonthlyPayoutChart } from './MonthlyPayoutChart';
@@ -38,6 +38,13 @@ enum StatementView {
 
 const PENDING_MONTHS = 2;
 
+const HIDDEN_AT_FIRST: Readonly<Partial<Record<StatementCardColumn, false>>> = {
+    [StatementCardColumn.CumulativeNet]: false,
+    [StatementCardColumn.Growth]: false,
+    [StatementCardColumn.PayoutCount]: false,
+    [StatementCardColumn.Trailing3MonthMultiple]: false,
+};
+
 export const StatementCard = memo(function StatementCard({
     model,
 }: {
@@ -45,6 +52,7 @@ export const StatementCard = memo(function StatementCard({
 }) {
     const isPending = useIsPagePending();
     const { t } = useText('propOverview');
+    const [view, setView] = useState(StatementView.CashByMonth);
     return !isPending && model.months.length === 0 ? (
         <OverviewEmptyPanel
             icon={CalendarRange}
@@ -62,31 +70,28 @@ export const StatementCard = memo(function StatementCard({
                     targetDollars={model.targetDollars}
                 />
             </PanelErrorBoundary>
-            <Tabs
-                className="flex flex-col gap-1"
-                defaultValue={StatementView.CashByMonth}
-            >
-                <TabsList className="self-start">
-                    <TabsTrigger value={StatementView.CashByMonth}>
-                        {t('statement.monthTab')}
-                    </TabsTrigger>
-                    <TabsTrigger value={StatementView.ByPurchaseCohort}>
-                        {t('statement.cohorts.tab')}
-                    </TabsTrigger>
-                </TabsList>
-                <TabsContent value={StatementView.CashByMonth}>
-                    <PanelErrorBoundary section={t('statement.monthTab')}>
-                        <CashByMonthTable model={model} />
-                    </PanelErrorBoundary>
-                </TabsContent>
-                <TabsContent value={StatementView.ByPurchaseCohort}>
-                    <PanelErrorBoundary
-                        section={t('statement.cohorts.section')}
-                    >
-                        <PurchaseCohortsView rows={model.purchaseCohorts} />
-                    </PanelErrorBoundary>
-                </TabsContent>
-            </Tabs>
+            <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
+                <SegmentedSwitch
+                    label={t('statement.view')}
+                    onValueChange={setView}
+                    options={[
+                        {
+                            label: t('statement.monthTab'),
+                            value: StatementView.CashByMonth,
+                        },
+                        {
+                            label: t('statement.cohorts.tab'),
+                            value: StatementView.ByPurchaseCohort,
+                        },
+                    ]}
+                    value={view}
+                />
+            </div>
+            {view === StatementView.CashByMonth ? (
+                <CashByMonthTable model={model} />
+            ) : (
+                <PurchaseCohortsView rows={model.purchaseCohorts} />
+            )}
         </OverviewPanel>
     );
 });
@@ -114,6 +119,12 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                     meta: { isRowHeader: true },
                 },
                 {
+                    cell: ({ row }) => <FigureText text={row.original.net} />,
+                    header: t('columns.net'),
+                    id: StatementCardColumn.Net,
+                    meta: { align: DataTableAlign.End },
+                },
+                {
                     cell: ({ row }) => <FigureText text={row.original.spend} />,
                     header: t('columns.spend'),
                     id: StatementCardColumn.Spend,
@@ -133,12 +144,6 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                     ),
                     header: t('statement.payoutCount'),
                     id: StatementCardColumn.PayoutCount,
-                    meta: { align: DataTableAlign.End },
-                },
-                {
-                    cell: ({ row }) => <FigureText text={row.original.net} />,
-                    header: t('columns.net'),
-                    id: StatementCardColumn.Net,
                     meta: { align: DataTableAlign.End },
                 },
                 {
@@ -197,7 +202,9 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                     id: StatementCardColumn.MeetsTarget,
                 },
             ]}
-            data={[...model.months]}
+            data={[...model.months].toReversed()}
+            hasColumnsMenu
+            initialColumnVisibility={HIDDEN_AT_FIRST}
             kind={DataTableKind.Sequence}
             rowId={(row) => row.key}
             skeletonRows={PENDING_MONTHS}

@@ -1,106 +1,83 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
-import { type ComponentProps, type ReactNode, useState } from 'react';
+import { type ReactNode } from 'react';
 
-import { LabelWithInfo } from '~/components/LabelWithInfo';
-import { TypedNumberInput } from '~/components/TypedNumberInput';
-import { Field, FieldError } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
-import { TypedNumberShape } from '~/lib/i18n/typedNumber';
+import { CheckedField } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CheckedField';
+import {
+    checkNumber,
+    numberListRefusalText,
+    numberRuleText,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/numberRule';
+import { type ToolPagesText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPagesText';
+import { TypedNumberShape, writeTypedNumber } from '~/lib/i18n/typedNumber';
+import { useText } from '~/lib/i18n/useText';
 
-import { type BankrollListIssue } from './bankrollModel';
-
-export enum BankrollFieldKind {
-    Decimal = 'decimal',
-    Integer = 'integer',
-    List = 'list',
-}
-
-const KIND_INPUT_PROPS: Readonly<
-    Record<
-        Exclude<BankrollFieldKind, BankrollFieldKind.List>,
-        ComponentProps<typeof Input>
-    >
-> = {
-    [BankrollFieldKind.Decimal]: {
-        inputMode: 'decimal',
-        step: 'any',
-        type: 'number',
-    },
-    [BankrollFieldKind.Integer]: {
-        inputMode: 'numeric',
-        step: 1,
-        type: 'number',
-    },
-};
-
-interface BankrollFieldProperties {
-    readonly children?: ReactNode;
-    readonly describedBy?: string;
-    readonly id: string;
-    readonly info: ReactNode;
-    readonly initial?: null | number;
-    readonly isInvalid?: boolean;
-    readonly kind?: BankrollFieldKind;
-    readonly label: string;
-    readonly listIssue?: BankrollListIssue | null;
-    readonly onChange: (raw: string) => void;
-    readonly placeholder?: string;
-}
+import {
+    BANKROLL_LISTS,
+    BANKROLL_NUMBERS,
+    type BankrollFieldId,
+    type BankrollTexts,
+    isBankrollListId,
+    listRefusalOf,
+} from './bankrollFields';
+import { type BankrollFields } from './useBankrollFields';
 
 export function BankrollField({
     children,
-    describedBy,
+    fields: { change, texts },
     id,
-    info,
-    initial = null,
-    isInvalid = false,
-    kind = BankrollFieldKind.Decimal,
-    label,
-    listIssue = null,
-    onChange,
-    placeholder,
-}: BankrollFieldProperties) {
-    const t = useTranslations('propToolPages.bankroll');
-    const [text, setText] = useState(() =>
-        initial === null ? '' : String(initial),
-    );
-    const isMarked = isInvalid || listIssue !== null;
-    const change = (raw: string) => {
-        setText(raw);
-        onChange(raw);
-    };
-    const shared = {
-        'aria-describedby': describedBy,
-        'aria-invalid': isMarked || undefined,
-        id,
-        placeholder: placeholder ?? t('notSet'),
-        value: text,
-    };
+    place,
+}: {
+    readonly children?: ReactNode;
+    readonly fields: BankrollFields;
+    readonly id: BankrollFieldId;
+    readonly place?: string;
+}) {
+    const text = useText('propToolPages');
+    const { format, t } = text;
+    const isList = isBankrollListId(id);
+    const { example } = isList ? BANKROLL_LISTS[id] : BANKROLL_NUMBERS[id];
     return (
-        <Field data-invalid={isMarked}>
-            <LabelWithInfo htmlFor={id} info={info} label={label} />
-            {kind === BankrollFieldKind.List ? (
-                <TypedNumberInput
-                    {...shared}
-                    autoComplete="off"
-                    onChange={change}
-                    shape={TypedNumberShape.List}
-                />
-            ) : (
-                <Input
-                    {...KIND_INPUT_PROPS[kind]}
-                    {...shared}
-                    onChange={(event) => {
-                        change(event.target.value);
-                    }}
-                />
-            )}
-            {listIssue !== null && (
-                <FieldError>{t(`listIssue.${listIssue}`)}</FieldError>
-            )}
+        <CheckedField
+            error={refusalText(text, texts, id)}
+            id={['bankroll', place, id]
+                .filter((part) => part !== undefined)
+                .join('-')}
+            info={t(`bankroll.field.${id}.info`)}
+            isOptional={!isList && BANKROLL_NUMBERS[id].isOptional}
+            isWhole={!isList && BANKROLL_NUMBERS[id].rule.isWhole}
+            label={t(`bankroll.field.${id}.label`)}
+            onTextChange={(next) => change(id, next)}
+            placeholder={t('numberRule.example', {
+                value: isList
+                    ? writeTypedNumber(
+                          format.locale,
+                          example,
+                          TypedNumberShape.List,
+                      )
+                    : format.exact(Number(example)),
+            })}
+            shape={isList ? TypedNumberShape.List : TypedNumberShape.Single}
+            text={texts[id]}
+        >
             {children}
-        </Field>
+        </CheckedField>
     );
+}
+
+function refusalText(
+    text: ToolPagesText,
+    texts: BankrollTexts,
+    id: BankrollFieldId,
+): null | string {
+    if (isBankrollListId(id)) {
+        const refusal = listRefusalOf(texts, id);
+        return refusal === null
+            ? null
+            : numberListRefusalText(text, refusal, BANKROLL_LISTS[id].rule);
+    }
+    const { rule } = BANKROLL_NUMBERS[id];
+    return checkNumber(texts[id], rule).isRefused
+        ? numberRuleText(text, rule)
+        : null;
 }

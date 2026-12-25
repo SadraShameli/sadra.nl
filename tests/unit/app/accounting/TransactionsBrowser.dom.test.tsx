@@ -116,6 +116,20 @@ describe('the transactions table', () => {
         expect(body).not.toContain('USD');
     });
 
+    it('keeps the signed amount among the values a phone card shows first', () => {
+        render();
+        const amount = [
+            ...container.querySelectorAll<HTMLElement>(':scope tbody td'),
+        ].find((cell) => cell.dataset.label === 'Amount');
+        expect(amount?.textContent).toBe('-$1,175');
+        const folded = 'not-print:table-cards:hidden!';
+        expect(amount?.classList.contains(folded)).toBe(false);
+        const fee = [
+            ...container.querySelectorAll<HTMLElement>(':scope tbody td'),
+        ].find((cell) => cell.dataset.label === 'Fee');
+        expect(fee?.classList.contains(folded)).toBe(true);
+    });
+
     it('says the source has no recent transactions when no filter is set', () => {
         harness.hasTransactions = false;
         render();

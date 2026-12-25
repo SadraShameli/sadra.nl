@@ -1,7 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen } from 'lucide-react';
 import { type ReactNode, useCallback, useMemo } from 'react';
 
 import {
@@ -16,7 +15,6 @@ import { ValueOrMissing } from '~/app/[locale]/(dashboard)/profile/prop-calculat
 import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingSentence';
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
-import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { SampledText } from '~/components/SampledText';
@@ -25,16 +23,16 @@ import { StatStrip, type StatStripItem } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { Button } from '~/components/ui/button';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { Field } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
+import { FieldDescription, FieldRow } from '~/components/ui/field';
 import { useSession } from '~/lib/auth/client';
 import { useText } from '~/lib/i18n/useText';
 import {
     type RealizedLossRisk,
     RealizedSampleKind,
 } from '~/lib/prop-accounts/bankroll';
-import { accountsMessage, accountsPartText } from '~/lib/prop-accounts/core';
+import { accountsPartText } from '~/lib/prop-accounts/core';
 import {
+    CENTS_PER_DOLLAR,
     type Dollars,
     fraction,
     type Fraction0to1,
@@ -57,6 +55,7 @@ import {
     bankrollBudgetShortText,
 } from './bankrollBudgetCheck';
 import { BankrollField } from './BankrollField';
+import { BankrollNumberId } from './bankrollFields';
 import {
     type BankrollBudgetPricing,
     bankrollBudgetPricing,
@@ -71,11 +70,9 @@ import {
     isAwaitingToolsResult,
 } from './BankrollRunStatus';
 import { BankrollSection } from './BankrollSection';
-import {
-    type BankrollUrlState,
-    parseBankrollDollarsField,
-    parseBankrollLossThresholdField,
-} from './bankrollUrlState';
+import { readyValue } from './bankrollStatItems';
+import { FoldedFields } from './FoldedFields';
+import { type BankrollFields } from './useBankrollFields';
 import { useBankrollVariant } from './useBankrollVariant';
 import {
     type RealizedBankrollRiskState,
@@ -92,12 +89,15 @@ interface RealizedRiskSectionProperties {
     userId: string;
 }
 
-interface SetupCardProperties {
-    onChange: (patch: Partial<BankrollUrlState>) => void;
-    state: BankrollUrlState;
-}
+const MORE_FIELDS = [
+    BankrollNumberId.MonthlyBudget,
+    BankrollNumberId.RoundBudget,
+    BankrollNumberId.Capacity,
+    BankrollNumberId.PayoutLagDays,
+] as const;
 
-export function SetupCard({ onChange, state }: SetupCardProperties) {
+export function SetupCard({ fields }: { readonly fields: BankrollFields }) {
+    const { change, hasRefused, texts, values } = fields;
     const engineText = useText('propEngine');
     const toolText = useText('propToolPages');
     const toolsText = useText('propTools');
@@ -118,14 +118,14 @@ export function SetupCard({ onChange, state }: SetupCardProperties) {
     const out = baseResult.result;
     const rulebookThreshold = rulebook.bankroll.lossRiskThreshold;
     const lossThreshold =
-        state.lossThreshold ??
+        values.lossThreshold ??
         (rulebookThreshold === null ? null : fraction(rulebookThreshold));
     const summary = useMemo(
         () => (out === null ? null : bankrollSetupSummary(out, lossThreshold)),
         [lossThreshold, out],
     );
 
-    const budget = state.budget;
+    const budget = values.bankroll;
     const budgetCheck =
         summary?.status === BankrollSetupStatus.Priced
             ? bankrollBudgetCheck(budget, summary.minimumBudget)
@@ -180,43 +180,25 @@ export function SetupCard({ onChange, state }: SetupCardProperties) {
         baseResult.isPending ||
         (requestKey !== null && isAwaitingToolsResult(worker.state));
 
+    const isWithoutEdge =
+        summary?.status === BankrollSetupStatus.NoPositiveEdge;
+
     return (
         <BankrollSection
             headingId="bankroll-setup-heading"
             info={t('info')}
-            inputs={
-                <>
-                    <Field>
-                        <LabelWithInfo
-                            htmlFor="bankroll-budget"
-                            info={t('budgetInfo')}
-                            label={t('budget')}
-                        />
-                        <Input
-                            id="bankroll-budget"
-                            inputMode="decimal"
-                            onChange={(event) => {
-                                onChange({
-                                    budget: parseBankrollDollarsField(
-                                        event.target.value,
-                                    ),
-                                });
-                            }}
-                            placeholder={t('budgetPlaceholder')}
-                            type="number"
-                            value={
-                                state.budget === null
-                                    ? ''
-                                    : String(state.budget)
-                            }
-                        />
-                        {isAvailablePending && (
+            isComputing={isBasePending || isBatchPending}
+            title={t('title')}
+        >
+            <FieldRow columns={4} isPairedOnPhone>
+                <BankrollField fields={fields} id={BankrollNumberId.Bankroll}>
+                    {isAvailablePending ? (
+                        <div>
                             <Button
-                                className="w-fit px-0"
                                 disabled
                                 size="sm"
                                 type="button"
-                                variant="link"
+                                variant="outline"
                             >
                                 <PendingSentence
                                     write={(amount) =>
@@ -224,169 +206,215 @@ export function SetupCard({ onChange, state }: SetupCardProperties) {
                                     }
                                 />
                             </Button>
-                        )}
-                        {availableCents === null ||
-                        availableCents <= 0 ? null : (
+                        </div>
+                    ) : availableCents === null || availableCents <= 0 ? (
+                        <FieldDescription>{t('bankrollHint')}</FieldDescription>
+                    ) : (
+                        <div>
                             <Button
-                                className="w-fit px-0"
                                 onClick={() =>
-                                    onChange({
-                                        budget: parseBankrollDollarsField(
-                                            String(availableCents / 100),
+                                    change(
+                                        BankrollNumberId.Bankroll,
+                                        String(
+                                            availableCents / CENTS_PER_DOLLAR,
                                         ),
-                                    })
+                                    )
                                 }
                                 size="sm"
                                 type="button"
-                                variant="link"
+                                variant="outline"
                             >
                                 {t('useAvailable', {
                                     amount: format.wholeOrCentsCurrency(
-                                        availableCents / 100,
+                                        availableCents / CENTS_PER_DOLLAR,
                                     ),
                                 })}
                             </Button>
-                        )}
-                    </Field>
-                    <BankrollField
-                        id="bankroll-loss-threshold"
-                        info={t('lossThresholdInfo')}
-                        initial={state.lossThreshold}
-                        label={t('lossThreshold')}
-                        onChange={(raw) =>
-                            onChange({
-                                lossThreshold:
-                                    parseBankrollLossThresholdField(raw),
-                            })
+                        </div>
+                    )}
+                </BankrollField>
+                <BankrollField
+                    fields={fields}
+                    id={BankrollNumberId.LossThreshold}
+                >
+                    <FieldDescription>
+                        {t('lossThresholdHint')}
+                    </FieldDescription>
+                </BankrollField>
+                <BankrollField
+                    fields={fields}
+                    id={BankrollNumberId.HorizonDays}
+                >
+                    <FieldDescription>{t('horizonHint')}</FieldDescription>
+                </BankrollField>
+                <BankrollField fields={fields} id={BankrollNumberId.Reinvest}>
+                    <FieldDescription>{t('reinvestHint')}</FieldDescription>
+                </BankrollField>
+            </FieldRow>
+            <FoldedFields
+                isInitiallyOpen={MORE_FIELDS.some((id) => texts[id] !== '')}
+                label={t('moreFields')}
+            >
+                <FieldRow columns={4} isPairedOnPhone>
+                    {MORE_FIELDS.map((id) => (
+                        <BankrollField fields={fields} id={id} key={id} />
+                    ))}
+                </FieldRow>
+            </FoldedFields>
+            {calculatorState.maxAttempts > 1 ? (
+                <StatusRow
+                    title={t('maxAttempts', {
+                        attempts: String(calculatorState.maxAttempts),
+                    })}
+                    tone={StatusTone.Neutral}
+                />
+            ) : null}
+            {isBasePending && (
+                <>
+                    <StatStrip
+                        isLoading
+                        items={attemptItems(toolText, toolsText, null)}
+                        label={t('perAttempt')}
+                    />
+                    <StatusRow
+                        detail={
+                            <SampledText>
+                                {t('noPositiveEdgeDetail')}
+                            </SampledText>
                         }
-                        placeholder={t('lossThresholdPlaceholder')}
+                        title={<SampledText>{t('noPositiveEdge')}</SampledText>}
+                        tone={StatusTone.Neutral}
                     />
                 </>
-            }
-            isComputing={isBasePending || isBatchPending}
-            results={
-                <>
-                    {calculatorState.maxAttempts > 1 ? (
-                        <StatusRow
-                            title={t('maxAttempts', {
-                                attempts: String(calculatorState.maxAttempts),
-                            })}
-                            tone={StatusTone.Warn}
-                        />
-                    ) : null}
-                    {summary === null ? (
-                        isBasePending ? (
-                            <StatusRow
-                                title={
-                                    <SampledText>
-                                        {t('noPositiveEdge')}
-                                    </SampledText>
-                                }
-                                tone={StatusTone.Neutral}
-                            />
-                        ) : null
-                    ) : summary.status ===
-                      BankrollSetupStatus.NoPositiveEdge ? (
-                        <StatusRow
-                            title={t('noPositiveEdge')}
-                            tone={StatusTone.Warn}
-                        />
-                    ) : (
-                        <>
-                            <StatStrip
-                                items={attemptItems(
-                                    toolText,
-                                    toolsText,
-                                    summary,
-                                )}
-                                label={t('perAttempt')}
-                            />
-                            {pricing === null ? (
-                                <BankrollEmptyResult text={t('empty')} />
-                            ) : (
-                                <StatStrip
-                                    items={budgetItems(
-                                        toolText,
-                                        toolsText,
-                                        engineText,
-                                        pricing,
-                                        isBatchPending,
-                                    )}
-                                    label={t('yourBudget')}
-                                />
-                            )}
-                        </>
+            )}
+            {summary !== null && (
+                <StatStrip
+                    items={[
+                        ...attemptItems(toolText, toolsText, summary),
+                        ...(isWithoutEdge && pricing !== null
+                            ? [affordableItem(toolText, toolsText, pricing)]
+                            : []),
+                    ]}
+                    label={t('perAttempt')}
+                />
+            )}
+            {isWithoutEdge ? (
+                <StatusRow
+                    detail={t('noPositiveEdgeDetail')}
+                    title={t('noPositiveEdge')}
+                    tone={StatusTone.Warn}
+                />
+            ) : pricing === null ? (
+                isBasePending ? null : (
+                    <BankrollEmptyResult
+                        isRefused={hasRefused([BankrollNumberId.Bankroll])}
+                        text={t('empty')}
+                    />
+                )
+            ) : (
+                <StatStrip
+                    items={budgetItems(
+                        toolText,
+                        toolsText,
+                        engineText,
+                        pricing,
+                        isBatchPending,
                     )}
-                    {budgetCheck?.kind === BankrollBudgetCheckKind.Short ? (
-                        <StatusRow
-                            title={bankrollBudgetShortText(
-                                toolText,
-                                budgetCheck,
-                            )}
-                            tone={StatusTone.Fail}
-                        />
-                    ) : null}
-                    <BankrollRunFailure state={worker.state} />
-                    {isBasePending && (session.isPending || hasSession) && (
-                        <PendingRealizedRisk samples={rulebook.samples} />
-                    )}
-                    {out === null || userId === undefined ? null : (
-                        <RealizedRiskSection
-                            budget={budget}
-                            costPerAttempt={out.costPerAttempt}
-                            lossThreshold={lossThreshold}
-                            samples={rulebook.samples}
-                            userId={userId}
-                        />
-                    )}
-                </>
-            }
-            title={t('title')}
-        />
+                    label={t('yourBudget')}
+                />
+            )}
+            {budgetCheck?.kind === BankrollBudgetCheckKind.Short ? (
+                <StatusRow
+                    title={bankrollBudgetShortText(toolText, budgetCheck)}
+                    tone={StatusTone.Fail}
+                />
+            ) : null}
+            <BankrollRunFailure state={worker.state} />
+            {isBasePending && (session.isPending || hasSession) && (
+                <PendingRealizedRisk samples={rulebook.samples} />
+            )}
+            {out === null || userId === undefined ? null : (
+                <RealizedRiskSection
+                    budget={budget}
+                    costPerAttempt={out.costPerAttempt}
+                    lossThreshold={lossThreshold}
+                    samples={rulebook.samples}
+                    userId={userId}
+                />
+            )}
+        </BankrollSection>
     );
+}
+
+function affordableItem(
+    { format, t }: ToolPagesText,
+    toolsText: ToolsText,
+    pricing: BankrollBudgetPricing,
+): StatStripItem {
+    return {
+        id: 'attempts-affordable',
+        label: t('bankroll.setup.attemptsAffordable'),
+        value:
+            pricing.attempts === null ? (
+                <MissingValue
+                    reason={toolsText.t('missingReason.budgetAttempt')}
+                />
+            ) : (
+                format.count(pricing.attempts)
+            ),
+    };
 }
 
 function attemptItems(
     { format, t }: ToolPagesText,
     toolsText: ToolsText,
-    summary: BankrollSetupSummary,
+    summary: BankrollSetupSummary | null,
 ): readonly StatStripItem[] {
     return [
         {
             id: 'attempt-cost',
             label: t('bankroll.setup.attemptCost'),
-            value: format.wholeOrCentsCurrency(summary.attemptCost),
+            value: readyValue(summary, ({ attemptCost }) =>
+                format.wholeOrCentsCurrency(attemptCost),
+            ),
         },
         {
             id: 'attempt-pays',
             label: t('bankroll.setup.attemptPays'),
-            value: format.simulatedShare(
-                summary.attemptPaysProbability.value,
-                summary.trials,
+            value: readyValue(summary, ({ attemptPaysProbability, trials }) =>
+                format.simulatedShare(attemptPaysProbability.value, trials),
             ),
         },
-        {
-            id: 'minimum-budget',
-            label: t('bankroll.setup.minimumBudget'),
-            value:
-                summary.minimumBudget.value === null ? (
-                    summary.minimumBudget.reason ===
-                    EconomicsReason.ThresholdNotSet ? (
-                        t('bankroll.setup.thresholdNotSet')
-                    ) : (
-                        <MissingValue
-                            reason={toolsText.t('missingReason.minimumBudget')}
-                        />
-                    )
-                ) : (
-                    t('bankroll.setup.budgetWithAttempts', {
-                        attempts: String(summary.minimumBudget.value.attempts),
-                        budget: format.wholeOrCentsCurrency(
-                            summary.minimumBudget.value.budget,
-                        ),
-                    })
-                ),
-        },
+        ...(summary?.status === BankrollSetupStatus.Priced
+            ? [
+                  {
+                      id: 'minimum-budget',
+                      label: t('bankroll.setup.minimumBudget'),
+                      value:
+                          summary.minimumBudget.value === null ? (
+                              <MissingValue
+                                  reason={
+                                      summary.minimumBudget.reason ===
+                                      EconomicsReason.ThresholdNotSet
+                                          ? t('bankroll.setup.thresholdNotSet')
+                                          : toolsText.t(
+                                                'missingReason.minimumBudget',
+                                            )
+                                  }
+                              />
+                          ) : (
+                              t('bankroll.setup.budgetWithAttempts', {
+                                  attempts: String(
+                                      summary.minimumBudget.value.attempts,
+                                  ),
+                                  budget: format.wholeOrCentsCurrency(
+                                      summary.minimumBudget.value.budget,
+                                  ),
+                              })
+                          ),
+                  },
+              ]
+            : []),
     ];
 }
 
@@ -399,20 +427,8 @@ function budgetItems(
 ): readonly StatStripItem[] {
     const { format, t } = text;
     return [
+        affordableItem(text, toolsText, pricing),
         {
-            id: 'attempts-affordable',
-            label: t('bankroll.setup.attemptsAffordable'),
-            value:
-                pricing.attempts === null ? (
-                    <MissingValue
-                        reason={toolsText.t('missingReason.budgetAttempt')}
-                    />
-                ) : (
-                    String(pricing.attempts)
-                ),
-        },
-        {
-            caption: t('bankroll.setup.headline'),
             id: 'batch-net-negative',
             isLoading: isBatchPending,
             label: t('bankroll.setup.batchNetNegative'),
@@ -436,8 +452,8 @@ function budgetItems(
                 ),
         },
         {
-            caption: t('bankroll.setup.ignoresPayoutSize'),
             id: 'no-payout',
+            info: t('bankroll.setup.ignoresPayoutSize'),
             label: t('bankroll.setup.noPayout', {
                 attempts: String(pricing.attempts ?? 0),
             }),
@@ -461,7 +477,6 @@ function PendingRealizedRisk({
     samples,
 }: Pick<RealizedRiskSectionProperties, 'samples'>) {
     const { t } = useText('propToolPages.bankroll.setupRealized');
-    const accountsText = useText('propAccounts');
     const minimum = samples.minEvalAttempts ?? SAMPLE_COUNT;
     return (
         <div className="flex flex-col gap-3">
@@ -469,14 +484,9 @@ function PendingRealizedRisk({
             <StatusRow
                 title={
                     <SampledText>
-                        {t('sampleNote', {
-                            note: accountsPartText(
-                                accountsText,
-                                accountsMessage('sampleNote.tooFew', {
-                                    count: minimum,
-                                    minimum,
-                                }),
-                            ),
+                        {t('tooFew', {
+                            count: minimum,
+                            minimum: String(minimum),
                         })}
                     </SampledText>
                 }
@@ -562,8 +572,8 @@ function realizedItems(
                           ),
                   },
                   {
-                      caption: t('bankroll.setup.ignoresPayoutSize'),
                       id: 'realized-no-payout',
+                      info: t('bankroll.setup.ignoresPayoutSize'),
                       label: t('bankroll.setupRealized.noPayout', {
                           attempts: String(risk.attempts ?? 0),
                       }),
@@ -652,7 +662,6 @@ function RealizedRiskOutcome({
                         </PanelSubheading>
                         <EmptyState
                             description={t('bankroll.setupRealized.emptyLead')}
-                            icon={BookOpen}
                             size={EmptyStateSize.Compact}
                             title={t('bankroll.setupRealized.emptyTitle')}
                         />
@@ -666,12 +675,23 @@ function RealizedRiskOutcome({
                             {t('bankroll.setupRealized.heading')}
                         </PanelSubheading>
                         <StatusRow
-                            title={t('bankroll.setupRealized.sampleNote', {
-                                note: accountsPartText(
-                                    accountsText,
-                                    risk.sampleNote.message,
-                                ),
-                            })}
+                            title={
+                                risk.sampleNote.kind ===
+                                    RealizedSampleKind.TooFew &&
+                                samples.minEvalAttempts !== null
+                                    ? t('bankroll.setupRealized.tooFew', {
+                                          count: risk.sampleCount,
+                                          minimum: String(
+                                              samples.minEvalAttempts,
+                                          ),
+                                      })
+                                    : t('bankroll.setupRealized.sampleNote', {
+                                          note: accountsPartText(
+                                              accountsText,
+                                              risk.sampleNote.message,
+                                          ),
+                                      })
+                            }
                             tone={
                                 risk.sampleNote.kind ===
                                 RealizedSampleKind.AllLost

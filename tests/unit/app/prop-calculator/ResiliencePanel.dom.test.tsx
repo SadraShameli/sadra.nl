@@ -85,10 +85,29 @@ describe('ResiliencePanel', () => {
             },
             lossesToFloor,
         );
-        expect(rowOf(container, lossesToFloor)).toContain('Lost');
+        expect(rowOf(container, lossesToFloor)).toContain('No');
         expect(container.textContent).toContain('At risk');
         expect(container.textContent).toContain(
-            'To survive 5 losses in a row, risk at most $399.99 (0.8% of the account).',
+            'To survive 5 losses in a row, risk at most just under $400 (0.8% of the account).',
+        );
+    });
+
+    it('lists nine losses in a row and says where the damage stops', () => {
+        render({
+            fundedHorizonDays: 30,
+            maxEvalDays: 5,
+            plan: rapidEodPlan(),
+            riskPerTrade: 250,
+            rrRatio: 2,
+            seed: 1,
+            tradesPerDay: 1,
+            trials: 50,
+            winrate: 0.5,
+        });
+        expect(rowOf(container, 9)).toContain('$2,000');
+        expect(rowOf(container, 7)).toContain('(the last one you survive)');
+        expect(container.textContent).toContain(
+            'The damage stops at $2,000: then the account is lost.',
         );
     });
 

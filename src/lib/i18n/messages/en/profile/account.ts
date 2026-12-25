@@ -4,19 +4,21 @@ export const profileAccountMessages = {
         'Approval link sent to your current address. Approve it there, then verify the new one.',
     confirmPassword: 'Confirm new password',
     currentPassword: 'Current password',
-    dangerZone: 'Danger zone',
     deletion: {
         description: 'Permanently delete your account and all your data.',
         dialogDescription:
             'We’ll email you a link to confirm. When you open it, your account and all your data are deleted for good.',
+        dialogTitle: 'Delete your account?',
         failed: 'Could not delete your account.',
+        sendLink: 'Send confirmation email',
         title: 'Delete account',
     },
     displayName: 'Display name',
     displayNamePlaceholder: 'Your name',
     email: 'Email',
     emailFailed: 'Could not change your email address.',
-    emailHint: 'A new email address has to be approved from your current one.',
+    emailHint:
+        'To change your email address, you first get an email at your current address to confirm it.',
     emailPlaceholder: 'your@email.com',
     emailUnchanged: 'This is already your email address.',
     failures: {
@@ -35,8 +37,6 @@ export const profileAccountMessages = {
     passwordHint: 'Changing it logs you out on your other devices.',
     profile: 'Profile',
     saved: 'Profile saved.',
-    sessions: 'Active sessions',
-    sessionsHint: 'Every device that is logged in to your account.',
     setPassword: 'Email me a link to set a password',
     setPasswordFailed: 'Could not send the email.',
     setPasswordSent: 'Check your inbox for the link to set a password.',

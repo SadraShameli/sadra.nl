@@ -198,10 +198,10 @@ describe('parseSnapshotForm', () => {
             'Trading days is required',
         );
         expect(messages.get(SnapshotField.DashboardFloor)).toBe(
-            'Enter the drawdown floor on the dashboard or the highest intraday balance: this plan’s floor trails it',
+            'Enter the drawdown limit shown by the firm or the highest balance during a day: the limit of this plan moves with it',
         );
         expect(messages.get(SnapshotField.HighestIntradayBalance)).toBe(
-            'Enter the highest intraday balance or the drawdown floor on the dashboard: this plan’s floor trails it',
+            'Enter the highest balance during a day or the drawdown limit shown by the firm: the limit of this plan moves with it',
         );
     });
 

@@ -2,20 +2,21 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Save, Trash2 } from 'lucide-react';
-import { useId, useTransition } from 'react';
+import { type ReactNode, useTransition } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
-import type { DailyPreparationRow } from '~/lib/schemas/tradingRows';
+import type { PrepCheckKey, PrepChecks } from '~/lib/trading/types';
 
-import { InfoNote } from '~/components/InfoNote';
+import { FormControlField } from '~/components/FormFields';
 import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
-import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
 import { reportActionFailure } from '~/components/reportActionFailure';
-import { SwitchCard } from '~/components/ToggleCard';
 import { Button } from '~/components/ui/button';
-import { Field, FieldLabel } from '~/components/ui/field';
+import { Checkbox } from '~/components/ui/checkbox';
+import { ConfirmDialog } from '~/components/ui/confirm-dialog';
+import InfoPopover from '~/components/ui/info-popover';
+import { Label } from '~/components/ui/label';
 import { Progress } from '~/components/ui/progress';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { Textarea } from '~/components/ui/textarea';
@@ -23,66 +24,43 @@ import { useRouter } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { prepChecksSchema } from '~/lib/schemas/trading';
 import { deletePrep, savePrep } from '~/lib/trading/actions';
-import {
-    PREP_CHECK_KEYS,
-    type PrepCheckKey,
-    type PrepChecks,
-} from '~/lib/trading/types';
-import { cn } from '~/lib/utilities';
+import { PREP_CHECK_KEYS } from '~/lib/trading/types';
+
+const FULL_PERCENT = 100;
 
 const prepFormSchema = z.object({
     checks: prepChecksSchema,
     notes: z.string(),
 });
 
-interface PrepChecklistProperties {
-    date: string;
-    existing: DailyPreparationRow | null;
-    initialChecks: PrepChecks;
-    initialNotes: string;
-    isToday: boolean;
-    planId: null | string;
-}
-
 export function PrepChecklist({
     date,
-    existing,
     initialChecks,
     initialNotes,
-    isToday,
+    isSaved,
     planId,
-}: PrepChecklistProperties) {
-    type PrepFormValues = z.infer<typeof prepFormSchema>;
+}: {
+    readonly date: string;
+    readonly initialChecks: PrepChecks;
+    readonly initialNotes: string;
+    readonly isSaved: boolean;
+    readonly planId: null | string;
+}) {
     const { format, t } = useText('tradeChecklist');
     const router = useRouter();
     const isPagePending = useIsPagePending();
-    const [pending, startTransition] = useTransition();
-
-    const form = useForm<PrepFormValues>({
+    const [isBusy, startAction] = useTransition();
+    const form = useForm<z.infer<typeof prepFormSchema>>({
         defaultValues: { checks: initialChecks, notes: initialNotes },
         resolver: zodResolver(prepFormSchema),
     });
-    useBlockNavigationWhile(form.formState.isDirty);
-    const formId = useId();
+    const { isDirty } = form.formState;
+    useBlockNavigationWhile(isDirty);
     const checks = useWatch({ control: form.control, name: 'checks' });
-
-    const completed = PREP_CHECK_KEYS.filter((k) => checks[k]).length;
-    const score = (completed / PREP_CHECK_KEYS.length) * 100;
-
-    const toggle = (key: PrepCheckKey) => {
-        if (!isToday) return;
-        const wasChecked = checks[key];
-        form.setValue(
-            'checks',
-            { ...checks, [key]: !wasChecked },
-            {
-                shouldDirty: true,
-            },
-        );
-    };
+    const done = PREP_CHECK_KEYS.filter((key) => checks[key]).length;
 
     const save = form.handleSubmit((values) => {
-        startTransition(async () => {
+        startAction(async () => {
             try {
                 await savePrep({
                     checks: values.checks,
@@ -99,8 +77,7 @@ export function PrepChecklist({
     });
 
     const remove = () => {
-        if (!existing) return;
-        startTransition(async () => {
+        startAction(async () => {
             try {
                 await deletePrep({ date });
                 router.refresh();
@@ -112,95 +89,144 @@ export function PrepChecklist({
 
     return (
         <form
-            className={cn(
-                'app-trade-checklist__prep-checklist',
-                'flex flex-col gap-4',
-            )}
+            className="app-trade-checklist__prep-checklist flex flex-col gap-5"
+            noValidate
             onSubmit={save}
         >
-            <div>
-                <div className="flex items-baseline justify-between">
-                    <PanelSubheading>
-                        {t('prep.disciplineScore')}
-                    </PanelSubheading>
-                    <span className="text-sm tabular-nums">
-                        {isPagePending ? (
-                            <SkeletonText className="w-20" />
-                        ) : (
-                            <>
-                                {completed} / {PREP_CHECK_KEYS.length} ·{' '}
-                                {format.score(score)}
-                            </>
-                        )}
-                    </span>
-                </div>
-                <Progress className="mt-2 h-2" value={score} />
+            <div className="flex flex-col gap-2">
+                <p className="m-0 text-sm tabular-nums">
+                    {isPagePending ? (
+                        <SkeletonText className="w-24" />
+                    ) : (
+                        t('prep.done', { done, total: PREP_CHECK_KEYS.length })
+                    )}
+                </p>
+                <Progress
+                    aria-label={t('prep.today')}
+                    value={(done / PREP_CHECK_KEYS.length) * FULL_PERCENT}
+                />
             </div>
 
-            <div
-                className={cn(
-                    'app-trade-checklist__prep-items',
-                    'grid gap-2 md:grid-cols-2',
-                )}
-            >
+            <ul className="app-trade-checklist__prep-items m-0 list-none divide-y divide-line border-y border-line p-0">
                 {PREP_CHECK_KEYS.map((key) => (
-                    <SwitchCard
-                        checked={checks[key]}
-                        className="app-trade-checklist__prep-item"
-                        description={t(`prep.hints.${key}`)}
-                        disabled={!isToday || pending}
-                        id={`prep-${key}`}
+                    <PrepItem
+                        control={
+                            <Controller
+                                control={form.control}
+                                name={`checks.${key}`}
+                                render={({ field }) => (
+                                    <Checkbox
+                                        aria-describedby={`prep-${key}-hint`}
+                                        checked={field.value}
+                                        disabled={isBusy}
+                                        id={`prep-${key}`}
+                                        onBlur={field.onBlur}
+                                        onCheckedChange={(state) =>
+                                            field.onChange(state === true)
+                                        }
+                                        ref={field.ref}
+                                    />
+                                )}
+                            />
+                        }
+                        isDone={checks[key]}
+                        item={key}
                         key={key}
-                        label={t(`prep.checks.${key}`)}
-                        onCheckedChange={() => toggle(key)}
                     />
                 ))}
-            </div>
+            </ul>
 
-            <Controller
+            <FormControlField
                 control={form.control}
+                isOptional
+                label={t('shared.notes')}
                 name="notes"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel
-                            className="text-sm"
-                            htmlFor={`${formId}-notes`}
-                        >
-                            {t('shared.notes')}
-                        </FieldLabel>
-                        <Textarea
-                            aria-invalid={fieldState.invalid}
-                            disabled={!isToday || pending}
-                            id={`${formId}-notes`}
-                            placeholder={t('prep.notesPlaceholder')}
-                            rows={3}
-                            {...field}
-                        />
-                    </Field>
+            >
+                {({ field, id }) => (
+                    <Textarea
+                        disabled={isBusy}
+                        id={id}
+                        placeholder={t('prep.notesPlaceholder')}
+                        rows={3}
+                        {...field}
+                    />
                 )}
-            />
+            </FormControlField>
 
-            {isToday && (
-                <div className="flex justify-end gap-2">
-                    {existing && (
+            <div className="flex items-center justify-end gap-2">
+                <p className="m-0 mr-auto text-sm text-ink-muted" role="status">
+                    {isDirty && t('prep.unsaved')}
+                </p>
+                {isSaved && (
+                    <ConfirmDialog
+                        confirmLabel={t('prep.delete')}
+                        description={t('prep.deleteDescription')}
+                        isPending={isBusy}
+                        onConfirm={remove}
+                        title={t('prep.deleteTitle', {
+                            date: format.date(date),
+                        })}
+                    >
                         <Button
-                            disabled={pending}
-                            onClick={remove}
+                            disabled={isBusy}
                             type="button"
-                            variant="ghost"
+                            variant="destructive-ghost"
                         >
-                            <Trash2 className="mr-1 size-4" />
-                            {t('prep.clearDay')}
+                            <Trash2 />
+                            {t('prep.delete')}
                         </Button>
-                    )}
-                    <Button disabled={pending} type="submit">
-                        <Save className="mr-1 size-4" />
-                        {t(existing ? 'prep.update' : 'prep.save')}
-                    </Button>
-                </div>
-            )}
-
-            {!isToday && <InfoNote>{t('prep.readOnly')}</InfoNote>}
+                    </ConfirmDialog>
+                )}
+                <Button disabled={isBusy || !isDirty} type="submit">
+                    <Save />
+                    {t('prep.save')}
+                </Button>
+            </div>
         </form>
+    );
+}
+
+function PrepItem({
+    control,
+    isDone,
+    item,
+}: {
+    readonly control: ReactNode;
+    readonly isDone: boolean;
+    readonly item: PrepCheckKey;
+}) {
+    const { t } = useText('tradeChecklist');
+    const label = t(`prep.checks.${item}`);
+    const hint = t(`prep.hints.${item}`);
+    return (
+        <li
+            className="app-trade-checklist__prep-item flex items-center gap-2"
+            data-state={isDone ? 'done' : 'open'}
+        >
+            <Label
+                className="grid min-h-12 flex-1 cursor-pointer grid-cols-[1rem_minmax(0,1fr)] items-center gap-x-3 py-2.5 leading-normal font-normal md:items-start *:[[role=checkbox]]:md:mt-0.5"
+                htmlFor={`prep-${item}`}
+            >
+                {control}
+                <span className="flex flex-col gap-0.5">
+                    <span
+                        className={
+                            isDone ? 'text-ink-muted' : 'font-medium text-ink'
+                        }
+                    >
+                        {label}
+                    </span>
+                    <span
+                        className="text-ink-muted max-md:hidden"
+                        id={`prep-${item}-hint`}
+                    >
+                        {hint}
+                    </span>
+                </span>
+            </Label>
+            <span className="md:hidden">
+                <InfoPopover title={label}>{hint}</InfoPopover>
+            </span>
+        </li>
     );
 }

@@ -2,112 +2,78 @@
 
 import { type CSSProperties, useMemo } from 'react';
 
-import { Card, CardContent } from '~/components/ui/card';
 import { useText } from '~/lib/i18n/useText';
 import { WeightUnit } from '~/lib/lifting/format';
-import {
-    PlateCalculator,
-    type PlateLoad,
-} from '~/lib/lifting/math/plate-calculator';
+import { PlateCalculator } from '~/lib/lifting/math/plate-calculator';
 import { type UnitWeight } from '~/lib/lifting/types';
-import { cn } from '~/lib/utilities';
 
-interface PlateVisualizerProperties {
-    availableKg: readonly number[];
-    barKg: number;
-    className?: string;
-    targetKg: number;
-    unitWeight: UnitWeight;
-}
-
-const PLATE_SIZE_CAP_KG = 25;
-
-const PLATE_CLASS =
-    'flex items-center justify-center rounded-sm border border-line-strong bg-surface-high px-1 type-micro tracking-normal text-ink tabular-nums';
+const HEAVIEST_DRAWN_KG = 25;
 
 export function PlateVisualizer({
     availableKg,
     barKg,
-    className,
     targetKg,
     unitWeight,
-}: PlateVisualizerProperties) {
+}: {
+    readonly availableKg: readonly number[];
+    readonly barKg: number;
+    readonly targetKg: number;
+    readonly unitWeight: UnitWeight;
+}) {
     const { format, t } = useText('lifting');
-    const load: PlateLoad = useMemo(() => {
-        const calc = new PlateCalculator(barKg, availableKg);
-        return calc.load(targetKg);
-    }, [barKg, availableKg, targetKg]);
-
-    const perSideString =
-        load.perSide.length === 0
-            ? '-'
-            : load.perSide.map((p) => format.number(p)).join(' · ');
-
+    const { perSide, remainderKg, totalLoadedKg } = useMemo(
+        () => new PlateCalculator(barKg, availableKg).load(targetKg),
+        [barKg, availableKg, targetKg],
+    );
+    const plates = perSide.map((plate) =>
+        format.number(WeightUnit.toDisplay(plate, unitWeight)),
+    );
+    const total = WeightUnit.format(format, totalLoadedKg, unitWeight);
     return (
-        <Card
-            className={cn(
-                'gap-2 border-border/30 bg-background/40 py-3',
-                className,
-            )}
+        <figure
+            className="m-0 flex flex-col items-center gap-3 rounded-lg bg-surface-sunken p-4"
+            data-slot="plates"
         >
-            <CardContent className="flex flex-col gap-2 px-3">
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>{t('log.perSide')}</span>
-                    <span className="tabular-nums">
-                        {WeightUnit.format(
+            <div aria-hidden className="flex w-full max-w-100 items-center">
+                <Plates plates={perSide.toReversed()} />
+                <span className="h-2 flex-1 bg-muted-foreground/50" />
+                <Plates plates={perSide} />
+            </div>
+            <figcaption className="text-center text-sm text-muted-foreground tabular-nums">
+                {perSide.length === 0
+                    ? t('log.barOnly', { total })
+                    : t('log.platesPerSide', {
+                          plates: plates.join(' + '),
+                          total,
+                      })}
+                {remainderKg > 0 &&
+                    ` ${t('log.platesShort', {
+                        weight: WeightUnit.format(
                             format,
-                            load.totalLoadedKg,
+                            remainderKg,
                             unitWeight,
-                        )}
-                        {load.remainderKg > 0 && (
-                            <span className="ml-1 text-ink">
-                                {t('log.platesShort', {
-                                    amount: format.number(
-                                        WeightUnit.toDisplay(
-                                            load.remainderKg,
-                                            unitWeight,
-                                        ),
-                                        2,
-                                    ),
-                                })}
-                            </span>
-                        )}
-                    </span>
-                </div>
-                <div className="flex items-center justify-center gap-1">
-                    {[...load.perSide].toReversed().map((weight, index) => (
-                        <div
-                            className={PLATE_CLASS}
-                            key={`${weight}-${index}`}
-                            style={plateSize(weight)}
-                        >
-                            {format.number(weight)}
-                        </div>
-                    ))}
-                    <div className="h-3 flex-1 rounded-full bg-muted-foreground/60" />
-                    <div className="flex h-10 w-3 items-center justify-center bg-muted-foreground/80 type-micro font-bold tracking-normal text-background">
-                        |
-                    </div>
-                    <div className="h-3 flex-1 rounded-full bg-muted-foreground/60" />
-                    {load.perSide.map((weight, index) => (
-                        <div
-                            className={PLATE_CLASS}
-                            key={`r-${weight}-${index}`}
-                            style={plateSize(weight)}
-                        >
-                            {format.number(weight)}
-                        </div>
-                    ))}
-                </div>
-                <div className="text-center text-xs text-muted-foreground tabular-nums">
-                    {perSideString}
-                </div>
-            </CardContent>
-        </Card>
+                        ),
+                    })}`}
+            </figcaption>
+        </figure>
     );
 }
 
-function plateSize(weight: number): CSSProperties {
-    const scale = Math.min(weight, PLATE_SIZE_CAP_KG);
-    return { height: 36 + scale * 2, width: 12 + scale * 0.5 };
+function Plates({ plates }: { readonly plates: readonly number[] }) {
+    return (
+        <span className="flex items-center gap-0.5">
+            {plates.map((plate, index) => (
+                <span
+                    className="rounded-xs border border-line-strong bg-surface-high"
+                    key={`${plate}-${index}`}
+                    style={plateSize(plate)}
+                />
+            ))}
+        </span>
+    );
+}
+
+function plateSize(plateKg: number): CSSProperties {
+    const scale = Math.min(plateKg, HEAVIEST_DRAWN_KG);
+    return { height: 24 + scale * 2, width: 6 + scale * 0.4 };
 }

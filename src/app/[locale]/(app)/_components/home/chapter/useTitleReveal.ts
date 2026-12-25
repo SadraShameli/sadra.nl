@@ -7,7 +7,7 @@ import { isReducedMotionPreferred } from '~/components/useIsReducedMotion';
 
 import { RevealState } from './useReveal';
 
-const READING_AREA_MARGIN = '-8% 0px -28% 0px';
+const READING_AREA_MARGIN = '-6% 0px -14% 0px';
 const READABLE_OPACITY = 0.35;
 
 interface FadingText {

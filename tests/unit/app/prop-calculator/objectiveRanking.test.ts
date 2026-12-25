@@ -3,12 +3,10 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
-    ladderObjectiveStar,
     ladderRungPlacements,
     objectiveOptions,
     rankComparison,
     riskRowFigures,
-    riskTableObjective,
     starredRows,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/objectiveRanking';
 import { CompareSortKey, rankRows } from '~/cli/commands/prop/compare/command';
@@ -27,8 +25,6 @@ import {
     FirmId,
     fraction,
     InstrumentSymbol,
-    type LadderScore,
-    type LadderSearchResult,
     newFundedCycleTracker,
     type Plan,
     type PlanId,
@@ -70,7 +66,6 @@ import {
 } from '~/lib/prop-calculator/economics';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
-import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import {
     RUIN_FIXTURE_BANKROLL_CENTS,
     RUIN_FIXTURE_RUIN_FIRST_ORDER,
@@ -163,26 +158,6 @@ function isNamingRuinFirst(file: string, ignoredLine?: RegExp): boolean {
         .some((line) => /SizingObjective\.RuinFirst|ruin-first/.test(line));
 }
 
-function ladderScore(
-    ladder: number[],
-    days: number,
-    cost: number,
-    passRate: number,
-): LadderScore {
-    return {
-        costPerFunded: cost,
-        costPerFundedStandardError: 1,
-        expectedDaysToFunded: days,
-        expectedDaysToFundedStandardError: 1,
-        ladder,
-        meanDaysOnFail: 5,
-        meanDaysOnPass: 9,
-        passRate,
-        passRateStandardError: 0.01,
-        trials: 2000,
-    };
-}
-
 function out(
     monthlyNet: number,
     cycleNet: number,
@@ -249,34 +224,8 @@ function topStepPlan(): Plan {
     return found;
 }
 
-describe('riskTableObjective', () => {
-    it('keeps MonthlyNet and CycleCash as they are, with no note', () => {
-        for (const objective of [
-            SizingObjective.CycleCash,
-            SizingObjective.MonthlyNet,
-        ]) {
-            const view = riskTableObjective(TOOLS_TEXT, ENGINE_TEXT, objective);
-            expect(view.effective).toBe(objective);
-            expect(view.requested).toBe(objective);
-            expect(view.note).toBeNull();
-        }
-    });
-
-    it('keeps the MonthlyNet star under RuinFirst and says why', () => {
-        const view = riskTableObjective(
-            TOOLS_TEXT,
-            ENGINE_TEXT,
-            SizingObjective.RuinFirst,
-        );
-        expect(view.requested).toBe(SizingObjective.RuinFirst);
-        expect(view.effective).toBe(SizingObjective.MonthlyNet);
-        expect(view.note).toBe(
-            '“Survive first” only sorts the plans to buy. The risk per trade still aims for net per month.',
-        );
-        expect(TOOLS_TEXT.t('objective.ruinFirstNote')).toBe(view.note);
-    });
-
-    it('names the requested objective on the chip, with no em dash', () => {
+describe('objectiveOptions', () => {
+    it('offers every goal by name, with no em dash', () => {
         expect(
             objectiveOptions(ENGINE_TEXT)
                 .map((option) => option.objective)
@@ -290,13 +239,6 @@ describe('riskTableObjective', () => {
             expect(option.label).not.toContain('\u{2014}');
             expect(option.label.length).toBeGreaterThan(0);
         }
-        expect(
-            riskTableObjective(
-                TOOLS_TEXT,
-                ENGINE_TEXT,
-                SizingObjective.CycleCash,
-            ).label,
-        ).toBe('Net per cycle');
     });
 });
 
@@ -346,43 +288,6 @@ describe('starredRows', () => {
         expect(starredRows([], SizingObjective.MonthlyNet, figures).size).toBe(
             0,
         );
-    });
-});
-
-describe('ladderObjectiveStar', () => {
-    const fast = ladderScore([100, 200], 5, 900, 0.3);
-    const cheap = ladderScore([300, 300], 9, 400, 0.5);
-    const sure = ladderScore([50, 50], 20, 600, 0.9);
-    const result = {
-        byCost: [cheap, fast, sure],
-        byPassRate: [sure, cheap, fast],
-        bySpeed: [fast, cheap, sure],
-    } as unknown as LadderSearchResult;
-
-    it('stars the fastest ladder under MonthlyNet and the cheapest per funded under CycleCash', () => {
-        expect(ladderObjectiveStar(result, SizingObjective.MonthlyNet)).toBe(
-            fast,
-        );
-        expect(ladderObjectiveStar(result, SizingObjective.CycleCash)).toBe(
-            cheap,
-        );
-    });
-
-    it('keeps the MonthlyNet star under RuinFirst and never stars the pass rate winner', () => {
-        const star = ladderObjectiveStar(result, SizingObjective.RuinFirst);
-        expect(star).toBe(fast);
-        expect(star).not.toBe(result.byPassRate[0]);
-    });
-
-    it('stars nothing without scored ladders', () => {
-        const empty = {
-            byCost: [],
-            byPassRate: [],
-            bySpeed: [],
-        } as unknown as LadderSearchResult;
-        expect(
-            ladderObjectiveStar(empty, SizingObjective.MonthlyNet),
-        ).toBeNull();
     });
 });
 
@@ -448,22 +353,6 @@ describe('RuinFirst never changes sizing: every consumer that takes an objective
         const cycle = starredRows(rows, SizingObjective.CycleCash, figures);
         expect([...ruin]).toStrictEqual([...monthly]);
         expect([...cycle]).not.toStrictEqual([...monthly]);
-    });
-
-    it('stars the same ladder under RuinFirst as under MonthlyNet, where CycleCash would star another', () => {
-        const fast = ladderScore([100, 200], 5, 900, 0.3);
-        const cheap = ladderScore([300, 300], 9, 400, 0.5);
-        const result = {
-            byCost: [cheap, fast],
-            byPassRate: [cheap, fast],
-            bySpeed: [fast, cheap],
-        } as unknown as LadderSearchResult;
-        expect(ladderObjectiveStar(result, SizingObjective.RuinFirst)).toBe(
-            ladderObjectiveStar(result, SizingObjective.MonthlyNet),
-        );
-        expect(ladderObjectiveStar(result, SizingObjective.CycleCash)).not.toBe(
-            ladderObjectiveStar(result, SizingObjective.MonthlyNet),
-        );
     });
 
     it('ranks copy splits the same under RuinFirst as under MonthlyNet, where CycleCash would rank another way', () => {

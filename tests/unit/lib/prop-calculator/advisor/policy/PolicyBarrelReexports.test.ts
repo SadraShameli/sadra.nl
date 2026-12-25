@@ -9,7 +9,6 @@ const POLICY_SPECIFIER = '~/lib/prop-calculator/advisor/policy';
 const IMPORT_BLOCK = /import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*'([^']+)'/g;
 
 const LABEL_USERS = [
-    'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/copySplitModel.ts',
     'src/app/[locale]/(dashboard)/profile/prop-calculator/_components/objectiveRanking.ts',
     'src/cli/commands/prop/ladder/command.ts',
     'src/cli/commands/prop/shared.ts',

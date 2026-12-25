@@ -724,6 +724,7 @@ describe('propAccounts video record input schemas', () => {
             externalFirmId: null,
             firmId: FirmId.Mffu,
             notes: null,
+            overrideRoundBudget: false,
         });
         expect(isAccepted(roundCreateSchema, valid)).toBe(false);
         expect(

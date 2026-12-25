@@ -148,12 +148,16 @@ describe('buildSimInputs', () => {
 });
 
 describe('pinScenario', () => {
-    it('stores exactly the result it is given', () => {
+    it('stores exactly the result it is given, with the firm and plan it belongs to', () => {
+        const state = sharedState();
         const result = simulate({
-            ...buildSimInputs(sharedState()),
+            ...buildSimInputs(state),
             trials: 100,
         });
-        expect(pinScenario(result).result).toBe(result);
+        expect(pinScenario(state, result)).toEqual({
+            planName: `${state.firm.displayName} ${state.plan.label}`,
+            result,
+        });
     });
 });
 

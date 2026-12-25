@@ -95,14 +95,6 @@ vi.mock(
     }),
 );
 
-vi.mock('~/lib/auth/client', () => ({
-    useSession: () => ({
-        data: { user: { id: 'user-a' } },
-        error: null,
-        isPending: false,
-    }),
-}));
-
 vi.mock('next/navigation', () => ({
     usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -163,6 +155,7 @@ vi.mock(
                 return {
                     advice: input.advisor.assemble([]),
                     failedOptima: [],
+                    optima: { phase: 'ready' },
                     phase: 'ready',
                     values: { phase: 'idle' },
                 };
@@ -179,8 +172,7 @@ vi.mock(
     },
 );
 
-const { AdvicePanel } =
-    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel');
+const { AdvicePanel } = await import('./AdvicePanel');
 const { stateCardOf } =
     await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/detailState');
 

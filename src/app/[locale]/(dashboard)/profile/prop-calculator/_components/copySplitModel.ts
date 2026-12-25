@@ -26,7 +26,6 @@ export interface CopySplitHeader {
     readonly basisLines: readonly string[];
     readonly noiseNote: null | string;
     readonly note: null | string;
-    readonly title: string;
     readonly trialsText: string;
 }
 
@@ -77,11 +76,6 @@ export function copySplitHeader(
                 ? null
                 : t('copySplit.noiseNote'),
         note: result.isObjectiveNotApplicable ? t('copySplit.fallback') : null,
-        title: t('copySplit.titleObjective', {
-            objective: engineText.t(
-                `advisor.objective.label.${result.objective}`,
-            ),
-        }),
         trialsText: t('copySplit.trials', {
             trials: format.count(result.trialsPerSplit),
         }),
@@ -179,7 +173,7 @@ function formatUncertain(
     { format, t }: ToolsText,
     { standardError, value }: UncertainText,
 ): string {
-    return standardError === null
+    return standardError === null || Math.round(standardError) === 0
         ? format.currency(value)
         : t('copySplit.withStandardError', {
               error: format.currency(standardError),
@@ -240,8 +234,7 @@ function rowView(
                       ),
                   }),
         cycleNet: formatUncertain(toolsText, row.cycleNet),
-        daysToPass:
-            row.passRate > 0 ? format.number(row.daysToPassP50, 0) : null,
+        daysToPass: row.passRate > 0 ? format.days(row.daysToPassP50) : null,
         isRefused: false,
         isWithinNoise,
         label,

@@ -25,7 +25,7 @@ export function Marquee({ words }: { readonly words: readonly MarqueeWord[] }) {
                             className={
                                 isHighlighted
                                     ? 'text-ink'
-                                    : 'text-transparent [-webkit-text-stroke:1px_var(--line-strong)]'
+                                    : 'text-transparent [-webkit-text-stroke:1.5px_var(--ink-muted)]'
                             }
                         >
                             {text}

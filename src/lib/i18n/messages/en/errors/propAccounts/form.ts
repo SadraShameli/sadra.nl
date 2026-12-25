@@ -1,6 +1,5 @@
 export const accountFormMessages = {
-    accountLabelRequired:
-        'Enter a label to tell this account apart, such as “Apex 50K 1”.',
+    accountLabelRequired: 'Enter a name for this account, such as “Apex 50K 1”',
     actualRisk: 'Enter a valid risk amount',
     eventKind: 'Choose the event to record.',
     feeAmount: 'Enter the amount you paid',
@@ -13,4 +12,5 @@ export const accountFormMessages = {
     groupNameTooLong: 'Keep the group name to {max} characters or fewer.',
     ledgerSize: 'Enter the account size in whole dollars',
     textTooLong: 'Keep it to {max} characters or fewer.',
+    violationKind: 'Choose what went wrong.',
 } as const;

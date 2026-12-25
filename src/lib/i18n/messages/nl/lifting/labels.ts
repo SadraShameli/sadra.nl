@@ -5,10 +5,10 @@ export const dutchLiftingLabelsMessages: Translated<
     typeof liftingLabelsMessages
 > = {
     durations: {
-        from15To60: '15 tot 60 min',
+        from15To60: '15 tot 60 minuten',
         from60To120: '1 tot 2 uur',
         over120: 'Langer dan 2 uur',
-        under15: 'Korter dan 15 min',
+        under15: 'Korter dan 15 minuten',
     },
     equipment: {
         band: 'Weerstandsband',
@@ -84,7 +84,6 @@ export const dutchLiftingLabelsMessages: Translated<
     },
     ranges: {
         all: 'Hele periode',
-        days7: 'Laatste 7 dagen',
         days30: 'Laatste 30 dagen',
         days90: 'Laatste 90 dagen',
         days365: 'Laatste 365 dagen',

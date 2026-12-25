@@ -35,10 +35,12 @@ vi.mock('~/trpc/react', () => {
         device_id: 12,
         has_token: false,
         id: 2,
+        last_sent_at: null,
         location_id: 7,
         loudness_threshold: 55,
         name: 'Garage board',
         register_interval: 60,
+        signal: 'never',
         token_created_at: null,
         token_revoked_at: null,
     };

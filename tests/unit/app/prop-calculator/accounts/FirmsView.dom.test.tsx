@@ -242,7 +242,7 @@ function failed(message: string): FakeQuery {
 }
 
 function firmStatusForm(): HTMLElement {
-    return element(dialogTitled(FIRST_FIRM.displayName), 'form');
+    return element(dialogTitled(`Status of ${FIRST_FIRM.displayName}`), 'form');
 }
 
 function firmStatusSelect(): HTMLSelectElement {
@@ -298,7 +298,10 @@ describe('FirmsView', () => {
         });
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.reset();
-        harness.queries.set('account.list', answer([]));
+        harness.queries.set(
+            'account.list',
+            answer([account(ALPHA_ID, 'Alpha')]),
+        );
         harness.queries.set(
             'edge.summary',
             answer({ summary: { sampleSize: 0 }, truncated: false }),
@@ -361,10 +364,10 @@ describe('FirmsView', () => {
             ]),
         );
         render();
-        clickColumnHeader(container, 'In total');
-        expect(columnTexts(container, 'In total')).toEqual(['2', '10']);
-        clickColumnHeader(container, 'In total');
-        expect(columnTexts(container, 'In total')).toEqual(['10', '2']);
+        clickColumnHeader(container, 'Accounts');
+        expect(columnTexts(container, 'Accounts')).toEqual(['2', '10']);
+        clickColumnHeader(container, 'Accounts');
+        expect(columnTexts(container, 'Accounts')).toEqual(['10', '2']);
     });
 
     it('moves to the next day in a page left open past midnight (PT-34e)', () => {
@@ -382,7 +385,9 @@ describe('FirmsView', () => {
     it('names the unmet scale-gate condition, or that thresholds are not set', () => {
         render();
         expect(container.textContent).toContain('Ready for larger accounts?');
-        expect(container.textContent).toContain('Not filled in');
+        expect(container.textContent).toContain(
+            'Fill in your rulebook how many results',
+        );
     });
 
     it('sets a firm to paused with a reason through firmEngagement.set', async () => {
@@ -393,6 +398,10 @@ describe('FirmsView', () => {
         render();
         openFirmForm();
         chooseSelectValue(document.body, 'paused');
+        await submitFirmForm();
+        expect(harness.set).not.toHaveBeenCalled();
+        expect(document.body.textContent).toContain('Choose a reason.');
+        chooseSelectValue(document.body, 'other');
         await submitFirmForm();
         expect(harness.set).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -520,7 +529,7 @@ describe('FirmsView', () => {
 
         harness.queries.set(
             'firmEngagement.list',
-            answer([engagement({ status: 'paused' })]),
+            answer([engagement({ reason: 'other', status: 'paused' })]),
         );
         render();
 
@@ -636,7 +645,7 @@ describe('FirmsView', () => {
         const row = element(container, 'tbody tr');
         expect(row.textContent).not.toContain('n/a');
         const reasons = withInfoTexts(row);
-        expect(reasons).toContain('No payouts yet.');
+        expect(reasons).toContain('Per payout: no payouts yet.');
         expect(reasons).toContain('funded months yet.');
     });
 
@@ -645,7 +654,7 @@ describe('FirmsView', () => {
         render();
         expect(container.textContent).toContain('Ready for larger accounts?');
         expect(isScaleGateBusy(container)).toBe(true);
-        expect(container.textContent).not.toContain('Not filled in');
+        expect(container.textContent).not.toContain('Fill in your rulebook');
     });
 
     it('holds the scale gate back instead of an unmet journal-trades condition while the journal is still loading, then the gate once it settles', () => {
@@ -664,9 +673,7 @@ describe('FirmsView', () => {
         harness.queries.set('edge.summary', loading());
         render();
         expect(isScaleGateBusy(container)).toBe(true);
-        expect(container.textContent).not.toContain(
-            'Too few trades in your journal',
-        );
+        expect(container.textContent).not.toContain('0 of 5');
 
         harness.queries.set(
             'edge.summary',
@@ -674,15 +681,13 @@ describe('FirmsView', () => {
         );
         render();
         expect(isScaleGateBusy(container)).toBe(false);
-        expect(container.textContent).toContain(
-            'Too few trades in your journal',
-        );
+        expect(container.textContent).toContain('Trades in your journal0 of 5');
     });
 
     it('shows the scale gate once both the rulebook and the journal have answered', () => {
         render();
         expect(isScaleGateBusy(container)).toBe(false);
-        expect(container.textContent).toContain('Not filled in');
+        expect(container.textContent).toContain('Fill in your rulebook');
     });
 
     it('shows missing values through the shared MissingValue instead of its own not-applicable text', () => {
@@ -697,6 +702,18 @@ describe('FirmsView', () => {
         expect(source).not.toMatch(/'n\/a'/u);
         expect(source).toMatch(
             /import \{ MissingValue \} from '~\/components\/MissingValue'/,
+        );
+    });
+
+    it('starts with adding an account while there is none', () => {
+        harness.queries.set('account.list', answer([]));
+        render();
+        expect(container.textContent).toContain('No firms yet');
+        expect(
+            container.querySelector('a[href$="/accounts/new"]'),
+        ).not.toBeNull();
+        expect(container.textContent).not.toContain(
+            'Ready for larger accounts?',
         );
     });
 });

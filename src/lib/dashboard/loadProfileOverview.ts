@@ -22,6 +22,7 @@ import {
 } from '~/lib/prop-accounts/server';
 import { dateKey } from '~/lib/trading/analytics';
 import { loadActiveTradingPlan } from '~/lib/trading/loadActiveTradingPlan';
+import { isStarterPlan, shownPlanName } from '~/lib/trading/planText';
 import {
     readExecutionDeviations,
     readOpenPrepChecks,
@@ -45,7 +46,6 @@ import { propAccount, propPayout } from '~/server/db/schemas/prop';
 import type {
     OverviewAssessment,
     OverviewPayout,
-    OverviewPrep,
     OverviewProgram,
     OverviewRecord,
     OverviewWorkout,
@@ -58,6 +58,7 @@ const WINDOW_DAYS = 92;
 
 interface OverviewTexts {
     readonly accounts: AccountsText;
+    readonly checklist: TextContext<'tradeChecklist'>;
     readonly lifting: TextContext<'lifting'>;
 }
 
@@ -67,7 +68,7 @@ interface ProfileOverviewRequest {
 }
 
 export async function loadProfileOverview(
-    { accounts, lifting }: OverviewTexts,
+    { accounts, checklist, lifting }: OverviewTexts,
     { now, userId }: ProfileOverviewRequest,
 ): Promise<ProfileOverview> {
     const since = subDays(now, WINDOW_DAYS);
@@ -76,7 +77,7 @@ export async function loadProfileOverview(
         missingOutcome,
         openWorkout,
         payouts,
-        prep,
+        { isPlanToReview, prep },
         program,
         propAccounts,
         record,
@@ -87,7 +88,7 @@ export async function loadProfileOverview(
         loadMissingOutcome(userId),
         loadOpenWorkout(userId),
         loadPayouts(userId, since),
-        loadPrep(userId, now),
+        loadPlanAndPrep(checklist, userId, now),
         loadProgram(userId),
         loadPropAccounts(userId),
         loadNewestRecord(userId),
@@ -105,6 +106,7 @@ export async function loadProfileOverview(
             openWorkout,
             propAccounts,
         }),
+        isPlanToReview,
         payouts,
         prep,
         program,
@@ -250,10 +252,11 @@ async function loadPayouts(
     });
 }
 
-async function loadPrep(
+async function loadPlanAndPrep(
+    text: TextContext<'tradeChecklist'>,
     userId: string,
     now: Date,
-): Promise<null | OverviewPrep> {
+): Promise<Pick<ProfileOverview, 'isPlanToReview' | 'prep'>> {
     const date = dateKey(now);
     const isToday = and(
         eq(dailyPreparations.userId, userId),
@@ -267,11 +270,17 @@ async function loadPrep(
             .where(isToday)
             .limit(1),
     ]);
-    if (plan === undefined) return null;
+    if (plan === undefined) return { isPlanToReview: true, prep: null };
     return {
-        date,
-        openChecks: readOpenPrepChecks(preparation?.checks),
-        totalChecks: PREP_CHECK_KEYS.length,
+        isPlanToReview: isStarterPlan(text, {
+            ...plan,
+            name: shownPlanName(text, plan.name),
+        }),
+        prep: {
+            date,
+            openChecks: readOpenPrepChecks(preparation?.checks),
+            totalChecks: PREP_CHECK_KEYS.length,
+        },
     };
 }
 

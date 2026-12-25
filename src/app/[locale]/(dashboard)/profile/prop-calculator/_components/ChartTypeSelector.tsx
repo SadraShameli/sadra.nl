@@ -13,6 +13,7 @@ const CHART_TYPES: readonly ChartType[] = [
     ChartType.PassRate,
     ChartType.FinalBalanceHistogram,
     ChartType.DaysToPassHistogram,
+    ChartType.PayoutCount,
 ];
 
 interface ChartTypeSelectorProperties {

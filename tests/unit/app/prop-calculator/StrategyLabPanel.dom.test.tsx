@@ -14,12 +14,14 @@ import {
     type ComputationId,
     type ComputationResultMap,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ComputationId';
+import { LabScenarioDialog } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/LabScenarioDialog';
 import StrategyLabPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/StrategyLabPanel';
 import {
     LabLinkStatus,
     type LabScenario,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import { type LabResult } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useLabSimulation';
+import { Dialog } from '~/components/ui/dialog';
 import {
     CorrelationMode,
     DayStopRuleKind,
@@ -42,6 +44,7 @@ import {
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import {
     dialogField,
     isDialogOpen,
@@ -170,18 +173,46 @@ function renderNothing(): null {
 }
 
 function rowLabel(row: HTMLTableRowElement): string {
-    return row.querySelector(':scope > th[scope="row"]')?.textContent ?? '';
+    return (
+        row.querySelector(
+            ':scope > th[scope="row"] [data-slot="scenario-name"]',
+        )?.textContent ?? ''
+    );
+}
+
+function showColumns(container: HTMLElement, names: readonly string[]) {
+    const trigger = [...container.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Columns',
+    );
+    act(() => {
+        trigger?.focus();
+        trigger?.dispatchEvent(
+            new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
+        );
+    });
+    for (const name of names) {
+        const item = [
+            ...document.querySelectorAll<HTMLElement>(
+                '[role="menuitemcheckbox"]',
+            ),
+        ].find((candidate) => candidate.textContent === name);
+        if (item === undefined) throw new Error(`no ${name} column to show`);
+        act(() => {
+            item.click();
+        });
+    }
 }
 
 describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
     let container: HTMLDivElement;
     let root: Root;
 
-    function render(initial: LabScenario[]) {
+    function render(initial: LabScenario[], extraColumns: string[] = []) {
         act(() => {
             root.render(<LabHarness initial={initial} />);
         });
         flush();
+        showColumns(container, ['Chance in theory', ...extraColumns]);
     }
 
     function columnIndex(header: string): number {
@@ -396,6 +427,41 @@ describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
         expect(isDialogOpen()).toBe(false);
     });
 
+    it('refuses a scenario whose day stop number is out of range', async () => {
+        const onSubmit = vi.fn<(scenario: LabScenario) => void>();
+        act(() => {
+            root.render(
+                <Dialog open>
+                    <LabScenarioDialog
+                        initial={{
+                            ...baseScenario,
+                            dayStop: {
+                                k: 2,
+                                kind: DayStopRuleKind.AfterKLosses,
+                            },
+                        }}
+                        onCancel={vi.fn()}
+                        onSubmit={onSubmit}
+                        submitLabel="Save"
+                        title="Edit scenario"
+                    />
+                </Dialog>,
+            );
+        });
+        typeInto(dialogField('Number of losses'), '99');
+        await submitDialog('Save', () => vi.advanceTimersByTimeAsync(0));
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(document.body.textContent).toContain(
+            'Enter a whole number from 1 to 20.',
+        );
+        typeInto(dialogField('Number of losses'), '3');
+        await submitDialog('Save', () => vi.advanceTimersByTimeAsync(0));
+        expect(onSubmit.mock.calls[0]?.[0].dayStop).toEqual({
+            k: 3,
+            kind: DayStopRuleKind.AfterKLosses,
+        });
+    });
+
     it('drops the stop and groups columns when no scenario has a stop or groups, instead of a column of n/a', () => {
         render(scenarios);
         const headers = [...container.querySelectorAll(':scope thead th')].map(
@@ -407,18 +473,21 @@ describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
     });
 
     it('shows the stop and groups columns once one scenario has them, with a missing value on the rows without', () => {
-        render([
-            baseScenario,
-            {
-                ...baseScenario,
-                correlation: CorrelationMode.Grouped,
-                groups: 2,
-                id: 'grouped',
-                instrument: InstrumentSymbol.NQ,
-                label: 'Grouped',
-                stopPoints: 10,
-            },
-        ]);
+        render(
+            [
+                baseScenario,
+                {
+                    ...baseScenario,
+                    correlation: CorrelationMode.Grouped,
+                    groups: 2,
+                    id: 'grouped',
+                    instrument: InstrumentSymbol.NQ,
+                    label: 'Grouped',
+                    stopPoints: 10,
+                },
+            ],
+            ['Stop (points)', 'Groups'],
+        );
         expect(cellAt('Grouped', 'Stop (points)')?.textContent.trim()).toBe(
             '10',
         );
@@ -469,16 +538,24 @@ describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
     });
 
     it('sorts the scenarios by the dollars at risk', () => {
-        render([
-            {
-                ...baseScenario,
-                id: 'large',
-                label: 'Large',
-                riskPerTrade: 1000,
-            },
-            { ...baseScenario, id: 'small', label: 'Small', riskPerTrade: 200 },
-        ]);
-        clickColumnHeader(container, 'Risk ($)');
+        render(
+            [
+                {
+                    ...baseScenario,
+                    id: 'large',
+                    label: 'Large',
+                    riskPerTrade: 1000,
+                },
+                {
+                    ...baseScenario,
+                    id: 'small',
+                    label: 'Small',
+                    riskPerTrade: 200,
+                },
+            ],
+            ['Risk per trade'],
+        );
+        clickColumnHeader(container, 'Risk per trade');
         expect(bodyRows().map(rowLabel)).toEqual(['Small', 'Large']);
     });
 
@@ -546,10 +623,10 @@ describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
         });
         const help = document.body.textContent;
         expect(help).toContain(
-            '“Chance in theory” is a quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more.',
+            '“Chance in theory” (under Columns) is a quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more.',
         );
         expect(help).toContain(
-            '“Chance in theory” is a quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more.',
+            '“Chance in theory” (under Columns) is a quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more.',
         );
         expect(help).toContain(
             'quick estimate that leaves out the ladder, the daily limits and the consistency rule, and takes a fixed drawdown limit; trust the simulation more',
@@ -584,7 +661,7 @@ describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
     });
 
     it('shows the not-applicable marker after an RR of 1.333 is saved in the edit dialog', async () => {
-        render([baseScenario]);
+        render([baseScenario], ['Reward to risk']);
         expect(theoByLabel()['One to two']).toMatch(/^\d+(\.\d)?%$/);
         chooseRowAction('One to two', 'Edit');
         const rr = dialogField('Reward to risk');
@@ -596,7 +673,7 @@ describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
             bodyRows()[0]?.cells[
                 columnIndex('Reward to risk')
             ]?.textContent.trim(),
-        ).toBe(String(UNREPRESENTABLE_RR));
+        ).toBe('1.33:1');
         expect(theoByLabel()['One to two']).toContain(missingValueText());
         expect(container.textContent).not.toContain('NaN');
     });
@@ -663,21 +740,48 @@ describe('StrategyLabPanel lifetime cap pooling gap (PT-12h, F-110 REV-5)', () =
     });
 });
 
-describe('StrategyLabPanel scenario charts', () => {
+describe('StrategyLabPanel outcomes first', () => {
     let container: HTMLDivElement;
     let root: Root;
 
-    function chartGrid(): Element | null {
-        return container.querySelector(
-            ':scope > .app-prop-calculator__strategy-lab-charts',
-        );
+    const copied: LabScenario = {
+        ...baseScenario,
+        accounts: 4,
+        id: 'copied',
+        label: 'Copied four',
+        winrate: 0.6,
+    };
+    const separate: LabScenario = {
+        ...copied,
+        correlation: CorrelationMode.Independent,
+        id: 'separate',
+        label: 'Separate four',
+    };
+
+    function headers(): string[] {
+        return [...container.querySelectorAll(':scope thead th')]
+            .map((node) => node.textContent.trim())
+            .filter((text) => text !== '' && text !== 'Actions');
     }
 
-    function chartPanels(): Element[] {
-        return [
-            ...(chartGrid()?.querySelectorAll(':scope > .app-tool__panel') ??
-                []),
-        ];
+    function render(initial: LabScenario[]) {
+        act(() => {
+            root.render(<LabHarness initial={initial} />);
+        });
+        flush();
+    }
+
+    function halfStayFunded(label: string): string {
+        const row = [
+            ...container.querySelectorAll<HTMLTableRowElement>(
+                ':scope tbody tr',
+            ),
+        ].find((candidate) => rowLabel(candidate) === label);
+        const index = [...container.querySelectorAll(':scope thead th')]
+            .map((node) => node.textContent.trim())
+            .indexOf('At least half stay funded');
+        if (index === -1) throw new Error('no column for half');
+        return row?.cells[index]?.textContent.trim() ?? '';
     }
 
     beforeEach(() => {
@@ -687,10 +791,6 @@ describe('StrategyLabPanel scenario charts', () => {
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
-        act(() => {
-            root.render(<LabHarness initial={scenarios} />);
-        });
-        flush();
     });
 
     afterEach(() => {
@@ -703,46 +803,40 @@ describe('StrategyLabPanel scenario charts', () => {
         vi.unstubAllGlobals();
     });
 
-    it('lays the charts out after the lab panel, one column below lg and two from lg', () => {
-        const grid = chartGrid();
+    it('starts with the money and the chances, and keeps the settings under the name', () => {
+        render([copied, separate]);
+        expect(headers()).toEqual([
+            'Scenario',
+            'Expected per month',
+            'Chance to pass',
+            'Chance to stay funded',
+            'At least half stay funded',
+            'Accounts that pass',
+            TOOLS_TEXT.t('column.bust'),
+        ]);
         expect(
-            grid?.previousElementSibling?.classList.contains(
-                'app-prop-calculator__strategy-lab',
-            ),
-        ).toBe(true);
-        const classes = grid?.className.split(' ') ?? [];
-        expect(classes).toEqual(
-            expect.arrayContaining(['grid', 'lg:grid-cols-2']),
+            container
+                .querySelector('tbody')
+                ?.textContent.replaceAll('\u{A0}', ' '),
+        ).toContain(
+            '$250 risk · 60% · 2:1 · 1 trade a day · 4 accounts · Copied · No day stop',
         );
-        expect(
-            classes.filter((name) => /^(?:sm|md):grid-cols-/.test(name)),
-        ).toEqual([]);
     });
 
-    it('gives each scenario its own chart panel, titled by the scenario, in scenario order', () => {
-        expect(
-            chartPanels().map(
-                (panel) => panel.querySelector('h3')?.textContent,
-            ),
-        ).toEqual(scenarios.map((scenario) => scenario.label));
+    it('shows the chance of copied accounts once', () => {
+        render([copied, separate]);
+        expect(halfStayFunded('Copied four')).toContain(missingValueText());
+        expect(halfStayFunded('Separate four')).toMatch(/%$/u);
     });
 
-    it('shows the expected max loss streak and the actual trades per day of each scenario as figures', () => {
-        expect(
-            chartPanels().filter(
-                (panel) => panel.getAttribute('aria-busy') !== null,
-            ),
-        ).toEqual([]);
-        for (const panel of chartPanels()) {
-            expect(
-                [...panel.querySelectorAll(':scope .app-stat-strip dt')].map(
-                    (term) => term.textContent,
-                ),
-            ).toEqual([
-                'Most losses in a row',
-                'Trades per day in the simulation',
-            ]);
-        }
+    it('leaves out the columns for groups of accounts when every scenario has one outcome', () => {
+        render([copied]);
+        expect(headers()).not.toContain('At least half stay funded');
+    });
+
+    it('draws no chart per scenario', () => {
+        render([copied, separate]);
+        expect(container.querySelectorAll('.app-tool__panel')).toHaveLength(1);
     });
 });
 
@@ -807,14 +901,6 @@ describe('StrategyLabPanel scenario waiting for its run', () => {
         ];
     }
 
-    function chartPanel(label: string): Element | undefined {
-        return [
-            ...container.querySelectorAll(
-                ':scope > .app-prop-calculator__strategy-lab-charts > .app-tool__panel',
-            ),
-        ].find((panel) => panel.querySelector('h3')?.textContent === label);
-    }
-
     beforeEach(() => {
         vi.useFakeTimers();
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -844,12 +930,6 @@ describe('StrategyLabPanel scenario waiting for its run', () => {
         expect(
             passCell('Added')?.querySelector(MISSING_REASON_IN_TABLE_SELECTOR),
         ).toBeNull();
-        expect(
-            chartPanel('Added')?.querySelector('[data-slot="empty"]'),
-        ).toBeNull();
-        expect(
-            chartPanel('Added')?.querySelector('[data-slot="skeleton"]'),
-        ).not.toBeNull();
         flush();
         expect(passCell('Added')?.textContent.trim()).toMatch(/^\d+(\.\d)?%$/);
     });
@@ -863,9 +943,6 @@ describe('StrategyLabPanel scenario waiting for its run', () => {
                 MISSING_REASON_IN_TABLE_SELECTOR,
             ),
         ).not.toBeNull();
-        expect(
-            chartPanel('Refused NQ')?.querySelector('[data-slot="empty"]'),
-        ).not.toBeNull();
         flush();
         expect(passCell('Refused NQ')?.textContent).toContain(
             missingValueText(),
@@ -873,9 +950,6 @@ describe('StrategyLabPanel scenario waiting for its run', () => {
         expect(
             passCell('Refused NQ')?.querySelector('[data-slot="skeleton"]'),
         ).toBeNull();
-        expect(
-            chartPanel('Refused NQ')?.querySelector('[data-slot="empty"]'),
-        ).not.toBeNull();
     });
 
     it('names the reset action by its visible text, with no native title tooltip', () => {

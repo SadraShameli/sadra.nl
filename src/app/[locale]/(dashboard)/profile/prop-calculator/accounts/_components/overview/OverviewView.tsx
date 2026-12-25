@@ -6,6 +6,7 @@ import { memo, type ReactNode, useMemo, useState } from 'react';
 import { HEADER_SCROLL_MARGIN } from '~/app/[locale]/(app)/_components/headerHeight';
 import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate';
 import { AccountsTableWithValues } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountsTable';
+import { useLastFigures } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/useLastFigures';
 import {
     ErrorNoticeTitle,
     FirmListNotice,
@@ -14,15 +15,15 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
 import {
     type AccountValues,
+    hasPendingValues,
     useAccountValuesWithEngine,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/useAccountValues';
 import { InfoNote } from '~/components/InfoNote';
 import { type PageTab, PageTabs, UrlPageTabs } from '~/components/PageTabs';
-import { PendingPage, useIsPagePending } from '~/components/PendingPage';
+import { PendingPage } from '~/components/PendingPage';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { Button } from '~/components/ui/button';
-import { SkeletonText } from '~/components/ui/skeleton';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -36,19 +37,25 @@ import { AlertsCenter } from './AlertsCenter';
 import { AttemptEconomicsCard } from './AttemptEconomicsCard';
 import { AttemptThroughputCard } from './AttemptThroughputCard';
 import { BankrollCard } from './BankrollCard';
-import { CapUsageCard } from './CapUsageCard';
 import { CostCard } from './CostCard';
 import { CushionBoardCard } from './CushionBoardCard';
 import { DiversificationCard } from './DiversificationCard';
 import { EvSourcesCard } from './EvSourcesCard';
 import { ExpectedNetCard } from './ExpectedNetCard';
 import { ExposureCard } from './ExposureCard';
+import { FiguresRunProvider } from './FiguresState';
 import { FirmReturnsCard } from './FirmReturnsCard';
-import { FirmsTile } from './FirmsTile';
 import { FundedPayoutsCard } from './FundedPayoutsCard';
 import { FunnelCard } from './FunnelCard';
 import { KpiRow } from './KpiRow';
-import { LiveProximityCard } from './LiveProximityCard';
+import {
+    finishedOverviewOf,
+    isOverviewRunning,
+    lastOverviewSchema,
+    withLastColumns,
+    withLastOverview,
+} from './lastOverviewFigures';
+import { hasLiveProximity, LiveProximityCard } from './LiveProximityCard';
 import { NextPayoutCard } from './NextPayoutCard';
 import {
     buildOverview,
@@ -59,6 +66,7 @@ import {
     type OverviewLedgerCards,
     type OverviewModel,
     type OverviewNotice,
+    OverviewNoticeKind,
     overviewProjectionRequestsOf,
     type OverviewSectionGap,
     OverviewSectionStatus,
@@ -71,7 +79,7 @@ import {
     PortfolioSource,
     staleLoadNoticeOf,
 } from './overviewModel';
-import { OverviewPanel } from './OverviewPanel';
+import { InfoLines, OverviewPanel } from './OverviewPanel';
 import {
     OVERVIEW_DEFAULT_TAB,
     OVERVIEW_TAB_PARAMETER,
@@ -80,6 +88,7 @@ import {
     OverviewSectionId,
     type OverviewTab,
     overviewTabSections,
+    pendingTabSections,
 } from './overviewSections';
 import { type OverviewText } from './OverviewText';
 import { PayoutSizesCard } from './PayoutSizesCard';
@@ -90,12 +99,11 @@ import { ProjectionCard } from './ProjectionCard';
 import { ReadinessBoardCard } from './ReadinessBoardCard';
 import { RealizedOutcomesCard } from './RealizedOutcomesCard';
 import { RepeatabilityCard } from './RepeatabilityCard';
-import { ReplacementCard } from './ReplacementCard';
 import { SetupChecklistCard } from './SetupChecklistCard';
 import { StatementCard } from './StatementCard';
-import { TiltVarianceCard } from './TiltVarianceCard';
+import { TiltVarianceCard, violatedRowsOf } from './TiltVarianceCard';
 import { TimelineCard } from './TimelineCard';
-import { PENDING_LOAD, usePendingOverview } from './usePendingOverview';
+import { usePendingOverview } from './usePendingOverview';
 import { usePortfolioQueries } from './usePortfolioData';
 import { ViolationsCard } from './ViolationsCard';
 
@@ -110,6 +118,29 @@ const PENDING_VALUES: AccountValues = {
     columns: new Map(),
     notice: null,
 };
+
+const FIRM_NOTICES: ReadonlySet<OverviewNoticeKind> = new Set([
+    OverviewNoticeKind.LedgerOnlyAccounts,
+    OverviewNoticeKind.UnresolvedAccounts,
+]);
+
+const SLOT_NOTICES: ReadonlySet<OverviewNoticeKind> = new Set([
+    OverviewNoticeKind.UnallocatedNet,
+    OverviewNoticeKind.UnmeasuredSlots,
+]);
+
+const TIMELINE_NOTICES: ReadonlySet<OverviewNoticeKind> = new Set([
+    OverviewNoticeKind.EventWindow,
+]);
+
+const REPAIR_NOTICES: ReadonlySet<OverviewNoticeKind> = new Set([
+    OverviewNoticeKind.CorruptTags,
+    OverviewNoticeKind.ReadIssues,
+    OverviewNoticeKind.RejectedEvents,
+    OverviewNoticeKind.TimelineMismatch,
+    OverviewNoticeKind.UndatedPaidPayouts,
+    OverviewNoticeKind.UnmatchedRows,
+]);
 
 type LedgerFreeSectionId = (typeof LEDGER_FREE_SECTIONS)[number];
 
@@ -139,35 +170,71 @@ export function OverviewView({ userId }: { readonly userId: string }) {
         extraRequests: engineRequests,
         userId,
     });
+    const inputs = useMemo(
+        () => ({ externalFirms: externalFirms ?? [], load, today, userId }),
+        [externalFirms, load, today, userId],
+    );
+    const calculated = useMemo(
+        () =>
+            buildOverview(text, accountsText, engineText, toolText, {
+                ...inputs,
+                engine,
+            }),
+        [text, accountsText, engineText, toolText, engine, inputs],
+    );
+    const isRunning = hasPendingValues(values) || isOverviewRunning(calculated);
+    const finished = useMemo(
+        () =>
+            isRunning || calculated.ledger.kind !== OverviewSectionStatus.Ready
+                ? null
+                : finishedOverviewOf(
+                      calculated,
+                      values.columns,
+                      buildOverview(
+                          text,
+                          accountsText,
+                          engineText,
+                          toolText,
+                          inputs,
+                      ),
+                  ),
+        [
+            accountsText,
+            calculated,
+            engineText,
+            inputs,
+            isRunning,
+            text,
+            toolText,
+            values.columns,
+        ],
+    );
+    const last = useLastFigures({
+        current: finished,
+        key: [userId, 'overview', text.format.locale].join(':'),
+        schema: lastOverviewSchema,
+    });
+    const lastFigures = last?.figures ?? null;
     const model = useStructuralSharing(
         useMemo(
-            () =>
-                buildOverview(text, accountsText, engineText, toolText, {
-                    engine,
-                    externalFirms: externalFirms ?? [],
-                    load,
-                    today,
-                    userId,
-                }),
-            [
-                text,
-                accountsText,
-                engineText,
-                toolText,
-                engine,
-                externalFirms,
-                load,
-                today,
-                userId,
-            ],
+            () => withLastOverview(calculated, lastFigures),
+            [calculated, lastFigures],
         ),
     );
+    const shownValues = useMemo(
+        () => ({
+            ...values,
+            columns: withLastColumns(values.columns, lastFigures),
+        }),
+        [lastFigures, values],
+    );
+    const run = useMemo(() => ({ isRunning, last }), [isRunning, last]);
     const accountsTable = useMemo(
-        () => <AccountsSection values={values} />,
-        [values],
+        () => <AccountsSection values={shownValues} />,
+        [shownValues],
     );
     return (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-6">
             <LoadFailures
                 firmsError={
                     externalFirms === undefined
@@ -191,12 +258,12 @@ export function OverviewView({ userId }: { readonly userId: string }) {
                 />
             )}
             {model.hasAccounts ? (
-                <OverviewSections
-                    accountsTable={accountsTable}
-                    load={load}
-                    model={model}
-                    userId={userId}
-                />
+                <FiguresRunProvider state={run}>
+                    <OverviewSections
+                        accountsTable={accountsTable}
+                        model={model}
+                    />
+                </FiguresRunProvider>
             ) : (
                 load.accounts.status === OverviewSectionStatus.Ready &&
                 accountsTable
@@ -208,12 +275,11 @@ export function OverviewView({ userId }: { readonly userId: string }) {
 export function PendingOverview() {
     const { t } = useText('propOverview');
     return (
-        <div className="contents" inert>
-            <PageTabs
-                defaultValue={OVERVIEW_DEFAULT_TAB}
-                tabs={pendingTabs(t)}
-            />
-        </div>
+        <PageTabs
+            defaultValue={OVERVIEW_DEFAULT_TAB}
+            searchParameter={OVERVIEW_TAB_PARAMETER}
+            tabs={pendingTabs(t)}
+        />
     );
 }
 
@@ -249,9 +315,24 @@ function isLedgerFreeSection(
     return ledgerFreeSections.includes(section);
 }
 
-function isSetupShown(setup: OverviewSetup): boolean {
+function isSectionShown(
+    section: OverviewSectionId,
+    cards: OverviewLedgerCards,
+    { setup }: OverviewModel,
+): boolean {
+    if (section === OverviewSectionId.DataNotes) {
+        return noticesOf(cards.notices, REPAIR_NOTICES).length > 0;
+    }
+    if (section === OverviewSectionId.LiveProximity) {
+        return hasLiveProximity(cards.liveProximity);
+    }
+    if (section === OverviewSectionId.TiltVariance) {
+        return violatedRowsOf(cards.tiltVariance).length > 0;
+    }
     return (
-        setup.kind !== OverviewSectionStatus.Ready || !setup.model.isComplete
+        section !== OverviewSectionId.Setup ||
+        setup.kind !== OverviewSectionStatus.Ready ||
+        !setup.model.isComplete
     );
 }
 
@@ -346,48 +427,21 @@ function LoadFailures({
     );
 }
 
-function NoticeList({
-    notices,
-}: {
-    readonly notices: readonly OverviewNotice[];
-}) {
-    const isPending = useIsPagePending();
-    return (
-        <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
-            {isPending ? (
-                <li>
-                    <SkeletonText className="w-96" />
-                </li>
-            ) : (
-                notices.map((notice) => (
-                    <li key={notice.kind}>{notice.message}</li>
-                ))
-            )}
-        </ul>
-    );
-}
-
 const OverviewSections = memo(function OverviewSections({
     accountsTable,
-    load,
     model,
-    userId,
 }: {
     readonly accountsTable: ReactNode;
-    readonly load: PortfolioLoad;
     readonly model: OverviewModel;
-    readonly userId: string;
 }) {
     const { t } = useText('propOverview');
     const tabs: readonly PageTab<OverviewTab>[] = OVERVIEW_TABS.map((tab) => ({
         content: (
-            <div className="flex flex-col gap-8">
+            <div className="flex flex-col gap-6">
                 <OverviewTabSections
                     accountsTable={accountsTable}
-                    load={load}
                     model={model}
                     tab={tab}
-                    userId={userId}
                 />
             </div>
         ),
@@ -403,18 +457,23 @@ const OverviewSections = memo(function OverviewSections({
     );
 });
 
+function noticesOf(
+    notices: readonly OverviewNotice[],
+    kinds: ReadonlySet<OverviewNoticeKind>,
+): readonly string[] {
+    return notices
+        .filter(({ kind }) => kinds.has(kind))
+        .map(({ message }) => message);
+}
+
 function OverviewTabSections({
     accountsTable,
-    load,
     model,
     tab,
-    userId,
 }: {
     readonly accountsTable: ReactNode;
-    readonly load: PortfolioLoad;
     readonly model: OverviewModel;
     readonly tab: OverviewTab;
-    readonly userId: string;
 }) {
     const { t } = useText('propOverview');
     const { ledger } = model;
@@ -436,7 +495,7 @@ function OverviewTabSections({
         case OverviewSectionStatus.Pending: {
             return (
                 <>
-                    {overviewTabSections(tab).map((section) =>
+                    {pendingTabSections(tab).map((section) =>
                         isLedgerFreeSection(section) ? (
                             <LedgerFreeSection
                                 accountsTable={accountsTable}
@@ -455,20 +514,16 @@ function OverviewTabSections({
             return (
                 <>
                     {overviewTabSections(tab)
-                        .filter(
-                            (section) =>
-                                section !== OverviewSectionId.Setup ||
-                                isSetupShown(model.setup),
+                        .filter((section) =>
+                            isSectionShown(section, ledger, model),
                         )
                         .map((section) => (
                             <ReadySection
                                 accountsTable={accountsTable}
                                 cards={ledger}
                                 key={section}
-                                load={load}
                                 model={model}
                                 section={section}
-                                userId={userId}
                             />
                         ))}
                 </>
@@ -496,10 +551,8 @@ function PendingSections({
             accountsTable={<AccountsSection values={PENDING_VALUES} />}
             cards={cards}
             key={section}
-            load={PENDING_LOAD}
             model={model}
             section={section}
-            userId=""
         />
     ));
 }
@@ -508,8 +561,8 @@ function pendingTabs(t: OverviewText['t']): readonly PageTab<OverviewTab>[] {
     return OVERVIEW_TABS.map((tab) => ({
         content: (
             <PendingPage>
-                <div className="flex flex-col gap-8">
-                    <PendingSections sections={overviewTabSections(tab)} />
+                <div className="flex flex-col gap-6">
+                    <PendingSections sections={pendingTabSections(tab)} />
                 </div>
             </PendingPage>
         ),
@@ -521,17 +574,13 @@ function pendingTabs(t: OverviewText['t']): readonly PageTab<OverviewTab>[] {
 function ReadySection({
     accountsTable,
     cards,
-    load,
     model,
     section,
-    userId,
 }: {
     readonly accountsTable: ReactNode;
     readonly cards: OverviewLedgerCards;
-    readonly load: PortfolioLoad;
     readonly model: OverviewModel;
     readonly section: OverviewSectionId;
-    readonly userId: string;
 }) {
     switch (section) {
         case OverviewSectionId.Accounts:
@@ -554,11 +603,10 @@ function ReadySection({
         case OverviewSectionId.Bankroll: {
             return <BankrollCard model={cards.bankroll} />;
         }
-        case OverviewSectionId.CapUsage: {
-            return <CapUsageCard model={cards.capUsage} />;
-        }
         case OverviewSectionId.Costs: {
-            return <CostCard model={cards.cost} />;
+            return (
+                <CostCard model={cards.cost} replacement={cards.replacement} />
+            );
         }
         case OverviewSectionId.CushionBoard: {
             const { boards } = model;
@@ -571,7 +619,9 @@ function ReadySection({
         case OverviewSectionId.DataNotes: {
             return (
                 <OverviewPanel section={section}>
-                    <NoticeList notices={cards.notices} />
+                    <InfoLines
+                        lines={noticesOf(cards.notices, REPAIR_NOTICES)}
+                    />
                 </OverviewPanel>
             );
         }
@@ -598,13 +648,12 @@ function ReadySection({
             );
         }
         case OverviewSectionId.FirmReturns: {
-            return <FirmReturnsCard model={cards.firmReturns} />;
-        }
-        case OverviewSectionId.Firms: {
             return (
-                <OverviewPanel section={section}>
-                    <FirmsTile load={load} userId={userId} />
-                </OverviewPanel>
+                <FirmReturnsCard
+                    cost={cards.cost}
+                    model={cards.firmReturns}
+                    notices={noticesOf(cards.notices, FIRM_NOTICES)}
+                />
             );
         }
         case OverviewSectionId.FreshStartProjection: {
@@ -623,8 +672,11 @@ function ReadySection({
         }
         case OverviewSectionId.Kpis: {
             return (
-                <OverviewPanel section={section}>
-                    <KpiRow kpis={cards.kpis} />
+                <OverviewPanel hasCalculatedFigures section={section}>
+                    <KpiRow
+                        kpis={cards.kpis}
+                        slotNotices={noticesOf(cards.notices, SLOT_NOTICES)}
+                    />
                 </OverviewPanel>
             );
         }
@@ -670,9 +722,6 @@ function ReadySection({
         case OverviewSectionId.Repeatability: {
             return <RepeatabilityCard model={cards.repeatability} />;
         }
-        case OverviewSectionId.Replacement: {
-            return <ReplacementCard model={cards.replacement} />;
-        }
         case OverviewSectionId.Setup: {
             return <SetupSection setup={model.setup} />;
         }
@@ -683,7 +732,12 @@ function ReadySection({
             return <TiltVarianceCard model={cards.tiltVariance} />;
         }
         case OverviewSectionId.Timeline: {
-            return <TimelineCard model={cards.timeline} />;
+            return (
+                <TimelineCard
+                    model={cards.timeline}
+                    notices={noticesOf(cards.notices, TIMELINE_NOTICES)}
+                />
+            );
         }
     }
 }

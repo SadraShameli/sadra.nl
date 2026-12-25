@@ -5,10 +5,8 @@ import {
     AccountEventKind,
     AccountStatus,
     PayoutStatus,
-    SampleLevel,
 } from '~/lib/prop-accounts/core';
 import { payoutTiming } from '~/lib/prop-accounts/metrics';
-import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
 import { OVERVIEW_TEXT } from '../../../../stubs/overviewText';
 import {
@@ -32,18 +30,11 @@ const PLAN_NAMES = {
         })[planSerial] ?? planSerial,
 };
 
-const UNSET_THRESHOLDS = DEFAULT_RULEBOOK.samples;
-const SET_THRESHOLDS = { ...DEFAULT_RULEBOOK.samples, minFundedAccounts: 3 };
-
-function cardOf(
-    rows: Parameters<typeof ledger>[0],
-    thresholds = UNSET_THRESHOLDS,
-) {
+function cardOf(rows: Parameters<typeof ledger>[0]) {
     return payoutTimingCardOf(
         OVERVIEW_TEXT,
         payoutTiming(ledger(rows), TODAY),
         PLAN_NAMES,
-        thresholds,
     );
 }
 
@@ -111,21 +102,6 @@ describe('payoutTimingCardOf', () => {
         });
     });
 
-    it('carries the funded-accounts sample level, none at n = 0 and null when the threshold is unset', () => {
-        const rows = twoPaidAccountsRows();
-        const withThreshold = cardOf(rows, SET_THRESHOLDS).rows[0];
-        expect(withThreshold?.toFirstPayout.sampleLevel).toBe(SampleLevel.Low);
-        expect(withThreshold?.betweenPayouts.sampleLevel).toBe(SampleLevel.Low);
-        const noPayout = fundedOn(OTHER_FIRM_EVAL_PLAN, '2026-05-02');
-        const empty = cardOf(
-            { accounts: [noPayout.owner], events: noPayout.events },
-            SET_THRESHOLDS,
-        ).rows[0];
-        expect(empty?.toFirstPayout.sampleLevel).toBe(SampleLevel.None);
-        const unset = cardOf(rows).rows[0];
-        expect(unset?.toFirstPayout.sampleLevel).toBeNull();
-    });
-
     it('says how many funded accounts have not paid yet, with the oldest wait, and that they are not in the mean', () => {
         const rows = twoPaidAccountsRows();
         const waiting = fundedOn(EVAL_PLAN, '2026-03-03');
@@ -135,7 +111,7 @@ describe('payoutTimingCardOf', () => {
             payouts: rows.payouts,
         });
         expect(card.rows[0]?.unpaidNote).toBe(
-            '1 funded account has no payout yet (the oldest is 90 days old)',
+            'No payout yet from 1 funded account (the oldest is 90 days old)',
         );
     });
 
@@ -147,7 +123,7 @@ describe('payoutTimingCardOf', () => {
             events: [...older.events, ...newer.events],
         });
         expect(card.rows[0]?.unpaidNote).toBe(
-            '2 funded accounts have no payout yet (the oldest is 31 days old)',
+            'No payout yet from 2 funded accounts (the oldest is 31 days old)',
         );
         const single = fundedOn(EVAL_PLAN, '2026-05-31');
         const one = cardOf({
@@ -155,7 +131,7 @@ describe('payoutTimingCardOf', () => {
             events: single.events,
         });
         expect(one.rows[0]?.unpaidNote).toBe(
-            '1 funded account has no payout yet (the oldest is 1 day old)',
+            'No payout yet from 1 funded account (the oldest is 1 day old)',
         );
     });
 
@@ -190,7 +166,7 @@ describe('payoutTimingCardOf', () => {
             ],
         });
         expect(both.rows[0]?.unpaidNote).toBe(
-            '1 funded account has no payout yet (the oldest is 90 days old). 2 funded accounts ended without a payout',
+            'No payout yet from 1 funded account (the oldest is 90 days old). 2 funded accounts ended without a payout',
         );
     });
 

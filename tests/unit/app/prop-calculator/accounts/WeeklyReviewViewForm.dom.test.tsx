@@ -126,7 +126,9 @@ vi.mock('~/trpc/react', async () => {
                 },
                 rulebook: { get: harness.query('rulebook.get') },
                 snapshot: {
+                    create: harness.mutation('snapshot.create'),
                     latestForAll: harness.query('snapshot.latestForAll'),
+                    update: harness.mutation('snapshot.update'),
                 },
                 violation: {
                     create: harness.mutation('violation.create'),
@@ -378,7 +380,7 @@ describe('WeeklyReviewView form', () => {
             `Unchanged since ${formatDisplayDate(PREVIOUS_ON)}`,
         );
         expect(container.textContent).toContain(
-            '2 accounts have no new balance and are left out, unless you choose “Save as unchanged”.',
+            '2 accounts have no new balance yet. They are left out until you update them.',
         );
     });
 
@@ -386,11 +388,11 @@ describe('WeeklyReviewView form', () => {
         const first = cardOf('Eval one');
         expect(
             fieldIn(first, snapshotIdOf(FIRST_ID, 'balanceCents')).value,
-        ).toBe('50400');
+        ).toBe('50,400');
         expect(
             fieldIn(first, snapshotIdOf(FIRST_ID, 'highestEodBalanceCents'))
                 .value,
-        ).toBe('50600');
+        ).toBe('50,600');
         expect(
             fieldIn(first, snapshotIdOf(FIRST_ID, 'tradingDays')).value,
         ).toBe('3');
@@ -501,7 +503,7 @@ describe('WeeklyReviewView form', () => {
     it('leaves untouched rows out of the submission until one is ticked as unchanged, then posts its previous values', async () => {
         tick(cardOf('Eval two'), `unchanged-${SECOND_ID}`);
         expect(container.textContent).toContain(
-            '1 account has no new balance and is left out, unless you choose “Save as unchanged”.',
+            '1 account has no new balance yet. It is left out until you update it.',
         );
         await submit();
         const { decisions, snapshots } = submitted();
@@ -540,7 +542,7 @@ describe('WeeklyReviewView form', () => {
             englishErrorText(MONEY_ENTRY_MESSAGE),
         );
         expect(cardOf('Eval one').textContent).toContain(
-            'Complete the fields above first',
+            'fill in the fields above',
         );
         tick(cardOf('Eval two'), `unchanged-${SECOND_ID}`);
         await submit();
@@ -561,7 +563,7 @@ describe('WeeklyReviewView form', () => {
         const first = cardOf('Eval one');
         typeInto(fieldIn(first, snapshotIdOf(FIRST_ID, 'tradingDays')), '');
         expect(cardOf('Eval one').textContent).toContain(
-            'Complete the fields above first',
+            'fill in the fields above',
         );
         tick(cardOf('Eval two'), `unchanged-${SECOND_ID}`);
         await submit();
@@ -591,7 +593,7 @@ describe('WeeklyReviewView form', () => {
             '5',
         );
         expect(cardOf('Eval one').textContent).toContain(
-            'compared with last week)',
+            'compared with last week',
         );
         tick(cardOf('Eval one'), `accept-${FIRST_ID}`);
         await submit();
@@ -644,7 +646,7 @@ describe('WeeklyReviewView form', () => {
     it('sizes a row ticked as unchanged from the date of its snapshot: an old eval snapshot is stale and offers no size to accept', async () => {
         tick(cardOf('Eval one'), `unchanged-${FIRST_ID}`);
         expect(cardOf('Eval one').textContent).toContain(
-            'The balance is too old',
+            `Not known: the balance of ${formatDisplayDate(PREVIOUS_ON)} is too old.`,
         );
         expect(
             cardOf('Eval one').querySelector(`#accept-${FIRST_ID}`),
@@ -663,7 +665,7 @@ describe('WeeklyReviewView form', () => {
             root.render(<WeeklyReviewView />);
         });
         expect(container.textContent).toContain(
-            '2 accounts have no new balance and are left out, unless you choose “Save as unchanged”.',
+            '2 accounts have no new balance yet. They are left out until you update them.',
         );
         expect(
             cardOf('Eval two').querySelector(`#unchanged-${SECOND_ID}`),
@@ -679,20 +681,33 @@ describe('WeeklyReviewView form', () => {
             root.render(<WeeklyReviewView />);
         });
         expect(container.textContent).toContain(
-            '2 accounts have no new balance and are left out.',
+            '2 accounts have no new balance yet. They are left out until you update them.',
         );
         expect(container.textContent).not.toContain('Save as unchanged');
     });
 
-    it('tells an empty submission to enter a snapshot when no row can be recorded as unchanged', async () => {
-        harness.queries.set('snapshot.latestForAll', answer([]));
-        act(() => {
-            root.render(<WeeklyReviewView />);
-        });
-        await submit();
-        expect(vi.mocked(toast.error)).toHaveBeenCalledWith(
-            'Enter a balance for at least one account',
+    it('keeps the save button off until one account is ready', () => {
+        expect(buttonLabelled(container).disabled).toBe(true);
+        expect(container.textContent).toContain('0 of 2 saved, none ready');
+        tick(cardOf('Eval two'), `unchanged-${SECOND_ID}`);
+        expect(buttonLabelled(container).disabled).toBe(false);
+        expect(container.textContent).toContain('0 of 2 saved, 1 ready');
+    });
+
+    it('marks the fields that still hold the last values once one of them is changed', () => {
+        const still = `Still from ${formatDisplayDate(PREVIOUS_ON)}.`;
+        expect(cardOf('Eval one').textContent).not.toContain(still);
+        typeInto(
+            fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'balanceCents')),
+            '50450',
         );
+        const noteOf = (field: string) =>
+            cardOf('Eval one').querySelector(
+                `#${snapshotIdOf(FIRST_ID, field)}-note`,
+            )?.textContent;
+        expect(noteOf('balanceCents')).toBeUndefined();
+        expect(noteOf('highestEodBalanceCents')).toBe(still);
+        expect(noteOf('tradingDays')).toBe(still);
     });
 
     it('drops an accept tick when the row stops being ready and does not bring it back at a different size', async () => {
@@ -784,11 +799,11 @@ describe('WeeklyReviewView form', () => {
         });
         const first = cardOf('Eval one');
         expect(first.textContent).toContain(
-            `Already recorded for ${formatDisplayDate(REVIEW_ON)}`,
+            `Already saved for ${formatDisplayDate(REVIEW_ON)}`,
         );
         expect(first.querySelector(`#unchanged-${FIRST_ID}`)).toBeNull();
         expect(container.textContent).toContain(
-            '1 account has no new balance and is left out, unless you choose “Save as unchanged”.',
+            '1 account has no new balance yet. It is left out until you update it.',
         );
     });
 
@@ -813,7 +828,7 @@ describe('WeeklyReviewView form', () => {
             '5',
         );
         const text = cardOf('Eval one').textContent;
-        expect(text).toContain('Risk per trade according to Your rule:');
+        expect(text).toContain('Your rule');
         expect(
             infoText(cardOf('Eval one'), 'How this is calculated'),
         ).toContain('Payouts after this balance are taken off.');
@@ -957,42 +972,30 @@ describe('WeeklyReviewView form', () => {
     });
 
     describe('a row already recorded for the review date', () => {
-        it('is read-only and an edit typed into it is never posted, so the batch cannot be rejected as a duplicate', async () => {
+        it('shows its values as text and is never posted again, so the batch cannot be rejected as a duplicate', async () => {
             recordFirstAccountOnReviewDate();
-            const balance = fieldIn(
-                cardOf('Eval one'),
-                snapshotIdOf(FIRST_ID, 'balanceCents'),
+            const first = cardOf('Eval one');
+            expect(first.querySelector('input')).toBeNull();
+            expect(first.textContent).toContain('$50,400');
+            expect(first.textContent).toContain(
+                `Already saved for ${formatDisplayDate(REVIEW_ON)}`,
             );
-            expect(balance.readOnly).toBe(true);
-            typeInto(balance, '49000');
+            expect(first.querySelector(`#accept-${FIRST_ID}`)).toBeNull();
             tick(cardOf('Eval two'), `unchanged-${SECOND_ID}`);
             await submit();
             expect(
                 submitted().snapshots.map((snapshot) => snapshot.accountId),
             ).toEqual([SECOND_ID]);
-            expect(cardOf('Eval one').textContent).toContain(
-                `Already recorded for ${formatDisplayDate(REVIEW_ON)}`,
-            );
         });
 
-        it('keeps showing the recorded values and offers no accept tick after an edit attempt', () => {
+        it('opens the saved balance in the balance window to correct it', () => {
             recordFirstAccountOnReviewDate();
-            typeInto(
-                fieldIn(
-                    cardOf('Eval one'),
-                    snapshotIdOf(FIRST_ID, 'balanceCents'),
-                ),
-                '49000',
-            );
-            expect(
-                fieldIn(
-                    cardOf('Eval one'),
-                    snapshotIdOf(FIRST_ID, 'balanceCents'),
-                ).value,
-            ).toBe('50400');
-            expect(
-                cardOf('Eval one').querySelector(`#accept-${FIRST_ID}`),
-            ).toBeNull();
+            pressFocused(cardOf('Eval one'), 'Edit');
+            const dialog = document.body.querySelector('[role="dialog"]');
+            const balance = [
+                ...(dialog?.querySelectorAll<HTMLInputElement>('input') ?? []),
+            ].find((input) => input.id.endsWith('balanceCents'));
+            expect(balance?.value).toBe('50,400');
         });
 
         it('leaves the rows that are not recorded yet editable', () => {
@@ -1031,6 +1034,7 @@ describe('WeeklyReviewView form', () => {
                 setTimeout(resolve, 0);
             });
         });
+        tick(cardOf('Eval two'), `unchanged-${SECOND_ID}`);
         expect(buttonLabelled(container).disabled).toBe(false);
         expect(harness.mutateAsyncOf('review.submit')).toHaveBeenCalledTimes(1);
     });
@@ -1056,6 +1060,7 @@ describe('WeeklyReviewView form', () => {
             '5',
         );
         await submit();
+        tick(cardOf('Eval two'), `unchanged-${SECOND_ID}`);
         expect(buttonLabelled(container).disabled).toBe(false);
         expect(vi.mocked(toast.error)).toHaveBeenCalledWith('reload failed');
     });

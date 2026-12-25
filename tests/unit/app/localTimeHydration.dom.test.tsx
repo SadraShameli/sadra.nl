@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnalyticsDashboard } from '~/app/[locale]/(dashboard)/profile/lifting/_components/AnalyticsDashboard';
 import { ExerciseProgress } from '~/app/[locale]/(dashboard)/profile/lifting/_components/ExerciseProgress';
 import { GoalsView } from '~/app/[locale]/(dashboard)/profile/lifting/_components/GoalsView';
+import { HistoryView } from '~/app/[locale]/(dashboard)/profile/lifting/_components/HistoryView';
 import { TodayHero } from '~/app/[locale]/(dashboard)/profile/lifting/_components/TodayHero';
 import { CumulativeRChart } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/analytics/CumulativeRChart';
 import { HistoryPanel } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/HistoryPanel';
@@ -54,6 +55,7 @@ vi.mock(
 );
 vi.mock('~/trpc/react', async () => {
     const { trpcDoubleReact } = await import('../../stubs/trpcDouble');
+    const { volumeAnalyzer } = await import('~/lib/lifting/math/volume');
     const { lateEvening, loaded, mutation } = harness;
     const record = {
         achievedAt: lateEvening,
@@ -68,7 +70,10 @@ vi.mock('~/trpc/react', async () => {
         procedures: {
             lifting: {
                 analytics: {
-                    consistency: loaded({ sessions: [], weekStart: 'mon' }),
+                    consistency: loaded({
+                        sessions: [lateEvening],
+                        weekStart: 'mon',
+                    }),
                     e1rmTrend: loaded([{ e1rm: 110, startedAt: lateEvening }]),
                     frequencyHeatmap: loaded([
                         { startedAt: lateEvening, tonnageKg: 1000 },
@@ -77,11 +82,11 @@ vi.mock('~/trpc/react', async () => {
                     summaryHero: loaded({
                         lastWorkout: null,
                         recentPrs: [record],
-                        sessions: [],
+                        sessions: [lateEvening],
                         weekStart: 'mon',
                     }),
                     volumePerMuscle: loaded({
-                        setsPerMuscle: {},
+                        setsPerMuscle: volumeAnalyzer.setsPerMuscle([]),
                         tonnageKg: 0,
                     }),
                 },
@@ -115,12 +120,29 @@ vi.mock('~/trpc/react', async () => {
                         },
                     ]),
                     markAchieved: mutation,
+                    progress: loaded({ bodyweight: null, exercises: [] }),
                     update: mutation,
                 },
+                routine: { list: loaded([]) },
                 settings: {
                     get: loaded({ unitWeight: 'kg', weekStart: 'mon' }),
                 },
-                workout: { getActive: loaded(null), start: mutation },
+                workout: {
+                    delete: mutation,
+                    getActive: loaded(null),
+                    list: loaded([
+                        {
+                            endedAt: lateEvening,
+                            id: 'workout',
+                            name: 'Leg day',
+                            recordCount: 0,
+                            setCount: 1,
+                            startedAt: lateEvening,
+                            volumeKg: 100,
+                        },
+                    ]),
+                    start: mutation,
+                },
             },
             queryClient: () => ({}),
         },
@@ -130,15 +152,9 @@ vi.mock('~/trpc/react', async () => {
 const ROW = assessment({ createdAt: LATE_EVENING });
 
 const PAGES: readonly [string, () => ReactElement][] = [
-    [
-        'lifting analytics',
-        () => (
-            <AnalyticsDashboard
-                range={{ from: new Date('2026-12-01T12:00:00Z'), to: NOW }}
-            />
-        ),
-    ],
+    ['lifting analytics', () => <AnalyticsDashboard now={NOW} />],
     ['lifting goals', () => <GoalsView />],
+    ['the list of workouts', () => <HistoryView />],
     ['recent records', () => <TodayHero />],
     [
         'exercise progress',
@@ -157,6 +173,7 @@ const PAGES: readonly [string, () => ReactElement][] = [
                 onDelete={vi.fn()}
                 onDeleteAll={vi.fn()}
                 onSelect={vi.fn()}
+                total={1}
             />
         ),
     ],

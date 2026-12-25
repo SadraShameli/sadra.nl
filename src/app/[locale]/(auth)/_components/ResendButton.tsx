@@ -17,12 +17,10 @@ export function ResendButton({
     onFailure,
     onSend,
     pendingEmail: { email, link },
-    variant = 'outline',
 }: {
     readonly onFailure: (failure: string) => void;
     readonly onSend: () => void;
     readonly pendingEmail: PendingEmail;
-    readonly variant?: 'link' | 'outline';
 }) {
     const t = useTranslations('auth.sendLink');
     const sendEmailLink = useSendEmailLink();
@@ -52,7 +50,7 @@ export function ResendButton({
                 className="app-auth__resend"
                 onClick={resend}
                 type="button"
-                variant={variant}
+                variant="outline"
             >
                 <RotateCw aria-hidden />
                 <span>{t(resendLabel(isPending, isPaused))}</span>

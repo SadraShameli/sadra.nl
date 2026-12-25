@@ -22,7 +22,7 @@ interface StatusCardProperties {
 
 export function StatusScreen(properties: StatusCardProperties) {
     return (
-        <main className="app-status-screen flex min-h-[calc(100svh-var(--app-header-height,0px))] flex-1 items-center justify-center px-4 py-16">
+        <main className="app-status-screen min-h-[calc(100svh-var(--app-header-height,0px))] flex-1 px-4 py-16">
             <StatusCard {...properties} />
         </main>
     );
@@ -42,7 +42,7 @@ function StatusCard({
             heading={heading}
             lead={lead}
             object={object}
-            size={ObjectCardSize.Stage}
+            size={ObjectCardSize.Slim}
         >
             <div className="object-card__actions object-card__rise">
                 {retry === undefined ? null : (

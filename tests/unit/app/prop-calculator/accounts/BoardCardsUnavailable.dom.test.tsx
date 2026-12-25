@@ -9,8 +9,6 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import { ReadinessBoardCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/ReadinessBoardCard';
 
-import { withInfoTexts } from '../infoPopover';
-
 type UnavailableRow = ExposureCardModel['unavailable'][number];
 
 const LEDGER_ONLY_REASON = 'you only keep track of the money here';
@@ -40,6 +38,7 @@ function readiness(
 ): ReadinessBoardCardModel {
     return {
         disclosure: 'Eligible means the documented request can be made now.',
+        liveAccounts: [],
         notFundedCount: 0,
         rows: [],
         unavailable,
@@ -74,13 +73,12 @@ describe('board cards whose every account is unavailable', () => {
         vi.unstubAllGlobals();
     });
 
-    function bodyRows(): readonly Element[] {
-        return [...container.querySelectorAll(':scope tbody tr')];
-    }
-
-    function rowText(index: number): string {
-        const row = bodyRows()[index];
-        return row === undefined ? '' : withInfoTexts(row);
+    function leftOut(): readonly string[] {
+        return [
+            ...container.querySelectorAll(
+                ':scope [aria-label="Not in this table"] li',
+            ),
+        ].map((item) => item.textContent);
     }
 
     it('lists each account without an exposure with its reason when a balance would not fix it', () => {
@@ -92,9 +90,10 @@ describe('board cards whose every account is unavailable', () => {
             );
         });
         expect(container.textContent).not.toContain('Enter balances');
-        expect(bodyRows()).toHaveLength(2);
-        expect(rowText(0)).toContain('You only keep track of the money here.');
-        expect(rowText(1)).toContain('It has no balance yet.');
+        expect(leftOut()).toEqual([
+            'Hola: You only keep track of the money here.',
+            'Alpha: It has no balance yet.',
+        ]);
     });
 
     it('asks for balances on the exposure card when every account only lacks a snapshot', () => {
@@ -112,9 +111,25 @@ describe('board cards whose every account is unavailable', () => {
             );
         });
         expect(container.textContent).not.toContain('Enter balances');
-        expect(bodyRows()).toHaveLength(1);
-        expect(rowText(0)).toContain('Hola');
-        expect(rowText(0)).toContain('You only keep track of the money here.');
+        expect(leftOut()).toEqual([
+            'Hola: You only keep track of the money here.',
+        ]);
+    });
+
+    it('says that a live account is not in the payout table', () => {
+        act(() => {
+            root.render(
+                <ReadinessBoardCard
+                    model={{
+                        ...readiness([ledgerOnly()]),
+                        liveAccounts: ['Bravo'],
+                    }}
+                />,
+            );
+        });
+        expect(container.textContent).toContain(
+            'Bravo is live and not in this table. You get an alert when it can pay out.',
+        );
     });
 
     it('asks for balances on payout readiness when every funded account only lacks a snapshot, and says no funded account when there is none', () => {

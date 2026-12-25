@@ -4,7 +4,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchEdgePageMessages: Translated<typeof edgePageMessages> = {
     basis: 'Gebaseerd op <strong>{sampleSize}</strong> {count, plural, one {trade} other {trades}} uit je journal. Break-even telt als niet gewonnen.',
     carriesMeasured:
-        'Gebruikt je eigen winstpercentage en opbrengst/risico van {rr}:1, uit {sampleSize, select, 1 {1 trade} other {{sampleSize} trades}}.',
+        'Gebruikt je eigen winstpercentage en opbrengst/risico van {rr}:1, uit {sampleSize, select, 1 {1 winst of verlies} other {{sampleSize} winsten en verliezen}}. Break-eventrades tellen daarvoor niet mee.',
     carriesWinRate:
         'Gebruikt je eigen winstpercentage. De opbrengst/risico van {rr}:1 komt uit je regelboek.',
     drift: {
@@ -22,11 +22,14 @@ export const dutchEdgePageMessages: Translated<typeof edgePageMessages> = {
         title: 'Wanneer het als anders telt',
     },
     emptyDescription:
-        'Leg de resultaten van je trades vast in het journal om ze hier te zien.',
-    emptyTitle: 'Geen trades om te vergelijken',
+        'Beoordeel een setup met de checklist en leg het resultaat vast om het hier te zien.',
+    emptyRange: {
+        description: 'Kies andere datums om je resultaten te zien.',
+        title: 'Geen trades op deze datums',
+    },
+    emptyTitle: 'Nog geen trades',
     expectancy: {
-        description:
-            'Wat je gemiddeld per trade verdient, in R. Je regelboek verwacht {rr}:1.',
+        description: 'Wat je per trade verdient, in R. Een vol verlies is -1R.',
         title: 'Gemiddeld per trade',
     },
     filters: {
@@ -36,24 +39,20 @@ export const dutchEdgePageMessages: Translated<typeof edgePageMessages> = {
     },
     lead: 'Je echte resultaten naast wat je regelboek verwacht.',
     loadFailed: 'Je resultaten konden niet worden geladen',
-    metaDescription: 'Je echte resultaten naast wat je regelboek verwacht.',
-    metaTitle: 'Edge',
     metric: {
         assumed: 'Je regelboek',
-        interval:
-            'Tussen {lower} en {upper}, uit {sampleSize, select, 1 {1 trade} other {{sampleSize} trades}}',
         noObserved: 'Geen enkele trade in deze periode heeft een resultaat.',
         observed: 'Je journal',
-        standardError: 'Marge ± {error}',
+        standardError:
+            'Marge ± {error}{hasInterval, select, true { ({lower} tot {upper})} other {}}',
     },
-    openJournal: 'Journal openen',
     readOnly:
         'Alleen om te vergelijken. Dit verandert nooit je regelboek of je advies.',
-    title: 'Edge',
+    runChecklist: 'Checklist starten',
     truncatedDetail:
         'Alleen je laatste {limit} trades tellen mee. Kies een kortere periode om oudere te zien.',
     truncatedTitle: 'Alleen de laatste trades tellen mee',
-    tryMeasured: 'Mijn eigen winstpercentage in de calculator gebruiken',
+    tryMeasured: 'Openen in de calculator',
     winRate: {
         description: 'Hoeveel van je trades je wint.',
         title: 'Winstpercentage',

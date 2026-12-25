@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ComputationCache } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/computationCache';
 import { ComputationCacheContext } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation';
 import { AccountsCacheProvider } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountsCacheProvider';
-import { AdvicePanel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel';
 import {
     AccountStage,
     AccountStatus,
@@ -19,6 +18,8 @@ import {
     serializePlanId,
 } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
+
+import { AdvicePanel } from './AdvicePanel';
 
 interface FakeQuery {
     data: unknown;
@@ -53,23 +54,6 @@ const harness = vi.hoisted(() => {
             query: () => queries.get(name) ?? pending,
         }),
     };
-});
-
-const sessionBox = vi.hoisted(() => {
-    const box: {
-        state: {
-            data: null | { user: { id: string } };
-            error: null;
-            isPending: boolean;
-        };
-    } = {
-        state: {
-            data: { user: { id: 'user-a' } },
-            error: null,
-            isPending: false,
-        },
-    };
-    return box;
 });
 
 const workerBox = vi.hoisted(() => {
@@ -120,10 +104,6 @@ vi.mock(
 
 vi.mock('sonner', () => ({
     toast: { error: vi.fn(), success: vi.fn() },
-}));
-
-vi.mock('~/lib/auth/client', () => ({
-    useSession: () => sessionBox.state,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -279,11 +259,11 @@ describe('the advice cache scope (PT-34c review)', () => {
             root.render(
                 sharedCache === null ? (
                     <AccountsCacheProvider>
-                        <AdvicePanel id={accountId} />
+                        <AdvicePanel id={accountId} userId={userId} />
                     </AccountsCacheProvider>
                 ) : (
                     <ComputationCacheContext.Provider value={sharedCache}>
-                        <AdvicePanel id={accountId} />
+                        <AdvicePanel id={accountId} userId={userId} />
                     </ComputationCacheContext.Provider>
                 ),
             );
@@ -314,11 +294,6 @@ describe('the advice cache scope (PT-34c review)', () => {
         vi.stubGlobal('Worker', workerBox.FakeWorker);
         workerBox.FakeWorker.instances = [];
         harness.queries.clear();
-        sessionBox.state = {
-            data: { user: { id: userId } },
-            error: null,
-            isPending: false,
-        };
         container = document.createElement('div');
         document.body.append(container);
     });
@@ -332,28 +307,28 @@ describe('the advice cache scope (PT-34c review)', () => {
     it('computes once and shows the advice from the accounts layout cache after navigating away and back with nothing changed', () => {
         answerAll({});
         mountPage(null);
-        expect(container.textContent).toContain('Advice');
+        expect(container.textContent).toContain('Your trades for today');
         expect(engineWorkers()).toHaveLength(1);
         leavePage();
 
         mountPage(null);
 
         expect(engineWorkers()).toHaveLength(1);
-        expect(container.textContent).toContain('Advice');
+        expect(container.textContent).toContain('Your trades for today');
         leavePage();
     });
 
     it('computes once and shows the advice from the cache after navigating away and back with nothing changed', () => {
         answerAll({});
         mountPage();
-        expect(container.textContent).toContain('Advice');
+        expect(container.textContent).toContain('Your trades for today');
         expect(engineWorkers()).toHaveLength(1);
         leavePage();
 
         mountPage();
 
         expect(engineWorkers()).toHaveLength(1);
-        expect(container.textContent).toContain('Advice');
+        expect(container.textContent).toContain('Your trades for today');
         leavePage();
     });
 
@@ -378,23 +353,17 @@ describe('the advice cache scope (PT-34c review)', () => {
     it('runs a new worker run, because the ladder search runs under the limit, and shows the new first rung and personal cap after the personal daily loss limit changes', () => {
         answerAll({});
         mountPage();
-        expect(container.textContent).toContain(': $200 on the first trade');
-        expect(container.textContent).not.toContain(
-            'Because of your own limit.',
-        );
+        expect(container.textContent).toContain('Accept $200');
+        expect(container.textContent).not.toContain('Your own limit');
         leavePage();
 
         answerAll({ dailyLossLimitCents: 30_000 });
         mountPage();
 
         expect(engineWorkers()).toHaveLength(2);
-        expect(container.textContent).toContain(': $50 on the first trade');
-        expect(container.textContent).toContain(
-            '1$50$100$50Because of your own limit.',
-        );
-        expect(container.textContent).toContain(
-            '4$150$300$300Because of your own limit.',
-        );
+        expect(container.textContent).toContain('Accept $50');
+        expect(container.textContent).toContain('1$50$100$50Your own limit');
+        expect(container.textContent).toContain('4$150$300$300Your own limit');
         leavePage();
     });
 
@@ -408,9 +377,7 @@ describe('the advice cache scope (PT-34c review)', () => {
         mountPage();
 
         expect(engineWorkers()).toHaveLength(2);
-        expect(container.textContent).toContain(
-            '1$100$200$100Because of the daily loss limit., Because of your own limit.',
-        );
+        expect(container.textContent).toContain('1$100$200$100');
         expect(container.textContent).toContain('3$200$400$450');
         leavePage();
     });
@@ -433,7 +400,7 @@ describe('the advice cache scope (PT-34c review)', () => {
         const adviceBefore = container.textContent;
         leavePage();
 
-        vi.setSystemTime(new Date('2026-09-28T12:00:00Z'));
+        vi.setSystemTime(new Date('2026-10-05T12:00:00Z'));
         mountPage();
 
         expect(engineWorkers()).toHaveLength(1);
@@ -447,16 +414,11 @@ describe('the advice cache scope (PT-34c review)', () => {
         leavePage();
 
         userId = 'user-b';
-        sessionBox.state = {
-            data: { user: { id: userId } },
-            error: null,
-            isPending: false,
-        };
         answerAll({});
         mountPage();
 
         expect(engineWorkers()).toHaveLength(1);
-        expect(container.textContent).toContain('Advice');
+        expect(container.textContent).toContain('Your trades for today');
         leavePage();
     });
 });

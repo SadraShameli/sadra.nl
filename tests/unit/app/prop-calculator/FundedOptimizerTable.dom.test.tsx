@@ -8,6 +8,7 @@ import type {
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/fundedSweepWorkerMessages';
 
 import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { FundedColumn } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/FundedColumn';
 import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import { WorkerTaskPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/workerTaskState';
 import { Locale } from '~/lib/i18n/Locale';
@@ -116,6 +117,16 @@ const { FundedOptimizerView } =
 
 const TRIALS = 20;
 
+const SHOWN_ORDER = [
+    FundedColumn.Policy,
+    FundedColumn.MonthlyNet,
+    FundedColumn.CycleNet,
+    FundedColumn.Survivors,
+    FundedColumn.Bust,
+    FundedColumn.MonthlyPaidOut,
+    FundedColumn.StillOpen,
+] as const;
+
 function topStepPlan() {
     const plan = findFirm(FirmId.TopStep)?.findPlanBySerial(
         serializePlanId({
@@ -194,10 +205,7 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
     }
 
     function rankingInfo(): string {
-        return infoText(
-            container,
-            'Ways to trade a funded account, sorted by Net per month',
-        );
+        return infoText(container, 'Ways to trade a funded account');
     }
 
     function headerTexts(): string[] {
@@ -236,7 +244,10 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
 
     it('prints the headers of the shared list and one row per policy in the ranked order', () => {
         render();
-        expect(headerTexts()).toStrictEqual([...fundedRowHeaders(ENGINE_TEXT)]);
+        const headers = fundedRowHeaders(ENGINE_TEXT);
+        expect(headerTexts()).toStrictEqual(
+            SHOWN_ORDER.map((column) => headers[column]),
+        );
         const ranked = sortFundedResults(ROWS, FundedSortKey.Monthly).map(
             (row) => labelText(row.candidate.label),
         );
@@ -256,9 +267,12 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
             const cells = shown[index] ?? [];
             expect(cells).toHaveLength(fundedRowHeaders(ENGINE_TEXT).length);
             expect(cells[0]).toBe(labelText(row.candidate.label));
-            for (const [column, error] of errors.entries()) {
-                if (error === null) continue;
-                expect(cells[column]).toContain(` ± ${error}`);
+            for (const [index, column] of SHOWN_ORDER.entries()) {
+                const error = errors[column] ?? null;
+                if (error === null || column === FundedColumn.Survivors) {
+                    continue;
+                }
+                expect(cells[index]).toContain(` ± ${error}`);
             }
             expect(cells.filter((cell) => cell.includes(' ± '))).toHaveLength(
                 fundedRowHeaders(ENGINE_TEXT).length - 1,
@@ -276,12 +290,12 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
 
         expect(headerTexts()).toStrictEqual([
             'Risico per trade',
-            'Netto per cyclus',
-            'Nog open aan het einde',
             'Netto per maand',
-            'Uitbetaald per maand',
-            'Verloren in funded',
+            'Netto per cyclus',
             'Blijven funded',
+            'Verloren in funded',
+            'Uitbetaald per maand',
+            'Nog open aan het einde',
         ]);
         const ranked = sortFundedResults(ROWS, FundedSortKey.Monthly);
         const [best] = ranked;
@@ -290,7 +304,7 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
         expect(shown?.[0]).toBe(
             fundedCandidateLabelText(DUTCH_ENGINE_TEXT, best.candidate.label),
         );
-        expect(shown?.[3]).toContain(
+        expect(shown?.[1]).toContain(
             DUTCH_ENGINE_TEXT.format.currency(best.out.expectedMonthlyNet),
         );
         expect(container.textContent).not.toContain('propEngine.');
@@ -316,7 +330,7 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
         );
         const header = fundedRowHeaders(ENGINE_TEXT)[1] ?? '';
         clickColumnHeader(container, header);
-        expect(rowTexts().map((cells) => cells[1]?.split(' ', 1)[0])).toEqual([
+        expect(rowTexts().map((cells) => cells[2]?.split(' ', 1)[0])).toEqual([
             '$200',
             '$1,000',
         ]);
@@ -365,11 +379,14 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
         );
     });
 
-    it('explains survivors as the CLI does, out of the trials the sweep ran', () => {
+    it('shows and explains who stays funded as a share of the simulations', () => {
         render();
         expect(rankingInfo()).toContain(
-            `“Stay funded” is the number of the ${TRIALS} simulations that pass and keep the account`,
+            `“Stay funded” is the share of ${TRIALS} simulations that pass and keep the account`,
         );
+        for (const cells of rowTexts()) {
+            expect(cells[3]).toMatch(/^[<>\d.]+% ± [\d.]+%$/u);
+        }
     });
 
     it('says when the trial count was reduced to the sweep maximum', () => {

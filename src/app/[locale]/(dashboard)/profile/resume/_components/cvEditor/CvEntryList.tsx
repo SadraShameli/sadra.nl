@@ -20,7 +20,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '~/components/ui/dialog';
-import { FieldLegend, FieldSet } from '~/components/ui/field';
+import { FieldLegend, FieldRow, FieldSet } from '~/components/ui/field';
 import { type CvInput } from '~/lib/schemas/resume';
 import { cn } from '~/lib/utilities';
 
@@ -61,12 +61,24 @@ export function CvEntryList({
                     setEditedIndex(entries.fields.length);
                 }}
                 onMove={entries.move}
-                onRemove={entries.remove}
+                onRemove={(index) => {
+                    const removed = form.getValues(`${name}.${index}`);
+                    entries.remove(index);
+                    return () =>
+                        entries.insert(index, removed, { shouldFocus: false });
+                }}
+                renderActions={(index) => (
+                    <EditEntryButton
+                        fallback={numberedItemLabel(t('entry'), index)}
+                        form={form}
+                        onEdit={() => setEditedIndex(index)}
+                        path={`${name}.${index}`}
+                    />
+                )}
                 renderItem={(_, index) => (
                     <EntryRow
                         fallback={numberedItemLabel(t('entry'), index)}
                         form={form}
-                        onEdit={() => setEditedIndex(index)}
                         path={`${name}.${index}`}
                     />
                 )}
@@ -79,7 +91,10 @@ export function CvEntryList({
                 open={editedIndex !== null}
             >
                 {editedIndex !== null && (
-                    <DialogContent className="md:max-w-3xl">
+                    <DialogContent
+                        className="md:max-w-3xl"
+                        onInteractOutside={keepOpenForUndo}
+                    >
                         <DialogHeader>
                             <DialogTitle>
                                 <EntryHeadingText
@@ -99,7 +114,7 @@ export function CvEntryList({
                             form={form}
                             path={`${name}.${editedIndex}`}
                         />
-                        <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 border-t border-border bg-card px-6 py-4">
+                        <DialogFooter>
                             <Button
                                 onClick={() => setEditedIndex(null)}
                                 type="button"
@@ -136,7 +151,12 @@ function ClientList({
                 itemNoun={t('client')}
                 onAdd={() => clients.append({ title: '', url: '' })}
                 onMove={clients.move}
-                onRemove={clients.remove}
+                onRemove={(index) => {
+                    const removed = form.getValues(`${path}.clients.${index}`);
+                    clients.remove(index);
+                    return () =>
+                        clients.insert(index, removed, { shouldFocus: false });
+                }}
                 renderItem={(_, index) => (
                     <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                         <CvTextField
@@ -158,6 +178,35 @@ function ClientList({
     );
 }
 
+function EditEntryButton({
+    fallback,
+    form,
+    onEdit,
+    path,
+}: {
+    fallback: string;
+    form: UseFormReturn<CvInput>;
+    onEdit: () => void;
+    path: CvEntryPath;
+}) {
+    const t = useTranslations('resume.editor.entries');
+    const title = useWatch({ control: form.control, name: `${path}.title` });
+    return (
+        <Button
+            aria-label={t('editEntry', {
+                title: entryHeading(title, fallback),
+            })}
+            onClick={onEdit}
+            size="sm"
+            type="button"
+            variant="outline"
+        >
+            <Pencil />
+            {t('edit')}
+        </Button>
+    );
+}
+
 function EntryFields({
     form,
     path,
@@ -168,7 +217,7 @@ function EntryFields({
     const t = useTranslations('resume.editor');
     return (
         <div className="flex flex-col gap-5">
-            <div className="grid gap-4 md:grid-cols-2">
+            <FieldRow>
                 <CvTextField
                     form={form}
                     label={t('entries.title')}
@@ -179,6 +228,8 @@ function EntryFields({
                     label={t('entries.role')}
                     name={`${path}.role`}
                 />
+            </FieldRow>
+            <FieldRow columns={3}>
                 <CvTextField
                     form={form}
                     label={t('entries.website')}
@@ -196,7 +247,7 @@ function EntryFields({
                     name={`${path}.locationUrl`}
                     placeholder="https://"
                 />
-            </div>
+            </FieldRow>
             <CvPeriodField form={form} path={path} />
             <CvRichTextField
                 form={form}
@@ -235,12 +286,10 @@ function EntryHeadingText({
 function EntryRow({
     fallback,
     form,
-    onEdit,
     path,
 }: {
     fallback: string;
     form: UseFormReturn<CvInput>;
-    onEdit: () => void;
     path: CvEntryPath;
 }) {
     const t = useTranslations('resume.editor.entries');
@@ -260,9 +309,9 @@ function EntryRow({
             )}
         >
             <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-medium">{heading}</span>
+                <span className="font-medium wrap-anywhere">{heading}</span>
                 {role !== '' && (
-                    <span className="truncate text-sm text-ink-muted">
+                    <span className="text-sm wrap-anywhere text-ink-muted">
                         {role}
                     </span>
                 )}
@@ -273,17 +322,6 @@ function EntryRow({
                     </span>
                 )}
             </span>
-            <Button
-                aria-label={t('editEntry', { title: heading })}
-                className="shrink-0"
-                onClick={onEdit}
-                size="sm"
-                type="button"
-                variant="outline"
-            >
-                <Pencil />
-                {t('edit')}
-            </Button>
         </div>
     );
 }
@@ -310,7 +348,16 @@ function HighlightList({
                 itemNoun={t('bullet')}
                 onAdd={() => highlights.append({ text: '' })}
                 onMove={highlights.move}
-                onRemove={highlights.remove}
+                onRemove={(index) => {
+                    const removed = form.getValues(
+                        `${path}.highlights.${index}`,
+                    );
+                    highlights.remove(index);
+                    return () =>
+                        highlights.insert(index, removed, {
+                            shouldFocus: false,
+                        });
+                }}
                 renderItem={(_, index) => (
                     <CvTextField
                         form={form}
@@ -324,4 +371,12 @@ function HighlightList({
             />
         </FieldSet>
     );
+}
+
+function keepOpenForUndo(event: Event & { target: EventTarget | null }) {
+    if (
+        event.target instanceof Element &&
+        event.target.closest('[data-sonner-toaster]') !== null
+    )
+        event.preventDefault();
 }

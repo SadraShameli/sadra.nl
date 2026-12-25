@@ -17,7 +17,6 @@ import {
     CalculatorActionType,
     defaultCalculatorState,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
-import { CalculatorObjectiveNotes } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ObjectiveChip';
 import OptimalRiskTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/OptimalRiskTable';
 import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import { buildSimInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCalculator';
@@ -35,6 +34,7 @@ import {
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 
+import { showColumn } from './comparisonHarness';
 import { infoText } from './infoPopover';
 import { chosenObjective, pickObjective } from './objectiveSelect';
 
@@ -230,15 +230,12 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         harness.state = state;
         act(() => {
             root.render(
-                <>
-                    <OptimalRiskTable
-                        bankroll={bankroll}
-                        baseInputs={buildSimInputs(state)}
-                        currentRiskPercent={1}
-                        plan={state.plan}
-                    />
-                    <CalculatorObjectiveNotes />
-                </>,
+                <OptimalRiskTable
+                    bankroll={bankroll}
+                    baseInputs={buildSimInputs(state)}
+                    currentRiskPercent={1}
+                    plan={state.plan}
+                />,
             );
         });
     }
@@ -319,19 +316,19 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         render(SizingObjective.RuinFirst);
         expect(starredRiskTexts()[0]).toContain('(2%)');
         expect(container.textContent).toContain(
-            '“Survive first” only sorts the plans to buy. The risk per trade still aims for net per month.',
+            '“Survive first” only sorts the plans to buy; the best risk here aims for “Net per month”.',
         );
     });
 
     it('does not show the RuinFirst note under the other objectives', () => {
         render(SizingObjective.MonthlyNet);
-        expect(container.textContent).not.toContain('RuinFirst ranks plans');
+        expect(container.textContent).not.toContain('only sorts the plans');
     });
 
     it('names the active objective on the chip', () => {
         render(SizingObjective.CycleCash);
         const chip = container.querySelector(
-            '.app-prop-calculator__objective-chip',
+            '.app-prop-calculator__objective-select',
         );
         expect(chip?.textContent).toContain('Net per cycle');
         expect(chosenObjective(container)).toBe(SizingObjective.CycleCash);
@@ -355,6 +352,8 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
             }),
         ];
         render(SizingObjective.MonthlyNet, dollars(5000));
+        showColumn(container, 'Chance of no payout');
+        showColumn(container, 'Chance of a loss');
         const headers = [...container.querySelectorAll('th')].map(
             (header) => header.textContent,
         );
@@ -377,6 +376,15 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         );
     });
 
+    it('stars your own row too when it is the best one', () => {
+        harness.rows = [sweepRow(1, 300, 100), sweepRow(2, 100, 100)];
+        render(SizingObjective.MonthlyNet);
+        expect(starredRiskTexts()[0]).toContain('(1%)');
+        expect(
+            container.querySelector('[aria-current="true"]')?.textContent,
+        ).toContain('★');
+    });
+
     it('leaves the bankroll columns out without a bankroll', () => {
         render(SizingObjective.MonthlyNet);
         const headers = [...container.querySelectorAll('th')].map(
@@ -395,10 +403,7 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
         const text = container.textContent;
         expect(text).toContain('Chosen automatically');
         expect(text).toContain(
-            '“Survive first” only sorts the plans to buy. The risk per trade still aims for net per month.',
-        );
-        expect(text).toContain(
-            'the risk on this page still aims for Net per month.',
+            '“Survive first” only sorts the plans to buy; the best risk here aims for “Net per month”.',
         );
         expect(text).not.toMatch(/page ranks by ruin first/i);
         expect(starredRiskTexts()[0]).toContain('(2%)');
@@ -407,22 +412,13 @@ describe('OptimalRiskTable objective ranking (PT-63, F-V15)', () => {
     it('labels the star as the engine optimum for the sweep and not as the best sizing', () => {
         render(SizingObjective.MonthlyNet);
         const text = container.textContent;
-        expect(text).toContain('Best for Net per month: 2%');
+        expect(text).toContain('★ Best for “Net per month”: 2%');
         expect(text).not.toMatch(/\bbest monthly net\b/);
     });
 
     it('states the sweep assumptions: no day cap, one risk for both phases, objectives leave documented sizing alone', () => {
         render(SizingObjective.MonthlyNet);
         const text = infoText(container, 'Best risk per trade');
-        expect(text).toContain(
-            'The star marks the best risk in this simulation. It does not look at your own rules.',
-        );
-        expect(text).toContain(
-            'The star marks the best risk in this simulation. It does not look at your own rules.',
-        );
-        expect(text).toContain(
-            'The star marks the best risk in this simulation. It does not look at your own rules.',
-        );
         expect(text).toContain(
             'The star marks the best risk in this simulation. It does not look at your own rules.',
         );

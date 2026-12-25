@@ -18,7 +18,7 @@ export function PercentInput({
     value,
 }: PercentInputProperties) {
     return (
-        <div className="relative flex-1">
+        <div className="relative min-w-24 flex-1">
             <Input
                 aria-describedby={describedBy}
                 aria-invalid={isInvalid}

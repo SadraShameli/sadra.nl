@@ -10,7 +10,7 @@ import { ChartEmptyState } from './ChartEmptyState';
 
 interface HistogramChartViewProperties extends Omit<
     ComponentProps<typeof HistogramChart>,
-    'bins' | 'size'
+    'bins'
 > {
     readonly emptyMessage: string;
     readonly hasWholeEdges?: boolean;
@@ -24,6 +24,7 @@ export default function HistogramChartView({
     isDiscrete = false,
     marks,
     maxBins,
+    size = ChartSize.Tall,
     values,
     ...properties
 }: HistogramChartViewProperties) {
@@ -37,14 +38,14 @@ export default function HistogramChartView({
         [hasWholeEdges, isDiscrete, marks, maxBins, values],
     );
     return bins.length === 0 ? (
-        <ChartEmptyState size={ChartSize.Tall} title={emptyMessage} />
+        <ChartEmptyState size={size} title={emptyMessage} />
     ) : (
         <HistogramChart
             {...properties}
             bins={bins}
             isDiscrete={isDiscrete}
             marks={marks}
-            size={ChartSize.Tall}
+            size={size}
         />
     );
 }

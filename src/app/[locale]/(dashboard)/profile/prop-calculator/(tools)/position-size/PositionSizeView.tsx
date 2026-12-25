@@ -3,7 +3,9 @@
 import { Crosshair } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
+import { CheckedField } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CheckedField';
 import FirmPlanPicker from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FirmPlanPicker';
+import { instrumentPointValueLabel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/instrumentLabels';
 import {
     formatPoints,
     fundedTierOptions,
@@ -40,16 +42,15 @@ import { useToolRulebook } from '~/app/[locale]/(dashboard)/profile/prop-calcula
 import { ValueOrMissing } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ValueOrMissing';
 import { InputsBesideResults } from '~/components/InputsBesideResults';
 import { SampledText } from '~/components/SampledText';
-import { StatStrip } from '~/components/StatStrip';
+import { StatStrip, StatStripSize } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import {
     Field,
     FieldDescription,
-    FieldError,
     FieldLabel,
+    FieldRow,
 } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -62,7 +63,7 @@ import { useText } from '~/lib/i18n/useText';
 import {
     ALL_FIRMS,
     dollars,
-    type InstrumentSpec,
+    INSTRUMENTS,
     serializePlanId,
     TradingPhase,
 } from '~/lib/prop-calculator';
@@ -82,13 +83,13 @@ type FieldValidityChange = (
 interface NumberFieldProperties<T extends number> {
     field: PositionSizeUrlParameter;
     id: string;
+    info?: string;
     invalidText: string;
     label: string;
     onClear?: () => void;
     onValid: (value: T) => void;
     onValidityChange: FieldValidityChange;
     parse: (raw: string) => null | T;
-    step: number;
     value: '' | T;
 }
 
@@ -111,17 +112,6 @@ function fundedTierLabel(
     });
 }
 
-function instrumentOptionLabel(
-    { format, t }: ToolPagesText,
-    spec: InstrumentSpec,
-): string {
-    return t('positionSize.input.instrumentOption', {
-        name: spec.label,
-        symbol: spec.symbol,
-        value: format.wholeOrCentsCurrency(spec.pointValue),
-    });
-}
-
 function isActiveField(
     field: PositionSizeUrlParameter,
     phase: TradingPhase,
@@ -135,51 +125,37 @@ function isActiveField(
 function NumberField<T extends number>({
     field,
     id,
+    info,
     invalidText,
     label,
     onClear,
     onValid,
     onValidityChange,
     parse,
-    step,
     value,
 }: NumberFieldProperties<T>) {
-    const { t } = useText('propToolPages.positionSize.input');
     const [text, setText] = useState(() => String(value));
     const isBlank = onClear !== undefined && text.trim() === '';
-    const isInvalid = !isBlank && parse(text) === null;
-    const hintId = `${id}-hint`;
     return (
-        <Field data-invalid={isInvalid}>
-            <FieldLabel htmlFor={id}>{label}</FieldLabel>
-            <Input
-                aria-describedby={isInvalid ? hintId : undefined}
-                aria-invalid={isInvalid}
-                id={id}
-                inputMode="decimal"
-                onChange={(event) => {
-                    setText(event.target.value);
-                    if (
-                        onClear !== undefined &&
-                        event.target.value.trim() === ''
-                    ) {
-                        onValidityChange(field, true);
-                        onClear();
-                        return;
-                    }
-                    const parsed = parse(event.target.value);
-                    onValidityChange(field, parsed !== null);
-                    if (parsed !== null) onValid(parsed);
-                }}
-                placeholder={onClear === undefined ? undefined : t('optional')}
-                step={step}
-                type="number"
-                value={text}
-            />
-            {isInvalid ? (
-                <FieldError id={hintId}>{invalidText}</FieldError>
-            ) : null}
-        </Field>
+        <CheckedField
+            error={!isBlank && parse(text) === null ? invalidText : null}
+            id={id}
+            info={info}
+            isOptional={onClear !== undefined}
+            label={label}
+            onTextChange={(next) => {
+                setText(next);
+                if (onClear !== undefined && next.trim() === '') {
+                    onValidityChange(field, true);
+                    onClear();
+                    return;
+                }
+                const parsed = parse(next);
+                onValidityChange(field, parsed !== null);
+                if (parsed !== null) onValid(parsed);
+            }}
+            text={text}
+        />
     );
 }
 
@@ -211,12 +187,10 @@ function PositionSizeInputs({
             value: String(tierProfit),
         })),
     ];
-    const instrumentSpec = POSITION_SIZE_INSTRUMENTS.find(
-        (spec) => spec.symbol === state.instrument,
-    );
+    const isUnitAlone = state.phase === TradingPhase.Eval || tiers.length > 0;
     return (
         <div className="flex flex-col gap-4">
-            <div className="grid gap-4 md:grid-cols-2">
+            <FieldRow>
                 <NumberField
                     field={PositionSizeUrlParameter.Risk}
                     id="position-size-risk"
@@ -227,7 +201,6 @@ function PositionSizeInputs({
                     }}
                     onValidityChange={onValidityChange}
                     parse={parsePositionSizeRisk}
-                    step={1}
                     value={state.risk}
                 />
                 <NumberField
@@ -243,55 +216,50 @@ function PositionSizeInputs({
                     }}
                     onValidityChange={onValidityChange}
                     parse={parsePositionSizeStop}
-                    step={0.25}
                     value={state.stopPoints}
                 />
-            </div>
-            <Field>
-                <FieldLabel htmlFor="position-size-instrument">
-                    {t('instrument')}
-                </FieldLabel>
-                <Select
-                    onValueChange={(value) => {
-                        const instrument = parsePositionSizeInstrument(value);
-                        if (instrument !== null) onChange({ instrument });
-                    }}
-                    value={state.instrument}
-                >
-                    <SelectTrigger id="position-size-instrument">
-                        <SelectValue>
-                            {instrumentSpec === undefined
-                                ? undefined
-                                : instrumentOptionLabel(
-                                      toolText,
-                                      instrumentSpec,
-                                  )}
-                        </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                        {POSITION_SIZE_INSTRUMENTS.map((spec) => (
-                            <SelectItem key={spec.symbol} value={spec.symbol}>
-                                {instrumentOptionLabel(toolText, spec)}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </Field>
-            {firm === undefined ? null : (
-                <FirmPlanPicker
-                    firm={firm}
-                    firms={ALL_FIRMS}
-                    onFirmChange={(next) => {
-                        const [first] = next.plans;
-                        if (first !== undefined) onChange({ plan: first });
-                    }}
-                    onPlanChange={(plan) => {
-                        onChange({ plan });
-                    }}
-                    plan={state.plan}
-                />
-            )}
-            <div className="grid gap-4 md:grid-cols-2">
+                <Field>
+                    <FieldLabel htmlFor="position-size-instrument">
+                        {t('instrument')}
+                    </FieldLabel>
+                    <Select
+                        onValueChange={(value) => {
+                            const instrument =
+                                parsePositionSizeInstrument(value);
+                            if (instrument !== null) onChange({ instrument });
+                        }}
+                        value={state.instrument}
+                    >
+                        <SelectTrigger id="position-size-instrument">
+                            <SelectValue>
+                                {instrumentPointValueLabel(
+                                    toolsText,
+                                    INSTRUMENTS[state.instrument],
+                                )}
+                            </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                            {POSITION_SIZE_INSTRUMENTS.map((spec) => (
+                                <SelectItem
+                                    key={spec.symbol}
+                                    value={spec.symbol}
+                                >
+                                    <span className="flex flex-col">
+                                        <span>
+                                            {instrumentPointValueLabel(
+                                                toolsText,
+                                                spec,
+                                            )}
+                                        </span>
+                                        <span className="text-xs text-muted-foreground">
+                                            {spec.label}
+                                        </span>
+                                    </span>
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </Field>
                 <Field>
                     <FieldLabel htmlFor="position-size-phase">
                         {t('phase')}
@@ -326,6 +294,23 @@ function PositionSizeInputs({
                         </FieldDescription>
                     )}
                 </Field>
+            </FieldRow>
+            {firm === undefined ? null : (
+                <FirmPlanPicker
+                    firm={firm}
+                    firms={ALL_FIRMS}
+                    isStacked
+                    onFirmChange={(next) => {
+                        const [first] = next.plans;
+                        if (first !== undefined) onChange({ plan: first });
+                    }}
+                    onPlanChange={(plan) => {
+                        onChange({ plan });
+                    }}
+                    plan={state.plan}
+                />
+            )}
+            <FieldRow>
                 {tiers.length === 0 ? null : (
                     <Field>
                         <FieldLabel htmlFor="position-size-tier">
@@ -365,24 +350,22 @@ function PositionSizeInputs({
                         </Select>
                     </Field>
                 )}
-            </div>
-            <NumberField
-                field={PositionSizeUrlParameter.Room}
-                id="position-size-room"
-                invalidText={t('roomInvalid')}
-                label={t('room')}
-                onClear={() => {
-                    onChange({ roomDollars: null });
-                }}
-                onValid={(roomDollars) => {
-                    onChange({ roomDollars });
-                }}
-                onValidityChange={onValidityChange}
-                parse={parsePositionSizeRoom}
-                step={1}
-                value={state.roomDollars ?? ''}
-            />
-            <div className="grid gap-4 md:grid-cols-2">
+                <NumberField
+                    field={PositionSizeUrlParameter.Room}
+                    id="position-size-room"
+                    info={t('roomInfo')}
+                    invalidText={t('roomInvalid')}
+                    label={t('room')}
+                    onClear={() => {
+                        onChange({ roomDollars: null });
+                    }}
+                    onValid={(roomDollars) => {
+                        onChange({ roomDollars });
+                    }}
+                    onValidityChange={onValidityChange}
+                    parse={parsePositionSizeRoom}
+                    value={state.roomDollars ?? ''}
+                />
                 {state.phase === TradingPhase.Eval ? (
                     <NumberField
                         field={PositionSizeUrlParameter.RetryFee}
@@ -395,11 +378,10 @@ function PositionSizeInputs({
                         }}
                         onValidityChange={onValidityChange}
                         parse={parsePositionSizeRetryFee}
-                        step={1}
                         value={state.retryFee}
                     />
                 ) : null}
-                <Field>
+                <Field className={isUnitAlone ? 'md:col-span-2' : undefined}>
                     <FieldLabel htmlFor="position-size-unit">
                         {t('unit')}
                     </FieldLabel>
@@ -432,15 +414,17 @@ function PositionSizeInputs({
                         </SelectContent>
                     </Select>
                 </Field>
-            </div>
+            </FieldRow>
         </div>
     );
 }
 
 function PositionSizeSummary({
+    isRetryFeeKnown,
     result,
     state,
 }: {
+    isRetryFeeKnown: boolean;
     result: PositionSizeResult;
     state: PositionSizeInput;
 }) {
@@ -451,28 +435,41 @@ function PositionSizeSummary({
     );
     const { symbol } = result.positionSizing.instrument;
     const stop = result.exactRiskStop;
+    const isInDollars = state.unit === RiskDisplayUnit.AccountDollars;
     return (
         <div className="flex flex-col gap-4">
             <StatStrip
                 items={[
                     {
-                        caption: t('contractsCaption', {
-                            contractRisk: result.oneContractRiskText,
-                            stop: formatPoints(format, state.stopPoints),
-                        }),
+                        ...sampledCaption(
+                            t('contractsCaption', {
+                                contractRisk: result.oneContractRiskText,
+                                stop: formatPoints(format, state.stopPoints),
+                            }),
+                        ),
                         id: 'contracts',
                         label: t('contracts'),
-                        value: `${result.contracts} ${symbol}`,
+                        value: `${format.count(result.contracts)} ${symbol}`,
                     },
+                ]}
+                size={StatStripSize.Large}
+            />
+            <StatStrip
+                items={[
                     {
                         caption:
                             result.placedRisk === null
                                 ? t('limitBinds')
-                                : t('leftoverCaption', {
-                                      amount: format.wholeOrCentsCurrency(
-                                          result.placedRisk,
-                                      ),
-                                  }),
+                                : t(
+                                      result.leftover === 0
+                                          ? 'nothingLeft'
+                                          : 'leftoverCaption',
+                                      {
+                                          amount: format.wholeOrCentsCurrency(
+                                              result.placedRisk,
+                                          ),
+                                      },
+                                  ),
                         id: 'leftover',
                         label: t('leftover'),
                         value: (
@@ -544,25 +541,34 @@ function PositionSizeSummary({
                             />
                         ),
                     },
-                    {
-                        caption: result.riskDisplay.label,
-                        id: 'risk-display',
-                        label: t('risk'),
-                        value: (
-                            <ValueOrMissing
-                                reason={toolsText.t(
-                                    'missingReason.feeEquivalent',
-                                )}
-                                value={result.riskDisplay.text}
-                            />
-                        ),
-                    },
+                    ...(isInDollars
+                        ? []
+                        : [
+                              {
+                                  caption: result.riskDisplay.label,
+                                  id: 'risk-display',
+                                  label: t('risk'),
+                                  value: (
+                                      <ValueOrMissing
+                                          reason={toolsText.t(
+                                              'missingReason.feeEquivalent',
+                                          )}
+                                          value={
+                                              isRetryFeeKnown
+                                                  ? result.riskDisplay.text
+                                                  : null
+                                          }
+                                      />
+                                  ),
+                              },
+                          ]),
                 ].map((item) => ({
                     ...item,
-                    pendingCaption: <SampledText>{item.caption}</SampledText>,
+                    ...sampledCaption(item.caption),
                 }))}
             />
-            {result.riskDisplay.disclosure === null ? null : (
+            {!isRetryFeeKnown ||
+            result.riskDisplay.disclosure === null ? null : (
                 <p className="text-sm text-muted-foreground">
                     {t('feeEquivalent', {
                         disclosure: result.riskDisplay.disclosure,
@@ -579,7 +585,7 @@ function PositionSizeSummary({
                     <WarningNote>{writeError(result.refusal)}</WarningNote>
                 </p>
             )}
-            {result.atRiskIfBustedText === null ? null : (
+            {!isRetryFeeKnown || result.atRiskIfBustedText === null ? null : (
                 <p className="text-sm text-muted-foreground">
                     {result.atRiskIfBustedText}
                 </p>
@@ -636,7 +642,9 @@ function PositionSizeTool({ search }: { readonly search: string }) {
     const activeInvalidFields = [...invalidFields].filter((field) =>
         isActiveField(field, state.phase),
     );
-    const isInputValid = activeInvalidFields.length === 0;
+    const isInputValid = activeInvalidFields.every(
+        (field) => field === PositionSizeUrlParameter.RetryFee,
+    );
     const omittedFromLink = [
         ...activeInvalidFields,
         ...(isUnitChosen ? [] : [PositionSizeUrlParameter.Unit]),
@@ -676,7 +684,7 @@ function PositionSizeTool({ search }: { readonly search: string }) {
                 toolId={ToolId.PositionSize}
             />
             <InputsBesideResults
-                className="app-prop-calculator__position-size mb-10"
+                className="app-prop-calculator__position-size lg:grid-cols-2"
                 inputs={
                     <section aria-labelledby={INPUTS_HEADING_ID}>
                         <ToolPanel
@@ -708,6 +716,9 @@ function PositionSizeTool({ search }: { readonly search: string }) {
                             </p>
                             {isInputValid ? (
                                 <PositionSizeSummary
+                                    isRetryFeeKnown={
+                                        activeInvalidFields.length === 0
+                                    }
                                     result={result}
                                     state={state}
                                 />
@@ -744,4 +755,8 @@ function riskDisplayUnitLabel(
         evAtStake: 0,
         feeEquivalent: 0,
     }).label;
+}
+
+function sampledCaption(caption: string) {
+    return { caption, pendingCaption: <SampledText>{caption}</SampledText> };
 }

@@ -2,6 +2,7 @@ import { Ban } from 'lucide-react';
 
 import type { AssessmentResult, ComponentScore } from '~/lib/schemas/trading';
 
+import { TextWithInfo } from '~/components/TextWithInfo';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Progress } from '~/components/ui/progress';
 import { useText } from '~/lib/i18n/useText';
@@ -10,9 +11,11 @@ import { WEIGHT_CATEGORY_VALUES } from '~/lib/trading/types';
 const FULL_PERCENT = 100;
 
 export function ComponentScoreMeter({
+    info,
     label,
     score,
 }: {
+    readonly info?: string;
     readonly label: string;
     readonly score: ComponentScore;
 }) {
@@ -22,7 +25,9 @@ export function ComponentScoreMeter({
         <div className="flex flex-col gap-1.5">
             <div className="flex items-baseline justify-between gap-2">
                 <span className="text-sm font-medium text-foreground">
-                    {label}
+                    <TextWithInfo info={info} title={label}>
+                        {label}
+                    </TextWithInfo>
                 </span>
                 {isScored ? (
                     <span className="text-xs text-muted-foreground tabular-nums">
@@ -36,7 +41,6 @@ export function ComponentScoreMeter({
             </div>
             {isScored && (
                 <Progress
-                    className="h-1.5"
                     value={Math.min(
                         FULL_PERCENT,
                         (score.earned / score.max) * FULL_PERCENT,

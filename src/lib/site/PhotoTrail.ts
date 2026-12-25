@@ -43,11 +43,9 @@ export class PhotoTrail {
 
     drift(center: number): TrailStop[] {
         const [arriving, leaving] = this.scroll.bends;
-        const edges = [center - this.viewWidth, center]
-            .map((shift) => this.scroll.scrolledAt(shift))
-            .filter(
-                (scrolled) => scrolled > arriving.to && scrolled < leaving.from,
-            );
+        const edges = [center - this.viewWidth, center].filter(
+            (scrolled) => scrolled > arriving.to && scrolled < leaving.from,
+        );
         return this.trail(
             (scrolled) =>
                 photoDrift(

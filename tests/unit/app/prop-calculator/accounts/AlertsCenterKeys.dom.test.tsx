@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { alertSubjectView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
+import { alertActionOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/alertAction';
 import { AlertsCenter } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/AlertsCenter';
 import { type OverviewAlert } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import {
@@ -27,6 +28,7 @@ vi.mock('next/navigation', () => ({
 function overviewAlertOf(alert: AccountAlert): OverviewAlert {
     const subject = alertSubjectView(ACCOUNTS_TEXT, alert);
     return {
+        action: alertActionOf(alert),
         disclosures: [],
         href: null,
         key: subject.key,
@@ -34,7 +36,7 @@ function overviewAlertOf(alert: AccountAlert): OverviewAlert {
         kindLabel: alertKindLabel(ACCOUNTS_TEXT, alert.kind),
         message: alertMessage(ACCOUNTS_TEXT, ENGINE_TEXT, alert),
         severity: alert.severity,
-        subjectLabel: subject.label,
+        subjectLabel: null,
     };
 }
 
@@ -83,8 +85,13 @@ describe('AlertsCenter keys (PT-69b)', () => {
         act(() => {
             root.render(<AlertsCenter alerts={alerts} />);
         });
-        expect(container.querySelectorAll(':scope li')).toHaveLength(1);
-        expect(container.querySelectorAll(':scope tbody tr')).toHaveLength(3);
+        expect(
+            container.querySelectorAll(':scope [data-slot="step-row"]'),
+        ).toHaveLength(1);
+        expect(
+            container.querySelectorAll(':scope [data-slot="step-row"] li'),
+        ).toHaveLength(3);
+        expect(container.textContent).not.toContain('Portfolio');
         expect(new Set(alerts.map((alert) => alert.key)).size).toBe(3);
         const duplicateKeyWarnings = errors.mock.calls.filter((call) =>
             String(call[0]).includes('same key'),

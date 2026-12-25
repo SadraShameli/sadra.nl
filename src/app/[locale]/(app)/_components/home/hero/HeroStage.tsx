@@ -74,7 +74,7 @@ export function HeroStage() {
         <section
             className={cn(
                 'app-home__hero',
-                'relative -mt-header h-[340svh] motion-reduce:h-svh',
+                'relative -mt-header h-[220svh] motion-reduce:h-svh',
             )}
             ref={section}
         >
@@ -146,7 +146,7 @@ function HeroWord({
         <Toggle
             aria-label={word}
             className={cn(
-                'hero-word h-auto min-w-0 justify-start gap-0 rounded-none bg-transparent p-0 text-left font-[inherit] text-[length:inherit] leading-[inherit] tracking-[inherit] hover:bg-transparent hover:text-ink focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-camel',
+                'hero-word h-auto min-w-0 justify-start md:h-auto md:min-w-0 gap-0 rounded-none bg-transparent p-0 text-left font-[inherit] text-[length:inherit] leading-[inherit] tracking-[inherit] hover:bg-transparent hover:text-ink focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-camel',
                 isActive ? 'text-ink' : 'text-ink-soft',
                 className,
             )}

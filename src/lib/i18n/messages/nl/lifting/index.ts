@@ -3,6 +3,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 
 import { dutchLiftingAnalyticsMessages } from './analytics';
 import { dutchLiftingBodyMessages } from './body';
+import { dutchLiftingExerciseListMessages } from './exerciseList';
 import { dutchLiftingExercisesMessages } from './exercises';
 import { dutchLiftingGoalsMessages } from './goals';
 import { dutchLiftingHistoryMessages } from './history';
@@ -19,6 +20,7 @@ import { dutchLiftingWorkoutMessages } from './workout';
 export const dutchLiftingMessages: Translated<typeof liftingMessages> = {
     analytics: dutchLiftingAnalyticsMessages,
     body: dutchLiftingBodyMessages,
+    exerciseList: dutchLiftingExerciseListMessages,
     exercises: dutchLiftingExercisesMessages,
     goals: dutchLiftingGoalsMessages,
     history: dutchLiftingHistoryMessages,

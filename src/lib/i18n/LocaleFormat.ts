@@ -323,7 +323,10 @@ export class LocaleFormat {
     ): string => {
         const text = this.simulatedShare(share, trials);
         const error = simulatedShareError(share, standardError);
-        return error === null ? text : `${text} ± ${this.percent(error)}`;
+        const errorText = error === null ? null : this.percent(error);
+        return errorText === null || errorText === this.percent(0)
+            ? text
+            : `${text} ± ${errorText}`;
     };
 
     readonly streak = (value: number): string => this.count(value);

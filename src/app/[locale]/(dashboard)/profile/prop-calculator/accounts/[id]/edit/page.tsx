@@ -1,34 +1,31 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { AccountEditor } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountForm';
+import { AccountEditPage } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountEditPage';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
-import { AccountsPageHeader } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountsPageHeader';
-import { openAccountPage } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/accountIdParameter';
+import {
+    accountLabelOf,
+    openAccountPage,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/accountIdParameter';
 import { PageTransition } from '~/components/PageTransition';
 import { PendingPage } from '~/components/PendingPage';
 import { serverText } from '~/lib/i18n/serverText';
 import { routes } from '~/lib/site/routes';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
-export default async function EditPropAccountPage({
+export default function EditPropAccountPage({
     params,
 }: Pick<
     PageProps<'/[locale]/profile/prop-calculator/accounts/[id]/edit'>,
     'params'
 >) {
-    const { t } = await serverText('propAccountDetail.pages.edit');
     return (
         <PageTransition>
             <div className="app-prop-accounts__edit">
-                <AccountsPageHeader
-                    description={t('lead')}
-                    title={t('title')}
-                />
                 <Suspense
                     fallback={
                         <PendingPage>
-                            <AccountEditor id="" />
+                            <AccountEditPage id="" />
                         </PendingPage>
                     }
                 >
@@ -39,9 +36,18 @@ export default async function EditPropAccountPage({
     );
 }
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({
+    params,
+}: PageProps<'/[locale]/profile/prop-calculator/accounts/[id]/edit'>): Promise<Metadata> {
+    const label = await accountLabelOf(
+        params,
+        routes.propCalculator.accounts.edit,
+    );
     const { t } = await serverText('propAccountDetail.pages.edit');
-    return { description: t('description'), title: t('title') };
+    return {
+        description: t('description'),
+        title: t('titleNamed', { account: label }),
+    };
 }
 
 async function EditPropAccountContent({
@@ -65,7 +71,7 @@ async function EditPropAccountContent({
     ]);
     return (
         <HydrateClient>
-            <AccountEditor id={id} />
+            <AccountEditPage id={id} />
         </HydrateClient>
     );
 }

@@ -8,15 +8,25 @@ export const dutchTradeChecklistReasonsMessages: Translated<
         'Een zijwaartse dag met een omkering aan de rand: dat past.',
     biasAligned: 'De richting per week en per dag is gelijk: {direction}.',
     biasAlignedNote: 'Week en dag zijn gelijk',
+    biasDailyNote: 'Alleen de richting per dag is duidelijk',
+    biasOppositeNote: 'Week en dag spreken elkaar tegen',
     biasPartialNote: 'Deels dezelfde richting',
     biasUnclear: 'De richting op de hogere grafieken is onduidelijk.',
+    biasUnclearNote: 'Geen duidelijke richting per dag',
     bothSided: 'Koersdoelen aan beide kanten: wacht tot er één is geraakt.',
     confluencesMissing:
-        'Zoek nog {count, plural, one {# reden} other {# redenen}} bij de instap voor een A.',
+        'Zoek nog {count, plural, one {# reden} other {# redenen}} bij de instap voor alle punten.',
     confluencesNone: 'Geen andere redenen bij de instap.',
     confluencesNote: '{count, plural, one {# reden} other {# redenen}}',
     confluencesStacked:
         '{count, number} redenen bij de instap ({confluences}).',
+    contextNote:
+        '{hours, select, inside {Binnen} other {Buiten}} je handelstijden, {trades, select, left {nog trades over} other {geen trades meer over}}',
+    directions: {
+        bearish: 'omlaag',
+        bullish: 'omhoog',
+        unclear: 'onduidelijk',
+    },
     displacementAway: 'De laatste sterke beweging gaat van je doel af.',
     displacementToward: 'De laatste sterke beweging gaat naar je doel toe.',
     distracted: 'Je bent afgeleid: neem geen trade.',
@@ -25,6 +35,8 @@ export const dutchTradeChecklistReasonsMessages: Translated<
     dolMissing: 'Geen koersdoel gekozen.',
     dolNear:
         'Het doel ligt op maar {distance, number}R afstand: weinig ruimte.',
+    dolNote:
+        '{target, select, chosen {Doel gekozen} other {Geen doel gekozen}}, {clarity, select, single {één duidelijk niveau} other {niet één duidelijk niveau}}, {room, select, enough {genoeg ruimte} near {weinig ruimte} far {ver weg} other {geen afstand}}',
     dolNotSingular: 'Er is niet één duidelijk koersdoel.',
     dolRoom: 'Het doel ligt op {distance, number}R afstand: genoeg ruimte.',
     dolTaken: 'Het koersdoel is al geraakt.',
@@ -43,7 +55,7 @@ export const dutchTradeChecklistReasonsMessages: Translated<
     insideWindow: 'Binnen je handelstijden.',
     inventedSetup: 'Je zoekt uit verveling een trade. Laat het gaan.',
     knockoutImprovement:
-        'Wacht op het volgende venster, met een helder hoofd en een beschermde stop.',
+        'Wacht op het volgende tijdvak, met een helder hoofd en een beschermde stop.',
     knockoutViolation: 'Een van je eigen regels sluit deze trade uit.',
     lowerTimeframesConfirm: 'De lagere grafieken wijzen dezelfde kant op.',
     mentalClear: 'Helder hoofd: alle vier de controles zijn goed.',
@@ -55,7 +67,7 @@ export const dutchTradeChecklistReasonsMessages: Translated<
     outsideWindows: 'Buiten je handelstijden.',
     overExtended:
         'De markt is al te ver doorgelopen: je bent misschien te laat.',
-    quotaUsed: 'Je hebt de trades van dit venster op dit account al genomen.',
+    quotaUsed: 'Je hebt de trades van dit tijdvak op dit account al genomen.',
     revengeOrFomo:
         'Je wilt verlies terugverdienen of bent bang iets te missen. Neem geen trade.',
     rrBelowMinimum:
@@ -68,6 +80,8 @@ export const dutchTradeChecklistReasonsMessages: Translated<
         'De verwachte {expected, number, ::.0}R haalt het minimum van je plan, {minimum, number}R.',
     rrNote: '{expected, number, ::.0}R netto',
     rrZero: 'Na slippage valt er niets meer te winnen.',
+    stateNote:
+        '{sweep, select, taken {Stops eerst geraakt} other {Stops niet eerst geraakt}}, {move, select, toward {laatste beweging naar het doel toe} away {laatste beweging van het doel af} other {nog geen sterke beweging}}, {fit, select, fits {setup past bij de dag} other {setup past niet bij de dag}}',
     stopExposed: 'Geen enkele prijszone beschermt de stop.',
     stopMissingArrays:
         'Zoek nog {count, plural, one {# prijszone} other {# prijszones}} om de stop te beschermen.',
@@ -79,5 +93,5 @@ export const dutchTradeChecklistReasonsMessages: Translated<
     sweepMissing:
         'De prijs heeft niet eerst de stops aan de andere kant geraakt.',
     sweepPresent: 'De prijs heeft eerst de stops aan de andere kant geraakt.',
-    weeklyMissing: 'Wacht voor een A tot de richting per week ook klopt.',
+    weeklyMissing: 'Wacht voor meer punten tot de richting per week ook klopt.',
 };

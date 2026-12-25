@@ -47,10 +47,10 @@ export function DashboardRow({
                     </ItemMedia>
                 )}
                 <ItemContent className="min-w-0 gap-0">
-                    <ItemTitle className="block w-full truncate leading-5">
+                    <ItemTitle className="line-clamp-2 w-full leading-5">
                         {title}
                     </ItemTitle>
-                    <ItemDescription className="line-clamp-none block truncate type-dashboard-detail! text-nowrap text-ink-muted">
+                    <ItemDescription className="line-clamp-2 type-dashboard-detail! text-ink-muted">
                         {detail}
                     </ItemDescription>
                 </ItemContent>

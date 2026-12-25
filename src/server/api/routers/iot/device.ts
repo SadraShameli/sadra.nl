@@ -1,5 +1,5 @@
 import { TRPCError } from '@trpc/server';
-import { and, asc, eq, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, lt, max, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { DeviceCreatedEmail } from '~/lib/email';
@@ -9,6 +9,7 @@ import {
     deviceCreateSchema,
     deviceUpdateSchema,
 } from '~/lib/schemas/sensor-hub';
+import { deviceSignalAt } from '~/lib/sensors/DeviceSignal';
 import {
     adminProcedure,
     type ContextType,
@@ -29,7 +30,7 @@ import {
     type PublicRecording,
     serialIdSchema,
 } from '~/server/api/types/zod';
-import { device, location, recording } from '~/server/db/schemas/iot';
+import { device, location, reading, recording } from '~/server/db/schemas/iot';
 import { generateDeviceToken } from '~/server/helpers/device-token';
 
 import { findPublicRecordings } from './recording';
@@ -58,6 +59,10 @@ async function getDevice(
     const sensors = sensorRows.map((sensor) => sensor.sensor_id);
 
     return { data: { ...result, sensors: sensors } };
+}
+
+function storedDate(value: string): Date | null {
+    return new Date(value);
 }
 
 export const deviceRouter = createTRPCRouter({
@@ -158,7 +163,7 @@ export const deviceRouter = createTRPCRouter({
             return { data: readingsRecord };
         }),
 
-    getDeviceRecordings: publicProcedure
+    getDeviceRecordings: protectedProcedure
         .input(deviceRecordingsProperties)
         .query(async ({ ctx, input }): Promise<Result<PublicRecording[]>> => {
             const device = await getDevice(
@@ -212,12 +217,24 @@ export const deviceRouter = createTRPCRouter({
         }),
 
     listAdmin: adminProcedure.query(async ({ ctx }) => {
-        return await ctx.db
+        const lastReadingAt = ctx.db
+            .select({ at: max(reading.created_at) })
+            .from(reading)
+            .where(eq(reading.device_id, device.id));
+        const lastRecordingAt = ctx.db
+            .select({ at: max(recording.created_at) })
+            .from(recording)
+            .where(eq(recording.device_id, device.id));
+        const rows = await ctx.db
             .select({
                 created_at: device.created_at,
                 device_id: device.device_id,
                 has_token: sql<boolean>`${device.token_hash} is not null`,
                 id: device.id,
+                last_sent_at:
+                    sql`greatest(${lastReadingAt}, ${lastRecordingAt})`
+                        .mapWith(storedDate)
+                        .as('last_sent_at'),
                 location_id: device.location_id,
                 loudness_threshold: device.loudness_threshold,
                 name: device.name,
@@ -227,6 +244,14 @@ export const deviceRouter = createTRPCRouter({
             })
             .from(device)
             .orderBy(asc(device.location_id), asc(device.device_id));
+        const now = new Date();
+        return rows.map((row) => ({
+            ...row,
+            signal: deviceSignalAt(now, {
+                lastSentAt: row.last_sent_at,
+                registerIntervalSeconds: row.register_interval,
+            }),
+        }));
     }),
 
     revokeToken: adminProcedure

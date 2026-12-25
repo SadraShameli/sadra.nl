@@ -1,17 +1,13 @@
-export const MONEY_UNIT = '$';
-
 export function RequirementLabel({
     label,
     requirement,
-    unit,
 }: {
     readonly label: string;
     readonly requirement?: string;
-    readonly unit?: string;
 }) {
     return (
         <span>
-            {unit === undefined ? label : `${label} (${unit})`}
+            {label}
             {requirement === undefined ? null : (
                 <>
                     {' '}

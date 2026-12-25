@@ -1,40 +1,53 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { LiftingPageHeader } from '~/app/[locale]/(dashboard)/profile/lifting/_components/LiftingPageHeader';
+import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
+import { AddRoutineButton } from '~/app/[locale]/(dashboard)/profile/lifting/_components/RoutineDialog';
 import { RoutinesView } from '~/app/[locale]/(dashboard)/profile/lifting/_components/RoutinesView';
+import { DashboardPage } from '~/components/dashboard';
 import { PageTransition } from '~/components/PageTransition';
 import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
+import {
+    loadExerciseNames,
+    loadOfficialExerciseNames,
+} from '~/lib/lifting/loadExerciseNames';
+import { routes } from '~/lib/site/routes';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await serverText('lifting');
-    return {
-        description: t('pages.routines.metaDescription'),
-        title: t('pages.routines.title'),
-    };
+    return pageMetadata(
+        routes.lifting.routines,
+        t('pages.routines.metaDescription'),
+    );
 }
 
 export default async function LiftingRoutinesPage() {
     const { t } = await serverText('lifting');
+    const officialNames = await loadOfficialExerciseNames();
     return (
         <PageTransition>
             <div className="app-lifting__routines">
-                <LiftingPageHeader
+                <DashboardPage
+                    actions={<AddRoutineButton />}
                     description={t('pages.routines.lead')}
-                    title={t('pages.routines.title')}
-                />
-                <Suspense
-                    fallback={
-                        <PendingPage>
-                            <RoutinesView />
-                        </PendingPage>
-                    }
+                    title={await readPageName(routes.lifting.routines)}
                 >
-                    <LiftingRoutinesContent />
-                </Suspense>
+                    <Suspense
+                        fallback={
+                            <PendingPage>
+                                <RoutinesView exerciseNames={officialNames} />
+                            </PendingPage>
+                        }
+                    >
+                        <LiftingRoutinesContent />
+                    </Suspense>
+                </DashboardPage>
             </div>
         </PageTransition>
     );
@@ -42,10 +55,13 @@ export default async function LiftingRoutinesPage() {
 
 async function LiftingRoutinesContent() {
     await requireSessionUser();
-    await prefetch(trpc.lifting.routine.list.queryOptions());
+    const [exerciseNames] = await Promise.all([
+        loadExerciseNames(),
+        prefetch(trpc.lifting.routine.list.queryOptions()),
+    ]);
     return (
         <HydrateClient>
-            <RoutinesView />
+            <RoutinesView exerciseNames={exerciseNames} />
         </HydrateClient>
     );
 }

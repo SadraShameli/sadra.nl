@@ -90,7 +90,7 @@ export const dutchRulebookFieldMessages: Translated<
             label: 'Stoppen voor de dag bij een winst van (× risico)',
         },
         mffSearchFractions: {
-            hint: 'Delen van de buffer met puntkomma’s ertussen, samen 1.',
+            hint: 'Delen van de buffer met puntkomma’s ertussen, samen 100%. Alleen gebruikt bij de vaste stappen van MFF Rapid.',
             label: 'Risico per stap (MFF Rapid)',
         },
         roundingStepCents: {
@@ -146,7 +146,7 @@ export const dutchRulebookFieldMessages: Translated<
             label: 'Bedrag per payout',
         },
         retainedCushionCents: {
-            hint: 'Wat na een payout in het account blijft. Minstens {minimum}, tenzij je hieronder minder toestaat.',
+            hint: 'Wat na een payout in het account blijft. Minstens {minimum}, tenzij je minder toestaat.',
             label: 'Buffer die je houdt',
         },
     },

@@ -235,19 +235,13 @@ describe('toolsByGroup', () => {
         const groups = toolsByGroup(TOOL_CATALOG);
         expect(groups.map((entry) => entry.group)).toEqual([
             ToolGroup.Simulate,
-            ToolGroup.Analyse,
-            ToolGroup.Size,
-            ToolGroup.Compare,
+            ToolGroup.Choose,
             ToolGroup.Plan,
-            ToolGroup.Labs,
         ]);
         expect(groups.map((entry) => navigationLabel(entry.labelKey))).toEqual([
-            'Simulate',
-            'Analyse',
-            'Size',
-            'Compare',
-            'Plan',
-            'Labs',
+            'Simulate your strategy',
+            'Choose your plan and risk',
+            'Plan your money',
         ]);
     });
 
@@ -271,8 +265,8 @@ describe('toolsByGroup', () => {
     it('drops a group with no tools', () => {
         expect(
             toolsByGroup(
-                TOOL_CATALOG.filter((tool) => tool.group !== ToolGroup.Labs),
+                TOOL_CATALOG.filter((tool) => tool.group !== ToolGroup.Plan),
             ).map((entry) => entry.group),
-        ).not.toContain(ToolGroup.Labs);
+        ).not.toContain(ToolGroup.Plan);
     });
 });

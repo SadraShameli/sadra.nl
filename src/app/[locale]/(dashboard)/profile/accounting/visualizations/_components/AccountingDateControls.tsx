@@ -1,7 +1,6 @@
-import { type ReactNode, useId, useState } from 'react';
+import { useId, useState } from 'react';
 
 import { useIsPagePending } from '~/components/PendingPage';
-import { Button } from '~/components/ui/button';
 import {
     FILTER_FIELD_WIDTH,
     FILTER_LABEL_CLASS,
@@ -28,6 +27,7 @@ import {
 } from '~/lib/accounting/visualization';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
+import { cn } from '~/lib/utilities';
 
 enum RangeSelection {
     AllTime = 'all-time',
@@ -37,7 +37,6 @@ enum RangeSelection {
 
 interface AccountingDateControlsProperties {
     bounds: AccountingDateRange;
-    children: ReactNode;
     grouping: AccountingGrouping;
     onChange: (
         range: AccountingDateRange,
@@ -48,7 +47,7 @@ interface AccountingDateControlsProperties {
 }
 
 type Selection =
-    | { draft: IsoDateRange; isApplied: boolean; kind: RangeSelection.Custom }
+    | { draft: IsoDateRange; kind: RangeSelection.Custom }
     | { kind: RangeSelection.AllTime }
     | { kind: RangeSelection.Year; period: string; year: string };
 
@@ -74,7 +73,6 @@ const YEAR_GROUPINGS = [
 
 export function AccountingDateControls({
     bounds,
-    children,
     grouping,
     onChange,
     range,
@@ -122,17 +120,9 @@ export function AccountingDateControls({
                   ...periodsInYear(periodText, selection.year),
               ]
             : [];
-    const customRange =
-        selection.kind === RangeSelection.Custom
-            ? completeCustomRange(bounds, selection.draft)
-            : null;
-    const canApplyCustom =
-        selection.kind === RangeSelection.Custom &&
-        customRange !== null &&
-        (!selection.isApplied || !isSameRange(range, customRange));
     const isEditingCustom =
         selection.kind === RangeSelection.Custom &&
-        (customRange === null || canApplyCustom);
+        completeCustomRange(bounds, selection.draft) === null;
     const hasPendingRangeChange =
         state.requestedRange !== undefined &&
         !isSameRange(range, state.requestedRange);
@@ -168,7 +158,6 @@ export function AccountingDateControls({
                 range,
                 value: {
                     draft: { from: null, to: null },
-                    isApplied: false,
                     kind: RangeSelection.Custom,
                 },
             });
@@ -180,12 +169,23 @@ export function AccountingDateControls({
         }
     }
 
+    function changeCustom(draft: IsoDateRange): void {
+        const value: Selection = { draft, kind: RangeSelection.Custom };
+        const customRange = completeCustomRange(bounds, draft);
+        if (customRange === null)
+            setState((current) => ({ ...current, value }));
+        else applySelection(value, customRange);
+    }
+
     return (
         <search
             aria-label={t('filters')}
-            className="grid min-w-0 grid-cols-2 items-end gap-3 md:flex md:flex-wrap"
+            className="grid min-w-0 grid-cols-2 items-end gap-3 rounded-xl border border-line bg-surface-raised p-4 md:flex md:flex-wrap md:p-6"
         >
             <DateControlSelect
+                className={cn(
+                    selection.kind === RangeSelection.Year && 'col-span-2',
+                )}
                 label={t('range')}
                 onValueChange={selectRange}
                 options={[
@@ -201,7 +201,7 @@ export function AccountingDateControls({
             />
             {selection.kind === RangeSelection.Year && (
                 <DateControlSelect
-                    label={t('period')}
+                    label={t('yearPart')}
                     onValueChange={(value) => {
                         const period = yearPeriods.find(
                             (period) => period.value === value,
@@ -216,45 +216,6 @@ export function AccountingDateControls({
                     options={yearPeriods}
                     value={selection.period}
                 />
-            )}
-            {selection.kind === RangeSelection.Custom && (
-                <>
-                    <div className="col-span-2 min-w-0 md:col-span-1">
-                        <FilterIsoDateRange
-                            calendarStart={range.to}
-                            label={customDateLabel(text, selection.draft)}
-                            max={bounds.to}
-                            min={bounds.from}
-                            onChange={(draft) =>
-                                setState((current) => ({
-                                    ...current,
-                                    value: {
-                                        draft,
-                                        isApplied: false,
-                                        kind: RangeSelection.Custom,
-                                    },
-                                }))
-                            }
-                            placeholder={t('chooseCustom')}
-                            value={selection.draft}
-                        />
-                    </div>
-                    <Button
-                        className="rounded-full"
-                        disabled={!canApplyCustom || hasPendingRangeChange}
-                        onClick={() => {
-                            if (customRange !== null)
-                                applySelection(
-                                    { ...selection, isApplied: true },
-                                    customRange,
-                                );
-                        }}
-                        type="button"
-                        variant="outline"
-                    >
-                        {t('apply')}
-                    </Button>
-                </>
             )}
             <DateControlSelect
                 disabled={isEditingCustom || hasPendingRangeChange}
@@ -280,7 +241,33 @@ export function AccountingDateControls({
                 }))}
                 value={activeGrouping}
             />
-            {children}
+            {selection.kind === RangeSelection.Custom ? (
+                <div className="col-span-2 min-w-0 *:w-full md:basis-full md:*:w-auto">
+                    <FilterIsoDateRange
+                        label={customDateLabel(text, selection.draft)}
+                        max={bounds.to}
+                        min={bounds.from}
+                        onChange={changeCustom}
+                        placeholder={t('chooseCustom')}
+                        value={selection.draft}
+                    />
+                </div>
+            ) : (
+                <p
+                    aria-live="polite"
+                    className={cn(
+                        'col-span-2 m-0 text-sm whitespace-nowrap text-ink-muted md:flex md:h-9 md:items-center',
+                        selection.kind === RangeSelection.Year &&
+                            'sr-only md:sr-only',
+                    )}
+                >
+                    {isPending ? (
+                        <SkeletonText className="w-44" />
+                    ) : (
+                        text.format.dateRange(range.from, range.to)
+                    )}
+                </p>
+            )}
         </search>
     );
 }
@@ -318,18 +305,19 @@ function customDateLabel(
     return t('customDates', { dates });
 }
 
-function DateControlSelect(
-    properties: ToolbarSelectProperties,
-): React.JSX.Element {
+function DateControlSelect({
+    className,
+    ...properties
+}: ToolbarSelectProperties): React.JSX.Element {
     const id = useId();
     return (
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className={cn('flex min-w-0 flex-col gap-1', className)}>
             <Label className={FILTER_LABEL_CLASS} htmlFor={id}>
                 {properties.label}
             </Label>
             <ToolbarSelect
                 {...properties}
-                className={FILTER_FIELD_WIDTH}
+                className={cn(FILTER_FIELD_WIDTH, 'max-w-none')}
                 id={id}
             />
         </div>
@@ -370,7 +358,7 @@ function selectionForRange(
         const period = yearPeriodOf(year, range);
         if (period !== null) return { kind: RangeSelection.Year, period, year };
     }
-    return { draft: range, isApplied: true, kind: RangeSelection.Custom };
+    return { draft: range, kind: RangeSelection.Custom };
 }
 
 function yearOf(date: string): string {

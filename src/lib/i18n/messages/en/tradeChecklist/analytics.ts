@@ -1,5 +1,4 @@
 export const tradeChecklistAnalyticsMessages = {
-    acrossWithR: 'Over {outcomes} with R',
     averageOutcome: 'Average result (R)',
     averageOverR: 'Average R over {outcomes}',
     calibrationEmptyDescription:
@@ -14,7 +13,6 @@ export const tradeChecklistAnalyticsMessages = {
     component: 'Part',
     correlationEmptyDescription: 'Record more results to compare this part.',
     correlationEmptyTitle: 'Not enough outcomes yet',
-    correlationFilter: 'Part',
     correlationInfo:
         'Trades are grouped by how well they scored on this part. If the part matters, higher scores have a better average result.',
     correlationTitle: 'Result by score of each part',
@@ -22,31 +20,26 @@ export const tradeChecklistAnalyticsMessages = {
     cumulativeEmptyTitle: 'No results in R yet',
     cumulativeR: 'Total R',
     cumulativeTitle: 'Total result over time (R)',
-    currentStreak: 'Trades in a row',
     deviated: 'Deviated',
-    deviationDetail:
-        '{count, plural, one {# trade} other {# trades}} · win rate {winRate}',
+    deviation: 'Deviation',
     deviationsEmptyDescription:
         'Deviations you record with a result appear here.',
     deviationsEmptyTitle: 'No deviations yet',
     deviationsTitle: 'Most common deviations',
-    distributionEmptyDescription: 'Record results to see how they are divided.',
     distributionTitle: 'Wins, losses and break-even',
     emptyDescription: 'Grade setups and record the results to see them here.',
     executionTitle: 'Following the plan',
     expectancy: 'Average per trade',
-    filters: 'Filters',
     followedPlan: 'Followed plan',
     followedVersusDeviated: 'Followed the plan or not',
-    lossStreak: 'Losses in a row',
-    noOutcomesReason: 'Needs at least one win, loss or break-even.',
+    noOutcomesDescription: 'Open a trade in the journal and record its result.',
     noOutcomesYet: 'No results yet',
     noRReason: 'Needs at least one result with an R value.',
-    noStreak: 'No streak',
+    openJournal: 'Open the journal',
     outcomeCount: '{count, plural, one {# result} other {# results}}',
     outcomesWithR: '{outcomes}, {withR, number} with R',
-    sampleSize: '{count, plural, one {# trade} other {# trades}}',
     shareOfPoints: 'Share of the points earned',
+    showAllDeviations: 'Show all {count, number}',
     trades: 'Trades',
     tradesGraded: 'Trades graded',
     unreadableDetail:
@@ -57,8 +50,8 @@ export const tradeChecklistAnalyticsMessages = {
         'Record results of trades inside your trading hours to compare the windows.',
     windowsEmptyTitle: 'No results per window yet',
     windowsTitle: 'Win rate per window',
-    winRateByGradeEmptyDescription:
-        'Record results to see the win rate per grade.',
     winRateByGradeTitle: 'Win rate per grade',
-    winStreak: 'Wins in a row',
+    winRateShort: 'Win %',
+    winRateValue: '{winRate} win rate',
+    withTradeCount: '{name} (number of trades)',
 } as const;

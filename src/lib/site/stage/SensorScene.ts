@@ -87,6 +87,7 @@ export class SensorScene extends StageScene {
     protected applyPalette(palette: StagePalette): void {
         const isNight = palette.mode === ColorMode.Dark;
         this.floor.applyPalette(palette);
+        this.unit.applyMode(palette.mode);
         this.scene.environmentIntensity = isNight ? 1 : 0.9;
         this.key.intensity = isNight ? 3.4 : 2.4;
         this.rim.intensity = isNight ? 24 : 10;

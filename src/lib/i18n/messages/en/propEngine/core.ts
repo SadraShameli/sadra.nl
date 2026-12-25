@@ -33,8 +33,10 @@ export const propEngineCoreMessages = {
             '{days} calendar days from first trade, then {perCycle} from the first trade after each payout',
         calendarPerCycle:
             '{days} calendar days from first trade, then {perCycle} from each payout',
-        qualifying: '{days} payout days',
-        qualifyingPerCycle: '{days} payout days, then {perCycle} per payout',
+        qualifying:
+            '{days, select, 0 {None} 1 {1 payout day} other {{days} payout days}}',
+        qualifyingPerCycle:
+            '{days, select, 0 {None for the first payout} 1 {1 payout day} other {{days} payout days}}, then {perCycle, select, 0 {none} other {{perCycle} per payout}}',
     },
     planAvailability: {
         'call-up-only': 'By invitation',

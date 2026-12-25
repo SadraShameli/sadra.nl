@@ -141,8 +141,21 @@ describe('EditInputsDialog', () => {
 
     it('scrolls inside the viewport', () => {
         open();
-        expect(dialog()?.className).toContain('max-h-[85dvh]');
+        expect(dialog()?.className).toContain('max-h-[calc(100dvh-2rem)]');
         expect(dialog()?.className).toContain('overflow-y-auto');
+    });
+
+    it('keeps a Done button at the bottom that closes the window, and no cards inside it', () => {
+        open();
+        expect(dialog()?.querySelector('[data-slot="card"]')).toBeNull();
+        const done = dialog()?.querySelector<HTMLButtonElement>(
+            ':scope [data-slot="dialog-footer"] button',
+        );
+        expect(done?.textContent).toBe('Done');
+        act(() => {
+            done?.click();
+        });
+        expect(dialog()).toBeNull();
     });
 
     it('renders the shared inputs form', () => {

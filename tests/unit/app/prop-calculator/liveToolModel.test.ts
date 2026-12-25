@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
     buildLiveToolModel,
-    LIVE_TOOL_TRIALS,
     type LiveToolCalculatorInputs,
     liveToolModelCacheKey,
     LiveToolNote,
@@ -42,6 +41,7 @@ function inputsFor(
         seed: 1,
         stopPoints: 10,
         tradesPerDay: 4,
+        trials: 200,
         winrate: 0.4,
         ...overrides,
     };
@@ -148,6 +148,7 @@ describe('buildLiveToolModel', () => {
                 seed: 42,
                 stopPoints: 15,
                 tradesPerDay: 6,
+                trials: 2500,
                 winrate: 0.55,
             }),
             DEFAULT_RULEBOOK,
@@ -161,7 +162,7 @@ describe('buildLiveToolModel', () => {
             seed: 42,
             stopPoints: 15,
             tradesPerDay: 6,
-            trials: LIVE_TOOL_TRIALS,
+            trials: 2500,
             winrate: 0.55,
         });
     });

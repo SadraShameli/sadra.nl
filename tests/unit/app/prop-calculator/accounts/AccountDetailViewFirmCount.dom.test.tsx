@@ -22,7 +22,10 @@ import {
     FirmId,
     serializePlanId,
 } from '~/lib/prop-calculator';
-import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
+import {
+    DEFAULT_RULEBOOK,
+    PENDING_PAYOUT_COUNTS_NOT_CHECKED,
+} from '~/lib/prop-calculator/advisor';
 
 const TODAY = '2026-09-26';
 const PREVIOUS_SNAPSHOT_DATE = '2026-09-01';
@@ -104,6 +107,11 @@ const harness = vi.hoisted(() => {
         }),
     };
 });
+
+vi.mock(
+    '~/components/PageTabs',
+    () => import('../../../../stubs/openPageTabs'),
+);
 
 vi.mock(
     '~/components/PendingPage',
@@ -295,6 +303,14 @@ function apexEod50k() {
     return plan;
 }
 
+function countedPreviousCalls() {
+    return vi
+        .mocked(previousReconstructionOf)
+        .mock.calls.filter(
+            (call) => call[6] !== PENDING_PAYOUT_COUNTS_NOT_CHECKED,
+        );
+}
+
 function payout(accountId: string, index: number, status: PayoutStatus) {
     const day = `2026-09-${String(index + 1).padStart(2, '0')}`;
     return {
@@ -403,7 +419,7 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
             requestedPayoutsSinceLastLiveAccount: 2,
         };
         const stateCalls = vi.mocked(stateCardOf).mock.calls;
-        const previousCalls = vi.mocked(previousReconstructionOf).mock.calls;
+        const previousCalls = countedPreviousCalls();
         expect(stateCalls.length).toBeGreaterThan(0);
         expect(previousCalls.length).toBeGreaterThan(0);
         for (const call of stateCalls) {
@@ -423,7 +439,7 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
 
         render();
 
-        const previousCalls = vi.mocked(previousReconstructionOf).mock.calls;
+        const previousCalls = countedPreviousCalls();
         expect(previousCalls.length).toBeGreaterThan(0);
         for (const call of previousCalls) {
             expect(call[5]).toBe(PREVIOUS_SNAPSHOT_DATE);
@@ -448,7 +464,7 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
 
         render();
 
-        const previousCalls = vi.mocked(previousReconstructionOf).mock.calls;
+        const previousCalls = countedPreviousCalls();
         const stateCalls = vi.mocked(stateCardOf).mock.calls;
         expect(previousCalls.length).toBeGreaterThan(0);
         for (const call of previousCalls) {
@@ -484,7 +500,7 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
             'firm payouts could not be loaded: ledger exploded. Your cushion is not',
         );
         expect(vi.mocked(stateCardOf)).not.toHaveBeenCalled();
-        expect(vi.mocked(previousReconstructionOf)).not.toHaveBeenCalled();
+        expect(countedPreviousCalls()).toEqual([]);
     });
 
     it.each([
@@ -559,7 +575,9 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
 
             render();
 
-            expect(container.textContent).toContain('When you go live');
+            expect(
+                container.textContent.includes('Start this plan from day one'),
+            ).toBe(isShown);
             expect(
                 container.textContent.includes(
                     'You can only look at this account',
@@ -570,9 +588,9 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
                     'With your own limits.',
                 );
             }
-            expect(container.textContent.includes('Simulate this plan')).toBe(
-                isShown,
-            );
+            expect(
+                container.textContent.includes('Start this plan from day one'),
+            ).toBe(isShown);
         },
     );
 

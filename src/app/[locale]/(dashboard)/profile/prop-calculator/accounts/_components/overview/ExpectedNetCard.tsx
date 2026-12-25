@@ -50,11 +50,51 @@ function expectedNetFigureColumns(
         },
         {
             align: DataTableAlign.End,
+            header: t('expectedNet.documentedTimesSlots'),
+            id: ExpectedNetCardColumn.DocumentedTimesSlots,
+            missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.documented.sortValues.totalCreditFree,
+            textOf: (row) => row.documented.totalCreditFree,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('expectedNet.optimumTimesSlots'),
+            id: ExpectedNetCardColumn.OptimumTimesSlots,
+            missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.optimum.sortValues.totalCreditFree,
+            textOf: (row) => row.optimum.totalCreditFree,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('expectedNet.optimumRequest'),
+            id: ExpectedNetCardColumn.OptimumRequest,
+            missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.optimum.sortValues.requestSize,
+            textOf: (row) => row.optimum.requestSize,
+        },
+        {
+            align: DataTableAlign.End,
             header: t('expectedNet.documentedNet'),
             id: ExpectedNetCardColumn.DocumentedPolicyMonthlyNetCreditFree,
             missingReason: toolsT('missingReason.engine'),
             sortValueOf: (row) => row.documented.sortValues.creditFree,
             textOf: (row) => row.documented.creditFree,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('expectedNet.optimumNet'),
+            id: ExpectedNetCardColumn.PayoutSizeOptimumMonthlyNetCreditFree,
+            missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.optimum.sortValues.creditFree,
+            textOf: (row) => row.optimum.creditFree,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('expectedNet.documentedRequest'),
+            id: ExpectedNetCardColumn.DocumentedRequest,
+            missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.documented.sortValues.requestSize,
+            textOf: (row) => row.documented.requestSize,
         },
         {
             align: DataTableAlign.End,
@@ -67,52 +107,12 @@ function expectedNetFigureColumns(
         },
         {
             align: DataTableAlign.End,
-            header: t('expectedNet.documentedRequest'),
-            id: ExpectedNetCardColumn.DocumentedRequest,
-            missingReason: toolsT('missingReason.engine'),
-            sortValueOf: (row) => row.documented.sortValues.requestSize,
-            textOf: (row) => row.documented.requestSize,
-        },
-        {
-            align: DataTableAlign.End,
-            header: t('expectedNet.documentedTimesSlots'),
-            id: ExpectedNetCardColumn.DocumentedTimesSlots,
-            missingReason: toolsT('missingReason.engine'),
-            sortValueOf: (row) => row.documented.sortValues.totalCreditFree,
-            textOf: (row) => row.documented.totalCreditFree,
-        },
-        {
-            align: DataTableAlign.End,
-            header: t('expectedNet.optimumNet'),
-            id: ExpectedNetCardColumn.PayoutSizeOptimumMonthlyNetCreditFree,
-            missingReason: toolsT('missingReason.engine'),
-            sortValueOf: (row) => row.optimum.sortValues.creditFree,
-            textOf: (row) => row.optimum.creditFree,
-        },
-        {
-            align: DataTableAlign.End,
             className: 'text-muted-foreground',
             header: t('expectedNet.optimumInclusive'),
             id: ExpectedNetCardColumn.PayoutSizeOptimumCreditInclusive,
             missingReason: toolsT('missingReason.engine'),
             sortValueOf: (row) => row.optimum.sortValues.creditInclusive,
             textOf: (row) => row.optimum.creditInclusive,
-        },
-        {
-            align: DataTableAlign.End,
-            header: t('expectedNet.optimumRequest'),
-            id: ExpectedNetCardColumn.OptimumRequest,
-            missingReason: toolsT('missingReason.engine'),
-            sortValueOf: (row) => row.optimum.sortValues.requestSize,
-            textOf: (row) => row.optimum.requestSize,
-        },
-        {
-            align: DataTableAlign.End,
-            header: t('expectedNet.optimumTimesSlots'),
-            id: ExpectedNetCardColumn.OptimumTimesSlots,
-            missingReason: toolsT('missingReason.engine'),
-            sortValueOf: (row) => row.optimum.sortValues.totalCreditFree,
-            textOf: (row) => row.optimum.totalCreditFree,
         },
         {
             align: DataTableAlign.End,
@@ -132,6 +132,17 @@ function expectedNetFigureColumns(
         },
     ];
 }
+
+const HIDDEN_AT_FIRST: Readonly<Partial<Record<ExpectedNetCardColumn, false>>> =
+    {
+        [ExpectedNetCardColumn.DocumentedPolicyCreditInclusive]: false,
+        [ExpectedNetCardColumn.DocumentedPolicyMonthlyNetCreditFree]: false,
+        [ExpectedNetCardColumn.DocumentedRequest]: false,
+        [ExpectedNetCardColumn.PayoutSizeOptimumCreditInclusive]: false,
+        [ExpectedNetCardColumn.PayoutSizeOptimumMonthlyNetCreditFree]: false,
+        [ExpectedNetCardColumn.RankDocumented]: false,
+        [ExpectedNetCardColumn.RankOptimum]: false,
+    };
 
 export const ExpectedNetCard = memo(function ExpectedNetCard({
     model,
@@ -156,12 +167,13 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
             />
         );
     }
+    const isOrderSensitive = model.rows.some(
+        (row) => row.policySensitiveNote !== null,
+    );
     return (
         <OverviewPanel
+            hasCalculatedFigures
             info={<ExpectedNetInfo model={model} />}
-            isComputing={
-                !isPending && model.status === ExpectedNetStatus.Pending
-            }
             section={OverviewSectionId.ExpectedNet}
         >
             <ModelFailureNote
@@ -172,16 +184,6 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
                 columns={[
                     {
                         accessorFn: (row) => row.plan,
-                        cell: ({ row }) => (
-                            <>
-                                {row.original.plan}
-                                {row.original.policySensitiveNote !== null && (
-                                    <WarningNote className="flex text-xs">
-                                        {row.original.policySensitiveNote}
-                                    </WarningNote>
-                                )}
-                            </>
-                        ),
                         header: t('columns.plan'),
                         id: ExpectedNetCardColumn.Plan,
                         meta: { isRowHeader: true },
@@ -195,10 +197,20 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
                     ),
                 ]}
                 data={[...model.rows]}
+                hasColumnsMenu
+                initialColumnVisibility={HIDDEN_AT_FIRST}
+                initialSorting={[
+                    { desc: false, id: ExpectedNetCardColumn.Plan },
+                ]}
                 isLoading={model.rows.length === 0}
                 kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
             />
+            {isOrderSensitive && (
+                <WarningNote className="text-xs">
+                    {t('expectedNet.orderSensitive')}
+                </WarningNote>
+            )}
             {model.refused.length > 0 && (
                 <QueryErrorNotice
                     items={model.refused.map((refusal) => ({

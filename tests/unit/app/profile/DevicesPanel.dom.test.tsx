@@ -43,10 +43,12 @@ vi.mock('~/trpc/react', async () => {
                             device_id: 11,
                             has_token: true,
                             id: 1,
+                            last_sent_at: new Date('2026-09-05T10:00:00Z'),
                             location_id: 7,
                             loudness_threshold: 60,
                             name: 'Hallway board',
                             register_interval: 30,
+                            signal: 'offline',
                             token_created_at: new Date('2026-09-02T00:00:00Z'),
                             token_revoked_at: null,
                         },
@@ -55,10 +57,12 @@ vi.mock('~/trpc/react', async () => {
                             device_id: 12,
                             has_token: false,
                             id: 2,
+                            last_sent_at: null,
                             location_id: 7,
                             loudness_threshold: 55,
                             name: 'Garage board',
                             register_interval: 60,
+                            signal: 'never',
                             token_created_at: null,
                             token_revoked_at: null,
                         },
@@ -69,7 +73,9 @@ vi.mock('~/trpc/react', async () => {
             },
             location: {
                 listAdmin: {
-                    query: query([{ id: 7, name: 'Home' }]),
+                    query: query([
+                        { id: 7, location_id: 10_001, name: 'Home' },
+                    ]),
                 },
             },
             queryClient: () => ({}),
@@ -79,6 +85,12 @@ vi.mock('~/trpc/react', async () => {
 
 const { DevicesPanel } =
     await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/DevicesPanel');
+
+function rowOf(within: HTMLElement, name: string): Element | undefined {
+    return [...within.querySelectorAll(':scope tbody tr')].find((row) =>
+        row.textContent.includes(name),
+    );
+}
 
 describe('DevicesPanel row menu', () => {
     let container: HTMLDivElement;
@@ -133,6 +145,30 @@ describe('DevicesPanel row menu', () => {
         expect(rowActionLabels()).not.toContain('Revoke token');
         clickRowAction('Create token');
         expect(harness.issued).toEqual([{ id: 1 }, { id: 2 }]);
+    });
+
+    it('shows when each device last sent something and whether it is silent', () => {
+        expect(rowOf(container, 'Hallway board')?.textContent).toContain(
+            'Offline',
+        );
+        expect(rowOf(container, 'Hallway board')?.textContent).toContain(
+            '5 Sep',
+        );
+        expect(rowOf(container, 'Garage board')?.textContent).toContain(
+            'No data yet',
+        );
+    });
+
+    it('explains why a device with data stays and switches Delete off', () => {
+        chooseRowAction('Hallway board', 'Delete');
+        const dialog = document.querySelector('[role="alertdialog"]');
+        expect(dialog?.textContent).toContain(
+            'This device has sent readings or recordings, so it cannot be deleted.',
+        );
+        const confirm = [...(dialog?.querySelectorAll('button') ?? [])].find(
+            (button) => button.textContent === 'Delete',
+        );
+        expect(confirm?.disabled).toBe(true);
     });
 
     it('deletes a device only after the delete is confirmed', () => {

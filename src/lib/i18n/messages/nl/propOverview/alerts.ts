@@ -4,11 +4,25 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchPropOverviewAlertsMessages: Translated<
     typeof propOverviewAlertsMessages
 > = {
+    about: 'Hoe dit wordt gecontroleerd',
+    action: {
+        account: 'Account openen',
+        balance: 'Saldo invullen',
+        bankroll: 'Bankroll tonen',
+        caps: 'Limieten tonen',
+        concentration: 'Winst per firm tonen',
+        copyGroups: 'Copy groups openen',
+        edit: 'Account bewerken',
+        firms: 'Firms openen',
+        ledger: 'Kasboek openen',
+        rounds: 'Rondes openen',
+        rulebook: 'Regelboek openen',
+        rules: 'Regels bekijken',
+    },
     decisionsFailed:
         'De melding voor te veel risico voor een payout is niet gecontroleerd: je {sources} zijn niet geladen.',
     decisionsPending:
         'De melding voor te veel risico voor een payout verschijnt zodra je beslissingen geladen zijn.',
-    detail: 'Wat er aan de hand is',
     disclosure: {
         'gross-used-for-missing-net':
             'Payouts zonder nettobedrag tellen bruto mee.',
@@ -26,11 +40,11 @@ export const dutchPropOverviewAlertsMessages: Translated<
         'Sommige meldingen konden niet worden gecontroleerd: je {sources} zijn niet geladen.',
     historyPending:
         'Sommige meldingen verschijnen zodra je kasboek geladen is.',
-    search: 'Accounts zoeken',
-    severityCount: {
-        critical: '{count, plural, other {{count, number} dringend}}',
-        info: '{count, plural, one {{count, number} opmerking} other {{count, number} opmerkingen}}',
-        warning:
-            '{count, plural, one {{count, number} waarschuwing} other {{count, number} waarschuwingen}}',
+    severity: {
+        critical: 'Dringend',
+        info: 'Opmerking',
+        warning: 'Waarschuwing',
     },
+    showAll: 'Alle {count} meldingen tonen',
+    showFewer: 'Minder tonen',
 };

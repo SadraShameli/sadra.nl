@@ -37,4 +37,17 @@ describe('eventChangeTexts', () => {
             ),
         ).toEqual(['Balance deleted', 'Details changed']);
     });
+
+    it('calls a changed balance corrected, once for all of its fields', () => {
+        expect(
+            eventChangeTexts(
+                textIn(Locale.English, 'propAccountDetail'),
+                textIn(Locale.English, 'propAccounts'),
+                [
+                    { field: 'snapshot.balanceCents', from: 100, to: 200 },
+                    { field: 'snapshot.tradingDays', from: 1, to: 2 },
+                ],
+            ),
+        ).toEqual(['Balance corrected']);
+    });
 });

@@ -6,8 +6,10 @@ import {
     FieldDescription,
     FieldError,
     FieldLabel,
+    FieldRow,
 } from '~/components/ui/field';
 import { WarningNote } from '~/components/WarningNote';
+import { TypedNumberUnit } from '~/lib/i18n/typedNumber';
 import { useText } from '~/lib/i18n/useText';
 
 import {
@@ -15,7 +17,6 @@ import {
     type PersonalRuleKey,
     type PersonalRulesText,
 } from './accountPlanOptions';
-import { MONEY_UNIT, RequirementLabel } from './RequirementLabel';
 
 interface PersonalRulesFieldsProperties {
     readonly errors: Partial<Record<PersonalRuleKey, string>>;
@@ -32,7 +33,7 @@ export function PersonalRulesFields({
 }: PersonalRulesFieldsProperties) {
     const { t } = useText('propAccountDetail');
     return (
-        <div className="app-prop-accounts__personal-rules grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <FieldRow className="app-prop-accounts__personal-rules" columns={3}>
             {PERSONAL_RULE_FIELDS.map((field) => {
                 const id = `personal-rule-${field.key}`;
                 const hintId = `${id}-hint`;
@@ -43,8 +44,12 @@ export function PersonalRulesFields({
                     field.key === 'payoutRequestOverrideCents'
                         ? payoutNotice
                         : null;
+                const hint =
+                    field.key === 'maxTradesPerDay'
+                        ? null
+                        : t(`form.personalRule.${field.key}.hint`);
                 const describedBy = [
-                    hintId,
+                    hint === null || error !== undefined ? null : hintId,
                     notice === null ? null : noticeId,
                     error === undefined ? null : errorId,
                 ]
@@ -52,28 +57,27 @@ export function PersonalRulesFields({
                     .join(' ');
                 return (
                     <Field data-invalid={error !== undefined} key={field.key}>
-                        <FieldLabel htmlFor={id}>
-                            <RequirementLabel
-                                label={t(
-                                    `form.personalRule.${field.key}.label`,
-                                )}
-                                requirement={t('shared.requirement.optional')}
-                                unit={field.isMoney ? MONEY_UNIT : undefined}
-                            />
+                        <FieldLabel htmlFor={id} isOptional>
+                            {t(`form.personalRule.${field.key}.label`)}
                         </FieldLabel>
                         <TypedNumberInput
-                            aria-describedby={describedBy}
+                            aria-describedby={
+                                describedBy === '' ? undefined : describedBy
+                            }
                             aria-invalid={error !== undefined}
                             id={id}
                             inputMode={field.isMoney ? 'decimal' : 'numeric'}
+                            isGrouped={field.isMoney}
                             onChange={(value) => {
                                 onChange(field.key, value);
                             }}
+                            unit={
+                                field.isMoney
+                                    ? TypedNumberUnit.Dollar
+                                    : undefined
+                            }
                             value={values[field.key]}
                         />
-                        <FieldDescription id={hintId}>
-                            {t(`form.personalRule.${field.key}.hint`)}
-                        </FieldDescription>
                         {notice !== null && (
                             <WarningNote
                                 className="text-sm/normal"
@@ -86,9 +90,14 @@ export function PersonalRulesFields({
                         {error !== undefined && (
                             <FieldError id={errorId}>{error}</FieldError>
                         )}
+                        {hint !== null && error === undefined && (
+                            <FieldDescription id={hintId}>
+                                {hint}
+                            </FieldDescription>
+                        )}
                     </Field>
                 );
             })}
-        </div>
+        </FieldRow>
     );
 }

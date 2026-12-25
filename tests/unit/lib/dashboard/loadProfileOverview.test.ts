@@ -14,6 +14,7 @@ import {
 
 const ENGLISH = {
     accounts: textIn(Locale.English, 'propAccounts'),
+    checklist: textIn(Locale.English, 'tradeChecklist'),
     lifting: textIn(Locale.English, 'lifting'),
 };
 const USER_ID = 'user-overview';
@@ -90,6 +91,7 @@ describe('loadProfileOverview', () => {
         expect(overview).toMatchObject({
             assessments: [],
             attention: [],
+            isPlanToReview: true,
             payouts: [],
             prep: null,
             program: null,
@@ -122,6 +124,42 @@ describe('loadProfileOverview', () => {
             },
         ]);
     });
+
+    it.each([
+        ['there is no plan yet', [], true],
+        [
+            'the active plan is the untouched starter',
+            [{ ...PLAN_ROW, updated_at: PLAN_ROW.created_at }],
+            true,
+        ],
+        ['the starter was saved once', [PLAN_ROW], false],
+        [
+            'the plan is their own',
+            [
+                {
+                    ...PLAN_ROW,
+                    name: 'Opening range',
+                    updated_at: PLAN_ROW.created_at,
+                },
+            ],
+            false,
+        ],
+    ])(
+        'asks for a look at the plan when %s: %s',
+        async (_case, trading_plan, expected) => {
+            respondWith({ trading_plan });
+            for (const locale of [Locale.English, Locale.Dutch]) {
+                const { isPlanToReview } = await loadProfileOverview(
+                    {
+                        ...ENGLISH,
+                        checklist: textIn(locale, 'tradeChecklist'),
+                    },
+                    { now: NOW, userId: USER_ID },
+                );
+                expect(isPlanToReview).toBe(expected);
+            }
+        },
+    );
 
     it('opens every check when today has no preparation', async () => {
         respondWith({ trading_plan: [PLAN_ROW] });

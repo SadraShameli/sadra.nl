@@ -11,7 +11,6 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/exerciseLabels';
 import { ListLimitNote } from '~/components/ListLimitNote';
 import { LoadNotice } from '~/components/LoadedContent';
-import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import {
     CommandDialog,
@@ -23,14 +22,16 @@ import {
 } from '~/components/ui/command';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Skeleton } from '~/components/ui/skeleton';
-import { useTRPC } from '~/trpc/react';
+import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 const EXERCISE_LIMIT = 100;
 
 interface AddExerciseSheetProperties {
-    onAdd: (exerciseId: string) => void;
+    onAdd: (exercise: Exercise) => void;
     triggerLabel?: string;
 }
+
+type Exercise = RouterOutputs['lifting']['exercise']['list'][number];
 
 export function AddExerciseSheet({
     onAdd,
@@ -62,12 +63,11 @@ export function AddExerciseSheet({
     return (
         <>
             <Button
-                className="gap-2"
                 onClick={() => setOpen(true)}
                 type="button"
                 variant="outline"
             >
-                <Plus className="size-4" />{' '}
+                <Plus />
                 {triggerLabel ?? t('log.addExercise')}
             </Button>
             <CommandDialog onOpenChange={setOpen} open={open}>
@@ -102,50 +102,37 @@ export function AddExerciseSheet({
                                     title={t('log.noMatchesTitle')}
                                 />
                             </CommandEmpty>
-                            <CommandGroup>
-                                {exercises.data?.map((ex) => {
-                                    const pick = () => {
-                                        onAdd(ex.id);
-                                        setOpen(false);
-                                        setQuery('');
-                                    };
-                                    return (
-                                        <CommandItem
-                                            key={ex.id}
-                                            keywords={[
-                                                equipmentName(t, ex.equipment),
-                                                muscleName(t, ex.primaryMuscle),
-                                            ]}
-                                            onSelect={pick}
-                                            value={`${ex.name}-${ex.id}`}
+                            {[true, false].map((isCustom) => {
+                                const group = exercises.data?.filter(
+                                    (exercise) =>
+                                        exercise.isCustom === isCustom,
+                                );
+                                return (
+                                    group !== undefined &&
+                                    group.length > 0 && (
+                                        <CommandGroup
+                                            heading={t(
+                                                isCustom
+                                                    ? 'log.ownExercises'
+                                                    : 'log.builtInExercises',
+                                            )}
+                                            key={String(isCustom)}
                                         >
-                                            <div className="flex w-full items-center justify-between">
-                                                <div>
-                                                    <p className="text-sm font-medium text-foreground/90">
-                                                        {ex.name}
-                                                    </p>
-                                                    <p className="text-xs text-muted-foreground">
-                                                        {equipmentName(
-                                                            t,
-                                                            ex.equipment,
-                                                        )}{' '}
-                                                        ·{' '}
-                                                        {muscleName(
-                                                            t,
-                                                            ex.primaryMuscle,
-                                                        )}
-                                                    </p>
-                                                </div>
-                                                {ex.isCustom && (
-                                                    <Badge>
-                                                        {t('shared.custom')}
-                                                    </Badge>
-                                                )}
-                                            </div>
-                                        </CommandItem>
-                                    );
-                                })}
-                            </CommandGroup>
+                                            {group.map((exercise) => (
+                                                <ExerciseItem
+                                                    exercise={exercise}
+                                                    key={exercise.id}
+                                                    onPick={() => {
+                                                        onAdd(exercise);
+                                                        setOpen(false);
+                                                        setQuery('');
+                                                    }}
+                                                />
+                                            ))}
+                                        </CommandGroup>
+                                    )
+                                );
+                            })}
                         </>
                     )}
                 </CommandList>
@@ -158,5 +145,26 @@ export function AddExerciseSheet({
                 />
             </CommandDialog>
         </>
+    );
+}
+
+function ExerciseItem({
+    exercise: { equipment, id, name, primaryMuscle },
+    onPick,
+}: {
+    readonly exercise: Exercise;
+    readonly onPick: () => void;
+}) {
+    const t = useTranslations('lifting');
+    const facts = [equipmentName(t, equipment), muscleName(t, primaryMuscle)];
+    return (
+        <CommandItem keywords={facts} onSelect={onPick} value={`${name}-${id}`}>
+            <span className="flex flex-col">
+                <span className="font-medium">{name}</span>
+                <span className="text-xs text-muted-foreground">
+                    {facts.join(' · ')}
+                </span>
+            </span>
+        </CommandItem>
     );
 }

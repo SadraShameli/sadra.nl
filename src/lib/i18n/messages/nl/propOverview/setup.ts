@@ -44,13 +44,11 @@ export const dutchPropOverviewSetupMessages: Translated<
         'firm-rules-verified': 'Regels van de firms gecontroleerd',
         'stages-captured': 'Saldo’s ingevuld',
     },
-    table: {
-        allFirms: 'Alle firms',
-        allPlans: 'Alle plannen',
-        allStages: 'Alle fases',
-        balance: 'Saldo',
-        missingFee: 'Ontbrekende kosten',
-        purchased: 'Gekocht',
-        search: 'Accounts zoeken',
+    task: {
+        'budget-set': 'Budget instellen',
+        'costs-entered': 'Kosten invullen',
+        'expected-value-computed': 'Verwacht netto berekenen',
+        'firm-rules-verified': 'Regels van de firms controleren',
+        'stages-captured': 'Saldo’s invullen',
     },
 };

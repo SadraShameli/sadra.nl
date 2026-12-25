@@ -16,7 +16,7 @@ export async function AboutSection() {
     const { gallery, spotifyTrackId } = homepageContent.about;
     return (
         <>
-            <Chapter className="overflow-clip">
+            <Chapter className="overflow-clip" partOf={HomeSectionId.About}>
                 <RecordStage
                     heading={emphasisHeading(text, 'record')}
                     spotifyTrackId={spotifyTrackId}
@@ -27,11 +27,17 @@ export async function AboutSection() {
                 id={HomeSectionId.About}
             >
                 <PhotoStrip photos={gallery}>
-                    <ChapterBody>
+                    <ChapterBody className="flex flex-col gap-5">
                         <ChapterHeading
-                            className="text-[clamp(44px,4.8vw,70px)] lg:whitespace-nowrap"
-                            heading={emphasisHeading(text, 'about')}
+                            className="text-[clamp(34px,10.2vw,44px)] md:text-[clamp(44px,4.8vw,70px)] lg:whitespace-nowrap lg:[&_br]:hidden"
+                            heading={{
+                                ...emphasisHeading(text, 'about'),
+                                stacked: true,
+                            }}
                         />
+                        <p className="m-0 max-w-160 quiet-ground text-base text-pretty text-ink-soft">
+                            {text.t('home.aboutBody')}
+                        </p>
                     </ChapterBody>
                 </PhotoStrip>
             </Chapter>

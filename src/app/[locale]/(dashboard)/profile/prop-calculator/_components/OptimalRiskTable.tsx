@@ -5,10 +5,10 @@ import { useMemo, useRef } from 'react';
 
 import { packInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/simulationInputs';
 import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingSentence';
-import { InfoNote } from '~/components/InfoNote';
 import {
     DataTable,
     type DataTableColumn,
+    DataTableColumnKind,
     DataTableKind,
 } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -21,10 +21,14 @@ import {
     type SimOutputs,
 } from '~/lib/prop-calculator';
 import {
+    objectiveApplicability,
+    RankingSurface,
+} from '~/lib/prop-calculator/advisor/actions';
+import {
     type BankrollRiskFigures,
     LOSS_RISK_DRAWS,
 } from '~/lib/prop-calculator/economics';
-import { shareOfTrialsText } from '~/lib/prop-calculator/simulator';
+import { ToolSectionId } from '~/lib/site/toolSectionIds';
 
 import {
     AppliedEvalLadderNotice,
@@ -39,22 +43,34 @@ import { CalculatorObjectiveChip } from './ObjectiveChip';
 import {
     documentedSizingHeadline,
     riskRowFigures,
-    riskTableObjective,
     starredRows,
 } from './objectiveRanking';
 import { riskPercentToDollars } from './riskConversion';
 import { runSimulation } from './runSimulation';
 import { simInputsCacheKey, SimInputsKeyField } from './simInputsCacheKey';
-import { passDaysColumn, roiColumn } from './simOutputColumns';
+import {
+    chanceColumn,
+    netColumn,
+    passDaysColumn,
+    roiColumn,
+    SimOutputColumn,
+} from './simOutputColumns';
 import { partitionBySizing } from './simulationFailure';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
-import { useSectionComputing } from './ToolSection';
+import { ToolSection } from './ToolSection';
 import { type ToolsText } from './ToolsText';
 import { useDebouncedComputation } from './useDebouncedSimulation';
 import { ValueOrMissing } from './ValueOrMissing';
 
 const RISK_LEVELS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4, 5] as const;
 const DEBOUNCE_MS = 500;
+const BATCH_LOSS_COLUMN = 'batchLoss';
+const STREAK_COLUMN = 'streak';
+const HIDDEN_COLUMNS = {
+    [BATCH_LOSS_COLUMN]: false,
+    [SimOutputColumn.NoPayout]: false,
+    [STREAK_COLUMN]: false,
+};
 
 export interface Row {
     accountSize: number;
@@ -84,10 +100,9 @@ export default function OptimalRiskTable({
     const engineText = useText('propEngine');
     const { state } = useCalculatorInputs();
     const { rulebook, rulebookSource } = useBankrollVariant();
-    const objectiveView = riskTableObjective(
-        toolsText,
-        engineText,
+    const { effectiveObjective } = objectiveApplicability(
         state.objective,
+        RankingSurface.DocumentedRules,
     );
     const key = buildCacheKey(baseInputs, bankroll);
     const accountSize = plan.accountSize;
@@ -123,22 +138,21 @@ export default function OptimalRiskTable({
     );
 
     const cardReference = useRef<HTMLDivElement>(null);
-    useSectionComputing(pending);
     const isFirstRun = pending && rows.length === 0;
     const engineOptimumText = (percent: string) =>
         t('optimalRisk.engineOptimum', {
             objective: engineText.t(
-                `advisor.objective.label.${objectiveView.effective}`,
+                `advisor.objective.label.${effectiveObjective}`,
             ),
             percent,
         });
 
     const starred = useMemo(
         () =>
-            starredRows(rows, objectiveView.effective, (row) =>
+            starredRows(rows, effectiveObjective, (row) =>
                 riskRowFigures(row.out),
             ),
-        [objectiveView.effective, rows],
+        [effectiveObjective, rows],
     );
     const bestRow = useMemo(
         () => rows.find((r) => starred.has(r)) ?? null,
@@ -162,132 +176,102 @@ export default function OptimalRiskTable({
                         <span className="ml-1 text-muted-foreground">
                             ({format.exact(row.original.riskPct)}%)
                         </span>
-                        {starred.has(row.original) &&
-                            row.original.riskPct !== closestRiskPct && (
-                                <span className="ml-1">★</span>
-                            )}
+                        {starred.has(row.original) && (
+                            <span className="ml-1">★</span>
+                        )}
                     </>
                 ),
                 header: t('optimalRisk.risk'),
                 id: 'risk',
                 meta: { isRowHeader: true },
             },
-            {
-                accessorFn: (r) => r.out.evalPassProbability,
-                cell: ({ row }) =>
-                    shareOfTrialsText(
-                        format,
-                        row.original.out,
-                        row.original.out.evalPassProbability,
-                    ),
-                header: t('column.evalPass'),
-                id: 'evalPass',
-            },
-            {
-                accessorFn: (r) => r.out.fundedSurvivalProbability,
-                cell: ({ row }) =>
-                    shareOfTrialsText(
-                        format,
-                        row.original.out,
-                        row.original.out.fundedSurvivalProbability,
-                    ),
-                header: t('column.fundedSurvive'),
-                id: 'fundedSurvive',
-            },
-            {
-                accessorFn: (r) => r.out.bustProbability,
-                cell: ({ row }) =>
-                    shareOfTrialsText(
-                        format,
-                        row.original.out,
-                        row.original.out.bustProbability,
-                    ),
-                header: t('column.bust'),
-                id: 'bust',
-            },
-            passDaysColumn<Row>(toolsText, t('column.daysP50')),
-            {
-                accessorFn: (r) => r.out.expectedMonthlyNet,
-                cell: ({ row }) =>
-                    format.currency(row.original.out.expectedMonthlyNet),
-                header: t('column.monthlyNet'),
-                id: 'monthlyNet',
-            },
-            {
-                accessorFn: (r) => r.out.expectedNet,
-                cell: ({ row }) =>
-                    format.currency(row.original.out.expectedNet),
-                header: t('column.cycleNet'),
-                id: 'cycleNet',
-            },
-            ...(hasBankrollColumns ? bankrollColumns(toolsText) : []),
+            netColumn<Row>(toolsText, SimOutputColumn.MonthlyNet),
+            netColumn<Row>(toolsText, SimOutputColumn.CycleNet),
+            chanceColumn<Row>(toolsText, SimOutputColumn.EvalPass),
+            chanceColumn<Row>(toolsText, SimOutputColumn.FundedSurvive),
+            chanceColumn<Row>(toolsText, SimOutputColumn.Bust),
+            passDaysColumn<Row>(toolsText, () => plan.isInstantFunded),
             roiColumn<Row>(toolsText),
+            ...(hasBankrollColumns ? bankrollColumns(toolsText) : []),
             {
                 accessorFn: (r) => r.out.maxLosingStreakP95,
                 cell: ({ row }) =>
                     format.streak(row.original.out.maxLosingStreakP95),
                 header: t('optimalRisk.streak'),
-                id: 'streak',
+                id: STREAK_COLUMN,
+                meta: { kind: DataTableColumnKind.Number },
             },
         ],
-        [closestRiskPct, format, hasBankrollColumns, starred, t, toolsText],
+        [
+            format,
+            hasBankrollColumns,
+            plan.isInstantFunded,
+            starred,
+            t,
+            toolsText,
+        ],
     );
 
     return (
-        <div
-            className="app-prop-calculator__optimal-risk flex flex-col gap-4 outline-none"
-            ref={cardReference}
-            tabIndex={-1}
-        >
-            <InfoNote
-                info={
-                    <>
-                        <p>{panelDescription(pagesText, 'optimalRiskSweep')}</p>
-                        <p>{t('objective.engineOptimum')}</p>
-                        {bankroll !== null && (
-                            <p>
-                                {t('optimalRisk.bankrollInfo', {
-                                    bankroll: format.currency(bankroll),
-                                })}
-                            </p>
-                        )}
-                    </>
-                }
-                infoTitle={t('optimalRisk.title')}
-            >
-                {documentedSizingHeadline(
-                    toolsText,
-                    pagesText,
-                    rulebook,
-                    rulebookSource,
-                )}
-            </InfoNote>
-            <RulebookSourceNotice source={rulebookSource} />
-            <CalculatorObjectiveChip />
-            {bestRow === null && !isFirstRun ? null : (
-                <p className="m-0 text-xs text-muted-foreground">
-                    {bestRow === null ? (
-                        <PendingSentence write={engineOptimumText} />
-                    ) : (
-                        engineOptimumText(
-                            format.percent(bestRow.riskPct / 100, 2),
-                        )
-                    )}
-                </p>
+        <ToolSection
+            description={documentedSizingHeadline(
+                toolsText,
+                pagesText,
+                rulebook,
+                rulebookSource,
             )}
-            <AppliedEvalLadderNotice
-                onCleared={() => cardReference.current?.focus()}
-                scope={EvalLadderScope.NotUsedHere}
-            />
-            <SimulationFailureNotice
-                message={describeRefusedLevels(
-                    toolsText,
-                    levels.refused.map((refusal) => refusal.item),
+            id={ToolSectionId.OptimalRisk}
+            info={
+                <>
+                    <p>{panelDescription(pagesText, 'optimalRiskSweep')}</p>
+                    <p>{t('objective.engineOptimum')}</p>
+                    {bankroll !== null && (
+                        <p>
+                            {t('optimalRisk.bankrollInfo', {
+                                bankroll: format.currency(bankroll),
+                            })}
+                        </p>
+                    )}
+                </>
+            }
+            isComputing={pending}
+            isPanel
+            title={t('optimalRisk.title')}
+        >
+            <div
+                className="app-prop-calculator__optimal-risk flex flex-col gap-4 outline-none"
+                ref={cardReference}
+                tabIndex={-1}
+            >
+                <RulebookSourceNotice source={rulebookSource} />
+                <CalculatorObjectiveChip
+                    surface={RankingSurface.DocumentedRules}
+                />
+                <AppliedEvalLadderNotice
+                    onCleared={() => cardReference.current?.focus()}
+                    scope={EvalLadderScope.NotUsedHere}
+                />
+                <SimulationFailureNotice
+                    message={describeRefusedLevels(
+                        toolsText,
+                        levels.refused.map((refusal) => refusal.item),
+                    )}
+                />
+                <SimulationFailureNotice message={error} />
+                {bestRow === null && !isFirstRun ? null : (
+                    <p className="m-0 text-sm font-medium text-ink">
+                        {bestRow === null ? (
+                            <PendingSentence write={engineOptimumText} />
+                        ) : (
+                            engineOptimumText(
+                                format.exactPercent(bestRow.riskPct / 100),
+                            )
+                        )}
+                    </p>
                 )}
-            />
-            <SimulationFailureNotice message={error} />
+            </div>
             <DataTable<Row>
-                className="app-prop-calculator__optimal-risk-table tabular-nums"
+                className="app-prop-calculator__optimal-risk-table"
                 columns={columns}
                 data={rows}
                 emptyState={
@@ -298,6 +282,9 @@ export default function OptimalRiskTable({
                         title={t('noDataTitle')}
                     />
                 }
+                hasBar={false}
+                hasColumnsMenu
+                initialColumnVisibility={HIDDEN_COLUMNS}
                 initialSorting={[{ desc: false, id: 'risk' }]}
                 isCurrentRow={(r) => r.riskPct === closestRiskPct}
                 isLoading={isFirstRun}
@@ -305,7 +292,7 @@ export default function OptimalRiskTable({
                 rowId={(r) => String(r.riskPct)}
                 skeletonRows={levels.accepted.length}
             />
-        </div>
+        </ToolSection>
     );
 }
 
@@ -324,7 +311,8 @@ function bankrollColumns({ format, t }: ToolsText): DataTableColumn<Row>[] {
                 />
             ),
             header: t('column.noPayout'),
-            id: 'noPayout',
+            id: SimOutputColumn.NoPayout,
+            meta: { kind: DataTableColumnKind.Number },
             sortUndefined: 'last',
         },
         {
@@ -340,7 +328,8 @@ function bankrollColumns({ format, t }: ToolsText): DataTableColumn<Row>[] {
                 />
             ),
             header: t('optimalRisk.batchLoss'),
-            id: 'batchLoss',
+            id: BATCH_LOSS_COLUMN,
+            meta: { kind: DataTableColumnKind.Number },
             sortUndefined: 'last',
         },
     ];

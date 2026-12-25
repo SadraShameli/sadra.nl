@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import { z } from 'zod';
 
 import { AuthErrorCode } from '~/lib/auth/AuthErrorCode';
+import { sentenceOf } from '~/lib/i18n/sentenceOf';
 
 const TOO_MANY_REQUESTS = 429;
 
@@ -22,7 +23,7 @@ export function useAuthErrorText(): AuthErrorTranslator {
     return useCallback(
         ({ code, status }, fallback) => {
             const known = authErrorCodeSchema.safeParse(code);
-            if (known.success) return t(`codes.${known.data}`);
+            if (known.success) return sentenceOf(t(`codes.${known.data}`));
             return status === TOO_MANY_REQUESTS
                 ? t('tooManyRequests')
                 : fallback;

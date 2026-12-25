@@ -174,11 +174,13 @@ export function ChartTimeAxis({
 export function ChartValueAxis({
     axisId = 0,
     hasGrid = true,
+    isZeroLabelAtEnd = false,
     scale,
     text,
     zeroLabel,
 }: AxisIdentity & {
     readonly hasGrid?: boolean;
+    readonly isZeroLabelAtEnd?: boolean;
     readonly scale: ValueScale;
     readonly text: TickText;
     readonly zeroLabel?: string;
@@ -210,7 +212,9 @@ export function ChartValueAxis({
                             ? undefined
                             : {
                                   ...CHART_REFERENCE_LABEL_PROPS,
-                                  position: 'insideBottomLeft',
+                                  position: isZeroLabelAtEnd
+                                      ? 'insideBottomRight'
+                                      : 'insideBottomLeft',
                                   value: zeroLabel,
                               }
                     }

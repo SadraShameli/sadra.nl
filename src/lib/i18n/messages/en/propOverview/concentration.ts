@@ -7,7 +7,7 @@ export const propOverviewConcentrationMessages = {
         unreadable:
             '{firm}: {unreadable, plural, one {{unreadable, number} account} other {{unreadable, number} accounts}} could not be read, so the amount may be out of date.',
     },
-    emptyTitle: 'No accounts yet',
+    emptyTitle: 'No funded account in profit yet',
     inProfit: '{count} of {total}',
     inProfitHeader: 'Accounts in profit',
     limits: {
@@ -18,7 +18,7 @@ export const propOverviewConcentrationMessages = {
     },
     modeledFirmsOnly: 'Accounts without a plan are not counted.',
     recentPayouts:
-        '{count, plural, one {{count, number} payout} other {{count, number} payouts}}, {amount} in the last {days} days',
+        '{count, plural, one {{count, number} payout} other {{count, number} payouts}}, {amount} in {days} days',
     recentPayoutsHeader: 'Recent payouts',
     sinceLive:
         '{count, plural, one {{count, number} payout} other {{count, number} payouts}}, {amount} {date, select, never {in total} other {since {date}}}',

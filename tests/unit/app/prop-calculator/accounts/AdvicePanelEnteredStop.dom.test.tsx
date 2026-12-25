@@ -28,6 +28,7 @@ import {
 } from '~/lib/prop-calculator/advisor';
 
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { findPanel, panelOf } from './advicePanels';
 
 const USER_ID = 'user-a';
 const ACCOUNT_ID = 'account-a';
@@ -112,14 +113,6 @@ vi.mock(
     }),
 );
 
-vi.mock('~/lib/auth/client', () => ({
-    useSession: () => ({
-        data: { user: { id: 'user-a' } },
-        error: null,
-        isPending: false,
-    }),
-}));
-
 vi.mock('next/navigation', () => ({
     usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -177,10 +170,10 @@ vi.mock(
                 advisor: { assemble: (results: []) => unknown };
             }) => {
                 adviceBox.inputs.push(input);
-                if (adviceBox.loading) return { phase: 'loading' };
                 return {
                     advice: input.advisor.assemble([]),
                     failedOptima: [],
+                    optima: { phase: adviceBox.loading ? 'loading' : 'ready' },
                     phase: 'ready',
                     values: { phase: 'idle' },
                 };
@@ -189,8 +182,7 @@ vi.mock(
     },
 );
 
-const { AdvicePanel } =
-    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel');
+const { AdvicePanel } = await import('./AdvicePanel');
 
 function account(overrides: Record<string, unknown> = {}) {
     return {
@@ -496,59 +488,27 @@ describe('the advice panel passes the entered instrument and stop to the advisor
         expect(document.activeElement).toBe(field);
     });
 
-    it('keeps the last advice on screen with a recomputing notice and no accepted size while the engine job runs for the new stop', () => {
+    it('keeps the trades for today on screen while the simulations run for the new stop', () => {
         render();
         setField('#daily-card-stop', '20');
         settle();
-        expect(container.textContent).toContain('Today');
+        expect(findPanel(container, 'Your trades for today')).not.toBeNull();
 
         adviceBox.loading = true;
         setField('#daily-card-stop', '5');
         settle();
 
-        const text = container.textContent;
-        expect(text).toContain(
-            'Calculating again. You still see the previous figures.',
-        );
-        expect(text).toContain(
-            'Calculating again. You still see the previous figures.',
-        );
-        expect(text).toContain('Today');
-        expect(text).toContain('Trade');
+        expect(
+            panelOf(container, 'Your trades for today').textContent,
+        ).toContain('$250');
+        expect(
+            panelOf(container, 'Best choices in the simulation').getAttribute(
+                'aria-busy',
+            ),
+        ).toBe('true');
         expect(
             container.querySelector('[data-slot="pending-page"]'),
         ).toBeNull();
-    });
-
-    it('holds the figures back, not stale advice, when no advice has been computed yet', () => {
-        adviceBox.loading = true;
-
-        render();
-
-        expect(
-            container.querySelector('[data-slot="pending-page"]'),
-        ).not.toBeNull();
-        expect(container.textContent).not.toContain('Recomputing');
-    });
-
-    it('drops the recomputing notice once the new advice arrives', () => {
-        render();
-        setField('#daily-card-stop', '20');
-        settle();
-        adviceBox.loading = true;
-        setField('#daily-card-stop', '5');
-        settle();
-        expect(container.textContent).toContain(
-            'Calculating again. You still see the previous figures.',
-        );
-
-        adviceBox.loading = false;
-        setField('#daily-card-stop', '6');
-        settle();
-
-        expect(container.textContent).not.toContain('Recomputing');
-        const placements = new Set(placementsOf(lastInput()));
-        expect(placements).toEqual(new Set([RungPlacement.Placeable]));
     });
 
     it('shows the inline contracts status only once the typed stop is the settled stop', () => {

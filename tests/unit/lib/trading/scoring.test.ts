@@ -58,6 +58,20 @@ function makeAnswers(overrides: Partial<Answers> = {}): Answers {
     };
 }
 
+function noteOf(
+    part: 'bias' | 'context' | 'dol' | 'state',
+    overrides: Partial<Answers> = {},
+): string | undefined {
+    const { componentScores } = scoreAssessment(
+        {
+            ...DEFAULT_PLAN,
+            knockouts: { ...DEFAULT_PLAN.knockouts, outsideMacroWindow: false },
+        },
+        makeAnswers(overrides),
+    );
+    return inEnglish([componentScores[part].note])[0];
+}
+
 function nyDateAt(hhmm: string): Date {
     return new Date(`2025-01-15T${hhmm}:00-05:00`);
 }
@@ -143,6 +157,81 @@ describe('scoreAssessment grading', () => {
             makeAnswers({ sl: { bb: false, ob: false, swing: true } }),
         );
         expect(weakened.score).toBeLessThanOrEqual(clean.score);
+    });
+});
+
+describe('the line under a score', () => {
+    it('says whether you are inside your hours and have trades left', () => {
+        const context = makeAnswers().context;
+        expect(noteOf('context')).toBe(
+            'Inside your trading hours, trades left',
+        );
+        expect(
+            noteOf('context', {
+                context: { ...context, windowQuotaUsed: true },
+            }),
+        ).toBe('Inside your trading hours, no trades left');
+        expect(
+            noteOf('context', { context: { ...context, windowId: null } }),
+        ).toBe('Outside your trading hours, trades left');
+    });
+
+    it('names no sweep or fit that the answers deny', () => {
+        expect(
+            noteOf('state', {
+                state: {
+                    dayType: 'balanced',
+                    displacement: 'toward',
+                    opposingSweep: false,
+                    setupType: 'continuation',
+                },
+            }),
+        ).toBe(
+            'Stops not taken first, last move toward the target, setup does not fit the day',
+        );
+        expect(noteOf('state')).toBe(
+            'Stops taken first, last move toward the target, setup fits the day',
+        );
+    });
+
+    it('describes the target that was chosen', () => {
+        expect(noteOf('dol')).toBe(
+            'No target chosen, one clear level, enough room',
+        );
+        expect(
+            noteOf('dol', {
+                dol: {
+                    bothSided: false,
+                    distanceR: 1,
+                    singular: false,
+                    type: 'NWOG',
+                },
+            }),
+        ).toBe('Target chosen, not one clear level, little room');
+    });
+
+    it('calls two unclear or opposite directions by their name', () => {
+        const bias = makeAnswers().bias;
+        expect(noteOf('bias', { bias: { ...bias, daily: 'unclear' } })).toBe(
+            'No clear daily direction',
+        );
+        expect(noteOf('bias', { bias: { ...bias, weekly: 'unclear' } })).toBe(
+            'Only the daily direction is clear',
+        );
+        expect(noteOf('bias', { bias: { ...bias, weekly: 'bearish' } })).toBe(
+            'Week and day disagree',
+        );
+    });
+
+    it('keeps the points of every part as they were', () => {
+        const { componentScores, score } = scoreAssessment(
+            DEFAULT_PLAN,
+            makeAnswers(),
+        );
+        expect(score).toBe(84.7);
+        expect(componentScores.state.earned).toBe(10);
+        expect(componentScores.context.earned).toBe(10);
+        expect(componentScores.dol.earned).toBe(9);
     });
 });
 

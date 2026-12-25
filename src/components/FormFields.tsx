@@ -39,6 +39,11 @@ export interface FormSelectOption<TValue> {
     readonly value: TValue;
 }
 
+interface FieldRequirements {
+    readonly covers: (error: string) => boolean;
+    readonly list: ReactNode;
+}
+
 interface FieldTexts {
     readonly description?: ReactNode;
     readonly isOptional?: boolean;
@@ -68,6 +73,7 @@ export function FormControlField<
     isOptional = false,
     label,
     name,
+    requirements,
 }: {
     children: (control: FormFieldControl<TFieldValues, TName>) => ReactNode;
     control: Control<TFieldValues, unknown, TTransformedValues>;
@@ -76,40 +82,53 @@ export function FormControlField<
     isOptional?: boolean;
     label: string;
     name: TName;
+    requirements?: FieldRequirements;
 }) {
     const id = useId();
     const errorId = `${id}-error`;
     const hintId = `${id}-hint`;
+    const hasHint = description !== undefined || requirements !== undefined;
     return (
         <Controller
             control={control}
             name={name}
-            render={({ field, fieldState }) => (
-                <Field
-                    data-disabled={isDisabled}
-                    data-invalid={fieldState.invalid}
-                >
-                    <FieldLabel htmlFor={id} isOptional={isOptional}>
-                        {label}
-                    </FieldLabel>
-                    {children({
-                        describedBy: describedBy({
-                            errorId: fieldState.invalid ? errorId : undefined,
-                            hintId:
-                                description === undefined ? undefined : hintId,
-                        }),
-                        field,
-                        id,
-                        isInvalid: fieldState.invalid,
-                    })}
-                    {description !== undefined && (
-                        <FieldDescription id={hintId}>
-                            {description}
-                        </FieldDescription>
-                    )}
-                    <FieldError errors={[fieldState.error]} id={errorId} />
-                </Field>
-            )}
+            render={({ field, fieldState }) => {
+                const isInvalid = fieldState.invalid && !isDisabled;
+                const isErrorShown =
+                    isInvalid &&
+                    requirements?.covers(fieldState.error?.message ?? '') !==
+                        true;
+                return (
+                    <Field data-disabled={isDisabled} data-invalid={isInvalid}>
+                        <FieldLabel htmlFor={id} isOptional={isOptional}>
+                            {label}
+                        </FieldLabel>
+                        {children({
+                            describedBy: describedBy({
+                                errorId: isErrorShown ? errorId : undefined,
+                                hintId: hasHint ? hintId : undefined,
+                            }),
+                            field,
+                            id,
+                            isInvalid,
+                        })}
+                        {description !== undefined && (
+                            <FieldDescription id={hintId}>
+                                {description}
+                            </FieldDescription>
+                        )}
+                        {requirements !== undefined && (
+                            <div id={hintId}>{requirements.list}</div>
+                        )}
+                        {isErrorShown && (
+                            <FieldError
+                                errors={[fieldState.error]}
+                                id={errorId}
+                            />
+                        )}
+                    </Field>
+                );
+            }}
         />
     );
 }
@@ -188,18 +207,25 @@ export function FormPasswordField<
     label,
     name,
     placeholder,
+    requirements,
 }: {
     autoComplete: 'current-password' | 'new-password';
     control: Control<TFieldValues, unknown, TTransformedValues>;
     label: string;
     name: FieldPathByValue<TFieldValues, string>;
     placeholder?: string;
+    requirements?: FieldRequirements;
 }) {
     const t = useTranslations('common.passwordField');
     const [isShown, setIsShown] = useState(false);
     const Icon = isShown ? EyeOff : Eye;
     return (
-        <FormControlField control={control} label={label} name={name}>
+        <FormControlField
+            control={control}
+            label={label}
+            name={name}
+            requirements={requirements}
+        >
             {({ describedBy, field, id, isInvalid }) => (
                 <div className="relative">
                     <Input
@@ -221,7 +247,7 @@ export function FormPasswordField<
                     <Button
                         aria-controls={id}
                         aria-label={t(isShown ? 'hide' : 'show')}
-                        className="absolute inset-y-0 right-0 aspect-square h-full text-ink-muted hover:text-ink"
+                        className="absolute inset-y-0 right-0 h-full w-11 text-ink-muted hover:bg-transparent hover:text-ink"
                         onClick={() => setIsShown(!isShown)}
                         size="icon"
                         type="button"

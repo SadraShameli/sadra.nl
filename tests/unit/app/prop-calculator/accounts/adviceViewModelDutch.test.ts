@@ -5,7 +5,6 @@ import {
     adviceViewModel,
     type PersonalLimits,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceViewModel';
-import { ledgerOnlyPlanLabel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/externalFirmOptions';
 import { hasFigure } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { Locale } from '~/lib/i18n/Locale';
@@ -22,9 +21,6 @@ import {
 import {
     type Advice,
     AdviceSource,
-    type AdviceStaleness,
-    AdviceStalenessKind,
-    AdviceStalenessReason,
     DEFAULT_RULEBOOK,
     EvalSizingAdvisor,
     NO_PENDING_PAYOUT_COUNTS,
@@ -89,7 +85,7 @@ function readyViewOf(advice: Advice, limits = NO_PERSONAL_LIMITS) {
 }
 
 describe('the advice view model in Dutch', () => {
-    it('writes the headline date, the trade window and the limits of the day in Dutch', () => {
+    it('writes the headline date and the limits of the day in Dutch', () => {
         const limits: PersonalLimits = {
             caps: { ...NO_PERSONAL_CAPS, dailyProfitCap: dollars(750) },
             dailyLossLimit: dollars(1250.5),
@@ -97,10 +93,7 @@ describe('the advice view model in Dutch', () => {
         };
         const view = readyViewOf(adviceOf(), limits);
 
-        expect(view.headline).toMatch(/, 23 sep 2026$/u);
-        expect(view.dailyPlanCard?.windowRuleText).toMatch(
-            /^Hoogstens (?:één trade|\d+ trades) per venster$/u,
-        );
+        expect(view.headline).toMatch(/, met je saldo van 23 sep 2026\.$/u);
         expect(view.dailyPlanCard?.stopReasonText).toMatch(
             /^Het plan stopt na \d+ trades?/u,
         );
@@ -130,29 +123,7 @@ describe('the advice view model in Dutch', () => {
         expect(plain(wait?.documentedText)).toBe(
             'Je hebt nog $ 1.234,50 winst nodig.',
         );
-        expect(plain(wait?.withdrawableText ?? undefined)).toBe(
-            'Je kunt $ 2.500 opnemen, vanwege de buffer die je houdt',
-        );
-    });
-
-    it('says in Dutch why stale advice hides its amounts', () => {
-        const staleness: AdviceStaleness = {
-            kind: AdviceStalenessKind.Stale,
-            noHolidayCalendarDisclosure: false,
-            reasons: [AdviceStalenessReason.SessionSnapshotStale],
-            snapshotAsOf: '2026-09-23',
-        };
-        const view = adviceViewModel(
-            DUTCH,
-            adviceOf({ staleness }),
-            NO_PERSONAL_LIMITS,
-        );
-
-        expect(view).toMatchObject({
-            kind: AdviceDisplayKind.Stale,
-            message: 'Vul het saldo van vandaag in om weer advies te krijgen.',
-            reasonTexts: ['Je laatste saldo is meer dan één handelsdag oud.'],
-        });
+        expect(wait?.ruleCappedWithdrawable).toBe(2500);
     });
 
     it('decodes an engine error before it is shown', () => {
@@ -177,10 +148,6 @@ describe('the advice view model in Dutch', () => {
 });
 
 describe('values the language must not change', () => {
-    it('stores the same ledger-only plan label in either language', () => {
-        expect(ledgerOnlyPlanLabel(PLAN, 75_000)).toContain('$75K');
-    });
-
     it('treats the Dutch missing figure as missing', () => {
         expect(hasFigure(DUTCH_ACCOUNT_DETAIL_TEXT.format.notApplicable)).toBe(
             false,

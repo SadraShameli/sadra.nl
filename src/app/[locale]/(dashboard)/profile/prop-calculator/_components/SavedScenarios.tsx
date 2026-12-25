@@ -11,7 +11,7 @@ import {
     useState,
     useSyncExternalStore,
 } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
@@ -37,11 +37,10 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { useSession } from '~/lib/auth/client';
 import { errorMessage } from '~/lib/errorMessage';
 import { useErrorText, useText } from '~/lib/i18n/useText';
-import { type TradingFirm } from '~/lib/prop-calculator';
+import { formNameSchema } from '~/lib/schemas/formText';
+import { MAX_SCENARIO_NAME_LENGTH } from '~/lib/schemas/propAccounts';
 import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
-
-import type { CalculatorState } from './types';
 
 import { type ScenarioImportOutcome } from './savedScenarioSync';
 import {
@@ -59,16 +58,18 @@ import {
     validateAccountScenario,
 } from './savedScenarioSync';
 import {
-    decodeState,
-    encodeState,
-    type EncodeStateOptions,
+    isScenarioOf,
+    scenarioQueryOf,
+    type ScenarioTool,
+} from './scenarioTool';
+import {
     loadScenarios,
     persistScenarios,
     type SavedScenarioRecord,
 } from './urlState';
 
 const savedScenarioFormSchema = z.object({
-    name: z.string().trim().min(1),
+    name: formNameSchema(MAX_SCENARIO_NAME_LENGTH),
 });
 
 const SCENARIO_SKELETON_ROWS = ['first', 'second', 'third'] as const;
@@ -80,20 +81,19 @@ const subscribeToImportRuns = (listener: () => void) =>
 
 interface ClearAllButtonProperties {
     busy: boolean;
-    confirmation: null | string;
+    confirmation: string;
     onClearAll: () => void;
 }
 
 interface SavedScenariosProperties {
-    encodeOptions: EncodeStateOptions;
-    firms: readonly TradingFirm[];
-    onLoad: (next: CalculatorState) => void;
-    state: CalculatorState;
+    onLoad: (record: SavedScenarioRecord) => void;
+    query: string;
+    tool?: ScenarioTool;
 }
 
 interface ScenarioPanelProperties<TRecord extends SavedScenarioRecord> {
     busy: boolean;
-    clearAllConfirmation: null | string;
+    clearAllConfirmation: string;
     heading: string;
     loadError: null | string;
     onClearAll: () => void;
@@ -110,44 +110,37 @@ interface ScenarioStoreErrorProperties {
 }
 
 interface ScenarioStoreProperties {
-    encodeOptions: EncodeStateOptions;
     onLoad: (record: SavedScenarioRecord) => void;
-    state: CalculatorState;
+    query: string;
+    tool: ScenarioTool;
 }
 
 export default function SavedScenarios({
-    encodeOptions,
-    firms,
     onLoad,
-    state,
+    query,
+    tool = null,
 }: SavedScenariosProperties) {
     const t = useTranslations('propTools.savedScenarios');
     const [open, setOpen] = useState(false);
 
     const handleLoad = (record: SavedScenarioRecord) => {
-        const parameters = new URLSearchParams(record.params);
-        const next = decodeState(parameters, firms, state);
-        onLoad(next);
+        onLoad(record);
         setOpen(false);
     };
 
     return (
         <Popover onOpenChange={setOpen} open={open}>
             <PopoverTrigger asChild>
-                <Button
-                    className="h-7 gap-1.5 px-2 text-xs"
-                    size="sm"
-                    variant="outline"
-                >
-                    <Bookmark className="size-3.5" />
+                <Button size="sm" variant="outline">
+                    <Bookmark />
                     {t('title')}
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-80">
+            <PopoverContent align="start" className="w-80">
                 <ScenarioStores
-                    encodeOptions={encodeOptions}
                     onLoad={handleLoad}
-                    state={state}
+                    query={scenarioQueryOf(query, tool)}
+                    tool={tool}
                 />
             </PopoverContent>
         </Popover>
@@ -155,9 +148,9 @@ export default function SavedScenarios({
 }
 
 function AccountScenarios({
-    encodeOptions,
     onLoad,
-    state,
+    query,
+    tool,
     userId,
 }: ScenarioStoreProperties & { userId: string }) {
     const toolsText = useText('propTools');
@@ -230,13 +223,17 @@ function AccountScenarios({
             api.propAccounts.scenario.list.pathFilter(),
         );
 
+    const records =
+        serverRows === undefined
+            ? null
+            : accountScenarioRecords(serverRows, userId);
     const writeError = useErrorText();
 
     const handleSave = async (name: string) => {
-        const validation = validateAccountScenario(
-            name,
-            encodeState(state, encodeOptions).toString(),
-        );
+        if (isTakenByOtherTool(records ?? [], name, tool)) {
+            return t('savedScenarios.nameTaken');
+        }
+        const validation = validateAccountScenario(name, query);
         if (!validation.ok) return validation.error;
         try {
             await saveScenario(validation.scenario);
@@ -248,10 +245,7 @@ function AccountScenarios({
     };
 
     const handleReplace = async (record: AccountScenarioRecord) => {
-        const validation = validateAccountScenario(
-            record.name,
-            encodeState(state, encodeOptions).toString(),
-        );
+        const validation = validateAccountScenario(record.name, query);
         if (!validation.ok) {
             toast.error(writeError(validation.error));
             return;
@@ -285,9 +279,7 @@ function AccountScenarios({
     };
 
     const scenarios =
-        serverRows === undefined
-            ? null
-            : accountScenarioRecords(serverRows, userId);
+        records?.filter((record) => isScenarioOf(record, tool)) ?? null;
 
     return (
         <ScenarioPanel
@@ -310,7 +302,7 @@ function AccountScenarios({
                       )
                     : null
             }
-            onClearAll={() => void handleClearAll(scenarios ?? [])}
+            onClearAll={() => void handleClearAll(records ?? [])}
             onDelete={(record) => void handleDelete(record)}
             onLoad={onLoad}
             onReplace={(record) => void handleReplace(record)}
@@ -328,17 +320,15 @@ function ClearAllButton({
     const t = useTranslations('propTools.savedScenarios');
     const button = (
         <Button
-            className="h-auto px-1 py-0 text-xs text-muted-foreground"
+            className="self-start"
             disabled={busy}
-            onClick={confirmation === null ? onClearAll : undefined}
             size="sm"
             type="button"
-            variant="ghost"
+            variant="destructive"
         >
             {t('clearAll')}
         </Button>
     );
-    if (confirmation === null) return button;
     return (
         <ConfirmDialog
             confirmLabel={t('clearAll')}
@@ -355,11 +345,17 @@ function isSettledScenarioStore(store: ScenarioStore): boolean {
     return store === ScenarioStore.Account || store === ScenarioStore.Local;
 }
 
-function LocalScenarios({
-    encodeOptions,
-    onLoad,
-    state,
-}: ScenarioStoreProperties) {
+function isTakenByOtherTool(
+    records: readonly SavedScenarioRecord[],
+    name: string,
+    tool: ScenarioTool,
+): boolean {
+    return records.some(
+        (record) => record.name === name && !isScenarioOf(record, tool),
+    );
+}
+
+function LocalScenarios({ onLoad, query, tool }: ScenarioStoreProperties) {
     const t = useTranslations('propTools.savedScenarios');
     const [scenarios, setScenarios] = useState<SavedScenarioRecord[]>([]);
 
@@ -368,11 +364,13 @@ function LocalScenarios({
     }, []);
 
     const handleSave = (name: string) => {
-        const parameters = encodeState(state, encodeOptions).toString();
+        if (isTakenByOtherTool(scenarios, name, tool)) {
+            return Promise.resolve(t('nameTaken'));
+        }
         const filtered = scenarios.filter((s) => s.name !== name);
         const next: SavedScenarioRecord[] = [
             ...filtered,
-            { name, params: parameters, savedAt: Date.now() },
+            { name, params: query, savedAt: Date.now() },
         ].toSorted((a, b) => b.savedAt - a.savedAt);
         persistScenarios(next);
         setScenarios(next);
@@ -380,10 +378,9 @@ function LocalScenarios({
     };
 
     const handleReplace = (record: SavedScenarioRecord) => {
-        const parameters = encodeState(state, encodeOptions).toString();
         const next = scenarios.map((s) =>
             s.name === record.name
-                ? { ...s, params: parameters, savedAt: Date.now() }
+                ? { ...s, params: query, savedAt: Date.now() }
                 : s,
         );
         persistScenarios(next);
@@ -404,7 +401,7 @@ function LocalScenarios({
     return (
         <ScenarioPanel
             busy={false}
-            clearAllConfirmation={null}
+            clearAllConfirmation={t('clearLocalWarning')}
             heading={t('localHeading')}
             loadError={null}
             onClearAll={handleClearAll}
@@ -412,7 +409,7 @@ function LocalScenarios({
             onLoad={onLoad}
             onReplace={handleReplace}
             onSave={handleSave}
-            scenarios={scenarios}
+            scenarios={scenarios.filter((record) => isScenarioOf(record, tool))}
         />
     );
 }
@@ -436,7 +433,6 @@ function ScenarioPanel<TRecord extends SavedScenarioRecord>({
         resolver: zodResolver(savedScenarioFormSchema),
     });
     const formId = useId();
-    const scenarioName = useWatch({ control: form.control, name: 'name' });
 
     const handleSave = form.handleSubmit(async (values) => {
         const error = await onSave(values.name);
@@ -450,7 +446,7 @@ function ScenarioPanel<TRecord extends SavedScenarioRecord>({
     return (
         <div className="flex flex-col gap-3">
             <div className="text-sm font-semibold">{t('saveTitle')}</div>
-            <form className="flex gap-2" onSubmit={handleSave}>
+            <form className="flex gap-2" noValidate onSubmit={handleSave}>
                 <Controller
                     control={form.control}
                     name="name"
@@ -461,7 +457,6 @@ function ScenarioPanel<TRecord extends SavedScenarioRecord>({
                         >
                             <Input
                                 aria-invalid={fieldState.invalid}
-                                className="h-8"
                                 id={`${formId}-name`}
                                 placeholder={t('name')}
                                 type="text"
@@ -471,27 +466,13 @@ function ScenarioPanel<TRecord extends SavedScenarioRecord>({
                         </Field>
                     )}
                 />
-                <Button
-                    className="h-8 px-3 text-xs"
-                    disabled={busy || !scenarioName.trim()}
-                    size="sm"
-                    type="submit"
-                >
+                <Button disabled={busy} type="submit">
                     {t('save')}
                 </Button>
             </form>
 
-            <div className="border-t border-border/50 pt-2">
-                <div className="mb-2 flex items-center justify-between">
-                    <PanelSubheading>{heading}</PanelSubheading>
-                    {scenarios !== null && scenarios.length > 0 && (
-                        <ClearAllButton
-                            busy={busy}
-                            confirmation={clearAllConfirmation}
-                            onClearAll={onClearAll}
-                        />
-                    )}
-                </div>
+            <div className="flex flex-col gap-2 border-t border-line pt-3">
+                <PanelSubheading>{heading}</PanelSubheading>
                 {loadError === null ? null : (
                     <Alert variant="destructive">
                         <AlertDescription>{loadError}</AlertDescription>
@@ -517,12 +498,12 @@ function ScenarioPanel<TRecord extends SavedScenarioRecord>({
                             <li
                                 className={cn(
                                     'app-prop-calculator__saved-scenario-item',
-                                    'flex items-center justify-between gap-2 rounded-md px-2 py-1 hover:bg-accent',
+                                    '-mx-2 flex items-center justify-between gap-2 rounded-md px-2 py-1 hover:bg-accent',
                                 )}
                                 key={s.name}
                             >
                                 <Button
-                                    className="h-auto flex-1 justify-start px-1 py-0 text-sm font-normal"
+                                    className="min-w-0 flex-1 justify-start px-0 text-left font-normal wrap-anywhere whitespace-normal hover:bg-transparent has-[>svg]:px-0"
                                     onClick={() => onLoad(s)}
                                     size="sm"
                                     type="button"
@@ -562,6 +543,13 @@ function ScenarioPanel<TRecord extends SavedScenarioRecord>({
                         ))}
                     </ul>
                 )}
+                {scenarios !== null && scenarios.length > 0 && (
+                    <ClearAllButton
+                        busy={busy}
+                        confirmation={clearAllConfirmation}
+                        onClearAll={onClearAll}
+                    />
+                )}
             </div>
         </div>
     );
@@ -577,13 +565,7 @@ function ScenarioStoreError({
             <Alert variant="destructive">
                 <AlertDescription>{message}</AlertDescription>
             </Alert>
-            <Button
-                className="h-7 px-2 text-xs"
-                onClick={onRetry}
-                size="sm"
-                type="button"
-                variant="outline"
-            >
+            <Button onClick={onRetry} size="sm" type="button" variant="outline">
                 {t('tryAgain')}
             </Button>
         </div>
@@ -604,11 +586,7 @@ function ScenarioStoreLoading() {
     );
 }
 
-function ScenarioStores({
-    encodeOptions,
-    onLoad,
-    state,
-}: ScenarioStoreProperties) {
+function ScenarioStores({ onLoad, query, tool }: ScenarioStoreProperties) {
     const t = useTranslations('propTools.savedScenarios');
     const session = useSession();
     const userId = session.data?.user.id ?? null;
@@ -627,21 +605,15 @@ function ScenarioStores({
         case ScenarioStore.Account: {
             return userId === null ? null : (
                 <AccountScenarios
-                    encodeOptions={encodeOptions}
                     onLoad={onLoad}
-                    state={state}
+                    query={query}
+                    tool={tool}
                     userId={userId}
                 />
             );
         }
         case ScenarioStore.Local: {
-            return (
-                <LocalScenarios
-                    encodeOptions={encodeOptions}
-                    onLoad={onLoad}
-                    state={state}
-                />
-            );
+            return <LocalScenarios onLoad={onLoad} query={query} tool={tool} />;
         }
         case ScenarioStore.Pending: {
             return <ScenarioStoreLoading />;

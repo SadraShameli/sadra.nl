@@ -60,21 +60,16 @@ export function CvPeriodField({
 
     if (period === null) {
         return (
-            <FieldSet className="min-w-0 gap-2">
-                <FieldLegend variant="label">{t('title')}</FieldLegend>
-                <AddItemButton
-                    label={t('add')}
-                    onAdd={() =>
-                        save({ end: null, start: cvMonthOf(new Date()) })
-                    }
-                />
-            </FieldSet>
+            <AddItemButton
+                label={t('add')}
+                onAdd={() => save({ end: null, start: cvMonthOf(new Date()) })}
+            />
         );
     }
 
     return (
         <FieldSet className="min-w-0 gap-3">
-            <FieldLegend variant="label">{t('title')}</FieldLegend>
+            <FieldLegend className="sr-only">{t('title')}</FieldLegend>
             <div className="grid gap-4 md:grid-cols-2">
                 <CvMonthField
                     form={form}
@@ -94,7 +89,7 @@ export function CvPeriodField({
             {endError?.message !== undefined && (
                 <FieldError>{endError.message}</FieldError>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <Field className="w-fit" orientation="horizontal">
                     <Checkbox
                         checked={period.end === null}
@@ -112,7 +107,7 @@ export function CvPeriodField({
                     onClick={() => save(null)}
                     size="sm"
                     type="button"
-                    variant="ghost"
+                    variant="destructive-ghost"
                 >
                     {t('remove')}
                 </Button>

@@ -318,7 +318,7 @@ function CoverLetterForm({
                     )}
                 </Field>
                 <Field data-invalid={errors.company !== undefined}>
-                    <FieldLabel htmlFor={`${formId}-company`}>
+                    <FieldLabel htmlFor={`${formId}-company`} isOptional>
                         {t('coverLetters.company')}
                     </FieldLabel>
                     <Input

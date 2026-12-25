@@ -34,10 +34,7 @@ export async function buildToolMetadata(id: ToolId): Promise<Metadata> {
             count: FIRM_COUNT,
         }),
         locale: format.locale,
-        title: t('metadata.toolTitle', {
-            hub: t('metadata.hubTitle'),
-            tool: navigation.t(entry.labelKey),
-        }),
+        title: navigation.t(entry.labelKey),
     });
 }
 

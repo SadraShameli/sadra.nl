@@ -56,15 +56,11 @@ describe('toolNavItems', () => {
         );
         expect(
             toolNavItems(QUERY).map((item) => navigationLabel(item.labelKey)),
-        ).toEqual(['Simulate', 'Analysis', 'Size', 'Compare', 'Plan', 'Labs']);
-    });
-
-    it('makes a group with one tool a plain item with no pages', () => {
-        const analysis = itemLabelled('Analysis');
-        expect(analysis.pages).toBeUndefined();
-        expect(analysis).toEqual(
-            toolNavPage(toolCatalogEntry(ToolId.Analysis), QUERY),
-        );
+        ).toEqual([
+            'Simulate your strategy',
+            'Choose your plan and risk',
+            'Plan your money',
+        ]);
     });
 
     it('lists each group tools as its pages, in catalog order, and opens the group on its first page', () => {

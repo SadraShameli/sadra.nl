@@ -3,7 +3,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FunnelCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/FunnelCard';
-import { type FunnelCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import {
+    type FunnelCardModel,
+    FunnelCohortStage,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 
 import { infoText } from '../infoPopover';
 
@@ -57,6 +60,14 @@ function row(
     };
 }
 
+function stageCells(container: ParentNode): readonly (null | string)[] {
+    return [
+        ...(container
+            .querySelectorAll(':scope table')[1]
+            ?.querySelectorAll(':scope tbody td') ?? []),
+    ].map((cell) => cell.textContent);
+}
+
 describe('FunnelCard', () => {
     let container: HTMLDivElement;
     let root: Root;
@@ -74,29 +85,6 @@ describe('FunnelCard', () => {
         });
         document.body.replaceChildren();
         vi.unstubAllGlobals();
-    });
-
-    it('shows fees, net payouts and net dollars per firm', () => {
-        act(() => {
-            root.render(
-                <FunnelCard
-                    model={model({
-                        rows: [
-                            row({
-                                fees: '$350.00',
-                                firm: 'Alpha Prop',
-                                key: 'alpha',
-                                net: '$550.00',
-                                netPayouts: '$900.00',
-                            }),
-                        ],
-                    })}
-                />,
-            );
-        });
-        expect(container.textContent).toContain('$350.00');
-        expect(container.textContent).toContain('$900.00');
-        expect(container.textContent).toContain('$550.00');
     });
 
     it('shows the structural and within-plan bust counts per firm, with the disclosure (F-V20)', () => {
@@ -234,7 +222,12 @@ describe('FunnelCard', () => {
         expect(container.textContent).toContain('3 accounts, 1 separate');
     });
 
-    it('shows fees, net payouts and net per stage under the label of the cohort they cover', () => {
+    it('shows one line per firm with the money of each stage, and a dash for a stage no account reached', () => {
+        const dollars = {
+            fees: '$450.00',
+            net: '-$150.00',
+            netPayouts: '$300.00',
+        };
         act(() => {
             root.render(
                 <FunnelCard
@@ -242,41 +235,39 @@ describe('FunnelCard', () => {
                         rows: [row({ firm: 'Alpha Prop', key: 'alpha' })],
                         stageDollars: [
                             {
-                                fees: '$450.00',
                                 firm: 'Alpha Prop',
-                                key: 'alpha-purchased',
-                                net: '-$150.00',
-                                netPayouts: '$300.00',
-                                stage: 'Purchased',
-                            },
-                            {
-                                fees: '$450.00',
-                                firm: 'Alpha Prop',
-                                key: 'alpha-funded',
-                                net: '-$150.00',
-                                netPayouts: '$300.00',
-                                stage: 'Funded',
+                                key: 'alpha',
+                                stages: {
+                                    [FunnelCohortStage.FirstPayout]: null,
+                                    [FunnelCohortStage.Funded]: dollars,
+                                    [FunnelCohortStage.MovedLive]: null,
+                                    [FunnelCohortStage.Passed]: dollars,
+                                    [FunnelCohortStage.Purchased]: dollars,
+                                },
                             },
                         ],
                     })}
                 />,
             );
         });
-        const title = [...container.querySelectorAll('h3')].find(
-            (heading) => heading.textContent === 'Spend per stage',
-        );
-        const rows = [
-            ...(title?.parentElement?.querySelectorAll(':scope tbody tr') ??
-                []),
-        ].map((tableRow) =>
-            [...tableRow.querySelectorAll('th, td')].map(
-                (cell) => cell.textContent,
-            ),
-        );
-        expect(rows).toEqual([
-            ['Alpha Prop', 'Purchased', '$450.00', '$300.00', '-$150.00'],
-            ['Alpha Prop', 'Funded', '$450.00', '$300.00', '-$150.00'],
+        expect(stageCells(container).slice(0, 3)).toEqual([
+            '-$150.00',
+            '-$150.00',
+            '-$150.00',
         ]);
+        expect(stageCells(container)[3]).toContain('No account got this far.');
+        for (const [choice, amount] of [
+            ['Spend', '$450.00'],
+            ['Payouts', '$300.00'],
+        ]) {
+            const button = [
+                ...container.querySelectorAll<HTMLElement>('[role="radio"]'),
+            ].find((candidate) => candidate.textContent === choice);
+            act(() => {
+                button?.click();
+            });
+            expect(stageCells(container)[0]).toBe(amount);
+        }
     });
 
     it('lists the untested stage gaps of every plan', () => {

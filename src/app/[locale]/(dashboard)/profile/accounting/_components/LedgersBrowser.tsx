@@ -7,11 +7,14 @@ import { useCallback, useMemo } from 'react';
 import { z } from 'zod';
 
 import { LoadNotice } from '~/components/LoadedContent';
+import { MissingValue } from '~/components/MissingValue';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
-import { ToolPanel } from '~/components/ToolPanel';
-import { Badge } from '~/components/ui/badge';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    DataTableCardPriority,
+    type DataTableColumn,
+} from '~/components/ui/data-table';
 import { DataTableFacetSelect } from '~/components/ui/data-table-facet-select';
 import { EmptyState } from '~/components/ui/empty-state';
 import { CredentialRole } from '~/lib/accounting/credentials/index';
@@ -20,9 +23,15 @@ import { useText } from '~/lib/i18n/useText';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { ActiveConnectionNote } from './ActiveConnectionNote';
+import { BrowserCard } from './BrowserCard';
 import { NoConnectionPanel } from './NoConnectionPanel';
 import { columnWhenAnyRow, labelledColumn } from './tableColumns';
 import { useActiveCredentials } from './useActiveCredentials';
+
+const CODE_COLUMN = 'code';
+const ID_COLUMN = 'externalId';
+const HIDDEN_AT_FIRST = { [ID_COLUMN]: false };
+const BY_CODE = [{ desc: false, id: CODE_COLUMN }];
 
 export function LedgersBrowser() {
     type Ledger = RouterOutputs['accounting']['ledgers']['list'][number];
@@ -58,22 +67,14 @@ export function LedgersBrowser() {
     const columns = useMemo<DataTableColumn<Ledger>[]>(
         () => [
             {
-                accessorKey: 'externalId',
-                cell: ({ row }) => (
-                    <span className="text-muted-foreground tabular-nums">
-                        {row.original.externalId}
-                    </span>
-                ),
-                header: t('id'),
-            },
-            {
-                accessorKey: 'code',
+                accessorKey: CODE_COLUMN,
                 cell: ({ row }) => (
                     <span className="font-medium tabular-nums">
                         {row.original.code}
                     </span>
                 ),
                 header: t('code'),
+                meta: { cardPriority: DataTableCardPriority.Main },
             },
             {
                 accessorKey: 'description',
@@ -81,28 +82,39 @@ export function LedgersBrowser() {
                 meta: { isRowHeader: true },
             },
             labelledColumn<Ledger>({
-                cell: ({ row }) => (
-                    <Badge>{ledgerCategoryLabel(row.original.category)}</Badge>
-                ),
+                cell: ({ row }) => ledgerCategoryLabel(row.original.category),
                 codeOf: (row) => row.category,
                 collator: format.collator,
                 header: t('category'),
                 id: 'category',
                 labelOf: ledgerCategoryLabel,
+                meta: { cardPriority: DataTableCardPriority.Main },
             }),
             ...columnWhenAnyRow<Ledger>(
                 allLedgers,
                 (ledger) => ledger.group !== null,
                 {
                     accessorKey: 'group',
-                    cell: ({ row }) => (
-                        <span className="text-muted-foreground">
-                            {row.original.group}
-                        </span>
-                    ),
+                    cell: ({ row }) =>
+                        row.original.group === null ? (
+                            <MissingValue />
+                        ) : (
+                            <span className="text-muted-foreground">
+                                {row.original.group}
+                            </span>
+                        ),
                     header: t('group'),
                 },
             ),
+            {
+                accessorKey: ID_COLUMN,
+                cell: ({ row }) => (
+                    <span className="text-muted-foreground tabular-nums">
+                        {row.original.externalId}
+                    </span>
+                ),
+                header: t('id'),
+            },
         ],
         [allLedgers, format, ledgerCategoryLabel, t],
     );
@@ -115,8 +127,8 @@ export function LedgersBrowser() {
         return <NoConnectionPanel role={CredentialRole.Accounting} />;
 
     return (
-        <ToolPanel
-            description={
+        <BrowserCard
+            connections={
                 isConnectionsFailed ? undefined : (
                     <ActiveConnectionNote
                         credential={accounting}
@@ -125,7 +137,6 @@ export function LedgersBrowser() {
                     />
                 )
             }
-            title={t('title')}
         >
             <LoadNotice noun={loads('connections')} query={connections} />
             <StaleDataNotice queries={[ledgersQ]} subject="ledger accounts" />
@@ -144,6 +155,7 @@ export function LedgersBrowser() {
                     />
                 ) : (
                     <DataTable
+                        aria-label={t('title')}
                         columns={columns}
                         data={allLedgers}
                         emptyState={
@@ -163,11 +175,13 @@ export function LedgersBrowser() {
                                 />
                             </div>
                         )}
+                        initialColumnVisibility={HIDDEN_AT_FIRST}
+                        initialSorting={BY_CODE}
                         isLoading={isLoading}
                         rowId={(r) => r.externalId}
                     />
                 )
             ) : null}
-        </ToolPanel>
+        </BrowserCard>
     );
 }

@@ -4,6 +4,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchTradeChecklistPrepMessages: Translated<
     typeof tradeChecklistPrepMessages
 > = {
+    backToToday: 'Terug naar vandaag',
     checks: {
         accountRiskReset: 'Risico voor vandaag bepaald',
         economicEventsChecked: 'Economische agenda bekeken',
@@ -13,11 +14,14 @@ export const dutchTradeChecklistPrepMessages: Translated<
         mentalCheckIn: 'Gemoedstoestand bekeken',
         setupPlanWritten: 'Plan voor de setup uitgeschreven',
     },
-    clearDay: 'Deze dag verwijderen',
     dayScore: '{date} · {score}',
     dayScoreLabel: '{date}: {score}',
+    delete: 'Verwijderen',
+    deleteDescription:
+        'De vinkjes en de notities van deze dag worden definitief verwijderd.',
     deleteFailed: 'De voorbereiding kon niet worden verwijderd.',
-    disciplineScore: 'Vandaag gedaan',
+    deleteTitle: 'De voorbereiding van {date} verwijderen?',
+    done: '{done, number} van {total, number} gedaan',
     hints: {
         accountRiskReset:
             'Je weet je risico per trade en hoeveel trades je mag nemen.',
@@ -32,17 +36,23 @@ export const dutchTradeChecklistPrepMessages: Translated<
         setupPlanWritten:
             'Koersdoel, wat je laat instappen en wanneer het idee niet meer klopt.',
     },
+    historyHint: 'Kies een dag om te zien wat je deed.',
+    isDone: 'Gedaan',
+    isNotDone: 'Niet gedaan',
     last30Days: 'Laatste 30 dagen',
+    less: 'Minder gedaan',
+    more: 'Alles gedaan',
     noPrep: 'Geen voorbereiding',
+    noPrepOn: 'Geen voorbereiding op {date}',
     notesPlaceholder: 'Eén ding waar je vandaag op let.',
     prepFor: 'Voorbereiding voor {date}',
     readOnly: 'Een eerdere dag kun je alleen bekijken.',
-    save: 'Voorbereiding opslaan',
+    save: 'Opslaan',
     saveFailed:
         'De voorbereiding kon niet worden opgeslagen. Je wijzigingen staan er nog.',
     today: 'Voorbereiding van vandaag',
     unreadableDetail:
         'Ze staan als niet gedaan. De opgeslagen score blijft staan tot je opnieuw opslaat.',
     unreadableTitle: 'Sommige controles van deze dag zijn niet te lezen',
-    update: 'Wijzigingen opslaan',
+    unsaved: 'Niet opgeslagen',
 };

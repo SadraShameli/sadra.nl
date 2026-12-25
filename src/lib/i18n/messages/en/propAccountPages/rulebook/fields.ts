@@ -85,7 +85,7 @@ export const rulebookFieldMessages = {
             label: 'Stop for the day at a profit of (× risk)',
         },
         mffSearchFractions: {
-            hint: 'Parts of the cushion with commas between them, together 1.',
+            hint: 'Parts of the cushion with commas between them, together 100%. Only used for the fixed steps of MFF Rapid.',
             label: 'Risk per step (MFF Rapid)',
         },
         roundingStepCents: {
@@ -141,7 +141,7 @@ export const rulebookFieldMessages = {
             label: 'Amount per payout',
         },
         retainedCushionCents: {
-            hint: 'What stays in the account after a payout. At least {minimum}, unless you allow less below.',
+            hint: 'What stays in the account after a payout. At least {minimum}, unless you allow less.',
             label: 'Cushion you keep',
         },
     },

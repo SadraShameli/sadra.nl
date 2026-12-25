@@ -11,7 +11,7 @@ import { useErrorText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
 const fieldVariants = cva(
-    'group/field flex w-full gap-3 data-[invalid=true]:text-destructive',
+    'group/field flex w-full gap-2 data-[invalid=true]:text-destructive',
     {
         defaultVariants: {
             orientation: 'vertical',
@@ -209,10 +209,12 @@ function FieldRow({
         <div
             className={cn(
                 '-mb-4 grid gap-x-4',
-                isPairedOnPhone ? 'grid-cols-2' : 'grid-cols-1',
+                isPairedOnPhone
+                    ? 'grid-cols-2 max-md:[&>[data-slot=field]:last-child:nth-child(odd)]:col-span-2'
+                    : 'grid-cols-1',
                 FIELD_ROW_COLUMNS[columns],
                 '*:data-[slot=field]:row-span-4 *:data-[slot=field]:grid *:data-[slot=field]:min-w-0 *:data-[slot=field]:grid-rows-subgrid *:data-[slot=field]:gap-y-0 *:data-[slot=field]:pb-4',
-                '[&>[data-slot=field]>*:first-child]:self-end [&>[data-slot=field]>*:not(:last-child)]:mb-3',
+                '[&>[data-slot=field]>*:first-child]:self-end [&>[data-slot=field]>*:not(:first-child)]:self-start [&>[data-slot=field]>*:not(:last-child,:has(+select:last-child))]:mb-2',
                 className,
             )}
             data-slot="field-row"
@@ -302,4 +304,5 @@ export {
     FieldSeparator,
     FieldSet,
     FieldTitle,
+    OptionalMark,
 };

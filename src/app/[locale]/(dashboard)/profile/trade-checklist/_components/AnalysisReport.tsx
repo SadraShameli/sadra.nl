@@ -1,43 +1,41 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { BookmarkCheck, RotateCcw, Save } from 'lucide-react';
-import { useState, useTransition } from 'react';
+import { Pencil, RotateCcw } from 'lucide-react';
+import { type ReactNode, useState, useTransition } from 'react';
 
 import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 import type {
     Answers,
     AssessmentResult,
-    Recommendation,
     TradingPlanConfig,
 } from '~/lib/trading/types';
 
+import { SaveBar } from '~/components/dashboard';
 import {
-    expectancyStat,
-    outcomeCount,
-} from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/analytics/outcomeStats';
+    useAskBeforeLosingChanges,
+    useBlockNavigationWhile,
+} from '~/components/NavigationBlocker';
 import { reportActionFailure } from '~/components/reportActionFailure';
-import { StatStrip, StatStripSize } from '~/components/StatStrip';
-import { StatusRow, StatusTone } from '~/components/StatusRow';
+import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
-import { Badge } from '~/components/ui/badge';
+import { ToolSectionHeading } from '~/components/ToolSectionHeading';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent } from '~/components/ui/card';
+import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import { saveAssessment } from '~/lib/trading/actions';
 import { type OutcomeTally } from '~/lib/trading/analytics';
 import { readAssessmentText } from '~/lib/trading/AssessmentText';
 import { weightCategories } from '~/lib/trading/defaults';
-import { cn } from '~/lib/utilities';
 
-import {
-    ComponentScoreMeter,
-    ComponentScoresNotScored,
-    hasScoredComponents,
-} from './ComponentScores';
+import { expectancyStat } from './analytics/outcomeStats';
+import { gradeText } from './AssessmentBadges';
+import { ChecklistFrame } from './ChecklistFrame';
+import { ComponentScoreMeter, hasScoredComponents } from './ComponentScores';
 import { OutcomeDialog } from './OutcomeDialog';
-import { ReasonListPanel } from './ReasonListPanel';
+import { ReasonKind, ReasonList, ReasonListPanel } from './ReasonListPanel';
 
 export interface ReportPlan {
     readonly config: TradingPlanConfig;
@@ -45,52 +43,45 @@ export interface ReportPlan {
     readonly name: string;
 }
 
-const RECOMMENDATION_TONE: Record<Recommendation, StatusTone> = {
-    'hard-skip': StatusTone.Fail,
-    marginal: StatusTone.Warn,
-    skip: StatusTone.Fail,
-    'strong-take': StatusTone.Pass,
-    take: StatusTone.Pass,
-};
+const MIN_COMPARABLE_OUTCOMES = 3;
 
 export function AnalysisReport({
     answers,
+    aside,
     comparable,
     history,
+    onChangeAnswers,
     onRestart,
     onSaved,
     plan,
     result,
     savedId,
 }: {
-    answers: Answers;
-    comparable: OutcomeTally;
-    history: StoredAssessment[];
-    onRestart: () => void;
-    onSaved: (id: string) => void;
-    plan: ReportPlan;
-    result: AssessmentResult;
-    savedId: null | string;
+    readonly answers: Answers;
+    readonly aside?: ReactNode;
+    readonly comparable: OutcomeTally;
+    readonly history: readonly StoredAssessment[];
+    readonly onChangeAnswers: () => void;
+    readonly onRestart: () => void;
+    readonly onSaved: (id: string) => void;
+    readonly plan: ReportPlan;
+    readonly result: AssessmentResult;
+    readonly savedId: null | string;
 }) {
-    const { format, t } = useText('tradeChecklist');
-    const [savePending, startSave] = useTransition();
-    const [outcomeOpen, setOutcomeOpen] = useState(false);
+    const text = useText('tradeChecklist');
+    const { format, t } = text;
+    const [isSaving, startSave] = useTransition();
+    const [isOutcomeOpen, setIsOutcomeOpen] = useState(false);
+    const askBeforeLosing = useAskBeforeLosingChanges();
+    useBlockNavigationWhile(savedId === null);
 
-    const dollars =
+    const planDollars =
         answers.context.accountType === 'funded'
             ? plan.config.risk.fundedDollars
             : plan.config.risk.evalDollars;
-    const recommendedDollars = Math.round(
-        dollars * result.suggestedSizeMultiplier,
-    );
+    const isScored = hasScoredComponents(result.componentScores);
 
-    const isRiskAllowed = result.suggestedSizeMultiplier > 0;
-
-    const persist = (onComplete?: () => void) => {
-        if (savedId) {
-            onComplete?.();
-            return;
-        }
+    const save = (onDone?: () => void) => {
         startSave(async () => {
             try {
                 const { id } = await saveAssessment({
@@ -100,7 +91,7 @@ export function AnalysisReport({
                     result,
                 });
                 onSaved(id);
-                onComplete?.();
+                onDone?.();
             } catch (error) {
                 reportActionFailure(error, t('report.saveFailed'));
             }
@@ -108,250 +99,263 @@ export function AnalysisReport({
     };
 
     return (
-        <motion.div
-            animate={{ opacity: 1, y: 0 }}
-            className={cn(
-                'app-trade-checklist__analysis-report',
-                'flex flex-col gap-6',
-            )}
-            initial={{ opacity: 0, y: 8 }}
-            transition={{ duration: 0.25 }}
-        >
-            <Card className="overflow-hidden">
-                <CardContent className="grid gap-8 md:grid-cols-[auto_1fr]">
-                    <div className="flex flex-col items-center justify-center">
-                        <motion.div
-                            animate={{ opacity: 1, scale: 1 }}
-                            className="type-display-section text-ink"
-                            initial={{ opacity: 0, scale: 0.6 }}
-                            transition={{ stiffness: 200, type: 'spring' }}
-                        >
-                            {result.grade}
-                        </motion.div>
-                        <div className="mt-2 text-sm text-muted-foreground tabular-nums">
-                            {format.score(result.score)}
-                        </div>
-                    </div>
-
-                    <div className="flex flex-col gap-4">
-                        <div className="flex flex-col items-start gap-3">
-                            <Badge className="text-sm uppercase">
-                                {t(
-                                    `labels.recommendations.${result.recommendation}`,
-                                )}
-                            </Badge>
-                            <StatusRow
-                                className="w-full"
-                                detail={t('report.planRisk', {
-                                    plan: plan.name,
-                                    risk: format.wholeOrCentsCurrency(dollars),
-                                })}
-                                title={recommendationHeadline(
-                                    { format, t },
-                                    result.recommendation,
-                                    recommendedDollars,
-                                    dollars,
-                                )}
-                                tone={
-                                    RECOMMENDATION_TONE[result.recommendation]
+        <ChecklistFrame
+            aside={aside}
+            bar={
+                savedId === null ? (
+                    <SaveBar
+                        cancel={
+                            <Button
+                                disabled={isSaving}
+                                onClick={() => save()}
+                                type="button"
+                                variant="outline"
+                            >
+                                {t('report.save')}
+                            </Button>
+                        }
+                        note={
+                            <span className="max-md:hidden">
+                                {t('report.unsaved')}
+                            </span>
+                        }
+                        save={
+                            <Button
+                                disabled={isSaving}
+                                onClick={() =>
+                                    save(() => setIsOutcomeOpen(true))
                                 }
-                            />
+                                type="button"
+                            >
+                                {t('report.saveAndRecord')}
+                            </Button>
+                        }
+                    />
+                ) : (
+                    <SaveBar
+                        note={t('report.saved')}
+                        save={
+                            <Button
+                                onClick={() => setIsOutcomeOpen(true)}
+                                type="button"
+                            >
+                                {t('report.recordOutcome')}
+                            </Button>
+                        }
+                    />
+                )
+            }
+            view="result"
+        >
+            <motion.div
+                animate={{ opacity: 1, y: 0 }}
+                className="app-trade-checklist__analysis-report flex flex-col gap-6"
+                initial={{ opacity: 0, y: 8 }}
+                transition={{ duration: 0.25 }}
+            >
+                <Card>
+                    <CardContent className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-6 gap-y-4">
+                        <div>
+                            <p className="m-0 font-serif text-5xl/none text-ink">
+                                {gradeText(result.grade)}
+                            </p>
+                            <p className="m-0 mt-2 text-sm text-ink-muted tabular-nums">
+                                {format.score(result.score)}
+                            </p>
                         </div>
+                        <div className="flex min-w-0 flex-col items-start gap-3">
+                            <ToolSectionHeading>
+                                {adviceText(text, result, planDollars)}
+                            </ToolSectionHeading>
+                            {result.redFlags.length > 0 && (
+                                <ReasonList
+                                    items={result.redFlags}
+                                    kind={ReasonKind.Warning}
+                                />
+                            )}
+                            <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
+                                <span className="wrap-anywhere">
+                                    {t('report.plan', { plan: plan.name })}
+                                </span>
+                                <span className="whitespace-nowrap">
+                                    {t('report.normalRisk', {
+                                        risk: format.wholeOrCentsCurrency(
+                                            planDollars,
+                                        ),
+                                    })}
+                                </span>
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                                {savedId === null && (
+                                    <Button
+                                        disabled={isSaving}
+                                        onClick={onChangeAnswers}
+                                        size="sm"
+                                        type="button"
+                                        variant="outline"
+                                    >
+                                        <Pencil />
+                                        {t('report.changeAnswers')}
+                                    </Button>
+                                )}
+                                <Button
+                                    disabled={isSaving}
+                                    onClick={() => askBeforeLosing(onRestart)}
+                                    size="sm"
+                                    type="button"
+                                    variant="outline"
+                                >
+                                    <RotateCcw />
+                                    {t('report.restart')}
+                                </Button>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
 
+                {isScored && (
+                    <ToolPanel title={t('report.scorecard')}>
+                        <ul className="m-0 grid list-none gap-x-8 p-0 md:grid-cols-2">
+                            {weightCategories({ t }).map(
+                                ({ hint, key, label }) => (
+                                    <li
+                                        className="flex flex-col gap-1.5 border-t border-line py-3 first:border-t-0 md:nth-2:border-t-0"
+                                        key={key}
+                                    >
+                                        <ComponentScoreMeter
+                                            info={hint}
+                                            label={label}
+                                            score={result.componentScores[key]}
+                                        />
+                                        <p className="m-0 text-xs text-pretty text-ink-muted">
+                                            {readAssessmentText(
+                                                { t },
+                                                result.componentScores[key]
+                                                    .note,
+                                            )}
+                                        </p>
+                                    </li>
+                                ),
+                            )}
+                        </ul>
+                    </ToolPanel>
+                )}
+
+                {isScored && (
+                    <div className="grid items-start gap-6 md:has-[>:nth-child(2)]:grid-cols-2">
+                        {result.strengths.length > 0 && (
+                            <ReasonListPanel
+                                className="app-trade-checklist__strengths"
+                                items={result.strengths}
+                                kind={ReasonKind.Strength}
+                                title={t('report.whyTake')}
+                            />
+                        )}
+                        {result.weaknesses.length > 0 && (
+                            <ReasonListPanel
+                                className="app-trade-checklist__weaknesses"
+                                items={result.weaknesses}
+                                kind={ReasonKind.Weakness}
+                                title={t('report.whySkip')}
+                            />
+                        )}
+                    </div>
+                )}
+
+                {result.improvements.length > 0 && (
+                    <ReasonListPanel
+                        items={result.improvements}
+                        kind={ReasonKind.Improvement}
+                        title={t(
+                            isScored ? 'report.improvements' : 'report.whatNow',
+                        )}
+                    />
+                )}
+
+                {comparable.outcomes >= MIN_COMPARABLE_OUTCOMES ? (
+                    <ToolPanel
+                        description={t('report.comparable', {
+                            count: comparable.outcomes,
+                            withR: comparable.withR,
+                        })}
+                        title={t('report.hindsight', {
+                            grade: gradeText(result.grade),
+                        })}
+                    >
                         <StatStrip
                             items={[
                                 {
-                                    caption: isRiskAllowed
-                                        ? t('report.shareOfRisk', {
-                                              share: format.percent(
-                                                  result.suggestedSizeMultiplier,
-                                                  0,
-                                              ),
-                                          })
-                                        : t('report.doNotTrade'),
-                                    id: 'recommended-risk',
-                                    label: t('report.recommendedRisk'),
-                                    value: format.currency(recommendedDollars),
+                                    id: 'win-rate',
+                                    label: t('shared.winRate'),
+                                    value: format.percent(comparable.winRate),
+                                },
+                                {
+                                    ...expectancyStat(text, comparable),
+                                    caption: undefined,
                                 },
                             ]}
-                            size={StatStripSize.Large}
                         />
-
-                        {result.redFlags.map((flag, index) => (
-                            <StatusRow
-                                key={index}
-                                title={readAssessmentText({ t }, flag)}
-                                tone={
-                                    isRiskAllowed
-                                        ? StatusTone.Warn
-                                        : StatusTone.Fail
-                                }
-                            />
-                        ))}
-                    </div>
-                </CardContent>
-            </Card>
-
-            <ToolPanel
-                contentClassName="grid gap-4 md:grid-cols-2"
-                title={t('report.scorecard')}
-            >
-                {hasScoredComponents(result.componentScores) ? (
-                    weightCategories({ t }).map(({ hint, key, label }) => (
-                        <div
-                            className="flex flex-col gap-1.5 rounded-lg border border-border/60 p-3"
-                            key={key}
-                        >
-                            <ComponentScoreMeter
-                                label={label}
-                                score={result.componentScores[key]}
-                            />
-                            <p className="m-0 text-xs text-muted-foreground">
-                                {readAssessmentText(
-                                    { t },
-                                    result.componentScores[key].note,
-                                ) || hint}
-                            </p>
-                        </div>
-                    ))
+                    </ToolPanel>
                 ) : (
-                    <div className="md:col-span-2">
-                        <ComponentScoresNotScored />
-                    </div>
-                )}
-            </ToolPanel>
-
-            <div className="grid gap-4 md:grid-cols-2">
-                <ReasonListPanel
-                    className="app-trade-checklist__strengths"
-                    emptyText={t('report.strengthsEmpty')}
-                    items={result.strengths}
-                    title={t('report.whyTake')}
-                />
-
-                <ReasonListPanel
-                    className="app-trade-checklist__weaknesses"
-                    emptyText={t('report.weaknessesEmpty')}
-                    items={result.weaknesses}
-                    title={t('report.whySkip')}
-                />
-            </div>
-
-            {result.improvements.length > 0 && (
-                <ReasonListPanel
-                    items={result.improvements}
-                    title={t('report.improvements')}
-                />
-            )}
-
-            <ToolPanel title={t('report.hindsight', { grade: result.grade })}>
-                {comparable.outcomes >= 3 ? (
-                    <StatStrip
-                        items={[
-                            {
-                                caption: t('report.withR', {
-                                    count: comparable.withR,
-                                }),
-                                id: 'sample',
-                                label: t('report.sample'),
-                                value: String(comparable.outcomes),
-                            },
-                            {
-                                id: 'win-rate',
-                                label: t('shared.winRate'),
-                                value: format.percent(comparable.winRate, 0),
-                            },
-                            expectancyStat({ format, t }, comparable),
-                        ]}
-                    />
-                ) : (
-                    <StatusRow
-                        detail={t('report.hindsightMissingDetail')}
-                        title={t('report.hindsightMissing', {
-                            outcomes: outcomeCount(t, comparable.outcomes),
+                    <ToolPanel
+                        title={t('report.hindsight', {
+                            grade: gradeText(result.grade),
                         })}
-                        tone={StatusTone.Neutral}
-                    />
+                    >
+                        <EmptyState
+                            size={EmptyStateSize.Compact}
+                            title={t('report.hindsightMissing', {
+                                count: comparable.outcomes,
+                                needed: MIN_COMPARABLE_OUTCOMES,
+                            })}
+                        />
+                    </ToolPanel>
                 )}
-            </ToolPanel>
+            </motion.div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-4">
-                <Button onClick={onRestart} variant="ghost">
-                    <RotateCcw data-icon="inline-start" />
-                    {t('report.restart')}
-                </Button>
-                {savedId ? (
-                    <>
-                        <Button disabled variant="outline">
-                            <BookmarkCheck data-icon="inline-start" />
-                            {t('report.saved')}
-                        </Button>
-                        <Button onClick={() => setOutcomeOpen(true)}>
-                            {t('report.recordOutcome')}
-                        </Button>
-                    </>
-                ) : (
-                    <>
-                        <Button
-                            disabled={savePending}
-                            onClick={() => persist()}
-                            variant="outline"
-                        >
-                            <Save data-icon="inline-start" />
-                            {t('report.save')}
-                        </Button>
-                        <Button
-                            disabled={savePending}
-                            onClick={() => persist(() => setOutcomeOpen(true))}
-                        >
-                            {t('report.saveAndRecord')}
-                        </Button>
-                    </>
-                )}
-            </div>
-
-            {savedId && (
+            {savedId !== null && (
                 <OutcomeDialog
                     assessmentId={savedId}
-                    onOpenChange={setOutcomeOpen}
-                    open={outcomeOpen}
+                    onOpenChange={setIsOutcomeOpen}
+                    open={isOutcomeOpen}
                     saved={history.find((row) => row.id === savedId) ?? null}
                 />
             )}
-        </motion.div>
+        </ChecklistFrame>
     );
 }
 
-function recommendationHeadline(
+function adviceText(
     { format, t }: TextContext<'tradeChecklist'>,
-    rec: Recommendation,
-    sized: number,
-    base: number,
+    {
+        recommendation,
+        suggestedSizeMultiplier,
+    }: Pick<AssessmentResult, 'recommendation' | 'suggestedSizeMultiplier'>,
+    planDollars: number,
 ): string {
-    switch (rec) {
+    const sized = format.currency(
+        Math.round(planDollars * suggestedSizeMultiplier),
+    );
+    switch (recommendation) {
         case 'hard-skip': {
             return t('report.headlines.hardSkip');
         }
         case 'marginal': {
-            return sized === 0
+            return suggestedSizeMultiplier === 0
                 ? t('report.headlines.marginalSitOut')
                 : t('report.headlines.marginal', {
-                      base: format.wholeOrCentsCurrency(base),
-                      sized: format.currency(sized),
+                      base: format.wholeOrCentsCurrency(planDollars),
+                      sized,
                   });
         }
         case 'skip': {
             return t('report.headlines.skip');
         }
         case 'strong-take': {
-            return t('report.headlines.strongTake', {
-                sized: format.currency(sized),
-            });
+            return t('report.headlines.strongTake', { sized });
         }
         case 'take': {
-            return t('report.headlines.take', {
-                sized: format.currency(sized),
-            });
+            return t('report.headlines.take', { sized });
         }
     }
 }

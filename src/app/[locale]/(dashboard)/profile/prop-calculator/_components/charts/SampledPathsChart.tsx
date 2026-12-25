@@ -25,6 +25,7 @@ import { type SampledPathRow, sampledPathRows } from './sampledPaths';
 interface SampledPathsChartProperties {
     readonly className: string;
     readonly curves: readonly (readonly number[])[];
+    readonly evalEndDay: null | number;
     readonly hasZero?: boolean;
     readonly limits: readonly { readonly label: string; readonly y: number }[];
     readonly medianLabel: string;
@@ -37,6 +38,7 @@ const SAMPLE_OPACITY = 0.45;
 export function SampledPathsChart({
     className,
     curves,
+    evalEndDay,
     hasZero,
     limits,
     medianLabel,
@@ -111,6 +113,17 @@ export function SampledPathsChart({
                         y={y}
                     />
                 ))}
+                {evalEndDay !== null && (
+                    <ReferenceLine
+                        {...CHART_REFERENCE_LINE_PROPS}
+                        label={{
+                            ...CHART_REFERENCE_LABEL_PROPS,
+                            position: 'insideTopLeft',
+                            value: t('line.evalEnd'),
+                        }}
+                        x={evalEndDay}
+                    />
+                )}
                 <ChartLine dataKey="median" />
             </LineChart>
         </ChartContainer>

@@ -102,6 +102,7 @@ import {
 import {
     DEFAULT_RULEBOOK,
     type MeasuredRebuyLag,
+    payoutAfterSnapshotReason,
     type ReconstructedAccount,
     ReconstructedLiveKind,
     type RulebookParameters,
@@ -448,6 +449,12 @@ function inputOf(
     }
 }
 
+function isPayoutAfterBalance({
+    pendingPayouts,
+}: ReconstructedAccount): boolean {
+    return payoutAfterSnapshotReason(pendingPayouts ?? 0) !== null;
+}
+
 function ledgerOnlyPrepared(
     tracked: Parameters<typeof snapshotAdviceInputFor>[1],
     accountId: string,
@@ -521,19 +528,25 @@ function modeledPrepared(
         inputs.stats,
         planSerial,
     );
-    const action = actionOf(text, engineText, {
-        asOf: latest.asOf,
-        measuredRebuyLag,
-        paidPayoutsSinceLastLiveAccount: paidPayoutsSinceLastLiveAccountFor(
-            inputs.firmCounts,
-            plan.id.firm,
-        ),
-        plan,
-        reconstructed: latest.reconstructed,
-        row,
-        rulebook: inputs.rulebook,
-        today: inputs.today,
-    });
+    const action = isPayoutAfterBalance(latest.reconstructed)
+        ? nextActionOf(text, engineText, {
+              kind: NextActionSourceKind.EnterSnapshot,
+              reason: text.t('values.nextAction.payoutAfterBalance'),
+          })
+        : actionOf(text, engineText, {
+              asOf: latest.asOf,
+              measuredRebuyLag,
+              paidPayoutsSinceLastLiveAccount:
+                  paidPayoutsSinceLastLiveAccountFor(
+                      inputs.firmCounts,
+                      plan.id.firm,
+                  ),
+              plan,
+              reconstructed: latest.reconstructed,
+              row,
+              rulebook: inputs.rulebook,
+              today: inputs.today,
+          });
     if (latest.reconstructed.kind === ReconstructedLiveKind.Live) {
         return {
             accountId,

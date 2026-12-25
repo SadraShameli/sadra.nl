@@ -30,6 +30,12 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
     const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
+    const rows = model.rows.filter(
+        ({ sortValues }) =>
+            sortValues.inProfit !== 0 ||
+            sortValues.withdrawable !== 0 ||
+            sortValues.sinceMovedLive !== 0,
+    );
     return (
         <OverviewPanel
             description={
@@ -42,7 +48,7 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
             info={infoLinesOf(model.disclosures)}
             section={OverviewSectionId.ProfitConcentration}
         >
-            {!isPending && model.rows.length === 0 ? (
+            {!isPending && rows.length === 0 ? (
                 <EmptyState
                     icon={PieChart}
                     size={EmptyStateSize.Compact}
@@ -117,7 +123,7 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                             id: ProfitConcentrationCardColumn.SinceTheLastMoveLive,
                         },
                     ]}
-                    data={[...model.rows]}
+                    data={rows}
                     initialSorting={[
                         {
                             desc: true,

@@ -14,6 +14,7 @@ import {
 import { type OverviewText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/OverviewText';
 import {
     type AccountAlert,
+    AlertKind,
     AlertSubjectKind,
     NO_ACCOUNT_STATES,
 } from '~/lib/prop-accounts';
@@ -43,6 +44,13 @@ type AccountAlertQueries = Partial<
         | PortfolioSource.Rulebook
         | PortfolioSource.Snapshots
     >;
+
+const KINDS_ABOUT_ALL_ACCOUNTS: ReadonlySet<AlertKind> = new Set([
+    AlertKind.CapacityExceeded,
+    AlertKind.ConcentratedFirmProfit,
+    AlertKind.RoundBudgetReached,
+    AlertKind.WeeklyReviewDue,
+]);
 
 const LEDGER_ONLY_SOURCE = { data: undefined, error: null } as const;
 
@@ -117,9 +125,14 @@ function isAboutAccount(alert: AccountAlert, accountId: string): boolean {
         case AlertSubjectKind.Account: {
             return subject.accountId === accountId;
         }
-        case AlertSubjectKind.CopyGroup:
-        case AlertSubjectKind.Portfolio: {
+        case AlertSubjectKind.CopyGroup: {
             return subject.accountIds.includes(accountId);
+        }
+        case AlertSubjectKind.Portfolio: {
+            return (
+                !KINDS_ABOUT_ALL_ACCOUNTS.has(alert.kind) &&
+                subject.accountIds.includes(accountId)
+            );
         }
     }
 }

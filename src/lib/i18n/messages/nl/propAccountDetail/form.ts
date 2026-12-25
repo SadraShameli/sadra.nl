@@ -27,6 +27,9 @@ export const dutchAccountDetailFormMessages: Translated<
         firstFundedTradeOn: 'Eerste funded trade',
         fundedOn: 'Funded sinds',
         label: 'Naam',
+        more: 'Meer details',
+        moreDescription:
+            'Copy group, ronde, tags en notities. Allemaal optioneel.',
         notes: 'Notities',
         overrideBudget: 'Meer dan het budget van de ronde toestaan',
         overrideBudgetHint:
@@ -45,22 +48,22 @@ export const dutchAccountDetailFormMessages: Translated<
         title: 'Details',
     },
     firmsConsequence: 'Je eigen firms verschijnen zodra ze geladen zijn.',
-    fixFields: 'Verbeter eerst de gemarkeerde velden.',
-    fixSnapshot: 'Verbeter eerst het eerste saldo.',
+    fold: {
+        hide: 'Verbergen',
+        hideNamed: '{title} verbergen',
+        show: 'Tonen',
+        showNamed: '{title} tonen',
+    },
     ledgerOnly: {
-        accountSize: 'Accountgrootte ($)',
         accountSizeHint: 'Elke grootte, in hele dollars.',
-        locked: 'Je houdt hier alleen het geld bij. Op de accountpagina kun je een plan kiezen.',
         note: 'Je houdt hier alleen het geld bij; er is geen advies.',
         plan: 'Plan',
         planHint: 'De naam die je firm gebruikt.',
-        statusNote:
-            'Leg vast wat er met het account gebeurt bij “Gebeurtenissen” op de accountpagina.',
         toggle: 'Mijn firm of grootte staat niet in de lijst',
     },
     liveStart: {
         hint: 'Het saldo waarmee het live account begon.',
-        label: 'Livesaldo aan het begin ($)',
+        label: 'Livesaldo aan het begin',
     },
     noun: {
         accounts: 'je accounts',
@@ -87,7 +90,6 @@ export const dutchAccountDetailFormMessages: Translated<
             label: 'Risico per trade, hoogstens',
         },
         maxTradesPerDay: {
-            hint: 'Het hoogste aantal trades op één dag.',
             label: 'Trades per dag',
         },
         payoutRequestOverrideCents: {
@@ -99,6 +101,8 @@ export const dutchAccountDetailFormMessages: Translated<
             label: 'Buffer die je houdt',
         },
     },
+    personalRulesDescription:
+        'Alleen voor dit account, als ze strenger zijn dan je regelboek. Allemaal optioneel.',
     personalRulesTitle: 'Je eigen limieten',
     picker: {
         add: 'Firm toevoegen',
@@ -107,32 +111,26 @@ export const dutchAccountDetailFormMessages: Translated<
             own: 'Je eigen firms',
         },
         newFirm: 'Andere firm',
-        newFirmPlaceholder: 'Naam van de firm',
+        newFirmName: 'Naam van de firm',
         pick: 'Kies een firm',
     },
     plan: {
         accountSize: 'Accountgrootte',
+        changeStage: 'Wijzig de fase of status bij Logboek',
         firm: 'Firm',
         instantFunded: 'Dit plan heeft geen eval.',
-        noOptIns: 'Dit plan heeft geen extra opties.',
         options: 'Extra opties',
         optionTakes: 'Met de {option}',
         pickPlan: 'Kies een plan',
         planAndVariant: 'Plan',
         stage: 'Fase',
-        stageAndStatus: 'Fase: {stage}, status: {status}',
-        stageHint:
-            'De fase en status wijzig je bij “Gebeurtenissen” op de accountpagina.',
         tag: {
             'call-up-only': 'Op uitnodiging',
             discontinued: 'Niet meer te koop',
             'instant-funded': 'Geen eval',
         },
         title: 'Firm en plan',
-        unmodeledSize: {
-            'ledger-only': '{size} (alleen geld)',
-            modeled: '{size} (hier niet bekend)',
-        },
+        unmodeledSize: '{size} (hier niet bekend)',
     },
     readOnly: {
         archived: 'Gearchiveerd',
@@ -145,10 +143,15 @@ export const dutchAccountDetailFormMessages: Translated<
     snapshot: {
         check: 'Controleer eerst dit saldo',
         enterNow: 'Vul nu het saldo van vandaag in',
+        hideOptional: 'Optionele cijfers verbergen',
         initial: 'Eerste saldo',
         ledgerOnlyNotice:
             'Je houdt hier alleen het geld bij, dus dit saldo wordt niet met planregels vergeleken.',
         misfit: 'Dit saldo past niet bij het account',
         saveFailed: 'Het account is opgeslagen, maar het saldo niet: {reason}',
+        showOptional:
+            '{count, plural, one {{count, number} optioneel cijfer tonen} other {{count, number} optionele cijfers tonen}}',
     },
+    wrongFields:
+        '{count, plural, one {{count, number} veld klopt nog niet} other {{count, number} velden kloppen nog niet}}',
 };

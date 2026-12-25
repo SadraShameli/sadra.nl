@@ -105,8 +105,6 @@ vi.mock('sonner', () => ({
     toast: { error: harness.toastError, success: harness.toastSuccess },
 }));
 
-const FIX_FIELDS_HINT = 'Correct the marked fields first..';
-
 const READY_PLAN: TradingPlanSource = {
     kind: TradingPlanSourceKind.Ready,
     name: 'My trading plan',
@@ -140,6 +138,12 @@ function click(button: HTMLButtonElement) {
         button.focus();
         button.click();
     });
+}
+
+function confirmButton(): HTMLButtonElement {
+    const question = document.querySelector('[role="alertdialog"]');
+    if (question === null) throw new Error('no question');
+    return requireButton(question, 'Back to standard');
 }
 
 function failed(error: Error): FakeRulebookQuery {
@@ -183,11 +187,23 @@ function isLiveTransferCardBusy(scope: HTMLElement): boolean {
     );
 }
 
+function openTab(scope: ParentNode, name: string): void {
+    const tab = [...scope.querySelectorAll('[role="tab"]')].find(
+        (candidate) => candidate.textContent === name,
+    );
+    if (tab === undefined) throw new Error(`no ${name} tab`);
+    act(() => {
+        tab.dispatchEvent(
+            new MouseEvent('mousedown', { bubbles: true, button: 0 }),
+        );
+    });
+}
+
 function renderReadyPlan(root: Root): void {
     act(() => {
         root.render(
             <NavigationBlockerProvider>
-                <RulebookView tradingPlan={READY_PLAN} />
+                <RulebookView title="Rulebook" tradingPlan={READY_PLAN} />
             </NavigationBlockerProvider>,
         );
     });
@@ -208,13 +224,14 @@ describe('RulebookView import preview', () => {
         harness.rulebookQuery = answered(DEFAULT_RULEBOOK);
         harness.toastError.mockClear();
         harness.toastSuccess.mockClear();
+        harness.upsert.mockClear();
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
         act(() => {
             root.render(
                 <NavigationBlockerProvider>
-                    <RulebookView tradingPlan={READY_PLAN} />
+                    <RulebookView title="Rulebook" tradingPlan={READY_PLAN} />
                 </NavigationBlockerProvider>,
             );
         });
@@ -234,19 +251,13 @@ describe('RulebookView import preview', () => {
         );
     }
 
-    function toggle(): HTMLButtonElement {
-        const button =
-            buttonNamed('Show the changes') ?? buttonNamed('Hide the changes');
-        if (button === undefined) throw new Error('no preview toggle');
-        return button;
-    }
-
-    function previewRegion(): HTMLElement {
-        const region = container.querySelector<HTMLElement>(
-            '[role="region"][aria-label="Changes"]',
-        );
-        if (region === null) throw new Error('no preview region');
-        return region;
+    function openImport(): HTMLElement {
+        const button = buttonNamed('From trading plan');
+        if (button === undefined) throw new Error('no import button');
+        click(button);
+        const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
+        if (dialog === null) throw new Error('no import window');
+        return dialog;
     }
 
     function inputLabelled(label: string): HTMLInputElement {
@@ -272,6 +283,7 @@ describe('RulebookView import preview', () => {
             isError: true,
         };
         renderReadyPlan(root);
+        typeInto(inputLabelled('Risk per trade'), '300');
         expect(container.textContent).toContain(
             'The rulebook could not be refreshed',
         );
@@ -281,96 +293,85 @@ describe('RulebookView import preview', () => {
         expect(buttonIn(container, 'Save rulebook')?.disabled).toBe(false);
     });
 
-    it('opens and closes the preview, reporting its state through aria-expanded and aria-controls', () => {
-        const button = toggle();
-        expect(button.getAttribute('aria-expanded')).toBe('false');
-        expect(button.getAttribute('aria-controls')).toBe(previewRegion().id);
-        expect(previewRegion().textContent).toBe('');
+    it('shows every setting with its value now and after the import', () => {
+        const rows = [...openImport().querySelectorAll(':scope tbody tr')].map(
+            (row) =>
+                [...row.querySelectorAll('td')].map((cell) => cell.textContent),
+        );
+        expect(rows).toEqual([
+            ['Risk per funded trade', '$250', '$200'],
+            ['Take profit, fundedYou still win 2R per trade.', '$500', '$400'],
+            ['Trades per window, at most', '1', '2'],
+            [
+                expect.stringContaining('Your plan says'),
+                expect.any(String),
+                expect.any(String),
+            ],
+        ]);
+    });
 
+    it('goes to the wrong field instead of opening the window while a field is wrong', async () => {
+        openTab(container, 'Bankroll');
+        typeInto(inputLabelled('Days between rounds'), 'abc');
+        openTab(container, 'Basics');
+        const button = buttonNamed('From trading plan');
+        if (button === undefined) throw new Error('no import button');
         click(button);
-        expect(toggle().getAttribute('aria-expanded')).toBe('true');
-        expect(toggle().textContent).toBe('Hide the changes');
-        expect(previewRegion().textContent).toContain('Use these settings');
-
-        click(toggle());
-        expect(toggle().getAttribute('aria-expanded')).toBe('false');
-        expect(toggle().textContent).toBe('Show the changes');
-        expect(previewRegion().textContent).toBe('');
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 20));
+        });
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.activeElement).toBe(
+            inputLabelled('Days between rounds'),
+        );
     });
 
-    it('shows the fix-fields hint and keeps the toggle usable when the form turns invalid with the preview open', () => {
-        click(toggle());
-        typeInto(inputLabelled('Risk per trade ($)'), 'abc');
-
-        expect(container.textContent).toContain(FIX_FIELDS_HINT);
-        expect(previewRegion().textContent).toBe('');
-        expect(toggle().getAttribute('aria-expanded')).toBe('true');
-        expect(toggle().disabled).toBe(false);
-
-        click(toggle());
-        expect(toggle().getAttribute('aria-expanded')).toBe('false');
-        expect(document.activeElement).toBe(toggle());
-        expect(toggle().disabled).toBe(false);
-        expect(toggle().getAttribute('aria-disabled')).toBe('true');
-        expect(container.textContent).toContain(FIX_FIELDS_HINT);
-    });
-
-    it('keeps the unavailable toggle focusable, described by the hint, and inert while the form is invalid', () => {
-        typeInto(inputLabelled('Risk per trade ($)'), 'abc');
-
-        const button = toggle();
-        expect(button.disabled).toBe(false);
-        expect(button.getAttribute('aria-disabled')).toBe('true');
-        const hintId = button.getAttribute('aria-describedby');
-        expect(hintId).not.toBeNull();
-        expect(
-            container.querySelector(`#${CSS.escape(hintId ?? '')}`)
-                ?.textContent,
-        ).toBe(FIX_FIELDS_HINT);
-
-        click(button);
-        expect(document.activeElement).toBe(toggle());
-        expect(toggle().getAttribute('aria-expanded')).toBe('false');
-        expect(toggle().textContent).toBe('Show the changes');
-        expect(previewRegion().textContent).toBe('');
-    });
-
-    it('hides the hint and makes the toggle available again once the form is valid', () => {
-        const input = inputLabelled('Risk per trade ($)');
-        typeInto(input, 'abc');
-        expect(toggle().getAttribute('aria-disabled')).toBe('true');
-
-        typeInto(input, '250');
-        expect(toggle().disabled).toBe(false);
-        expect(toggle().getAttribute('aria-disabled')).toBeNull();
-        expect(toggle().getAttribute('aria-describedby')).toBeNull();
-        expect(container.textContent).not.toContain(FIX_FIELDS_HINT);
-    });
-
-    it('returns focus to the toggle when the preview is cancelled', () => {
-        click(toggle());
-        const cancel = buttonNamed('Cancel');
-        if (cancel === undefined) throw new Error('no cancel button');
-
-        click(cancel);
-        expect(document.activeElement).toBe(toggle());
-        expect(toggle().getAttribute('aria-expanded')).toBe('false');
-    });
-
-    it('returns focus to the toggle after applying the import to the form', () => {
-        click(toggle());
-        const apply = buttonNamed('Use these settings');
-        if (apply === undefined) throw new Error('no apply button');
-        expect(apply.disabled).toBe(false);
-
-        click(apply);
-        expect(document.activeElement).toBe(toggle());
-        expect(toggle().getAttribute('aria-expanded')).toBe('false');
-        expect(inputLabelled('Risk per trade ($)').value).toBe('200');
+    it('fills the form from the trading plan without saving it', () => {
+        click(requireButton(openImport(), 'Use these settings'));
+        expect(inputLabelled('Risk per trade').value).toBe('200');
         expect(inputLabelled('Trades per window, at most').value).toBe('2');
         expect(harness.toastSuccess).toHaveBeenCalledWith(
             'Filled in. Save the rulebook to keep it.',
         );
+        expect(requireButton(container, 'Save rulebook').disabled).toBe(false);
+    });
+
+    it('offers saving only once something changed', () => {
+        expect(requireButton(container, 'Save rulebook').disabled).toBe(true);
+        expect(buttonNamed('Discard')).toBeUndefined();
+        typeInto(inputLabelled('Risk per trade'), '300');
+        expect(requireButton(container, 'Save rulebook').disabled).toBe(false);
+        expect(buttonNamed('Discard')).toBeDefined();
+    });
+
+    it('puts one setting back to its standard value', () => {
+        typeInto(inputLabelled('Risk per trade'), '300');
+        expect(container.textContent).toContain('Your own, standard: $250');
+        const undo = container.querySelector<HTMLButtonElement>(
+            '[aria-label="Put Risk per trade back to $250"]',
+        );
+        if (undo === null) throw new Error('no undo button');
+        click(undo);
+        expect(inputLabelled('Risk per trade').value).toBe('250');
+        expect(container.textContent).not.toContain('Your own, standard');
+    });
+
+    it('counts the wrong fields of every tab and opens the first one after a failed save', async () => {
+        openTab(container, 'Alerts');
+        typeInto(inputLabelled('Few eval days left (days)'), 'x');
+        openTab(container, 'Evals');
+        typeInto(inputLabelled('Increase per step'), 'x');
+        openTab(container, 'Basics');
+        await act(async () => {
+            requireButton(container, 'Save rulebook').click();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 20));
+        });
+        expect(harness.upsert).not.toHaveBeenCalled();
+        expect(container.textContent).toContain('2 fields need your attention');
+        expect(document.activeElement).toBe(inputLabelled('Increase per step'));
     });
 });
 
@@ -391,7 +392,10 @@ describe('RulebookView in Dutch', () => {
                 withMessages(
                     Locale.Dutch,
                     <NavigationBlockerProvider>
-                        <RulebookView tradingPlan={READY_PLAN} />
+                        <RulebookView
+                            title="Rulebook"
+                            tradingPlan={READY_PLAN}
+                        />
                     </NavigationBlockerProvider>,
                 ),
             );
@@ -410,11 +414,22 @@ describe('RulebookView in Dutch', () => {
         const values = [...container.querySelectorAll('input')].map(
             (input) => input.value,
         );
-        expect(container.textContent).toContain('Risico per trade ($)');
-        expect(container.textContent).toContain('Winstpercentage (%)');
-        expect(container.textContent).toContain('Minstens $\u{A0}2.000');
+        expect(container.textContent).toContain('Risico per trade');
+        expect(container.textContent).toContain('Winstpercentage');
+        expect(container.textContent).toContain(
+            'Minder dan $\u{A0}2.000 toestaan',
+        );
         expect(container.textContent).not.toContain('Win rate');
-        expect(values).toContain('0,2; 0,3; 0,4; 0,1');
+        expect(values).toContain('2.000');
+        openTab(container, 'Evals');
+        expect(
+            [...container.querySelectorAll('input')].map(
+                (input) => input.value,
+            ),
+        ).toContain('20; 30; 40; 10');
+        openTab(container, 'Bankroll');
+        const rounds = labelled('Dagen tussen rondes');
+        typeInto(rounds, '15');
 
         click(requireButton(container, 'Regelboek opslaan'));
         await act(async () => {
@@ -453,9 +468,9 @@ describe('RulebookView in Dutch', () => {
 
     it('saves numbers typed in the Dutch notation', async () => {
         harness.upsert.mockClear();
-        typeInto(labelled('Winstpercentage (%)'), '42,5');
-        typeInto(labelled('Risico per trade ($)'), '1.250,50');
-        typeInto(labelled('Take profit per trade ($)'), '2.501');
+        typeInto(labelled('Winstpercentage'), '42,5');
+        typeInto(labelled('Risico per trade'), '1.250,50');
+        typeInto(labelled('Take profit per trade'), '2.501');
         await save();
         expect(harness.upsert).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -471,8 +486,8 @@ describe('RulebookView in Dutch', () => {
 
     it('explains a refused amount in Dutch with dollars instead of cents', async () => {
         harness.upsert.mockClear();
-        typeInto(labelled('Risico per trade ($)'), '0');
-        typeInto(labelled('Take profit per trade ($)'), '100.001');
+        typeInto(labelled('Risico per trade'), '0');
+        typeInto(labelled('Take profit per trade'), '100.001');
         await save();
         expect(harness.upsert).not.toHaveBeenCalled();
         expect(container.textContent).toContain(
@@ -485,14 +500,12 @@ describe('RulebookView in Dutch', () => {
     });
 
     it('describes the import from the trading plan in Dutch', () => {
-        click(requireButton(container, 'Wijzigingen tonen'));
-        const region = container.querySelector(
-            '[role="region"][aria-label="Wijzigingen"]',
+        click(requireButton(container, 'Uit tradingplan'));
+        const dialog = document.querySelector('[role="dialog"]');
+        expect(dialog?.textContent).toContain(
+            'Risico per funded trade$\u{A0}250$\u{A0}200',
         );
-        expect(region?.textContent).toContain(
-            'Risico per funded trade: $\u{A0}250 wordt $\u{A0}200 (standaardregel 5)',
-        );
-        expect(region?.textContent).toContain('Deze instellingen gebruiken');
+        expect(dialog?.textContent).toContain('Deze instellingen gebruiken');
     });
 });
 
@@ -524,7 +537,7 @@ describe('RulebookView when the rulebook cannot be read', () => {
         act(() => {
             root.render(
                 <NavigationBlockerProvider>
-                    <RulebookView tradingPlan={READY_PLAN} />
+                    <RulebookView title="Rulebook" tradingPlan={READY_PLAN} />
                 </NavigationBlockerProvider>,
             );
         });
@@ -532,8 +545,7 @@ describe('RulebookView when the rulebook cannot be read', () => {
 
     function fundedRiskInput(): HTMLInputElement | null {
         const label = [...container.querySelectorAll('label')].find(
-            (candidate) =>
-                candidate.textContent.startsWith('Risk per trade ($)'),
+            (candidate) => candidate.textContent.startsWith('Risk per trade'),
         );
         const input =
             label === undefined
@@ -547,7 +559,7 @@ describe('RulebookView when the rulebook cannot be read', () => {
         render();
 
         expect(container.textContent).toContain(INVALID_RULEBOOK_MESSAGE);
-        expect(buttonIn(container, 'Back to the standard rules')).toBeDefined();
+        expect(buttonIn(container, 'Back to standard')).toBeDefined();
         expect(
             buttonIn(container, 'Replace with a new rulebook'),
         ).toBeDefined();
@@ -558,10 +570,10 @@ describe('RulebookView when the rulebook cannot be read', () => {
         harness.rulebookQuery = failed(invalidStoredRulebookError());
         render();
 
-        click(requireButton(container, 'Back to the standard rules'));
+        click(requireButton(container, 'Back to standard'));
         expect(harness.reset).not.toHaveBeenCalled();
         await act(async () => {
-            requireButton(document.body, 'Back to standard').click();
+            confirmButton().click();
             await Promise.resolve();
         });
 
@@ -580,9 +592,9 @@ describe('RulebookView when the rulebook cannot be read', () => {
         );
         render();
 
-        click(requireButton(container, 'Back to the standard rules'));
+        click(requireButton(container, 'Back to standard'));
         await act(async () => {
-            requireButton(document.body, 'Back to standard').click();
+            confirmButton().click();
             await Promise.resolve();
         });
 
@@ -779,9 +791,7 @@ describe('RulebookView when the rulebook cannot be read', () => {
             'Your rulebook could not be loaded',
         );
         expect(container.textContent).toContain('Failed to fetch');
-        expect(
-            buttonIn(container, 'Back to the standard rules'),
-        ).toBeUndefined();
+        expect(buttonIn(container, 'Back to standard')).toBeUndefined();
         expect(
             buttonIn(container, 'Replace with a new rulebook'),
         ).toBeUndefined();
@@ -805,7 +815,7 @@ describe('RulebookView v2 sections', () => {
         act(() => {
             root.render(
                 <NavigationBlockerProvider>
-                    <RulebookView tradingPlan={READY_PLAN} />
+                    <RulebookView title="Rulebook" tradingPlan={READY_PLAN} />
                 </NavigationBlockerProvider>,
             );
         });
@@ -838,7 +848,9 @@ describe('RulebookView v2 sections', () => {
     }
 
     function itemOf(label: string): HTMLElement {
-        const item = labelled(label).parentElement;
+        const item = labelled(label).closest<HTMLElement>(
+            '[data-slot="field"]',
+        );
         if (item === null) {
             throw new TypeError(`no form item for ${label}`);
         }
@@ -852,23 +864,32 @@ describe('RulebookView v2 sections', () => {
         });
     }
 
-    it('renders a fieldset for every v2 section', () => {
-        const titles = [
-            ...container.querySelectorAll(
-                ':scope [data-slot="card-header"] h2',
-            ),
-        ].map((title) => title.textContent);
-        expect(titles).toEqual(
-            expect.arrayContaining([
-                'Bankroll',
-                'How many results you want to see',
-                'Goals',
-                'When a result is too good',
-                'Alerts',
-                'Display',
-                'Chance to go live after a payout',
-            ]),
+    it('shows one part of the rulebook per tab', () => {
+        const titles = () =>
+            [
+                ...container.querySelectorAll(
+                    ':scope [data-slot="card-header"] h2',
+                ),
+            ].map((title) => title.textContent);
+        const shown = ['Basics', 'Evals', 'Live', 'Bankroll', 'Alerts'].map(
+            (tab) => {
+                openTab(container, tab);
+                return titles();
+            },
         );
+        openTab(container, 'Review and display');
+        expect([...shown, titles()]).toEqual([
+            ['Your trades', 'Funded accounts', 'Payouts'],
+            ['Evals'],
+            ['Live accounts', 'Chance to go live after a payout'],
+            ['Bankroll', 'Goals'],
+            [
+                'Alerts',
+                'When a result is too good',
+                'How many results you want to see',
+            ],
+            ['Weekly review', 'Display'],
+        ]);
     });
 
     it('shows no plausibility note for the default 40% winrate at 1:2, a typical edge', () => {
@@ -924,10 +945,9 @@ describe('RulebookView v2 sections', () => {
     });
 
     it('follows a live-edited plausibility threshold, not just the strategy fields', () => {
-        expect(container.querySelector('[role="status"]')?.textContent).toBe(
-            '',
-        );
+        openTab(container, 'Alerts');
         typeInto(inputLabelled('Normal up to (R per trade)'), '0.1');
+        openTab(container, 'Basics');
         const note = container.querySelector('[role="status"]');
         expect(note).not.toBeNull();
         expect(note?.textContent).toContain(
@@ -935,31 +955,35 @@ describe('RulebookView v2 sections', () => {
         );
     });
 
-    it("leaves the loss-risk and sample thresholds empty, naming the video author's values only as help text", () => {
-        expect(inputLabelled('Accepted loss risk').value).toBe('');
-        expect(inputLabelled('Eval attempts').value).toBe('');
-        expect(inputLabelled('Funded accounts').value).toBe('');
-        expect(itemOf('Accepted loss risk').textContent).toContain(
-            'The highest chance you accept that your attempts pay back less than they cost. Example: 0.5%.',
-        );
-        expect(itemOf('Eval attempts').textContent).toContain(
-            'With fewer evals your pass rate can be luck. Example: 50.',
-        );
+    it('says which settings are off or not set, with an example only as help text', () => {
+        openTab(container, 'Bankroll');
+        const loss = inputLabelled('Accepted loss risk');
+        expect(loss.value).toBe('');
+        expect(loss.placeholder).toBe('Not set');
         expect(infoText(container, 'Accepted loss risk')).toContain(
-            'Your own choice. Empty means that it is not used.',
+            'Example: 0.5%.',
         );
+        openTab(container, 'Alerts');
+        expect(inputLabelled('Large loss in a day').placeholder).toBe('Off');
+        expect(inputLabelled('Eval attempts').value).toBe('');
+        expect(infoText(container, 'Eval attempts')).toContain('Example: 50.');
     });
 
     it('shows the defaults that are set and the risk display unit', () => {
+        openTab(container, 'Bankroll');
         expect(inputLabelled('Days between rounds').value).toBe('14');
+        openTab(container, 'Alerts');
         expect(inputLabelled('Normal up to (R per trade)').value).toBe('0.3');
         expect(inputLabelled('Strong up to (R per trade)').value).toBe('0.35');
-        expect(itemOf('Show risk in').textContent).toContain('Dollars');
+        openTab(container, 'Review and display');
+        expect(container.textContent).toContain('Dollars');
         expect(inputLabelled('Payout “soon” within (days)').value).toBe('7');
+        openTab(container, 'Live');
         expect(inputLabelled('MyFundedFutures').value).toBe('');
     });
 
     it('saves the window that marks a next payout as soon, in whole days', async () => {
+        openTab(container, 'Review and display');
         typeInto(inputLabelled('Payout “soon” within (days)'), '10');
         await save();
 
@@ -972,9 +996,13 @@ describe('RulebookView v2 sections', () => {
         });
     });
 
-    it('saves the thresholds and firm hazards the user sets, as fractions', async () => {
+    it('saves what was typed on several tabs, as fractions', async () => {
+        openTab(container, 'Bankroll');
         typeInto(inputLabelled('Accepted loss risk'), '0.5');
+        openTab(container, 'Alerts');
         typeInto(inputLabelled('Eval attempts'), '50');
+        typeInto(inputLabelled('Ended accounts'), '25');
+        openTab(container, 'Live');
         typeInto(inputLabelled('MyFundedFutures'), '10');
         await save();
 
@@ -988,27 +1016,14 @@ describe('RulebookView v2 sections', () => {
             liveTransfer: { hazardPerPaidPayoutByFirm: { mffu: 0.1 } },
             samples: {
                 ...DEFAULT_RULEBOOK.samples,
-                minEndedAccounts: null,
+                minEndedAccounts: 25,
                 minEvalAttempts: 50,
             },
         });
     });
 
-    it('round-trips the ended-accounts threshold, saving a blank field as null', async () => {
-        expect(inputLabelled('Ended accounts').value).toBe('');
-        expect(itemOf('Ended accounts').textContent).toContain(
-            'With fewer accounts the result can be luck. Empty uses the number of funded accounts.',
-        );
-        typeInto(inputLabelled('Ended accounts'), '25');
-        await save();
-
-        expect(harness.upsert).toHaveBeenCalledWith({
-            ...DEFAULT_RULEBOOK,
-            samples: { ...DEFAULT_RULEBOOK.samples, minEndedAccounts: 25 },
-        });
-    });
-
     it('blocks a 100% firm hazard and states the bound in percent', async () => {
+        openTab(container, 'Live');
         typeInto(inputLabelled('MyFundedFutures'), '100');
         await save();
 
@@ -1018,21 +1033,13 @@ describe('RulebookView v2 sections', () => {
         );
     });
 
-    it('keeps the documented rule label when only v2 fields change', () => {
-        typeInto(inputLabelled('Normal up to (R per trade)'), '0.2');
-        typeInto(inputLabelled('Accounts you can trade per day'), '8');
-        expect(container.textContent).toContain(
-            'The same as the standard rules',
-        );
-        expect(container.textContent).toContain('Your rule');
-    });
-
     it('blocks a save with an inverted plausibility pair on the typical field', async () => {
+        openTab(container, 'Alerts');
         typeInto(inputLabelled('Normal up to (R per trade)'), '0.5');
         await save();
 
         expect(harness.upsert).not.toHaveBeenCalled();
-        expect(itemOf('Normal up to (R per trade)').textContent).toContain(
+        expect(container.textContent).toContain(
             'must not exceed the strong one',
         );
     });
@@ -1076,10 +1083,11 @@ describe('RulebookView measured live-transfer rates (PT-73, F-V26)', () => {
         act(() => {
             root.render(
                 <NavigationBlockerProvider>
-                    <RulebookView tradingPlan={READY_PLAN} />
+                    <RulebookView title="Rulebook" tradingPlan={READY_PLAN} />
                 </NavigationBlockerProvider>,
             );
         });
+        openTab(container, 'Live');
     }
 
     function hazardItem(label: string): HTMLElement {
@@ -1228,41 +1236,11 @@ describe('RulebookView measured live-transfer rates (PT-73, F-V26)', () => {
         ).toBe('Use 15% for MyFundedFutures');
     });
 
-    it('says a hazard entered for a firm is applied to every simulation built from the rulebook for that firm', () => {
-        render();
-        const text = infoText(container, 'Chance to go live after a payout');
-        expect(text).toContain(
-            'Your own guess; no firm publishes this. It counts in all calculations for accounts at that firm.',
-        );
-        expect(text).toContain(
-            'Your own guess; no firm publishes this. It counts in all calculations for accounts at that firm.',
-        );
-        expect(text).toContain(
-            'Your own guess; no firm publishes this. It counts in all calculations for accounts at that firm.',
-        );
-        expect(text).toContain(
-            'Your own guess; no firm publishes this. It counts in all calculations for accounts at that firm.',
-        );
-        expect(text).toContain(
-            'Your own guess; no firm publishes this. It counts in all calculations for accounts at that firm.',
-        );
-        expect(text).toContain(
-            'Your own guess; no firm publishes this. It counts in all calculations for accounts at that firm.',
-        );
-        expect(text).toContain(
-            'Your own guess; no firm publishes this. It counts in all calculations for accounts at that firm.',
-        );
-        expect(text).not.toContain('not yet used by any calculation');
-        expect(text).not.toContain('keep its transfers unpriced');
-    });
-
-    it('says only the advisor run note states the hazard beside its figures, so the other surfaces do not hide it', () => {
+    it('says once that the chance is a guess that counts everywhere for that firm', () => {
         render();
         expect(
-            infoText(container, 'Chance to go live after a payout'),
-        ).toContain(
-            'Your own guess; no firm publishes this. It counts in all calculations for accounts at that firm.',
-        );
+            container.textContent.split('This is your own guess').length - 1,
+        ).toBe(1);
     });
 
     it('says the measured rates are unavailable when the ledger could not be loaded', () => {

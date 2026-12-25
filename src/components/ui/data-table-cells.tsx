@@ -168,7 +168,7 @@ export function DataTableHead<TData extends RowData>({
                         headingClass,
                         sorted !== false && 'text-ink',
                         align === DataTableAlign.End
-                            ? 'flex-row-reverse text-right'
+                            ? '-mr-5 gap-0.5 pr-1 text-right in-[th:last-child]:-mr-3 in-[th:last-child]:gap-0 in-[th:last-child]:pr-0 in-[th:last-child]:[&_svg]:size-3'
                             : 'text-left',
                     )}
                     onClick={column.getToggleSortingHandler()}
@@ -292,7 +292,7 @@ function ExpandButton({
         <button
             aria-expanded={isExpanded}
             aria-label={t(isExpanded ? 'hideDetails' : 'showDetails')}
-            className="flex size-6 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+            className="-mr-3 flex size-6 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
             onClick={onToggle}
             type="button"
         >

@@ -4,6 +4,7 @@ import 'server-only';
 import { z } from 'zod';
 
 import { isAbortError } from '~/lib/abort';
+import { bookingTotals } from '~/lib/accounting/core/bookingTotals';
 import {
     ExplainedError,
     explanationOf,
@@ -49,8 +50,8 @@ import {
 import { accountingRunRepo } from '~/lib/accounting/runs/repo';
 import '~/lib/accounting/sources/index';
 import {
+    RUN_LIST_STATUSES,
     RUN_SORT_KEYS,
-    RUN_STATUSES,
     SORT_DIRECTIONS,
 } from '~/lib/accounting/runs/types';
 import {
@@ -389,11 +390,12 @@ const ledgerMovementReportInputSchema = credentialIdInputSchema
 
 const runsListInputSchema = z.object({
     accountingCredentialId: z.uuid().optional(),
+    counterpart: z.string().trim().min(1).max(128).optional(),
     limit: z.number().int().min(1).max(100).default(20),
     offset: z.number().int().min(0).default(0),
     sortBy: z.enum(RUN_SORT_KEYS).optional(),
     sortDir: z.enum(SORT_DIRECTIONS).optional(),
-    status: z.enum(RUN_STATUSES).optional(),
+    status: z.enum(RUN_LIST_STATUSES).optional(),
 });
 
 const runsUpdateBookingInputSchema = z.object({
@@ -1105,6 +1107,7 @@ export const accountingRouter = createTRPCRouter({
                         input.accountingCredentialId === undefined
                             ? undefined
                             : CredentialId(input.accountingCredentialId),
+                    counterpart: input.counterpart,
                     status: input.status,
                 };
                 const [runs, totalCount] = await Promise.all([
@@ -1120,12 +1123,14 @@ export const accountingRouter = createTRPCRouter({
                 return {
                     items: runs.map((r) => ({
                         accountingCredentialId: r.accountingCredentialId,
+                        bookingsCount: r.bookings.length,
                         createdAt: r.createdAt,
                         id: r.id,
                         isInterrupted: isInterruptedRun(r),
                         startDate: r.startDate,
                         status: r.status,
-                        summary: r.summary,
+                        totals: bookingTotals(r.bookings),
+                        unknownsCount: r.summary?.unknownsCount ?? null,
                     })),
                     totalCount,
                 };

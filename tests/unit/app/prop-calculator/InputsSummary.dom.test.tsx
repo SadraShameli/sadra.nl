@@ -297,22 +297,22 @@ describe('InputsSummary', () => {
         ).not.toBeNull();
     });
 
-    it('shows every summary row as a label and value in one stat strip', () => {
+    it('shows every summary row as label and value in one line of text, firm and plan by name only', () => {
         const state = stateWith(LADDER, RungSizing.SkipIfUnaffordable);
         render(state);
-        const strips = container.querySelectorAll('.app-stat-strip');
-        expect(strips).toHaveLength(1);
         const rows = inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state);
         expect(
-            [...(strips[0]?.querySelectorAll('dt') ?? [])].map(
-                (term) => term.textContent,
+            [...container.querySelectorAll('li')].map(
+                (item) => item.textContent,
             ),
-        ).toEqual(rows.map((row) => row.label));
-        expect(
-            [...(strips[0]?.querySelectorAll('dd') ?? [])].map(
-                (value) => value.textContent,
+        ).toEqual(
+            rows.map(({ field, label, value }) =>
+                field === InputsSummaryField.Firm ||
+                field === InputsSummaryField.Plan
+                    ? value
+                    : `${label} ${value}`,
             ),
-        ).toEqual(rows.map((row) => row.value));
+        );
     });
 
     it('takes focus back on the panel when the applied ladder is cleared', () => {

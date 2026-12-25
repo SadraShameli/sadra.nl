@@ -1,12 +1,22 @@
 import { type TextContext } from '~/lib/i18n/Translator';
 
-import type { TimeWindow, TradingPlanConfig } from './types';
+import type { TimeWindow, TradingPlanConfig, TradingPlanRow } from './types';
 
 import { DEFAULT_PLAN_NAME, DEFAULT_WINDOWS } from './defaults';
 
 type PlanText = Pick<TextContext<'tradeChecklist'>, 't'>;
 
 type PlanWindows = Readonly<Pick<TradingPlanConfig, 'windows'>>;
+
+export function isStarterPlan(
+    text: PlanText,
+    plan: Readonly<Pick<TradingPlanRow, 'createdAt' | 'name' | 'updatedAt'>>,
+): boolean {
+    return (
+        plan.name === shownPlanName(text, DEFAULT_PLAN_NAME) &&
+        plan.updatedAt.getTime() === plan.createdAt.getTime()
+    );
+}
 
 export function shownAssessment<
     Assessment extends { readonly planSnapshot: PlanWindows },

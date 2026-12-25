@@ -77,6 +77,37 @@ interface StrategyAnalysisProperties {
     result: null | SimOutputs;
 }
 
+export function breakEvenWinRate(rrRatio: number): number {
+    return 1 / (1 + rrRatio);
+}
+
+export function edgeFigures(
+    { rrRatio, winrate }: SimInputs,
+    result: Pick<SimOutputs, 'tradesPerSuccessfulAttempt'>,
+) {
+    const breakEvenWR = breakEvenWinRate(rrRatio);
+    const edgeMargin = winrate - breakEvenWR;
+
+    const hasEdge = edgeMargin > 0;
+    const N = result.tradesPerSuccessfulAttempt;
+    const denom = breakEvenWR * (1 - breakEvenWR);
+    const zScore =
+        hasEdge && N > 0 && denom > 0
+            ? edgeMargin / Math.sqrt(denom / N)
+            : null;
+    const minTrades =
+        hasEdge && denom > 0
+            ? Math.ceil((1.645 / edgeMargin) ** 2 * denom)
+            : null;
+
+    return {
+        breakEvenWR,
+        edgeMargin,
+        minTrades,
+        zScore,
+    };
+}
+
 export default function StrategyAnalysis({
     baseInputs,
     result,
@@ -323,9 +354,11 @@ export default function StrategyAnalysis({
                                     }
                                 />
                             ),
-                            value: show(
-                                ({ breakdown }) =>
-                                    `${format.currency(breakdown.minBal)} – ${format.currency(breakdown.maxBal)}`,
+                            value: show(({ breakdown }) =>
+                                t('strategyAnalysis.balanceRangeValue', {
+                                    high: format.currency(breakdown.maxBal),
+                                    low: format.currency(breakdown.minBal),
+                                }),
                             ),
                         },
                     ]}
@@ -455,13 +488,11 @@ export default function StrategyAnalysis({
             <Separator className="bg-border/40" />
 
             <section className={cn('app-prop-calculator__strategy-edge')}>
-                <SectionHeader
-                    description={panelDescription(pagesText, 'strategyDNA')}
-                    title={t('strategyAnalysis.edge')}
-                />
                 <div className="flex flex-col gap-6">
                     <div className="flex flex-col gap-3">
-                        <PanelSubheading as="h4">
+                        <PanelSubheading
+                            info={panelDescription(pagesText, 'strategyDNA')}
+                        >
                             {t('strategyAnalysis.expectancy')}
                         </PanelSubheading>
                         <StatStrip
@@ -542,7 +573,7 @@ export default function StrategyAnalysis({
                         />
                     </div>
                     <div className="flex flex-col gap-3">
-                        <PanelSubheading as="h4">
+                        <PanelSubheading>
                             {t('strategyAnalysis.edgeConfidence')}
                         </PanelSubheading>
                         <StatStrip
@@ -568,7 +599,7 @@ export default function StrategyAnalysis({
                         />
                     </div>
                     <div className="flex flex-col gap-3">
-                        <PanelSubheading as="h4">
+                        <PanelSubheading>
                             {t('strategyAnalysis.kelly')}
                         </PanelSubheading>
                         <p className="text-xs text-muted-foreground">
@@ -630,6 +661,11 @@ export default function StrategyAnalysis({
     );
 }
 
+export function zLevel(z: number): ZLevel {
+    if (z >= 1.645) return ZLevel.Strong;
+    return z >= 1.28 ? ZLevel.Moderate : ZLevel.Weak;
+}
+
 function breakdownFigures(
     { copyAccounts, plan, winrate }: SimInputs,
     result: SimOutputs,
@@ -669,42 +705,10 @@ function breakdownFigures(
         yearlyPct,
     };
 }
-
-function breakEvenWinRate(rrRatio: number): number {
-    return 1 / (1 + rrRatio);
-}
-
 function calmarBench(v: number): RatioBench {
     if (v > 3) return RatioBench.Excellent;
     if (v > 2) return RatioBench.Good;
     return v > 1 ? RatioBench.Acceptable : RatioBench.Poor;
-}
-
-function edgeFigures(
-    { rrRatio, winrate }: SimInputs,
-    result: Pick<SimOutputs, 'tradesPerSuccessfulAttempt'>,
-) {
-    const breakEvenWR = breakEvenWinRate(rrRatio);
-    const edgeMargin = winrate - breakEvenWR;
-
-    const hasEdge = edgeMargin > 0;
-    const N = result.tradesPerSuccessfulAttempt;
-    const denom = breakEvenWR * (1 - breakEvenWR);
-    const zScore =
-        hasEdge && N > 0 && denom > 0
-            ? edgeMargin / Math.sqrt(denom / N)
-            : null;
-    const minTrades =
-        hasEdge && denom > 0
-            ? Math.ceil((1.645 / edgeMargin) ** 2 * denom)
-            : null;
-
-    return {
-        breakEvenWR,
-        edgeMargin,
-        minTrades,
-        zScore,
-    };
 }
 function edgeLeverageOf(
     pagesText: ToolPagesText,
@@ -779,6 +783,7 @@ function netRToPassOf(
     );
     return required.value;
 }
+
 function omegaBench(v: number): RatioBench {
     if (v > 2) return RatioBench.Strong;
     return v > 1 ? RatioBench.Acceptable : RatioBench.Losing;
@@ -905,7 +910,11 @@ function SectionHeader({
     description: string;
     title: string;
 }) {
-    return <PanelSubheading info={description}>{title}</PanelSubheading>;
+    return (
+        <PanelSubheading className="mb-3" info={description}>
+            {title}
+        </PanelSubheading>
+    );
 }
 
 function strategyFigures(
@@ -937,11 +946,6 @@ function strategyFigures(
 function ulcerBench(v: number): UlcerBench {
     if (v < 3) return UlcerBench.LowPain;
     return v < 8 ? UlcerBench.Moderate : UlcerBench.HighPain;
-}
-
-function zLevel(z: number): ZLevel {
-    if (z >= 1.645) return ZLevel.Strong;
-    return z >= 1.28 ? ZLevel.Moderate : ZLevel.Weak;
 }
 
 function zScoreItems(
@@ -979,16 +983,10 @@ function zScoreItems(
     }
     return [
         {
+            caption: t(`strategyAnalysis.zLevel.${zLevel(zScore)}`),
             id: 'z-score',
             label: t('strategyAnalysis.zScore'),
-            value: (
-                <>
-                    {format.number(zScore, 2)}{' '}
-                    <span className="text-sm">
-                        ({t(`strategyAnalysis.zLevel.${zLevel(zScore)}`)})
-                    </span>
-                </>
-            ),
+            value: format.number(zScore, 2),
         },
         {
             id: 'min-trades',

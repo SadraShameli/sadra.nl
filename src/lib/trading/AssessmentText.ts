@@ -10,6 +10,7 @@ import {
 } from '~/lib/i18n/Translator';
 
 import { liquidityLabel } from './labels';
+import { BIAS_DIRECTION_VALUES } from './types';
 
 type AssessmentTextArguments<Key extends ReasonKey> = Parameters<
     typeof reasonsTranslator<Key>
@@ -37,6 +38,8 @@ export const MENTAL_FLAG_KEYS = [
     'distracted',
 ] as const;
 
+const biasDirectionSchema = z.enum(BIAS_DIRECTION_VALUES);
+
 const mentalFlagSchema = z.enum(MENTAL_FLAG_KEYS);
 
 const CODE_LABELS: ReadonlyMap<
@@ -44,6 +47,11 @@ const CODE_LABELS: ReadonlyMap<
     (text: ChecklistText, code: string) => string
 > = new Map([
     ['confluences', liquidityLabel],
+    [
+        'direction',
+        ({ t }, code) =>
+            t(`reasons.directions.${biasDirectionSchema.parse(code)}`),
+    ],
     [
         'flags',
         ({ t }, code) => t(`reasons.flags.${mentalFlagSchema.parse(code)}`),

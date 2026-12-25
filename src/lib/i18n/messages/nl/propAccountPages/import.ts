@@ -11,17 +11,39 @@ export const dutchImportPageMessages: Translated<typeof importPageMessages> = {
         snapshots:
             '{count, plural, one {{rows} saldo importeren} other {{rows} saldo’s importeren}}',
     },
-    columnsLabel: 'Kolommen',
+    column: {
+        account: 'Account',
+        asOf: 'Datum',
+        balance: 'Saldo',
+        firm: 'Firm',
+        label: 'Naam',
+        plan: 'Plan',
+        stage: 'Fase',
+    },
+    columns: {
+        description:
+            'De eerste regel van je bestand bevat deze namen, in elke volgorde. Daaronder hoogstens {rows} regels.',
+        example: 'Voorbeeld downloaden',
+        exampleFile: {
+            accounts: 'accounts-voorbeeld.csv',
+            snapshots: 'saldos-voorbeeld.csv',
+        },
+        fill: 'Wat je invult',
+        hideOptional: 'Optionele kolommen verbergen',
+        name: 'Kolom',
+        showOptional:
+            '{count, plural, one {{count, number} optionele kolom tonen} other {{count, number} optionele kolommen tonen}}',
+        title: 'Kolommen van het bestand',
+    },
     consequence: {
         accounts: 'Je kunt importeren zodra je accounts geladen zijn.',
         firms: 'Je kunt importeren zodra je firms geladen zijn.',
         snapshots: 'Je kunt importeren zodra je saldo’s geladen zijn.',
     },
-    csvText: 'CSV-tekst',
+    csvText: 'Of plak de tekst van het bestand',
     file: {
-        choose: 'CSV kiezen',
-        clear: 'Bestand verwijderen',
-        loaded: 'Bestand geladen',
+        choose: 'Kies een CSV-bestand',
+        clear: 'Leegmaken',
         notLoaded: 'Het bestand is niet geladen',
         unreadable: 'Het bestand {name} kon niet worden gelezen',
         upload: {
@@ -30,10 +52,10 @@ export const dutchImportPageMessages: Translated<typeof importPageMessages> = {
         },
     },
     fixIssues:
-        'Verbeter eerst elke rij. Alle rijen worden geïmporteerd, of geen enkele.',
+        'Verbeter eerst elke regel. Alle regels worden geïmporteerd, of geen enkele.',
     heading: {
-        accounts: 'Accounts importeren',
-        snapshots: 'Saldo’s importeren',
+        accounts: 'CSV met accounts',
+        snapshots: 'CSV met saldo’s',
     },
     hint: {
         accountLabel: 'De naam van een actief account.',
@@ -41,10 +63,10 @@ export const dutchImportPageMessages: Translated<typeof importPageMessages> = {
         cumulativePayout: 'Wat je hebt ontvangen na de winstverdeling. {money}',
         dashboardConvention: '{values}. Leeg betekent {default}.',
         dashboardFloor: 'Het laagste saldo dat je firm toestaat. {money}',
-        date: 'Bijvoorbeeld 2026-12-24.',
+        date: 'JJJJ-MM-DD, bijvoorbeeld 2026-12-24.',
         externalAlias:
             'De naam die je firm voor het account gebruikt. Vul nooit een wachtwoord in.',
-        firm: 'Een van: {firms}. Bij {ledgerOnly} mag het ook een van je eigen firms zijn.',
+        firm: 'De naam of de code: {firms}. Bij {ledgerOnly} mag het ook een van je eigen firms zijn.',
         firmBalance: 'Zoals je firm het toont. {money}',
         freeText: 'Vrije tekst.',
         fundedReset: 'yes of no; alleen bij plannen met een funded reset.',
@@ -57,7 +79,7 @@ export const dutchImportPageMessages: Translated<typeof importPageMessages> = {
         offeredFlag: 'yes of no; alleen bij plannen die dit bieden.',
         payoutRequestOverride: 'Optioneel. Je eigen bedrag per payout.',
         personalCap: 'Optioneel. Je eigen limiet, strenger dan het plan.',
-        plan: 'De code uit de lijst met plannen hieronder. Bij {ledgerOnly} de naam die je firm gebruikt.',
+        plan: 'De code of de naam, zie “Plancodes”. Bij {ledgerOnly} de naam die je firm gebruikt.',
         retainedCushion: 'Optioneel. De buffer die je in het account houdt.',
         round: 'De naam van een open ronde, of leeg.',
         stage: '{stages}.',
@@ -73,49 +95,52 @@ export const dutchImportPageMessages: Translated<typeof importPageMessages> = {
             '{count, plural, one {{rows} saldo} other {{rows} saldo’s}} geïmporteerd.',
     },
     lead: 'Voeg in één keer veel accounts of saldo’s toe uit een CSV-bestand.',
-    metaDescription:
-        'Voeg in één keer veel accounts of saldo’s toe uit een CSV-bestand.',
-    metaTitle: 'Importeren',
     nothingImported: 'Er is niets geïmporteerd',
     notImportable: 'Deze CSV kan niet worden geïmporteerd',
     placeholder: {
-        accounts: 'Plak hier je accounts, met de kolomnamen bovenaan',
-        snapshots: 'Plak hier je saldo’s, met de kolomnamen bovenaan',
+        accounts: 'label,firm,plan,accountSize,stage,purchasedOn',
+        snapshots: 'account,asOf,balance',
     },
     plans: {
-        button: 'Codes van de plannen',
-        none: 'Geen',
-        optIns: 'Extra opties',
+        button: 'Plancodes',
+        code: 'Code voor de kolom plan',
+        copied: '{code} gekopieerd.',
+        copy: '{code} kopiëren',
+        copyFailed: 'De code kon niet worden gekopieerd.',
+        firm: 'Firm',
+        optIns: 'Extra: {options}',
         plan: 'Plan',
-        title: 'Codes voor de kolom “plan”',
+        title: 'Plancodes',
     },
     preview: {
         check: 'Controle',
         columnIssue: '{column}: {problem}',
-        readReady: '{rows} rijen gelezen, allemaal klaar om te importeren.',
+        line: 'Regel',
+        lineIssue: 'Deze regel {problem}',
+        lineNumber: 'Regel {line}',
+        readReady:
+            '{rows, plural, one {{rows, number} account gelezen, klaar om te importeren.} other {{rows, number} accounts gelezen, allemaal klaar om te importeren.}}',
+        readReadyBalances:
+            '{rows, plural, one {{rows, number} saldo gelezen, klaar om te importeren.} other {{rows, number} saldo’s gelezen, allemaal klaar om te importeren.}}',
         readWithIssues:
-            '{rows} rijen gelezen; {affected} met in totaal {count, plural, one {één probleem} other {{issues} problemen}}.',
+            '{rows, plural, one {{rows, number} regel} other {{rows, number} regels}} gelezen; {affected, plural, one {{affected, number} regel klopt} other {{affected, number} regels kloppen}} nog niet.',
         ready: 'Klaar',
-        row: 'Rij',
-        rowIssue: 'De rij {problem}',
         warning: 'Controleer {issue}',
         warnings:
-            '{count, plural, one {{rows} rij heeft een opmerking} other {{rows} rijen hebben een opmerking}}. Bekijk die voordat je importeert.',
+            '{count, plural, one {{rows} regel heeft een opmerking} other {{rows} regels hebben een opmerking}}. Bekijk die voordat je importeert.',
     },
-    required: 'Verplicht',
     snapshotCheck: {
         olderSnapshots:
             'Oudere saldo’s van het account worden gecontroleerd als je importeert.',
-        rows: 'Elke rij wordt gecontroleerd voordat er iets wordt opgeslagen.',
         stages: 'De fase van een account op een datum kan bij het importeren nog veranderen.',
-        summary: 'Als één rij niet klopt, wordt er niets opgeslagen.',
-        title: 'Wat wordt gecontroleerd',
     },
     snapshotsLoadFailed: 'Je saldo’s konden niet worden geladen',
+    submit: {
+        accounts: 'Accounts importeren',
+        snapshots: 'Saldo’s importeren',
+    },
     tab: {
         accounts: 'Accounts',
         snapshots: 'Saldo’s',
     },
-    textHint: 'De eerste rij bevat de kolomnamen. Hoogstens {rows} rijen.',
-    title: 'Importeren',
 };

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { useCalculatorInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
 import CashFlowPanel from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CashFlowPanel';
+import FunnelWhatIfSection from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FunnelWhatIfSection';
 import { InputsSummary } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary';
 import { ToolId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading';
@@ -29,6 +30,7 @@ export function CashFlowView() {
                         maxAccounts={state.firm.maxFundedAccounts(state.plan)}
                     />
                 </ToolSection>
+                <FunnelWhatIfSection />
             </div>
         </>
     );

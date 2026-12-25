@@ -20,6 +20,7 @@ import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 
 import { type DashboardUser } from './DashboardUser';
+import { VisitorButtons } from './VisitorButtons';
 
 const ACCOUNT_ROW_CLASS =
     'h-auto gap-2.5 rounded-md p-2 max-[1200px]:in-data-[starting=true]:p-0 group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:p-0!';
@@ -34,16 +35,21 @@ export function DashboardAccountMenu({
     const accountText = useTranslations('navigation.account');
     if (user === null) {
         return (
-            <SidebarMenuButton
-                asChild
-                className="h-12.5"
-                tooltip={accountText('logIn')}
-            >
-                <BlockableLink href={routes.auth.login}>
-                    <LogIn aria-hidden />
-                    <span>{accountText('logIn')}</span>
-                </BlockableLink>
-            </SidebarMenuButton>
+            <>
+                <SidebarMenuButton
+                    asChild
+                    className="hidden h-12 group-data-[collapsible=icon]:flex"
+                    tooltip={accountText('logIn')}
+                >
+                    <BlockableLink href={routes.auth.login}>
+                        <LogIn aria-hidden />
+                        <span>{accountText('logIn')}</span>
+                    </BlockableLink>
+                </SidebarMenuButton>
+                <div className="flex h-12 items-center group-data-[collapsible=icon]:hidden">
+                    <VisitorButtons />
+                </div>
+            </>
         );
     }
     const name = accountLabel(user);

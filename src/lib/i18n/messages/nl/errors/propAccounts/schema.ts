@@ -34,7 +34,7 @@ export const dutchAccountSchemaErrorMessages: Translated<
 
 export const dutchEntryErrorMessages: Translated<typeof entryErrorMessages> = {
     count: 'Vul een heel getal van 0 of meer in',
-    money: 'Vul een dollarbedrag met maximaal 2 decimalen in',
+    money: 'Gebruik een komma voor centen en maximaal 2 decimalen, zoals 51200,50',
     moneyOutOfRange: 'Dollarbedrag buiten het bereik: "{amount}"',
 };
 

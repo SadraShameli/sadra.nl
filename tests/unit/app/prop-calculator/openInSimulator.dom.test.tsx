@@ -26,8 +26,6 @@ import {
     CalculatorActionType,
     defaultCalculatorState,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
-import FirmComparisonTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FirmComparisonTable';
-import PlanComparisonTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PlanComparisonTable';
 import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import { encodeState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/urlState';
 import {
@@ -44,14 +42,14 @@ import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { OBJECTIVE_URL_PARAMETER } from '~/lib/schemas/url';
 import { routes } from '~/lib/site/routes';
 
+import { ComparedFirms, ComparedPlans } from './comparisonHarness';
+
 enum ComparisonTable {
     Firm = 'firm',
     Plan = 'plan',
 }
 
 const ORIGIN = 'http://localhost';
-const OPEN_ITEM = 'Open in simulator';
-const ACTIONS_LABEL = /^Open in simulator: (.+)$/;
 
 const navigation = await vi.hoisted(async () => {
     const { createContext } = await import('react');
@@ -118,26 +116,20 @@ const observed: {
     state: null,
 };
 
-function actionTriggers(): HTMLButtonElement[] {
-    return [...document.querySelectorAll('button')].filter((button) =>
-        ACTIONS_LABEL.test(button.getAttribute('aria-label') ?? ''),
-    );
-}
-
 function CompareProbe({ table }: { table: ComparisonTable }) {
     const { firms, planOptIns, simInputs, state } = useCalculatorInputs();
     useEffect(() => {
         observed.state = state;
     }, [state]);
     return table === ComparisonTable.Plan ? (
-        <PlanComparisonTable
+        <ComparedPlans
             activePlan={state.plan}
             baseInputs={simInputs}
             firm={state.firm}
             planOptIns={planOptIns}
         />
     ) : (
-        <FirmComparisonTable
+        <ComparedFirms
             activeFirmId={state.firm.id}
             baseInputs={simInputs}
             firms={firms}
@@ -191,6 +183,10 @@ function pushedObjective(): null | string {
         ORIGIN,
     );
     return pushed.searchParams.get(OBJECTIVE_URL_PARAMETER);
+}
+
+function rowTriggers(): HTMLButtonElement[] {
+    return [...document.querySelectorAll<HTMLButtonElement>('[data-row-open]')];
 }
 
 describe('Open in the simulator from a comparison table', () => {
@@ -252,15 +248,12 @@ describe('Open in the simulator from a comparison table', () => {
         table: ComparisonTable,
         current: CalculatorState,
     ): HTMLButtonElement {
-        const currentLabels = new Set(
-            (table === ComparisonTable.Plan
-                ? [current.plan]
-                : current.firm.plans
-            ).map((plan) => `${OPEN_ITEM}: ${plan.label}`),
-        );
-        const candidate = actionTriggers().find(
-            (button) =>
-                !currentLabels.has(button.getAttribute('aria-label') ?? ''),
+        const currentName =
+            table === ComparisonTable.Plan
+                ? current.plan.label
+                : current.firm.displayName;
+        const candidate = rowTriggers().find(
+            (button) => button.textContent !== currentName,
         );
         if (candidate === undefined) throw new Error('no row to open');
         return candidate;
@@ -273,9 +266,7 @@ describe('Open in the simulator from a comparison table', () => {
             const before = observed.state;
             if (before === null) throw new Error('provider state not observed');
             const trigger = pickRow(table, before);
-            const label = ACTIONS_LABEL.exec(
-                trigger.getAttribute('aria-label') ?? '',
-            )?.[1];
+            const rowName = trigger.closest('th')?.textContent ?? '';
 
             await act(async () => {
                 trigger.click();
@@ -297,7 +288,12 @@ describe('Open in the simulator from a comparison table', () => {
             const plan = firm?.findPlanBySerial(
                 pushed.searchParams.get('plan') ?? '',
             );
-            expect(plan?.label).toBe(label);
+            expect(rowName).toContain(plan?.label);
+            expect(trigger.textContent).toBe(
+                table === ComparisonTable.Plan
+                    ? plan?.label
+                    : firm?.displayName,
+            );
 
             const after = observed.state;
             expect(after?.firm.id).toBe(firm?.id);

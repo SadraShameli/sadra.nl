@@ -3,7 +3,6 @@
 import { useRef } from 'react';
 
 import { HEADER_SCROLL_MARGIN } from '~/app/[locale]/(app)/_components/headerHeight';
-import { StatStrip, StatStripSize } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
@@ -14,7 +13,12 @@ import {
 } from './AppliedEvalLadderNotice';
 import { useCalculatorInputs } from './CalculatorProvider';
 import { EditInputsDialog } from './EditInputsDialog';
-import { inputsSummaryRows } from './inputsSummaryRows';
+import { InputsSummaryField, inputsSummaryRows } from './inputsSummaryRows';
+
+const NAMED_BY_VALUE: ReadonlySet<InputsSummaryField> = new Set([
+    InputsSummaryField.Firm,
+    InputsSummaryField.Plan,
+]);
 
 interface InputsSummaryProperties {
     evalLadderScope?: EvalLadderScope;
@@ -38,17 +42,20 @@ export function InputsSummary({
             tabIndex={-1}
             title={toolsText.t('inputsSummary.title')}
         >
-            <StatStrip
-                items={inputsSummaryRows(toolsText, accountsText, state).map(
-                    (row) => ({
-                        id: row.field,
-                        isKnown: true,
-                        label: row.label,
-                        value: row.value,
-                    }),
+            <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-1.5 p-0 text-sm text-ink tabular-nums">
+                {inputsSummaryRows(toolsText, accountsText, state).map(
+                    (row) => (
+                        <li key={row.field}>
+                            {!NAMED_BY_VALUE.has(row.field) && (
+                                <span className="text-ink-muted">
+                                    {row.label}{' '}
+                                </span>
+                            )}
+                            {row.value}
+                        </li>
+                    ),
                 )}
-                size={StatStripSize.Compact}
-            />
+            </ul>
             <AppliedEvalLadderNotice
                 onCleared={() => summaryReference.current?.focus()}
                 scope={evalLadderScope}

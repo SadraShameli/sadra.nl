@@ -24,21 +24,22 @@ export const hubMessages = {
         alerts: 'Alerts',
         failure: 'Your account totals could not be loaded: {reason}',
         net: 'Net',
-        open: 'Open your accounts',
+        open: 'Open accounts',
         payoutsReceived: 'Payouts received',
         sessionFailure:
             'Could not check whether you are logged in, so your accounts are not shown.',
         signIn: 'Log in',
-        signInLead: 'Log in to keep track of your accounts, payouts and costs.',
+        signInLead: 'With an account you also keep track of your own accounts:',
         spend: 'Spend',
-        title: 'My accounts',
+        title: 'Prop accounts',
+        visitor: {
+            alerts: 'A warning before an account gets too close to its limit',
+            money: 'Costs, payouts and what is left, per account',
+            next: 'Which account to buy next',
+        },
     },
-    lead: 'Work out a challenge with the real rules of each firm.',
-    recent: {
-        empty: 'No tools opened yet',
-        title: 'Recently used',
-    },
-    title: 'Prop calculator',
+    lead: 'Test a challenge with the real rules of each firm; every tool shares your inputs.',
+    recent: { title: 'Recently used' },
 } as const;
 
 export const metadataMessages = {
@@ -46,7 +47,6 @@ export const metadataMessages = {
         'Chance to pass, days, costs and payouts for {count} futures prop firms: {names}.',
     hubTitle: 'Prop calculator',
     toolDescription: '{blurb} For {count} futures prop firms.',
-    toolTitle: '{tool} · {hub}',
 } as const;
 
 export const sectionMessages = {
@@ -59,28 +59,14 @@ export const sectionMessages = {
     },
     cashFlow: { projection: 'Net over time' },
     compare: {
-        copySplit: 'One account or several',
-        firms: 'Firms',
-        plans: 'Plans',
-        plansWithin: 'Plans within {firm}',
-        toolbar: 'Sorting and filters',
+        sorting: 'Sorting',
     },
     ladderLab: { search: 'Search ladders' },
     planner: { portfolio: 'Your firms' },
     simulator: {
-        charts: 'Charts',
-        daysToPass: 'Days to pass',
-        finalBalance: 'Balance at the end',
-        inputsAndResults: 'Results',
-        noPasses: 'No simulation passed',
+        logInToSave: 'Log in to add as account',
         saveAsAccount: 'Add as account',
-        startingBalance: 'Starting balance',
         value: 'Value',
-    },
-    sizing: {
-        optimalRisk: 'Best risk per trade',
-        sensitivity: 'Win rate and reward to risk',
-        takeProfitWhatIf: 'Another take profit',
     },
     strategyLab: { comparison: 'Scenarios' },
 } as const;

@@ -5,10 +5,12 @@ import { useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { AuthCard } from '~/app/[locale]/(auth)/_components/AuthCard';
+import { BackToLogin } from '~/app/[locale]/(auth)/_components/BackToLogin';
 import { withCurrentCallbackUrl } from '~/app/[locale]/(auth)/_components/callbackLinks';
 import { PasswordRules } from '~/app/[locale]/(auth)/_components/PasswordRules';
 import { SubmitButton } from '~/app/[locale]/(auth)/_components/SubmitButton';
 import { useAuthAttempt } from '~/app/[locale]/(auth)/_components/useAuthAttempt';
+import { useConfirmRecheck } from '~/app/[locale]/(auth)/_components/useConfirmRecheck';
 import { FormPasswordField } from '~/components/FormFields';
 import { ObjectCardNotice } from '~/components/ObjectCardNotice';
 import { CutKey } from '~/components/objects';
@@ -18,14 +20,14 @@ import { PASSWORD_LENGTH } from '~/lib/auth/passwordLength';
 import { useAuthErrorText } from '~/lib/auth/useAuthErrorText';
 import { useRouter } from '~/lib/i18n/navigation';
 import {
+    isListedPasswordError,
     type ResetPasswordInput,
     resetPasswordInputSchema,
 } from '~/lib/schemas/auth';
 import { routes } from '~/lib/site/routes';
 
-import { RequestNewLink } from './RequestNewLink';
-
 const INVALID_TOKEN_CODE = 'INVALID_TOKEN';
+const READY_CUTS = 4;
 
 export function ResetPasswordForm({
     onExpired,
@@ -41,6 +43,7 @@ export function ResetPasswordForm({
     const form = useForm<ResetPasswordInput>({
         defaultValues: { confirm: '', password: '', token: '' },
         mode: 'onTouched',
+        resetOptions: { keepDirtyValues: true },
         resolver: zodResolver(resetPasswordInputSchema),
         values:
             token === undefined
@@ -49,6 +52,9 @@ export function ResetPasswordForm({
     });
     const { control } = form;
     const password = useWatch({ control, name: 'password' });
+    useConfirmRecheck(password, () => {
+        if (form.getFieldState('confirm').invalid) void form.trigger('confirm');
+    });
     useOnLeave(() => {
         form.reset();
         attempt.reset();
@@ -75,55 +81,50 @@ export function ResetPasswordForm({
 
     return (
         <AuthCard
+            footer={<BackToLogin />}
             heading="resetPassword"
             object={
-                <CutKey
-                    cuts={Math.min(PASSWORD_LENGTH.min, password.length)}
-                    refusals={attempt.refusals}
-                />
+                <CutKey cuts={keyCuts(password)} refusals={attempt.refusals} />
             }
             refusals={attempt.refusals}
         >
-            {token === undefined ? (
-                <>
-                    <p className="object-card__lead">
-                        {t('resetPassword.openFromEmail')}
-                    </p>
-                    <RequestNewLink />
-                </>
-            ) : (
-                <>
-                    {' '}
-                    <ObjectCardNotice>{attempt.failure}</ObjectCardNotice>
-                    <form
-                        className="app-auth__form"
-                        method="post"
-                        noValidate
-                        onSubmit={form.handleSubmit(reset, () =>
-                            attempt.refuse(null),
-                        )}
-                    >
-                        <FormPasswordField
-                            autoComplete="new-password"
-                            control={control}
-                            label={t('fields.newPassword')}
-                            name="password"
-                        />
-                        <PasswordRules password={password} />
-                        <FormPasswordField
-                            autoComplete="new-password"
-                            control={control}
-                            label={t('fields.confirmPassword')}
-                            name="confirm"
-                        />
-                        <SubmitButton
-                            isPending={attempt.isPending}
-                            label={t('resetPassword.submit')}
-                            pendingLabel={t('resetPassword.submitting')}
-                        />
-                    </form>
-                </>
-            )}
+            <form
+                className="app-auth__form"
+                method="post"
+                noValidate
+                onSubmit={form.handleSubmit(reset, () => attempt.refuse(null))}
+            >
+                <FormPasswordField
+                    autoComplete="new-password"
+                    control={control}
+                    label={t('fields.newPassword')}
+                    name="password"
+                    requirements={{
+                        covers: isListedPasswordError,
+                        list: <PasswordRules password={password} />,
+                    }}
+                />
+                <FormPasswordField
+                    autoComplete="new-password"
+                    control={control}
+                    label={t('fields.confirmPassword')}
+                    name="confirm"
+                />
+                <ObjectCardNotice>{attempt.failure}</ObjectCardNotice>
+                <SubmitButton
+                    isDisabled={token === undefined}
+                    isPending={attempt.isPending}
+                    label={t('resetPassword.submit')}
+                    pendingLabel={t('resetPassword.submitting')}
+                />
+            </form>
         </AuthCard>
+    );
+}
+
+function keyCuts(password: string): number {
+    const typedShare = Math.min(1, password.length / PASSWORD_LENGTH.min);
+    return (
+        READY_CUTS + Math.round(typedShare * (PASSWORD_LENGTH.min - READY_CUTS))
     );
 }

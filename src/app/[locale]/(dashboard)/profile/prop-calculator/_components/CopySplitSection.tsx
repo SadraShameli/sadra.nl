@@ -4,7 +4,6 @@ import { useCallback, useId, useMemo, useState } from 'react';
 
 import { bankrollVariantWithFundedRisk } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/bankrollModel';
 import { isAwaitingToolsResult } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/BankrollRunStatus';
-import { parseBankrollDollarsField } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/bankrollUrlState';
 import { copySplitFundedSourceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/rulebookSource';
 import { RulebookSourceNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/RulebookSourceNotice';
 import { useBankrollVariant } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useBankrollVariant';
@@ -15,25 +14,29 @@ import { useDebouncedValue } from '~/app/[locale]/(dashboard)/profile/prop-calcu
 import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingSentence';
-import { LabelWithInfo } from '~/components/LabelWithInfo';
-import { StatusRow, StatusTone } from '~/components/StatusRow';
+import { InfoNote } from '~/components/InfoNote';
 import { ToolPanel } from '~/components/ToolPanel';
-import { TypedNumberInput } from '~/components/TypedNumberInput';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
 import {
     DataTable,
+    DataTableCardPriority,
     type DataTableColumn,
+    DataTableColumnKind,
     DataTableKind,
 } from '~/components/ui/data-table';
-import { Field, FieldError } from '~/components/ui/field';
+import { FieldRow } from '~/components/ui/field';
 import { WarningNote } from '~/components/WarningNote';
 import { TypedNumberShape } from '~/lib/i18n/typedNumber';
 import { useErrorText, useText } from '~/lib/i18n/useText';
 import { CENTS_PER_DOLLAR } from '~/lib/prop-calculator';
-import { type CopySplitFundedSizing } from '~/lib/prop-calculator/advisor/policy';
+import {
+    type CopySplitFundedSizing,
+    type CopySplitResult,
+} from '~/lib/prop-calculator/advisor/policy';
 import { stableJson } from '~/lib/stableJson';
 
+import { CheckedField } from './CheckedField';
 import {
     copySplitHeader,
     copySplitRequest,
@@ -42,24 +45,29 @@ import {
     defaultCopySplitInputs,
     parseCopySplitInputs,
 } from './copySplitModel';
+import { dollarsIn, type NumberRule } from './numberRule';
+import { type ToolsText } from './ToolsText';
 import { ValueOrMissing } from './ValueOrMissing';
 
-enum CopySplitColumn {
-    Contracts = 'contracts',
+const FUNDED_RISK_RULE: NumberRule = {
+    max: Number.MAX_SAFE_INTEGER,
+    min: 0.01,
+};
+
+enum CopySplitFigure {
+    Cost = 'cost',
     CycleNet = 'cycle-net',
     DaysToPass = 'days-to-pass',
     EvalPass = 'eval-pass',
     MonthlyNet = 'monthly-net',
     NetPerFee = 'net-per-fee',
-    Noise = 'noise',
-    Split = 'split',
-    TotalFees = 'total-fees',
 }
 
-interface FieldAccessibilityProps {
-    'aria-describedby'?: string;
-    'aria-invalid'?: true;
-}
+const MAIN_FIGURES: ReadonlySet<CopySplitFigure> = new Set([
+    CopySplitFigure.Cost,
+    CopySplitFigure.EvalPass,
+    CopySplitFigure.MonthlyNet,
+]);
 
 export default function CopySplitSection() {
     const toolsText = useText('propTools');
@@ -71,13 +79,10 @@ export default function CopySplitSection() {
     const totalRiskId = useId();
     const splitsId = useId();
     const fundedRiskId = useId();
-    const totalRiskIssueId = useId();
-    const splitsIssueId = useId();
-    const fundedRiskIssueId = useId();
     const [fundedRiskText, setFundedRiskText] = useState<null | string>(null);
     const fundedRiskShown =
         fundedRiskText ?? String(rulebook.funded.riskCents / CENTS_PER_DOLLAR);
-    const fundedRisk = parseBankrollDollarsField(fundedRiskShown);
+    const fundedRisk = dollarsIn(fundedRiskShown, FUNDED_RISK_RULE);
     const fundedVariant = useMemo(
         () =>
             fundedRisk === null
@@ -156,27 +161,32 @@ export default function CopySplitSection() {
         worker.state.phase === ToolsWorkerPhase.Failed
             ? worker.state.reason
             : null;
+    const shownResult = useLastResult(result);
     const header =
-        result === null ? null : copySplitHeader(toolsText, engineText, result);
-    const rows = result === null ? [] : copySplitRowViews(toolsText, result);
+        shownResult === null
+            ? null
+            : copySplitHeader(toolsText, engineText, shownResult);
+    const rows =
+        shownResult === null ? [] : copySplitRowViews(toolsText, shownResult);
     const noiseNote = header?.noiseNote ?? null;
-    const hasContracts = rows.some((row) => row.contracts !== null);
-    const hasNoise = rows.some((row) => row.isWithinNoise);
     const fallbackNote = header?.note ?? null;
+    const isOutdated = !hasRequest && shownResult !== null;
+    const columns = useMemo(() => copySplitColumns(toolsText), [toolsText]);
 
     return (
         <section aria-labelledby="copy-split-heading">
             <ToolPanel
                 description={
-                    header?.trialsText ??
-                    (isComputing ? (
-                        <PendingSentence
-                            className="w-8"
-                            write={(trials) =>
-                                t('copySplit.trials', { trials })
-                            }
-                        />
-                    ) : undefined)
+                    isOutdated
+                        ? t('copySplit.unchanged')
+                        : (header?.trialsText ?? (
+                              <PendingSentence
+                                  className="w-8"
+                                  write={(trials) =>
+                                      t('copySplit.trials', { trials })
+                                  }
+                              />
+                          ))
                 }
                 info={
                     <>
@@ -188,98 +198,48 @@ export default function CopySplitSection() {
                                 ))}
                             </ul>
                         )}
-                        {noiseNote === null ? null : <p>{noiseNote}</p>}
                     </>
                 }
                 isComputing={isComputing}
-                title={
-                    header?.title ??
-                    (isComputing
-                        ? t('copySplit.titleObjective', {
-                              objective: engineText.t(
-                                  `advisor.objective.label.${objective}`,
-                              ),
-                          })
-                        : t('copySplit.title'))
-                }
+                title={t('copySplit.title')}
                 titleId="copy-split-heading"
             >
                 <RulebookSourceNotice source={rulebookSource} />
-                <div className="grid gap-4 md:grid-cols-3">
-                    <Field data-invalid={totalRiskIssue !== null}>
-                        <LabelWithInfo
-                            htmlFor={totalRiskId}
-                            info={t('copySplit.totalRiskInfo')}
-                            label={t('copySplit.totalRisk')}
-                        />
-                        <TypedNumberInput
-                            {...invalidFieldProps(
-                                totalRiskIssue !== null,
-                                totalRiskIssueId,
-                            )}
-                            id={totalRiskId}
-                            inputMode="decimal"
-                            onChange={(totalRisk) =>
-                                setText((current) => ({
-                                    ...current,
-                                    totalRisk,
-                                }))
-                            }
-                            value={text.totalRisk}
-                        />
-                        {totalRiskIssue !== null && (
-                            <FieldError id={totalRiskIssueId}>
-                                {writeError(totalRiskIssue)}
-                            </FieldError>
-                        )}
-                    </Field>
-                    <Field data-invalid={splitsIssue !== null}>
-                        <LabelWithInfo
-                            htmlFor={splitsId}
-                            info={t('copySplit.splitsInfo')}
-                            label={t('copySplit.splits')}
-                        />
-                        <TypedNumberInput
-                            {...invalidFieldProps(
-                                splitsIssue !== null,
-                                splitsIssueId,
-                            )}
-                            id={splitsId}
-                            onChange={(splits) =>
-                                setText((current) => ({ ...current, splits }))
-                            }
-                            shape={TypedNumberShape.List}
-                            value={text.splits}
-                        />
-                        {splitsIssue !== null && (
-                            <FieldError id={splitsIssueId}>
-                                {writeError(splitsIssue)}
-                            </FieldError>
-                        )}
-                    </Field>
-                    <Field data-invalid={fundedRisk === null}>
-                        <LabelWithInfo
-                            htmlFor={fundedRiskId}
-                            info={t('copySplit.fundedRiskInfo')}
-                            label={t('copySplit.fundedRisk')}
-                        />
-                        <TypedNumberInput
-                            {...invalidFieldProps(
-                                fundedRisk === null,
-                                fundedRiskIssueId,
-                            )}
-                            id={fundedRiskId}
-                            inputMode="decimal"
-                            onChange={setFundedRiskText}
-                            value={fundedRiskShown}
-                        />
-                        {fundedRisk === null && (
-                            <FieldError id={fundedRiskIssueId}>
-                                {t('copySplit.fundedRiskInvalid')}
-                            </FieldError>
-                        )}
-                    </Field>
-                </div>
+                <FieldRow columns={3}>
+                    <CheckedField
+                        error={totalRiskIssue}
+                        id={totalRiskId}
+                        info={t('copySplit.totalRiskInfo')}
+                        label={t('copySplit.totalRisk')}
+                        onTextChange={(totalRisk) =>
+                            setText((current) => ({ ...current, totalRisk }))
+                        }
+                        text={text.totalRisk}
+                    />
+                    <CheckedField
+                        error={splitsIssue}
+                        id={splitsId}
+                        info={t('copySplit.splitsInfo')}
+                        label={t('copySplit.splits')}
+                        onTextChange={(splits) =>
+                            setText((current) => ({ ...current, splits }))
+                        }
+                        shape={TypedNumberShape.List}
+                        text={text.splits}
+                    />
+                    <CheckedField
+                        error={
+                            fundedRisk === null
+                                ? t('copySplit.fundedRiskInvalid')
+                                : null
+                        }
+                        id={fundedRiskId}
+                        info={t('copySplit.fundedRiskInfo')}
+                        label={t('copySplit.fundedRisk')}
+                        onTextChange={setFundedRiskText}
+                        text={fundedRiskShown}
+                    />
+                </FieldRow>
                 {failureReason !== null && hasRequest && (
                     <Alert variant="destructive">
                         <AlertDescription>{failureReason}</AlertDescription>
@@ -287,138 +247,8 @@ export default function CopySplitSection() {
                 )}
                 {(rows.length > 0 || isComputing) && (
                     <DataTable
-                        columns={[
-                            {
-                                cell: ({ row: { original: row } }) => (
-                                    <span className="tabular-nums">
-                                        {row.label}
-                                    </span>
-                                ),
-                                header: t('copySplit.split'),
-                                id: CopySplitColumn.Split,
-                                meta: { isRowHeader: true },
-                            },
-                            {
-                                cell: ({ row: { original: row } }) => (
-                                    <span className="tabular-nums">
-                                        <ValueOrMissing
-                                            reason={t(
-                                                'missingReason.copySplit',
-                                            )}
-                                            value={row.passRate}
-                                        />
-                                    </span>
-                                ),
-                                header: t('column.evalPass'),
-                                id: CopySplitColumn.EvalPass,
-                            },
-                            {
-                                cell: ({ row: { original: row } }) => (
-                                    <span className="tabular-nums">
-                                        <ValueOrMissing
-                                            reason={t(
-                                                'missingReason.copySplitDays',
-                                            )}
-                                            value={row.daysToPass}
-                                        />
-                                    </span>
-                                ),
-                                header: t('copySplit.daysToPass'),
-                                id: CopySplitColumn.DaysToPass,
-                            },
-                            {
-                                cell: ({ row: { original: row } }) => (
-                                    <span className="tabular-nums">
-                                        <ValueOrMissing
-                                            reason={t(
-                                                'missingReason.copySplit',
-                                            )}
-                                            value={row.totalFees}
-                                        />
-                                    </span>
-                                ),
-                                header: t('copySplit.totalFees'),
-                                id: CopySplitColumn.TotalFees,
-                            },
-                            {
-                                cell: ({ row: { original: row } }) => (
-                                    <span className="tabular-nums">
-                                        <ValueOrMissing
-                                            reason={t(
-                                                'missingReason.copySplit',
-                                            )}
-                                            value={row.monthlyNet}
-                                        />
-                                    </span>
-                                ),
-                                header: t('copySplit.monthlyNet'),
-                                id: CopySplitColumn.MonthlyNet,
-                            },
-                            {
-                                cell: ({ row: { original: row } }) => (
-                                    <span className="tabular-nums">
-                                        <ValueOrMissing
-                                            reason={t(
-                                                'missingReason.copySplit',
-                                            )}
-                                            value={row.cycleNet}
-                                        />
-                                    </span>
-                                ),
-                                header: t('copySplit.cycleNet'),
-                                id: CopySplitColumn.CycleNet,
-                            },
-                            {
-                                cell: ({ row: { original: row } }) => (
-                                    <span className="tabular-nums">
-                                        <ValueOrMissing
-                                            reason={t(
-                                                'missingReason.copySplitFee',
-                                            )}
-                                            value={row.netPerFeeDollar}
-                                        />
-                                    </span>
-                                ),
-                                header: t('copySplit.netPerFee'),
-                                id: CopySplitColumn.NetPerFee,
-                            },
-                            ...(hasContracts
-                                ? [
-                                      {
-                                          cell: ({
-                                              row: { original: row },
-                                          }) => (
-                                              <span className="text-muted-foreground">
-                                                  <ValueOrMissing
-                                                      reason={t(
-                                                          'missingReason.copySplit',
-                                                      )}
-                                                      value={row.contracts}
-                                                  />
-                                              </span>
-                                          ),
-                                          header: t('copySplit.contracts'),
-                                          id: CopySplitColumn.Contracts,
-                                      } satisfies DataTableColumn<CopySplitRowView>,
-                                  ]
-                                : []),
-                            ...(hasNoise
-                                ? [
-                                      {
-                                          cell: ({ row: { original: row } }) =>
-                                              row.isWithinNoise ? (
-                                                  <Badge>
-                                                      {t(
-                                                          'copySplit.withinNoise',
-                                                      )}
-                                                  </Badge>
-                                              ) : null,
-                                          header: t('copySplit.noise'),
-                                          id: CopySplitColumn.Noise,
-                                      } satisfies DataTableColumn<CopySplitRowView>,
-                                  ]
-                                : []),
-                        ]}
+                        className={isOutdated ? 'opacity-50' : undefined}
+                        columns={columns}
                         data={[...rows]}
                         isLoading={isComputing && rows.length === 0}
                         kind={DataTableKind.Sequence}
@@ -437,19 +267,88 @@ export default function CopySplitSection() {
                         skeletonRows={parsed.inputs?.splits.length}
                     />
                 )}
+                {noiseNote === null ? null : <InfoNote>{noiseNote}</InfoNote>}
                 {fallbackNote === null ? null : (
-                    <StatusRow title={fallbackNote} tone={StatusTone.Warn} />
+                    <InfoNote>{fallbackNote}</InfoNote>
                 )}
             </ToolPanel>
         </section>
     );
 }
 
-function invalidFieldProps(
-    isInvalid: boolean,
-    issueId: string,
-): FieldAccessibilityProps {
-    return isInvalid
-        ? { 'aria-describedby': issueId, 'aria-invalid': true }
-        : {};
+function copySplitColumns({
+    t,
+}: ToolsText): DataTableColumn<CopySplitRowView>[] {
+    const figure = (
+        id: CopySplitFigure,
+        header: string,
+        valueOf: (row: CopySplitRowView) => null | string,
+        reason = t('missingReason.copySplit'),
+    ): DataTableColumn<CopySplitRowView> => ({
+        cell: ({ row: { original: row } }) => (
+            <ValueOrMissing reason={reason} value={valueOf(row)} />
+        ),
+        header,
+        id,
+        meta: {
+            cardPriority: MAIN_FIGURES.has(id)
+                ? DataTableCardPriority.Main
+                : undefined,
+            kind: DataTableColumnKind.Number,
+        },
+    });
+    return [
+        {
+            cell: ({ row: { original: row } }) => (
+                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                    {row.label}
+                    {row.isWithinNoise && (
+                        <Badge>{t('copySplit.withinNoise')}</Badge>
+                    )}
+                    {row.contracts !== null && (
+                        <span className="block w-full text-xs font-normal text-muted-foreground">
+                            {row.contracts}
+                        </span>
+                    )}
+                </span>
+            ),
+            header: t('copySplit.split'),
+            id: 'split',
+            meta: { isLongText: true, isRowHeader: true },
+        },
+        figure(
+            CopySplitFigure.MonthlyNet,
+            t('copySplit.monthlyNet'),
+            (row) => row.monthlyNet,
+        ),
+        figure(
+            CopySplitFigure.CycleNet,
+            t('copySplit.cycleNet'),
+            (row) => row.cycleNet,
+        ),
+        figure(
+            CopySplitFigure.EvalPass,
+            t('column.evalPass'),
+            (row) => row.passRate,
+        ),
+        figure(
+            CopySplitFigure.DaysToPass,
+            t('column.days'),
+            (row) => row.daysToPass,
+            t('missingReason.copySplitDays'),
+        ),
+        figure(CopySplitFigure.Cost, t('column.cost'), (row) => row.totalFees),
+        figure(
+            CopySplitFigure.NetPerFee,
+            t('copySplit.netPerFee'),
+            (row) => row.netPerFeeDollar,
+            t('missingReason.copySplitFee'),
+        ),
+    ];
+}
+
+function useLastResult(result: CopySplitResult | null): CopySplitResult | null {
+    const [last, setLast] = useState(result);
+    if (result !== null && result !== last) setLast(result);
+    return result ?? last;
 }

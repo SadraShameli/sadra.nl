@@ -43,7 +43,6 @@ const CARD: DailyPlanCardViewModel = {
     dailyLossRoom: null,
     dailyProfitCeiling: null,
     emptyText: 'You cannot take a trade today.',
-    maxTradesPerWindow: 1,
     oneContractRisk: null,
     profitCeiling: null,
     rungPlacements: [RungPlacement.NotChecked, RungPlacement.NotChecked],
@@ -63,10 +62,7 @@ const CARD: DailyPlanCardViewModel = {
     ],
     stopCappedByText: [],
     stopReasonText: 'You took all trades for today.',
-    valueAfterLoss: null,
-    valueAfterWin: null,
-    valueNow: null,
-    windowRuleText: 'At most one trade per window',
+    tradesPerWindow: 1,
 };
 
 const onInstrumentChange = vi.fn();

@@ -18,7 +18,7 @@ describe('englishErrorMessage', () => {
             message: errorText('propAccounts.database.roundLabelTaken'),
         });
         expect(englishErrorMessage(error)).toBe(
-            'A round with this label already exists',
+            'You already have a round with this name',
         );
     });
 

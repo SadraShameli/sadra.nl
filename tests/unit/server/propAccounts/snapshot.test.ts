@@ -312,6 +312,56 @@ describe('propAccounts.snapshot', () => {
         ]);
     });
 
+    it('update changes the stored balance of the session user and records what changed', async () => {
+        const { caller, queries } = callerFor(SIGNED_IN, tableResponder());
+        const { accountId, source, ...values } = snapshotInput(
+            IDS.account,
+            '2026-09-21',
+        );
+        await caller.snapshot.update({ ...values, id: IDS.snapshot });
+        const update = queries.find((query) =>
+            query.text.startsWith('update "sadranl_prop_account_snapshot"'),
+        );
+        assertUserScopedWhere(defined(update), USER_ID);
+        expect(defined(update).text).not.toContain('"source" =');
+        const [event] = insertsInto(queries, TABLES.event);
+        const [raw] = insertedColumnValues(defined(event), 'detail');
+        const detail = readAccountEventDetail(
+            typeof raw === 'string' ? JSON.parse(raw) : raw,
+        );
+        expect(detail.changes).toEqual(
+            expect.arrayContaining([
+                {
+                    field: 'snapshot.balanceCents',
+                    from: 5_100_000,
+                    to: 5_050_000,
+                },
+            ]),
+        );
+        expect(accountId).toBe(IDS.account);
+        expect(source).toBe(SnapshotSource.WeeklyReview);
+    });
+
+    it('update writes nothing for a balance the plan rules do not allow', async () => {
+        const { caller, queries } = callerFor(
+            SIGNED_IN,
+            tableResponder({ [TABLES.account]: [planAccountRow(EOD_ENTRY)] }),
+        );
+        const shape = errorShapeOf(
+            await rejectionOf(
+                caller.snapshot.update({
+                    asOf: '2026-09-21',
+                    balanceCents: 240_000,
+                    highestEodBalanceCents: 240_000,
+                    id: IDS.snapshot,
+                    tradingDays: 4,
+                }),
+            ),
+        );
+        expect(shape.data.code).toBe('BAD_REQUEST');
+        expect(propWrites(queries)).toHaveLength(0);
+    });
+
     it('bulkCreate rejects a snapshot missing a field its plan and stage require, naming the account, date and field', async () => {
         const { caller, queries } = callerFor(
             SIGNED_IN,
@@ -757,7 +807,7 @@ describe('propAccounts.snapshot', () => {
         );
         expect(shape.message).toContain('"Eval one"');
         expect(shape.message).toContain('2026-09-21');
-        expect(shape.message).toContain('already stored');
+        expect(shape.message).toContain('already has a balance');
         expect(shape.message).not.toContain('"Two"');
         expect(propWrites(queries)).toHaveLength(0);
         const lookup = defined(

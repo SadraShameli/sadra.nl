@@ -394,13 +394,13 @@ describe('the account form round picker (PT-58a3)', () => {
             .mutateAsyncOf('propAccounts.account.create')
             .mockRejectedValueOnce(
                 new Error(
-                    'Round "Q1 push" has already spent $1,000 of its $1,000 budget; turn on "Add it anyway" to add another account',
+                    'Round "Q1 push" has already spent $1,000 of its $1,000 budget; turn on "Allow more than the budget" to add another account',
                 ),
             );
         await submitForm(container);
         expect(toast.error).toHaveBeenCalledWith(
             expect.stringContaining(
-                'budget; turn on "Add it anyway" to add another account',
+                'budget; turn on "Allow more than the budget" to add another account',
             ),
         );
         act(() => {

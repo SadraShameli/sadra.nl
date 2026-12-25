@@ -5,10 +5,15 @@ import { useId } from 'react';
 
 import type { CredentialMetaField } from '~/lib/accounting/credentials/index';
 
-import { LabelWithInfo } from '~/components/LabelWithInfo';
-import { SwitchCard } from '~/components/ToggleCard';
-import { FieldError } from '~/components/ui/field';
+import {
+    Field,
+    FieldContent,
+    FieldDescription,
+    FieldError,
+    FieldLabel,
+} from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
+import { Switch } from '~/components/ui/switch';
 import { MetaFieldType } from '~/lib/accounting/credentials/index';
 
 import { SelectFieldInput } from './SelectFieldInput';
@@ -35,6 +40,7 @@ export function MetaFieldInput({
     value,
 }: Properties) {
     const fieldId = useId();
+    const hintId = useId();
     const t = useTranslations('accounting.connections.credentials');
     const description = field.descriptionKey && t(field.descriptionKey);
     const label = t(field.labelKey);
@@ -57,13 +63,29 @@ export function MetaFieldInput({
     if (field.type === MetaFieldType.Boolean) {
         const isChecked = typeof value === 'boolean' && value;
         return (
-            <SwitchCard
-                checked={isChecked}
-                description={description}
-                id={fieldId}
-                label={label}
-                onCheckedChange={onChange}
-            />
+            <Field orientation="horizontal">
+                <Switch
+                    aria-describedby={
+                        description === undefined ? undefined : hintId
+                    }
+                    checked={isChecked}
+                    id={fieldId}
+                    onCheckedChange={onChange}
+                />
+                <FieldContent>
+                    <FieldLabel
+                        className="min-h-6 items-center has-data-[state=checked]:bg-transparent"
+                        htmlFor={fieldId}
+                    >
+                        {label}
+                    </FieldLabel>
+                    {description !== undefined && (
+                        <FieldDescription id={hintId}>
+                            {description}
+                        </FieldDescription>
+                    )}
+                </FieldContent>
+            </Field>
         );
     }
 
@@ -73,9 +95,14 @@ export function MetaFieldInput({
             : '';
 
     return (
-        <div className="flex flex-col gap-2">
-            <LabelWithInfo htmlFor={fieldId} info={description} label={label} />
+        <Field data-invalid={error !== undefined}>
+            <FieldLabel htmlFor={fieldId} isOptional={field.required !== true}>
+                {label}
+            </FieldLabel>
             <Input
+                aria-describedby={
+                    description === undefined ? undefined : hintId
+                }
                 aria-invalid={error !== undefined}
                 id={fieldId}
                 onChange={(event) => {
@@ -93,11 +120,13 @@ export function MetaFieldInput({
                     onChange(raw);
                 }}
                 placeholder={field.placeholder}
-                required={field.required}
                 type={field.type === MetaFieldType.Number ? 'number' : 'text'}
                 value={stringValue}
             />
+            {description !== undefined && (
+                <FieldDescription id={hintId}>{description}</FieldDescription>
+            )}
             <FieldError>{error}</FieldError>
-        </div>
+        </Field>
     );
 }

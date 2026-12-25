@@ -5,6 +5,7 @@ import { type ReactNode } from 'react';
 import { MissingValue } from '~/components/MissingValue';
 import {
     type DataTableAlign,
+    type DataTableCardPriority,
     type DataTableColumn,
 } from '~/components/ui/data-table';
 import { SkeletonText } from '~/components/ui/skeleton';
@@ -13,6 +14,7 @@ import { hasFigure, isMissingFigure, isPendingFigure } from './figureValues';
 
 export interface FigureColumn<Row extends RowData> {
     readonly align?: DataTableAlign;
+    readonly cardPriority?: DataTableCardPriority;
     readonly className?: string;
     readonly header: string;
     readonly id: string;
@@ -65,6 +67,9 @@ export function figureColumns<Row extends RowData>(
             id: column.id,
             meta: {
                 align: column.align,
+                ...(column.cardPriority !== undefined && {
+                    cardPriority: column.cardPriority,
+                }),
                 isRowHeader: column.isRowHeader,
             },
         }));

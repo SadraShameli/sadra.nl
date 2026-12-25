@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { accountActionFor } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/accountActionModel';
-import { payoutPathLinesOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/fromStateDetail';
+import { payoutPathItemsOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/payoutPathItems';
 import { PayoutEligibleRule } from '~/lib/prop-accounts/alerts';
 import { AccountStage } from '~/lib/prop-accounts/core';
 import {
@@ -23,7 +23,6 @@ import {
     runNextPayoutProjection,
 } from '~/lib/prop-calculator/advisor';
 
-import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 import { accountFor, alertsOf } from './alerts/alertFixtures';
 import {
@@ -34,8 +33,6 @@ import {
 } from './reconstructionFixtures';
 
 const TODAY = '2026-09-23';
-const NEW_SNAPSHOT_TEXT =
-    'Enter a new balance to see whether you can ask again';
 
 const plan = mffProPlan();
 
@@ -173,7 +170,7 @@ describe('a payout newer than the snapshot makes eligibility unknown, however la
         );
     });
 
-    it('shows what to do instead of the path to the next payout', () => {
+    it('shows no path to the next payout until a new balance is entered', () => {
         const spec = {
             enginePolicy: buildEnginePolicy({
                 fundedHorizonDays: 30,
@@ -184,16 +181,10 @@ describe('a payout newer than the snapshot makes eligibility unknown, however la
             run: { maxEvalDays: 40, seed: 1, trials: 10 },
         };
         expect(
-            payoutPathLinesOf(
-                TOOL_PAGES_TEXT,
-                ENGINE_TEXT,
-                fundedWith(500),
-                spec,
-            ),
-        ).toEqual([NEW_SNAPSHOT_TEXT]);
+            payoutPathItemsOf(TOOL_PAGES_TEXT, fundedWith(500), spec),
+        ).toEqual([]);
         expect(
-            payoutPathLinesOf(TOOL_PAGES_TEXT, ENGINE_TEXT, fundedWith(0), spec)
-                ?.length,
+            payoutPathItemsOf(TOOL_PAGES_TEXT, fundedWith(0), spec).length,
         ).toBeGreaterThan(1);
     });
 });

@@ -6,21 +6,24 @@ export const dutchProfileOverviewMessages: Translated<
 > = {
     attention: {
         accountAndMore: '{account} en nog {count}',
+        accounts: '{count, plural, one {# account} other {# accounts}}',
         assessmentAt:
-            '{count, plural, one {Beoordeling {grade} om {time}} other {Laatste: beoordeling {grade} om {time}}}',
+            '{count, plural, one {Trade met {grade} om {time}} other {Laatste: trade met {grade} om {time}}}',
         emptyHint: 'Er is nu niets wat je hoeft te doen.',
         emptyTitle: 'Niets te doen',
         finishWorkout: 'Training afronden',
-        planRulesChanged: 'De regels van je plan zijn gewijzigd',
+        planRulesChanged: 'Nieuwe planregels bekijken',
         recordOutcomes:
             '{count, plural, one {Resultaat vastleggen} other {{total} resultaten vastleggen}}',
+        starterPlan: 'Kijk je startplan na',
+        starterPlanHint: 'De checklist beoordeelt elke trade met dit plan.',
         stillOpen: '{name} staat nog open',
         title: 'Te doen',
     },
     calendar: {
         day: '{date}: {result}',
         description:
-            'Je laatste vijf weken. Kies een dag om de trades te zien.',
+            'Altijd de laatste vijf weken. Verliesdagen zijn gestreept en vandaag heeft een duidelijkere rand. Kies een dag om de trades te zien.',
         noTrades: '{date}: geen trades',
         title: 'Resultaat per dag',
     },
@@ -28,11 +31,17 @@ export const dutchProfileOverviewMessages: Translated<
         deviated: 'Afgeweken',
         empty: {
             'plan-followed':
-                'Leg een resultaat vast om te zien hoe vaak je het plan volgt.',
-            result: 'Leg een resultaat met R vast om je resultaat te zien.',
+                'Beoordeel een trade in de checklist om te zien hoe vaak je het plan volgt.',
+            result: 'Beoordeel een trade in de checklist om je resultaat te zien.',
             workouts: 'Rond een training af om die hier te zien.',
         },
+        emptyAction: {
+            'plan-followed': 'Checklist invullen',
+            result: 'Checklist invullen',
+            workouts: 'Training starten',
+        },
         emptyTitle: 'Niets in deze periode',
+        emptyWorkoutsNote: 'De trainingen die je hebt afgerond.',
         followed: 'Gevolgd',
         measures: {
             'plan-followed': 'Plan gevolgd',
@@ -40,12 +49,17 @@ export const dutchProfileOverviewMessages: Translated<
             workouts: 'Trainingen',
         },
         noDeviation: 'Geen afwijkingen in deze periode.',
-        resultNote: 'Je trades bij elkaar opgeteld, in R.',
+        planNote: 'Hoe vaak je je plan hebt gevolgd.',
+        resultNote: 'Je trades bij elkaar opgeteld. R is je risico per trade.',
         show: 'Tonen',
+        title: 'Voortgang',
         topDeviation: 'Meest voorkomende afwijking: {deviation}.',
+        total: 'Totaal',
+        weekOf: 'Week van {date}',
         workoutsNote:
             '{count, plural, one {# set} other {# sets}} in deze periode.',
     },
+    lead: '{date}: je trading en training.',
     lifting: {
         emptyHint: 'Je trainingen en records verschijnen hier.',
         emptyTitle: 'Nog geen trainingen',
@@ -57,6 +71,7 @@ export const dutchProfileOverviewMessages: Translated<
         sets: '{count, plural, one {# set} other {# sets}}',
         setsAndDuration:
             '{count, plural, one {# set} other {# sets}}, {duration}',
+        start: 'Training starten',
         title: 'Krachttraining',
         weightForReps:
             '{weight} voor {count, plural, one {# herhaling} other {# herhalingen}}',
@@ -68,16 +83,14 @@ export const dutchProfileOverviewMessages: Translated<
         '90-days': 'Laatste 90 dagen',
     },
     prep: {
-        createPlan: 'Voeg een tradingplan toe',
-        finish: 'Maak je voorbereiding af',
-        noPlanHint: 'Je dagelijkse voorbereiding begint met een tradingplan.',
-        progressOn: 'Voor {date}: {done} van de {total} gedaan.',
-        progressToday: 'Vandaag {done} van de {total} gedaan.',
+        finish: 'Voorbereiding afmaken',
+        progress: '{done} van de {total} gedaan',
     },
     stats: {
         lastPayout: 'Laatste op {date} van {account}',
         noAccounts: 'Nog geen toegevoegd',
-        noPayout: 'Geen payout in 90 dagen',
+        noPayout: 'Geen payout in deze periode',
+        noTrades: 'Geen trades in deze periode',
         openWorkouts: '{count, plural, one {# nog open} other {# nog open}}',
         paidOut: 'Uitbetaald',
         partOf: '{part} van de {total} trades',
@@ -97,12 +110,14 @@ export const dutchProfileOverviewMessages: Translated<
             'Trades die je in de checklist beoordeelt, verschijnen hier.',
         emptyTitle: 'Nog geen trades',
         followed: 'Gevolgd',
-        grade: 'Cijfer',
+        grade: 'Beoordeling',
         notJudged: 'Nog niet beoordeeld',
         open: 'Open',
         plan: 'Plan',
         result: 'Resultaat',
+        start: 'Checklist invullen',
         title: 'Laatste trades',
         when: 'Wanneer',
     },
+    welcome: 'Welkom. Begin met de eerste stap onder Te doen.',
 };

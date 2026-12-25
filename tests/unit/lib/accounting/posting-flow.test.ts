@@ -166,7 +166,7 @@ describe('posting to Moneybird', () => {
         expect(server.invoices).toHaveLength(2);
         expect(storedRun().status).not.toBe('posted');
         expect(outcomeOf('a')).toMatchObject({
-            error: expect.stringContaining('2 mutations') as string,
+            error: expect.stringContaining('2 entries') as string,
             mayBePosted: true,
         });
     });
@@ -395,9 +395,11 @@ describe('posting to Moneybird', () => {
 
         const run = storedRun();
         expect(run.status).toBe('partial');
-        expect(run.errorMessage).toContain('. Send the run again to continue.');
+        expect(run.errorMessage).toContain(
+            '. Post the import again to continue.',
+        );
         expect(logTexts(events)).toContainEqual(
-            expect.stringContaining('. Send the run again to continue.'),
+            expect.stringContaining('. Post the import again to continue.'),
         );
 
         server.requestsLeft = Infinity;

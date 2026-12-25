@@ -33,6 +33,7 @@ const auth = vi.hoisted(() => ({
     resetPassword: vi.fn<(input: object) => Promise<AuthResult>>(),
     sendVerificationEmail: vi.fn<(input: object) => Promise<AuthResult>>(),
     signInEmail: vi.fn<(input: object) => Promise<AuthResult>>(),
+    signInSocial: vi.fn<(input: object) => Promise<AuthResult>>(),
     signUpEmail: vi.fn<(input: object) => Promise<AuthResult>>(),
     verifyEmail: vi.fn<(input: object) => Promise<AuthResult>>(),
 }));
@@ -51,6 +52,7 @@ vi.mock('~/lib/auth/client', () => ({
             email: auth.signInEmail,
             emailOtp: auth.emailOtp,
             magicLink: auth.magicLink,
+            social: auth.signInSocial,
         },
         signUp: { email: auth.signUpEmail },
     },
@@ -62,8 +64,6 @@ const { OAuthProvider } =
     await import('~/app/[locale]/(auth)/_components/OAuthProvider');
 const { ForgotPasswordScreen } =
     await import('~/app/[locale]/(auth)/forgot-password/ForgotPasswordScreen');
-const { ResetLinkSent } =
-    await import('~/app/[locale]/(auth)/forgot-password/ResetLinkSent');
 const { CodeForm } = await import('~/app/[locale]/(auth)/login/code/CodeForm');
 const { EmailLinkForm } =
     await import('~/app/[locale]/(auth)/login/email/EmailLinkForm');
@@ -81,6 +81,11 @@ const PASSWORD = 'Quartz-Lantern-Harbor-97';
 
 function countOf(selector: string): number {
     return document.querySelectorAll(selector).length;
+}
+
+function guessRule(): string | undefined {
+    return document.querySelector('.app-auth__rules li:last-child')
+        ?.textContent;
 }
 
 function objectState(name: string): null | string | undefined {
@@ -140,7 +145,7 @@ describe('callbackUrl between the account screens', () => {
         expect(hrefOf('Forgot password?')).toBe(
             withCallback(routes.auth.forgotPassword),
         );
-        expect(hrefOf('Email me a login link')).toBe(
+        expect(hrefOf('Log in by email')).toBe(
             withCallback(routes.auth.emailLink),
         );
         await unmountAll();
@@ -314,7 +319,7 @@ describe('screens whose address is still loading', () => {
         );
         expect(objectState('data-state')).toBe('sealed');
         expect(pageText()).toContain(
-            'We’ve sent you a login link. Open it to continue.',
+            'Open the link in your email to continue.',
         );
         expect(pageText()).toContain(EMAIL);
         expect(countOf('time')).toBe(1);
@@ -327,12 +332,17 @@ describe('screens whose address is still loading', () => {
             <ResetPasswordScreen token={token.promise} />,
         );
         const title = document.querySelector('h1');
-        expect(pageText()).toContain('Request a new link');
+        expect(
+            document.querySelector<HTMLButtonElement>('button[type=submit]')
+                ?.disabled,
+        ).toBe(true);
+        await typeInto('password', 'early');
         await act(async () => {
             token.resolve('token');
             await settle();
         });
         expect(countOf('input')).toBe(2);
+        expect(inputNamed('password').value).toBe('early');
         expect(document.querySelector('h1')).toBe(title);
         await typeInto('password', PASSWORD);
         await typeInto('confirm', PASSWORD);
@@ -353,10 +363,17 @@ describe('screens whose address is still loading', () => {
         await typeInto('email', EMAIL);
         await submitForm();
         await vi.waitFor(() => {
-            expect(pageText()).toContain('If an account exists for that email');
+            expect(pageText()).toContain('If an account exists for this email');
         });
     });
 });
+
+async function fillSignup(password: string): Promise<void> {
+    await typeInto('name', 'Owner');
+    await typeInto('email', EMAIL);
+    await typeInto('password', password);
+    await typeInto('confirm', PASSWORD);
+}
 
 async function signInSuccessfully(): Promise<void> {
     await renderAt(
@@ -429,10 +446,12 @@ describe('sent link screen', () => {
             <LinkSent link={Promise.resolve(EmailLink.SignIn)} />,
         );
         expect(objectState('data-state')).toBe('broken');
-        expect(pageText()).toContain('This link has expired.');
+        expect(pageText()).toContain('Link expired');
+        expect(document.querySelector('time')).toBeNull();
+        expect(pageText()).not.toContain('enter a code');
         await clickButton(/Send it again/u);
         await vi.waitFor(() => {
-            expect(pageText()).not.toContain('This link has expired.');
+            expect(pageText()).toContain('Check your email');
         });
         expect(auth.magicLink).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -458,7 +477,7 @@ describe('sent link screen', () => {
         await vi.waitFor(() => {
             expect(
                 document.querySelector('[role="alert"]')?.textContent,
-            ).toContain('Could not send link.');
+            ).toContain('Could not send the link. Please try again.');
         });
         expect(auth.sendVerificationEmail).toHaveBeenCalledWith({
             callbackURL: `/en${CALLBACK_URL}`,
@@ -477,7 +496,8 @@ describe('sent link screen', () => {
         expect(pageText()).toContain(
             'Enter your email and we’ll send you a new verification link.',
         );
-        expect(pageText()).not.toContain("We've sent you");
+        expect(pageText()).toContain('Get a new link');
+        expect(pageText()).not.toContain('Check your email');
         expect(pageText()).not.toContain('Didn’t get it? Check spam or');
         await typeInto('email', EMAIL);
         await submitForm();
@@ -491,8 +511,14 @@ describe('sent link screen', () => {
 describe('password reset screens', () => {
     it('sends the reset link again to the stored address', async () => {
         rememberEmail(EmailLink.PasswordReset);
-        await renderAt(routes.auth.forgotPassword, <ResetLinkSent />);
-        expect(pageText()).toContain('If an account exists for that email');
+        await renderAt(
+            routes.auth.forgotPassword,
+            <ForgotPasswordScreen isSent={Promise.resolve(true)} />,
+        );
+        expect(pageText()).toContain('If an account exists for this email');
+        expect(pageText()).toContain(EMAIL);
+        expect(document.querySelector('time')).not.toBeNull();
+        expect(pageText()).toContain('Check spam.');
         await clickButton(/Send it again/u);
         await vi.waitFor(() => {
             expect(auth.requestPasswordReset).toHaveBeenCalledWith({
@@ -502,14 +528,14 @@ describe('password reset screens', () => {
         });
     });
 
-    it('goes back to the form when no address is stored', async () => {
+    it('shows the form when the address says sent but no email was', async () => {
         await renderAt(
             withCallback(routes.auth.forgotPassword),
-            <ResetLinkSent />,
+            <ForgotPasswordScreen isSent={Promise.resolve(true)} />,
         );
-        expect(hrefOf('Send it again')).toBe(
-            withCallback(routes.auth.forgotPassword),
-        );
+        expect(pageText()).toContain('Forgot password?');
+        expect(pageText()).not.toContain('Check your email');
+        expect(countOf('input[name=email]')).toBe(1);
     });
 
     it('shows a failed request instead of the sent screen', async () => {
@@ -528,7 +554,7 @@ describe('password reset screens', () => {
         expect(router.push).not.toHaveBeenCalled();
     });
 
-    it('names the four password rules and marks the ones that are met', async () => {
+    it('names every password rule and marks the ones that are met', async () => {
         await renderAt(
             routes.auth.resetPassword,
             <ResetPasswordScreen token={Promise.resolve('token')} />,
@@ -539,10 +565,11 @@ describe('password reset screens', () => {
                 (rule) => rule.textContent,
             ),
         ).toEqual([
-            '12 characters (not met)',
-            'A lowercase letter (met)',
-            'An uppercase letter (not met)',
-            'A digit (not met)',
+            'At least 12 characters (not met)',
+            'Lowercase letter (met)',
+            'Uppercase letter (not met)',
+            'Digit (not met)',
+            'Hard to guess (not met)',
         ]);
     });
 
@@ -612,7 +639,9 @@ describe('sign in with an unverified address', () => {
         });
         await clickButton(/Send a new verification link/u);
         await vi.waitFor(() => {
-            expect(pageText()).toContain('Could not send link.');
+            expect(pageText()).toContain(
+                'Could not send the link. Please try again.',
+            );
         });
         expect(pageText()).toContain('Send a new verification link');
         expect(router.push).not.toHaveBeenCalled();
@@ -676,23 +705,79 @@ describe('sign in and sign up screens', () => {
         ).toBe('Enter a name.');
     });
 
-    it('puts a taken address on the email field', async () => {
-        auth.signUpEmail.mockResolvedValue({
-            error: { code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' },
-        });
+    it('shows the same screen after sign up whatever the address is', async () => {
         await renderAt(routes.auth.signup, <SignupForm providers={[]} />);
-        await typeInto('name', 'Owner');
-        await typeInto('email', EMAIL);
-        await typeInto('password', PASSWORD);
-        await typeInto('confirm', PASSWORD);
+        await fillSignup(PASSWORD);
         await submitForm();
         await vi.waitFor(() => {
-            expect(document.activeElement).toBe(inputNamed('email'));
+            expect(router.push).toHaveBeenCalled();
         });
-        expect(pageText()).toContain(
-            'An account with that email already exists.',
+        await unmountAll();
+        await render(
+            <LinkSent link={Promise.resolve(EmailLink.Verification)} />,
         );
-        expect(router.push).not.toHaveBeenCalled();
+        expect(pageText()).toContain(
+            'If this email still needs to be verified',
+        );
+        expect(hrefOf('Log in')).toBe(routes.auth.login);
+    });
+
+    it('ticks the guess rule only for a password that is hard to guess', async () => {
+        await renderAt(routes.auth.signup, <SignupForm providers={[]} />);
+        await typeInto('password', PASSWORD);
+        await vi.waitFor(() => {
+            expect(guessRule()).toBe('Hard to guess (met)');
+        });
+        await typeInto('password', 'Password1234');
+        expect(guessRule()).toBe('Hard to guess (not met)');
+        await act(settle);
+        expect(guessRule()).toBe('Hard to guess (not met)');
+    });
+
+    it('marks every empty field and leaves the listed rule out of the message', async () => {
+        await renderAt(routes.auth.signup, <SignupForm providers={[]} />);
+        await submitForm();
+        await vi.waitFor(() => {
+            expect(countOf('input[aria-invalid="true"]')).toBe(4);
+        });
+        expect(pageText()).toContain('Enter the password again.');
+        expect(pageText()).not.toContain('Password must be at least');
+        const described =
+            inputNamed('password').getAttribute('aria-describedby');
+        expect(
+            document.querySelector(`#${CSS.escape(described ?? '')}`)
+                ?.textContent,
+        ).toContain('At least 12 characters');
+    });
+
+    it('clears a wrong second password when the first one is corrected', async () => {
+        await renderAt(routes.auth.signup, <SignupForm providers={[]} />);
+        await fillSignup('Quartz-Lantern-Harbor-98');
+        await submitForm();
+        await vi.waitFor(() => {
+            expect(pageText()).toContain('Passwords do not match.');
+        });
+        await typeInto('password', PASSWORD);
+        await vi.waitFor(() => {
+            expect(pageText()).not.toContain('Passwords do not match.');
+        });
+    });
+
+    it.each([
+        { name: 'log in', Screen: LoginForm },
+        { name: 'sign up', Screen: SignupForm },
+    ])('shows a Google failure in the $name card', async ({ Screen }) => {
+        auth.signInSocial.mockResolvedValue({ error: {} });
+        await renderAt(
+            routes.auth.login,
+            <Screen providers={[OAuthProvider.Google]} />,
+        );
+        await clickButton(/Google/u);
+        await vi.waitFor(() => {
+            expect(
+                document.querySelector('form [role="alert"]')?.textContent,
+            ).toBe('Could not start the login. Please try again.');
+        });
     });
 
     it('shows and hides the password', async () => {
@@ -726,7 +811,7 @@ describe('sign in and sign up screens', () => {
             await unmountAll();
             await render(<LoginForm providers={providers} />);
             expect(countOf('.app-auth__providers button')).toBe(buttons);
-            expect(hrefOf('Email me a login link')).toBe(routes.auth.emailLink);
+            expect(hrefOf('Log in by email')).toBe(routes.auth.emailLink);
         },
     );
 });

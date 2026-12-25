@@ -20,6 +20,7 @@ CredentialRegistry.instance.register({
     metaFields: [
         {
             defaultValue: 'sadranl',
+            descriptionKey: 'eboekhoudenSourceDescription',
             key: 'source',
             labelKey: 'eboekhoudenSource',
             placeholder: 'sadranl',

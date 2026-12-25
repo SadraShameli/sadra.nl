@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     EntryTextKind,
     parseMoneyText,
@@ -9,14 +10,14 @@ import {
 } from '~/lib/prop-accounts';
 import { violationCreateSchema } from '~/lib/schemas/propAccounts';
 
-import { nullIfBlank, parsedOrIssues } from './formParsing';
+import { nullIfBlank, parsedOrIssues, UNSET_SELECT_VALUE } from './formParsing';
 
 export const NO_LINKED_DECISION = 'none';
 
 const violationFormShape = z.object({
     costCents: z.string(),
     decisionId: z.string(),
-    kind: z.enum(RuleViolationKind),
+    kind: z.union([z.enum(RuleViolationKind), z.literal(UNSET_SELECT_VALUE)]),
     note: z.string(),
     occurredOn: z.string(),
 });
@@ -37,7 +38,7 @@ export function emptyViolationFormValues(
     return {
         costCents: '',
         decisionId: NO_LINKED_DECISION,
-        kind: RuleViolationKind.Other,
+        kind: UNSET_SELECT_VALUE,
         note: '',
         occurredOn,
     };
@@ -67,6 +68,18 @@ export function violationFormSchema(accountId: string) {
                 message: cost.message,
                 path: ['costCents'],
             });
+        }
+        if (values.kind === UNSET_SELECT_VALUE) {
+            context.addIssue({
+                code: 'custom',
+                message: errorText('propAccounts.form.violationKind'),
+                path: ['kind'],
+            });
+        }
+        if (
+            cost.kind === EntryTextKind.Invalid ||
+            values.kind === UNSET_SELECT_VALUE
+        ) {
             return z.NEVER;
         }
         const parsed = violationCreateSchema.safeParse({

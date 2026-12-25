@@ -1,16 +1,15 @@
 import { subDays } from 'date-fns';
 import { ExternalLink } from 'lucide-react';
 import { type Metadata } from 'next';
-import { type ReactNode, Suspense } from 'react';
+import { cache, type ReactNode, Suspense } from 'react';
 
+import { PageCrumb } from '~/app/[locale]/(dashboard)/_components/PageCrumb';
 import { ExerciseProgress } from '~/app/[locale]/(dashboard)/profile/lifting/_components/ExerciseProgress';
-import {
-    LiftingDetailHeader,
-    PendingDetailHeader,
-} from '~/app/[locale]/(dashboard)/profile/lifting/_components/LiftingDetailHeader';
+import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
 import { PendingPage } from '~/components/PendingPage';
 import { Button } from '~/components/ui/button';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
 import {
@@ -31,14 +30,21 @@ const PENDING_TREND = {
     to: new Date(0),
 };
 
+const loadOwnExercise = cache(async (slug: string) =>
+    loadOrNotFound(() => caller.lifting.exercise.get({ slug })),
+);
+
+const FACT_SEPARATOR = ' · ';
+
 export async function generateMetadata({
     params,
 }: ExercisePageProperties): Promise<Metadata> {
     const { slug } = await params;
     const { t } = await serverText('lifting');
+    const official = await loadOfficialExercise(slug);
     return {
         description: t('pages.exercise.metaDescription'),
-        title: t('pages.exercise.metaTitle', { slug }),
+        title: official?.name ?? (await ownExerciseName(slug)),
     };
 }
 
@@ -63,9 +69,7 @@ export default function LiftingExerciseDetailPage({
 
 async function CustomExerciseDetail({ slug }: { readonly slug: string }) {
     await requireSessionUser();
-    const exercise = await loadOrNotFound(() =>
-        caller.lifting.exercise.get({ slug }),
-    );
+    const exercise = await loadOwnExercise(slug);
     return (
         <ExerciseOverview exercise={exercise}>
             <ExerciseData exerciseId={exercise.id} />
@@ -100,38 +104,40 @@ async function ExerciseOverview({
 }) {
     const { t } = await serverText('lifting');
     return (
-        <div className="flex flex-col gap-8">
-            <LiftingDetailHeader
+        <>
+            <PageCrumb name={exercise.name} />
+            <PageHeader
+                actions={
+                    exercise.videoUrl === null ? undefined : (
+                        <Button asChild variant="outline">
+                            <a
+                                href={exercise.videoUrl}
+                                rel="noreferrer"
+                                target="_blank"
+                            >
+                                <ExternalLink />
+                                {t('exercises.watchDemo')}
+                            </a>
+                        </Button>
+                    )
+                }
                 backLink={{
                     href: routes.lifting.exercises,
                     label: t('pages.exercises.title'),
                 }}
-                description={exercise.instructions}
-                meta={[
-                    t(`labels.equipment.${exercise.equipment}`),
-                    t(`labels.muscles.${exercise.primaryMuscle}`),
-                ]}
+                lead={exercise.instructions}
+                meta={
+                    <p className="m-0 text-sm text-ink-muted">
+                        {[
+                            t(`labels.muscles.${exercise.primaryMuscle}`),
+                            t(`labels.equipment.${exercise.equipment}`),
+                        ].join(FACT_SEPARATOR)}
+                    </p>
+                }
                 title={exercise.name}
             />
-            {exercise.videoUrl && (
-                <Button
-                    asChild
-                    className="w-fit gap-2"
-                    type="button"
-                    variant="outline"
-                >
-                    <a
-                        href={exercise.videoUrl}
-                        rel="noreferrer"
-                        target="_blank"
-                    >
-                        <ExternalLink className="size-4" />
-                        {t('exercises.watchDemo')}
-                    </a>
-                </Button>
-            )}
             {children}
-        </div>
+        </>
     );
 }
 
@@ -157,20 +163,29 @@ async function LiftingExerciseDetailContent({
     );
 }
 
+async function ownExerciseName(slug: string): Promise<string> {
+    await requireSessionUser();
+    const { name } = await loadOwnExercise(slug);
+    return name;
+}
+
 async function PendingExerciseDetail() {
     const { t } = await serverText('lifting');
     return (
         <PendingPage>
-            <div className="flex flex-col gap-8">
-                <PendingDetailHeader
-                    backLink={{
-                        href: routes.lifting.exercises,
-                        label: t('pages.exercises.title'),
-                    }}
-                    metaWidths={['w-10', 'w-8']}
-                />
-                <ExerciseProgress initialTrend={PENDING_TREND} />
-            </div>
+            <PageHeader
+                backLink={{
+                    href: routes.lifting.exercises,
+                    label: t('pages.exercises.title'),
+                }}
+                meta={
+                    <p className="m-0 text-sm">
+                        <SkeletonText className="w-32" />
+                    </p>
+                }
+                title={<SkeletonText className="w-56" />}
+            />
+            <ExerciseProgress initialTrend={PENDING_TREND} />
         </PendingPage>
     );
 }

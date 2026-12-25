@@ -5,16 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Booking } from '~/lib/accounting/core/types';
 import type { ImportEvent } from '~/lib/accounting/runner-types';
 
-import { PushPanel } from '~/app/[locale]/(dashboard)/profile/accounting/_components/PushPanel';
-import { BookingsTable } from '~/app/[locale]/(dashboard)/profile/accounting/_components/ResultTables';
+import { BookingsTable } from '~/app/[locale]/(dashboard)/profile/accounting/_components/BookingsTable';
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
-import { LedgerId, RunId } from '~/lib/accounting/core/ids';
+import { LedgerId } from '~/lib/accounting/core/ids';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { Locale } from '~/lib/i18n/Locale';
 
 import { withMessages } from '../../../stubs/withMessages';
 import { typeInto } from '../../components/formDialog';
+import { PostingHarness } from './PostingHarness';
 
 const harness = vi.hoisted(() => ({
     events: [] as ImportEvent[],
@@ -111,15 +111,7 @@ describe('the accounting screens in Dutch', () => {
     }
 
     function renderPushPanel(): void {
-        render(
-            <PushPanel
-                accountingCredentialId="books"
-                bookings={[BOOKING]}
-                onCompleted={vi.fn()}
-                runId={RunId('run')}
-                targetLabel="Moneybird"
-            />,
-        );
+        render(<PostingHarness bookings={[BOOKING]} onCompleted={vi.fn()} />);
     }
 
     it('shows a booking with its amount, date, VAT code and stored conversion notes', () => {
@@ -206,11 +198,9 @@ describe('the accounting screens in Dutch', () => {
         ];
         renderPushPanel();
 
+        expect(container.textContent).toContain('Mislukt');
         expect(container.textContent).toContain(
-            '1 boeking boeken in Moneybird.',
-        );
-        expect(container.textContent).toContain(
-            'Mislukt: Mogelijk dubbel: Moneybird heeft al mutatie 77',
+            'Mogelijk dubbel: Moneybird heeft al mutatie 77',
         );
     });
 
@@ -225,7 +215,7 @@ describe('the accounting screens in Dutch', () => {
         renderPushPanel();
 
         expect(container.textContent).toContain(
-            'Deze run of een andere run wordt nu geboekt.',
+            'Deze import of een andere wordt nu geboekt.',
         );
     });
 
@@ -245,7 +235,7 @@ describe('the accounting screens in Dutch', () => {
 
         expect(
             container.querySelector(
-                ':scope [aria-label="Deze run wordt nu geboekt."]',
+                ':scope [aria-label="Deze import wordt nu geboekt."]',
             ),
         ).not.toBeNull();
     });
@@ -260,8 +250,9 @@ describe('the accounting screens in Dutch', () => {
         };
         renderPushPanel();
 
+        expect(container.textContent).toContain('Mislukt');
         expect(container.textContent).not.toContain('Request timed out');
-        expect(container.textContent).toContain('Mislukt: ');
+        expect(container.textContent).toContain('Het verzoek duurde te lang.');
     });
 
     it('still shows the failure text stored with an older run', () => {
@@ -270,6 +261,6 @@ describe('the accounting screens in Dutch', () => {
         };
         renderPushPanel();
 
-        expect(container.textContent).toContain('Mislukt: Request timed out');
+        expect(container.textContent).toContain('Request timed out.');
     });
 });

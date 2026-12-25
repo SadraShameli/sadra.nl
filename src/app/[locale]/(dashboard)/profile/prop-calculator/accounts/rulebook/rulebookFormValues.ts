@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { errorText } from '~/lib/i18n/ErrorText';
 import { type TextContext } from '~/lib/i18n/Translator';
+import { TypedNumberShape, TypedNumberUnit } from '~/lib/i18n/typedNumber';
 import {
     EntryTextKind,
     type FirmKey,
@@ -40,7 +41,15 @@ export enum FieldKind {
     Fractions = 'fractions',
     Money = 'money',
     Percent = 'percent',
+    Ratio = 'ratio',
 }
+
+export type ChoiceFieldName =
+    | 'display.riskUnit'
+    | 'eval.ladderFractionSource'
+    | 'eval.mode'
+    | 'funded.stopRule.kind'
+    | 'review.weekday';
 
 export interface FormIssue {
     readonly message: string;
@@ -67,6 +76,12 @@ export interface RulebookDraft {
     readonly candidate: unknown;
     readonly issues: readonly FormIssue[];
 }
+
+export type RulebookFieldName =
+    | 'payout.allowBelowHardRule2'
+    | ChoiceFieldName
+    | HazardFieldName
+    | TextFieldName;
 
 export type RulebookFormValues = z.infer<typeof rulebookFormTextSchema>;
 
@@ -479,7 +494,7 @@ export const TEXT_FIELDS: Readonly<Record<TextFieldName, TextFieldSpec>> = {
     },
     'strategy.rr': {
         isOptional: false,
-        kind: FieldKind.Decimal,
+        kind: FieldKind.Ratio,
         read: (v) => v.strategy.rr,
         source: RuleSource.HisNumbers,
     },
@@ -497,8 +512,12 @@ export const TEXT_FIELDS: Readonly<Record<TextFieldName, TextFieldSpec>> = {
     },
 };
 
-const FORM_FIELD_NAMES: readonly string[] = [
-    ...Object.keys(TEXT_FIELDS),
+export const TEXT_FIELD_NAMES: readonly TextFieldName[] = Object.keys(
+    TEXT_FIELDS,
+).filter((name) => isTextFieldName(name));
+
+export const RULEBOOK_FIELD_NAMES: readonly RulebookFieldName[] = [
+    ...TEXT_FIELD_NAMES,
     ...LISTED_FIRM_IDS.map((firmId) => hazardFieldName(firmId)),
     'display.riskUnit',
     'eval.ladderFractionSource',
@@ -548,21 +567,15 @@ export function formPathOf(path: readonly PropertyKey[]): string[] {
         segments.push(segment);
     }
     const joined = segments.join('.');
-    if (FORM_FIELD_NAMES.includes(joined)) return segments;
-    const nested = FORM_FIELD_NAMES.find((name) =>
+    if (RULEBOOK_FIELD_NAMES.some((name) => name === joined)) return segments;
+    const nested = RULEBOOK_FIELD_NAMES.find((name) =>
         name.startsWith(`${joined}.`),
     );
     return nested === undefined || joined === '' ? ['root'] : nested.split('.');
 }
 
-export function hazardFieldCopy(
-    { t }: RulebookText,
-    firmId: FirmId,
-): TextFieldCopy {
-    return {
-        hint: t('hazard.hint'),
-        label: findFirm(firmId)?.displayName ?? firmId,
-    };
+export function hazardFieldLabel(firmId: FirmId): string {
+    return findFirm(firmId)?.displayName ?? firmId;
 }
 
 export function hazardFieldName(firmId: FirmId): HazardFieldName {
@@ -630,7 +643,8 @@ export function parseText(kind: FieldKind, text: string): TextParse {
                       ok: false,
                   };
         }
-        case FieldKind.Decimal: {
+        case FieldKind.Decimal:
+        case FieldKind.Ratio: {
             return decimalOf(
                 trimmed,
                 errorText('propAccounts.accountPages.rulebook.number'),
@@ -641,7 +655,10 @@ export function parseText(kind: FieldKind, text: string): TextParse {
             const values = parts.map(Number);
             return parts.every((part) => part !== '') &&
                 values.every((value) => Number.isFinite(value))
-                ? { ok: true, value: values }
+                ? {
+                      ok: true,
+                      value: values.map((value) => value / PERCENT),
+                  }
                 : {
                       message: errorText(
                           'propAccounts.accountPages.rulebook.fractions',
@@ -914,7 +931,9 @@ export function rulebookToFormValues(
             maxRiskDailyCapMultiple: String(
                 rulebook.eval.maxRiskDailyCapMultiple,
             ),
-            mffSearchFractions: rulebook.eval.mffSearchFractions.join(', '),
+            mffSearchFractions: rulebook.eval.mffSearchFractions
+                .map((part) => percentText(part))
+                .join(', '),
             mode: rulebook.eval.mode,
             roundingStepCents: centsText(rulebook.eval.roundingStepCents),
         },
@@ -990,6 +1009,35 @@ export function rulebookToFormValues(
     };
 }
 
+export function settingValueText(
+    { format }: RulebookText,
+    kind: FieldKind,
+    text: string,
+): string {
+    const parsed = parseText(kind, text);
+    if (!parsed.ok) return text;
+    const { value } = parsed;
+    if (typeof value !== 'number') {
+        return value.map((part) => format.exactPercent(part)).join(' · ');
+    }
+    switch (kind) {
+        case FieldKind.Count:
+        case FieldKind.Decimal:
+        case FieldKind.Fractions: {
+            return format.exact(value);
+        }
+        case FieldKind.Money: {
+            return usdCentsText(format, usdCents(value));
+        }
+        case FieldKind.Percent: {
+            return format.exactPercent(value);
+        }
+        case FieldKind.Ratio: {
+            return format.ratio(value);
+        }
+    }
+}
+
 export function textFieldCopy(
     { format, t }: RulebookText,
     name: TextFieldName,
@@ -1007,6 +1055,31 @@ export function textFieldCopy(
         };
     }
     return { hint: t(`field.${name}.hint`), label };
+}
+
+export function typedShapeOf(kind: FieldKind): TypedNumberShape {
+    return kind === FieldKind.Fractions
+        ? TypedNumberShape.List
+        : TypedNumberShape.Single;
+}
+
+export function typedUnitOf(kind: FieldKind): TypedNumberUnit | undefined {
+    switch (kind) {
+        case FieldKind.Count:
+        case FieldKind.Decimal: {
+            return undefined;
+        }
+        case FieldKind.Fractions:
+        case FieldKind.Percent: {
+            return TypedNumberUnit.Percent;
+        }
+        case FieldKind.Money: {
+            return TypedNumberUnit.Dollar;
+        }
+        case FieldKind.Ratio: {
+            return TypedNumberUnit.ToOne;
+        }
+    }
 }
 
 function centsText(cents: number): string {

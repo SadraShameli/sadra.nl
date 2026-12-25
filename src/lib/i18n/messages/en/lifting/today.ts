@@ -1,9 +1,12 @@
 export const liftingTodayMessages = {
+    currentWorkout: 'Current workout',
     fromRoutine: 'Start from a routine',
-    getStarted: 'Get started',
+    lastWorkout: 'Last workout',
+    openSince: '{name}, open since {date}.',
     pickProgram: 'Choose a program',
-    prsEmptyDescription: 'Log a workout to set your first record.',
-    resumeNamed: 'Resume {name}',
-    resumeUnnamed: 'Resume workout',
+    prsEmptyDescription: 'Your best sets show up here once you log a workout.',
+    resume: 'Resume workout',
     sessionsThisWeek: 'Workouts this week',
+    startAWorkout: 'Start a workout',
+    startHint: 'Log your sets as you go, or follow a program.',
 } as const;

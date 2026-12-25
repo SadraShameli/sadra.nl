@@ -59,10 +59,10 @@ describe('portfolioRoiItem: the portfolio "Annual ROI on fees" figure (R1-29)', 
         );
     });
 
-    it('says how the figure is worked out under the value', () => {
+    it('names the figure and leaves its formula to the info button', () => {
         const markup = renderedRoiCard(100, 600);
         expect(markup).toContain('Return per year on fees');
-        expect(markup).toContain('Net per year divided by the eval cost');
+        expect(markup).not.toContain('Net per year');
     });
 
     it('renders an exact break-even in the default ink, like the results and cash-flow panels', () => {

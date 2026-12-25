@@ -12,7 +12,6 @@ import { HEADER_SCROLL_MARGIN } from '~/app/[locale]/(app)/_components/headerHei
 import { ToolPanel } from '~/components/ToolPanel';
 import { ToolSectionHeading } from '~/components/ToolSectionHeading';
 import InfoPopover from '~/components/ui/info-popover';
-import { type FirmId } from '~/lib/prop-calculator';
 import { type ToolSectionId } from '~/lib/site/toolSectionIds';
 import { cn } from '~/lib/utilities';
 
@@ -23,10 +22,12 @@ const SectionComputingContext = createContext<null | SectionComputingReporter>(
 );
 
 interface ToolSectionProperties {
+    actions?: ReactNode;
     children: ReactNode;
     className?: string;
+    contentClassName?: string;
     description?: ReactNode;
-    id: `rules-${FirmId}` | ToolSectionId;
+    id: ToolSectionId;
     info?: ReactNode;
     isComputing?: boolean;
     isPanel?: boolean;
@@ -35,8 +36,10 @@ interface ToolSectionProperties {
 }
 
 export function ToolSection({
+    actions,
     children,
     className,
+    contentClassName,
     description,
     id,
     info,
@@ -68,6 +71,8 @@ export function ToolSection({
         >
             {isPanel ? (
                 <ToolPanel
+                    actions={actions}
+                    contentClassName={contentClassName}
                     description={description}
                     info={info}
                     isComputing={isComputing || isContentComputing}

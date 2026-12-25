@@ -7,7 +7,6 @@ export const dutchPropOverviewTiltMessages: Translated<
     costWithUnpriced: '{cost}, {unpriced} zonder bedrag',
     dropped:
         '{count, plural, one {{count, number} overtreding heeft} other {{count, number} overtredingen hebben}} geen account en {count, plural, one {telt} other {tellen}} niet mee.',
-    emptyTitle: 'Nog geen maanden',
     failed: 'Niet berekend: je {sources} zijn niet geladen.',
     netCash: 'Netto',
     netWithout: 'Netto zonder overtredingen',

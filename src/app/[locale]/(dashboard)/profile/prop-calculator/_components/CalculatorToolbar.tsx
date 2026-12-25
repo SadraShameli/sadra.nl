@@ -1,40 +1,66 @@
 'use client';
 
+import { type ReactNode } from 'react';
+
 import {
     useCalculatorActions,
     useCalculatorInputs,
 } from './CalculatorProvider';
 import SavedScenarios from './SavedScenarios';
+import { queryOfToolScenario } from './scenarioTool';
 import { buildShareLink, shareLinkForQuery } from './shareLink';
 import ShareLinkButton from './ShareLinkButton';
+import { type OwnCodecToolId } from './toolCatalog';
+import { decodeState, encodeState } from './urlState';
 
 interface CalculatorToolbarProperties {
-    ownQuery?: string;
+    extraAction?: ReactNode;
+    ownTool?: { readonly id: OwnCodecToolId; readonly query: string };
     pageQuery?: string;
 }
 
 export function CalculatorToolbar({
-    ownQuery,
+    extraAction,
+    ownTool,
     pageQuery = '',
 }: CalculatorToolbarProperties) {
-    return ownQuery === undefined ? (
-        <CalculatorStateToolbar pageQuery={pageQuery} />
-    ) : (
+    return (
         <div className="flex flex-wrap items-center gap-2 md:justify-end">
-            <ShareLinkButton
-                buildLink={(origin, pathname) =>
-                    shareLinkForQuery(origin, pathname, ownQuery)
-                }
-            />
+            {ownTool === undefined ? (
+                <CalculatorStateTools pageQuery={pageQuery} />
+            ) : (
+                <>
+                    <ShareLinkButton
+                        buildLink={(origin, pathname) =>
+                            shareLinkForQuery(origin, pathname, ownTool.query)
+                        }
+                    />
+                    <SavedScenarios
+                        onLoad={(record) => {
+                            const { origin, pathname } = window.location;
+                            window.location.assign(
+                                shareLinkForQuery(
+                                    origin,
+                                    pathname,
+                                    queryOfToolScenario(record),
+                                ),
+                            );
+                        }}
+                        query={ownTool.query}
+                        tool={ownTool.id}
+                    />
+                </>
+            )}
+            {extraAction}
         </div>
     );
 }
 
-function CalculatorStateToolbar({ pageQuery }: { pageQuery: string }) {
+function CalculatorStateTools({ pageQuery }: { pageQuery: string }) {
     const { encodeOptions, firms, state } = useCalculatorInputs();
     const { applyState } = useCalculatorActions();
     return (
-        <div className="flex flex-wrap items-center gap-2 md:justify-end">
+        <>
             <ShareLinkButton
                 buildLink={(origin, pathname) =>
                     buildShareLink(
@@ -47,11 +73,13 @@ function CalculatorStateToolbar({ pageQuery }: { pageQuery: string }) {
                 }
             />
             <SavedScenarios
-                encodeOptions={encodeOptions}
-                firms={firms}
-                onLoad={applyState}
-                state={state}
+                onLoad={({ params }) =>
+                    applyState(
+                        decodeState(new URLSearchParams(params), firms, state),
+                    )
+                }
+                query={encodeState(state, encodeOptions).toString()}
             />
-        </div>
+        </>
     );
 }

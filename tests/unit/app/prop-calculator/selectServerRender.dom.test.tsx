@@ -12,6 +12,7 @@ import { formatRiskDisplay } from '~/app/[locale]/(dashboard)/profile/prop-calcu
 import { ScreenHourInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ScreenHourFilters';
 import { ALL_FIRMS, DayStopRuleKind } from '~/lib/prop-calculator';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
+import { RankingSurface } from '~/lib/prop-calculator/advisor/actions';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
@@ -74,8 +75,10 @@ describe('selects render their chosen option on the server, so they never hydrat
         expect(
             onlyTriggerText(
                 <ObjectiveSelect
+                    note={{ isWarning: false, text: '' }}
                     objective={SizingObjective.CycleCash}
                     onChange={vi.fn()}
+                    surface={RankingSurface.Compare}
                 />,
             ),
         ).toBe(
@@ -112,27 +115,26 @@ describe('selects render their chosen option on the server, so they never hydrat
         ).toBe(TOOLS_TEXT.t(`dayStop.kind.${DayStopRuleKind.DayGreen}`));
     });
 
-    it('names how many comparison rows to show', () => {
+    it('keeps the choice of comparison rows folded until it is asked for', () => {
         expect(
-            onlyTriggerText(
+            serverTriggerTexts(
                 <ScreenHourInputs
                     accountsPerSessionInput="2"
                     hoursPerDayInput="3"
-                    idPrefix="comparison"
                     onAccountsPerSessionChange={vi.fn()}
                     onHoursPerDayChange={vi.fn()}
                     onTopLimitChange={vi.fn()}
                     topLimitInput="5"
                 />,
-            ),
-        ).toBe('First 5');
+            ).size,
+        ).toBe(0);
     });
 
     it('names the instrument, phase and risk unit of the position size tool', () => {
         const defaults = defaultPositionSize();
         const texts = serverTriggerTexts(<PositionSizeView />);
         expect(texts.get('position-size-instrument')).toMatch(
-            new RegExp(`^${defaults.instrument}: `),
+            new RegExp(`^${defaults.instrument} `),
         );
         expect(texts.get('position-size-phase')).toBe(
             TOOL_PAGES_TEXT.t(`positionSize.phase.${defaults.phase}`),

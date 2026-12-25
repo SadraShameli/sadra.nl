@@ -4,13 +4,11 @@ import {
     type AccountsPart,
     bothParts,
     centsPart,
-    datePart,
     hasUnreadablePersonalRules,
     joinedParts,
     modeledFirmName,
     percentPart,
     UNKNOWN_PERSONAL_CUSHION_NOTE,
-    usdCents,
 } from '~/lib/prop-accounts/core';
 import {
     AccountStateKind,
@@ -208,21 +206,14 @@ function sentencesOf(
     firm: FirmConcentration,
     entries: readonly ResolvedFirmAccount[],
 ): readonly AccountsPart[] {
-    const { payoutsSinceLastMovedLive: since, recentPayouts } = firm;
     return [
         accountsMessage('alerts.concentratedFirmProfit.firm', {
             accounts: firm.inProfitAccounts,
             firm: modeledFirmName(firm.firmId),
-            recentAmount: centsPart(usdCents(recentPayouts.cents)),
-            recentCount: recentPayouts.count,
-            recentDays: FIRM_CONCENTRATION_RECENT_PAYOUT_DAYS,
             share:
                 firm.withdrawableShare === null
                     ? 'none'
                     : percentPart(firm.withdrawableShare),
-            since: since.since === null ? 'never' : datePart(since.since),
-            sinceAmount: centsPart(usdCents(since.cents)),
-            sinceCount: since.count,
             withdrawable: centsPart(firm.withdrawableCents),
         }),
         ...caveatsOf(firm),

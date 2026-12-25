@@ -3,26 +3,26 @@ export const propOverviewSharedMessages = {
         '{count, plural, one {{count, number, ::group-off} attempt} other {{count, number, ::group-off} attempts}}',
     counting: {
         accounts:
-            '{count, plural, one {{count, number} account} other {{count, number} accounts}}, {independent} separate',
+            '{count, plural, one {{count, number} account} other {{count, number} accounts}}{independent, select, same {} other { ({independent} without copies)}}',
         attempts:
-            '{count, plural, one {{count, number, ::group-off} attempt} other {{count, number, ::group-off} attempts}}, {independent} separate',
+            '{count, plural, one {{count, number, ::group-off} attempt} other {{count, number, ::group-off} attempts}}{independent, select, same {} other { ({independent} without copies)}}',
+        number: '{count}{independent, select, same {} other { ({independent})}}',
     },
     engineFailure: 'Some figures could not be calculated: {error}',
-    modeledSessions: '{value} trading days ± {error}',
+    leftOut: 'Not in this table',
+    modeledSessions: '{value} days ± {error}',
     noModeledAccount: 'No account with a plan yet',
     notAvailable: 'Not available',
     pending: 'Being calculated',
     pooledRate:
         '{value} ({error, select, none {} other {± {error}, }}{lower, select, none {} other {between {lower} and {upper}, }}from {n})',
+    rateFrom:
+        'A percentage appears from {attempts} attempts, or from {accounts} funded accounts.',
     sampledAmount:
         '{value}{lower, select, none {} other { (between {lower} and {upper})}}, from {n}',
-    sampleLevel: {
-        adequate: 'Enough results',
-        low: 'Few results',
-        none: 'No results',
-    },
+    sampledCount: '{value}, from {n}',
     sessions:
-        '{value} trading days ({error, select, none {} other {± {error}, }}from {n})',
+        '{value} days ({error, select, none {} other {± {error}, }}from {n})',
     source: {
         accounts: 'accounts',
         copyGroups: 'copy groups',
@@ -37,6 +37,7 @@ export const propOverviewSharedMessages = {
         transfers: 'deposits and withdrawals',
         violations: 'violations',
     },
+    tooFew: 'Too few results for a percentage.',
     trials: '{trials} simulations',
     undatedPaidPayouts:
         '{count, plural, one {{count, number} payout has} other {{count, number} payouts have}} no date and {count, plural, one {is} other {are}} not counted here.',

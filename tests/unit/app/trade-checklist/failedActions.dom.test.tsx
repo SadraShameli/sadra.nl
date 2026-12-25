@@ -8,7 +8,6 @@ import { assessmentLabel } from '~/app/[locale]/(dashboard)/profile/trade-checkl
 import { ChecklistShell } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/ChecklistShell';
 import { OutcomeDialog } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/OutcomeDialog';
 import { PrepChecklist } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/prep/PrepChecklist';
-import { DashboardPage } from '~/components/dashboard';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
@@ -82,6 +81,13 @@ function press(label: string) {
     });
 }
 
+function tick(label: string) {
+    const target = [...document.querySelectorAll('label')].find((candidate) =>
+        candidate.textContent.includes(label),
+    );
+    act(() => target?.click());
+}
+
 const CASES: readonly {
     readonly fail: () => void;
     readonly message: string;
@@ -93,30 +99,33 @@ const CASES: readonly {
         },
         message: 'The plan could not be duplicated.',
         view: (
-            <DashboardPage description="" title="Trading plans">
-                <TradingPlanTab plans={[PLAN]} />
-            </DashboardPage>
+            <TradingPlanTab
+                description=""
+                plans={[PLAN]}
+                title="Trading plans"
+            />
         ),
     },
     {
         fail: () => {
-            press('Save preparation');
+            tick('Journal read');
+            press('Save');
         },
         message:
             'The preparation could not be saved. Your changes are still here.',
         view: (
             <PrepChecklist
                 date="2026-10-15"
-                existing={null}
                 initialChecks={CHECKS}
                 initialNotes=""
-                isToday
+                isSaved={false}
                 planId={null}
             />
         ),
     },
     {
         fail: () => {
+            press('Win');
             press('Save result');
         },
         message: 'The result could not be saved. Your changes are still here.',
@@ -131,7 +140,7 @@ const CASES: readonly {
     },
     {
         fail: () => {
-            press('Save assessment');
+            press('Save');
         },
         message: 'The assessment could not be saved.',
         view: (
@@ -139,6 +148,7 @@ const CASES: readonly {
                 answers={ROW.answers}
                 comparable={outcomeTally([])}
                 history={[]}
+                onChangeAnswers={vi.fn()}
                 onRestart={vi.fn()}
                 onSaved={vi.fn()}
                 plan={{ config: ROW.planSnapshot, id: 'plan', name: 'Plan' }}
@@ -150,7 +160,11 @@ const CASES: readonly {
     {
         fail: () => {
             chooseRowAction(
-                assessmentLabel(textIn(Locale.English, 'tradeChecklist'), ROW),
+                assessmentLabel(
+                    textIn(Locale.English, 'tradeChecklist'),
+                    ROW,
+                    () => '10 Sep 2026, 10:00 ET',
+                ),
                 'Delete',
             );
             act(() => {
@@ -163,6 +177,7 @@ const CASES: readonly {
                 activePlan={PLAN}
                 gradeTallies={{}}
                 history={[ROW]}
+                historyTotal={1}
                 plans={[PLAN]}
             />
         ),

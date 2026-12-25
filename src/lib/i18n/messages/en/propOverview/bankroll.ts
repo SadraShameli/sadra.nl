@@ -1,8 +1,8 @@
 export const propOverviewBankrollMessages = {
     available: 'Your bankroll',
-    candidateBudget: 'Budget per month ($)',
+    candidateBudget: 'Budget per month to test',
+    candidateBudgetHint: 'See what you can expect back. Nothing is saved.',
     candidateBudgetInvalid: 'Enter an amount above {zero}.',
-    grownFrom: 'You put in {amount}.',
     injected: 'Put in',
     lossRisk: {
         attemptPays: 'Attempts that paid out',
@@ -19,7 +19,6 @@ export const propOverviewBankrollMessages = {
         title: 'Chance to lose your bankroll',
     },
     moneyWeightedReturn: 'Return per year: {value}',
-    optional: 'Optional',
     reinvested: 'Payouts used again',
     scale: {
         basis: {
@@ -27,23 +26,24 @@ export const propOverviewBankrollMessages = {
             'entered-monthly': 'the budget you entered',
             'plan-limit': 'all accounts your plans still allow, bought once',
         },
-        basisLine: 'Budget: {basis}.',
+        basisLine:
+            'For {budget}: {basis}. Your ended accounts gave back {multiple}{range, select, shown { (between {lower} and {upper})} other {}} what you spent on them (from {n, select, 1 {1 account} other {{n} accounts}}).',
         capped: {
             capacity:
                 'You cannot trade more accounts than {budget} buys, so that amount is used.',
             'plan-limits':
                 'Your plans do not allow more accounts than {budget} buys, so that amount is used.',
         },
-        line: 'With the accounts that ended you got back {multiple} what you spent on them ({range, select, shown {between {lower} and {upper}, } other {}}from {n, select, 1 {1 account} other {{n} accounts}}) <level></level> {label} {projected} with a budget of {budget}.',
         projection: {
-            fill: 'expected once:',
-            monthly: 'expected per month:',
+            fill: 'Expected back, bought once',
+            monthly: 'Expected back per month',
         },
         reason: {
             'capacity-not-set':
                 'Fill in your rulebook how many accounts you can trade a day.',
             'no-ended-accounts': 'No account has ended yet.',
         },
+        tooFew: 'That is too few to rely on.',
     },
     withdrawals: 'Withdrawals',
 } as const;

@@ -4,9 +4,8 @@ import {
     buildSimInputs,
     type SimInputsSource,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorSimInputs';
-import { riskTableObjective } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/objectiveRanking';
+import { FundedColumn } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/FundedColumn';
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPagesText';
-import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolsText';
 import {
     clampFundedSweepTrials,
     type FundedSweepBaseInputs,
@@ -34,7 +33,10 @@ import {
     type RulebookParameters,
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
-import { RankingSurface } from '~/lib/prop-calculator/advisor/actions';
+import {
+    objectiveApplicability,
+    RankingSurface,
+} from '~/lib/prop-calculator/advisor/actions';
 import { type Plan } from '~/lib/prop-calculator/core';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import {
@@ -61,26 +63,11 @@ import {
 } from '~/lib/prop-calculator/simulator';
 import { dayPolicySchema } from '~/lib/schemas/url';
 
-export enum FundedPolicyBasis {
-    CalculatorOverride = 'calculator-override',
-    RulebookDefault = 'rulebook-default',
-}
-
 export type FundedOptimizerCalculatorInputs = Pick<
     CalculatorState,
     'liveTransferHazard'
 > &
     SimInputsSource;
-
-export interface FundedOptimizerPolicyBasis {
-    readonly cushion: FundedPolicyBasis;
-    readonly payoutRequest: FundedPolicyBasis;
-}
-
-export interface FundedOptimizerRanking {
-    readonly heading: string;
-    readonly sort: FundedSortKey;
-}
 
 export interface FundedOptimizerRow {
     readonly cells: readonly string[];
@@ -127,39 +114,30 @@ export function fundedOptimizerPlacementNotes(
           );
 }
 
-export function fundedOptimizerPolicyBasis(
+export function fundedOptimizerPolicyText(
+    { format, t }: ToolPagesText,
     inputs: FundedOptimizerCalculatorInputs,
-): FundedOptimizerPolicyBasis {
-    return {
-        cushion:
-            inputs.retainedCushion === null
-                ? FundedPolicyBasis.RulebookDefault
-                : FundedPolicyBasis.CalculatorOverride,
-        payoutRequest:
-            inputs.payoutRequestSize === null
-                ? FundedPolicyBasis.RulebookDefault
-                : FundedPolicyBasis.CalculatorOverride,
-    };
-}
-
-export function fundedOptimizerRanking(
-    { t }: ToolPagesText,
-    toolsText: ToolsText,
-    engineText: EngineText,
-    requested: SizingObjective,
-): FundedOptimizerRanking {
-    const { effective } = riskTableObjective(
-        toolsText,
-        engineText,
-        requested,
-        RankingSurface.FundedRiskSweep,
+    request: FundedSweepRequest,
+): string {
+    const { minRetainedCushion, payoutRequestSize } = fundedSweepSimInputs(
+        inputs.plan,
+        request,
     );
-    return {
-        heading: t('fundedOptimizer.heading', {
-            objective: engineText.t(`advisor.objective.label.${effective}`),
-        }),
-        sort: fundedSortOf(effective),
-    };
+    if (minRetainedCushion === undefined || payoutRequestSize === undefined) {
+        throw new Error('the funded sweep runs without a cushion or a payout');
+    }
+    const isOwnCushion = inputs.retainedCushion !== null;
+    const isOwnPayout = inputs.payoutRequestSize !== null;
+    return t('fundedOptimizer.basis', {
+        cushion: format.currency(minRetainedCushion),
+        payout: format.currency(payoutRequestSize),
+        source:
+            isOwnCushion && isOwnPayout
+                ? 'own'
+                : isOwnCushion || isOwnPayout
+                  ? 'mixed'
+                  : 'rulebook',
+    });
 }
 
 export function fundedOptimizerRequest(
@@ -221,17 +199,45 @@ export function fundedOptimizerRows(
     sort: FundedSortKey,
     trials: number,
 ): FundedOptimizerRow[] {
+    const { format } = engineText;
     return sortFundedResults(results, sort).map((row) => ({
         cells: fundedRowCells(
             engineText,
             fundedCandidateLabelText(engineText, row.candidate.label),
             row.out,
             trials,
+        ).with(
+            FundedColumn.Survivors,
+            format.simulatedShare(
+                survivorCount(row.out, trials) / trials,
+                trials,
+            ),
         ),
         id: fundedCandidateKey(row.candidate.label),
         sortValues: fundedSortValuesOf(row, trials),
-        standardErrors: fundedRowStandardErrors(engineText, row.out, trials),
+        standardErrors: fundedRowStandardErrors(
+            engineText,
+            row.out,
+            trials,
+        ).with(
+            FundedColumn.Survivors,
+            format.percent(
+                row.out.estimates.fundedSurvivalProbability.standardError,
+            ),
+        ),
     }));
+}
+
+export function fundedOptimizerSort(objective: SizingObjective): FundedSortKey {
+    const { effectiveObjective } = objectiveApplicability(
+        objective,
+        RankingSurface.FundedRiskSweep,
+    );
+    return fundedSortOfObjective(
+        effectiveObjective === SizingObjective.CycleCash
+            ? SizingObjective.CycleCash
+            : SizingObjective.MonthlyNet,
+    );
 }
 
 export function fundedOptimizerSweep(
@@ -309,16 +315,16 @@ export function fundedSweepSimInputs(
     });
 }
 
-function fundedSortOf(objective: SizingObjective): FundedSortKey {
-    switch (objective) {
-        case SizingObjective.CycleCash:
-        case SizingObjective.MonthlyNet: {
-            return fundedSortOfObjective(objective);
-        }
-        case SizingObjective.RuinFirst: {
-            return FundedSortKey.Monthly;
-        }
-    }
+export function isEveryCandidateLosing(
+    rows: readonly FundedSweepRow[],
+    sort: FundedSortKey,
+): boolean {
+    return rows.every(
+        ({ out }) =>
+            (sort === FundedSortKey.Cycle
+                ? out.expectedNet
+                : out.expectedMonthlyNet) < 0,
+    );
 }
 
 function fundedSortValuesOf(

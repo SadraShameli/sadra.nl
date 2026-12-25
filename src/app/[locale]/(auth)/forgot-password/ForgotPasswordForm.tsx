@@ -3,15 +3,13 @@
 import { useTranslations } from 'next-intl';
 
 import { AuthCard } from '~/app/[locale]/(auth)/_components/AuthCard';
-import { AuthLink } from '~/app/[locale]/(auth)/_components/AuthLink';
+import { BackToLogin } from '~/app/[locale]/(auth)/_components/BackToLogin';
 import {
     EmailRequestForm,
     useEmailRequest,
 } from '~/app/[locale]/(auth)/_components/EmailRequestForm';
-import { ObjectCardNotice } from '~/components/ObjectCardNotice';
 import { Letter, LetterState } from '~/components/objects';
 import { EmailLink } from '~/lib/auth/EmailLink';
-import { routes } from '~/lib/site/routes';
 
 export function ForgotPasswordForm({
     onSent,
@@ -22,11 +20,7 @@ export function ForgotPasswordForm({
     const request = useEmailRequest(EmailLink.PasswordReset, onSent);
     return (
         <AuthCard
-            footer={
-                <AuthLink href={routes.auth.login}>
-                    {t('backToSignIn')}
-                </AuthLink>
-            }
+            footer={<BackToLogin />}
             heading="forgotPassword"
             object={
                 <Letter
@@ -37,7 +31,6 @@ export function ForgotPasswordForm({
             }
             refusals={request.attempt.refusals}
         >
-            <ObjectCardNotice>{request.attempt.failure}</ObjectCardNotice>
             <p className="object-card__lead">{t('forgotPassword.intro')}</p>
             <EmailRequestForm
                 label={t('forgotPassword.submit')}

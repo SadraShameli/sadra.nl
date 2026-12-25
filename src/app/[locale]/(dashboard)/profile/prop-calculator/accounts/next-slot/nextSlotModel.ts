@@ -13,6 +13,7 @@ import { PENDING_FIGURE } from '~/app/[locale]/(dashboard)/profile/prop-calculat
 import { groupFailureOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
 import { type OverviewEngine } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import { estimateCurrency } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/uncertainText';
+import { planNameOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/planName';
 import { ruleSourceListText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/ruleSourceText';
 import { sentenceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
 import { type TextContext } from '~/lib/i18n/Translator';
@@ -26,7 +27,7 @@ import {
     type NextSlotEngineSlot,
     NextSlotExclusionReason,
     type NextSlotFigures,
-    NextSlotListingKind,
+    type NextSlotListingKind,
     type NextSlotMonthlyFigure,
     type NextSlotNotRankedRow,
     type NextSlotOptimumFigure,
@@ -59,35 +60,36 @@ import { chooseObjective } from '~/lib/prop-calculator/advisor/actions';
 import { LOSS_RISK_DRAWS } from '~/lib/prop-calculator/economics';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
-export interface NextSlotListedFirmGroup {
+export interface NextSlotListedRow {
+    readonly cycleNet: NextSlotListedFigure;
     readonly firm: string;
     readonly key: string;
-    readonly plans: readonly NextSlotListedViewRow[];
+    readonly kind: NextSlotListingKind;
+    readonly monthlyNet: NextSlotListedFigure;
+    readonly noPayout: NextSlotListedFigure;
+    readonly plan: string;
     readonly reasons: readonly string[];
+    readonly size: number;
 }
 
 export interface NextSlotModel {
     readonly allocation: NextSlotAllocation;
     readonly assumptions: readonly string[];
     readonly automaticObjective: SizingObjective;
-    readonly capacityNote: null | string;
+    readonly capacity: NextSlotAllocation['capacity'];
     readonly computed: number;
     readonly disclosures: readonly string[];
     readonly engineFailure: null | string;
-    readonly excluded: readonly NextSlotListedFirmGroup[];
     readonly isHourKeyAvailable: boolean;
     readonly isProvisional: boolean;
+    readonly listed: readonly NextSlotListedRow[];
     readonly objective: SizingObjective;
     readonly objectiveChoiceNote: null | string;
     readonly objectiveFallbackNote: null | string;
     readonly objectiveNotAppliedNote: null | string;
-    readonly pending: readonly NextSlotListedFirmGroup[];
     readonly ranked: readonly NextSlotRankedViewRow[];
-    readonly refused: readonly NextSlotListedFirmGroup[];
     readonly requested: number;
     readonly sortKey: NextSlotSortKey;
-    readonly sortNote: string;
-    readonly unverified: readonly NextSlotListedFirmGroup[];
 }
 
 export interface NextSlotModelInputs {
@@ -136,17 +138,16 @@ export interface NextSlotRankedViewRow {
 
 export type NextSlotText = TextContext<'propAccountPages.nextSlot'>;
 
-interface ListedFirmRows {
-    readonly firmName: string;
-    readonly rows: readonly NextSlotNotRankedRow[];
+interface NextSlotListedFigure {
+    readonly text: string;
+    readonly value: null | number;
 }
 
-interface NextSlotListedViewRow {
-    readonly documentedNet: string;
-    readonly key: string;
-    readonly plan: string;
-    readonly reasons: readonly string[];
-}
+const SHORT_REASONS = [
+    NextSlotExclusionReason.CapScopeUnverified,
+    NextSlotExclusionReason.LiveTriggerDiscretionary,
+    NextSlotExclusionReason.LiveTriggerUnverified,
+] as const;
 
 const REQUEST_KINDS: ReadonlySet<OverviewRequestKind> = new Set([
     OverviewRequestKind.DocumentedRun,
@@ -163,38 +164,43 @@ export function nextSlotModelOf(
         inputs;
     const { t } = text;
     const bySerial = requestsBySerial(requests);
-    const candidates = nextSlotCandidatePlans().map(
-        ({ firm, plan }): NextSlotCandidate => {
-            const serial = serializePlanId(plan.id);
-            const documentedRequest = bySerial
-                .get(serial)
-                ?.get(OverviewRequestKind.DocumentedRun);
-            return {
-                documented: slotOf(
-                    text,
-                    engine,
-                    documentedRequest,
-                    documentedFiguresOf,
-                    {
-                        kind: NextSlotEngineKind.Failed,
-                        reason: t('missingRequest'),
-                    },
-                ),
-                enginePolicy: enginePolicyOf(documentedRequest, serial),
-                firm,
-                optimum: slotOf(
-                    text,
-                    engine,
-                    bySerial
-                        .get(serial)
-                        ?.get(OverviewRequestKind.PayoutSizeOptimum),
-                    optimumFiguresOf,
-                    { kind: NextSlotEngineKind.NotRequested },
-                ),
-                plan,
-            };
-        },
+    const plans = nextSlotCandidatePlans();
+    const sizes = new Map(
+        plans.map(({ plan }) => [
+            serializePlanId(plan.id),
+            plan.id.accountSize,
+        ]),
     );
+    const candidates = plans.map(({ firm, plan }): NextSlotCandidate => {
+        const serial = serializePlanId(plan.id);
+        const documentedRequest = bySerial
+            .get(serial)
+            ?.get(OverviewRequestKind.DocumentedRun);
+        return {
+            documented: slotOf(
+                text,
+                engine,
+                documentedRequest,
+                documentedFiguresOf,
+                {
+                    kind: NextSlotEngineKind.Failed,
+                    reason: t('missingRequest'),
+                },
+            ),
+            enginePolicy: enginePolicyOf(documentedRequest, serial),
+            firm,
+            optimum: slotOf(
+                text,
+                engine,
+                bySerial
+                    .get(serial)
+                    ?.get(OverviewRequestKind.PayoutSizeOptimum),
+                optimumFiguresOf,
+                { kind: NextSlotEngineKind.NotRequested },
+            ),
+            plan,
+        };
+    });
     const availableCents =
         ledger.transfers.length > 0
             ? bankrollOf(ledger, today).availableCents
@@ -236,7 +242,7 @@ export function nextSlotModelOf(
             allocation.hardRule2MinCushion,
         ),
         automaticObjective,
-        capacityNote: capacityNoteOf(text, allocation),
+        capacity: allocation.capacity,
         computed,
         disclosures: [
             rankingBasisNoteOf(text, objective, allocation.sortKey),
@@ -245,14 +251,16 @@ export function nextSlotModelOf(
             ),
         ],
         engineFailure: engineFailureOf(engine, requests),
-        excluded: listedOf(
-            text,
-            accountsText,
-            allocation,
-            NextSlotListingKind.Excluded,
-        ),
         isHourKeyAvailable,
         isProvisional: computed < requests.length,
+        listed: allocation.notRanked.map((row) =>
+            listedRowOf(
+                text,
+                accountsText,
+                row,
+                sizes.get(row.planSerial) ?? 0,
+            ),
+        ),
         objective,
         objectiveChoiceNote: objectiveChoiceNoteOf(
             text,
@@ -270,12 +278,6 @@ export function nextSlotModelOf(
             objective,
             allocation.sortKey,
         ),
-        pending: listedOf(
-            text,
-            accountsText,
-            allocation,
-            NextSlotListingKind.Pending,
-        ),
         ranked: allocation.ranked.map((row) =>
             rankedViewRowOf(
                 text,
@@ -290,21 +292,8 @@ export function nextSlotModelOf(
                 ),
             ),
         ),
-        refused: listedOf(
-            text,
-            accountsText,
-            allocation,
-            NextSlotListingKind.Refused,
-        ),
         requested: requests.length,
         sortKey: allocation.sortKey,
-        sortNote: sortNoteOf(text, allocation.sortKey, isHourKeyAvailable),
-        unverified: listedOf(
-            text,
-            accountsText,
-            allocation,
-            NextSlotListingKind.Unverified,
-        ),
     };
 }
 
@@ -405,20 +394,6 @@ function assumptionsOf(
     ];
 }
 
-function capacityNoteOf(
-    { t }: NextSlotText,
-    allocation: NextSlotAllocation,
-): null | string {
-    const { capacity } = allocation;
-    return capacity === null
-        ? null
-        : t('capacity', {
-              limit: String(capacity.limit),
-              remaining: String(capacity.remaining),
-              used: String(capacity.activeUnits),
-          });
-}
-
 function cushionLabelOf(
     { format, t }: NextSlotText,
     figure: NextSlotMonthlyFigure,
@@ -485,70 +460,62 @@ function lifetimeCapLabel(
     }
 }
 
-function listedFirmGroupOf(
-    { format }: NextSlotText,
+function listedReasonOf(
+    { t }: NextSlotText,
     accountsText: AccountsText,
-    key: string,
-    { firmName, rows }: ListedFirmRows,
-): NextSlotListedFirmGroup {
-    const details = rows.map((row) =>
-        row.reasons
-            .filter(
-                (reason) =>
-                    reason.reason !== NextSlotExclusionReason.EnginePending,
-            )
-            .map((reason) => accountsPartText(accountsText, reason.detail)),
-    );
-    const shared = new Set(
-        (details[0] ?? []).filter((detail) =>
-            details.every((rowDetails) => rowDetails.includes(detail)),
-        ),
-    );
-    return {
-        firm: firmName,
-        key,
-        plans: rows.map((row, index) => ({
-            documentedNet:
-                row.figures === null
-                    ? row.reasons.some(
-                          (reason) =>
-                              reason.reason ===
-                              NextSlotExclusionReason.EnginePending,
-                      )
-                        ? PENDING_FIGURE
-                        : format.notApplicable
-                    : estimateCurrency(
-                          format,
-                          row.figures.documented.creditInclusive,
-                      ),
-            key: row.planSerial,
-            plan: row.planLabel,
-            reasons: (details[index] ?? [])
-                .filter((detail) => !shared.has(detail))
-                .map((detail) => sentenceOf(detail)),
-        })),
-        reasons: [...shared].map((detail) => sentenceOf(detail)),
-    };
+    { detail, reason }: NextSlotNotRankedRow['reasons'][number],
+): string {
+    const short = SHORT_REASONS.find((candidate) => candidate === reason);
+    return short === undefined
+        ? sentenceOf(accountsPartText(accountsText, detail))
+        : t(`reason.${short}`);
 }
 
-function listedOf(
+function listedRowOf(
     text: NextSlotText,
     accountsText: AccountsText,
-    allocation: NextSlotAllocation,
-    kind: NextSlotListingKind,
-): readonly NextSlotListedFirmGroup[] {
-    const byFirm = new Map<string, ListedFirmRows>();
-    for (const row of allocation.notRanked) {
-        if (row.kind !== kind) continue;
-        const group = byFirm.get(row.firmId) ?? {
-            firmName: row.firmName,
-            rows: [],
-        };
-        byFirm.set(row.firmId, { ...group, rows: [...group.rows, row] });
-    }
-    return [...byFirm].map(([key, group]) =>
-        listedFirmGroupOf(text, accountsText, key, group),
+    row: NextSlotNotRankedRow,
+    size: number,
+): NextSlotListedRow {
+    const { format } = text;
+    const { figures } = row;
+    const isPending = row.reasons.some(
+        ({ reason }) => reason === NextSlotExclusionReason.EnginePending,
     );
+    const figureOf = (
+        value: null | number | undefined,
+        write: (known: number) => string,
+    ): NextSlotListedFigure => ({
+        text:
+            value == null
+                ? isPending
+                    ? PENDING_FIGURE
+                    : format.notApplicable
+                : write(value),
+        value: value ?? null,
+    });
+    return {
+        cycleNet: figureOf(figures?.cycleNet.value, (net) =>
+            format.currency(net),
+        ),
+        firm: row.firmName,
+        key: row.planSerial,
+        kind: row.kind,
+        monthlyNet: figureOf(figures?.documented.creditInclusive.value, (net) =>
+            format.currency(net),
+        ),
+        noPayout: figureOf(figures?.noPayoutProbability, (share) =>
+            format.simulatedShare(share, figures?.trials ?? 1),
+        ),
+        plan: planNameOf(accountsText, row.planLabel),
+        reasons: row.reasons
+            .filter(
+                ({ reason }) =>
+                    reason !== NextSlotExclusionReason.EnginePending,
+            )
+            .map((reason) => listedReasonOf(text, accountsText, reason)),
+        size,
+    };
 }
 
 function liveTransferNotesOf(
@@ -922,23 +889,6 @@ function slotOf<Figures>(
               reason: t('wrongResult'),
           }
         : { figures, kind: NextSlotEngineKind.Ready };
-}
-
-function sortNoteOf(
-    { t }: NextSlotText,
-    sortKey: NextSlotSortKey,
-    isHourKeyAvailable: boolean,
-): string {
-    switch (sortKey) {
-        case NextSlotSortKey.Hour: {
-            return t('sort.hour');
-        }
-        case NextSlotSortKey.Objective: {
-            return isHourKeyAvailable
-                ? t('sort.objective')
-                : `${t('sort.objective')} ${t('sort.needsHours')}`;
-        }
-    }
 }
 
 function succeededFiguresOf<Figures>(

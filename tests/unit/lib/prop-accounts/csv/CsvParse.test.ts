@@ -183,6 +183,7 @@ describe('parseCsvTable', () => {
             failure: {
                 columns: ['amnt'],
                 kind: CsvFailureKind.UnknownColumns,
+                known: COLUMNS.all,
             },
             kind: CsvTableKind.Failed,
         });
@@ -264,8 +265,9 @@ describe('describeCsvFailure', () => {
             describeCsvFailure(ACCOUNTS_TEXT, {
                 columns: ['amnt'],
                 kind: CsvFailureKind.UnknownColumns,
+                known: ['label', 'amount'],
             }),
-        ).toBe('These columns are not known: amnt');
+        ).toBe('These columns are not known: amnt. You can use: label, amount');
         expect(
             describeCsvFailure(ACCOUNTS_TEXT, {
                 columns: ['label'],
@@ -351,7 +353,9 @@ describe('CsvRowReader', () => {
         });
 
         expect(reader.count(Column.Amount)).toBe(12);
-        expect(reader.choice(Column.Label, Colour)).toBe(Colour.DarkBlue);
+        expect(reader.choice(Column.Label, Object.values(Colour))).toBe(
+            Colour.DarkBlue,
+        );
         expect(reader.list(Column.Note)).toEqual(['a', 'b', 'c']);
         expect(readerFor({ [Column.Note]: 'Yes' }).flag(Column.Note)).toBe(
             true,
@@ -371,7 +375,9 @@ describe('CsvRowReader', () => {
         });
 
         expect(reader.count(Column.Amount)).toBeUndefined();
-        expect(reader.choice(Column.Label, Colour)).toBeUndefined();
+        expect(
+            reader.choice(Column.Label, Object.values(Colour)),
+        ).toBeUndefined();
         expect(reader.date(Column.Note)).toBeUndefined();
         const flagReader = readerFor({ [Column.Note]: 'maybe' });
         expect(flagReader.flag(Column.Note)).toBeUndefined();

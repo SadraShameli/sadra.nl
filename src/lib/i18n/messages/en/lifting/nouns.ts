@@ -1,7 +1,7 @@
 export const liftingNounsMessages = {
     activeWorkout: 'your active workout',
     frequencyHeatmap: 'your training days',
-    officialPrograms: 'the built-in programs',
+    goalProgress: 'the progress of your goals',
     oneRepMaxTrend: 'the 1RM trend',
     personalRecords: 'personal records',
     programs: 'your programs',
@@ -9,8 +9,6 @@ export const liftingNounsMessages = {
     streaks: 'your weeks in a row',
     trainingSummary: 'your training summary',
     trainingVolume: 'your training volume',
-    trend: 'the trend',
     unitSettings: 'your unit settings',
-    upcomingSession: 'the upcoming session',
     workout: 'the workout',
 } as const;

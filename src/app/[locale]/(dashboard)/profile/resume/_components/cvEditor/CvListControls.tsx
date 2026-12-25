@@ -2,10 +2,14 @@
 
 import { GripVertical, Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 
 import { Button } from '~/components/ui/button';
 import { SortableItemHandle } from '~/components/ui/sortable';
 import { cn } from '~/lib/utilities';
+
+const UNDO_MS = 10_000;
+const UNDO_TOAST_ID = 'cv-removal';
 
 export function AddItemButton({
     label,
@@ -57,17 +61,25 @@ export function RemoveItemButton({
 }: {
     className?: string;
     label: string;
-    onRemove: () => void;
+    onRemove: () => () => void;
 }) {
     const t = useTranslations('resume.editor.list');
     return (
         <Button
             aria-label={t('remove', { item: label })}
             className={cn('shrink-0', className)}
-            onClick={onRemove}
+            onClick={() => {
+                const restore = onRemove();
+                toast(t('removed', { item: label }), {
+                    action: { label: t('undo'), onClick: restore },
+                    className: 'pointer-events-auto',
+                    duration: UNDO_MS,
+                    id: UNDO_TOAST_ID,
+                });
+            }}
             size="icon"
             type="button"
-            variant="ghost"
+            variant="destructive-ghost"
         >
             <Trash2 />
         </Button>

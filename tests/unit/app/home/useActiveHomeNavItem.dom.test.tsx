@@ -111,6 +111,17 @@ describe('useActiveHomeNavItem', () => {
         expect(seen()).toBe(HomeNavTarget.Top);
     });
 
+    it('marks About at the record player, which belongs to it', async () => {
+        const record = document.createElement('section');
+        record.dataset.homeSection = HomeSectionId.About;
+        record.getBoundingClientRect = () => DOMRect.fromRect({ y: 100 });
+        document.body.prepend(record);
+        await render();
+
+        await scrollTo(4700);
+        expect(seen()).toBe(HomeSectionId.About);
+    });
+
     it('holds a clicked item through the scroll it starts, then follows the page again', async () => {
         await render();
 

@@ -38,6 +38,10 @@ export enum CsvTableKind {
     Parsed = 'parsed',
 }
 
+export type CsvChoiceNames<Choice extends string> = Readonly<
+    Partial<Record<Choice, readonly string[]>>
+>;
+
 export interface CsvColumns<Column extends string> {
     readonly all: readonly Column[];
     readonly required: readonly Column[];
@@ -52,9 +56,12 @@ export type CsvFailure =
     | {
           readonly columns: readonly string[];
           readonly kind:
-              | CsvFailureKind.DuplicateColumns
-              | CsvFailureKind.MissingColumns
-              | CsvFailureKind.UnknownColumns;
+              CsvFailureKind.DuplicateColumns | CsvFailureKind.MissingColumns;
+      }
+    | {
+          readonly columns: readonly string[];
+          readonly kind: CsvFailureKind.UnknownColumns;
+          readonly known: readonly string[];
       }
     | { readonly kind: CsvFailureKind.Empty };
 
@@ -178,13 +185,16 @@ export class CsvRowReader<Column extends string> {
 
     choice<Choice extends string>(
         column: Column,
-        choices: Readonly<Record<string, Choice>>,
+        options: readonly Choice[],
+        names?: CsvChoiceNames<Choice>,
     ): Choice | undefined {
         const cell = this.cell(column);
         if (cell === undefined) return undefined;
-        const options = Object.values(choices);
-        const match = options.find(
-            (option) => option.toLowerCase() === cell.toLowerCase(),
+        const wanted = comparableName(cell);
+        const match = options.find((option) =>
+            [option, ...(names?.[option] ?? [])].some(
+                (name) => comparableName(name) === wanted,
+            ),
         );
         if (match === undefined) {
             this.addIssue(
@@ -306,6 +316,10 @@ export function buildCsvPreview<Column extends string, Value>(
     };
 }
 
+export function comparableName(name: string): string {
+    return name.toLowerCase().replaceAll(/\s/gu, '');
+}
+
 export function csvCommitPayload<Column extends string, Value>(
     preview: CsvPreview<Column, Value>,
 ): null | readonly Value[] {
@@ -334,8 +348,7 @@ export function describeCsvFailure(
 ): string {
     switch (failure.kind) {
         case CsvFailureKind.DuplicateColumns:
-        case CsvFailureKind.MissingColumns:
-        case CsvFailureKind.UnknownColumns: {
+        case CsvFailureKind.MissingColumns: {
             return text.t(`csvFailure.${failure.kind}`, {
                 columns: columnList(text, failure.columns),
             });
@@ -354,6 +367,12 @@ export function describeCsvFailure(
             return text.t(`csvFailure.${failure.kind}`, {
                 actual: failure.actual,
                 limit: failure.limit,
+            });
+        }
+        case CsvFailureKind.UnknownColumns: {
+            return text.t(`csvFailure.${failure.kind}`, {
+                columns: columnList(text, failure.columns),
+                known: failure.known.join(', '),
             });
         }
     }
@@ -476,6 +495,7 @@ function readHeader<Column extends string>(
         return failed({
             columns: unknown,
             kind: CsvFailureKind.UnknownColumns,
+            known: columns.all,
         });
     }
     const matched = names.flatMap((name) => {

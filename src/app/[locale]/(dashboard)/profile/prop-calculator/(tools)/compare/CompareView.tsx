@@ -14,8 +14,7 @@ import { DeferredPanel } from '~/app/[locale]/(dashboard)/profile/prop-calculato
 import FirmComparisonTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/FirmComparisonTable';
 import { InputsSummary } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary';
 import {
-    objectiveChoiceNotes,
-    ObjectiveNotes,
+    objectiveNote,
     ObjectiveSelect,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ObjectiveChip';
 import PlanComparisonTable from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/PlanComparisonTable';
@@ -26,11 +25,12 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ScreenHourFilters';
 import { ToolId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading';
-import { ToolSection } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolSection';
-import { FilterToolbar } from '~/components/FilterToolbar';
-import { Card } from '~/components/ui/card';
+import { type ComparisonRequest } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useComparisonView';
+import { ToolPanel } from '~/components/ToolPanel';
 import { useText } from '~/lib/i18n/useText';
-import { ToolSectionId } from '~/lib/site/toolSectionIds';
+import { SizingObjective } from '~/lib/prop-calculator/advisor';
+import { RankingSurface } from '~/lib/prop-calculator/advisor/actions';
+import { RuinFirstFallback } from '~/lib/prop-calculator/economics';
 
 export function CompareView() {
     const t = useTranslations('propToolPages.section.compare');
@@ -42,80 +42,71 @@ export function CompareView() {
     const { availableCents: bankrollCents, isPending: isBankrollPending } =
         useAvailableBankroll();
     const screenHourFilters = useScreenHourFilters();
+    const { objective } = state;
+    const request: ComparisonRequest = {
+        bankrollCents,
+        baseInputs: simInputs,
+        isBankrollPending,
+        objective,
+        planOptIns,
+        screenHourFilters,
+    };
+    const isNeedsBankroll =
+        objective === SizingObjective.RuinFirst &&
+        bankrollCents === null &&
+        !isBankrollPending;
     return (
         <>
             <ToolPageHeading toolId={ToolId.Compare} />
-            <div className="app-prop-calculator__compare mb-10 flex flex-col gap-6">
+            <div className="app-prop-calculator__compare flex flex-col gap-6">
                 <InputsSummary />
-                <Card className="app-prop-calculator__compare-toolbar gap-3 px-5 py-4">
-                    <FilterToolbar label={t('toolbar')}>
-                        <ObjectiveSelect
-                            objective={state.objective}
-                            onChange={(objective) =>
-                                dispatch({
-                                    objective,
-                                    type: CalculatorActionType.SetObjective,
-                                })
-                            }
-                        />
-                        <ScreenHourInputs
-                            idPrefix="comparison"
-                            {...screenHourFilters}
-                        />
-                    </FilterToolbar>
-                </Card>
-                <ToolSection
-                    description={t('plansWithin', {
-                        firm: state.firm.displayName,
-                    })}
-                    id={ToolSectionId.PlanComparison}
-                    isPanel
-                    title={t('plans')}
-                >
-                    <PlanComparisonTable
-                        activePlan={state.plan}
-                        bankrollCents={bankrollCents}
-                        baseInputs={simInputs}
-                        firm={state.firm}
-                        isBankrollPending={isBankrollPending}
-                        objective={state.objective}
-                        planOptIns={planOptIns}
-                        screenHourFilters={screenHourFilters}
+                <ToolPanel title={t('sorting')}>
+                    <ObjectiveSelect
+                        note={
+                            isNeedsBankroll
+                                ? {
+                                      isWarning: false,
+                                      text: engineText.t(
+                                          `economics.ruinFirstFallback.${RuinFirstFallback.NeedsBankroll}`,
+                                      ),
+                                  }
+                                : objectiveNote(
+                                      toolsText,
+                                      engineText,
+                                      choice,
+                                      objective,
+                                      RankingSurface.Compare,
+                                  )
+                        }
+                        objective={objective}
+                        onChange={(next) =>
+                            dispatch({
+                                objective: next,
+                                type: CalculatorActionType.SetObjective,
+                            })
+                        }
+                        surface={RankingSurface.Compare}
                     />
-                </ToolSection>
-                <ToolSection
-                    id={ToolSectionId.FirmComparison}
-                    isPanel
-                    title={t('firms')}
-                >
-                    <DeferredPanel>
-                        <FirmComparisonTable
-                            activeFirmId={state.firm.id}
-                            bankrollCents={bankrollCents}
-                            baseInputs={simInputs}
-                            firms={firms}
-                            isBankrollPending={isBankrollPending}
-                            objective={state.objective}
-                            planOptIns={planOptIns}
-                            screenHourFilters={screenHourFilters}
-                            targetAccountSize={state.plan.accountSize}
-                        />
-                    </DeferredPanel>
-                </ToolSection>
+                    <ScreenHourInputs {...screenHourFilters} />
+                </ToolPanel>
+                <PlanComparisonTable
+                    activePlan={state.plan}
+                    firm={state.firm}
+                    request={request}
+                />
+                <DeferredPanel>
+                    <FirmComparisonTable
+                        activeFirmId={state.firm.id}
+                        firms={firms}
+                        request={request}
+                        targetAccountSize={state.plan.accountSize}
+                    />
+                </DeferredPanel>
                 <DeferredPanel>
                     <RulebookHold>
                         <CopySplitSection />
                     </RulebookHold>
                 </DeferredPanel>
-                <ObjectiveNotes
-                    choiceNotes={objectiveChoiceNotes(
-                        toolsText,
-                        engineText,
-                        choice,
-                        state.objective,
-                        state.objective,
-                    )}
-                />
             </div>
         </>
     );

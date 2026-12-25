@@ -8,7 +8,6 @@ import {
     ACCOUNTING_NAV_ENTRY,
     NAV_MENUS,
     type NavEntry,
-    navEntryPages,
     type NavMenu,
     NavMenuId,
 } from '~/app/[locale]/(app)/_components/navigation/siteNavigation';
@@ -255,18 +254,15 @@ describe('Navbar', () => {
         );
     });
 
-    it.each(
-        NAV_MENUS.map(
-            (menu) => [navigationLabel(menu.labelKey), menu] as const,
-        ),
-    )('names, describes and links every entry of %s', async (label, menu) => {
-        const elements = await openMenu(label);
-        for (const [index, entry] of menu.entries.entries()) {
+    it('names, describes and links every entry of Tools with its pages', async () => {
+        const elements = await openMenu('Tools');
+        for (const [index, entry] of navMenu(
+            NavMenuId.Tools,
+        ).entries.entries()) {
             const element = elements[index];
             if (element === undefined) throw new Error(`no ${entry.id}`);
             const pane = entryPane(element);
             const [title, ...pages] = pane.querySelectorAll('a');
-            const expected = navEntryPages(entry, menu.overview);
             expect(entryRow(element).textContent).toBe(
                 navigationLabel(entry.labelKey),
             );
@@ -281,13 +277,38 @@ describe('Navbar', () => {
                     page.getAttribute('href'),
                 ]),
             ).toEqual(
-                expected.map((page) => [
+                entry.links.map((page) => [
                     navigationLabel(page.labelKey),
                     hrefText(page.href),
                 ]),
             );
         }
     });
+
+    it.each([
+        ['Portfolio', NavMenuId.Portfolio],
+        ['Sensor Hub', NavMenuId.SensorHub],
+        ['About', NavMenuId.About],
+    ])(
+        'shows %s as a plain list with one link per entry',
+        async (label, id) => {
+            const elements = await openMenu(label);
+            expect(
+                elements.map((element) => [
+                    [...element.querySelectorAll('a')].map((link) => [
+                        link.textContent,
+                        link.getAttribute('href'),
+                    ]),
+                    element.querySelector('p')?.textContent,
+                ]),
+            ).toEqual(
+                navMenu(id).entries.map((entry) => [
+                    [[navigationLabel(entry.labelKey), hrefText(entry.href)]],
+                    navigationLabel(entry.descriptionKey),
+                ]),
+            );
+        },
+    );
 
     it.each([
         [
@@ -446,7 +467,7 @@ describe('Navbar', () => {
         });
         const tiles = entriesIn(phoneMenu());
         const grid = tiles[0]?.parentElement;
-        expect(grid?.className).toContain('grid-cols-2');
+        expect(grid?.className).toContain('grid-cols-[1fr_1fr]');
         expect(tiles.map((tile) => tileLink(tile).textContent)).toEqual([
             ...navMenu(NavMenuId.Tools).entries.map((entry) =>
                 navigationLabel(entry.labelKey),

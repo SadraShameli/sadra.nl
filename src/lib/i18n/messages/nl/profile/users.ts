@@ -6,6 +6,7 @@ export const dutchProfileUsersMessages: Translated<
 > = {
     allRoles: 'Alle rollen',
     changeRole: 'Rol wijzigen naar {role}',
+    changeRoleTitle: 'Rol van “{name}” wijzigen naar {role}?',
     create: 'Gebruiker toevoegen',
     created: 'Gebruiker toegevoegd.',
     createFailed: 'De gebruiker kon niet worden toegevoegd.',
@@ -24,6 +25,10 @@ export const dutchProfileUsersMessages: Translated<
     noun: 'gebruikers',
     password: 'Wachtwoord',
     role: 'Rol',
+    roleEffects: {
+        admin: 'Een beheerder kan Gebruikers en Sensor Hub openen en gebruikers verwijderen die geen beheerder zijn.',
+        user: 'Deze persoon kan Gebruikers en Sensor Hub niet meer openen.',
+    },
     roleFailed: 'De rol kon niet worden gewijzigd.',
     roles: {
         admin: 'Beheerder',

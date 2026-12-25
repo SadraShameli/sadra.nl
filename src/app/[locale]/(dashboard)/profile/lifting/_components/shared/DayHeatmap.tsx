@@ -1,7 +1,7 @@
 'use client';
 
 import { eachDayOfInterval, getDay } from 'date-fns';
-import { type ComponentProps, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 
 import { HEAT_LEVEL_CLASS } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/heatLevelClass';
 import { WEEKDAY_HINTS } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/weekdayHints';
@@ -14,6 +14,10 @@ import { localIsoDate } from '~/lib/localDate';
 import { cn } from '~/lib/utilities';
 
 const DAYS_PER_WEEK = 7;
+const HEATMAP_WEEKS = 53;
+
+const WEEK_CLASS =
+    'flex w-[calc((100cqw-2.25rem)/18)] shrink-0 flex-col gap-1 pr-1 @md:w-[calc((100cqw-2.25rem)/30)] @2xl:w-[calc((100cqw-2.25rem)/53)]';
 const MIN_WEEKS_PER_NAME = 3;
 
 const WEEKDAYS_FROM: Readonly<Record<WeekStart, readonly number[]>> = {
@@ -21,10 +25,7 @@ const WEEKDAYS_FROM: Readonly<Record<WeekStart, readonly number[]>> = {
     sun: [0, 1, 2, 3, 4, 5, 6],
 };
 
-export interface HeatmapDays {
-    readonly hasAny: boolean;
-    readonly weeks: readonly (readonly (HeatmapDay | null)[])[];
-}
+export type HeatmapWeeks = readonly (readonly (HeatmapDay | null)[])[];
 
 interface HeatmapDay {
     readonly date: string;
@@ -38,7 +39,7 @@ export function DayHeatmap({
     weekStart,
 }: {
     readonly describe: (day: { date: string; value: number }) => string;
-    readonly weeks: HeatmapDays['weeks'];
+    readonly weeks: HeatmapWeeks;
     readonly weekStart: WeekStart;
 }) {
     const { format } = useText('lifting');
@@ -46,7 +47,7 @@ export function DayHeatmap({
     return (
         <HeatmapFrame weekStart={weekStart}>
             {weeks.map((week, wi) => (
-                <div className="flex min-w-3 flex-1 flex-col gap-1" key={wi}>
+                <div className={WEEK_CLASS} key={wi}>
                     <MonthName isLast={wi === weeks.length - 1}>
                         {names[wi]}
                     </MonthName>
@@ -80,23 +81,7 @@ export function DayHeatmap({
     );
 }
 
-export function EmptyDayHeatmap({
-    children,
-    ...properties
-}: ComponentProps<typeof PendingDayHeatmap> & {
-    readonly children: ReactNode;
-}) {
-    return (
-        <div className="grid items-center *:[grid-area:1/1]">
-            <div className="invisible min-w-0">
-                <PendingDayHeatmap {...properties} />
-            </div>
-            {children}
-        </div>
-    );
-}
-
-export function heatmapDays({
+export function heatmapWeeks({
     from,
     to,
     valueByDate,
@@ -106,7 +91,7 @@ export function heatmapDays({
     readonly to: Date;
     readonly valueByDate: ReadonlyMap<string, number>;
     readonly weekStart: WeekStart;
-}): HeatmapDays {
+}): HeatmapWeeks {
     const days = eachDayOfInterval({ end: to, start: from }).map((day) => {
         const date = localIsoDate(day);
         return { date, value: valueByDate.get(date) ?? 0 };
@@ -119,28 +104,21 @@ export function heatmapDays({
         ...days.map((day) => ({ ...day, level: heatLevel(day.value, max) })),
     ];
     while (cells.length % DAYS_PER_WEEK !== 0) cells.push(null);
-    return {
-        hasAny: max > 0,
-        weeks: Array.from(
-            { length: cells.length / DAYS_PER_WEEK },
-            (_, index) =>
-                cells.slice(index * DAYS_PER_WEEK, (index + 1) * DAYS_PER_WEEK),
-        ),
-    };
+    return Array.from({ length: cells.length / DAYS_PER_WEEK }, (_, index) =>
+        cells.slice(index * DAYS_PER_WEEK, (index + 1) * DAYS_PER_WEEK),
+    );
 }
 
 export function PendingDayHeatmap({
-    weekCount,
     weekStart,
 }: {
-    readonly weekCount: number;
     readonly weekStart: WeekStart;
 }) {
     return (
         <HeatmapFrame weekStart={weekStart}>
-            {Array.from({ length: weekCount }, (_week, week) => (
+            {Array.from({ length: HEATMAP_WEEKS }, (_week, week) => (
                 <div
-                    className="flex min-w-3 flex-1 animate-pulse flex-col gap-1"
+                    className={cn(WEEK_CLASS, 'animate-pulse')}
                     data-slot="skeleton"
                     key={week}
                 >
@@ -178,12 +156,12 @@ function HeatmapFrame({
     const { format, t } = useText('lifting');
     return (
         <TooltipProvider delayDuration={100}>
-            <div className="flex flex-col gap-2">
+            <div className="@container flex flex-col gap-2">
                 <div className="flex flex-row-reverse overflow-x-auto">
-                    <div className="flex min-w-full shrink-0 gap-1">
+                    <div className="flex min-w-full shrink-0">
                         <div
                             aria-hidden
-                            className="sticky left-0 z-10 grid grid-rows-[1rem_repeat(7,minmax(0,1fr))] gap-1 bg-card pr-1 type-micro text-muted-foreground"
+                            className="sticky left-0 z-10 grid w-9 grid-rows-[1rem_repeat(7,minmax(0,1fr))] gap-1 bg-card type-micro text-muted-foreground"
                         >
                             <span />
                             {WEEKDAYS_FROM[weekStart].map((day) => (
@@ -239,7 +217,7 @@ function MonthName({
 
 function monthNames(
     { dayMonth }: LocaleFormat,
-    weeks: HeatmapDays['weeks'],
+    weeks: HeatmapWeeks,
 ): (string | undefined)[] {
     const starts = weeks.map((week) =>
         week.find((day) => day?.date.endsWith('-01')),

@@ -6,10 +6,12 @@ import {
     ArchiveRestore,
     ExternalLink,
     Pencil,
+    Plus,
     Wallet,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
+import { StatusBadge } from '~/components/dashboard';
 import { MissingValue } from '~/components/MissingValue';
 import { useIsPagePending } from '~/components/PendingPage';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
@@ -24,13 +26,14 @@ import {
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
-import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import {
     DataTable,
     DataTableAlign,
+    DataTableCardPriority,
     type DataTableColumn,
 } from '~/components/ui/data-table';
+import { DATA_TABLE_BAR_MINIMUM } from '~/components/ui/data-table-page-size';
 import { EmptyState, EmptyStatePanel } from '~/components/ui/empty-state';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { FilterToggle } from '~/components/ui/filter-toggle';
@@ -45,7 +48,9 @@ import {
     AccountStatus,
     type ExternalFirmName,
     firmKeyId,
+    firmKeyOf,
     isActiveAccount,
+    isEndedAccountRow,
     usdCentsText,
 } from '~/lib/prop-accounts';
 import { type AccountsText } from '~/lib/prop-accounts/core';
@@ -63,16 +68,16 @@ import {
     accountStatusLabel,
     accountTagOptions,
     buildAccountListRows,
+    compareAccountRows,
     DEFAULT_ACCOUNT_LIST_FILTERS,
     filterAccountRows,
     hasActiveAccountFilters,
-    orderAccountRows,
 } from './accountListFilters';
+import { ACCOUNT_STATUS_TONE } from './accountStatusTone';
 import {
     ExpectedPayoutsValue,
     NextActionFigure,
     NextPayoutFigure,
-    ValueDetailLines,
 } from './AccountValueCells';
 import { type AccountValueColumns } from './accountValueColumns';
 import {
@@ -81,22 +86,15 @@ import {
     ledgerOnlyFirmOptions,
 } from './externalFirmOptions';
 import { ComputingFigure } from './FigureText';
+import { FiguresState } from './overview/FiguresState';
 import {
     ErrorNoticeTitle,
     FirmListNotice,
     QueryErrorNotice,
 } from './QueryErrorNotice';
 import { messageWithConsequence } from './sentenceText';
-import {
-    type LifecycleAccount,
-    useAccountArchiving,
-    useAccountRemoval,
-} from './useAccountLifecycle';
-import {
-    type AccountValues,
-    expectedValuesOf,
-    hasPendingValues,
-} from './useAccountValues';
+import { useAccountArchiving, useAccountRemoval } from './useAccountLifecycle';
+import { type AccountValues, expectedValuesOf } from './useAccountValues';
 
 const OPTION_PREFIX = 'option:';
 
@@ -108,16 +106,17 @@ enum AccountColumn {
     CopyGroup = 'copy-group',
     Cushion = 'cushion',
     ExpectedPayouts = 'expected-payouts',
-    FirmAndPlan = 'firm-and-plan',
     NextAction = 'next-action',
     NextPayout = 'next-payout',
-    Stage = 'stage',
-    Status = 'status',
+    Notes = 'notes',
 }
 
-const HIGHEST_EXPECTED_PAYOUTS_FIRST = [
-    { desc: true, id: AccountColumn.ExpectedPayouts },
-];
+const BY_NAME = [{ desc: false, id: AccountColumn.Account }];
+
+const HIDDEN_AT_FIRST = {
+    [AccountColumn.CopyGroup]: false,
+    [AccountColumn.Notes]: false,
+};
 
 interface AccountColumnsInput {
     readonly externalFirms: readonly ExternalFirmName[];
@@ -165,8 +164,6 @@ export function AccountsTableWithValues({
     const archiving = useAccountArchiving();
     const removal = useAccountRemoval();
 
-    const isComputing = hasPendingValues(values);
-
     const isPending = useIsPagePending() || accountsQuery.isPending;
     const accounts = accountsQuery.data;
     const snapshots = snapshotsQuery.data;
@@ -185,7 +182,10 @@ export function AccountsTableWithValues({
         [accountsText, accounts, snapshots, text, values],
     );
     const visible = useMemo(
-        () => orderAccountRows(format, filterAccountRows(rows, filters)),
+        () =>
+            filterAccountRows(rows, filters).toSorted((left, right) =>
+                compareAccountRows(format, left, right),
+            ),
         [format, rows, filters],
     );
     const groupNames = useMemo(
@@ -208,6 +208,7 @@ export function AccountsTableWithValues({
     if (!isPending && accounts?.length === 0) {
         return (
             <EmptyStatePanel
+                action={<FirstSteps />}
                 description={t('accounts.empty.description')}
                 icon={Wallet}
                 title={t('accounts.empty.title')}
@@ -215,8 +216,22 @@ export function AccountsTableWithValues({
         );
     }
 
+    const ownFirmKeys = new Set(
+        rows.map(({ account }) => firmKeyId(firmKeyOf(account))),
+    );
+    const hasArchived = (accounts ?? []).some(
+        (account) => account.archivedAt !== null,
+    );
+    const listedRows = filterAccountRows(rows, {
+        ...DEFAULT_ACCOUNT_LIST_FILTERS,
+        includeArchived: filters.includeArchived,
+    });
+    const hasFilters = listedRows.length >= DATA_TABLE_BAR_MINIMUM;
     const filterOptions: FilterOptions = {
-        firms: ledgerOnlyFirmOptions(format, externalFirmsQuery.data ?? []),
+        firms: ledgerOnlyFirmOptions(
+            format,
+            externalFirmsQuery.data ?? [],
+        ).filter(({ value }) => ownFirmKeys.has(value)),
         groups: (groupsQuery.data ?? []).map((group) => ({
             label: group.name,
             value: group.id,
@@ -241,7 +256,20 @@ export function AccountsTableWithValues({
             className="app-prop-accounts__list"
         >
             <ToolPanel
-                isComputing={isComputing}
+                actions={
+                    hasArchived ? (
+                        <FilterToggle
+                            isPressed={filters.includeArchived}
+                            label={t('accounts.filter.showArchived')}
+                            onPressedChange={(includeArchived) => {
+                                setFilters({ ...filters, includeArchived });
+                            }}
+                        />
+                    ) : (
+                        <span aria-hidden className="h-9 max-md:h-10" />
+                    )
+                }
+                description={<FiguresState />}
                 title={t('accounts.title')}
                 titleId="prop-accounts-list-heading"
             >
@@ -287,7 +315,7 @@ export function AccountsTableWithValues({
                     />
                 )}
                 <DataTable
-                    areFiltersPermanent
+                    areFiltersFolded
                     columns={[
                         ...accountColumns(text, accountsText, {
                             externalFirms: externalFirmsQuery.data ?? [],
@@ -320,53 +348,29 @@ export function AccountsTableWithValues({
                     filterPlaceholder={t('accounts.filter.search')}
                     hasExternalFilters={hasActiveAccountFilters(filters)}
                     headerActions={
-                        <AccountListFilterFields
-                            filters={filters}
-                            onFiltersChange={setFilters}
-                            options={filterOptions}
-                        />
+                        hasFilters ? (
+                            <AccountListFilterFields
+                                filters={filters}
+                                onFiltersChange={setFilters}
+                                options={filterOptions}
+                            />
+                        ) : undefined
                     }
-                    initialSorting={HIGHEST_EXPECTED_PAYOUTS_FIRST}
+                    initialColumnVisibility={HIDDEN_AT_FIRST}
+                    initialSorting={BY_NAME}
                     isLoading={isPending}
                     onResetFilters={() => {
-                        setFilters(DEFAULT_ACCOUNT_LIST_FILTERS);
+                        setFilters({
+                            ...DEFAULT_ACCOUNT_LIST_FILTERS,
+                            includeArchived: filters.includeArchived,
+                        });
                     }}
                     rowId={(row) => row.account.id}
                     skeletonRows={PENDING_ACCOUNTS}
-                    tableClassName="[&_tbody_th]:align-top [&_td]:align-top"
+                    totalRows={listedRows.length}
                 />
             </ToolPanel>
         </section>
-    );
-}
-
-export function ArchiveAccountButton({
-    account,
-}: {
-    account: LifecycleAccount;
-}) {
-    const { t } = useText('propAccountDetail');
-    const archiving = useAccountArchiving();
-    const isArchived = account.archivedAt !== null;
-    return (
-        <Button
-            aria-label={t(
-                isArchived
-                    ? 'accounts.actions.restoreNamed'
-                    : 'accounts.actions.archiveNamed',
-                {
-                    account: account.label,
-                },
-            )}
-            disabled={archiving.isPendingFor(account.id)}
-            onClick={() => {
-                archiving.toggle(account);
-            }}
-            size="icon"
-            variant="ghost"
-        >
-            {isArchived ? <ArchiveRestore /> : <Archive />}
-        </Button>
     );
 }
 
@@ -379,108 +383,26 @@ function accountColumns(
     return [
         {
             accessorFn: ({ account }) =>
-                [account.label, ...account.tags, account.notes ?? ''].join(' '),
-            cell: ({ row: { original: row } }) => {
-                const { account } = row;
-                return (
-                    <>
-                        <Link
-                            className="font-medium underline-offset-4 hover:underline"
-                            href={routes.propCalculator.accounts.detail(
-                                account.id,
-                            )}
-                            prefetch
-                        >
-                            {account.label}
-                        </Link>
-                        {account.tags.length > 0 && (
-                            <div className="mt-1 flex flex-wrap gap-1">
-                                {account.tags.map((tag) => (
-                                    <Badge key={tag}>{tag}</Badge>
-                                ))}
-                            </div>
-                        )}
-                        {account.notes !== null && account.notes !== '' && (
-                            <p className="mt-1 line-clamp-2 max-w-xs text-xs whitespace-pre-line text-muted-foreground">
-                                {account.notes}
-                            </p>
-                        )}
-                        {account.archivedAt !== null && (
-                            <Badge className="mt-1">
-                                {t('accounts.archived')}
-                            </Badge>
-                        )}
-                    </>
-                );
-            },
+                [
+                    account.label,
+                    accountFirmLabel(accountsText, account, externalFirms),
+                    accountPlanLabel(account),
+                    accountStageLabel(accountsText, account.stage),
+                    accountStatusLabel(text, account.status),
+                    ...account.tags,
+                    account.notes ?? '',
+                ].join(' '),
+            cell: ({ row: { original: row } }) => (
+                <AccountNameCell externalFirms={externalFirms} row={row} />
+            ),
             header: t('accounts.column.account'),
             id: AccountColumn.Account,
-            meta: { isRowHeader: true },
+            meta: {
+                isRowHeader: true,
+                pending: () => <PendingLines className="w-44" lines={1} />,
+            },
             sortFn: (left, right) =>
-                format.collator.compare(
-                    left.original.account.label,
-                    right.original.account.label,
-                ),
-        },
-        {
-            accessorFn: ({ account }) =>
-                `${accountFirmLabel(accountsText, account, externalFirms)} ${accountPlanLabel(account)}`,
-            cell: ({ row: { original: row } }) => (
-                <>
-                    <div>
-                        {accountFirmLabel(
-                            accountsText,
-                            row.account,
-                            externalFirms,
-                        )}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                        {accountPlanLabel(row.account)}
-                    </div>
-                    {row.isLedgerOnly && (
-                        <Badge className="mt-1">
-                            {t('accounts.ledgerOnly')}
-                        </Badge>
-                    )}
-                    {row.planIssue !== null && (
-                        <div className="mt-1 flex items-start gap-1.5 text-xs">
-                            <WarningNote>
-                                {t('accounts.readOnly.badge', {
-                                    issue: row.planIssue,
-                                })}
-                            </WarningNote>
-                            {row.readOnlyNotice !== null && (
-                                <InfoPopover
-                                    title={t('accounts.readOnly.title', {
-                                        account: row.account.label,
-                                    })}
-                                >
-                                    <p>{row.readOnlyNotice}</p>
-                                </InfoPopover>
-                            )}
-                        </div>
-                    )}
-                </>
-            ),
-            header: t('accounts.column.firmAndPlan'),
-            id: AccountColumn.FirmAndPlan,
-            meta: { pending: () => <PendingLines lines={1} /> },
-        },
-        {
-            accessorFn: ({ account }) =>
-                accountStageLabel(accountsText, account.stage),
-            cell: ({ row: { original: row } }) =>
-                accountStageLabel(accountsText, row.account.stage),
-            header: t('accounts.column.stage'),
-            id: AccountColumn.Stage,
-        },
-        {
-            accessorFn: ({ account }) =>
-                accountStatusLabel(text, account.status),
-            cell: ({ row: { original: row } }) =>
-                accountStatusLabel(text, row.account.status),
-            header: t('accounts.column.status'),
-            id: AccountColumn.Status,
+                compareAccountRows(format, left.original, right.original),
         },
         {
             accessorFn: ({ account }) =>
@@ -489,31 +411,37 @@ function accountColumns(
                 valueColumns,
                 (account) => inactiveReason(text, account),
                 <ComputingFigure />,
-                (columns) => <NextActionFigure action={columns.action} />,
+                (columns, account) => (
+                    <NextActionFigure
+                        accountId={account.id}
+                        action={columns.action}
+                    />
+                ),
             ),
             header: t('accounts.column.nextAction'),
             id: AccountColumn.NextAction,
+            meta: {
+                cardPriority: DataTableCardPriority.Main,
+                isLongText: false,
+            },
         },
         {
             accessorFn: (row) => row.expectedValueDollars,
             cell: valueCell(
                 valueColumns,
-                () => t('accounts.notValued'),
+                () => <MissingValue reason={t('values.endedNotValued')} />,
                 null,
                 (columns) => (
-                    <>
-                        <ExpectedPayoutsValue
-                            expectedPayouts={columns.expectedPayouts}
-                        />
-                        <ValueDetailLines columns={columns} />
-                    </>
+                    <ExpectedPayoutsValue
+                        expectedPayouts={columns.expectedPayouts}
+                    />
                 ),
             ),
             header: t('accounts.column.expectedPayouts'),
             id: AccountColumn.ExpectedPayouts,
             meta: {
                 align: DataTableAlign.End,
-                pending: () => <PendingLines lines={2} />,
+                cardPriority: DataTableCardPriority.Main,
             },
         },
         {
@@ -521,26 +449,28 @@ function accountColumns(
                 activeValuesOf(valueColumns, account)?.nextPayout.days,
             cell: valueCell(
                 valueColumns,
-                () => t('accounts.noNextPayout'),
+                () => <MissingValue reason={t('values.endedNotValued')} />,
                 null,
                 (columns) => (
-                    <NextPayoutFigure
-                        isNoteCollapsed
-                        nextPayout={columns.nextPayout}
-                    />
+                    <NextPayoutFigure nextPayout={columns.nextPayout} />
                 ),
             ),
             header: t('accounts.column.nextPayout'),
             id: AccountColumn.NextPayout,
             meta: {
                 align: DataTableAlign.End,
-                pending: () => <PendingLines lines={1} />,
+                cardPriority: DataTableCardPriority.Detail,
             },
         },
         {
-            accessorFn: (row) => row.latestSnapshot?.balanceCents,
+            accessorFn: (row) =>
+                isEndedAccountRow(row.account)
+                    ? undefined
+                    : row.latestSnapshot?.balanceCents,
             cell: ({ row: { original: row } }) =>
-                row.latestSnapshot === null ? (
+                isEndedAccountRow(row.account) ? (
+                    <MissingValue reason={t('accounts.ended')} />
+                ) : row.latestSnapshot === null ? (
                     <MissingValue reason={t('accounts.noBalance')} />
                 ) : (
                     <>
@@ -551,9 +481,7 @@ function accountColumns(
                             )}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                            {t('accounts.asOf', {
-                                date: format.date(row.latestSnapshot.asOf),
-                            })}
+                            {format.date(row.latestSnapshot.asOf)}
                         </div>
                     </>
                 ),
@@ -561,13 +489,17 @@ function accountColumns(
             id: AccountColumn.Balance,
             meta: {
                 align: DataTableAlign.End,
-                pending: () => <PendingLines lines={1} />,
+                cardPriority: DataTableCardPriority.Detail,
+                pending: () => <PendingLines className="w-16" lines={1} />,
             },
         },
         {
-            accessorFn: (row) => row.cushionCents,
+            accessorFn: (row) =>
+                isEndedAccountRow(row.account) ? undefined : row.cushionCents,
             cell: ({ row: { original: row } }) =>
-                row.cushionCents === null ? (
+                isEndedAccountRow(row.account) ? (
+                    <MissingValue reason={t('accounts.ended')} />
+                ) : row.cushionCents === null ? (
                     <MissingValue
                         reason={
                             row.latestSnapshot === null
@@ -580,7 +512,10 @@ function accountColumns(
                 ),
             header: t('accounts.column.cushion'),
             id: AccountColumn.Cushion,
-            meta: { align: DataTableAlign.End },
+            meta: {
+                align: DataTableAlign.End,
+                cardPriority: DataTableCardPriority.Main,
+            },
         },
         {
             accessorFn: ({ account }) => copyGroupNameOf(groupNames, account),
@@ -589,6 +524,13 @@ function accountColumns(
                 t('accounts.noCopyGroup'),
             header: t('accounts.column.copyGroup'),
             id: AccountColumn.CopyGroup,
+        },
+        {
+            accessorFn: ({ account }) => account.notes ?? '',
+            cell: ({ row: { original: row } }) => row.account.notes,
+            header: t('accounts.column.notes'),
+            id: AccountColumn.Notes,
+            meta: { isShortened: true },
         },
     ];
 }
@@ -697,14 +639,80 @@ function AccountListFilterFields({
                 placeholder={t('accounts.filter.all.tags')}
                 value={filters.tag}
             />
-            <FilterToggle
-                isPressed={filters.includeArchived}
-                label={t('accounts.filter.showArchived')}
-                onPressedChange={(pressed) => {
-                    onFiltersChange({ ...filters, includeArchived: pressed });
-                }}
-            />
         </>
+    );
+}
+
+function AccountNameCell({
+    externalFirms,
+    row,
+}: {
+    readonly externalFirms: readonly ExternalFirmName[];
+    readonly row: AccountListRow;
+}) {
+    const text = useText('propAccountDetail');
+    const accountsText = useText('propAccounts');
+    const { t } = text;
+    const { account } = row;
+    const status =
+        account.archivedAt === null
+            ? account.status === AccountStatus.Active
+                ? null
+                : {
+                      label: accountStatusLabel(text, account.status),
+                      tone: ACCOUNT_STATUS_TONE[account.status],
+                  }
+            : {
+                  label: t('accounts.archived'),
+                  tone: ACCOUNT_STATUS_TONE[AccountStatus.Closed],
+              };
+    const details = [
+        accountStageLabel(accountsText, account.stage),
+        accountFirmLabel(accountsText, account, externalFirms),
+        accountPlanLabel(account),
+        ...(row.isLedgerOnly ? [t('accounts.ledgerOnly')] : []),
+    ];
+    return (
+        <div className="flex min-w-48 flex-col gap-0.5 whitespace-normal">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <Link
+                    className="font-medium underline-offset-4 hover:underline"
+                    href={routes.propCalculator.accounts.detail(account.id)}
+                    prefetch
+                >
+                    {account.label}
+                </Link>
+                {status !== null && (
+                    <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+                )}
+            </span>
+            <span className="text-xs font-normal text-muted-foreground">
+                {details.join(' · ')}
+            </span>
+            {account.tags.length > 0 && (
+                <span className="line-clamp-1 text-xs font-normal text-muted-foreground">
+                    {account.tags.map((tag) => `#${tag}`).join(' ')}
+                </span>
+            )}
+            {row.planIssue !== null && (
+                <div className="flex items-start gap-1.5 text-xs font-normal">
+                    <WarningNote>
+                        {t('accounts.readOnly.badge', {
+                            issue: row.planIssue,
+                        })}
+                    </WarningNote>
+                    {row.readOnlyNotice !== null && (
+                        <InfoPopover
+                            title={t('accounts.readOnly.title', {
+                                account: account.label,
+                            })}
+                        >
+                            <p>{row.readOnlyNotice}</p>
+                        </InfoPopover>
+                    )}
+                </div>
+            )}
+        </div>
     );
 }
 
@@ -781,6 +789,30 @@ function encodeOption(value: string): string {
     return `${OPTION_PREFIX}${value}`;
 }
 
+function FirstSteps() {
+    const { t } = useText('propAccountDetail');
+    return (
+        <div className="flex flex-wrap justify-center gap-2">
+            <Button asChild>
+                <Link href={routes.propCalculator.accounts.new}>
+                    <Plus />
+                    {t('accounts.empty.add')}
+                </Link>
+            </Button>
+            <Button asChild variant="outline">
+                <Link href={routes.propCalculator.accounts.import}>
+                    {t('accounts.empty.import')}
+                </Link>
+            </Button>
+            <Button asChild variant="outline">
+                <Link href={routes.propCalculator.accounts.rulebook}>
+                    {t('accounts.empty.rulebook')}
+                </Link>
+            </Button>
+        </div>
+    );
+}
+
 function inactiveReason(
     text: AccountDetailText,
     account: AccountListRow['account'],
@@ -790,15 +822,21 @@ function inactiveReason(
         : text.t('accounts.archived');
 }
 
-function PendingLines({ lines }: { readonly lines: number }) {
+function PendingLines({
+    className,
+    lines,
+}: {
+    readonly className: string;
+    readonly lines: number;
+}) {
     return (
         <div>
             <div>
-                <SkeletonText className="w-20" />
+                <SkeletonText className={className} />
             </div>
             {Array.from({ length: lines }, (_, index) => (
                 <div className="text-xs" key={index}>
-                    <SkeletonText className="w-24" />
+                    <SkeletonText className="w-20" />
                 </div>
             ))}
         </div>
@@ -809,7 +847,10 @@ function valueCell(
     valueColumns: AccountColumnsInput['valueColumns'],
     inactive: (account: AccountListRow['account']) => React.ReactNode,
     computing: React.ReactNode,
-    ready: (columns: AccountValueColumns) => React.ReactNode,
+    ready: (
+        columns: AccountValueColumns,
+        account: AccountListRow['account'],
+    ) => React.ReactNode,
 ): DataTableColumn<AccountListRow>['cell'] {
     return ({ row: { original: row } }) => {
         if (!isActiveAccount(row.account)) {
@@ -820,6 +861,6 @@ function valueCell(
             );
         }
         const columns = activeValuesOf(valueColumns, row.account);
-        return columns === undefined ? computing : ready(columns);
+        return columns === undefined ? computing : ready(columns, row.account);
     };
 }

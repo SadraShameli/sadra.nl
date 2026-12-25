@@ -317,7 +317,7 @@ describe('ConcentratedFirmProfitRule', () => {
         ).toEqual([]);
     });
 
-    it('reports recent payouts and payouts since the last move live', () => {
+    it('says in one sentence how much can be taken out at the firm and from how many accounts', () => {
         const first = fundedAccount();
         const second = fundedAccount();
         const alerts = alertsOf(rule, {
@@ -328,8 +328,9 @@ describe('ConcentratedFirmProfitRule', () => {
             rulebook: rulebookWith(2, null),
         });
         expect(alerts[0]?.message).toContain(
-            ': 2 funded accounts are in profit, and you can take out $35,800 (100% of the total); 1 payout in 30 days ($450), 1 since you went live on 1 Aug 2026 ($450).',
+            ', 100% of your total, from 2 funded accounts in profit.',
         );
+        expect(alerts[0]?.message).not.toContain('(');
     });
 
     it('says a verified discretionary firm publishes no threshold', () => {
@@ -345,7 +346,7 @@ describe('ConcentratedFirmProfitRule', () => {
                 }),
         );
         expect(alerts[0]?.message).toContain(
-            'The firm does not say when it moves accounts to live; this limit is your own.',
+            'The firm does not say when it moves accounts to live.',
         );
     });
 
@@ -364,10 +365,10 @@ describe('ConcentratedFirmProfitRule', () => {
                 }),
         );
         expect(alerts[0]?.message).toContain(
-            'This limit is your own. You get a separate alert when the firm moves an account to live.',
+            'You get a separate alert when the firm moves an account to live.',
         );
         expect(alerts[0]?.message).not.toContain(
-            'The firm does not say when it moves accounts to live; this limit is your own.',
+            'The firm does not say when it moves accounts to live.',
         );
     });
 
@@ -380,10 +381,10 @@ describe('ConcentratedFirmProfitRule', () => {
             rulebook: rulebookWith(2, null),
         });
         expect(alerts[0]?.message).not.toContain(
-            'The firm does not say when it moves accounts to live; this limit is your own.',
+            'The firm does not say when it moves accounts to live.',
         );
         expect(alerts[0]?.message).toContain(
-            'It is not known when this firm moves accounts to live; this limit is your own.',
+            'It is not known when this firm moves accounts to live.',
         );
     });
 

@@ -8,6 +8,8 @@ import {
 import { probStreakAtLeast } from './lab/labMath';
 
 export interface ResilienceFigures {
+    readonly evenSplit: number;
+    readonly isJustUnderSplit: boolean;
     readonly lossToler: number;
     readonly p95: number;
     readonly rows: readonly ResilienceRow[];
@@ -23,7 +25,7 @@ export interface ResilienceRow {
     readonly survives: boolean;
 }
 
-const BASE_STREAKS = [3, 4, 5, 6, 7, 8, 10] as const;
+const BASE_STREAKS = [3, 4, 5, 6, 7, 8, 9, 10] as const;
 const MAX_LISTED_TOLERANCE = 20;
 
 export function listedStreaks(
@@ -62,9 +64,18 @@ export function resilienceFigures(
     }));
 
     const safeRisk = p95 > 0 ? largestSurvivingRisk(dd, p95, canSurvive) : 0;
+    const evenSplit = p95 > 0 ? floorToWholeCents(dd / p95) : 0;
     const safeRiskPct = accountSize > 0 ? (safeRisk / accountSize) * 100 : 0;
 
-    return { lossToler, p95, rows, safeRisk, safeRiskPct };
+    return {
+        evenSplit,
+        isJustUnderSplit: safeRisk < evenSplit,
+        lossToler,
+        p95,
+        rows,
+        safeRisk,
+        safeRiskPct,
+    };
 }
 
 function largestSurvivingRisk(

@@ -67,12 +67,6 @@ const TRADING_PLANS: DashboardPageLink = {
     labelKey: 'tradeChecklist.tradingPlans',
 };
 
-const LIFTING_MANAGERS: readonly DashboardPageLink[] = [
-    { href: routes.profile.workouts, labelKey: 'lifting.manageWorkouts' },
-    { href: routes.profile.programs, labelKey: 'lifting.managePrograms' },
-    { href: routes.profile.exercises, labelKey: 'lifting.manageExercises' },
-];
-
 const LIFTING_SETTINGS: DashboardPageLink = {
     href: routes.lifting.settings,
     labelKey: 'lifting.settings',
@@ -154,11 +148,7 @@ const DASHBOARD_GROUPS: readonly DashboardGroup[] = [
         id: DashboardGroupId.Lifting,
         items: [
             item(routes.lifting.index, 'liftingTracker', Dumbbell, {
-                pages: () => [
-                    ...pagesIn(LIFTING_NAV),
-                    ...LIFTING_MANAGERS,
-                    LIFTING_SETTINGS,
-                ],
+                pages: () => [...pagesIn(LIFTING_NAV), LIFTING_SETTINGS],
             }),
         ],
     },

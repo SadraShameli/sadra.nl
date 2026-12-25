@@ -16,7 +16,7 @@ export const PENDING_ENROLLMENT: Enrollment = {
     id: '',
     oneRepMaxes: {},
     programId: '',
-    startDate: '',
+    startDate: '2026-01-01',
     status: 'active',
     updatedAt: UNKNOWN_DATE,
     userId: '',
@@ -80,6 +80,46 @@ export const PENDING_WORKOUT: Workout = {
     updatedAt: UNKNOWN_DATE,
     userId: '',
 };
+
+export const PENDING_ROUTINES: RouterOutputs['lifting']['routine']['list'] = [
+    pendingRoutine('Push day', [
+        'barbell-bench-press',
+        'overhead-press',
+        'incline-dumbbell-bench-press',
+        'dumbbell-lateral-raise',
+        'tricep-pushdown',
+    ]),
+    pendingRoutine('Pull day', [
+        'barbell-row',
+        'pull-up',
+        'seated-cable-row',
+        'face-pull',
+        'barbell-curl',
+    ]),
+    pendingRoutine('Leg day', [
+        'barbell-back-squat',
+        'romanian-deadlift',
+        'leg-press',
+        'standing-calf-raise',
+        'hanging-leg-raise',
+    ]),
+];
+
+function pendingRoutine(
+    name: string,
+    slugs: readonly string[],
+): RouterOutputs['lifting']['routine']['list'][number] {
+    return {
+        blocks: slugs.map((exerciseSlug) => ({ exerciseSlug, sets: 3 })),
+        createdAt: UNKNOWN_DATE,
+        id: name,
+        lastStartedAt: UNKNOWN_DATE,
+        name,
+        sortOrder: 0,
+        updatedAt: UNKNOWN_DATE,
+        userId: '',
+    };
+}
 
 function pendingSet(order: number): WorkoutSet {
     return {

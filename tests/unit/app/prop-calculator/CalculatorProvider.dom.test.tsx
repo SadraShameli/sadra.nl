@@ -175,7 +175,7 @@ describe('CalculatorProvider mount', () => {
     );
 
     it.each(ENGINE_FAILURES)(
-        'the analysis page shows the exact text of %s in every section (PT-11g)',
+        'the analysis page shows the exact text of %s once for the run and once for the stress test (PT-11g)',
         async (_, thrown, shown) => {
             vi.mocked(simulate).mockImplementation(() => {
                 throw new Error(thrown);
@@ -185,7 +185,7 @@ describe('CalculatorProvider mount', () => {
             await settle(SIM_DEBOUNCE_MS + 1);
             await settle(SIM_DEBOUNCE_MS + 1);
             expect(simulate).toHaveBeenCalled();
-            expect(notices()).toEqual([shown, shown, shown, shown, shown]);
+            expect(notices()).toEqual([shown, shown]);
         },
     );
 

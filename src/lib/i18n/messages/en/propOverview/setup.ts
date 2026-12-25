@@ -37,13 +37,11 @@ export const propOverviewSetupMessages = {
         'firm-rules-verified': 'Rules of the firms checked',
         'stages-captured': 'Balances entered',
     },
-    table: {
-        allFirms: 'All firms',
-        allPlans: 'All plans',
-        allStages: 'All stages',
-        balance: 'Balance',
-        missingFee: 'Missing fee',
-        purchased: 'Purchased',
-        search: 'Search accounts',
+    task: {
+        'budget-set': 'Set a budget',
+        'costs-entered': 'Enter fees',
+        'expected-value-computed': 'Calculate expected net',
+        'firm-rules-verified': 'Check the rules of the firms',
+        'stages-captured': 'Enter balances',
     },
 } as const;

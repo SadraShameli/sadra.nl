@@ -57,7 +57,7 @@ describe('HubToolCards', () => {
     function hrefOf(entry: ToolCatalogEntry): string {
         const link = [
             ...container.querySelectorAll<HTMLAnchorElement>(
-                '.app-prop-calculator__hub-card',
+                '.app-prop-calculator__hub-tool',
             ),
         ].find(
             (card) => basePath(card.getAttribute('href') ?? '') === entry.route,
@@ -89,17 +89,17 @@ describe('HubToolCards', () => {
         vi.unstubAllGlobals();
     });
 
-    it('renders one card per linked tool', () => {
+    it('renders one line per linked tool, with what it does', () => {
         render();
         expect(
-            container.querySelectorAll('.app-prop-calculator__hub-card'),
+            container.querySelectorAll('.app-prop-calculator__hub-tool'),
         ).toHaveLength(LINKED_TOOL_CATALOG.length);
     });
 
     it('heads each tool group with the catalog group label, in the catalog group order', () => {
         render();
         expect(
-            [...container.querySelectorAll(':scope section > h2')].map(
+            [...container.querySelectorAll('h2')].map(
                 (heading) => heading.textContent,
             ),
         ).toEqual(

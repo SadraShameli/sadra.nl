@@ -11,7 +11,6 @@ import {
     fundedValueSampleSize,
     isInvalidSampleSizeField,
     parseFundedValueSampleSizeField,
-    sampleRangeCaption,
     sampleRangeText,
     signedCurrencyText,
     toolsWorkerCancelledText,
@@ -572,21 +571,6 @@ describe('dollar sample range text (F-V17, PT-82)', () => {
     it('shows nothing without a range', () => {
         expect(dollarRangeText(TOOL_PAGES_TEXT, null)).toBeNull();
         expect(dollarRangeText(TOOL_PAGES_TEXT, undefined)).toBeNull();
-    });
-
-    it('names the label and n under a range', () => {
-        expect(sampleRangeCaption(TOOL_PAGES_TEXT, ENGINE_TEXT, range)).toBe(
-            'What you can see with this many accounts, 10 accounts',
-        );
-    });
-
-    it('says why there is no range when n is set but the run had too few funded trials for a standard error', () => {
-        expect(sampleRangeCaption(TOOL_PAGES_TEXT, ENGINE_TEXT, null)).toBe(
-            'Too few funded accounts for a margin',
-        );
-        expect(
-            sampleRangeCaption(TOOL_PAGES_TEXT, ENGINE_TEXT, undefined),
-        ).toBe('Too few funded accounts for a margin');
     });
 });
 

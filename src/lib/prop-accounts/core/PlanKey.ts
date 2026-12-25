@@ -345,7 +345,7 @@ function unresolved(
 function unresolvedPlanValues(key: PlanKeyText) {
     return {
         accountSize: String(key.accountSize),
-        firm: key.firmId,
+        firm: findStoredFirm(key.firmId)?.displayName ?? key.firmId,
         plan: key.planSerial,
     };
 }

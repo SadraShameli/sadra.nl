@@ -1,57 +1,32 @@
 import { ShieldCheck } from 'lucide-react';
 import { memo } from 'react';
 
-import { hasFigure } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
+import { FigureText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
 import { useIsPagePending } from '~/components/PendingPage';
-import { StatStrip } from '~/components/StatStrip';
 import {
     DataTableAlign,
-    type DataTableColumn,
+    DataTableColumnKind,
     DataTableKind,
 } from '~/components/ui/data-table';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { SkeletonText } from '~/components/ui/skeleton';
+import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
-import { type AccountsText, ruleViolationKindLabel } from '~/lib/prop-accounts';
 
 import { type ViolationsCardModel } from './overviewModel';
-import { infoLinesOf, OverviewPanel } from './OverviewPanel';
+import {
+    infoLinesOf,
+    OverviewEmptyPanel,
+    OverviewPanel,
+} from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
 import { OverviewTable } from './OverviewTable';
-import { type OverviewText } from './OverviewText';
 
-enum ViolationKindColumn {
+enum ViolationColumn {
+    Account = 'account',
     Cost = 'cost',
-    Count = 'count',
+    Date = 'date',
     Kind = 'kind',
-}
-
-type ViolationKindRow = ViolationsCardModel['byKind'][number];
-
-function violationKindColumns(
-    t: OverviewText['t'],
-    accountsText: AccountsText,
-): DataTableColumn<ViolationKindRow>[] {
-    return [
-        {
-            accessorFn: (row) => ruleViolationKindLabel(accountsText, row.kind),
-            header: t('violations.kind'),
-            id: ViolationKindColumn.Kind,
-            meta: { isRowHeader: true },
-        },
-        {
-            accessorFn: (row) => row.count,
-            header: t('violations.count'),
-            id: ViolationKindColumn.Count,
-            meta: { align: DataTableAlign.End },
-        },
-        {
-            accessorFn: (row) => row.costCents,
-            cell: ({ row }) => row.original.cost,
-            header: t('violations.cost'),
-            id: ViolationKindColumn.Cost,
-            meta: { align: DataTableAlign.End },
-        },
-    ];
+    Source = 'source',
 }
 
 export const ViolationsCard = memo(function ViolationsCard({
@@ -61,54 +36,82 @@ export const ViolationsCard = memo(function ViolationsCard({
 }) {
     const isPending = useIsPagePending();
     const { format, t } = useText('propOverview');
-    const accountsText = useText('propAccounts');
+    if (!isPending && model.rows.length === 0) {
+        return (
+            <OverviewEmptyPanel
+                icon={ShieldCheck}
+                section={OverviewSectionId.Violations}
+                title={t('violations.emptyTitle')}
+            />
+        );
+    }
     return (
         <OverviewPanel
+            description={
+                isPending ? (
+                    <SkeletonText className="w-72" />
+                ) : (
+                    t('violations.total', {
+                        cost: model.netCost,
+                        share: model.netCostShareOfNetCash ?? 'none',
+                    })
+                )
+            }
             info={infoLinesOf(model.disclosures)}
             section={OverviewSectionId.Violations}
         >
-            {!isPending && model.byKind.length === 0 ? (
-                <EmptyState
-                    icon={ShieldCheck}
-                    size={EmptyStateSize.Compact}
-                    title={t('violations.emptyTitle')}
-                />
-            ) : (
-                <>
-                    <StatStrip
-                        items={[
-                            {
-                                id: 'total-cost',
-                                label: t('violations.totalCost'),
-                                value: model.netCost,
-                            },
-                            {
-                                id: 'share-of-net-cash',
-                                label: t('violations.shareOfNetCash'),
-                                value:
-                                    model.netCostShareOfNetCash ??
-                                    format.notApplicable,
-                            },
-                            {
-                                id: 'logged-by-you',
-                                label: t('violations.logged'),
-                                value: format.count(model.manualCount),
-                            },
-                            {
-                                id: 'detected-from-journal',
-                                label: t('violations.detected'),
-                                value: format.count(model.detectedCount),
-                            },
-                        ].filter((item) => isPending || hasFigure(item.value))}
-                    />
-                    <OverviewTable
-                        columns={violationKindColumns(t, accountsText)}
-                        data={[...model.byKind]}
-                        kind={DataTableKind.Comparison}
-                        rowId={(row) => row.key}
-                    />
-                </>
-            )}
+            <OverviewTable
+                columns={[
+                    {
+                        accessorFn: (row) => row.account,
+                        cell: ({ row }) => (
+                            <Link
+                                className="underline-offset-4 hover:underline"
+                                href={row.original.href}
+                            >
+                                {row.original.account}
+                            </Link>
+                        ),
+                        header: t('columns.account'),
+                        id: ViolationColumn.Account,
+                        meta: { isRowHeader: true },
+                    },
+                    {
+                        accessorFn: (row) => row.kind,
+                        header: t('violations.kind'),
+                        id: ViolationColumn.Kind,
+                    },
+                    {
+                        accessorFn: (row) => row.costCents,
+                        cell: ({ row }) => (
+                            <FigureText
+                                reason={t('violations.noCost')}
+                                text={row.original.cost}
+                            />
+                        ),
+                        header: t('violations.cost'),
+                        id: ViolationColumn.Cost,
+                        meta: { align: DataTableAlign.End },
+                    },
+                    {
+                        accessorFn: (row) => row.occurredOn,
+                        cell: ({ row }) => format.date(row.original.occurredOn),
+                        header: t('timeline.date'),
+                        id: ViolationColumn.Date,
+                        meta: { kind: DataTableColumnKind.Date },
+                    },
+                    {
+                        accessorFn: (row) => row.source,
+                        header: t('columns.source'),
+                        id: ViolationColumn.Source,
+                    },
+                ]}
+                data={[...model.rows]}
+                initialSorting={[{ desc: true, id: ViolationColumn.Date }]}
+                kind={DataTableKind.Comparison}
+                rowId={(row) => row.key}
+                skeletonRows={2}
+            />
         </OverviewPanel>
     );
 });

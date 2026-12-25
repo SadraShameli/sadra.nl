@@ -7,10 +7,14 @@ export const dutchPropOverviewFromStateMessages: Translated<
     accountLost: 'Kans om het account voor de volgende payout te verliezen',
     accountLostFirst: 'Kans om het eerst te verliezen',
     assumptionsLabel: 'Hoe dit is berekend',
+    balanceFirst: 'Vul eerst je saldo in',
+    bothDays: '{days} ({sessions})',
     breach: 'Kans dat de payout zelf je het account kost',
     calendarDays: '{value} dagen{error, select, none {} other { ± {error}}}',
     creditBasis:
         'Telt alleen wat je ontvangt. Het andere cijfer telt ook de payout mee die aan het einde nog openstaat.',
+    creditBasisSame:
+        'Telt alleen wat je ontvangt. Een payout die aan het einde nog openstaat verandert deze cijfers niet.',
     disclosure: {
         snapshot:
             'Berekend vanaf het laatste saldo van elk account, met je regelboek.',

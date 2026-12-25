@@ -1,5 +1,6 @@
 'use client';
 
+import { ChartSize } from '~/components/ChartSkeleton';
 import { useText } from '~/lib/i18n/useText';
 import { type PortfolioTimelineResult } from '~/lib/prop-calculator/portfolioTimeline';
 
@@ -22,6 +23,7 @@ export default function BreakevenMonthHistogramView({ result }: Properties) {
             hasWholeEdges
             maxBins={MAX_MONTH_BINS}
             maxTicks={MAX_MONTH_TICKS}
+            size={ChartSize.Standard}
             tickTextOf={() => format.count}
             values={result.breakEvenMonthValues}
             xAxisLabel={t('axis.breakEvenMonth')}

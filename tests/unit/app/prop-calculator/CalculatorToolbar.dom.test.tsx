@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CalculatorProvider } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
 import { CalculatorToolbar } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorToolbar';
 import { shareLinkForQuery } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/shareLink';
+import { ToolId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { routes } from '~/lib/site/routes';
 
 const navigation = vi.hoisted(() => ({
@@ -73,7 +74,13 @@ describe('CalculatorToolbar', () => {
         act(() => {
             root.render(
                 <CalculatorProvider>
-                    <CalculatorToolbar ownQuery={ownQuery} />
+                    <CalculatorToolbar
+                        ownTool={
+                            ownQuery === undefined
+                                ? undefined
+                                : { id: ToolId.PayoutPlanner, query: ownQuery }
+                        }
+                    />
                 </CalculatorProvider>,
             );
         });
@@ -103,7 +110,7 @@ describe('CalculatorToolbar', () => {
         vi.unstubAllGlobals();
     });
 
-    it('builds the link from its own query and mounts no saved scenarios on an own-codec tool', () => {
+    it('builds the link from its own query and keeps saved scenarios of an own-codec tool', () => {
         render('stop=12&risk=300');
         expect(shareLink()).toBe(
             shareLinkForQuery(ORIGIN, PATHNAME, 'stop=12&risk=300'),
@@ -114,15 +121,12 @@ describe('CalculatorToolbar', () => {
         ).toHaveLength(1);
         expect(
             container.querySelector('[data-testid="saved-scenarios"]'),
-        ).toBeNull();
+        ).not.toBeNull();
     });
 
     it('treats an empty own query as the own-codec branch with a bare link', () => {
         render('');
         expect(shareLink()).toBe(`${ORIGIN}${PATHNAME}`);
-        expect(
-            container.querySelector('[data-testid="saved-scenarios"]'),
-        ).toBeNull();
     });
 
     it('mounts the share link and the saved scenarios through the provider on a calculator tool', () => {

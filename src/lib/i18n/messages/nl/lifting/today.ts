@@ -4,11 +4,15 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchLiftingTodayMessages: Translated<
     typeof liftingTodayMessages
 > = {
+    currentWorkout: 'Huidige training',
     fromRoutine: 'Vanuit een routine starten',
-    getStarted: 'Aan de slag',
+    lastWorkout: 'Laatste training',
+    openSince: '{name}, open sinds {date}.',
     pickProgram: 'Een programma kiezen',
-    prsEmptyDescription: 'Log een training om je eerste record neer te zetten.',
-    resumeNamed: '{name} hervatten',
-    resumeUnnamed: 'Training hervatten',
+    prsEmptyDescription:
+        'Je beste sets verschijnen hier zodra je een training logt.',
+    resume: 'Training hervatten',
     sessionsThisWeek: 'Trainingen deze week',
+    startAWorkout: 'Een training starten',
+    startHint: 'Log je sets terwijl je traint, of volg een programma.',
 };

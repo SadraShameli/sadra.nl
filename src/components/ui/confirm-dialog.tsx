@@ -30,6 +30,7 @@ export function ConfirmDialog({
     children,
     confirmLabel,
     description,
+    isBlocked = false,
     isPending = false,
     onCloseAutoFocus,
     onConfirm,
@@ -43,6 +44,7 @@ export function ConfirmDialog({
     readonly children?: ReactNode;
     readonly confirmLabel: ReactNode;
     readonly description: ReactNode;
+    readonly isBlocked?: boolean;
     readonly isPending?: boolean;
     readonly onCloseAutoFocus?: (event: Event) => void;
     readonly onConfirm: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -84,7 +86,7 @@ export function ConfirmDialog({
                                 ? 'border-0 bg-destructive text-destructive-foreground hover:bg-destructive/85'
                                 : undefined
                         }
-                        disabled={isPending}
+                        disabled={isPending || isBlocked}
                         onClick={onConfirm}
                         variant={
                             tone === ConfirmTone.Destructive

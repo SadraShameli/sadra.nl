@@ -1,4 +1,3 @@
-import { payoutPathStepText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPagesText';
 import { stepAssumptionsHeading } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/valueChainStepLabels';
 import {
@@ -26,19 +25,12 @@ import {
     type Dollars,
     type Plan,
     serializePlanId,
-    TradingPhase,
 } from '~/lib/prop-calculator';
 import {
     type AccountPendingPayoutCounts,
     type AccountSnapshotInput,
-    type DocumentedPolicySpec,
     labelledAssumptionLines,
     type MeasuredRebuyLag,
-    payoutAfterSnapshotReason,
-    payoutPath,
-    type ReconstructedAccount,
-    resolveDocumentedPayoutRequestSize,
-    resolveDocumentedRetainedCushion,
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
 import {
@@ -109,6 +101,18 @@ export interface FromStateDetailRequests {
     readonly retire: OverviewRequest;
 }
 
+export interface RetireModel {
+    readonly comparedWith: string;
+    readonly isComparable: boolean;
+    readonly keepRate: RateText;
+    readonly liveTransferNotes: readonly string[];
+    readonly reason: null | string;
+    readonly remainingDays: string;
+    readonly switchCost: string;
+    readonly switchRate: RateText;
+    readonly verdict: string;
+}
+
 export type RetireView =
     | { readonly kind: RetireViewKind.Failed; readonly reason: string }
     | { readonly kind: RetireViewKind.Pending }
@@ -116,30 +120,29 @@ export type RetireView =
     | { readonly kind: RetireViewKind.Refused; readonly reason: string };
 
 export interface ValueChainPositionModel {
-    readonly above: readonly string[];
-    readonly below: readonly string[];
     readonly eligibleAssumptions: null | {
         readonly heading: string;
         readonly lines: readonly string[];
     };
+    readonly steps: readonly ValuedStep[];
     readonly unavailable: readonly UnavailableStep[];
 }
 
-interface RetireModel {
-    readonly comparedWith: string;
-    readonly isComparable: boolean;
-    readonly keepRate: string;
-    readonly liveTransferNotes: readonly string[];
-    readonly reason: null | string;
-    readonly remainingDays: string;
-    readonly switchCost: string;
-    readonly switchRate: string;
-    readonly verdict: string;
+interface RateText {
+    readonly amount: string;
+    readonly margin: string;
 }
 
 interface UnavailableStep {
     readonly reason: string;
     readonly step: string;
+}
+
+interface ValuedStep {
+    readonly amount: string;
+    readonly isAccount: boolean;
+    readonly label: null | string;
+    readonly value: number;
 }
 
 export function chainPositionViewOf(
@@ -229,35 +232,6 @@ export function fromStateDetailRequestsOf(
           };
 }
 
-export function payoutPathLinesOf(
-    toolText: ToolPagesText,
-    engineText: EngineText,
-    account: ReconstructedAccount,
-    spec: DocumentedPolicySpec,
-): null | readonly string[] {
-    if (
-        account.kind !== TradingPhase.Funded ||
-        account.fundedTracker === null
-    ) {
-        return null;
-    }
-    if (payoutAfterSnapshotReason(account.pendingPayouts ?? 0) !== null) {
-        return [engineText.t('advisor.nextPayout.payoutAfterSnapshot')];
-    }
-    const { enginePolicy, rulebook } = spec;
-    return payoutPath(
-        account.state,
-        account.plan,
-        account.fundedTracker,
-        resolveDocumentedRetainedCushion(enginePolicy, rulebook.payout),
-        resolveDocumentedPayoutRequestSize(
-            account.plan,
-            enginePolicy,
-            rulebook.payout,
-        ),
-    ).map((step) => payoutPathStepText(toolText, step));
-}
-
 export function retireViewOf(
     text: AccountDetailText,
     engineText: EngineText,
@@ -294,8 +268,15 @@ export function valueChainPositionOf(
     valueNow: ValueResult,
     chain: ValueChainFigures,
 ): ValueChainPositionModel {
-    const above: string[] = [];
-    const below: string[] = [];
+    const { format } = engineText;
+    const steps: ValuedStep[] = [
+        {
+            amount: format.currency(valueNow.creditFree.value),
+            isAccount: true,
+            label: null,
+            value: valueNow.creditFree.value,
+        },
+    ];
     const unavailable: UnavailableStep[] = [];
     let eligibleAssumptions: ValueChainPositionModel['eligibleAssumptions'] =
         null;
@@ -321,13 +302,18 @@ export function valueChainPositionOf(
                 ),
             };
         }
-        if (valueNow.creditFree.value > outcome.value.creditFree.value) {
-            above.push(label);
-        } else {
-            below.push(label);
-        }
+        steps.push({
+            amount: format.currency(outcome.value.creditFree.value),
+            isAccount: false,
+            label,
+            value: outcome.value.creditFree.value,
+        });
     }
-    return { above, below, eligibleAssumptions, unavailable };
+    return {
+        eligibleAssumptions,
+        steps: steps.toSorted((a, b) => a.value - b.value),
+        unavailable,
+    };
 }
 
 function isNotComparable(figures: RetireComparisonResult): boolean {
@@ -341,14 +327,16 @@ function isNotComparable(figures: RetireComparisonResult): boolean {
 function perDayText(
     { format, t }: AccountDetailText,
     rate: UncertainValue,
-): string {
-    const amount = format.currency(rate.value, 2);
-    return rate.standardError === null
-        ? t('fromState.retire.perDay', { amount })
-        : t('fromState.retire.perDayWithError', {
-              amount,
-              standardError: format.currency(rate.standardError, 2),
-          });
+): RateText {
+    return {
+        amount: format.currency(rate.value, 2),
+        margin:
+            rate.standardError === null
+                ? t('fromState.retire.perDay')
+                : t('fromState.retire.perDayWithError', {
+                      standardError: format.currency(rate.standardError, 2),
+                  }),
+    };
 }
 
 function retireLiveTransferLinesOf(

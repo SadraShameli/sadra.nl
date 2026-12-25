@@ -188,9 +188,11 @@ function LetterPage({
     return (
         <g data-part={ObjectPart.Page}>
             <rect
+                className="stroke-object-paper-line"
                 fill={paintUrl(base, ObjectPaint.Paper)}
                 height="260"
                 rx="6"
+                strokeWidth="2"
                 width="272"
                 x="64"
                 y="62"

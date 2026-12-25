@@ -125,6 +125,7 @@ export interface CalculatorActions {
 }
 
 export interface PinnedScenario {
+    planName: string;
     result: SimOutputs;
 }
 
@@ -342,8 +343,11 @@ export function objectiveUrlModeOf(origin: ObjectiveOrigin): ObjectiveUrlMode {
     }
 }
 
-export function pinScenario(result: SimOutputs): PinnedScenario {
-    return { result };
+export function pinScenario(
+    { firm, plan }: Pick<CalculatorState, 'firm' | 'plan'>,
+    result: SimOutputs,
+): PinnedScenario {
+    return { planName: `${firm.displayName} ${plan.label}`, result };
 }
 
 export function signedInAutomaticObjective(

@@ -5,22 +5,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     chooseRowAction,
     clickRowAction,
-    closeRowActions,
     confirmRowAction,
     openRowActions,
     rowActionItem,
     rowActionLabels,
-    rowActionsTriggers,
 } from '../../components/rowActionsMenu';
 
 const ENROLLMENT_ID = '00000000-0000-4000-8000-000000000051';
 const PROGRAM_ID = '00000000-0000-4000-8000-000000000052';
-const PAUSED_ENROLLMENT_ID = '00000000-0000-4000-8000-000000000053';
 const PROGRAM_NAME = 'Two day plan';
 const PROGRAM_HREF = '/profile/lifting/programs/two-day-plan';
 
 const harness = vi.hoisted(() => ({
+    advanced: [] as unknown[],
     deleted: [] as unknown[],
+    enrollments: [] as unknown[],
     listMineInvalidate: vi.fn(() => Promise.resolve()),
     mutation:
         (sink: unknown[]) => (options?: { onSuccess?: () => unknown }) => ({
@@ -30,7 +29,6 @@ const harness = vi.hoisted(() => ({
                 void options?.onSuccess?.();
             },
         }),
-    nextDayInvalidate: vi.fn(() => Promise.resolve()),
     unenrolled: [] as unknown[],
     updated: [] as unknown[],
 }));
@@ -53,8 +51,28 @@ vi.mock('~/trpc/react', async () => {
             weeks: [
                 {
                     days: [
-                        { blocks: [], name: 'Day A' },
-                        { blocks: [], name: 'Day B' },
+                        {
+                            blocks: [
+                                {
+                                    exerciseSlug: 'pull-up',
+                                    kind: 'straight',
+                                    reps: 5,
+                                    sets: 3,
+                                },
+                            ],
+                            name: 'Upper',
+                        },
+                        {
+                            blocks: [
+                                {
+                                    exerciseSlug: 'leg-press',
+                                    kind: 'straight',
+                                    reps: 8,
+                                    sets: 3,
+                                },
+                            ],
+                            name: 'Lower',
+                        },
                     ],
                 },
             ],
@@ -66,48 +84,15 @@ vi.mock('~/trpc/react', async () => {
         procedures: {
             lifting: {
                 program: {
-                    advance: { mutation: mutation([]) },
+                    advance: { mutation: mutation(harness.advanced) },
                     deleteCustom: {
                         mutation: mutation(harness.deleted),
                     },
                     listMine: {
                         query: () => ({
                             data: {
-                                enrollments: [
-                                    {
-                                        currentDay: 1,
-                                        currentWeek: 1,
-                                        id: ENROLLMENT_ID,
-                                        oneRepMaxes: {},
-                                        programId: PROGRAM_ID,
-                                        startDate: '2026-10-01',
-                                        status: 'active',
-                                    },
-                                    {
-                                        currentDay: 2,
-                                        currentWeek: 1,
-                                        id: PAUSED_ENROLLMENT_ID,
-                                        oneRepMaxes: {},
-                                        programId: PROGRAM_ID,
-                                        startDate: '2026-09-01',
-                                        status: 'paused',
-                                    },
-                                ],
+                                enrollments: harness.enrollments,
                                 owned: [program],
-                            },
-                            isLoading: false,
-                        }),
-                    },
-                    listOfficial: {
-                        query: () => ({
-                            data: [],
-                            isLoading: false,
-                        }),
-                    },
-                    nextDay: {
-                        query: () => ({
-                            data: {
-                                day: { blocks: [], name: 'Day A' },
                             },
                             isLoading: false,
                         }),
@@ -119,6 +104,9 @@ vi.mock('~/trpc/react', async () => {
                         mutation: mutation(harness.updated),
                     },
                 },
+                settings: {
+                    get: { query: () => ({ data: { unitWeight: 'kg' } }) },
+                },
             },
             queryClient: () => ({
                 lifting: {
@@ -126,15 +114,22 @@ vi.mock('~/trpc/react', async () => {
                         listMine: {
                             invalidate: harness.listMineInvalidate,
                         },
-                        nextDay: {
-                            invalidate: harness.nextDayInvalidate,
-                        },
                     },
                 },
             }),
         },
     });
 });
+
+const ACTIVE = {
+    currentDay: 1,
+    currentWeek: 1,
+    id: ENROLLMENT_ID,
+    oneRepMaxes: {},
+    programId: PROGRAM_ID,
+    startDate: '2026-05-31',
+    status: 'active',
+};
 
 const { ProgramsLibrary } =
     await import('~/app/[locale]/(dashboard)/profile/lifting/_components/ProgramsLibrary');
@@ -145,7 +140,10 @@ describe('ProgramsLibrary active enrollment', () => {
 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        harness.advanced.length = 0;
         harness.deleted.length = 0;
+        harness.enrollments = [ACTIVE];
+        harness.listMineInvalidate.mockClear();
         harness.unenrolled.length = 0;
         harness.updated.length = 0;
         container = document.createElement('div');
@@ -161,62 +159,47 @@ describe('ProgramsLibrary active enrollment', () => {
         vi.unstubAllGlobals();
     });
 
-    it('refreshes the upcoming session preview after a day is marked done', async () => {
+    it('marks the day of the active program done', () => {
         act(() => {
-            root.render(<ProgramsLibrary officialPrograms={[]} />);
+            root.render(
+                <ProgramsLibrary exerciseNames={{}} officialPrograms={[]} />,
+            );
         });
         const button = [...container.querySelectorAll('button')].find(
             (candidate) => candidate.textContent.includes('Mark day done'),
         );
-        if (button === undefined) throw new TypeError('no Mark day done');
-        await act(async () => {
-            button.click();
-            await Promise.resolve();
-        });
-        expect(harness.nextDayInvalidate).toHaveBeenCalledWith({
-            id: ENROLLMENT_ID,
-        });
+        act(() => button?.click());
+        expect(harness.advanced).toEqual([{ id: ENROLLMENT_ID }]);
+        expect(harness.listMineInvalidate).toHaveBeenCalledOnce();
+        expect(container.textContent).toContain('Day 1: Upper');
+        expect(container.textContent).toContain('3 × 5');
     });
 
-    it('enters each card through its title and keeps Open in the card menu', () => {
+    it('opens each program through its name', () => {
         act(() => {
-            root.render(<ProgramsLibrary officialPrograms={[]} />);
+            root.render(
+                <ProgramsLibrary exerciseNames={{}} officialPrograms={[]} />,
+            );
         });
-        const titleLinks = [
+        const links = [
             ...container.querySelectorAll<HTMLAnchorElement>(':scope h3 a'),
         ];
         expect(
-            titleLinks.map((link) => [
-                link.textContent,
-                link.getAttribute('href'),
-            ]),
+            links.map((link) => [link.textContent, link.getAttribute('href')]),
         ).toEqual([
             [PROGRAM_NAME, PROGRAM_HREF],
             [PROGRAM_NAME, PROGRAM_HREF],
-            [PROGRAM_NAME, PROGRAM_HREF],
         ]);
-        expect(
-            [...container.querySelectorAll(':scope a, :scope button')].filter(
-                (control) => control.textContent.trim() === 'Open',
-            ),
-        ).toEqual([]);
-        const triggers = rowActionsTriggers(PROGRAM_NAME);
-        expect(triggers).toHaveLength(titleLinks.length);
-        for (const index of triggers.keys()) {
-            openRowActions(PROGRAM_NAME, index);
-            expect(rowActionItem('Open').getAttribute('href')).toBe(
-                PROGRAM_HREF,
-            );
-            closeRowActions();
-        }
     });
 
     it('pauses and unenrolls the active program from its card menu, confirming the unenroll first', () => {
         act(() => {
-            root.render(<ProgramsLibrary officialPrograms={[]} />);
+            root.render(
+                <ProgramsLibrary exerciseNames={{}} officialPrograms={[]} />,
+            );
         });
         openRowActions(PROGRAM_NAME, 0);
-        expect(rowActionLabels()).toEqual(['Open', 'Pause', 'Unenroll']);
+        expect(rowActionLabels()).toEqual(['Pause', 'Unenroll']);
         clickRowAction('Pause');
         expect(harness.updated).toEqual([
             { id: ENROLLMENT_ID, status: 'paused' },
@@ -227,31 +210,65 @@ describe('ProgramsLibrary active enrollment', () => {
         expect(harness.unenrolled).toEqual([{ id: ENROLLMENT_ID }]);
     });
 
-    it('resumes a paused enrollment and asks before unenrolling from it', () => {
+    it('shows where a paused program stopped, resumes it and names it before unenrolling', () => {
+        harness.enrollments = [{ ...ACTIVE, currentDay: 2, status: 'paused' }];
         act(() => {
-            root.render(<ProgramsLibrary officialPrograms={[]} />);
+            root.render(
+                <ProgramsLibrary exerciseNames={{}} officialPrograms={[]} />,
+            );
         });
-        openRowActions(PROGRAM_NAME, 1);
-        expect(rowActionLabels()).toEqual(['Open', 'Resume', 'Unenroll']);
+        expect(container.textContent).toContain('Paused');
+        expect(container.textContent).toContain(
+            'Week 1 of 1, day 2. Started on 31 May 2026.',
+        );
+        openRowActions(PROGRAM_NAME, 0);
+        expect(rowActionLabels()).toEqual([
+            'Resume',
+            'Unenroll',
+            'Edit',
+            'Delete',
+        ]);
         clickRowAction('Resume');
         expect(harness.updated).toEqual([
-            { id: PAUSED_ENROLLMENT_ID, status: 'active' },
+            { id: ENROLLMENT_ID, status: 'active' },
         ]);
-        chooseRowAction(PROGRAM_NAME, 'Unenroll', 1);
+        chooseRowAction(PROGRAM_NAME, 'Unenroll', 0);
         expect(harness.unenrolled).toEqual([]);
         expect(document.body.textContent).toContain(
-            `Unenroll from ${PROGRAM_NAME}?`,
+            `Unenroll from “${PROGRAM_NAME}”?`,
         );
         confirmRowAction('Unenroll');
-        expect(harness.unenrolled).toEqual([{ id: PAUSED_ENROLLMENT_ID }]);
+        expect(harness.unenrolled).toEqual([{ id: ENROLLMENT_ID }]);
     });
+
+    it.each(['Europe/Amsterdam', 'America/New_York'])(
+        'shows the stored start day in %s',
+        (zone) => {
+            vi.stubEnv('TZ', zone);
+            act(() => {
+                root.render(
+                    <ProgramsLibrary
+                        exerciseNames={{}}
+                        officialPrograms={[]}
+                    />,
+                );
+            });
+            expect(container.textContent).toContain('Started on 31 May 2026.');
+            vi.unstubAllEnvs();
+        },
+    );
 
     it('deletes a custom program from its card menu, confirming the delete first', () => {
         act(() => {
-            root.render(<ProgramsLibrary officialPrograms={[]} />);
+            root.render(
+                <ProgramsLibrary exerciseNames={{}} officialPrograms={[]} />,
+            );
         });
-        openRowActions(PROGRAM_NAME, 2);
-        expect(rowActionLabels()).toEqual(['Open', 'Delete']);
+        openRowActions(PROGRAM_NAME, 1);
+        expect(rowActionLabels()).toEqual(['Edit', 'Delete']);
+        expect(rowActionItem('Edit').getAttribute('href')).toBe(
+            `${PROGRAM_HREF}/edit`,
+        );
         clickRowAction('Delete');
         expect(harness.deleted).toEqual([]);
         confirmRowAction('Delete');

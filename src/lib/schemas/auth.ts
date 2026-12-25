@@ -52,6 +52,22 @@ export const PASSWORD_RULES: readonly PasswordRule[] = [
     },
 ];
 
+const EASY_TO_GUESS_BELOW = 2;
+
+export async function isHardToGuess(password: string): Promise<boolean> {
+    if (password.length > PASSWORD_LENGTH.max) return false;
+    const { default: zxcvbn } = await import('zxcvbn');
+    return zxcvbn(password).score >= EASY_TO_GUESS_BELOW;
+}
+
+const LISTED_PASSWORD_ERRORS: ReadonlySet<string> = new Set(
+    PASSWORD_RULES.map(({ error }) => error),
+);
+
+export function isListedPasswordError(error: string): boolean {
+    return LISTED_PASSWORD_ERRORS.has(error);
+}
+
 export const passwordSchema = z
     .string()
     .max(PASSWORD_LENGTH.max, tooLongText(PASSWORD_LENGTH.max))
@@ -62,13 +78,36 @@ export const passwordSchema = z
             }
         }
     })
-    .refine(
-        async (password) => {
-            const { default: zxcvbn } = await import('zxcvbn');
-            return zxcvbn(password).score >= 2;
-        },
-        { error: errorText('auth.passwordWeak') },
-    );
+    .refine(isHardToGuess, {
+        error: errorText('auth.passwordWeak'),
+        when: ({ issues }) => issues.length === 0,
+    });
+
+const confirmSchema = z
+    .string()
+    .min(1, errorText('auth.confirmPasswordRequired'));
+
+const filledPasswordsSchema = z.looseObject({
+    confirm: confirmSchema,
+    password: z.string(),
+});
+
+const PASSWORDS_MATCH = {
+    error: errorText('auth.passwordsDiffer'),
+    path: ['confirm'],
+    when: ({ value }: { value: unknown }) =>
+        filledPasswordsSchema.safeParse(value).success,
+};
+
+function arePasswordsEqual({
+    confirm,
+    password,
+}: {
+    readonly confirm: string;
+    readonly password: string;
+}): boolean {
+    return confirm === password;
+}
 
 export const displayNameSchema = formNameSchema(256);
 
@@ -78,7 +117,10 @@ export const optionalCallbackUrlSchema = callbackUrlSchema.optional();
 export const loginInputSchema = z.object({
     callbackUrl: optionalCallbackUrlSchema,
     email: emailSchema,
-    password: z.string().min(1, errorText('auth.passwordRequired')).max(256),
+    password: z
+        .string()
+        .min(1, errorText('auth.passwordRequired'))
+        .max(PASSWORD_LENGTH.max, tooLongText(PASSWORD_LENGTH.max)),
 });
 
 export type LoginInput = z.infer<typeof loginInputSchema>;
@@ -86,15 +128,12 @@ export type LoginInput = z.infer<typeof loginInputSchema>;
 export const signupInputSchema = z
     .object({
         callbackUrl: optionalCallbackUrlSchema,
-        confirm: z.string(),
+        confirm: confirmSchema,
         email: emailSchema,
         name: displayNameSchema,
         password: passwordSchema,
     })
-    .refine((data) => data.password === data.confirm, {
-        error: errorText('auth.passwordsDiffer'),
-        path: ['confirm'],
-    });
+    .refine(arePasswordsEqual, PASSWORDS_MATCH);
 
 export type SignupInput = z.infer<typeof signupInputSchema>;
 
@@ -117,14 +156,11 @@ export type EmailCodeInput = z.infer<typeof emailCodeInputSchema>;
 
 export const resetPasswordInputSchema = z
     .object({
-        confirm: z.string(),
+        confirm: confirmSchema,
         password: passwordSchema,
         token: z.string().min(1, errorText('auth.resetTokenRequired')),
     })
-    .refine((data) => data.password === data.confirm, {
-        error: errorText('auth.passwordsDiffer'),
-        path: ['confirm'],
-    });
+    .refine(arePasswordsEqual, PASSWORDS_MATCH);
 
 export type ResetPasswordInput = z.infer<typeof resetPasswordInputSchema>;
 

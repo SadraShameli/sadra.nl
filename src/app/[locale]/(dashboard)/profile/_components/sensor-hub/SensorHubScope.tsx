@@ -1,10 +1,12 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { FilterSelect } from '~/components/ui/filter-select';
 import { useSensorText } from '~/lib/sensors/useSensorText';
+
+import { distinctNames } from './distinctNames';
 
 export type SensorHubScopeController = {
     isActive: boolean;
@@ -20,9 +22,17 @@ export type SensorHubScopeCounts = {
     location?: ReadonlyMap<number, number>;
 };
 
-type ScopeDevice = { id: number; location_id: number; name: string };
+type ScopeDevice = {
+    device_id: number;
+    id: number;
+    location_id: number;
+    name: string;
+};
 
 type ScopeEntity = { id: number; name: string };
+
+type ScopeLocation = ScopeEntity & { location_id: number };
+
 type SensorHubScope = {
     deviceId: number | undefined;
     locationId: number | undefined;
@@ -45,12 +55,20 @@ export function SensorHubScopeFilters({
     controller: SensorHubScopeController;
     counts?: SensorHubScopeCounts;
     devices?: readonly ScopeDevice[];
-    locations: readonly ScopeEntity[];
+    locations: readonly ScopeLocation[];
     sensors?: readonly ScopeEntity[];
 }) {
     const t = useTranslations('sensorHub.scope');
     const sensorText = useSensorText();
     const { scope } = controller;
+    const deviceNames = useMemo(
+        () => distinctNames(devices ?? [], (device) => device.device_id),
+        [devices],
+    );
+    const locationNames = useMemo(
+        () => distinctNames(locations, (location) => location.location_id),
+        [locations],
+    );
     const devicesInLocation = devices?.filter(
         (device) =>
             scope.locationId === undefined ||
@@ -63,7 +81,7 @@ export function SensorHubScopeFilters({
                 onValueChange={(value) => controller.setLocation(toId(value))}
                 options={locations.map((location) => ({
                     count: counts?.location?.get(location.id),
-                    label: location.name,
+                    label: locationNames.get(location.id),
                     value: String(location.id),
                 }))}
                 placeholder={t('allLocations')}
@@ -75,7 +93,7 @@ export function SensorHubScopeFilters({
                     onValueChange={(value) => controller.setDevice(toId(value))}
                     options={devicesInLocation.map((device) => ({
                         count: counts?.device?.get(device.id),
-                        label: device.name,
+                        label: deviceNames.get(device.id),
                         value: String(device.id),
                     }))}
                     placeholder={t('allDevices')}

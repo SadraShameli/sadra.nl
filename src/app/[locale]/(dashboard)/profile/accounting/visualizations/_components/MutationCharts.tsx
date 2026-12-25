@@ -8,6 +8,7 @@ import type {
     MutationPeriod,
 } from '~/lib/accounting/visualization';
 
+import { ChartSize } from '~/components/ChartSkeleton';
 import { InfoNote } from '~/components/InfoNote';
 import { useIsPagePending } from '~/components/PendingPage';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -21,10 +22,10 @@ import {
     type AccountingMetric,
     MetricKey,
     MetricStyle,
-    MetricUnit,
 } from './AccountingChart';
 import { AccountingRanking } from './AccountingRanking';
 import { AccountingStats } from './AccountingStats';
+import { MetricUnit } from './MetricValue';
 
 type MutationView = ReturnType<typeof analyzeMutationActivity>;
 
@@ -59,7 +60,7 @@ export function AccountingBookingCharts({
         {
             key: MetricKey.Purchases,
             label: t('purchaseInvoices'),
-            look: SeriesLook.Striped,
+            look: SeriesLook.Solid,
             style: MetricStyle.Bar,
             unit: MetricUnit.Euros,
             value: (point) => point.purchases,
@@ -80,7 +81,7 @@ export function AccountingBookingCharts({
                 points={view.series}
                 title={t('activityTitle')}
             />
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid items-start gap-6 lg:grid-cols-2">
                 <AccountingRanking
                     description={t('byTypeDescription')}
                     items={view.byType.map(({ count, kind }) => ({
@@ -123,12 +124,18 @@ export function AccountingBookingCharts({
                 </InfoNote>
             )}
             {view.total.invoiceCount > view.total.missingInvoiceAmounts && (
-                <AccountingChart
-                    description={t('invoicesDescription')}
-                    metrics={invoiceMetrics}
-                    points={view.series}
-                    title={t('invoicesTitle')}
-                />
+                <div className="grid items-start gap-6 lg:grid-cols-2">
+                    {invoiceMetrics.map((metric) => (
+                        <AccountingChart
+                            description={t('invoicesDescription')}
+                            key={metric.key}
+                            metrics={[metric]}
+                            points={view.series}
+                            size={ChartSize.Compact}
+                            title={metric.label}
+                        />
+                    ))}
+                </div>
             )}
         </div>
     );
@@ -155,7 +162,7 @@ export function AccountingOverview({ view }: { readonly view: MutationView }) {
         },
         {
             key: MetricKey.Net,
-            label: t('netMovement'),
+            label: t('net'),
             look: SeriesLook.Dashed,
             style: MetricStyle.Line,
             unit: MetricUnit.Euros,
@@ -191,7 +198,8 @@ export function AccountingOverview({ view }: { readonly view: MutationView }) {
                         value: hasCashAmounts ? total.sent : null,
                     },
                     {
-                        label: t('recordedNet'),
+                        info: t('netInfo'),
+                        label: t('net'),
                         unit: MetricUnit.Euros,
                         value: hasCashAmounts ? total.net : null,
                     },
@@ -221,7 +229,7 @@ export function AccountingOverview({ view }: { readonly view: MutationView }) {
                         description={t('runningDescription')}
                         metrics={cumulativeMetrics}
                         points={series}
-                        title={t('recordedNet')}
+                        title={t('runningNet')}
                     />
                 </>
             ) : (

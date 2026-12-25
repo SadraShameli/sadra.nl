@@ -31,6 +31,8 @@ export interface WilsonInterval {
     readonly upper: number;
 }
 
+const MEDIAN_RANK_ERRORS = 2;
+
 export const NOISE_STANDARD_ERRORS = 2;
 export const NINETY_FIVE_PERCENT_Z = 1.959964;
 
@@ -81,6 +83,20 @@ export function median(xs: readonly number[]): number {
         return (lo + hi) / 2;
     }
     return sorted[mid] ?? 0;
+}
+
+export function medianEstimate(xs: readonly number[]): UncertainValue {
+    const value = median(xs);
+    if (xs.length < 2) return { standardError: null, value };
+    const rankError = 50 / Math.sqrt(xs.length);
+    const above = Math.min(100, 50 + MEDIAN_RANK_ERRORS * rankError);
+    const below = Math.max(0, 50 - MEDIAN_RANK_ERRORS * rankError);
+    return {
+        standardError:
+            (percentile(xs, above) - percentile(xs, below)) /
+            (2 * MEDIAN_RANK_ERRORS),
+        value,
+    };
 }
 
 export function noiseThreshold(

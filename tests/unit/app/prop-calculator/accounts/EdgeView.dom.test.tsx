@@ -117,9 +117,7 @@ describe('EdgeView', () => {
             }),
         );
         render();
-        expect(container.textContent).toContain(
-            'Between 31% and 83%, from 10 trades',
-        );
+        expect(container.textContent).toContain('Margin ± 5% (31% to 83%)');
     });
 
     it('keeps the loaded edge and says it is not refreshed after a failed refresh', () => {
@@ -131,14 +129,14 @@ describe('EdgeView', () => {
             isSuccess: false,
         });
         render();
-        expect(container.textContent).toContain('from 10');
+        expect(container.textContent).toContain('Based on 10 trades');
         expect(container.textContent).toContain(
             'The results from your journal could not be refreshed',
         );
         expect(container.textContent).not.toContain('could not be loaded');
     });
 
-    it('nests the metric panels as h3 headings under the one Journal edge h2', () => {
+    it('heads both figures with the same level', () => {
         harness.queries.set(
             'edge.summary',
             answer({ summary: edgeSummary(10), truncated: false }),
@@ -148,15 +146,10 @@ describe('EdgeView', () => {
             [...container.querySelectorAll('h2')].map(
                 (heading) => heading.textContent,
             ),
-        ).toEqual(['Edge']);
-        expect(
-            [...container.querySelectorAll('h3')].map(
-                (heading) => heading.textContent,
-            ),
         ).toEqual(['Win rate', 'Average per trade']);
     });
 
-    it('prints no interval when the journal has no counted trade', () => {
+    it('sends a journal without trades to the checklist and hides the filter', () => {
         harness.queries.set(
             'edge.summary',
             answer({
@@ -165,7 +158,11 @@ describe('EdgeView', () => {
             }),
         );
         render();
-        expect(container.textContent).not.toContain('95% CI');
+        expect(container.textContent).toContain('No trades yet');
+        expect(container.querySelector('a')?.textContent).toBe(
+            'Run the checklist',
+        );
+        expect(container.textContent).not.toContain('Any date');
     });
 
     it('shows no sample badge when the rulebook sets no trades threshold', () => {
@@ -174,8 +171,20 @@ describe('EdgeView', () => {
             answer({ summary: edgeSummary(10), truncated: false }),
         );
         render();
-        expect(container.textContent).toContain('from 10');
+        expect(container.textContent).toContain('Based on 10 trades');
         expect(container.textContent).not.toContain('sample');
+    });
+
+    it('gives no verdict about the number of trades while the rulebook is loading', () => {
+        harness.queries.set(
+            'edge.summary',
+            answer({ summary: edgeSummary(10), truncated: false }),
+        );
+        harness.queries.delete('rulebook.get');
+        render();
+        expect(
+            container.querySelector('[data-slot="skeleton"]'),
+        ).not.toBeNull();
     });
 
     it('shows a low-sample badge once the rulebook sets a trades threshold above the journal size', () => {
@@ -223,9 +232,7 @@ describe('EdgeView', () => {
         );
         render();
         const link = [...container.querySelectorAll('a')].find(
-            (candidate) =>
-                candidate.textContent ===
-                'Use my own win rate in the calculator',
+            (candidate) => candidate.textContent === 'Open in the calculator',
         );
         expect(link).toBeDefined();
         const href = link?.getAttribute('href') ?? '';
@@ -245,9 +252,7 @@ describe('EdgeView', () => {
         );
         render();
         const link = [...container.querySelectorAll('a')].find(
-            (candidate) =>
-                candidate.textContent ===
-                'Use my own win rate in the calculator',
+            (candidate) => candidate.textContent === 'Open in the calculator',
         );
         const query = new URLSearchParams(
             (link?.getAttribute('href') ?? '').split('?', 2)[1],
@@ -262,9 +267,7 @@ describe('EdgeView', () => {
         );
         render();
         const link = [...container.querySelectorAll('a')].find(
-            (candidate) =>
-                candidate.textContent ===
-                'Use my own win rate in the calculator',
+            (candidate) => candidate.textContent === 'Open in the calculator',
         );
         const query = new URLSearchParams(
             (link?.getAttribute('href') ?? '').split('?', 2)[1],
@@ -292,9 +295,7 @@ describe('EdgeView', () => {
         );
         render();
         const link = [...container.querySelectorAll('a')].find(
-            (candidate) =>
-                candidate.textContent ===
-                'Use my own win rate in the calculator',
+            (candidate) => candidate.textContent === 'Open in the calculator',
         );
         expect(link).toBeUndefined();
     });
@@ -306,9 +307,7 @@ describe('EdgeView', () => {
         );
         render();
         const link = [...container.querySelectorAll('a')].find(
-            (candidate) =>
-                candidate.textContent ===
-                'Use my own win rate in the calculator',
+            (candidate) => candidate.textContent === 'Open in the calculator',
         );
         expect(link?.tagName).toBe('A');
     });
@@ -326,16 +325,14 @@ describe('EdgeView', () => {
         );
         render();
         const link = [...container.querySelectorAll('a')].find(
-            (candidate) =>
-                candidate.textContent ===
-                'Use my own win rate in the calculator',
+            (candidate) => candidate.textContent === 'Open in the calculator',
         );
         expect(link).toBeDefined();
         const href = link?.getAttribute('href') ?? '';
         const query = new URLSearchParams(href.split('?', 2)[1]);
         expect(query.get('rr')).toBe('1.85');
         expect(container.textContent).toContain(
-            'Uses your own win rate and reward to risk of 1.85:1, from 14 trades.',
+            'Uses your own win rate and reward to risk of 1.85:1, from 14 wins and losses. Break-even trades do not count for that.',
         );
         expect(container.textContent).toContain('from 14');
     });
@@ -353,9 +350,7 @@ describe('EdgeView', () => {
         );
         render();
         const link = [...container.querySelectorAll('a')].find(
-            (candidate) =>
-                candidate.textContent ===
-                'Use my own win rate in the calculator',
+            (candidate) => candidate.textContent === 'Open in the calculator',
         );
         expect(link).toBeDefined();
         const href = link?.getAttribute('href') ?? '';
@@ -380,9 +375,7 @@ describe('EdgeView', () => {
         );
         render();
         const link = [...container.querySelectorAll('a')].find(
-            (candidate) =>
-                candidate.textContent ===
-                'Use my own win rate in the calculator',
+            (candidate) => candidate.textContent === 'Open in the calculator',
         );
         expect(link).toBeDefined();
         const href = link?.getAttribute('href') ?? '';

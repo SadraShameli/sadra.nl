@@ -2,19 +2,15 @@
 
 import { type ComponentProps, lazy, type ReactNode, useState } from 'react';
 
-import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingSentence';
 import { ChartSize } from '~/components/ChartSkeleton';
-import { FilterToolbar } from '~/components/FilterToolbar';
+import { SegmentedSwitch } from '~/components/dashboard';
 import { InfoNote } from '~/components/InfoNote';
 import { NearViewport } from '~/components/NearViewport';
 import { PanelSubheading } from '~/components/PanelSubheading';
-import { SampledText } from '~/components/SampledText';
-import { knownCaption, StatStrip } from '~/components/StatStrip';
+import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
-import { Field, FieldLabel } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
-import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
+import { Field, FieldTitle } from '~/components/ui/field';
 import { useText } from '~/lib/i18n/useText';
 import { type SimInputs, TRADING_DAYS_PER_YEAR } from '~/lib/prop-calculator';
 import { projectionAssumptionsText } from '~/lib/prop-calculator/portfolioTimeline';
@@ -22,10 +18,16 @@ import { median } from '~/lib/prop-calculator/stats';
 
 import { cashFlowRoiOnSpend } from './cashFlowRoi';
 import { PlotPlaceholder } from './charts/PlotPlaceholder';
-import { clampInt } from './clamp';
-import FunnelWhatIfSection from './FunnelWhatIfSection';
+import { CheckedField } from './CheckedField';
 import { panelDescription } from './kpiDescriptions';
+import {
+    type CheckedNumber,
+    checkNumber,
+    type NumberRule,
+    numberRuleText,
+} from './numberRule';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
+import { type ToolPagesText } from './ToolPagesText';
 import {
     CASH_FLOW_MAX_TRADES_PER_DAY,
     useCashFlowSimulation,
@@ -55,11 +57,18 @@ interface CashFlowPanelProperties {
     maxAccounts: number;
 }
 
-const HORIZON_OPTIONS = [
-    { days: TRADING_DAYS_PER_YEAR / 2, id: CashFlowHorizon.SixMonths },
-    { days: TRADING_DAYS_PER_YEAR, id: CashFlowHorizon.OneYear },
-    { days: TRADING_DAYS_PER_YEAR * 2, id: CashFlowHorizon.TwoYears },
-    { days: TRADING_DAYS_PER_YEAR * 3, id: CashFlowHorizon.ThreeYears },
+const HORIZON_DAYS: Readonly<Record<CashFlowHorizon, number>> = {
+    [CashFlowHorizon.OneYear]: TRADING_DAYS_PER_YEAR,
+    [CashFlowHorizon.SixMonths]: TRADING_DAYS_PER_YEAR / 2,
+    [CashFlowHorizon.ThreeYears]: TRADING_DAYS_PER_YEAR * 3,
+    [CashFlowHorizon.TwoYears]: TRADING_DAYS_PER_YEAR * 2,
+};
+
+const HORIZON_ORDER = [
+    CashFlowHorizon.SixMonths,
+    CashFlowHorizon.OneYear,
+    CashFlowHorizon.TwoYears,
+    CashFlowHorizon.ThreeYears,
 ] as const;
 
 const NEAR_PX = 240;
@@ -67,8 +76,7 @@ const DEFAULT_ACCOUNTS = 5;
 const MAX_ACCOUNTS = 10;
 const MIN_ACCOUNTS = 1;
 const DEFAULT_TRIALS = 150;
-const MAX_TRIALS = 300;
-const MIN_TRIALS = 25;
+const TRIALS_RULE: NumberRule = { isWhole: true, max: 300, min: 25 };
 
 export default function CashFlowPanel({
     baseInputs,
@@ -97,18 +105,16 @@ export default function CashFlowPanel({
         tradesPerDay,
         winrate,
     } = baseInputs;
-    const [horizonIndex, setHorizonIndex] = useState(1);
-    const [accounts, setAccounts] = useState(DEFAULT_ACCOUNTS);
-    const [trials, setTrials] = useState(DEFAULT_TRIALS);
-
-    const horizon = HORIZON_OPTIONS[horizonIndex] ?? HORIZON_OPTIONS[0];
+    const [horizonId, setHorizonId] = useState(CashFlowHorizon.OneYear);
     const accountCap = Math.min(MAX_ACCOUNTS, maxAccounts);
-    const effectiveAccounts = clampInt(
-        accounts,
-        MIN_ACCOUNTS,
-        accountCap,
-        MIN_ACCOUNTS,
-    );
+    const accountsField = useCountField(DEFAULT_ACCOUNTS, {
+        isWhole: true,
+        max: accountCap,
+        min: MIN_ACCOUNTS,
+    });
+    const trialsField = useCountField(DEFAULT_TRIALS, TRIALS_RULE);
+    const effectiveAccounts = accountsField.value;
+    const trials = trialsField.value;
 
     const {
         effectiveTradesPerDay,
@@ -119,7 +125,7 @@ export default function CashFlowPanel({
     } = useCashFlowSimulation({
         accounts: effectiveAccounts,
         commissionPerRoundTrip,
-        dayBudget: horizon.days,
+        dayBudget: HORIZON_DAYS[horizonId],
         dayStop,
         discounts,
         evalDayPolicy,
@@ -148,100 +154,74 @@ export default function CashFlowPanel({
         result && result.breakEvenMonthValues.length > 0
             ? median(result.breakEvenMonthValues)
             : null;
-    const footnote = (simulatedAccounts: string) =>
-        t('cashFlow.footnote', {
-            accounts: simulatedAccounts,
-            trades: String(effectiveTradesPerDay),
-            trials: format.count(trials),
-        });
     const roiOnSpend = cashFlowRoiOnSpend(format, finalNet50, finalSpend50);
 
     return (
         <ToolPanel
             className="app-prop-calculator__cash-flow"
             description={t('cashFlow.description')}
-            info={panelDescription(pagesText, 'cashFlow')}
+            info={
+                <>
+                    <p>{panelDescription(pagesText, 'cashFlow')}</p>
+                    {result !== null && (
+                        <p>
+                            {t('cashFlow.basis', {
+                                accounts: format.count(
+                                    result.accountsSimulated,
+                                ),
+                                trades: String(effectiveTradesPerDay),
+                                trials: format.count(result.trials),
+                            })}{' '}
+                            {projectionAssumptionsText(
+                                engineText,
+                                result.assumptions,
+                            )}
+                        </p>
+                    )}
+                </>
+            }
             isComputing={pending}
             title={t('cashFlow.title')}
             titleAs="h3"
         >
-            <FilterToolbar label={t('cashFlow.options')}>
-                <div className="app-prop-calculator__cash-flow-horizon -mx-1 max-w-full overflow-x-auto px-1 pb-1">
-                    <ToggleGroup
-                        aria-label={t('cashFlow.horizon')}
-                        className="w-max justify-start"
-                        onValueChange={(value: string) => {
-                            const index = HORIZON_OPTIONS.findIndex(
-                                ({ id }: { readonly id: string }) =>
-                                    id === value,
-                            );
-                            if (index !== -1) setHorizonIndex(index);
-                        }}
-                        size="sm"
-                        type="single"
-                        value={horizon.id}
-                        variant="outline"
-                    >
-                        {HORIZON_OPTIONS.map((option) => (
-                            <ToggleGroupItem
-                                className="shrink-0 whitespace-nowrap"
-                                key={option.id}
-                                value={option.id}
-                            >
-                                {t(`cashFlow.horizonOption.${option.id}`)}
-                            </ToggleGroupItem>
-                        ))}
-                    </ToggleGroup>
-                </div>
-                <Field className="w-auto" orientation="horizontal">
-                    <FieldLabel htmlFor="cash-flow-accounts">
-                        {t('cashFlow.accounts', { max: String(accountCap) })}
-                    </FieldLabel>
-                    <Input
-                        className="w-24"
+            <div
+                aria-label={t('cashFlow.options')}
+                className="flex flex-wrap items-start gap-x-6 gap-y-4"
+                role="group"
+            >
+                <Field className="w-auto max-md:w-full">
+                    <FieldTitle>{t('cashFlow.horizon')}</FieldTitle>
+                    <SegmentedSwitch
+                        className="md:w-fit"
+                        isFullWidth
+                        label={t('cashFlow.horizon')}
+                        onValueChange={setHorizonId}
+                        options={HORIZON_ORDER.map((id) => ({
+                            label: t(`cashFlow.horizonOption.${id}`),
+                            value: id,
+                        }))}
+                        value={horizonId}
+                    />
+                </Field>
+                <div className="grid grid-cols-2 gap-4 max-md:w-full md:w-80 md:gap-6">
+                    <CheckedField
+                        error={accountsField.errorOf(pagesText)}
                         id="cash-flow-accounts"
-                        max={accountCap}
-                        min={MIN_ACCOUNTS}
-                        onChange={(event) =>
-                            setAccounts(
-                                clampInt(
-                                    Number(event.target.value),
-                                    MIN_ACCOUNTS,
-                                    accountCap,
-                                    MIN_ACCOUNTS,
-                                ),
-                            )
-                        }
-                        step={1}
-                        type="number"
-                        value={effectiveAccounts}
+                        isWhole
+                        label={t('cashFlow.accounts')}
+                        onTextChange={accountsField.change}
+                        text={accountsField.text}
                     />
-                </Field>
-                <Field className="w-auto" orientation="horizontal">
-                    <FieldLabel htmlFor="cash-flow-trials">
-                        {t('cashFlow.trials')}
-                    </FieldLabel>
-                    <Input
-                        className="w-24"
+                    <CheckedField
+                        error={trialsField.errorOf(pagesText)}
                         id="cash-flow-trials"
-                        max={MAX_TRIALS}
-                        min={MIN_TRIALS}
-                        onChange={(event) =>
-                            setTrials(
-                                clampInt(
-                                    Number(event.target.value),
-                                    MIN_TRIALS,
-                                    MAX_TRIALS,
-                                    MIN_TRIALS,
-                                ),
-                            )
-                        }
-                        step={25}
-                        type="number"
-                        value={trials}
+                        isWhole
+                        label={t('cashFlow.trials')}
+                        onTextChange={trialsField.change}
+                        text={trialsField.text}
                     />
-                </Field>
-            </FilterToolbar>
+                </div>
+            </div>
 
             {maxAccounts < MAX_ACCOUNTS && (
                 <InfoNote>
@@ -268,26 +248,26 @@ export default function CashFlowPanel({
                     isLoading={result === null}
                     items={[
                         {
-                            ...knownCaption(
-                                t('cashFlow.through', {
-                                    horizon: t(
-                                        `cashFlow.horizonOption.${horizon.id}`,
-                                    ),
-                                }),
-                            ),
-                            id: 'median-final-net',
-                            label: t('cashFlow.medianFinalNet'),
-                            value: format.currency(finalNet50),
-                        },
-                        {
-                            ...knownCaption(t('cashFlow.p10Caption')),
                             id: 'p10-final-net',
+                            info: t('cashFlow.p10Caption'),
                             label: t('cashFlow.p10'),
                             value: format.currency(finalNet10),
                         },
                         {
-                            ...knownCaption(t('cashFlow.netNegativeCaption')),
+                            id: 'median-final-net',
+                            info: t('cashFlow.medianCaption'),
+                            label: t('cashFlow.medianFinalNet'),
+                            value: format.currency(finalNet50),
+                        },
+                        {
+                            id: 'p90-final-net',
+                            info: t('cashFlow.p90Caption'),
+                            label: t('cashFlow.p90'),
+                            value: format.currency(finalNet90),
+                        },
+                        {
                             id: 'p-final-net-negative',
+                            info: t('cashFlow.netNegativeCaption'),
                             label: t('cashFlow.netNegative'),
                             value: format.simulatedShare(
                                 pFinalNetNegative,
@@ -295,16 +275,17 @@ export default function CashFlowPanel({
                             ),
                         },
                         {
-                            ...knownCaption(t('cashFlow.p90Caption')),
-                            id: 'p90-final-net',
-                            label: t('cashFlow.p90'),
-                            value: format.currency(finalNet90),
+                            id: 'p-ever-break-even',
+                            info: t('cashFlow.everBreakEvenCaption'),
+                            label: t('cashFlow.everBreakEven'),
+                            value: format.simulatedShare(
+                                pEverBreakEven,
+                                result?.trials ?? null,
+                            ),
                         },
                         {
-                            ...knownCaption(
-                                t('cashFlow.medianBreakEvenCaption'),
-                            ),
                             id: 'median-break-even',
+                            info: t('cashFlow.medianBreakEvenCaption'),
                             label: t('cashFlow.medianBreakEven'),
                             value: (
                                 <ValueOrMissing
@@ -323,17 +304,8 @@ export default function CashFlowPanel({
                             ),
                         },
                         {
-                            ...knownCaption(t('cashFlow.everBreakEvenCaption')),
-                            id: 'p-ever-break-even',
-                            label: t('cashFlow.everBreakEven'),
-                            value: format.simulatedShare(
-                                pEverBreakEven,
-                                result?.trials ?? null,
-                            ),
-                        },
-                        {
-                            ...knownCaption(t('cashFlow.roiOnSpendCaption')),
                             id: 'roi-on-spend',
+                            info: t('cashFlow.roiOnSpendCaption'),
                             label: t('cashFlow.roiOnSpend'),
                             value: (
                                 <ValueOrMissing
@@ -348,45 +320,13 @@ export default function CashFlowPanel({
 
             {error === null ? (
                 <>
-                    <p className="text-xs text-muted-foreground">
-                        {result === null ? (
-                            <SampledText>
-                                {projectionAssumptionsText(engineText, {
-                                    evaluation: null,
-                                    funded: {
-                                        rewardRisk: rrRatio,
-                                        risks: [riskPerTrade],
-                                        tradesPerDay: effectiveTradesPerDay,
-                                    },
-                                    horizonDays: horizon.days,
-                                    winrate,
-                                })}
-                            </SampledText>
-                        ) : (
-                            projectionAssumptionsText(
-                                engineText,
-                                result.assumptions,
-                            )
-                        )}
-                    </p>
                     <CashFlowPlot
                         size={ChartSize.Tall}
                         xAxisLabel={chartText.t('axis.months')}
                     >
                         {result && <CashFlowBandChartView result={result} />}
                     </CashFlowPlot>
-                    <p className="text-xs text-muted-foreground">
-                        {result === null ? (
-                            <PendingSentence
-                                className="w-6"
-                                write={(gap) => footnote(gap)}
-                            />
-                        ) : (
-                            footnote(String(result.accountsSimulated))
-                        )}
-                    </p>
-
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className="grid gap-6 md:grid-cols-2">
                         <div className="flex min-w-0 flex-col gap-2">
                             <PanelSubheading as="h4">
                                 {t('cashFlow.spendVsPayout')}
@@ -404,7 +344,6 @@ export default function CashFlowPanel({
                                 {t('cashFlow.breakEvenDistribution')}
                             </PanelSubheading>
                             <CashFlowPlot
-                                size={ChartSize.Tall}
                                 xAxisLabel={chartText.t('axis.breakEvenMonth')}
                             >
                                 {result && (
@@ -419,8 +358,6 @@ export default function CashFlowPanel({
             ) : (
                 <SimulationFailureNotice message={error} />
             )}
-
-            <FunnelWhatIfSection />
         </ToolPanel>
     );
 }
@@ -437,4 +374,23 @@ function CashFlowPlot({
             {children ?? placeholder}
         </NearViewport>
     );
+}
+
+function useCountField(initial: number, rule: NumberRule) {
+    const [typed, setTyped] = useState<null | string>(null);
+    const [accepted, setAccepted] = useState(initial);
+    const value = Math.min(accepted, rule.max);
+    const text = typed ?? String(value);
+    const checked: CheckedNumber = checkNumber(text, rule);
+    return {
+        change: (next: string) => {
+            const { value: read } = checkNumber(next, rule);
+            setTyped(read === null ? next : null);
+            if (read !== null) setAccepted(read);
+        },
+        errorOf: (pagesText: ToolPagesText) =>
+            checked.value === null ? numberRuleText(pagesText, rule) : null,
+        text,
+        value,
+    };
 }

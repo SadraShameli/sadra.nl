@@ -88,7 +88,7 @@ describe('PayoutSizesCard', () => {
         });
     }
 
-    it('shows the balance band rows with count, mean and median', () => {
+    it('shows the balance band rows with a payout, with count, mean and median', () => {
         render(model());
         const title = [...container.querySelectorAll('h3')].find(
             (heading) => heading.textContent === 'By what was left',
@@ -104,12 +104,6 @@ describe('PayoutSizesCard', () => {
         expect(rows).toEqual([
             ['Little left', '1', '$100.00, n = 1', '$100.00'],
             ['Enough left', '1', '$800.00, n = 1', '$800.00'],
-            [
-                'Balance not known',
-                '0',
-                '-Not availableThere is no payout in this group.',
-                '-Not availableThere is no payout in this group.',
-            ],
         ]);
     });
 

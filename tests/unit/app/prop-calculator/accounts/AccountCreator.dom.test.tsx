@@ -808,7 +808,7 @@ describe('AccountCreator label validation', () => {
 
         expect(labelInput().getAttribute('aria-invalid')).toBe('true');
         expect(labelMessage()).toBe(
-            'Enter a label to tell this account apart, such as “Apex 50K 1”.',
+            'Enter a name for this account, such as “Apex 50K 1”.',
         );
         expect(container.textContent).not.toContain('Too small');
         expect(harness.create).not.toHaveBeenCalled();

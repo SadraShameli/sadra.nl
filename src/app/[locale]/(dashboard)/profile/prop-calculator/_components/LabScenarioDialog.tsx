@@ -1,6 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { FormDialog } from '~/components/FormDialog';
@@ -11,6 +12,7 @@ import {
     type FormSelectOption,
     FormTextField,
 } from '~/components/FormFields';
+import { FieldRow } from '~/components/ui/field';
 import { useText } from '~/lib/i18n/useText';
 import {
     ALL_INSTRUMENTS,
@@ -71,6 +73,7 @@ export function LabScenarioDialog({
         },
         resolver: zodResolver(labScenarioSchema),
     });
+    const [isDayStopValid, setIsDayStopValid] = useState(true);
     const [accounts, correlation, instrument] = useWatch({
         control: form.control,
         name: ['accounts', 'correlation', 'instrument'],
@@ -79,12 +82,13 @@ export function LabScenarioDialog({
         <FormDialog
             form={form}
             onCancel={onCancel}
-            onSubmit={(scenario) =>
+            onSubmit={(scenario) => {
+                if (!isDayStopValid) return;
                 onSubmit({
                     ...scenario,
                     label: storedLabScenarioLabel(toolsText, scenario.label),
-                })
-            }
+                });
+            }}
             pending={false}
             submitLabel={submitLabel}
             title={title}
@@ -94,7 +98,7 @@ export function LabScenarioDialog({
                 label={t('lab.field.label')}
                 name="label"
             />
-            <div className="grid gap-4 md:grid-cols-2">
+            <FieldRow>
                 <FormNumberField
                     control={form.control}
                     label={t('lab.field.riskPerTrade')}
@@ -169,6 +173,7 @@ export function LabScenarioDialog({
                 />
                 <FormSelectField
                     control={form.control}
+                    description={t(`lab.modeHint.${correlation}`)}
                     keyOf={(value) => value}
                     label={t('lab.field.mode')}
                     name="correlation"
@@ -183,20 +188,24 @@ export function LabScenarioDialog({
                     min={1}
                     name="groups"
                 />
-            </div>
-            <FormControlField
-                control={form.control}
-                label={t('lab.field.dayStop')}
-                name="dayStop"
-            >
-                {({ field, id }) => (
-                    <DayStopRulePicker
-                        id={id}
-                        onChange={field.onChange}
-                        value={field.value}
-                    />
-                )}
-            </FormControlField>
+                <FormControlField
+                    control={form.control}
+                    label={t('lab.field.dayStop')}
+                    name="dayStop"
+                >
+                    {({ field, id }) => (
+                        <DayStopRulePicker
+                            id={id}
+                            onChange={(rule) => {
+                                setIsDayStopValid(true);
+                                field.onChange(rule);
+                            }}
+                            onInvalid={() => setIsDayStopValid(false)}
+                            value={field.value}
+                        />
+                    )}
+                </FormControlField>
+            </FieldRow>
         </FormDialog>
     );
 }

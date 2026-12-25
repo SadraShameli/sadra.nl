@@ -29,6 +29,7 @@ it('names the exercise of a recent record', () => {
                         achievedAt: new Date('2026-12-19T12:00:00Z'),
                         exerciseId: 'bench',
                         exerciseName: 'Barbell bench press',
+                        exerciseSlug: 'barbell-bench-press',
                         id: 'record',
                         kind: 'estimated_1rm',
                         reps: 5,

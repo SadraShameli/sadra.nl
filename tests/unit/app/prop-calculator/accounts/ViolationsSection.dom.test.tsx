@@ -162,7 +162,8 @@ async function flush() {
 
 function inputLabelled(scope: ParentNode, label: string): HTMLElement {
     const labelElement = [...scope.querySelectorAll('label')].find(
-        (candidate) => candidate.textContent.trim() === label,
+        (candidate) =>
+            candidate.textContent.replace('(optional)', '').trim() === label,
     );
     const control =
         labelElement === undefined
@@ -281,8 +282,18 @@ describe('ViolationsSection', () => {
             'Took more risk to win back a loss',
         );
         expect(dialog.textContent).toContain(
-            '(a larger step of your ladder is allowed)',
+            'A larger step of your ladder is allowed.',
         );
+    });
+
+    it('asks for the kind instead of saving one nobody chose', async () => {
+        render([]);
+        const dialog = openAddDialog();
+        await submit(dialog, 'Add violation');
+        expect(dialog.textContent).toContain('Choose what went wrong.');
+        expect(
+            harness.mutateAsyncOf('violation.create'),
+        ).not.toHaveBeenCalled();
     });
 
     it('shows only the plain kind label for a kind with no disclaimer', async () => {
@@ -290,7 +301,7 @@ describe('ViolationsSection', () => {
         const dialog = openAddDialog();
         await pickOption(inputLabelled(dialog, 'Type'), 'Position too large');
         expect(dialog.textContent).not.toContain(
-            '(a larger step of your ladder is allowed)',
+            'A larger step of your ladder is allowed.',
         );
     });
 
@@ -321,6 +332,7 @@ describe('ViolationsSection', () => {
             inputLabelled(dialog, 'Decision'),
             `Decision on ${formatDisplayDate(decision().decidedOn)}`,
         );
+        await pickOption(inputLabelled(dialog, 'Type'), 'Position too large');
         typeInto(inputLabelled(dialog, 'Date'), '2026-09-15');
         await submit(dialog, 'Add violation');
         expect(harness.mutateAsyncOf('violation.create')).toHaveBeenCalledWith(

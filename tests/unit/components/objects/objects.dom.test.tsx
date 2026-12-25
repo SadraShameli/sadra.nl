@@ -27,7 +27,7 @@ import {
 
 const EVERY_OBJECT = [
     ['padlock', <Padlock key="padlock" />],
-    ['member card', <MemberCard email="" key="card" name="" />],
+    ['member card', <MemberCard key="card" name="" />],
     ['open letter', <Letter key="open" state={LetterState.Open} />],
     ['sealed letter', <Letter key="sealed" state={LetterState.Sealed} />],
     ['broken letter', <Letter key="broken" state={LetterState.Broken} />],
@@ -150,7 +150,7 @@ describe('the objects', () => {
         ...EVERY_OBJECT,
         [
             'card with a long name',
-            <MemberCard email="" key="long" name={'m'.repeat(90)} />,
+            <MemberCard key="long" name={'m'.repeat(90)} />,
         ],
         ['key with cuts', <CutKey cuts={5} key="cuts" />],
     ] as const)('hydrates the %s without changing it', (_, object) => {
@@ -199,12 +199,18 @@ describe('the objects', () => {
         expect(parts('page')[0]).toBe(page);
     });
 
-    it('rolls each wheel to its digit and leaves the others loose', () => {
-        render(<CodeLock code="" />);
-        const loose = parts('wheel').map((wheel) => wheel.style.translate);
+    it('rolls each wheel to its digit and dims the ones without a digit', () => {
         render(<CodeLock code="30" />);
-        const rolled = parts('wheel').map((wheel) => wheel.style.translate);
-        expect(rolled).toEqual(['0 -186px', '0 0px', ...loose.slice(2)]);
+        const wheels = parts('wheel');
+        expect(wheels.map((wheel) => wheel.style.translate)).toEqual([
+            '0 -186px',
+            ...Array.from({ length: 5 }, () => '0 0px'),
+        ]);
+        expect(wheels.map((wheel) => wheel.getAttribute('opacity'))).toEqual([
+            '1',
+            '1',
+            ...Array.from({ length: 4 }, () => '0.35'),
+        ]);
     });
 
     it('cuts one piece of the key per character', () => {
@@ -227,13 +233,13 @@ describe('the objects', () => {
         expect(parts('shaving')).toHaveLength(4);
     });
 
-    it('engraves the name and email live and cuts long ones', () => {
-        render(<MemberCard email="" name=" " />);
-        expect(texts()).toEqual(['Your name', 'you@example.com']);
-        render(<MemberCard email="a@b.nl" name="Sadra" />);
-        expect(texts()).toEqual(['Sadra', 'a@b.nl']);
+    it('engraves the name live and cuts long ones', () => {
+        render(<MemberCard name=" " />);
+        expect(texts()).toEqual(['Your name']);
+        render(<MemberCard name="Sadra" />);
+        expect(texts()).toEqual(['Sadra']);
         const long = 'm'.repeat(90);
-        render(<MemberCard email={long} name={long} />);
+        render(<MemberCard name={long} />);
         for (const text of texts()) expect(text).toMatch(/^m{5,30}…$/);
         render(<Letter email={long} state={LetterState.Open} />);
         expect(texts()[0]).toMatch(/^m{5,30}…$/);

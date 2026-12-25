@@ -4,10 +4,6 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchPropOverviewExposureMessages: Translated<
     typeof propOverviewExposureMessages
 > = {
-    basis: {
-        'documented-dollars': 'Jouw regels, in dollars',
-    },
-    basisHeader: 'Op basis van',
     combinedCushion: 'Buffer samen',
     copyGroup: 'Copy group',
     emptyDescription: 'Je ziet hier hoeveel je op één dag kunt verliezen.',

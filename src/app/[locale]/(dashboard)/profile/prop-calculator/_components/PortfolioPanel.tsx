@@ -1,6 +1,6 @@
 'use client';
 
-import { LayoutGrid, Trash2 } from 'lucide-react';
+import { LayoutGrid, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { packInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/simulationInputs';
@@ -10,16 +10,15 @@ import {
     RowActionKind,
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
-import {
-    knownCaption,
-    StatStrip,
-    type StatStripItem,
-} from '~/components/StatStrip';
+import { StatStrip, type StatStripItem } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
+import { ConfirmDialog } from '~/components/ui/confirm-dialog';
 import {
     DataTable,
+    DataTableCardPriority,
     type DataTableColumn,
+    DataTableColumnKind,
     DataTableKind,
 } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
@@ -187,47 +186,61 @@ export default function PortfolioPanel({
         onPortfolioChange(portfolio.filter((entry) => entry.id !== id));
     }
 
+    const addButton = (
+        <Button
+            onClick={() =>
+                setEditing({
+                    entry: {
+                        activationDiscountPercent: 0,
+                        count: 1,
+                        evalDiscountPercent: 0,
+                        firmId: currentFirm.id,
+                        id: crypto.randomUUID(),
+                        instrument: null,
+                        linkActivationDiscount: false,
+                        monthlySubscriptionDiscountPercent: 0,
+                        planId: currentPlan.id,
+                        resetDiscountPercent: 0,
+                        stopPoints: null,
+                    },
+                    isNew: true,
+                })
+            }
+            size="sm"
+            type="button"
+        >
+            <Plus />
+            {t('portfolio.add')}
+        </Button>
+    );
+
     return (
         <ToolPanel
             actions={
                 <>
                     {portfolio.length > 0 && (
-                        <Button
-                            className="h-7 px-2.5 text-xs text-muted-foreground"
-                            onClick={() => onPortfolioChange([])}
-                            size="sm"
-                            type="button"
-                            variant="outline"
+                        <ConfirmDialog
+                            confirmLabel={t('portfolio.clearAll')}
+                            description={t('portfolio.clearDescription')}
+                            onConfirm={() => onPortfolioChange([])}
+                            title={t('portfolio.clearTitle', {
+                                count: portfolio.length,
+                            })}
                         >
-                            {t('portfolio.clearAll')}
-                        </Button>
+                            <Button
+                                aria-label={t('portfolio.clearAll')}
+                                size="sm"
+                                type="button"
+                                variant="outline"
+                            >
+                                <Trash2 className="md:hidden" />
+                                <span className="max-md:hidden">
+                                    {t('portfolio.clearAll')}
+                                </span>
+                            </Button>
+                        </ConfirmDialog>
                     )}
-                    <Button
-                        className="h-7 px-2.5 text-xs"
-                        onClick={() =>
-                            setEditing({
-                                entry: {
-                                    activationDiscountPercent: 0,
-                                    count: 1,
-                                    evalDiscountPercent: 0,
-                                    firmId: currentFirm.id,
-                                    id: crypto.randomUUID(),
-                                    instrument: null,
-                                    linkActivationDiscount: false,
-                                    monthlySubscriptionDiscountPercent: 0,
-                                    planId: currentPlan.id,
-                                    resetDiscountPercent: 0,
-                                    stopPoints: null,
-                                },
-                                isNew: true,
-                            })
-                        }
-                        size="sm"
-                        type="button"
-                        variant="outline"
-                    >
-                        {t('portfolio.add')}
-                    </Button>
+                    {portfolio.length > 0 && addButton}
                 </>
             }
             className="app-prop-calculator__portfolio"
@@ -238,12 +251,13 @@ export default function PortfolioPanel({
         >
             {portfolio.length === 0 ? (
                 <EmptyState
+                    action={addButton}
                     description={t('portfolio.emptyDescription')}
                     icon={LayoutGrid}
                     title={t('portfolio.emptyTitle')}
                 />
             ) : (
-                <div className="flex flex-col gap-4">
+                <>
                     {sizing.refused.map((refusal) => (
                         <SimulationFailureNotice
                             key={refusal.item.id}
@@ -286,7 +300,7 @@ export default function PortfolioPanel({
                                     value:
                                         totals === null
                                             ? null
-                                            : format.compactCurrency(
+                                            : format.currency(
                                                   totals.totalFunding,
                                               ),
                                 },
@@ -314,7 +328,9 @@ export default function PortfolioPanel({
                                     value:
                                         totals === null
                                             ? null
-                                            : String(totals.totalAccounts),
+                                            : format.count(
+                                                  totals.totalAccounts,
+                                              ),
                                 },
                                 portfolioRoiItem(
                                     toolsText,
@@ -334,7 +350,7 @@ export default function PortfolioPanel({
                         portfolio={portfolio}
                         simmed={simmed}
                     />
-                </div>
+                </>
             )}
             <Dialog
                 onOpenChange={(isOpen) => {
@@ -376,7 +392,6 @@ export function portfolioRoiItem(
     roi: null | Roi,
 ): StatStripItem {
     return {
-        ...knownCaption(t('portfolio.roiCaption')),
         id: 'portfolio-roi',
         info: <p>{t('portfolio.roiInfo')}</p>,
         isLoading: roi === null,
@@ -395,11 +410,9 @@ export function portfolioRoiItem(
 
 function ComputedCell({
     children,
-    className,
     row: { isAwaitingResult, sim },
 }: {
     children: (out: SimOutputs) => React.ReactNode;
-    className?: string;
     row: PortfolioTableRow;
 }) {
     const { t } = useText('propTools');
@@ -410,7 +423,7 @@ function ComputedCell({
             <MissingValue reason={t('portfolio.notSimulated')} />
         );
     }
-    return <span className={className}>{children(sim.out)}</span>;
+    return children(sim.out);
 }
 
 function describePositionSizing(
@@ -420,7 +433,7 @@ function describePositionSizing(
     globalStopPoints: null | number,
 ): string {
     const instrument = entry.instrument ?? globalInstrument;
-    if (instrument === null) return t('notEnforced');
+    if (instrument === null) return t('portfolio.noContractLimit');
     const stopPoints = entry.stopPoints ?? globalStopPoints;
     const sizing =
         stopPoints === null
@@ -504,115 +517,64 @@ function PortfolioTable({
     const columns = useMemo<DataTableColumn<PortfolioTableRow>[]>(
         () => [
             {
-                accessorFn: (r) => r.firm.displayName,
-                cell: ({ row }) => row.original.firm.displayName,
+                accessorFn: ({ firm, plan }) =>
+                    `${firm.displayName} ${plan.label}`,
+                cell: ({ row: { original: row } }) => (
+                    <span className="flex min-w-0 flex-col whitespace-normal">
+                        <span>{row.firm.displayName}</span>
+                        <span className="text-xs font-normal text-ink-muted">
+                            {[
+                                row.plan.label,
+                                hasCouponDiscount(row.entry)
+                                    ? t('portfolio.coupon')
+                                    : null,
+                                describePositionSizing(
+                                    toolsText,
+                                    row.entry,
+                                    globalInstrument,
+                                    globalStopPoints,
+                                ),
+                            ]
+                                .filter((part) => part !== null)
+                                .join(', ')}
+                        </span>
+                    </span>
+                ),
                 header: t('column.firm'),
                 id: 'firm',
                 meta: { isRowHeader: true },
             },
             {
-                accessorFn: (r) => r.plan.label,
-                cell: ({ row }) => row.original.plan.label,
-                header: t('column.plan'),
-                id: 'plan',
+                accessorFn: ({ sim }) => sim?.out.expectedMonthlyNet,
+                cell: ({ row }) => (
+                    <ComputedCell row={row.original}>
+                        {(out) => format.currency(out.expectedMonthlyNet)}
+                    </ComputedCell>
+                ),
+                header: t('portfolio.netPerMonth'),
+                id: 'combined',
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Number,
+                },
             },
             {
-                accessorFn: (r) => r.entry.count,
-                cell: ({ row }) => (
-                    <span className="font-medium tabular-nums">
-                        {row.original.entry.count}
-                        <span className="text-muted-foreground">
-                            {' / '}
-                            {row.original.firm.maxFundedAccounts(
-                                row.original.plan,
-                            )}
-                        </span>
-                    </span>
-                ),
+                accessorFn: ({ entry }) => entry.count,
+                cell: ({ row: { original: row } }) =>
+                    t('portfolio.accountsOf', {
+                        count: format.count(row.entry.count),
+                        max: format.count(row.firm.maxFundedAccounts(row.plan)),
+                    }),
                 header: t('column.accounts'),
                 id: 'accounts',
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Number,
+                },
             },
             {
-                accessorFn: (r) =>
-                    t(
-                        hasCouponDiscount(r.entry)
-                            ? 'portfolio.couponApplied'
-                            : 'portfolio.couponNone',
-                    ),
-                cell: ({ row }) =>
-                    t(
-                        hasCouponDiscount(row.original.entry)
-                            ? 'portfolio.couponApplied'
-                            : 'portfolio.couponNone',
-                    ),
-                header: t('portfolio.coupon'),
-                id: 'coupon',
-            },
-            {
-                accessorFn: (r) =>
-                    r.entry.instrument ?? globalInstrument ?? undefined,
-                cell: ({ row }) =>
-                    describePositionSizing(
-                        toolsText,
-                        row.original.entry,
-                        globalInstrument,
-                        globalStopPoints,
-                    ),
-                header: t('portfolio.sizing'),
-                id: 'sizing',
-            },
-            {
-                accessorFn: (r) => r.sim?.out.evalPassProbability,
-                cell: ({ row }) => (
-                    <ComputedCell row={row.original}>
-                        {(out) =>
-                            shareOfTrialsText(
-                                format,
-                                out,
-                                out.evalPassProbability,
-                            )
-                        }
-                    </ComputedCell>
-                ),
-                header: t('column.evalPass'),
-                id: 'evalPass',
-            },
-            {
-                accessorFn: (r) => r.sim?.out.fundedSurvivalProbability,
-                cell: ({ row }) => (
-                    <ComputedCell row={row.original}>
-                        {(out) =>
-                            shareOfTrialsText(
-                                format,
-                                out,
-                                out.fundedSurvivalProbability,
-                            )
-                        }
-                    </ComputedCell>
-                ),
-                header: t('column.fundedSurvive'),
-                id: 'fundedSurvive',
-            },
-            {
-                accessorFn: (r) => r.sim && measuredPassDays(r.sim.out),
-                cell: ({ row }) => (
-                    <ComputedCell row={row.original}>
-                        {(out) => (
-                            <ValueOrMissing
-                                reason={t('missingReason.noPassDays')}
-                                value={format.days(out.daysToPassP50)}
-                            />
-                        )}
-                    </ComputedCell>
-                ),
-                header: t('column.daysP50'),
-                id: 'days',
-            },
-            {
-                accessorFn: (r) =>
-                    r.sim
-                        ? r.sim.out.expectedMonthlyNet / r.entry.count
-                        : undefined,
+                accessorFn: ({ entry, sim }) =>
+                    sim && sim.out.expectedMonthlyNet / entry.count,
                 cell: ({ row }) => (
                     <ComputedCell row={row.original}>
                         {(out) =>
@@ -625,30 +587,16 @@ function PortfolioTable({
                 ),
                 header: t('portfolio.netPerAccount'),
                 id: 'net',
+                meta: {
+                    cardPriority: DataTableCardPriority.Detail,
+                    kind: DataTableColumnKind.Number,
+                },
             },
             {
-                accessorFn: (r) => r.sim?.out.expectedMonthlyNet,
+                accessorFn: ({ entry, sim }) =>
+                    sim && sim.out.expectedTotalCost / entry.count,
                 cell: ({ row }) => (
-                    <ComputedCell
-                        className="font-semibold text-foreground"
-                        row={row.original}
-                    >
-                        {(out) => format.currency(out.expectedMonthlyNet)}
-                    </ComputedCell>
-                ),
-                header: t('portfolio.combinedNet'),
-                id: 'combined',
-            },
-            {
-                accessorFn: (r) =>
-                    r.sim
-                        ? r.sim.out.expectedTotalCost / r.entry.count
-                        : undefined,
-                cell: ({ row }) => (
-                    <ComputedCell
-                        className="text-muted-foreground"
-                        row={row.original}
-                    >
+                    <ComputedCell row={row.original}>
                         {(out) =>
                             format.currency(
                                 out.expectedTotalCost /
@@ -659,6 +607,69 @@ function PortfolioTable({
                 ),
                 header: t('portfolio.costPerAccount'),
                 id: 'cost',
+                meta: {
+                    cardPriority: DataTableCardPriority.Detail,
+                    kind: DataTableColumnKind.Number,
+                },
+            },
+            {
+                accessorFn: ({ sim }) => sim?.out.evalPassProbability,
+                cell: ({ row }) => (
+                    <ComputedCell row={row.original}>
+                        {(out) =>
+                            shareOfTrialsText(
+                                format,
+                                out,
+                                out.evalPassProbability,
+                            )
+                        }
+                    </ComputedCell>
+                ),
+                header: t('portfolio.passed'),
+                id: 'evalPass',
+                meta: {
+                    cardPriority: DataTableCardPriority.Detail,
+                    kind: DataTableColumnKind.Number,
+                },
+            },
+            {
+                accessorFn: ({ sim }) => sim?.out.fundedSurvivalProbability,
+                cell: ({ row }) => (
+                    <ComputedCell row={row.original}>
+                        {(out) =>
+                            shareOfTrialsText(
+                                format,
+                                out,
+                                out.fundedSurvivalProbability,
+                            )
+                        }
+                    </ComputedCell>
+                ),
+                header: t('portfolio.fundedSurvival'),
+                id: 'fundedSurvive',
+                meta: {
+                    cardPriority: DataTableCardPriority.Detail,
+                    kind: DataTableColumnKind.Number,
+                },
+            },
+            {
+                accessorFn: ({ sim }) => sim && measuredPassDays(sim.out),
+                cell: ({ row }) => (
+                    <ComputedCell row={row.original}>
+                        {(out) => (
+                            <ValueOrMissing
+                                reason={t('missingReason.noPassDays')}
+                                value={format.days(out.daysToPassP50)}
+                            />
+                        )}
+                    </ComputedCell>
+                ),
+                header: t('portfolio.medianDays'),
+                id: 'days',
+                meta: {
+                    cardPriority: DataTableCardPriority.Detail,
+                    kind: DataTableColumnKind.Number,
+                },
             },
             rowActionsColumn<PortfolioTableRow>({
                 actionsOf: ({ entry, firm, plan }) => [

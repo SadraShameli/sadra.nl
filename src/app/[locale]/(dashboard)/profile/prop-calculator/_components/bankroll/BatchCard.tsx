@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPagesText';
 import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolsText';
@@ -11,6 +11,7 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { MissingValue } from '~/components/MissingValue';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
+import { FieldRow } from '~/components/ui/field';
 import { useText } from '~/lib/i18n/useText';
 import {
     economicsReasonText,
@@ -19,7 +20,8 @@ import {
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import { stableJson } from '~/lib/stableJson';
 
-import { BankrollField, BankrollFieldKind } from './BankrollField';
+import { BankrollField } from './BankrollField';
+import { BankrollNumberId } from './bankrollFields';
 import { bankrollExplicitBatchRequest } from './bankrollModel';
 import {
     BankrollRunStatus,
@@ -27,18 +29,18 @@ import {
 } from './BankrollRunStatus';
 import { BankrollSection } from './BankrollSection';
 import { readyValue } from './bankrollStatItems';
-import { parseBankrollPositiveIntField } from './bankrollUrlState';
+import { type BankrollFields } from './useBankrollFields';
 import { useBankrollVariant } from './useBankrollVariant';
 import { useToolsRequest } from './useToolsRequest';
 
-export function BatchCard() {
+export function BatchCard({ fields }: { readonly fields: BankrollFields }) {
     const engineText = useText('propEngine');
     const toolText = useText('propToolPages');
     const toolsText = useText('propTools');
     const { t } = useText('propToolPages.bankroll.batch');
     const { variant } = useBankrollVariant();
 
-    const [attempts, setAttempts] = useState<null | number>(null);
+    const { attempts } = fields.values;
 
     const requestKey =
         attempts === null ? null : stableJson({ attempts, variant });
@@ -58,57 +60,46 @@ export function BatchCard() {
             ? worker.state.result.result
             : null;
 
+    const isRequested = attempts !== null;
     return (
         <BankrollSection
             headingId="bankroll-batch-heading"
-            info={t('info')}
-            inputs={
-                <BankrollField
-                    id="bankroll-batch-attempts"
-                    info={t('attemptsInfo')}
-                    kind={BankrollFieldKind.Integer}
-                    label={t('attempts')}
-                    onChange={(raw) =>
-                        setAttempts(parseBankrollPositiveIntField(raw))
-                    }
-                    placeholder={t('attemptsPlaceholder')}
-                />
+            info={
+                <>
+                    <p>{t('info')}</p>
+                    <p>{t('compoundDistribution')}</p>
+                </>
             }
-            isComputing={isAwaitingRequestedResult(
-                attempts !== null,
-                worker.state,
-            )}
-            results={
-                result === null ? (
-                    <BankrollRunStatus
-                        emptyText={t('empty')}
-                        isRequested={attempts !== null}
-                        skeleton={
-                            <StatStrip
-                                isLoading
-                                items={batchItems(
-                                    toolText,
-                                    toolsText,
-                                    engineText,
-                                    null,
-                                )}
-                            />
-                        }
-                        state={worker.state}
-                    />
-                ) : (
-                    <StatStrip
-                        items={batchItems(
-                            toolText,
-                            toolsText,
-                            engineText,
-                            result,
-                        )}
-                    />
-                )
-            }
+            isComputing={isAwaitingRequestedResult(isRequested, worker.state)}
             title={t('title')}
-        />
+        >
+            <FieldRow columns={4}>
+                <BankrollField fields={fields} id={BankrollNumberId.Attempts} />
+            </FieldRow>
+            {result === null ? (
+                <BankrollRunStatus
+                    emptyText={t('empty')}
+                    isRefused={fields.hasRefused([BankrollNumberId.Attempts])}
+                    isRequested={isRequested}
+                    skeleton={
+                        <StatStrip
+                            isLoading
+                            items={batchItems(
+                                toolText,
+                                toolsText,
+                                engineText,
+                                null,
+                            )}
+                        />
+                    }
+                    state={worker.state}
+                />
+            ) : (
+                <StatStrip
+                    items={batchItems(toolText, toolsText, engineText, result)}
+                />
+            )}
+        </BankrollSection>
     );
 }
 
@@ -146,7 +137,6 @@ function batchItems(
             ),
         },
         {
-            caption: t('bankroll.batch.compoundDistribution'),
             id: 'loss-probability',
             label: t('bankroll.batch.lossProbability'),
             value: readyValue(result, (ready) =>
@@ -166,20 +156,6 @@ function batchItems(
                         ready.lossProbability,
                         LOSS_RISK_DRAWS,
                     )
-                ),
-            ),
-        },
-        {
-            caption: t('bankroll.batch.crossCheckCaption'),
-            id: 'cross-check',
-            label: t('bankroll.batch.crossCheck'),
-            value: readyValue(result, (ready) =>
-                ready.crossCheckLossProbability === null ? (
-                    <MissingValue
-                        reason={toolsText.t('missingReason.batchInputs')}
-                    />
-                ) : (
-                    format.percent(ready.crossCheckLossProbability)
                 ),
             ),
         },

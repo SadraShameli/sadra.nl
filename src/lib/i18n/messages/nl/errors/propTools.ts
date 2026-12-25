@@ -11,12 +11,11 @@ export const dutchPropToolsErrorMessages: Translated<
         planNotFound: 'Plan "{plan}" niet gevonden bij firm "{firm}".',
     },
     copySplit: {
-        duplicate: 'een split komt meer dan één keer voor',
-        empty: 'vul minstens één split in, bijvoorbeeld 1, 2, 10',
-        splitRange:
-            'elke split moet een heel aantal accounts zijn van 1 tot en met {max}',
-        tooMany: 'vul hoogstens {max} splits in',
-        totalRisk: 'het totale risico moet een positief dollarbedrag zijn',
+        duplicate: 'Vul elk aantal maar één keer in.',
+        empty: 'Vul minstens één aantal in, bijvoorbeeld 1; 2; 10.',
+        splitRange: 'Vul hele aantallen van 1 tot en met {max} in.',
+        tooMany: 'Vul hoogstens {max} aantallen in.',
+        totalRisk: 'Vul een bedrag boven 0 in.',
     },
     ladder: {
         emptyGrid: 'Het raster is leeg. Verruim het risicobereik of de stap.',
@@ -65,8 +64,8 @@ export const dutchPropToolsErrorMessages: Translated<
         unknownDayStop: 'de calculator kent deze dagstopregel niet',
         unknownFirm: 'de calculator kent deze firm niet',
         unreadable:
-            'de parameter voor {parameter, select, ds {de dagstopregel} dp {de eval-ladder} pf {het portfolio} other {het lab}} is geen leesbare base64-JSON',
-        unusableEvalLadder: 'de calculator kan deze eval-ladder niet gebruiken',
+            'de parameter voor {parameter, select, ds {de dagstopregel} dp {de evalladder} pf {het portfolio} other {het lab}} is geen leesbare base64-JSON',
+        unusableEvalLadder: 'de calculator kan deze evalladder niet gebruiken',
     },
     portfolio: {
         accountsCapped: 'Het maximum bij {firm} is {max}.',

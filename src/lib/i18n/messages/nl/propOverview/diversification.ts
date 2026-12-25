@@ -6,9 +6,9 @@ export const dutchPropOverviewDiversificationMessages: Translated<
 > = {
     emptyDescription: 'Je ziet hier hoe je geld over firms is verdeeld.',
     emptyTitle: 'Nog niets om te tonen',
-    funding: 'Accountgrootte, funded en live',
+    funding: 'Accountgrootte per firm',
     noFunding: 'Nog geen funded of live account',
     noPayout: 'Nog geen payouts',
-    payouts: 'Ontvangen payouts',
+    payouts: 'Payouts per firm',
     share: 'Deel',
 };

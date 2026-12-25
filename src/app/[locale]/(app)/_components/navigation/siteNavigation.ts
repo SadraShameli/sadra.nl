@@ -40,6 +40,7 @@ export enum NavEntryId {
     PropCalculator = 'prop-calculator',
     Readings = 'readings',
     Recordings = 'recordings',
+    SelectedProjects = 'selected-projects',
     SensorHub = 'sensor-hub',
     Terms = 'terms',
     TradeChecklist = 'trade-checklist',
@@ -70,7 +71,6 @@ export interface NavMenu {
     readonly entries: readonly [NavEntry, ...NavEntry[]];
     readonly id: NavMenuId;
     readonly labelKey: NavigationKey;
-    readonly overview?: NavLink;
 }
 
 type NavHref = AppRoute | UrlObject;
@@ -164,7 +164,9 @@ function projectEntry({
     };
 }
 
-const [firstProject, ...otherProjects] = featuredPortfolioProjects;
+const portfolioEntries = featuredPortfolioProjects
+    .filter(({ id }) => id !== FeaturedProjectId.SensorHub)
+    .map((project) => projectEntry(project));
 
 export const NAV_MENUS: readonly NavMenu[] = [
     {
@@ -174,15 +176,17 @@ export const NAV_MENUS: readonly NavMenu[] = [
     },
     {
         entries: [
-            projectEntry(firstProject),
-            ...otherProjects.map((project) => projectEntry(project)),
+            {
+                descriptionKey: 'menu.selectedProjectsDescription',
+                href: homeSectionHref(HomeSectionId.Portfolio),
+                id: NavEntryId.SelectedProjects,
+                labelKey: 'menu.selectedProjects',
+                links: [],
+            },
+            ...portfolioEntries,
         ],
         id: NavMenuId.Portfolio,
         labelKey: 'homeSections.portfolio',
-        overview: {
-            href: homeSectionHref(HomeSectionId.Portfolio),
-            labelKey: 'menu.selectedProjects',
-        },
     },
     {
         entries: [
@@ -207,13 +211,16 @@ export const NAV_MENUS: readonly NavMenu[] = [
                 labelKey: 'homeSections.recordings',
                 links: [],
             },
+            {
+                descriptionKey: 'projectLines.sensorHub',
+                href: featuredProjectHref(FeaturedProjectId.SensorHub),
+                id: NavEntryId.SensorHub,
+                labelKey: 'menu.aboutProject',
+                links: [],
+            },
         ],
         id: NavMenuId.SensorHub,
         labelKey: homeSection(HomeSectionId.SensorHub).labelKey,
-        overview: {
-            href: featuredProjectHref(FeaturedProjectId.SensorHub),
-            labelKey: 'menu.aboutProject',
-        },
     },
     {
         entries: [
@@ -250,19 +257,6 @@ export const NAV_MENUS: readonly NavMenu[] = [
         labelKey: 'homeSections.about',
     },
 ];
-
-export function navEntryPages(
-    { href, links }: NavEntry,
-    overview: NavLink | undefined,
-): readonly NavLink[] {
-    if (links.length > 0) return links;
-    const isOnHomepage = typeof href !== 'string' || href.includes('#');
-    const page: NavLink = {
-        href,
-        labelKey: isOnHomepage ? 'menu.viewOnHomepage' : 'menu.openPage',
-    };
-    return overview === undefined ? [page] : [page, overview];
-}
 
 export const HOME_SECTION_MENU: Readonly<Record<HomeSectionId, NavMenuId>> = {
     [HomeSectionId.About]: NavMenuId.About,

@@ -2,17 +2,18 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CapUsageCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/CapUsageCard';
 import { CushionBoardCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/CushionBoardCard';
 import { DiversificationCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/DiversificationCard';
 import { FunnelCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/FunnelCard';
 import {
     type CushionBoardCardModel,
+    FunnelCohortStage,
+    PooledCapScope,
     type TimelineCardModel,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
+import { PooledCapCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/PooledCapCard';
 import { TimelineCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/TimelineCard';
 import { ViolationsCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/ViolationsCard';
-import { RuleViolationKind } from '~/lib/prop-accounts';
 
 type CushionRow = CushionBoardCardModel['rows'][number];
 
@@ -20,25 +21,17 @@ type TimelineRow = TimelineCardModel['entries'][number];
 
 function cushionRow(
     account: string,
-    rank: number,
-    cushionCents: number,
     cushion: string,
+    basis: string,
 ): CushionRow {
     return {
         account,
         asOf: '2026-09-25',
-        basis: 'Funded',
+        basis,
         cushion,
         floor: '$50,000',
         key: account,
-        rank: String(rank),
-        ratio: `${String(rank)}.0R`,
-        sortValues: {
-            cushion: cushionCents,
-            floor: 5_000_000,
-            rank,
-            ratio: rank,
-        },
+        lossesLeft: '4',
     };
 }
 
@@ -55,6 +48,19 @@ function entry(
         description: amount === null ? 'Purchased' : 'Payout paid',
         key: account,
         on,
+    };
+}
+
+function violation(account: string, cost: string, costCents: number) {
+    return {
+        account,
+        cost,
+        costCents,
+        href: `/profile/prop-calculator/accounts/${account}` as const,
+        key: account,
+        kind: 'Position too large',
+        occurredOn: '2026-09-25',
+        source: 'Added by you',
     };
 }
 
@@ -124,6 +130,7 @@ describe('sorting the overview cards', () => {
                         entry('Fee', '2026-09-01', '-$150', -15_000),
                     ],
                 }}
+                notices={[]}
             />,
         );
         expect(column(1)).toEqual(['Newest', 'Thousand', 'Two hundred', 'Fee']);
@@ -151,37 +158,29 @@ describe('sorting the overview cards', () => {
                         ),
                     ],
                 }}
+                notices={[]}
             />,
         );
         search('thousand');
         expect(column(1)).toEqual(['Thousand']);
     });
 
-    it('starts the cushion board in rank order and keeps an account without a cushion last both ways', () => {
+    it('keeps the cushion board in the order of the ranking, per stage', () => {
         render(
             <CushionBoardCard
                 model={{
-                    disclosure: 'Ranked by cushion in risk units.',
+                    disclosure: 'Ranked per stage.',
                     rows: [
-                        cushionRow('Large', 1, 100_000, '$1,000'),
-                        cushionRow('Small', 2, 20_000, '$200'),
+                        cushionRow('Near', '$200', 'Funded'),
+                        cushionRow('Eval', '$500', 'Eval'),
+                        cushionRow('Far', '$1,000', 'Funded'),
                     ],
-                    unavailable: [
-                        {
-                            account: 'Unread',
-                            isAwaitingSnapshot: true,
-                            key: 'unread',
-                            reason: 'it has no balance yet',
-                        },
-                    ],
+                    unavailable: [],
                 }}
             />,
         );
-        expect(column(1)).toEqual(['Large', 'Small', 'Unread']);
-        sortBy('Cushion');
-        expect(column(1)).toEqual(['Small', 'Large', 'Unread']);
-        sortBy('Cushion');
-        expect(column(1)).toEqual(['Large', 'Small', 'Unread']);
+        expect(column(0)).toEqual(['Funded', 'Near', 'Far', 'Eval', 'Eval']);
+        expect(container.querySelector(':scope thead button')).toBeNull();
     });
 
     it('starts the firm shares at the largest amount and sorts them by the number', () => {
@@ -213,31 +212,17 @@ describe('sorting the overview cards', () => {
         expect(column(0)).toEqual(['Beta', 'Alpha']);
     });
 
-    it('sorts the violation kinds by cost in cents', () => {
+    it('sorts the violations by cost in cents', () => {
         render(
             <ViolationsCard
                 model={{
-                    byKind: [
-                        {
-                            cost: '$1,000',
-                            costCents: 100_000,
-                            count: 1,
-                            key: RuleViolationKind.Oversize,
-                            kind: RuleViolationKind.Oversize,
-                        },
-                        {
-                            cost: '$200',
-                            costCents: 20_000,
-                            count: 3,
-                            key: RuleViolationKind.ChasedLoss,
-                            kind: RuleViolationKind.ChasedLoss,
-                        },
-                    ],
-                    detectedCount: 0,
                     disclosures: [],
-                    manualCount: 4,
                     netCost: '$1,200',
                     netCostShareOfNetCash: null,
+                    rows: [
+                        violation('large', '$1,000', 100_000),
+                        violation('small', '$200', 20_000),
+                    ],
                 }}
             />,
         );
@@ -247,23 +232,28 @@ describe('sorting the overview cards', () => {
 
     it('sorts figure columns by their raw count', () => {
         render(
-            <CapUsageCard
+            <PooledCapCard
                 model={{
-                    disclosure: 'Caps are counted per plan.',
+                    countingNote: 'Active accounts count.',
+                    householdNote: null,
+                    leftOutNote: null,
                     rows: ['10', '9'].map((cap) => ({
                         cap,
                         freeSlots: cap,
                         key: cap,
                         note: null,
                         plan: `Plan ${cap}`,
+                        poolFreeSlots: 'n/a',
+                        scope: PooledCapScope.CapScopeUnverified,
                         sortValues: {
                             cap: Number(cap),
                             freeSlots: Number(cap),
+                            poolFreeSlots: null,
                             used: 0,
                         },
                         used: '0',
                     })),
-                    unresolvedNote: null,
+                    scopeNote: null,
                 }}
             />,
         );
@@ -281,12 +271,19 @@ describe('sorting the overview cards', () => {
                     rows: [],
                     stageDollars: [
                         {
-                            fees: '$350',
                             firm: 'Alpha',
-                            key: 'alpha-purchased',
-                            net: '-$350',
-                            netPayouts: '$0',
-                            stage: 'Purchased',
+                            key: 'alpha',
+                            stages: {
+                                [FunnelCohortStage.FirstPayout]: null,
+                                [FunnelCohortStage.Funded]: null,
+                                [FunnelCohortStage.MovedLive]: null,
+                                [FunnelCohortStage.Passed]: null,
+                                [FunnelCohortStage.Purchased]: {
+                                    fees: '$350',
+                                    net: '-$350',
+                                    netPayouts: '$0',
+                                },
+                            },
                         },
                     ],
                     unresolvedNote: null,

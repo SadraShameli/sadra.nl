@@ -73,7 +73,7 @@ export const propEngineErrorMessages = {
             'the typical expectancy ceiling ({typical, number, exact}R) must not exceed the strong one ({strong, number, exact}R)',
         ladderFractionCount: 'Enter 1 to {max, number} ladder fractions',
         ladderFractions:
-            'ladder fractions must sum to 1, got {total, number, exact}',
+            'The steps must add up to 100%, not {total, number, ::percent .##}',
         retainedCushion:
             'Keep at least {minimum, number, usd} after a payout, or allow a lower retained cushion in the rulebook',
         retainedCushionRequest:

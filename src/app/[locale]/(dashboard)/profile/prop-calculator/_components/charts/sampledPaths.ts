@@ -1,9 +1,18 @@
+import { type SimOutputs } from '~/lib/prop-calculator';
 import { median } from '~/lib/prop-calculator/stats';
 
 export interface SampledPathRow {
     readonly day: number;
     readonly median: number;
     readonly [path: `p${number}`]: null | number;
+}
+
+export function evalEndDayOf({
+    daysToPassP50,
+}: Pick<SimOutputs, 'daysToPassP50'>): null | number {
+    return Number.isFinite(daysToPassP50) && daysToPassP50 > 0
+        ? Math.round(daysToPassP50)
+        : null;
 }
 
 export function sampledPathRows(

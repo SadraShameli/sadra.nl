@@ -4,8 +4,7 @@ export const tradeChecklistLabelsMessages = {
     confluenceGroups: {
         entry: 'Reasons at the entry',
         liquidity: 'Extra price targets',
-        liquidityHint:
-            'Price levels at the entry, besides the main target you chose in step 4.',
+        liquidityHint: 'Levels besides your target from step 4.',
     },
     deviations: {
         'chased-entry': 'Chased the price',
@@ -48,6 +47,19 @@ export const tradeChecklistLabelsMessages = {
         take: 'Take',
     },
     setupTypes: { continuation: 'Continuation', reversal: 'Reversal' },
+    terms: {
+        BB: 'Breaker block',
+        IFVG: 'Inverse fair value gap',
+        NDOG: 'New day opening gap',
+        NWOG: 'New week opening gap',
+        OB: 'Order block',
+        ORG: 'Opening range gap',
+        OTE: 'Optimal trade entry',
+        POC: 'Point of control',
+        'REH/REL': 'Relative equal highs or lows',
+        VAH: 'Value area high',
+        VAL: 'Value area low',
+    },
     weightHints: {
         bias: 'The weekly, daily and lower charts point the same way.',
         context:

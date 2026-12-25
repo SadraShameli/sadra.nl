@@ -20,6 +20,7 @@ export function DashboardActions({
 
 export function DashboardPage({
     actions,
+    areActionsBesideTitle,
     backLink,
     children,
     description,
@@ -27,6 +28,7 @@ export function DashboardPage({
     title,
 }: {
     readonly actions?: ReactNode;
+    readonly areActionsBesideTitle?: boolean;
     readonly backLink?: PageHeaderBackLink;
     readonly children: ReactNode;
     readonly description: ReactNode;
@@ -39,6 +41,7 @@ export function DashboardPage({
             <PageHeader
                 actions={actions}
                 actionsReference={setSlot}
+                areActionsBesideTitle={areActionsBesideTitle}
                 backLink={backLink}
                 lead={description}
                 meta={meta}

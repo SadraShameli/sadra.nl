@@ -5,19 +5,10 @@ export const dutchCopyGroupsPageMessages: Translated<
     typeof copyGroupsPageMessages
 > = {
     accountsLoadFailed: 'Je accounts konden niet worden geladen',
+    addAccount: 'Account toevoegen',
     archived: 'Gearchiveerd',
-    conflict: {
-        explanation:
-            '{candidate} zit in de fase {stage}, maar {group} heeft accounts in een andere fase: {members}. Alle accounts in een groep moeten in dezelfde fase zitten.',
-        member: '{label} ({stage})',
-        memberWithState: '{label} ({stage}, {state})',
-        thisAccount: 'Dit account',
-        title: '{account} kan niet bij {group}',
-    },
     create: {
         created: '{name} toegevoegd.',
-        form: 'Copy group toevoegen',
-        name: 'Naam van de groep',
         submit: 'Copy group toevoegen',
     },
     delete: {
@@ -31,32 +22,32 @@ export const dutchCopyGroupsPageMessages: Translated<
     emptyDescription:
         'Voeg een groep toe voor de accounts die je trade copier samen handelt.',
     emptyTitle: 'Nog geen copy groups',
+    emptyWithoutAccounts:
+        'Voeg eerst je accounts toe. Daarna zet je de accounts die samen handelen in een groep.',
     lead: 'Accounts die dezelfde trades nemen via een trade copier.',
     loadFailed: 'Je copy groups konden niet worden geladen',
     members: {
-        accountToAdd: 'Account om aan {group} toe te voegen',
-        add: 'Account toevoegen',
-        addForm: 'Een account aan {group} toevoegen',
-        addTo: 'Aan {group} toevoegen',
+        account: 'Account',
+        addAccountToGroup: '{account} aan een groep toevoegen',
+        addTo: 'Account aan {group} toevoegen',
+        addToGroup: 'Aan een groep toevoegen',
         choose: 'Kies een account',
-        chooseRequired: 'Kies een account om toe te voegen.',
+        chooseGroup: 'Kies een groep',
+        group: 'Groep',
         inactive: 'Inactieve of gearchiveerde accounts',
         inactiveInfo:
-            'Ze tellen niet mee voor de grootte van de groep, maar ze moeten in dezelfde fase zitten.',
-        inactiveTitle: 'Inactieve of gearchiveerde accounts',
-        option: '{label} ({stage}, {firm})',
+            'Ze tellen niet mee voor de grootte van de groep, maar ze moeten wel in dezelfde fase zitten.',
+        option: '{label} ({firm})',
         removeFrom: 'Uit {group} halen',
     },
-    metaDescription: 'Accounts die dezelfde trades nemen via een trade copier.',
-    metaTitle: 'Copy groups',
     mixedStages: {
         detail: '{summary}. {roster}. Accounts in verschillende fases ({stages}) hebben een andere grootte nodig, dus houd één fase in deze groep en haal de andere nu van de copier.',
         title: 'Accounts in verschillende fases',
     },
+    mixedSummary: '{stages} bij {firms}',
+    name: 'Naam van de groep',
     rename: {
-        button: 'Naam van {name} wijzigen',
-        cancel: 'Annuleren',
-        label: 'Nieuwe naam voor {name}',
+        button: '{name} bewerken',
         save: 'Naam opslaan',
     },
     simulation: {
@@ -80,8 +71,8 @@ export const dutchCopyGroupsPageMessages: Translated<
                 note: 'Wat de overgebleven accounts nog kunnen uitbetalen. Dit heb je niet ontvangen.',
             },
             'realized-payout': {
-                label: 'Payouts van de groep',
-                note: 'Wat je in {days} dagen ontvangt, alle accounts samen.',
+                label: 'Payouts in {days} dagen',
+                note: 'Wat je ontvangt, alle accounts samen.',
             },
             'reset-fees': {
                 label: 'Kosten van funded resets',
@@ -91,13 +82,15 @@ export const dutchCopyGroupsPageMessages: Translated<
         heading: 'Als alle accounts samen verliezen',
         leftOut:
             'Niet meegerekend, omdat er geen grootte te berekenen was: {accounts}.',
+        margin: 'Marge ± {margin}',
         method: 'De accounts winnen en verliezen samen. Elk account riskeert {risk} per trade, {days} dagen lang, in {trials} simulaties.',
         noBust: 'In geen enkele simulatie ging een account verloren',
         noSize: 'Deze groep heeft nog geen grootte.',
         notSimulated: 'Niet gesimuleerd',
         notSimulatedReason: 'Niet gesimuleerd: {reason}',
         run: 'Groep simuleren',
-        runAgain: 'Opnieuw uitvoeren',
+        runAgain: 'Opnieuw simuleren',
+        running: 'Simuleren…',
     },
     sizing: {
         appearsOnceLoaded: 'De grootte van de groep verschijnt hier.',
@@ -105,11 +98,13 @@ export const dutchCopyGroupsPageMessages: Translated<
             'Eén contract bij deze stop riskeert meer dan {accounts} mag nemen.',
         contracts: 'Contracten per account',
         contractsCaption: '{risk} per contract bij deze stop',
+        contractsHint: 'Vul je stop in om te zien hoeveel contracten passen.',
+        contractsTitle: 'Contracten voor je stop',
         countBlock: 'Samen een payout aanvragen voor {accounts}: {reason}.',
         divergence:
             '{account} kan {ownRisk} nemen op trade {trade}, maar de groep neemt het laagste bedrag: {groupRisk}',
         enterBalance:
-            'Vul het saldo van vandaag van {account} in om de grootte van de groep te zien.',
+            'Vul het saldo van vandaag in om de grootte van de groep te zien.',
         exposureInfo:
             'Het meeste dat de groep op één dag kan verliezen, alle accounts samen.',
         failed: 'De grootte kon niet worden gecontroleerd',
@@ -124,8 +119,11 @@ export const dutchCopyGroupsPageMessages: Translated<
         liveTriggersNotChecked:
             'Niet alle regels voor live gaan zijn hier bekend, dus controleer zelf of een payout een account live zet.',
         loading: 'De grootte van de groep wordt nog geladen.',
+        lowestDecides:
+            'Elk account neemt dezelfde trade, dus het account dat het minste mag riskeren bepaalt het.',
         maxDailyLoss: 'Meeste dat je op een dag kunt verliezen',
         memberStop: '{account}: {reason}',
+        openAccount: 'Account openen',
         payoutCountConcurrent:
             'Dit telt alle accounts die klaar zijn voor een payout alsof ze samen aanvragen.',
         payoutCountNotChecked:
@@ -133,14 +131,16 @@ export const dutchCopyGroupsPageMessages: Translated<
         refused: 'Er past geen positie bij deze stop',
         refusedDetail: 'Eén contract riskeert al {risk}.',
         shareOfCushion: '{share} van de buffer van alle accounts',
-        source: 'Bron: {sources}.',
+        shortLadder:
+            'De tabel gaat uit van een verlies op elke trade. Na {count, plural, one {{count, number} verlies} other {{count, number} verliezen}} op rij is er die dag geen volgende trade.',
         staleTitle: 'Het saldo van {account} is van {date}, dat is te oud',
         stateUnknown: 'het account kon niet worden gecontroleerd',
         unreadableTitle:
             'Geen grootte, omdat {account} niet kon worden gecontroleerd',
         unsizedTitle: 'Voor {account} was geen grootte te berekenen',
     },
-    stagesAndFirms: '{stages}. Firms: {firms}',
+    summary:
+        '{stage, select, eval {{count, plural, one {{count, number} account} other {{count, number} accounts}} in evaluatie} funded {{count, plural, one {{count, number} funded account} other {{count, number} funded accounts}}} other {{count, plural, one {{count, number} live account} other {{count, number} live accounts}}}} bij {firms}',
     terms: {
         dailyCeiling: 'Stop bij {amount} winst op een dag.',
         dailyTrigger: 'Stop met handelen bij {amount} op een dag.',
@@ -156,7 +156,5 @@ export const dutchCopyGroupsPageMessages: Translated<
             none: 'Geen regel om voor de dag te stoppen.',
         },
     },
-    title: 'Copy groups',
-    unassignedEmpty: 'Elk actief account zit in een groep.',
     unassignedTitle: 'Accounts zonder groep',
 };

@@ -138,6 +138,12 @@ export function DataTableToolbar<TData extends RowData>({
                     id={filtersId}
                 >
                     {filters}
+                    {hasColumnsMenu && (
+                        <DataTableColumnsMenu
+                            className="hidden justify-center! table-cards:flex"
+                            table={table}
+                        />
+                    )}
                     {hasClearButton && (
                         <ClearFiltersButton
                             active={isFiltered}
@@ -147,6 +153,13 @@ export function DataTableToolbar<TData extends RowData>({
                     )}
                 </div>
             )}
+            {!hasFilters && hasColumnsMenu && (
+                <DataTableColumnsMenu
+                    className="hidden table-cards:flex"
+                    isIconOnly
+                    table={table}
+                />
+            )}
             {(end !== undefined || hasColumnsMenu) && (
                 <div
                     className={cn(
@@ -155,7 +168,12 @@ export function DataTableToolbar<TData extends RowData>({
                     )}
                 >
                     {end}
-                    {hasColumnsMenu && <DataTableColumnsMenu table={table} />}
+                    {hasColumnsMenu && (
+                        <DataTableColumnsMenu
+                            className="table-cards:hidden"
+                            table={table}
+                        />
+                    )}
                 </div>
             )}
         </div>
@@ -192,7 +210,7 @@ function PhoneSort<TData extends RowData>({
     if (fields.length === 0) return null;
     const Arrow = isDescending ? ArrowDown : ArrowUp;
     return (
-        <div className="hidden min-w-0 flex-1 items-center gap-2 table-cards:flex">
+        <div className="hidden min-w-44 flex-1 items-center gap-2 table-cards:flex">
             <ToolbarSelect
                 className="max-w-none min-w-0 flex-1"
                 label={t('sortBy')}

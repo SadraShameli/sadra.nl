@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 
-import { chooseRowAction } from '../../components/rowActionsMenu';
 import { type FakeRow, readTable } from '../../server/fakeDatabase';
 import { resolveServerTree } from '../resolveServerTree';
 import { assessment } from './assessmentFixture';
@@ -182,15 +181,13 @@ describe('trade checklist pages with one unreadable stored row', () => {
 
         it('is listed in the journal and opens with a notice', async () => {
             await render(JournalPage());
-            expect(container.textContent).toContain('2 of 2 assessments');
-            const menus = container.querySelectorAll(
-                ':scope tbody .app-row-actions',
+            const rows = container.querySelectorAll<HTMLElement>(
+                ':scope tbody [data-row-open]',
             );
-            expect(menus).toHaveLength(2);
-            const label = menus[1]
-                ?.getAttribute('aria-label')
-                ?.replace(/^View: /, '');
-            chooseRowAction(label ?? '', 'View');
+            expect(rows).toHaveLength(2);
+            act(() => {
+                rows[1]?.click();
+            });
             const dialog = document.querySelector('[role="dialog"]');
             expect(dialog?.textContent).toContain(DETAILS_UNREADABLE);
             expect(dialog?.textContent).not.toContain('Not scored');
@@ -224,6 +221,7 @@ describe('trade checklist pages with one unreadable stored row', () => {
 
     it('opens the calendar on the month in the time zone of the plan', async () => {
         vi.setSystemTime(new Date('2026-10-01T02:00:00Z'));
+        fake.assessments = [assessmentRow('graded')];
         await render(
             CalendarPage({
                 params: Promise.resolve({ locale: 'en' }),
@@ -234,16 +232,18 @@ describe('trade checklist pages with one unreadable stored row', () => {
     });
 
     it('says when older assessments are left out of the recent list', async () => {
-        fake.assessments = Array.from({ length: 50 }, (_, index) =>
-            assessmentRow(`row-${index}`),
+        fake.assessments = Array.from({ length: 5 }, (_, index) =>
+            assessmentRow(`row-${index}`, { total: 71 }),
         );
         await render(ChecklistPage());
-        expect(container.textContent).toContain(
-            'Only the newest 50 assessments are listed.',
-        );
-        fake.assessments = fake.assessments.slice(1);
+        expect(container.textContent).toContain('Newest 5 of 71');
+        fake.assessments = fake.assessments.map((row) => ({
+            ...row,
+            total: 5,
+        }));
         await render(ChecklistPage());
-        expect(container.textContent).not.toContain('are listed.');
+        expect(container.textContent).toContain('5 assessments');
+        expect(container.textContent).not.toContain('Newest');
     });
 
     it('opens the checklist with a plan whose settings are incomplete and says so', async () => {

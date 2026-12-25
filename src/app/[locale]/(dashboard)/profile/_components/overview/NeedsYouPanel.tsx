@@ -3,10 +3,12 @@ import {
     CircleCheck,
     ClipboardCheck,
     Dumbbell,
+    ListChecks,
     TriangleAlert,
 } from 'lucide-react';
 
 import { DashboardRow } from '~/components/dashboard';
+import { EmptyState } from '~/components/ui/empty-state';
 import {
     type AttentionEntry,
     AttentionKind,
@@ -15,37 +17,46 @@ import {
 import { useText } from '~/lib/i18n/useText';
 import { routes } from '~/lib/site/routes';
 
-import { OverviewEmpty } from './OverviewEmpty';
 import { OverviewPanel } from './OverviewPanel';
 import { OverviewRows, PendingOverviewRows } from './OverviewRows';
-import { prepProgressText } from './overviewText';
+import { relativeDayLabel } from './overviewText';
 import { useFreshPlanDay } from './useFreshPlanDay';
 
 export function NeedsYouPanel({
     entries,
+    isPlanToReview,
     now,
     prep,
 }: {
     readonly entries: readonly AttentionEntry[];
+    readonly isPlanToReview: boolean;
     readonly now: Date | null;
     readonly prep: null | OverviewPrep;
 }) {
     const { t } = useText('profile.overview.attention');
     useFreshPlanDay(now, prep?.date);
-    const isPrepOpen = prep === null || prep.openChecks.length > 0;
+    const openPrep = prep !== null && prep.openChecks.length > 0 ? prep : null;
     return (
         <OverviewPanel title={t('title')}>
             {now === null ? (
                 <PendingOverviewRows />
-            ) : isPrepOpen || entries.length > 0 ? (
+            ) : isPlanToReview || openPrep !== null || entries.length > 0 ? (
                 <OverviewRows>
-                    {isPrepOpen && <PrepRow now={now} prep={prep} />}
+                    {isPlanToReview && (
+                        <DashboardRow
+                            detail={t('starterPlanHint')}
+                            href={routes.profile.tradingPlans}
+                            icon={ListChecks}
+                            title={t('starterPlan')}
+                        />
+                    )}
+                    {openPrep !== null && <PrepRow now={now} prep={openPrep} />}
                     {entries.map((entry) => (
                         <AttentionRow entry={entry} key={entry.kind} />
                     ))}
                 </OverviewRows>
             ) : (
-                <OverviewEmpty
+                <EmptyState
                     description={t('emptyHint')}
                     icon={CircleCheck}
                     title={t('emptyTitle')}
@@ -88,6 +99,7 @@ function AttentionRow({ entry }: { readonly entry: AttentionEntry }) {
                                   count: String(entry.count - 1),
                               })
                     }
+                    end={t('accounts', { count: entry.count })}
                     href={
                         isSingle
                             ? routes.propCalculator.accounts.detail(
@@ -119,26 +131,17 @@ function PrepRow({
     prep,
 }: {
     readonly now: Date;
-    readonly prep: null | OverviewPrep;
+    readonly prep: OverviewPrep;
 }) {
     const text = useText('profile.overview');
     const { t } = text;
-    return prep === null ? (
+    return (
         <DashboardRow
-            detail={t('prep.noPlanHint')}
-            href={routes.profile.tradingPlans}
-            icon={ClipboardCheck}
-            title={t('prep.createPlan')}
-        />
-    ) : (
-        <DashboardRow
-            detail={prepProgressText(text, {
-                date: prep.date,
-                done: prep.totalChecks - prep.openChecks.length,
-                now,
-                total: prep.totalChecks,
+            detail={t('prep.progress', {
+                done: String(prep.totalChecks - prep.openChecks.length),
+                total: String(prep.totalChecks),
             })}
-            end={t('today')}
+            end={relativeDayLabel(text, prep.date, now)}
             href={routes.tradeChecklist.prep}
             icon={ClipboardCheck}
             title={t('prep.finish')}

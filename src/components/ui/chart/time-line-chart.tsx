@@ -12,7 +12,7 @@ import {
     ChartTimeAxis,
     ChartValueAxis,
 } from './chart-axes';
-import { ChartArea, isDotted } from './chart-series';
+import { ChartArea, ChartLine, isDotted } from './chart-series';
 import { ChartTooltip } from './chart-tooltip';
 import { SeriesLook } from './series-look';
 import { timeAxisOf } from './time-axis';
@@ -24,6 +24,7 @@ interface TimeLineChartProperties extends Pick<
 > {
     readonly hasZero?: boolean;
     readonly label: string;
+    readonly limitLabel?: string;
     readonly marks?: {
         readonly label: string;
         readonly times: readonly number[];
@@ -36,16 +37,19 @@ interface TimeLineChartProperties extends Pick<
 
 interface TimePoint {
     readonly at: number;
+    readonly limit?: null | number;
     readonly value: number;
 }
 
 const TIME_KEY = 'at' satisfies keyof TimePoint;
 const VALUE_KEY = 'value' satisfies keyof TimePoint;
+const LIMIT_KEY = 'limit' satisfies keyof TimePoint;
 const MARK_KEY = 'mark';
 
 export default function TimeLineChart({
     hasZero = false,
     label,
+    limitLabel,
     marks,
     points,
     tickTextOf,
@@ -65,7 +69,9 @@ export default function TimeLineChart({
     const scale = useMemo(
         () =>
             valueScaleOf(
-                points.map(({ value }) => value),
+                points.flatMap(({ limit, value }) =>
+                    limit == null ? [value] : [value, limit],
+                ),
                 { hasZero },
             ),
         [hasZero, points],
@@ -77,6 +83,9 @@ export default function TimeLineChart({
     );
     const config: ChartConfig = {
         [VALUE_KEY]: { label, look: SeriesLook.Solid },
+        ...(limitLabel !== undefined && {
+            [LIMIT_KEY]: { label: limitLabel, look: SeriesLook.Dashed },
+        }),
         ...(marks !== undefined &&
             markTimes.length > 0 && {
                 [MARK_KEY]: { label: marks.label, look: SeriesLook.Dotted },
@@ -105,6 +114,7 @@ export default function TimeLineChart({
                     dataKey={VALUE_KEY}
                     hasDots={isDotted(points.length)}
                 />
+                {limitLabel !== undefined && <ChartLine dataKey={LIMIT_KEY} />}
             </ComposedChart>
         </ChartContainer>
     );

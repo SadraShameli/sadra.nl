@@ -1,424 +1,332 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, CheckCheck } from 'lucide-react';
-import { useEffect, useRef } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
-import { z } from 'zod';
+import { Check, ListPlus } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 
-import type { SetType, UnitDistance, UnitWeight } from '~/lib/lifting/types';
-
+import {
+    setResultText,
+    setTypeText,
+    type SetUnits,
+} from '~/app/[locale]/(dashboard)/profile/lifting/_components/setText';
 import { NumberStepper } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/NumberStepper';
-import { deleteRowAction, RowActionsMenu } from '~/components/RowActionsMenu';
+import {
+    deleteRowAction,
+    RowActionKind,
+    RowActionsMenu,
+} from '~/components/RowActionsMenu';
+import { TypedNumberInput } from '~/components/TypedNumberInput';
 import { Button } from '~/components/ui/button';
-import { Field, FieldLabel } from '~/components/ui/field';
+import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { useText } from '~/lib/i18n/useText';
-import { DistanceUnit, WeightUnit } from '~/lib/lifting/format';
+import { ClockDuration } from '~/lib/lifting/format';
 import { cn } from '~/lib/utilities';
 
-const TEMPO_PATTERN = /^\d-\d-\d-\d$/;
+import {
+    type LoggedSet,
+    setFormSchema,
+    type SetFormValues,
+    setFormValuesOf,
+    type SetValues,
+    setValuesOf,
+} from './setForm';
 
-const logSetFormSchema = z.object({
-    displayWeight: z.number().min(0),
-    distance: z.string(),
-    duration: z.string(),
-    reps: z.number().int().min(0),
-    rir: z.string(),
-    rpe: z.string(),
-    tempo: z.string(),
-});
-export interface SetRowData {
-    completedAt: Date | null;
-    distanceM: null | number;
-    durationS: null | number;
-    id: string;
-    order: number;
-    reps: null | number;
-    rir: null | number;
-    rpe: null | number;
-    tempo: null | string;
-    type: SetType;
-    weightKg: null | number;
-}
+type SetField = keyof SetFormValues;
 
-type SetRowFormValues = z.infer<typeof logSetFormSchema>;
+const WEIGHT_STEP_KG = 2.5;
+const WEIGHT_STEP_LB = 5;
 
-interface SetRowProperties {
-    busy?: boolean;
-    onComplete: (
-        id: string,
-        values: {
-            distanceM: null | number;
-            durationS: null | number;
-            reps: null | number;
-            rir: null | number;
-            rpe: null | number;
-            tempo: null | string;
-            weightKg: null | number;
-        },
-    ) => void;
-    onDelete: (id: string) => void;
-    set: SetRowData;
-    unitDistance: UnitDistance;
-    unitWeight: UnitWeight;
-    weightStepKg?: number;
-}
+const LIFT_FIELDS: readonly SetField[] = ['weight', 'reps', 'rpe'];
+const CARDIO_FIELDS: readonly SetField[] = ['distance', 'duration', 'rpe'];
+const ALL_FIELDS: readonly SetField[] = [
+    'weight',
+    'reps',
+    'rpe',
+    'rir',
+    'tempo',
+    'distance',
+    'duration',
+];
+
+export const SET_GRID_CLASS =
+    'grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_3.5rem] gap-2 md:grid-cols-[8rem_10.5rem_8.5rem_5rem_minmax(0,1fr)_auto]';
 
 export function SetRow({
-    busy = false,
-    onComplete,
+    exerciseName,
+    isBusy,
+    isCardio,
     onDelete,
+    onSave,
     set,
     unitDistance,
     unitWeight,
-    weightStepKg = 2.5,
-}: SetRowProperties) {
-    const { format, t } = useText('lifting');
-    const form = useForm<SetRowFormValues>({
-        defaultValues: deriveDefaults(set, unitWeight, unitDistance),
-        resolver: zodResolver(logSetFormSchema),
+}: SetUnits & {
+    readonly exerciseName: string;
+    readonly isBusy: boolean;
+    readonly isCardio: boolean;
+    readonly onDelete: () => void;
+    readonly onSave: (values: SetValues) => Promise<boolean>;
+    readonly set: LoggedSet;
+}) {
+    const text = useText('lifting');
+    const { t } = text;
+    const units = { unitDistance, unitWeight };
+    const form = useForm<SetFormValues>({
+        defaultValues: setFormValuesOf(set, units),
+        resolver: zodResolver(setFormSchema),
     });
-    const isCompleted = set.completedAt !== null;
+    const [hasAllFields, setHasAllFields] = useState(false);
+    const { defaultValues, errors, isDirty } = form.formState;
+    const mainFields = isCardio ? CARDIO_FIELDS : LIFT_FIELDS;
+    const extraFields = ALL_FIELDS.filter(
+        (name) =>
+            !mainFields.includes(name) &&
+            (hasAllFields ||
+                !['', undefined].includes(defaultValues?.[name]) ||
+                errors[name] !== undefined),
+    );
+    const kind = setTypeText(text, set.type);
+    const setName = [t('shared.setNumber', { order: set.order }), kind]
+        .filter((part) => part !== null)
+        .join(', ');
 
-    const currentSetReference = useRef(set);
-    currentSetReference.current = set;
-    useEffect(() => {
-        form.reset(
-            deriveDefaults(
-                currentSetReference.current,
-                unitWeight,
-                unitDistance,
-            ),
-        );
-    }, [form, set.id, unitDistance, unitWeight]);
-
-    const stepInDisplay =
-        unitWeight === 'kg' ? weightStepKg : weightStepKg / 0.45359237;
-
-    const rpeValue = useWatch({ control: form.control, name: 'rpe' });
-    const rirValue = useWatch({ control: form.control, name: 'rir' });
-    const tempoValue = useWatch({ control: form.control, name: 'tempo' });
-    const distanceValue = useWatch({ control: form.control, name: 'distance' });
-    const durationValue = useWatch({ control: form.control, name: 'duration' });
-
-    const handleComplete = form.handleSubmit((values) => {
-        const weightKg = WeightUnit.fromDisplay(
-            values.displayWeight,
-            unitWeight,
-        );
-        onComplete(set.id, {
-            distanceM: parseDistance(values.distance, unitDistance),
-            durationS: parseDuration(values.duration),
-            reps: values.reps > 0 ? values.reps : null,
-            rir: parseRir(values.rir),
-            rpe: parseRpe(values.rpe),
-            tempo: parseTempo(values.tempo),
-            weightKg: values.displayWeight > 0 ? weightKg : null,
-        });
+    const save = form.handleSubmit(async (values) => {
+        if (!(await onSave(setValuesOf(values, set, units)))) return;
+        const typed = form.getValues();
+        form.reset(values);
+        for (const name of ALL_FIELDS) {
+            if (typed[name] !== values[name])
+                form.setValue(name, typed[name], { shouldDirty: true });
+        }
     });
+
+    const fieldLabels: Readonly<Record<SetField, string>> = {
+        distance: t('log.distance', { unit: unitDistance }),
+        duration: t('log.duration'),
+        reps: t('shared.reps'),
+        rir: 'RIR',
+        rpe: 'RPE',
+        tempo: t('log.tempo'),
+        weight: t('log.weight', { unit: unitWeight }),
+    };
+
+    const fieldOf = (name: SetField, labelClassName?: string) => {
+        const id = `set-${set.id}-${name}`;
+        const errorId = `${id}-error`;
+        return (
+            <Controller
+                control={form.control}
+                key={name}
+                name={name}
+                render={({ field, fieldState: { error, invalid } }) => (
+                    <Field className="min-w-0 gap-1" data-invalid={invalid}>
+                        <FieldLabel className={labelClassName} htmlFor={id}>
+                            {fieldLabels[name]}
+                        </FieldLabel>
+                        <SetFieldInput
+                            describedBy={invalid ? errorId : undefined}
+                            id={id}
+                            isInvalid={invalid}
+                            label={fieldLabels[name]}
+                            name={name}
+                            onBlur={field.onBlur}
+                            onChange={field.onChange}
+                            step={
+                                unitWeight === 'kg'
+                                    ? WEIGHT_STEP_KG
+                                    : WEIGHT_STEP_LB
+                            }
+                            value={field.value}
+                        />
+                        <FieldError
+                            className="text-xs"
+                            errors={[error]}
+                            id={errorId}
+                        />
+                    </Field>
+                )}
+            />
+        );
+    };
 
     return (
         <form
-            className="rounded-xl border border-border/30 bg-background/40 p-2 transition md:flex md:flex-wrap md:items-end md:gap-2"
-            onSubmit={handleComplete}
+            aria-label={setName}
+            className={cn(SET_GRID_CLASS, 'items-start py-3 md:py-2')}
+            noValidate
+            onSubmit={(event) => void save(event)}
         >
-            <div className="flex items-center justify-between gap-2 md:contents">
-                <div
-                    className={cn(
-                        'flex size-9 shrink-0 items-center justify-center rounded-lg text-xs font-semibold tabular-nums',
-                        'bg-accent/40 text-muted-foreground',
-                    )}
-                >
-                    {set.type === 'working'
-                        ? set.order
-                        : t(`labels.setTypes.${set.type}`)}
+            <span className="flex h-10 items-center gap-2 text-sm md:h-9">
+                <span className="min-w-4 font-semibold tabular-nums">
+                    {set.order}
+                </span>
+                {kind !== null && (
+                    <span className="text-muted-foreground">{kind}</span>
+                )}
+            </span>
+            {mainFields.map((name) => fieldOf(name, 'md:sr-only'))}
+            {extraFields.length > 0 && (
+                <div className="col-span-full grid grid-cols-2 gap-2 md:order-1 md:max-w-160 md:grid-cols-4 md:pl-34">
+                    {extraFields.map((name) => fieldOf(name))}
                 </div>
-
-                <div className="flex items-center gap-1 md:order-1">
-                    <Button
-                        aria-label={t(
-                            isCompleted ? 'log.setDone' : 'log.completeSet',
-                        )}
-                        className="size-9 rounded-full p-0"
-                        disabled={busy}
-                        type="submit"
-                    >
-                        {isCompleted ? (
-                            <CheckCheck className="size-4" />
-                        ) : (
-                            <Check className="size-4" />
-                        )}
-                    </Button>
-                    <RowActionsMenu
-                        actions={[
-                            deleteRowAction({
-                                description: t('log.deleteSetDescription', {
-                                    order: set.order,
-                                }),
-                                onDelete: () => onDelete(set.id),
-                                title: t('log.deleteSetTitle'),
+            )}
+            <div className="col-span-2 col-start-2 row-start-1 flex items-center justify-self-end md:col-span-1 md:col-start-6">
+                <SaveSetButton
+                    isBusy={isBusy}
+                    isChanged={isDirty}
+                    isDone={set.completedAt !== null}
+                />
+                <RowActionsMenu
+                    actions={[
+                        {
+                            icon: ListPlus,
+                            kind: RowActionKind.Select,
+                            label: t(
+                                hasAllFields
+                                    ? 'log.fewerFields'
+                                    : 'log.moreFields',
+                            ),
+                            onSelect: () => setHasAllFields(!hasAllFields),
+                        },
+                        deleteRowAction({
+                            description: t('log.deleteSetDescription', {
+                                result:
+                                    setResultText(text, set, units) ??
+                                    t('log.emptySet'),
                             }),
-                        ]}
-                        label={t('shared.setNumber', { order: set.order })}
-                    />
-                </div>
-            </div>
-
-            <div className="mt-2 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 md:mt-0 md:contents">
-                <Controller
-                    control={form.control}
-                    name="displayWeight"
-                    render={({ field, fieldState }) => (
-                        <Field
-                            className="md:w-auto md:flex-1"
-                            data-invalid={fieldState.invalid}
-                        >
-                            <NumberStepper
-                                decimals={1}
-                                label={t('shared.weight')}
-                                onChange={field.onChange}
-                                step={stepInDisplay}
-                                suffix={unitWeight}
-                                value={field.value}
-                            />
-                        </Field>
-                    )}
-                />
-
-                <Controller
-                    control={form.control}
-                    name="reps"
-                    render={({ field, fieldState }) => (
-                        <Field
-                            className="md:w-auto md:flex-1"
-                            data-invalid={fieldState.invalid}
-                        >
-                            <NumberStepper
-                                decimals={0}
-                                label={t('shared.reps')}
-                                onChange={field.onChange}
-                                step={1}
-                                suffix="×"
-                                value={field.value}
-                            />
-                        </Field>
-                    )}
-                />
-            </div>
-
-            <div className="mt-2 grid grid-cols-3 gap-2 md:order-2 md:mt-0 md:basis-full md:grid-cols-5">
-                <Controller
-                    control={form.control}
-                    name="rpe"
-                    render={({ field, fieldState }) => (
-                        <Field
-                            className="flex flex-col gap-1"
-                            data-invalid={fieldState.invalid}
-                        >
-                            <FieldLabel
-                                className="type-micro text-muted-foreground"
-                                htmlFor={`set-${set.id}-rpe`}
-                            >
-                                RPE
-                            </FieldLabel>
-                            <Input
-                                aria-invalid={
-                                    rpeValue !== '' &&
-                                    parseRpe(rpeValue) === null
-                                }
-                                className="h-9 text-sm tabular-nums"
-                                id={`set-${set.id}-rpe`}
-                                inputMode="decimal"
-                                max={10}
-                                min={1}
-                                placeholder="1–10"
-                                step="0.5"
-                                type="number"
-                                {...field}
-                            />
-                        </Field>
-                    )}
-                />
-
-                <Controller
-                    control={form.control}
-                    name="rir"
-                    render={({ field, fieldState }) => (
-                        <Field
-                            className="flex flex-col gap-1"
-                            data-invalid={fieldState.invalid}
-                        >
-                            <FieldLabel
-                                className="type-micro text-muted-foreground"
-                                htmlFor={`set-${set.id}-rir`}
-                            >
-                                RIR
-                            </FieldLabel>
-                            <Input
-                                aria-invalid={
-                                    rirValue !== '' &&
-                                    parseRir(rirValue) === null
-                                }
-                                className="h-9 text-sm tabular-nums"
-                                id={`set-${set.id}-rir`}
-                                inputMode="numeric"
-                                max={10}
-                                min={0}
-                                placeholder="0–10"
-                                step="1"
-                                type="number"
-                                {...field}
-                            />
-                        </Field>
-                    )}
-                />
-
-                <Controller
-                    control={form.control}
-                    name="tempo"
-                    render={({ field, fieldState }) => (
-                        <Field
-                            className="flex flex-col gap-1"
-                            data-invalid={fieldState.invalid}
-                        >
-                            <FieldLabel
-                                className="type-micro text-muted-foreground"
-                                htmlFor={`set-${set.id}-tempo`}
-                            >
-                                {t('log.tempo')}
-                            </FieldLabel>
-                            <Input
-                                aria-invalid={
-                                    tempoValue !== '' &&
-                                    parseTempo(tempoValue) === null
-                                }
-                                className="h-9 text-sm tabular-nums"
-                                id={`set-${set.id}-tempo`}
-                                placeholder="3-1-1-0"
-                                {...field}
-                            />
-                        </Field>
-                    )}
-                />
-
-                <Controller
-                    control={form.control}
-                    name="distance"
-                    render={({ field, fieldState }) => (
-                        <Field
-                            className="flex flex-col gap-1"
-                            data-invalid={fieldState.invalid}
-                        >
-                            <FieldLabel
-                                className="type-micro text-muted-foreground"
-                                htmlFor={`set-${set.id}-distance`}
-                            >
-                                {t('log.distance', { unit: unitDistance })}
-                            </FieldLabel>
-                            <Input
-                                aria-invalid={
-                                    distanceValue !== '' &&
-                                    parseDistance(
-                                        distanceValue,
-                                        unitDistance,
-                                    ) === null
-                                }
-                                className="h-9 text-sm tabular-nums"
-                                id={`set-${set.id}-distance`}
-                                inputMode="decimal"
-                                min={0}
-                                placeholder={
-                                    unitDistance === 'm'
-                                        ? '500'
-                                        : format.number(1, 1)
-                                }
-                                step="any"
-                                type="number"
-                                {...field}
-                            />
-                        </Field>
-                    )}
-                />
-
-                <Controller
-                    control={form.control}
-                    name="duration"
-                    render={({ field, fieldState }) => (
-                        <Field
-                            className="flex flex-col gap-1"
-                            data-invalid={fieldState.invalid}
-                        >
-                            <FieldLabel
-                                className="type-micro text-muted-foreground"
-                                htmlFor={`set-${set.id}-duration`}
-                            >
-                                {t('log.duration')}
-                            </FieldLabel>
-                            <Input
-                                aria-invalid={
-                                    durationValue !== '' &&
-                                    parseDuration(durationValue) === null
-                                }
-                                className="h-9 text-sm tabular-nums"
-                                id={`set-${set.id}-duration`}
-                                inputMode="numeric"
-                                min={0}
-                                placeholder="60"
-                                step="1"
-                                type="number"
-                                {...field}
-                            />
-                        </Field>
-                    )}
+                            onDelete,
+                            title: t('log.deleteSetTitle', {
+                                exercise: exerciseName,
+                                set: setName,
+                            }),
+                        }),
+                    ]}
+                    label={setName}
                 />
             </div>
         </form>
     );
 }
 
-function deriveDefaults(
-    set: SetRowData,
-    unitWeight: UnitWeight,
-    unitDistance: UnitDistance,
-): SetRowFormValues {
-    return {
-        displayWeight: WeightUnit.toDisplay(set.weightKg ?? 0, unitWeight),
-        distance:
-            set.distanceM === null
-                ? ''
-                : String(DistanceUnit.toDisplay(set.distanceM, unitDistance)),
-        duration: set.durationS?.toString() ?? '',
-        reps: set.reps ?? 0,
-        rir: set.rir?.toString() ?? '',
-        rpe: set.rpe?.toString() ?? '',
-        tempo: set.tempo ?? '',
+function SaveSetButton({
+    isBusy,
+    isChanged,
+    isDone,
+}: {
+    readonly isBusy: boolean;
+    readonly isChanged: boolean;
+    readonly isDone: boolean;
+}): ReactNode {
+    const { t } = useText('lifting');
+    if (isDone && isChanged) {
+        return (
+            <Button className="w-20 px-2" disabled={isBusy} type="submit">
+                {t('shared.save')}
+            </Button>
+        );
+    }
+    return isDone ? (
+        <span
+            aria-label={t('log.setDone')}
+            className="flex h-10 w-20 items-center justify-center rounded-md bg-primary text-primary-foreground md:h-9"
+            data-slot="set-done"
+            role="img"
+        >
+            <Check aria-hidden className="size-4" />
+        </span>
+    ) : (
+        <Button
+            aria-label={t('log.completeSet')}
+            className="w-20"
+            disabled={isBusy}
+            type="submit"
+            variant="outline"
+        >
+            <Check />
+        </Button>
+    );
+}
+
+function SetFieldInput({
+    describedBy,
+    id,
+    isInvalid,
+    label,
+    name,
+    onBlur,
+    onChange,
+    step,
+    value,
+}: {
+    readonly describedBy: string | undefined;
+    readonly id: string;
+    readonly isInvalid: boolean;
+    readonly label: string;
+    readonly name: SetField;
+    readonly onBlur: () => void;
+    readonly onChange: (value: string) => void;
+    readonly step: number;
+    readonly value: string;
+}) {
+    const shared = {
+        'aria-describedby': describedBy,
+        'aria-invalid': isInvalid,
+        autoComplete: 'off',
+        className: 'px-2 tabular-nums md:px-3',
+        id,
+        value,
     };
-}
-
-function parseDistance(raw: string, unit: UnitDistance): null | number {
-    const n = Number(raw);
-    return !Number.isFinite(n) || n <= 0
-        ? null
-        : DistanceUnit.fromDisplay(n, unit);
-}
-
-function parseDuration(raw: string): null | number {
-    const n = Number(raw);
-    return !Number.isFinite(n) || n <= 0 ? null : Math.round(n);
-}
-
-function parseRir(raw: string): null | number {
-    const n = Number(raw);
-    return !Number.isFinite(n) || n < 0 || n > 10 ? null : n;
-}
-
-function parseRpe(raw: string): null | number {
-    const n = Number(raw);
-    return !Number.isFinite(n) || n < 1 || n > 10 ? null : n;
-}
-
-function parseTempo(raw: string): null | string {
-    const trimmed = raw.trim();
-    return TEMPO_PATTERN.test(trimmed) ? trimmed : null;
+    switch (name) {
+        case 'distance':
+        case 'rir':
+        case 'rpe': {
+            return (
+                <TypedNumberInput
+                    {...shared}
+                    inputMode="decimal"
+                    onBlur={onBlur}
+                    onChange={onChange}
+                />
+            );
+        }
+        case 'duration': {
+            return (
+                <Input
+                    {...shared}
+                    onBlur={() => {
+                        const seconds = ClockDuration.read(value);
+                        if (seconds !== null)
+                            onChange(ClockDuration.write(seconds));
+                        onBlur();
+                    }}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+            );
+        }
+        case 'reps':
+        case 'weight': {
+            return (
+                <NumberStepper
+                    describedBy={describedBy}
+                    id={id}
+                    isInvalid={isInvalid}
+                    label={label}
+                    onChange={onChange}
+                    step={name === 'reps' ? 1 : step}
+                    value={value}
+                />
+            );
+        }
+        case 'tempo': {
+            return (
+                <Input
+                    {...shared}
+                    onBlur={onBlur}
+                    onChange={(event) => onChange(event.target.value)}
+                />
+            );
+        }
+    }
 }

@@ -50,6 +50,7 @@ const TOOLS: readonly [string, () => ReactNode, readonly string[]][] = [
             'Simulator',
             'Results',
             'Charts',
+            'Cost and return per attempt',
             'Value per step',
             'Value of a funded account',
         ],
@@ -59,6 +60,7 @@ const TOOLS: readonly [string, () => ReactNode, readonly string[]][] = [
         AnalysisView,
         [
             'Analysis',
+            'Key figures',
             'Your strategy',
             'When it goes really wrong',
             'When the rules get stricter',
@@ -67,7 +69,7 @@ const TOOLS: readonly [string, () => ReactNode, readonly string[]][] = [
     [
         'sizing',
         SizingView,
-        ['Sizing', 'Best risk per trade', 'Another take profit'],
+        ['Sizing', 'Best risk per trade', 'Try another take profit'],
     ],
     ['compare', CompareView, ['Compare', 'Plans', 'Firms']],
     ['cash flow', CashFlowView, ['Cash flow', 'Net over time']],
@@ -88,33 +90,32 @@ const TOOLS: readonly [string, () => ReactNode, readonly string[]][] = [
     [
         'bankroll',
         BankrollView,
-        ['Bankroll', 'Your budget', 'Look ahead', 'A number of attempts'],
+        ['Bankroll', 'Your bankroll', 'Your bankroll month by month'],
     ],
     ['ladder lab', LadderLabView, ['Ladder lab', 'Search ladders']],
 ];
 const RESERVED_TEXT: Readonly<Record<string, readonly string[]>> = {
-    analysis: [
-        'Of the eval drawdown of $2,000',
-        'To survive 10 losses in a row, risk at most $1,234.56 (1.23% of the account).',
-    ],
+    analysis: ['Break-even is at 33%'],
     bankroll: [
-        'You lose money on average, so no budget makes this safe.',
-        'too few to say something',
+        'You lose money on average.',
+        'your own chance and bankroll are shown here',
     ],
-    'payout planner': [
-        'Highest net:',
-        'Payouts from $1,000 to $2,000 leave little cushion, so many accounts are lost.',
-    ],
+    'payout planner': ['Your own payout amount gives the highest net.'],
     simulator: [
-        'with the last payout that is still open',
-        'Average payout to expect',
-        'Number of payouts to expect',
+        'With last payout',
+        'Average payout with 5 accounts, usually',
+        'Number of payouts with 5 accounts, usually',
     ],
-    sizing: ['Chance of no payout', 'Chance of a loss'],
+    sizing: ['The star marks the risk that earns the most per month.'],
     'strategy lab': ['earns the most: $1,235 per month.'],
 };
 const WAITS_FOR_RUN = 'ladder lab';
-const TOOLS_WITH_A_START_STATE = new Set(['bankroll', WAITS_FOR_RUN]);
+const TOOLS_WITHOUT_VALUES = new Set(['planner', WAITS_FOR_RUN]);
+const TOOLS_WITH_A_START_STATE = new Set([
+    'bankroll',
+    'planner',
+    WAITS_FOR_RUN,
+]);
 
 describe('a prop calculator tool as its own loading screen', () => {
     let container: HTMLDivElement;
@@ -165,7 +166,7 @@ describe('a prop calculator tool as its own loading screen', () => {
             expect(shown).toEqual(expect.arrayContaining([...headings]));
             expect(
                 container.querySelector('[data-slot="skeleton"]') === null,
-            ).toBe(name === WAITS_FOR_RUN);
+            ).toBe(TOOLS_WITHOUT_VALUES.has(name));
             if (!TOOLS_WITH_A_START_STATE.has(name)) {
                 expect(
                     container.querySelector('[data-slot="empty"]'),

@@ -1,9 +1,11 @@
-import { StatStrip } from '~/components/StatStrip';
-import { useText } from '~/lib/i18n/useText';
+import { type ReactNode } from 'react';
 
-import { formatMetric, type MetricUnit } from './AccountingChart';
+import { StatStrip } from '~/components/StatStrip';
+
+import { type MetricUnit, MetricValue } from './MetricValue';
 
 export interface AccountingStat {
+    readonly info?: ReactNode;
     readonly label: string;
     readonly unit: MetricUnit;
     readonly value: null | number;
@@ -14,13 +16,13 @@ export function AccountingStats({
 }: {
     readonly stats: readonly AccountingStat[];
 }) {
-    const text = useText('accounting.visualizations.chart');
     return (
         <StatStrip
-            items={stats.map(({ label, unit, value }) => ({
+            items={stats.map(({ info, label, unit, value }) => ({
                 id: label,
+                info,
                 label,
-                value: formatMetric(text, unit, value),
+                value: <MetricValue unit={unit} value={value} />,
             }))}
         />
     );

@@ -219,13 +219,11 @@ describe('AppliedEvalLadderNotice', () => {
         const notice = container.querySelector(
             '.app-prop-calculator__applied-eval-ladder',
         );
-        const rows = [
-            ...(container
-                .querySelector('dl')
-                ?.querySelectorAll(':scope > div') ?? []),
-        ].map((row) => row.textContent);
+        const rows = [...container.querySelectorAll('li')].map(
+            (row) => row.textContent,
+        );
         expect(rungSizing.length).toBeGreaterThan(0);
-        expect(rows).toContain(`When a risk is too large${rungSizing}`);
+        expect(rows).toContain(`When a risk is too large ${rungSizing}`);
         expect(notice?.textContent).toContain(NOT_USED_LEAD);
         expect(notice?.textContent).not.toContain(rungSizing);
     });

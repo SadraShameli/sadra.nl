@@ -5,6 +5,7 @@ import { dutchAccountDetailAccountsMessages } from './accounts';
 import { dutchAccountDetailAdvicePanelMessages } from './advicePanel';
 import { dutchAccountDetailAdviceValueMessages } from './adviceValue';
 import { dutchAccountDetailAdviceViewMessages } from './adviceView';
+import { dutchAccountDetailFiguresRunMessages } from './figuresRun';
 import { dutchAccountDetailFormMessages } from './form';
 import { dutchAccountDetailFromStateMessages } from './fromState';
 import { dutchAccountDetailLedgerRecordsMessages } from './ledgerRecords';
@@ -23,6 +24,7 @@ export const dutchPropAccountDetailMessages: Translated<
     advicePanel: dutchAccountDetailAdvicePanelMessages,
     adviceValue: dutchAccountDetailAdviceValueMessages,
     adviceView: dutchAccountDetailAdviceViewMessages,
+    figuresRun: dutchAccountDetailFiguresRunMessages,
     form: dutchAccountDetailFormMessages,
     fromState: dutchAccountDetailFromStateMessages,
     ledgerRecords: dutchAccountDetailLedgerRecordsMessages,

@@ -12,7 +12,7 @@ export const accountMutationErrorMessages = {
     ledgerOnlyPlanRules:
         '{named, select, no {This ledger-only account} other {Ledger-only account "{account}"}} cannot take a change that needs its plan rules. Upgrade it to a modeled plan first, once its plan is modeled.',
     ledgerOnlySnapshot:
-        '{named, select, no {This ledger-only account} other {Ledger-only account "{account}"}} takes only {fields} in a snapshot; the other fields feed plan rules it does not have. Upgrade it to a modeled plan first, once its plan is modeled.',
+        '{named, select, no {This ledger-only account} other {Ledger-only account "{account}"}} takes only {fields} with a balance; the other fields feed plan rules it does not have. Upgrade it to a modeled plan first, once its plan is modeled.',
     mixedCopyGroup:
         'Copy group "{group}" would mix {stages} accounts: {memberStages, select, none {} other {it already has {memberStages} members and }}{joining, plural, one {the account joining is} other {the accounts joining are}} {joiningStages}. The members of a group must share one stage, inactive and archived members included.',
     modeledKept:
@@ -41,7 +41,7 @@ export const databaseErrorMessages = {
     paidBeforeApproved: 'A payout cannot be paid before it was approved',
     reference:
         'The change refers to a record that no longer exists, or a record other entries still refer to',
-    roundLabelTaken: 'A round with this label already exists',
+    roundLabelTaken: 'You already have a round with this name',
     scenarioNameTaken: 'A saved scenario with this name already exists',
     textTooLong: 'A text value is longer than the database accepts',
     valueOutOfRange:
@@ -82,28 +82,27 @@ export const rateLimitErrorMessages = {
 export const roundErrorMessages = {
     alreadyClosed: 'Round "{round}" already closed on {closedOn}',
     budgetSpent:
-        'Round "{round}" has already spent {spent, number, ::currency/USD unit-width-narrow .00} of its {budget, number, ::currency/USD unit-width-narrow .00} budget; turn on "Add it anyway" to add another account',
+        'Round "{round}" has already spent {spent, number, ::currency/USD unit-width-narrow .00} of its {budget, number, ::currency/USD unit-width-narrow .00} budget; turn on "Allow more than the budget" to add another account',
     closed: 'Round "{round}" is closed; open a new round or pick another',
     closesBeforeOpening:
         'Round "{round}" would close on {closedOn}, before it opens on {openedOn}; pick dates in order',
     firmInUse:
         'Firm "{firm}" is still used by an account, a round, a firm status or a firm statement; move or remove those first',
-    inUse: 'Round "{round}" still has accounts; move them to another round or out of any round first',
 } as const;
 
 export const snapshotErrorMessages = {
     accountFix:
-        '{problem} This is set on the account, so edit the account to fix it; a snapshot cannot change it.',
+        '{problem} This is set on the account, so edit the account to fix it; a balance cannot change it.',
     alreadyStored:
-        'A snapshot for "{account}" on {asOf} is already stored; remove it first or use another date',
+        '"{account}" already has a balance on {asOf}; edit that one or choose another date',
     eitherField:
-        'Enter the {field, select, dashboardFloorCents {drawdown floor on the dashboard or the highest intraday balance} other {highest intraday balance or the drawdown floor on the dashboard}}: this plan’s floor trails it',
+        'Enter the {field, select, dashboardFloorCents {drawdown limit shown by the firm or the highest balance during a day} other {highest balance during a day or the drawdown limit shown by the firm}}: the limit of this plan moves with it',
     fieldEither: '{first} or {second}',
     fieldRequired: '{field} is required',
     implausible:
-        'The snapshot for "{account}" on {asOf} does not fit the account in the {stage} stage: {problems}{others, select, none {} other { (and {others} more implausible snapshots)}}{remedy, select, upgrade {; remove that snapshot before upgrading and enter a new one once the account follows the plan} other {}}',
+        'The balance for "{account}" on {asOf} does not fit the account in the {stage} stage: {problems}{others, select, none {} other { (and {others} more balances that do not fit)}}{remedy, select, upgrade {; delete that balance before upgrading and enter a new one once the account follows the plan} other {}}',
     missingFields:
-        'The snapshot for "{account}" on {asOf} needs what its plan requires in the {stage} stage: {fields}{others, select, none {} other { (and {others} more snapshots with missing fields)}}{remedy, select, upgrade {; remove that snapshot before upgrading and enter a new one once the account follows the plan} other {}}',
+        'The balance for "{account}" on {asOf} needs what its plan requires in the {stage} stage: {fields}{others, select, none {} other { (and {others} more balances with missing fields)}}{remedy, select, upgrade {; delete that balance before upgrading and enter a new one once the account follows the plan} other {}}',
 } as const;
 
 export const violationErrorMessages = {

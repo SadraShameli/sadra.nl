@@ -1,20 +1,24 @@
 export const profileOverviewMessages = {
     attention: {
         accountAndMore: '{account} and {count} more',
+        accounts: '{count, plural, one {# account} other {# accounts}}',
         assessmentAt:
-            '{count, plural, one {{grade} assessment at {time}} other {Latest: {grade} assessment at {time}}}',
+            '{count, plural, one {{grade} trade at {time}} other {Latest: {grade} trade at {time}}}',
         emptyHint: 'Nothing needs you right now.',
         emptyTitle: 'Nothing to do',
         finishWorkout: 'Finish the workout',
-        planRulesChanged: 'The rules of your plan changed',
+        planRulesChanged: 'Check the new plan rules',
         recordOutcomes:
             '{count, plural, one {Record the outcome} other {Record {total} outcomes}}',
+        starterPlan: 'Review your starter plan',
+        starterPlanHint: 'The checklist grades every trade with this plan.',
         stillOpen: '{name} is still open',
         title: 'To do',
     },
     calendar: {
         day: '{date}: {result}',
-        description: 'Your last five weeks. Choose a day to see its trades.',
+        description:
+            'Always the last five weeks. Losing days are striped and today has a clearer edge. Choose a day to see its trades.',
         noTrades: '{date}: no trades',
         title: 'Result per day',
     },
@@ -22,11 +26,17 @@ export const profileOverviewMessages = {
         deviated: 'Deviated',
         empty: {
             'plan-followed':
-                'Record an outcome to see how often you follow the plan.',
-            result: 'Record an outcome with its R to see your result.',
+                'Grade a trade in the checklist to see how often you follow the plan.',
+            result: 'Grade a trade in the checklist to see your result.',
             workouts: 'Finish a workout to see it here.',
         },
+        emptyAction: {
+            'plan-followed': 'Run the checklist',
+            result: 'Run the checklist',
+            workouts: 'Start workout',
+        },
         emptyTitle: 'Nothing in this period',
+        emptyWorkoutsNote: 'The workouts you finished.',
         followed: 'Followed',
         measures: {
             'plan-followed': 'Plan followed',
@@ -34,12 +44,17 @@ export const profileOverviewMessages = {
             workouts: 'Workouts',
         },
         noDeviation: 'No deviations in this period.',
-        resultNote: 'Your trades added up, in R.',
+        planNote: 'How often you followed your plan.',
+        resultNote: 'Your trades added up. R is your risk per trade.',
         show: 'Show',
+        title: 'Progress',
         topDeviation: 'Most common deviation: {deviation}.',
+        total: 'Total',
+        weekOf: 'Week of {date}',
         workoutsNote:
             '{count, plural, one {# set} other {# sets}} in this period.',
     },
+    lead: '{date}: your trading and lifting.',
     lifting: {
         emptyHint: 'Your workouts and records appear here.',
         emptyTitle: 'No workouts yet',
@@ -51,6 +66,7 @@ export const profileOverviewMessages = {
         sets: '{count, plural, one {# set} other {# sets}}',
         setsAndDuration:
             '{count, plural, one {# set} other {# sets}}, {duration}',
+        start: 'Start workout',
         title: 'Lifting',
         weightForReps:
             '{weight} for {count, plural, one {# rep} other {# reps}}',
@@ -62,16 +78,14 @@ export const profileOverviewMessages = {
         '90-days': 'Last 90 days',
     },
     prep: {
-        createPlan: 'Add a trading plan',
-        finish: 'Finish today’s preparation',
-        noPlanHint: 'Your daily preparation starts with a trading plan.',
-        progressOn: '{done} of {total} done for {date}.',
-        progressToday: '{done} of {total} done today.',
+        finish: 'Finish your preparation',
+        progress: '{done} of {total} done',
     },
     stats: {
         lastPayout: 'Last one on {date} from {account}',
         noAccounts: 'None added yet',
-        noPayout: 'No payout in 90 days',
+        noPayout: 'No payout in this period',
+        noTrades: 'No trades in this period',
         openWorkouts:
             '{count, plural, one {# still open} other {# still open}}',
         paidOut: 'Paid out',
@@ -96,7 +110,9 @@ export const profileOverviewMessages = {
         open: 'Open',
         plan: 'Plan',
         result: 'Result',
+        start: 'Run the checklist',
         title: 'Latest trades',
         when: 'When',
     },
+    welcome: 'Welcome. Start with the first step under To do.',
 } as const;

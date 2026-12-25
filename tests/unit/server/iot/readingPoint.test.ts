@@ -12,7 +12,7 @@ vi.mock('~/lib/notify', () => ({ scheduleFanOut: vi.fn() }));
 
 const BUCKET_MS = Date.parse('2026-05-15T08:00:00Z');
 
-const ROW = { avg: 21.456, max: 22, min: 21, sensor_id: 5 };
+const ROW = { avg: 21.456, sensor_id: 5 };
 
 describe('a chart point built from a bucket of readings', () => {
     it('takes the time of a grouped bucket that the driver returns as text', () => {

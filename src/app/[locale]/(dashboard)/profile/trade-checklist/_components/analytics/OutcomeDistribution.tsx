@@ -1,10 +1,8 @@
 'use client';
 
-import { ChartBar } from 'lucide-react';
 import { useMemo } from 'react';
 
 import { useIsPagePending } from '~/components/PendingPage';
-import { EmptyState } from '~/components/ui/empty-state';
 import { Progress } from '~/components/ui/progress';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
@@ -16,13 +14,6 @@ import { cn } from '~/lib/utilities';
 
 const FULL_PERCENT = 100;
 
-const PENDING_OUTCOMES = 4;
-
-const LIST_CLASS = cn(
-    'app-trade-checklist__outcome-distribution',
-    'm-0 flex list-none flex-col gap-4 p-0',
-);
-
 export function OutcomeDistribution({
     assessments,
 }: {
@@ -30,60 +21,45 @@ export function OutcomeDistribution({
 }) {
     const { format, t } = useText('tradeChecklist');
     const isPending = useIsPagePending();
-    const data = useMemo(
-        () => outcomeDistribution(assessments).filter((d) => d.count > 0),
+    const outcomes = useMemo(
+        () => outcomeDistribution(assessments),
         [assessments],
     );
 
-    if (isPending) return <PendingOutcomes />;
-
-    return data.length === 0 ? (
-        <EmptyState
-            description={t('analytics.distributionEmptyDescription')}
-            icon={ChartBar}
-            title={t('analytics.noOutcomesYet')}
-        />
-    ) : (
-        <ul className={LIST_CLASS}>
-            {data.map((d) => {
-                const label = t(`labels.outcomes.${d.outcome}`);
-                const share = format.percent(d.share, 0);
+    return (
+        <ul
+            className={cn(
+                'app-trade-checklist__outcome-distribution',
+                'm-0 flex flex-1 list-none flex-col justify-between gap-4 p-0',
+            )}
+        >
+            {outcomes.map(({ count, outcome, share }) => {
+                const label = t(`labels.outcomes.${outcome}`);
+                const shareText = share === null ? null : format.percent(share);
                 return (
-                    <li className="flex flex-col gap-1.5" key={d.outcome}>
+                    <li className="flex flex-col gap-1.5" key={outcome}>
                         <div className="flex items-baseline justify-between gap-3 text-sm">
                             <span className="text-ink">{label}</span>
                             <span className="text-ink tabular-nums">
-                                {d.count} · {share}
+                                {isPending ? (
+                                    <SkeletonText className="w-14" />
+                                ) : shareText === null ? (
+                                    format.count(count)
+                                ) : (
+                                    `${format.count(count)} · ${shareText}`
+                                )}
                             </span>
                         </div>
-                        <Progress
-                            aria-label={`${label}: ${share}`}
-                            className="h-1.5"
-                            value={d.share * FULL_PERCENT}
-                        />
+                        {share !== null && (
+                            <Progress
+                                aria-hidden={isPending || undefined}
+                                aria-label={`${label}: ${String(shareText)}`}
+                                value={isPending ? 0 : share * FULL_PERCENT}
+                            />
+                        )}
                     </li>
                 );
             })}
-        </ul>
-    );
-}
-
-function PendingOutcomes() {
-    return (
-        <ul className={LIST_CLASS}>
-            {Array.from({ length: PENDING_OUTCOMES }, (_, index) => (
-                <li className="flex flex-col gap-1.5" key={index}>
-                    <div className="flex items-baseline justify-between gap-3 text-sm">
-                        <span>
-                            <SkeletonText className="w-16" />
-                        </span>
-                        <span>
-                            <SkeletonText className="w-14" />
-                        </span>
-                    </div>
-                    <Progress aria-hidden className="h-1.5" value={0} />
-                </li>
-            ))}
         </ul>
     );
 }

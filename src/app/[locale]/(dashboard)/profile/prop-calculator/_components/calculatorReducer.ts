@@ -1,5 +1,4 @@
 import {
-    ApexVariant,
     CorrelationMode,
     type DayPolicy,
     type DayStopRule,
@@ -270,25 +269,7 @@ export function defaultCalculatorState(
         objective: SizingObjective.MonthlyNet,
         payoutRequestSize: null,
         plan: DEFAULT_PLAN,
-        portfolio: [
-            {
-                activationDiscountPercent: 0,
-                count: 20,
-                evalDiscountPercent: 0,
-                firmId: FirmId.Apex,
-                id: 'default-apex-50k-eod',
-                instrument: null,
-                linkActivationDiscount: false,
-                monthlySubscriptionDiscountPercent: 0,
-                planId: {
-                    accountSize: 50_000,
-                    firm: FirmId.Apex,
-                    variant: ApexVariant.Eod,
-                },
-                resetDiscountPercent: 0,
-                stopPoints: null,
-            },
-        ],
+        portfolio: [],
         rebuyLagDays: SIM_DEFAULTS.rebuyLagDays,
         resetDiscountPercent: 0,
         retainedCushion: null,

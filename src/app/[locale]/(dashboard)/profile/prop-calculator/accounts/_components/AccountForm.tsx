@@ -2,10 +2,11 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type BaseSyntheticEvent, useId, useState } from 'react';
+import { type BaseSyntheticEvent, useId, useRef, useState } from 'react';
 import {
     type Control,
     Controller,
+    type FieldErrors,
     useForm,
     type UseFormReturn,
     useWatch,
@@ -14,7 +15,9 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate';
+import { SaveBar } from '~/components/dashboard';
 import { DetailList } from '~/components/DetailList';
+import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { LoadNotice } from '~/components/LoadedContent';
 import {
     BlockableLink,
@@ -31,6 +34,7 @@ import {
     FieldDescription,
     FieldError,
     FieldLabel,
+    FieldRow,
 } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { IsoDatePicker } from '~/components/ui/iso-date-picker';
@@ -40,10 +44,12 @@ import {
     SelectItem,
     SelectTrigger,
 } from '~/components/ui/select';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { Textarea } from '~/components/ui/textarea';
 import { errorMessage } from '~/lib/errorMessage';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { Link, useRouter } from '~/lib/i18n/navigation';
+import { TypedNumberUnit } from '~/lib/i18n/typedNumber';
 import { useText } from '~/lib/i18n/useText';
 import {
     AccountStage,
@@ -71,13 +77,10 @@ import {
 import { type AccountsText } from '~/lib/prop-accounts/core';
 import { accountsMessage, accountsPartText } from '~/lib/prop-accounts/core';
 import {
-    findFirm,
     FirmId,
     NO_PLAN_OPT_INS,
-    parseFirmId,
     type Plan,
     type PlanOptIns,
-    serializePlanId,
 } from '~/lib/prop-calculator';
 import {
     accountCreateSchema,
@@ -86,6 +89,7 @@ import {
 import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
+import { AccountActionsMenu } from './AccountActionsMenu';
 import { type AccountDetailText } from './AccountDetailText';
 import {
     ACCOUNT_LIST_INPUT,
@@ -97,8 +101,6 @@ import {
 } from './accountListFilters';
 import {
     AccountPlanIntent,
-    AccountPlanMode,
-    accountPlanOptions,
     type AccountPlanSelection,
     type AccountStageOption,
     accountStageOptions,
@@ -114,22 +116,19 @@ import {
     usdCentsToText,
 } from './accountPlanOptions';
 import { AccountPlanPicker } from './AccountPlanPicker';
-import { ArchiveAccountButton } from './AccountsTable';
-import { DeleteAccountDialog } from './DeleteAccountDialog';
+import { AccountTab, accountTabRoute } from './detail/accountTabs';
 import { nullIfBlank, parsedOrIssues } from './detail/formParsing';
-import { ledgerOnlyPlanLabel } from './externalFirmOptions';
 import {
     type CreateExternalFirm,
     ExternalFirmPicker,
 } from './ExternalFirmPicker';
-import { PendingSentence } from './PendingSentence';
+import { FoldedPanel } from './FoldedPanel';
 import { PersonalRulesFields } from './PersonalRulesFields';
 import {
     ErrorNoticeTitle,
     FirmListNotice,
     QueryErrorNotice,
 } from './QueryErrorNotice';
-import { RequirementLabel } from './RequirementLabel';
 import {
     emptySnapshotFormValues,
     initialSnapshotRules,
@@ -166,11 +165,22 @@ const CENTS_PER_DOLLAR = 100;
 
 const NONE = 'none';
 
+const ANY_LEDGER_SIZE = 1;
+
 const LEDGER_ISSUE_PATHS: Readonly<Record<string, string>> = {
     accountSize: 'ledgerSize',
     externalFirmId: 'ledgerFirmId',
     firmId: 'ledgerFirmId',
 };
+
+const MORE_DETAIL_FIELDS = [
+    'copyGroupId',
+    'notes',
+    'overrideRoundBudget',
+    'replacesAccountId',
+    'roundId',
+    'tags',
+] as const satisfies readonly (keyof AccountFormValues)[];
 
 const NO_SNAPSHOT_WARNINGS: SnapshotDraftWarnings = {
     fieldWarnings: [],
@@ -264,17 +274,21 @@ const accountFormSchema = z
                 path: ['ledgerSize'],
             });
         }
-        if (
+        if (isLedgerOnly && values.planLabel.trim() === '') {
+            context.addIssue({
+                code: 'custom',
+                message: errorText('validation.fillIn'),
+                path: ['planLabel'],
+            });
+        }
+        const hasUnreadableText =
             liveStart.kind === EntryTextKind.Invalid ||
             tags.kind === EntryTextKind.Invalid ||
             personalRules.issues.size > 0 ||
-            (isLedgerOnly && ledgerSize === null)
-        ) {
-            return z.NEVER;
-        }
+            (isLedgerOnly && ledgerSize === null);
         const plan = isLedgerOnly
             ? {
-                  accountSize: ledgerSize,
+                  accountSize: ledgerSize ?? ANY_LEDGER_SIZE,
                   externalFirmId: nullIfBlank(values.ledgerExternalFirmId),
                   firmId: nullIfBlank(values.ledgerFirmId),
                   planLabel: values.planLabel,
@@ -304,10 +318,14 @@ const accountFormSchema = z
             replacesAccountId: nullIfNone(values.replacesAccountId),
             roundId: nullIfNone(values.roundId),
             stage: values.stage,
-            tags: tags.tags,
+            tags: tags.kind === EntryTextKind.Invalid ? [] : tags.tags,
         });
         if (isLedgerOnly && !parsed.success) {
             return ledgerOnlyIssues(parsed.error.issues, context);
+        }
+        if (hasUnreadableText) {
+            if (!parsed.success) parsedOrIssues(parsed, context);
+            return z.NEVER;
         }
         const liveStartMessage = parsed.success
             ? liveStartPlausibilityMessage(parsed.data)
@@ -325,7 +343,7 @@ interface AccountFormSubmit {
     readonly includeSnapshot: boolean;
     readonly isLedgerOnlySnapshot: boolean;
     readonly isSaving: boolean;
-    readonly onSubmit: (event: BaseSyntheticEvent) => void;
+    readonly onSubmit: (event: BaseSyntheticEvent, onWrong: () => void) => void;
     readonly setIncludeSnapshot: (isIncluded: boolean) => void;
     readonly setSnapshotValue: (field: SnapshotField, value: string) => void;
     readonly snapshotFormIssues: readonly string[];
@@ -522,6 +540,7 @@ function AccountForm({
     const form = useForm<AccountFormValues>({
         defaultValues: defaults,
         resolver: zodResolver(accountFormSchema, undefined, { raw: true }),
+        shouldFocusError: false,
     });
 
     const isPending = useAreStoredValuesPending();
@@ -560,6 +579,18 @@ function AccountForm({
     );
     const submit = useAccountFormSubmit({ form, plan, stored });
     useBlockNavigationWhile(form.formState.isDirty);
+    const formReference = useRef<HTMLFormElement>(null);
+    const wrongCount = messageCount(errors) + submit.snapshotIssues.length;
+    const hasOwnLimits = Object.values(defaults.personalRules).some(
+        (value) => value !== '',
+    );
+    const openFirstWrongField = () => {
+        setTimeout(() => {
+            formReference.current
+                ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+                ?.focus();
+        }, 0);
+    };
 
     return (
         <form
@@ -567,7 +598,10 @@ function AccountForm({
             className="app-prop-accounts__form flex flex-col gap-6"
             inert={isPending}
             noValidate
-            onSubmit={submit.onSubmit}
+            onSubmit={(event) => {
+                submit.onSubmit(event, openFirstWrongField);
+            }}
+            ref={formReference}
         >
             <LoadNotice noun={t('form.noun.accounts')} query={accountsQuery} />
             <LoadNotice noun={t('form.noun.copyGroups')} query={groupsQuery} />
@@ -581,51 +615,79 @@ function AccountForm({
                 stored={stored}
             />
 
-            <DetailsCard
+            <DetailsCard control={form.control} />
+
+            {isCreate && <InitialSnapshotCard submit={submit} />}
+
+            <MoreDetailsCard
                 control={form.control}
+                errors={errors}
                 groups={groupsQuery.data ?? []}
+                isInitiallyOpen={!isCreate}
                 isLedgerOnly={isLedgerOnly}
                 otherAccounts={otherAccounts}
                 rounds={roundsQuery.data ?? []}
             />
 
-            <ToolPanel title={t('form.personalRulesTitle')}>
-                <PersonalRulesFields
-                    errors={personalRuleErrors}
-                    onChange={(key, value) => {
-                        form.setValue(`personalRules.${key}`, value, {
-                            shouldDirty: true,
-                            shouldValidate: form.formState.isSubmitted,
-                        });
-                    }}
-                    payoutNotice={payoutNotice}
-                    values={personalRulesText}
-                />
-            </ToolPanel>
-
-            {isCreate && <InitialSnapshotCard submit={submit} />}
-
-            <div className="flex flex-wrap items-center gap-2">
-                <Button
-                    disabled={submit.isSaving || isOutdated || isPending}
-                    type="submit"
+            {(!isLedgerOnly || hasOwnLimits) && (
+                <FoldedPanel
+                    description={t('form.personalRulesDescription')}
+                    hasProblem={errors.personalRules !== undefined}
+                    isInitiallyOpen={!isCreate}
+                    title={t('form.personalRulesTitle')}
                 >
-                    {t(isCreate ? 'form.create' : 'form.save')}
-                </Button>
-                <Button asChild type="button" variant="ghost">
-                    <Link
-                        href={
-                            stored === null
-                                ? routes.propCalculator.accounts.index
-                                : routes.propCalculator.accounts.detail(
-                                      stored.id,
-                                  )
-                        }
+                    <PersonalRulesFields
+                        errors={personalRuleErrors}
+                        onChange={(key, value) => {
+                            form.setValue(`personalRules.${key}`, value, {
+                                shouldDirty: true,
+                                shouldValidate: form.formState.isSubmitted,
+                            });
+                        }}
+                        payoutNotice={payoutNotice}
+                        values={personalRulesText}
+                    />
+                </FoldedPanel>
+            )}
+
+            <SaveBar
+                cancel={
+                    <Button asChild type="button" variant="outline">
+                        <Link
+                            href={
+                                stored === null
+                                    ? routes.propCalculator.accounts.index
+                                    : routes.propCalculator.accounts.detail(
+                                          stored.id,
+                                      )
+                            }
+                        >
+                            {t('form.cancel')}
+                        </Link>
+                    </Button>
+                }
+                note={
+                    form.formState.isSubmitted &&
+                    wrongCount > 0 && (
+                        <Button
+                            className="h-auto p-0 text-left whitespace-normal text-ink underline"
+                            onClick={openFirstWrongField}
+                            type="button"
+                            variant="link"
+                        >
+                            {t('form.wrongFields', { count: wrongCount })}
+                        </Button>
+                    )
+                }
+                save={
+                    <Button
+                        disabled={submit.isSaving || isOutdated || isPending}
+                        type="submit"
                     >
-                        {t('form.cancel')}
-                    </Link>
-                </Button>
-            </div>
+                        {t(isCreate ? 'form.create' : 'form.save')}
+                    </Button>
+                }
+            />
         </form>
     );
 }
@@ -662,8 +724,10 @@ function blankAccountValues(
 
 function DashboardConventionField({
     control,
+    hasBalanceBelow,
 }: {
     control: Control<AccountFormValues>;
+    hasBalanceBelow: boolean;
 }) {
     const { t } = useText('propAccountDetail');
     const formId = useId();
@@ -700,10 +764,12 @@ function DashboardConventionField({
                             )}
                         </SelectContent>
                     </Select>
-                    <FieldDescription>
-                        {t('form.convention.hint')}
-                    </FieldDescription>
                     <FieldError errors={[fieldState.error]} />
+                    {hasBalanceBelow && !fieldState.invalid && (
+                        <FieldDescription>
+                            {t('form.convention.hint')}
+                        </FieldDescription>
+                    )}
                 </Field>
             )}
         />
@@ -721,7 +787,6 @@ function DateField({
     label: string;
     name: 'firstFundedTradeOn' | 'fundedOn' | 'purchasedOn';
 }) {
-    const { t } = useText('propAccountDetail');
     const formId = useId();
     return (
         <Controller
@@ -729,15 +794,11 @@ function DateField({
             name={name}
             render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={`${formId}-${field.name}`}>
-                        <RequirementLabel
-                            label={label}
-                            requirement={
-                                isOptional
-                                    ? t('shared.requirement.optional')
-                                    : undefined
-                            }
-                        />
+                    <FieldLabel
+                        htmlFor={`${formId}-${field.name}`}
+                        isOptional={isOptional}
+                    >
+                        {label}
                     </FieldLabel>
                     <IsoDatePicker
                         aria-invalid={fieldState.invalid}
@@ -751,299 +812,82 @@ function DateField({
     );
 }
 
-function DetailsCard({
-    control,
-    groups,
-    isLedgerOnly,
-    otherAccounts,
-    rounds,
-}: {
-    control: Control<AccountFormValues>;
-    groups: readonly { readonly id: string; readonly name: string }[];
-    isLedgerOnly: boolean;
-    otherAccounts: readonly { readonly id: string; readonly label: string }[];
-    rounds: readonly {
-        readonly id: string;
-        readonly label: string;
-        readonly status: RoundStatus;
-    }[];
-}) {
-    const text = useText('propAccountDetail');
-    const { t } = text;
+function DetailsCard({ control }: { control: Control<AccountFormValues> }) {
+    const { t } = useText('propAccountDetail');
     const formId = useId();
+    const stage = useWatch({ control, name: 'stage' });
+    const fundedOn = useWatch({ control, name: 'fundedOn' });
+    const firstFundedTradeOn = useWatch({
+        control,
+        name: 'firstFundedTradeOn',
+    });
+    const areFundedDatesShown =
+        stage !== AccountStage.Eval ||
+        fundedOn !== '' ||
+        firstFundedTradeOn !== '';
     return (
-        <ToolPanel
-            contentClassName="grid gap-4 md:grid-cols-2"
-            title={t('form.details.title')}
-        >
-            <Controller
-                control={control}
-                name="label"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-label`}>
-                            {t('form.details.label')}
-                        </FieldLabel>
-                        <Input
-                            aria-invalid={fieldState.invalid}
-                            id={`${formId}-label`}
-                            {...field}
-                        />
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
-            />
-            <Controller
-                control={control}
-                name="externalAlias"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-externalAlias`}>
-                            <RequirementLabel
-                                label={t('form.details.alias')}
-                                requirement={t('shared.requirement.optional')}
-                            />
-                        </FieldLabel>
-                        <Input
-                            aria-invalid={fieldState.invalid}
-                            autoComplete="off"
-                            id={`${formId}-externalAlias`}
-                            {...field}
-                        />
-                        <FieldDescription>
-                            {t('form.details.aliasHint')}
-                        </FieldDescription>
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
-            />
-            <DateField
-                control={control}
-                label={t('form.details.purchasedOn')}
-                name="purchasedOn"
-            />
-            <DateField
-                control={control}
-                isOptional
-                label={t('form.details.fundedOn')}
-                name="fundedOn"
-            />
-            <DateField
-                control={control}
-                isOptional
-                label={t('form.details.firstFundedTradeOn')}
-                name="firstFundedTradeOn"
-            />
-            {!isLedgerOnly && (
+        <ToolPanel contentClassName="gap-4" title={t('form.details.title')}>
+            <FieldRow columns={3}>
                 <Controller
                     control={control}
-                    name="copyGroupId"
+                    name="label"
                     render={({ field, fieldState }) => (
                         <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={`${formId}-copyGroupId`}>
-                                {t('form.details.copyGroup')}
+                            <FieldLabel htmlFor={`${formId}-label`}>
+                                {t('form.details.label')}
                             </FieldLabel>
-                            <Select
-                                onValueChange={field.onChange}
-                                value={field.value}
-                            >
-                                <SelectTrigger
-                                    aria-invalid={fieldState.invalid}
-                                    id={`${formId}-copyGroupId`}
-                                >
-                                    <StoredSelectValue>
-                                        {field.value === NONE
-                                            ? t('form.details.copyGroupNone')
-                                            : groups.find(
-                                                  (group) =>
-                                                      group.id === field.value,
-                                              )?.name}
-                                    </StoredSelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value={NONE}>
-                                        {t('form.details.copyGroupNone')}
-                                    </SelectItem>
-                                    {groups.map((group) => (
-                                        <SelectItem
-                                            key={group.id}
-                                            value={group.id}
-                                        >
-                                            {group.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FieldDescription>
-                                {t('form.details.copyGroupHint')}
-                            </FieldDescription>
+                            <Input
+                                aria-invalid={fieldState.invalid}
+                                id={`${formId}-label`}
+                                {...field}
+                            />
                             <FieldError errors={[fieldState.error]} />
                         </Field>
                     )}
                 />
-            )}
-            <Controller
-                control={control}
-                name="roundId"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-roundId`}>
-                            {t('form.details.round')}
-                        </FieldLabel>
-                        <Select
-                            onValueChange={field.onChange}
-                            value={field.value}
-                        >
-                            <SelectTrigger
-                                aria-invalid={fieldState.invalid}
-                                id={`${formId}-roundId`}
-                            >
-                                <StoredSelectValue>
-                                    {roundOptionLabel(
-                                        text,
-                                        field.value,
-                                        rounds,
-                                    )}
-                                </StoredSelectValue>
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value={NONE}>
-                                    {t('form.details.roundNone')}
-                                </SelectItem>
-                                {rounds.map((round) => (
-                                    <SelectItem
-                                        disabled={
-                                            round.status === RoundStatus.Closed
-                                        }
-                                        key={round.id}
-                                        value={round.id}
-                                    >
-                                        {roundOptionLabel(
-                                            text,
-                                            round.id,
-                                            rounds,
-                                        )}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <FieldDescription>
-                            {t('form.details.roundHint')}
-                        </FieldDescription>
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
-            />
-            <div className="grid items-start gap-4 md:col-span-2 md:grid-cols-2">
                 <Controller
                     control={control}
-                    name="overrideRoundBudget"
-                    render={({ field }) => (
-                        <CheckboxCard
-                            aria-describedby="account-override-round-budget-hint"
-                            checked={field.value}
-                            description={t('form.details.overrideBudgetHint')}
-                            descriptionId="account-override-round-budget-hint"
-                            id="account-override-round-budget"
-                            label={t('form.details.overrideBudget')}
-                            onCheckedChange={field.onChange}
-                        />
+                    name="externalAlias"
+                    render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                            <LabelWithInfo
+                                htmlFor={`${formId}-externalAlias`}
+                                info={t('form.details.aliasHint')}
+                                isOptional
+                                label={t('form.details.alias')}
+                            />
+                            <Input
+                                aria-invalid={fieldState.invalid}
+                                autoComplete="off"
+                                id={`${formId}-externalAlias`}
+                                {...field}
+                            />
+                            <FieldError errors={[fieldState.error]} />
+                        </Field>
                     )}
                 />
-            </div>
-            <Controller
-                control={control}
-                name="replacesAccountId"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-replacesAccountId`}>
-                            {t('form.details.replaces')}
-                        </FieldLabel>
-                        <Select
-                            onValueChange={field.onChange}
-                            value={field.value}
-                        >
-                            <SelectTrigger
-                                aria-invalid={fieldState.invalid}
-                                id={`${formId}-replacesAccountId`}
-                            >
-                                <StoredSelectValue>
-                                    {field.value === NONE
-                                        ? t('form.details.replacesNone')
-                                        : otherAccounts.find(
-                                              (account) =>
-                                                  account.id === field.value,
-                                          )?.label}
-                                </StoredSelectValue>
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value={NONE}>
-                                    {t('form.details.replacesNone')}
-                                </SelectItem>
-                                {otherAccounts.map((account) => (
-                                    <SelectItem
-                                        key={account.id}
-                                        value={account.id}
-                                    >
-                                        {account.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <FieldDescription>
-                            {t('form.details.replacesHint')}
-                        </FieldDescription>
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
-            />
-            <Controller
-                control={control}
-                name="tags"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-tags`}>
-                            <RequirementLabel
-                                label={t('form.details.tags')}
-                                requirement={t('shared.requirement.optional')}
-                            />
-                        </FieldLabel>
-                        <Input
-                            aria-invalid={fieldState.invalid}
-                            id={`${formId}-tags`}
-                            {...field}
-                        />
-                        <FieldDescription>
-                            {t('form.details.tagsHint')}
-                        </FieldDescription>
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
-            />
-            <Controller
-                control={control}
-                name="notes"
-                render={({ field, fieldState }) => (
-                    <Field
-                        className="md:col-span-2"
-                        data-invalid={fieldState.invalid}
-                    >
-                        <FieldLabel htmlFor={`${formId}-notes`}>
-                            <RequirementLabel
-                                label={t('form.details.notes')}
-                                requirement={t('shared.requirement.optional')}
-                            />
-                        </FieldLabel>
-                        <Textarea
-                            aria-invalid={fieldState.invalid}
-                            id={`${formId}-notes`}
-                            rows={3}
-                            {...field}
-                        />
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
-            />
+                <DateField
+                    control={control}
+                    label={t('form.details.purchasedOn')}
+                    name="purchasedOn"
+                />
+            </FieldRow>
+            {areFundedDatesShown && (
+                <FieldRow columns={2}>
+                    <DateField
+                        control={control}
+                        isOptional
+                        label={t('form.details.fundedOn')}
+                        name="fundedOn"
+                    />
+                    <DateField
+                        control={control}
+                        isOptional
+                        label={t('form.details.firstFundedTradeOn')}
+                        name="firstFundedTradeOn"
+                    />
+                </FieldRow>
+            )}
         </ToolPanel>
     );
 }
@@ -1055,6 +899,12 @@ function everyStageOption(
         label: accountStageLabel(accountsText, stage),
         stage,
     }));
+}
+
+function forgetFundedDates(form: AccountFormApi, stage: AccountStage): void {
+    if (stage !== AccountStage.Eval) return;
+    form.setValue('firstFundedTradeOn', '');
+    form.setValue('fundedOn', '');
 }
 
 function InitialSnapshotCard({ submit }: { submit: AccountFormSubmit }) {
@@ -1085,11 +935,19 @@ function InitialSnapshotFields({ submit }: { submit: AccountFormSubmit }) {
     };
     if (submit.isLedgerOnlySnapshot) {
         return (
-            <SnapshotFields {...entry} tracking={AccountTracking.LedgerOnly} />
+            <SnapshotFields
+                {...entry}
+                areOptionalFieldsFolded
+                tracking={AccountTracking.LedgerOnly}
+            />
         );
     }
     return submit.snapshotRules === null ? null : (
-        <SnapshotFields {...entry} rules={submit.snapshotRules} />
+        <SnapshotFields
+            {...entry}
+            areOptionalFieldsFolded
+            rules={submit.snapshotRules}
+        />
     );
 }
 
@@ -1125,15 +983,11 @@ function ledgerOnlyIssues(
 function LedgerOnlyPlanFields({
     externalFirms,
     form,
-    intent,
     onCreateExternalFirm,
-    selection,
 }: {
     externalFirms: readonly ExternalFirmName[];
     form: AccountFormApi;
-    intent: AccountPlanIntent;
     onCreateExternalFirm: CreateExternalFirm | null;
-    selection: AccountPlanSelection;
 }) {
     const { t } = useText('propAccountDetail');
     const formId = useId();
@@ -1141,104 +995,31 @@ function LedgerOnlyPlanFields({
         useWatch({ control: form.control, name: 'ledgerFirmId' }),
         useWatch({ control: form.control, name: 'ledgerExternalFirmId' }),
     );
-    const listedFirmId =
-        firmKey?.kind === FirmKeyKind.Modeled
-            ? parseFirmId(firmKey.firmId)
-            : undefined;
-    const errors = form.formState.errors;
-    const fill = (next: AccountPlanSelection) => {
-        form.setValue('firmId', next.firmId);
-        form.setValue('planSerial', next.planSerial);
-        form.setValue('accountSize', next.accountSize);
-        form.setValue('optIns', next.optIns);
-        const nextPlan =
-            findFirm(next.firmId)?.findPlanBySerial(next.planSerial) ?? null;
-        form.setValue('ledgerSize', String(next.accountSize), {
+    const setFirm = (firmId: string, externalFirmId: string) => {
+        const options = {
             shouldDirty: true,
-        });
-        if (nextPlan !== null) {
-            form.setValue(
-                'planLabel',
-                ledgerOnlyPlanLabel(nextPlan, next.accountSize),
-                { shouldDirty: true },
-            );
-        }
+            shouldValidate: form.formState.isSubmitted,
+        };
+        form.setValue('ledgerExternalFirmId', externalFirmId, options);
+        form.setValue('ledgerFirmId', firmId, options);
     };
     return (
-        <div className="flex flex-col gap-4">
+        <>
             <ExternalFirmPicker
                 disabled={false}
-                error={errors.ledgerFirmId?.message ?? null}
+                error={form.formState.errors.ledgerFirmId?.message ?? null}
                 externalFirms={externalFirms}
                 onChange={(next) => {
                     if (next.kind === FirmKeyKind.External) {
-                        form.setValue(
-                            'ledgerExternalFirmId',
-                            next.externalFirmId,
-                        );
-                        form.setValue('ledgerFirmId', '');
-                        return;
-                    }
-                    form.setValue('ledgerFirmId', next.firmId);
-                    form.setValue('ledgerExternalFirmId', '');
-                    const listed = parseFirmId(next.firmId);
-                    const listedFirm =
-                        listed === undefined ? undefined : findFirm(listed);
-                    const [firstOption] =
-                        listedFirm === undefined
-                            ? []
-                            : accountPlanOptions(listedFirm, intent);
-                    const first =
-                        firstOption === undefined
-                            ? undefined
-                            : (listedFirm?.findPlanBySerial(
-                                  firstOption.planSerial,
-                              ) ?? undefined);
-                    if (listed !== undefined && first !== undefined) {
-                        fill({
-                            accountSize: first.id.accountSize,
-                            firmId: listed,
-                            optIns: selection.optIns,
-                            planSerial: serializePlanId(first.id),
-                        });
+                        setFirm('', next.externalFirmId);
+                    } else {
+                        setFirm(next.firmId, '');
                     }
                 }}
                 onCreate={onCreateExternalFirm}
                 value={firmKey}
             />
-            {listedFirmId !== undefined &&
-                listedFirmId === selection.firmId && (
-                    <AccountPlanPicker
-                        errors={[]}
-                        intent={intent}
-                        mode={AccountPlanMode.LedgerOnly}
-                        onChange={fill}
-                        value={selection}
-                    />
-                )}
-            <div className="grid gap-4 md:grid-cols-2">
-                <Controller
-                    control={form.control}
-                    name="ledgerSize"
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={`${formId}-ledgerSize`}>
-                                {t('form.ledgerOnly.accountSize')}
-                            </FieldLabel>
-                            <TypedNumberInput
-                                aria-invalid={fieldState.invalid}
-                                autoComplete="off"
-                                id={`${formId}-ledgerSize`}
-                                inputMode="numeric"
-                                {...field}
-                            />
-                            <FieldDescription>
-                                {t('form.ledgerOnly.accountSizeHint')}
-                            </FieldDescription>
-                            <FieldError errors={[fieldState.error]} />
-                        </Field>
-                    )}
-                />
+            <FieldRow columns={2}>
                 <Controller
                     control={form.control}
                     name="planLabel"
@@ -1253,79 +1034,85 @@ function LedgerOnlyPlanFields({
                                 id={`${formId}-planLabel`}
                                 {...field}
                             />
-                            <FieldDescription>
-                                {t('form.ledgerOnly.planHint')}
-                            </FieldDescription>
-                            <FieldError errors={[fieldState.error]} />
+                            {fieldState.invalid ? (
+                                <FieldError errors={[fieldState.error]} />
+                            ) : (
+                                <FieldDescription>
+                                    {t('form.ledgerOnly.planHint')}
+                                </FieldDescription>
+                            )}
                         </Field>
                     )}
                 />
-            </div>
-            <p className="text-sm text-muted-foreground">
-                {t('form.ledgerOnly.note')}
-            </p>
-            <p className="text-sm text-muted-foreground">
-                {t('form.ledgerOnly.statusNote')}
-            </p>
-        </div>
+                <Controller
+                    control={form.control}
+                    name="ledgerSize"
+                    render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                            <FieldLabel htmlFor={`${formId}-ledgerSize`}>
+                                {t('form.plan.accountSize')}
+                            </FieldLabel>
+                            <TypedNumberInput
+                                aria-invalid={fieldState.invalid}
+                                autoComplete="off"
+                                id={`${formId}-ledgerSize`}
+                                inputMode="numeric"
+                                isGrouped
+                                unit={TypedNumberUnit.Dollar}
+                                {...field}
+                            />
+                            {fieldState.invalid ? (
+                                <FieldError errors={[fieldState.error]} />
+                            ) : (
+                                <FieldDescription>
+                                    {t('form.ledgerOnly.accountSizeHint')}
+                                </FieldDescription>
+                            )}
+                        </Field>
+                    )}
+                />
+            </FieldRow>
+        </>
     );
 }
 
 function LedgerOnlySwitch({
     form,
-    isLocked,
     onModeled,
-    plan,
-    selection,
 }: {
     form: AccountFormApi;
-    isLocked: boolean;
     onModeled: () => void;
-    plan: null | Plan;
-    selection: AccountPlanSelection;
 }) {
     const { t } = useText('propAccountDetail');
     const isLedgerOnly =
         useWatch({ control: form.control, name: 'tracking' }) ===
         AccountTracking.LedgerOnly;
     return (
-        <div className="flex flex-col gap-1">
-            <SwitchCard
-                checked={isLedgerOnly}
-                disabled={isLocked}
-                id="account-ledger-only"
-                label={t('form.ledgerOnly.toggle')}
-                onCheckedChange={(checked) => {
-                    if (!checked) {
-                        form.setValue('tracking', AccountTracking.Modeled, {
-                            shouldDirty: true,
-                        });
-                        onModeled();
-                        return;
-                    }
-                    form.setValue('tracking', AccountTracking.LedgerOnly, {
-                        shouldDirty: true,
-                    });
-                    form.setValue('copyGroupId', NONE, {
-                        shouldDirty: true,
-                    });
-                    form.setValue('ledgerFirmId', selection.firmId);
-                    form.setValue('ledgerExternalFirmId', '');
-                    form.setValue('ledgerSize', String(selection.accountSize));
-                    form.setValue(
-                        'planLabel',
-                        plan === null
-                            ? ''
-                            : ledgerOnlyPlanLabel(plan, selection.accountSize),
-                    );
-                }}
-            />
-            {isLocked && isLedgerOnly && (
-                <span className="text-sm text-muted-foreground">
-                    {t('form.ledgerOnly.locked')}
-                </span>
-            )}
-        </div>
+        <SwitchCard
+            checked={isLedgerOnly}
+            description={isLedgerOnly ? t('form.ledgerOnly.note') : undefined}
+            id="account-ledger-only"
+            label={t('form.ledgerOnly.toggle')}
+            onCheckedChange={(checked) => {
+                form.setValue(
+                    'tracking',
+                    checked
+                        ? AccountTracking.LedgerOnly
+                        : AccountTracking.Modeled,
+                    { shouldDirty: true },
+                );
+                if (!checked) {
+                    onModeled();
+                    return;
+                }
+                form.setValue('copyGroupId', NONE);
+                form.setValue('ledgerExternalFirmId', '');
+                form.setValue('ledgerFirmId', '');
+                form.setValue('ledgerSize', '');
+                form.setValue('personalRules', EMPTY_PERSONAL_RULES_TEXT);
+                form.setValue('planLabel', '');
+            }}
+        />
     );
 }
 
@@ -1349,12 +1136,16 @@ function LiveStartBalanceField({
                         aria-invalid={fieldState.invalid}
                         id={`${formId}-liveStartBalanceCents`}
                         inputMode="decimal"
+                        isGrouped
+                        unit={TypedNumberUnit.Dollar}
                         {...field}
                     />
-                    <FieldDescription>
-                        {t('form.liveStart.hint')}
-                    </FieldDescription>
                     <FieldError errors={[fieldState.error]} />
+                    {!fieldState.invalid && (
+                        <FieldDescription>
+                            {t('form.liveStart.hint')}
+                        </FieldDescription>
+                    )}
                 </Field>
             )}
         />
@@ -1380,6 +1171,272 @@ function liveStartPlausibilityMessage(draft: AccountDraft): null | string {
     return issues.length === 0
         ? null
         : issues.map((issue) => issue.message).join(' ');
+}
+
+function messageCount(errors: FieldErrors<AccountFormValues>): number {
+    const { optIns, personalRules, ...own } = errors;
+    return [
+        ...Object.values(own),
+        ...Object.values(optIns ?? {}),
+        ...Object.values(personalRules ?? {}),
+    ].filter((entry) => typeof entry === 'object' && 'message' in entry).length;
+}
+
+function MoreDetailsCard({
+    control,
+    errors,
+    groups,
+    isInitiallyOpen,
+    isLedgerOnly,
+    otherAccounts,
+    rounds,
+}: {
+    control: Control<AccountFormValues>;
+    errors: FieldErrors<AccountFormValues>;
+    groups: readonly { readonly id: string; readonly name: string }[];
+    isInitiallyOpen: boolean;
+    isLedgerOnly: boolean;
+    otherAccounts: readonly { readonly id: string; readonly label: string }[];
+    rounds: readonly {
+        readonly id: string;
+        readonly label: string;
+        readonly status: RoundStatus;
+    }[];
+}) {
+    const text = useText('propAccountDetail');
+    const { t } = text;
+    const formId = useId();
+    const roundId = useWatch({ control, name: 'roundId' });
+    const isOpenRound = rounds.some(
+        (round) => round.id === roundId && round.status !== RoundStatus.Closed,
+    );
+    return (
+        <FoldedPanel
+            description={t('form.details.moreDescription')}
+            hasProblem={MORE_DETAIL_FIELDS.some(
+                (name) => errors[name] !== undefined,
+            )}
+            isInitiallyOpen={isInitiallyOpen}
+            title={t('form.details.more')}
+        >
+            <FieldRow columns={isLedgerOnly ? 2 : 3}>
+                {!isLedgerOnly && (
+                    <Controller
+                        control={control}
+                        name="copyGroupId"
+                        render={({ field, fieldState }) => (
+                            <Field data-invalid={fieldState.invalid}>
+                                <FieldLabel htmlFor={`${formId}-copyGroupId`}>
+                                    {t('form.details.copyGroup')}
+                                </FieldLabel>
+                                <Select
+                                    onValueChange={field.onChange}
+                                    value={field.value}
+                                >
+                                    <SelectTrigger
+                                        aria-invalid={fieldState.invalid}
+                                        id={`${formId}-copyGroupId`}
+                                    >
+                                        <StoredSelectValue>
+                                            {field.value === NONE
+                                                ? t(
+                                                      'form.details.copyGroupNone',
+                                                  )
+                                                : groups.find(
+                                                      (group) =>
+                                                          group.id ===
+                                                          field.value,
+                                                  )?.name}
+                                        </StoredSelectValue>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value={NONE}>
+                                            {t('form.details.copyGroupNone')}
+                                        </SelectItem>
+                                        {groups.map((group) => (
+                                            <SelectItem
+                                                key={group.id}
+                                                value={group.id}
+                                            >
+                                                {group.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <FieldError errors={[fieldState.error]} />
+                                {!fieldState.invalid && (
+                                    <FieldDescription>
+                                        {t('form.details.copyGroupHint')}
+                                    </FieldDescription>
+                                )}
+                            </Field>
+                        )}
+                    />
+                )}
+                <Controller
+                    control={control}
+                    name="roundId"
+                    render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                            <FieldLabel htmlFor={`${formId}-roundId`}>
+                                {t('form.details.round')}
+                            </FieldLabel>
+                            <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                            >
+                                <SelectTrigger
+                                    aria-invalid={fieldState.invalid}
+                                    id={`${formId}-roundId`}
+                                >
+                                    <StoredSelectValue>
+                                        {roundOptionLabel(
+                                            text,
+                                            field.value,
+                                            rounds,
+                                        )}
+                                    </StoredSelectValue>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={NONE}>
+                                        {t('form.details.roundNone')}
+                                    </SelectItem>
+                                    {rounds.map((round) => (
+                                        <SelectItem
+                                            disabled={
+                                                round.status ===
+                                                RoundStatus.Closed
+                                            }
+                                            key={round.id}
+                                            value={round.id}
+                                        >
+                                            {roundOptionLabel(
+                                                text,
+                                                round.id,
+                                                rounds,
+                                            )}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <FieldError errors={[fieldState.error]} />
+                            {!fieldState.invalid && (
+                                <FieldDescription>
+                                    {t('form.details.roundHint')}
+                                </FieldDescription>
+                            )}
+                        </Field>
+                    )}
+                />
+                <Controller
+                    control={control}
+                    name="replacesAccountId"
+                    render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                            <FieldLabel htmlFor={`${formId}-replacesAccountId`}>
+                                {t('form.details.replaces')}
+                            </FieldLabel>
+                            <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                            >
+                                <SelectTrigger
+                                    aria-invalid={fieldState.invalid}
+                                    id={`${formId}-replacesAccountId`}
+                                >
+                                    <StoredSelectValue>
+                                        {field.value === NONE
+                                            ? t('form.details.replacesNone')
+                                            : otherAccounts.find(
+                                                  (account) =>
+                                                      account.id ===
+                                                      field.value,
+                                              )?.label}
+                                    </StoredSelectValue>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={NONE}>
+                                        {t('form.details.replacesNone')}
+                                    </SelectItem>
+                                    {otherAccounts.map((account) => (
+                                        <SelectItem
+                                            key={account.id}
+                                            value={account.id}
+                                        >
+                                            {account.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <FieldError errors={[fieldState.error]} />
+                            {!fieldState.invalid && (
+                                <FieldDescription>
+                                    {t('form.details.replacesHint')}
+                                </FieldDescription>
+                            )}
+                        </Field>
+                    )}
+                />
+            </FieldRow>
+            {isOpenRound && (
+                <Controller
+                    control={control}
+                    name="overrideRoundBudget"
+                    render={({ field }) => (
+                        <CheckboxCard
+                            aria-describedby="account-override-round-budget-hint"
+                            checked={field.value}
+                            description={t('form.details.overrideBudgetHint')}
+                            descriptionId="account-override-round-budget-hint"
+                            id="account-override-round-budget"
+                            label={t('form.details.overrideBudget')}
+                            onCheckedChange={field.onChange}
+                        />
+                    )}
+                />
+            )}
+            <Controller
+                control={control}
+                name="tags"
+                render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel htmlFor={`${formId}-tags`} isOptional>
+                            {t('form.details.tags')}
+                        </FieldLabel>
+                        <Input
+                            aria-invalid={fieldState.invalid}
+                            id={`${formId}-tags`}
+                            {...field}
+                        />
+                        <FieldError errors={[fieldState.error]} />
+                        {!fieldState.invalid && (
+                            <FieldDescription>
+                                {t('form.details.tagsHint')}
+                            </FieldDescription>
+                        )}
+                    </Field>
+                )}
+            />
+            <Controller
+                control={control}
+                name="notes"
+                render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel htmlFor={`${formId}-notes`} isOptional>
+                            {t('form.details.notes')}
+                        </FieldLabel>
+                        <Textarea
+                            aria-invalid={fieldState.invalid}
+                            id={`${formId}-notes`}
+                            rows={3}
+                            {...field}
+                        />
+                        <FieldError errors={[fieldState.error]} />
+                    </Field>
+                )}
+            />
+        </FoldedPanel>
+    );
 }
 
 function nullIfNone(value: string): null | string {
@@ -1429,15 +1486,15 @@ function PlanCard({
     const { t } = text;
     const accountsText = useText('propAccounts');
     const isPending = useAreStoredValuesPending();
+    const isCreate = stored === null && !isPending;
     const errors = form.formState.errors;
     const stage = useWatch({ control: form.control, name: 'stage' });
     const isLedgerOnly =
         useWatch({ control: form.control, name: 'tracking' }) ===
         AccountTracking.LedgerOnly;
-    const intent =
-        stored === null && !isPending
-            ? AccountPlanIntent.NewPurchase
-            : AccountPlanIntent.ExistingAccount;
+    const intent = isCreate
+        ? AccountPlanIntent.NewPurchase
+        : AccountPlanIntent.ExistingAccount;
     const planErrors = [
         ...new Set([
             errors.accountSize?.message,
@@ -1471,34 +1528,32 @@ function PlanCard({
             offered.every((option) => option.stage !== stage)
         ) {
             form.setValue('stage', firstStage.stage, { shouldDirty: true });
+            forgetFundedDates(form, firstStage.stage);
         }
         if (form.formState.isSubmitted) void form.trigger(PLAN_FIELDS);
     };
 
     return (
         <ToolPanel contentClassName="gap-4" title={t('form.plan.title')}>
-            <LedgerOnlySwitch
-                form={form}
-                isLocked={stored !== null || isPending}
-                onModeled={() => {
-                    setSelection(
-                        initialPlanSelection(
-                            selection.firmId,
-                            selection.planSerial,
-                            selection.optIns,
-                        ),
-                    );
-                }}
-                plan={plan}
-                selection={selection}
-            />
+            {isCreate && (
+                <LedgerOnlySwitch
+                    form={form}
+                    onModeled={() => {
+                        setSelection(
+                            initialPlanSelection(
+                                selection.firmId,
+                                selection.planSerial,
+                                selection.optIns,
+                            ),
+                        );
+                    }}
+                />
+            )}
             {isLedgerOnly ? (
                 <LedgerOnlyPlanFields
                     externalFirms={externalFirms}
                     form={form}
-                    intent={intent}
                     onCreateExternalFirm={onCreateExternalFirm}
-                    selection={selection}
                 />
             ) : (
                 <AccountPlanPicker
@@ -1508,42 +1563,63 @@ function PlanCard({
                     value={selection}
                 />
             )}
-            {stored === null && !isPending ? (
-                <StageField
-                    form={form}
-                    isInstantFunded={plan?.isInstantFunded === true}
-                    options={stageOptions}
-                />
-            ) : (
-                <div className="flex flex-col gap-1 text-sm">
-                    <span className="font-medium">
-                        {stored === null ? (
-                            <PendingSentence
-                                className="w-16"
-                                write={(gap) =>
-                                    t('form.plan.stageAndStatus', {
-                                        stage: gap,
-                                        status: gap,
-                                    })
-                                }
-                            />
-                        ) : (
-                            t('form.plan.stageAndStatus', {
-                                stage: accountStageLabel(
-                                    accountsText,
-                                    stored.stage,
-                                ),
-                                status: accountStatusLabel(text, stored.status),
-                            })
-                        )}
-                    </span>
-                    <span className="text-muted-foreground">
-                        {t('form.plan.stageHint')}
-                    </span>
+            {!isCreate && (
+                <div className="flex flex-col gap-3 text-sm">
+                    <DetailList
+                        items={[
+                            {
+                                id: 'stage',
+                                label: t('form.plan.stage'),
+                                value:
+                                    stored === null ? (
+                                        <SkeletonText className="w-16" />
+                                    ) : (
+                                        accountStageLabel(
+                                            accountsText,
+                                            stored.stage,
+                                        )
+                                    ),
+                            },
+                            {
+                                id: 'status',
+                                label: t('accounts.column.status'),
+                                value:
+                                    stored === null ? (
+                                        <SkeletonText className="w-16" />
+                                    ) : (
+                                        accountStatusLabel(text, stored.status)
+                                    ),
+                            },
+                        ]}
+                    />
+                    {stored === null ? (
+                        <span className="self-start underline underline-offset-4">
+                            {t('form.plan.changeStage')}
+                        </span>
+                    ) : (
+                        <BlockableLink
+                            className="self-start underline underline-offset-4"
+                            href={accountTabRoute(stored.id, AccountTab.Log)}
+                        >
+                            {t('form.plan.changeStage')}
+                        </BlockableLink>
+                    )}
                     <FieldError errors={[errors.stage]} />
                 </div>
             )}
-            <DashboardConventionField control={form.control} />
+            <FieldRow columns={2}>
+                {isCreate && (
+                    <StageField
+                        form={form}
+                        isInstantFunded={plan?.isInstantFunded === true}
+                        options={stageOptions}
+                    />
+                )}
+                <DashboardConventionField
+                    control={form.control}
+                    hasBalanceBelow={isCreate}
+                />
+            </FieldRow>
             {(isLiveStartBalanceShown(stage) ||
                 (stored !== null && stored.liveStartBalanceCents !== null)) && (
                 <LiveStartBalanceField control={form.control} />
@@ -1639,10 +1715,8 @@ function ReadOnlyAccount({
                 ]}
             />
             <div className="flex items-center gap-2">
-                <ArchiveAccountButton account={account} />
-                <DeleteAccountDialog
-                    accountId={account.id}
-                    label={account.label}
+                <AccountActionsMenu
+                    account={account}
                     onDeleted={() => {
                         router.push(routes.propCalculator.accounts.index);
                     }}
@@ -1721,12 +1795,11 @@ function StageField({
                     <Select
                         onValueChange={(next) => {
                             field.onChange(next);
-                            const isLive =
-                                z.enum(AccountStage).safeParse(next).data ===
-                                AccountStage.Live;
-                            if (!isLive) {
+                            const nextStage = z.enum(AccountStage).parse(next);
+                            if (!isLiveStartBalanceShown(nextStage)) {
                                 form.setValue('liveStartBalanceCents', '');
                             }
+                            forgetFundedDates(form, nextStage);
                         }}
                         value={field.value}
                     >
@@ -2010,16 +2083,11 @@ function useAccountFormSubmit({
         }
     };
 
-    const save = async (values: AccountFormValues) => {
-        const parsed = accountFormSchema.safeParse(values);
-        if (!parsed.success) {
-            toast.error(t('form.fixFields'));
-            return;
-        }
-        const draft = parsed.data;
+    const save = async (values: AccountFormValues, onWrong: () => void) => {
+        const draft = accountFormSchema.parse(values);
         const snapshot = validateSnapshot();
         if (snapshot === undefined) {
-            toast.error(t('form.fixSnapshot'));
+            onWrong();
             return;
         }
         try {
@@ -2044,7 +2112,11 @@ function useAccountFormSubmit({
             await queryClient.invalidateQueries(api.propAccounts.pathFilter());
         }
         form.reset(values);
-        router.push(routes.propCalculator.accounts.index);
+        router.push(
+            stored === null
+                ? routes.propCalculator.accounts.index
+                : routes.propCalculator.accounts.detail(stored.id),
+        );
     };
 
     return {
@@ -2052,11 +2124,12 @@ function useAccountFormSubmit({
         isLedgerOnlySnapshot,
         isSaving:
             create.isPending || update.isPending || snapshotCreation.isPending,
-        onSubmit: (event) => {
+        onSubmit: (event, onWrong) => {
             validateSnapshot();
-            void form.handleSubmit(save, () => {
-                toast.error(t('form.fixFields'));
-            })(event);
+            void form.handleSubmit(
+                (values) => save(values, onWrong),
+                onWrong,
+            )(event);
         },
         setIncludeSnapshot,
         setSnapshotValue: (field, value) => {

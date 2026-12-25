@@ -29,10 +29,10 @@ export function DeleteAccountDialog() {
     };
     return (
         <ConfirmDialog
-            confirmLabel={t('title')}
+            confirmLabel={t('sendLink')}
             description={t('dialogDescription')}
             onConfirm={() => void requestAccountDeletion()}
-            title={t('title')}
+            title={t('dialogTitle')}
         >
             <Button
                 className={'app-profile__delete-account'}

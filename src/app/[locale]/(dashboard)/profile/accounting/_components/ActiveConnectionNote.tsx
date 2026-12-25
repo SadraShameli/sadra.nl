@@ -20,7 +20,7 @@ export function ActiveConnectionNote({
         ? CredentialRegistry.instance.get(credential.kind)
         : undefined;
     return isLoading || credential ? (
-        <span className="whitespace-nowrap">
+        <span>
             {t.rich(`set.${role}`, {
                 connection: (chunks) =>
                     isLoading ? <SkeletonText className="w-28" /> : chunks,

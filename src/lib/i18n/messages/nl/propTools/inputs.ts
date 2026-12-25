@@ -6,17 +6,17 @@ export const dutchPropToolsInputsMessages: Translated<
 > = {
     appliedLadder: {
         clear: 'Verwijderen',
-        clearLabel: 'De eval-ladder verwijderen',
+        clearLabel: 'De evalladder verwijderen',
         lead: {
-            applied: 'Eval-ladder in gebruik:',
-            notUsedHere: 'Je eval-ladder wordt op deze pagina niet gebruikt:',
+            applied: 'Evalladder in gebruik:',
+            notUsedHere: 'Je evalladder wordt op deze pagina niet gebruikt:',
         },
         summary: '{rungs} per trade, {stop}',
         summaryWithLossCap:
             '{rungs} per trade, {stop}, hoogstens {losses} verliezen per dag',
     },
     inputs: {
-        advanced: 'Geavanceerde instellingen',
+        advanced: 'Meer instellingen',
         commission: 'Commissie ($)',
         commissionInfo:
             'Wat één trade aan commissie kost, in- en uitstappen samen.',
@@ -29,7 +29,6 @@ export const dutchPropToolsInputsMessages: Translated<
             'Past binnen de contractlimiet van de eval met een stop van {stop} punten',
         copyAccounts: 'Gekopieerde accounts',
         copyAccountsMax: 'Hoogstens {max} bij {firm}',
-        coupon: 'Kortingscode',
         dayStopHint: 'Wanneer je stopt voor die dag.',
         dayStopRule: 'Stoppen voor de dag',
         earlyWithdrawal: 'Eenmalige vroege opname',
@@ -41,6 +40,8 @@ export const dutchPropToolsInputsMessages: Translated<
         idleDay: 'Kans op een dag zonder trade',
         idleDayInfo:
             'Telt alleen bij plannen die een account sluiten als je niet handelt.',
+        instrumentInfo:
+            'Met een instrument en een stop blijft je risico binnen de contractlimiet van de firm.',
         liveTransferHazard: 'Kans om live te gaan na een payout',
         liveTransferHazardInfo:
             'Hoe vaak je verwacht dat de firm een account na een payout live zet. Dit is je eigen schatting, geen regel van de firm, en alleen het strategielab gebruikt die.',
@@ -50,13 +51,12 @@ export const dutchPropToolsInputsMessages: Translated<
         payoutRequestHint:
             'Laat leeg om alles op te nemen boven de buffer die je houdt.',
         payoutRequestPlaceholder: 'Alles opnemen',
+        planTitle: 'Firm en plan',
         rebuyLagInfo:
             'Handelsdagen tussen het verlies van een account en het begin van het volgende.',
-        reset: 'Resetten',
         retainedCushionInfo:
             'Wat je bij een payout in het account laat, boven de drawdownlimiet. Minstens {floor}, de volledige funded drawdown van het plan.',
         rewardToRisk: 'Opbrengst/risico',
-        rewardToRiskValue: '{ratio}:1',
         riskOfAccount: 'Ongeveer {percent} van het account',
         riskOnSize: 'Ongeveer {amount} op $ {size}K',
         riskPerTrade: 'Risico per trade (1R)',
@@ -70,6 +70,7 @@ export const dutchPropToolsInputsMessages: Translated<
         winrate: 'Winstpercentage',
     },
     inputsSummary: {
+        done: 'Klaar',
         edit: 'Invoer aanpassen',
         editDescription:
             'Elke tool gebruikt deze invoer. Wijzigingen gelden meteen.',
@@ -85,14 +86,13 @@ export const dutchPropToolsInputsMessages: Translated<
             'trades-per-day': 'Trades per dag',
             winrate: 'Winstpercentage',
         },
-        noOptIns: 'Geen',
         riskDollars: '{amount} per trade',
         riskPercent: '{percent} van het account ({amount}) per trade',
         title: 'Invoer',
     },
     objective: {
         automatic:
-            'Automatisch gekozen: je bankroll van {available} ligt onder je {threshold}, {scope}.',
+            'Automatisch gekozen: je bankroll van {available} ligt onder je {threshold}.',
         bankrollFailed:
             'Je bankroll kon niet worden geladen, dus dit doel is niet voor je gekozen.',
         engineOptimum:
@@ -102,26 +102,42 @@ export const dutchPropToolsInputsMessages: Translated<
         evalMaxRisk:
             'Jouw regels: in de eval riskeer je het meeste dat mag volgens {owner} en stop je voor de dag bij een winst van {multiple}× dat risico; {funded}.',
         fundedRisk: 'funded riskeer je {amount} per trade',
-        ruinFirstNote:
-            '“Eerst overleven” sorteert alleen de plannen om te kopen. Het risico per trade blijft gericht op netto per maand.',
+        hint: {
+            compare: {
+                'cycle-cash':
+                    'Plannen die van eval tot funded het meest opleveren staan bovenaan.',
+                'monthly-net':
+                    'Plannen die per maand het meest opleveren staan bovenaan.',
+                'ruin-first':
+                    'Plannen met de kleinste kans op verlies staan bovenaan.',
+            },
+            'documented-rules': {
+                'cycle-cash':
+                    'De ster staat bij het risico dat van eval tot funded het meest oplevert.',
+                'monthly-net':
+                    'De ster staat bij het risico dat per maand het meest oplevert.',
+                'ruin-first':
+                    'De ster staat bij het risico dat per maand het meest oplevert.',
+            },
+        },
         rulebookFailed:
             'Je regelboek kon niet worden geladen, dus dit doel is niet voor je gekozen.',
-        scopePlan:
-            'dus {objective} sorteert de plannen om te kopen; het risico op deze pagina blijft gericht op {effective}',
-        scopeRank: 'dus deze pagina is gesorteerd op {objective}',
         select: 'Doel',
+        stillAims:
+            '“{objective}” sorteert alleen de plannen om te kopen; het beste risico is hier gericht op “{effective}”.',
         threshold: 'grens voor dit doel',
         thresholdAmount: 'grens van {amount}',
     },
     screenHour: {
-        accountsHint: 'Een heel getal van minstens 1.',
+        accountsHint: 'Vul een heel getal van minstens 1 in.',
         accountsPerSession: 'Accounts tegelijk',
         all: 'Alles',
-        hoursHint: 'Een getal boven 0.',
-        hoursPerDay: 'Uren per dag',
-        off: 'Uit',
-        showTop: 'Tonen',
+        example: 'Bijvoorbeeld {value}',
+        hint: 'Vul beide in om te zien wat elk plan per uur achter het scherm oplevert. Daarna kun je alleen de beste tonen.',
+        hoursHint: 'Vul een getal boven 0 in.',
+        hoursPerDay: 'Schermuren per dag',
+        more: 'Meer keuzes',
+        showTop: 'Rijen tonen',
         top: 'Eerste {count}',
-        topDisabled: 'Vul eerst de uren per dag en de accounts in.',
     },
 };

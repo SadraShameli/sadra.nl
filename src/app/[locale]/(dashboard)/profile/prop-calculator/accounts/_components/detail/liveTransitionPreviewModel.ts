@@ -40,20 +40,22 @@ export function liveTransitionPreviewCardOf(
             }
             return {
                 caveats,
-                headline: t('liveMove.start.headline', {
-                    amount: format.currency(preview.startingBalance),
-                }),
+                headline: preview.isInertAtAccountSize
+                    ? t('liveMove.start.always', {
+                          amount: format.currency(range.highest),
+                      })
+                    : t('liveMove.start.range', {
+                          highest: format.currency(range.highest),
+                          lowest: format.currency(range.lowest),
+                      }),
                 kind: LiveTransitionPreviewCardKind.LiveStart,
-                lines: [
-                    preview.isInertAtAccountSize
-                        ? t('liveMove.start.always', {
-                              amount: format.currency(range.highest),
-                          })
-                        : t('liveMove.start.range', {
-                              highest: format.currency(range.highest),
-                              lowest: format.currency(range.lowest),
+                lines: preview.isInertAtAccountSize
+                    ? []
+                    : [
+                          t('liveMove.start.headline', {
+                              amount: format.currency(preview.startingBalance),
                           }),
-                ],
+                      ],
             };
         }
         case LiveTransitionPreviewKind.LucidDailyCredit: {

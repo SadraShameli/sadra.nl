@@ -74,11 +74,8 @@ describe('the checklist KPI strip', () => {
             '1 result, 0 with R',
         );
         expect(statStripValue(container, 'Win rate')?.textContent).toBe('100%');
-        expect(statStripCaption(container, 'Win rate')?.textContent).toBe(
-            '1 trade',
-        );
-        expect(statStripValue(container, 'Trades in a row')?.textContent).toBe(
-            '1',
+        expect(statStripValue(container, 'Current streak')?.textContent).toBe(
+            '1 win',
         );
     });
 
@@ -108,11 +105,14 @@ describe('the checklist KPI strip', () => {
         );
         expect(statStripValue(container, 'Win rate')?.textContent).toBe('50%');
         expect(
-            statStripCaption(container, 'Average per trade')?.textContent,
-        ).toBe('Average R over 1 result');
-        expect(
             statStripValue(container, 'Average per trade')?.textContent,
         ).toBe('+2R');
+    });
+
+    it('says the number of results once when all of them have an R value', () => {
+        render([graded('a', 'win', 2), graded('b', 'loss', -1)]);
+        expect(container.textContent.match(/2 results/gu)).toHaveLength(1);
+        expect(container.textContent).not.toContain('with R');
     });
 
     it('shows a value and its sign in the default ink, with no colour per sign', () => {
@@ -120,7 +120,7 @@ describe('the checklist KPI strip', () => {
         for (const label of [
             'Total R',
             'Average per trade',
-            'Trades in a row',
+            'Current streak',
         ]) {
             const value = statStripValue(container, label);
             expect(value?.textContent, label).toMatch(/^(-|2)/);

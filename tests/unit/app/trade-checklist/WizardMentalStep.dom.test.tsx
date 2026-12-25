@@ -97,4 +97,26 @@ describe('the wizard mental-state step', () => {
             'true',
         );
     });
+
+    it('says of every question what a yes does, and never that one yes always means no trade', () => {
+        const container = renderWizard();
+        const cardOf = (flag: string) =>
+            container
+                .querySelector(`#mental-${flag}`)
+                ?.closest('[data-slot="field"]')?.textContent;
+        expect(container.textContent).not.toContain('One yes here');
+        expect(cardOf('hesitation')).toContain('Yes: costs points.');
+        expect(cardOf('distracted')).toContain('Yes: no trade.');
+    });
+
+    it('starts with an empty bar and claims no percentage', () => {
+        const container = renderWizard();
+        expect(container.textContent).toContain('Step 1 of 9');
+        expect(container.textContent).not.toContain('%');
+        expect(
+            container
+                .querySelector('[role="progressbar"]')
+                ?.getAttribute('aria-valuenow'),
+        ).toBe('0');
+    });
 });

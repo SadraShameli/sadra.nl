@@ -198,6 +198,8 @@ export const tradingPlanCreationSchema = z.object({
 
 export type CreateTradingPlanInput = z.infer<typeof tradingPlanCreationSchema>;
 
+const STOP_ZONE_COUNT = Object.keys(answersSchema.shape.sl.shape).length;
+
 export const updateTradingPlanInputSchema = z.object({
     config: tradingPlanConfigSchema,
     name: z
@@ -211,6 +213,18 @@ export const updateTradingPlanInputSchema = z.object({
 export type UpdateTradingPlanInput = z.infer<
     typeof updateTradingPlanInputSchema
 >;
+
+const editedSetupSchema = tradingPlanConfigSchema.shape.setup.extend({
+    requiredPdArrays: z.number().int().min(1).max(STOP_ZONE_COUNT),
+});
+
+const editedConfigSchema = tradingPlanConfigSchema.extend({
+    setup: editedSetupSchema,
+});
+
+export const planEditorSchema = updateTradingPlanInputSchema.extend({
+    config: editedConfigSchema,
+});
 
 export const planIdActionSchema = z.object({ planId: planIdSchema });
 export type PlanIdActionInput = z.infer<typeof planIdActionSchema>;

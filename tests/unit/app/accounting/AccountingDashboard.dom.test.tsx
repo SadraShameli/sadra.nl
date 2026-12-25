@@ -64,6 +64,13 @@ vi.mock('~/trpc/react', async () => {
                     list: { query: () => ({ data: [], isError: false }) },
                 },
                 runs: {
+                    get: { query: () => ({ data: undefined }) },
+                    list: {
+                        query: () => ({
+                            data: { items: [], totalCount: 0 },
+                            isError: false,
+                        }),
+                    },
                     updateBooking: {
                         mutation: () => ({ mutateAsync: vi.fn() }),
                     },
@@ -118,7 +125,7 @@ describe('the new run start date', () => {
         expect(container.textContent).not.toContain(newYear);
         expect(
             container.querySelector(
-                ':scope button[aria-busy="true"] [data-slot="skeleton"]',
+                ':scope [aria-busy="true"] [data-slot="skeleton"]',
             ),
         ).not.toBeNull();
         expect(runButton(container).disabled).toBe(true);
@@ -127,10 +134,29 @@ describe('the new run start date', () => {
     it('starts the day after the latest booking once it is known', () => {
         harness.latestDate = { data: '2026-10-06', isPending: false };
         render();
-        expect(container.textContent).toContain(
-            formatDisplayDate(new Date(2026, 9, 7)),
-        );
+        expect(
+            container.querySelector<HTMLInputElement>(
+                ':scope [data-slot="iso-date-input"]',
+            )?.value,
+        ).toBe(formatDisplayDate(new Date(2026, 9, 7)));
         expect(runButton(container).disabled).toBe(false);
+    });
+
+    it('asks for a source instead of a grey button', () => {
+        harness.latestDate = { data: '2026-10-06', isPending: false };
+        const request = vi.fn();
+        vi.stubGlobal('fetch', request);
+        render();
+        act(() => {
+            container
+                .querySelector<HTMLElement>(':scope [role="switch"]')
+                ?.click();
+        });
+        act(() => {
+            runButton(container).click();
+        });
+        expect(container.textContent).toContain('Choose at least one source.');
+        expect(request).not.toHaveBeenCalled();
     });
 
     it('shows the progress only once a run starts, and the unknown names of a run without bookings', async () => {
@@ -179,5 +205,26 @@ describe('the new run start date', () => {
             container.querySelector(':scope tbody th[scope="row"]')
                 ?.textContent,
         ).toBe('UNKNOWN SHOP');
+    });
+
+    it('can stop an import that is being read', async () => {
+        harness.latestDate = { data: '2026-10-06', isPending: false };
+        const signals: (AbortSignal | null | undefined)[] = [];
+        vi.stubGlobal('fetch', (_url: string, init?: RequestInit) => {
+            signals.push(init?.signal);
+            return new Promise<never>(() => undefined);
+        });
+        render();
+        await act(async () => {
+            runButton(container).click();
+            await Promise.resolve();
+        });
+        expect(runButton(container).disabled).toBe(true);
+        act(() => {
+            [...container.querySelectorAll('button')]
+                .find((button) => button.textContent.trim() === 'Abort')
+                ?.click();
+        });
+        expect(signals.map((signal) => signal?.aborted)).toEqual([true]);
     });
 });

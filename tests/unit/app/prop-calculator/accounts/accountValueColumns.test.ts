@@ -299,13 +299,12 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
             kind: NextActionSourceKind.Advice,
         });
         expect(view.action).toBe(AccountAction.Trade);
-        expect(view.text).toBe('Trade according to your rules');
         const risk = advice.documented?.rungs[0]?.risk;
         expect(risk).toBeGreaterThan(0);
-        expect(view.reason).toContain(`$${String(risk)}`);
+        expect(view.text).toBe(`Trade with a risk of $${String(risk)}`);
     });
 
-    it('names the documented basis, the binding constraint and the assumptions behind the rung', () => {
+    it('says only what keeps the risk down, not the assumptions behind it', () => {
         const fresh = adviceOf(SizingStage.Funded, AccountSubstate.Fresh);
         const { documented } = fresh;
         const rung = documented?.rungs[0];
@@ -328,13 +327,13 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
             advice,
             kind: NextActionSourceKind.Advice,
         });
-        expect(reason).toContain('Largest risk the plan allows');
+        expect(reason).not.toContain('Largest risk the plan allows');
         expect(reason).toContain(
             ENGINE_TEXT.t(
                 `advisor.sizing.constraint.${SizingConstraint.CushionCap}`,
             ),
         );
-        expect(reason).toContain(
+        expect(reason).not.toContain(
             ENGINE_TEXT.t(
                 `advisor.assumption.sizing.${SizingAssumption.NoCommission}`,
             ),
@@ -468,8 +467,10 @@ describe('accountValueColumnsOf: expected payouts (Q1, V-70)', () => {
         const slot = fromStateSlot(valueOf(1800, 9999));
         const columns = columnsOf(modeled({ fromState: slot }));
         expect(columns.expectedPayouts).toStrictEqual({
+            amount: '$1,800',
             creditFree: 1800,
             kind: ExpectedPayoutsKind.Ready,
+            margin: '$70',
             text: '$1,800 ± $70',
         });
         expect(expectedValueOf(columns)).toBe(1800);
@@ -539,23 +540,34 @@ describe('accountValueColumnsOf: expected payouts (Q1, V-70)', () => {
 });
 
 describe('accountValueColumnsOf: next payout and its highlight', () => {
-    it('gives the expected calendar days to the first payout with its standard error', () => {
+    it('gives the expected calendar days to the first payout', () => {
         const columns = columnsOf(funded(3.4));
         expect(columns.nextPayout).toMatchObject({
             days: 3.4,
             isSoon: true,
             kind: NextPayoutKind.InDays,
             payingShare: 1,
-            text: '3.4 days ± 0.4',
+            text: '3.4 days',
         });
     });
 
-    it('discloses how many trials reached a payout and how often the account was lost first', () => {
-        const { note, payingShare } = columnsOf(funded(3.4, 1200)).nextPayout;
+    it('says how likely a payout is and how often the account was lost first', () => {
+        const { note, payingShare, text } = columnsOf(
+            funded(3.4, 1200),
+        ).nextPayout;
         expect(payingShare).toBe(0.6);
+        expect(text).toBe('60% chance, about 3.4 days');
+        expect(columnsOf(funded(3.4, 1200)).nextPayout).toMatchObject({
+            detail: '60% chance. Chance to lose the account first: 10%.',
+            headline: 'About 3.4 days',
+        });
         expect(note).toContain('1,200 of 2,000 simulations got a payout (60%)');
-        expect(note).toContain('Chance to lose the account first: 10% ± 1%');
+        expect(note).toContain('Chance to lose the account first: 10%.');
+        expect(note).toContain(
+            'Chance that the payout itself costs you the account: 2%.',
+        );
         expect(note).toContain('The average of the simulations with a payout.');
+        expect(note).toContain('Margin of error of the days: 0.4.');
     });
 
     it('withholds the highlight when fewer than the minimum share of trials reach a payout', () => {
@@ -564,7 +576,7 @@ describe('accountValueColumnsOf: next payout and its highlight', () => {
         const unlikely = columnsOf(funded(3.4, 999)).nextPayout;
         expect(unlikely.isSoon).toBe(false);
         expect(unlikely.kind).toBe(NextPayoutKind.InDays);
-        expect(unlikely.text).toBe('3.4 days ± 0.4');
+        expect(unlikely.text).toBe('50% chance, about 3.4 days');
     });
 
     it('leaves out a missing standard error instead of printing n/a', () => {
@@ -651,7 +663,7 @@ describe('accountValueColumnsOf: next payout and its highlight', () => {
     it('reads eligibility from the projection, never from every trial paying on day zero with no spread (PT-68b, F-V18)', () => {
         const { nextPayout } = columnsOf(funded(0, 2000, 0));
         expect(nextPayout.kind).toBe(NextPayoutKind.InDays);
-        expect(nextPayout.text).toBe('0 days ± 0');
+        expect(nextPayout.text).toBe('0 days');
     });
 
     it('says eligible now for an eligible projection that has no standard error, never 0.0 calendar days', () => {
@@ -674,6 +686,8 @@ describe('accountValueColumnsOf: next payout and its highlight', () => {
     it('says no payout, never highlighted, when no trial reached one', () => {
         expect(columnsOf(funded(0, 0)).nextPayout).toStrictEqual({
             days: null,
+            detail: 'No simulation got a payout in this period',
+            headline: null,
             isSoon: false,
             kind: NextPayoutKind.NoPayout,
             note: null,

@@ -2,9 +2,10 @@
 
 import { type LanguageCode } from 'iso-639-1';
 import { useTranslations } from 'next-intl';
-import { useId } from 'react';
+import { useId, useMemo } from 'react';
 import { Controller, useFieldArray, type UseFormReturn } from 'react-hook-form';
 
+import { SearchCombobox } from '~/app/[locale]/(dashboard)/profile/accounting/_components/SearchCombobox';
 import { useResumeEditorFormat } from '~/app/[locale]/(dashboard)/profile/resume/_components/useResumeEditorFormat';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import {
@@ -25,6 +26,20 @@ import { type CvSectionPath } from './cvPaths';
 import { CvSortableList, CvSortableVariant } from './CvSortableList';
 
 const NEW_LANGUAGE_CODE: LanguageCode = 'en';
+
+const COMMON_LANGUAGE_CODES: readonly LanguageCode[] = [
+    'nl',
+    'en',
+    'de',
+    'fr',
+    'es',
+    'it',
+    'pt',
+    'pl',
+    'tr',
+    'ar',
+    'fa',
+];
 
 export function CvLanguageList({
     form,
@@ -53,7 +68,12 @@ export function CvLanguageList({
                 })
             }
             onMove={languages.move}
-            onRemove={languages.remove}
+            onRemove={(index) => {
+                const removed = form.getValues(`${path}.languages.${index}`);
+                languages.remove(index);
+                return () =>
+                    languages.insert(index, removed, { shouldFocus: false });
+            }}
             renderItem={(_, index) => (
                 <LanguageFields
                     form={form}
@@ -65,6 +85,16 @@ export function CvLanguageList({
             variant={CvSortableVariant.Card}
         />
     );
+}
+
+function commonFirst(languages: readonly CvLanguageOption[]) {
+    const placeOf = ({ code }: CvLanguageOption) => {
+        const place = COMMON_LANGUAGE_CODES.indexOf(code);
+        return place === -1 ? COMMON_LANGUAGE_CODES.length : place;
+    };
+    return languages
+        .toSorted((one, other) => placeOf(one) - placeOf(other))
+        .map(({ code, name }) => ({ id: code, label: name }));
 }
 
 function LanguageFields({
@@ -80,6 +110,10 @@ function LanguageFields({
 }) {
     const t = useTranslations('resume.editor.languages');
     const { format } = useResumeEditorFormat();
+    const options = useMemo(
+        () => commonFirst(languageOptions),
+        [languageOptions],
+    );
     const languageId = useId();
     const levelId = useId();
     return (
@@ -92,25 +126,20 @@ function LanguageFields({
                         <FieldLabel htmlFor={languageId}>
                             {t('language')}
                         </FieldLabel>
-                        <Select
-                            onValueChange={field.onChange}
-                            value={field.value}
-                        >
-                            <SelectTrigger
-                                aria-invalid={fieldState.invalid}
-                                id={languageId}
-                                ref={field.ref}
-                            >
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {languageOptions.map(({ code, name }) => (
-                                    <SelectItem key={code} value={code}>
-                                        {name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <SearchCombobox
+                            emptyText={t('noLanguage')}
+                            id={languageId}
+                            isInvalid={fieldState.invalid}
+                            onChange={({ id }) => field.onChange(id)}
+                            options={options}
+                            placeholder={t('language')}
+                            ref={field.ref}
+                            searchText={t('searchLanguage')}
+                            value={
+                                options.find(({ id }) => id === field.value) ??
+                                null
+                            }
+                        />
                         {fieldState.error?.message !== undefined && (
                             <FieldError>{fieldState.error.message}</FieldError>
                         )}

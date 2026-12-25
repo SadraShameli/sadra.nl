@@ -34,18 +34,7 @@ describe('AccountsPassedDistributionChart caption prop (PT-61b)', () => {
         container.remove();
     });
 
-    it('names the accounts that pass when no caption is given', () => {
-        act(() => {
-            root.render(
-                <AccountsPassedDistributionChart
-                    distribution={[0.5, 0.3, 0.2]}
-                />,
-            );
-        });
-        expect(container.textContent).toContain('Number of accounts that pass');
-    });
-
-    it('shows the given caption instead, for a payouts-per-funded-account distribution', () => {
+    it('shows the given caption for a payouts-per-funded-account distribution', () => {
         act(() => {
             root.render(
                 <AccountsPassedDistributionChart
@@ -55,30 +44,27 @@ describe('AccountsPassedDistributionChart caption prop (PT-61b)', () => {
             );
         });
         expect(container.textContent).toContain('# payouts per funded account');
-        expect(container.textContent).not.toContain(
-            'Number of accounts that pass',
-        );
     });
 
-    it('numbers the scale in round steps and marks where half has passed', () => {
+    it('numbers the scale in round steps', () => {
         act(() => {
             root.render(
                 <AccountsPassedDistributionChart
+                    caption="Payouts"
                     distribution={[0.41, 0.59]}
                     scale={PERCENT_SCALE}
                 />,
             );
         });
         expect(numbersOf('yAxis')).toEqual(['0%', '25%', '50%', '75%', '100%']);
-        expect(container.textContent).toContain('Half passed');
     });
 
     it('stops at the last bar that can be seen and joins the rest', () => {
         act(() => {
             root.render(
                 <AccountsPassedDistributionChart
+                    caption="Payouts"
                     distribution={[0.4, 0.3, 0.297, 0.002, 0.001, 0]}
-                    halfThreshold={false}
                 />,
             );
         });

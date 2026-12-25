@@ -246,7 +246,7 @@ describe('nextSlotModelOf with an unverified policy', () => {
             },
         );
         expect(model.ranked).toEqual([]);
-        expect(model.unverified.length).toBeGreaterThan(0);
+        expect(model.listed.length).toBeGreaterThan(0);
         expect(model.computed).toBe(model.requested);
         expect(model.isProvisional).toBe(false);
         const planSerials = new Set(
@@ -254,22 +254,13 @@ describe('nextSlotModelOf with an unverified policy', () => {
                 firm.plans.map((plan) => serializePlanId(plan.id)),
             ),
         );
-        const firmKeys = model.unverified.map((group) => group.key);
-        expect(new Set(firmKeys).size).toBe(firmKeys.length);
-        for (const group of model.unverified) {
-            expect(
-                group.reasons.some((reason) =>
-                    reason.startsWith('It is not known when '),
-                ),
-            ).toBe(true);
-            expect(group.reasons.every((reason) => reason.endsWith('.'))).toBe(
-                true,
-            );
-            for (const row of group.plans) {
-                expect(planSerials.has(row.key)).toBe(true);
-                expect(row.documentedNet).toContain('$300');
-                expect(row.reasons).toEqual([]);
-            }
+        for (const row of model.listed) {
+            expect(row.kind).toBe(NextSlotListingKind.Unverified);
+            expect(planSerials.has(row.key)).toBe(true);
+            expect(row.monthlyNet).toEqual({ text: '$300', value: 300 });
+            expect(row.size).toBeGreaterThan(0);
+            expect(row.plan).not.toMatch(/^\$|→/u);
+            expect(row.reasons).toContain('Move to live unknown.');
         }
     });
 
@@ -343,18 +334,15 @@ function engineWithGroupFailure(
     };
 }
 
+function listedOfKind(
+    model: ReturnType<typeof verifiedModelWith>,
+    kind: NextSlotListingKind,
+) {
+    return model.listed.filter((row) => row.kind === kind);
+}
+
 function listedReasonsOf(model: ReturnType<typeof verifiedModelWith>): string {
-    return [
-        ...model.excluded,
-        ...model.pending,
-        ...model.refused,
-        ...model.unverified,
-    ]
-        .flatMap((group) => [
-            ...group.reasons,
-            ...group.plans.flatMap((row) => row.reasons),
-        ])
-        .join(' ');
+    return model.listed.flatMap((row) => row.reasons).join(' ');
 }
 
 function verifiedModelWith(engine: OverviewEngine) {
@@ -384,7 +372,9 @@ describe('nextSlotModelOf when one request group of the overview worker failed',
         expect(listedReasonsOf(model)).not.toContain(
             'the values worker crashed',
         );
-        expect(model.pending.length).toBeGreaterThan(0);
+        expect(listedOfKind(model, NextSlotListingKind.Pending)).not.toEqual(
+            [],
+        );
     });
 
     it('names a failure of the policy group it requests on the page and on each affected row', () => {
@@ -543,13 +533,9 @@ describe('nextSlotModelOf ranked rows', () => {
             }),
         });
         expect(broke.ranked).toEqual([]);
-        expect(broke.excluded.length).toBeGreaterThan(0);
         expect(
-            broke.excluded
-                .flatMap((group) => [
-                    ...group.reasons,
-                    ...group.plans.flatMap((row) => row.reasons),
-                ])
+            listedOfKind(broke, NextSlotListingKind.Excluded)
+                .flatMap((row) => row.reasons)
                 .join(' '),
         ).toContain(', more than your bankroll of');
     });
@@ -567,9 +553,11 @@ describe('nextSlotModelOf ranked rows', () => {
                 },
             },
         });
-        expect(model.capacityNote).toBe(
-            'You trade 1 of 3 accounts a day; room for 2 more. A copy group counts once.',
-        );
+        expect(model.capacity).toMatchObject({
+            activeUnits: 1,
+            limit: 3,
+            remaining: 2,
+        });
         const [first] = model.ranked;
         const free = Number(first?.freeSlots);
         expect(first?.allocatable).toBe(String(Math.min(2, free)));
@@ -654,7 +642,7 @@ describe('nextSlotModelOf ranked rows', () => {
             }),
         ];
         for (const model of answers) {
-            expect(model.capacityNote).toBeNull();
+            expect(model.capacity).toBeNull();
             for (const row of model.ranked) {
                 expect(row.capacityNote).toBeNull();
             }
@@ -689,7 +677,7 @@ describe('nextSlotModelOf ranked rows', () => {
         ).toBe(true);
     });
 
-    it('lists a plan whose run was refused and a firm you paused, each with its reason, in separate sections', () => {
+    it('lists a plan whose run was refused and a firm you paused, each with its reason', () => {
         const [serial] = nextSlotRequestsOf(
             ledger({}),
             DEFAULT_RULEBOOK,
@@ -707,13 +695,11 @@ describe('nextSlotModelOf ranked rows', () => {
                       }
                     : answerAll()(request),
         });
-        expect(
-            refusing.refused.flatMap((group) =>
-                group.plans.map((row) => row.key),
-            ),
-        ).toEqual([serial]);
-        expect(refusing.refused[0]?.reasons).toEqual([
-            'Not in the list: the stop is below one tick.',
+        expect(listedOfKind(refusing, NextSlotListingKind.Refused)).toEqual([
+            expect.objectContaining({
+                key: serial,
+                reasons: ['Not in the list: the stop is below one tick.'],
+            }),
         ]);
         expect(refusing.ranked.map((row) => row.key)).not.toContain(serial);
         const paused = modelFor({
@@ -732,15 +718,12 @@ describe('nextSlotModelOf ranked rows', () => {
                 ],
             }),
         });
-        expect(paused.excluded.length).toBeGreaterThan(0);
-        const pausedFirm = paused.excluded.filter(
-            (group) => group.firm === EVAL_PLAN.firm.displayName,
-        );
-        expect(pausedFirm).toHaveLength(1);
-        expect(pausedFirm[0]?.reasons[0]).toMatch(/^You paused .* on /u);
-        expect(
-            pausedFirm[0]?.plans.every((row) => row.reasons.length === 0),
-        ).toBe(true);
+        const pausedPlans = listedOfKind(paused, NextSlotListingKind.Excluded);
+        expect(pausedPlans.length).toBeGreaterThan(0);
+        for (const row of pausedPlans) {
+            expect(row.firm).toBe(EVAL_PLAN.firm.displayName);
+            expect(row.reasons[0]).toMatch(/^You paused .* on /u);
+        }
         expect(
             paused.ranked.some(
                 (row) => row.firm === EVAL_PLAN.firm.displayName,
@@ -891,9 +874,6 @@ describe('nextSlotModelOf sort key (PT-84, F-V25)', () => {
         });
         expect(model.isHourKeyAvailable).toBe(true);
         expect(model.sortKey).toBe(NextSlotSortKey.Hour);
-        expect(model.sortNote).toContain(
-            'Net per month divided by the hours you trade.',
-        );
         const perHour = perHourOf(model);
         expect(perHour.length).toBeGreaterThan(1);
         expect(perHour).toEqual(perHour.toSorted((a, b) => b - a));
@@ -924,9 +904,6 @@ describe('nextSlotModelOf sort key (PT-84, F-V25)', () => {
         expect(requested.isHourKeyAvailable).toBe(false);
         expect(requested.sortKey).toBe(NextSlotSortKey.Objective);
         expect(keysOf(requested)).toEqual(keysOf(plain));
-        expect(requested.sortNote).not.toContain(
-            'Sorted by net per screen hour.',
-        );
     });
 });
 
@@ -1080,9 +1057,11 @@ describe('nextSlotModelOf capacity (PT-84, F-V27)', () => {
                 },
             },
         });
-        expect(model.capacityNote).toBe(
-            'You trade 3 of 5 accounts a day; room for 2 more. A copy group counts once.',
-        );
+        expect(model.capacity).toMatchObject({
+            activeUnits: 3,
+            limit: 5,
+            remaining: 2,
+        });
         expect(model.disclosures.join(' ')).not.toContain(
             'not counted in the slots in use or in your capacity',
         );

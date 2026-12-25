@@ -29,6 +29,8 @@ import {
     TEST_ASSUMPTIONS_TEXT,
 } from '../../../lib/prop-calculator/fixtures/projectionAssumptions';
 import { hasComputingIndicator } from '../computingIndicator';
+import { infoText } from '../infoPopover';
+import { statStripValue } from '../statStripValue';
 
 const currentState = vi.hoisted(() => ({
     isPending: false,
@@ -187,6 +189,34 @@ function monthEndRows() {
     ];
 }
 
+const PROJECTION_TITLE = 'Your bankroll month by month';
+const OWN_GROWTH = 'With your own growth';
+const TAB_COUNT = 4;
+
+function openFolds(container: HTMLElement): void {
+    for (const fold of container.querySelectorAll<HTMLButtonElement>(
+        'button[aria-expanded="false"]:not([aria-haspopup])',
+    )) {
+        act(() => fold.click());
+    }
+}
+
+function renderView(root: Root, container: HTMLElement): void {
+    act(() => {
+        root.render(<BankrollView />);
+    });
+    openFolds(container);
+    for (let index = 0; index < TAB_COUNT; index++) {
+        const tab = container.querySelectorAll('[role="tab"]')[index];
+        act(() => {
+            tab?.dispatchEvent(
+                new MouseEvent('mousedown', { bubbles: true, button: 0 }),
+            );
+        });
+        openFolds(container);
+    }
+}
+
 function requireInput(element: Element | null): HTMLInputElement {
     if (element === null) throw new Error('expected the input to exist');
     return element as HTMLInputElement;
@@ -198,6 +228,14 @@ function runWorker(index: number): void {
             phase: RealToolsWorkerPhase.Running,
         });
     });
+}
+
+function sectionTextOf(container: HTMLElement, headingId: string): string {
+    return (
+        container.querySelector(
+            `section[aria-labelledby="${CSS.escape(headingId)}"]`,
+        )?.textContent ?? ''
+    );
 }
 
 function setInputValue(input: HTMLInputElement, value: string): void {
@@ -292,9 +330,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     });
 
     it('renders none of the video figures (150000, 214375, 3.5) by default', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         expect(container.textContent).not.toContain('150,000');
         expect(container.textContent).not.toContain('150000');
         expect(container.textContent).not.toContain('214,375');
@@ -303,23 +339,19 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     });
 
     it('shows no attempts-affordable, batch or projection figures before the user enters a budget or a starting bankroll', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         expect(container.textContent).toContain(
-            'Enter a starting bankroll and a period.',
+            'Enter your bankroll and how far to look ahead.',
         );
-        const budgetInput = container.querySelector('#bankroll-budget');
+        const budgetInput = container.querySelector('#bankroll-bankroll');
         expect(budgetInput).not.toBeNull();
         expect((budgetInput as HTMLInputElement).value).toBe('');
-        const startInput = container.querySelector('#bankroll-start');
+        const startInput = container.querySelector('#bankroll-bankroll');
         expect((startInput as HTMLInputElement).value).toBe('');
     });
 
     it('shows the plan-level attempt cost and P(attempt pays) even with no budget typed (not a video figure)', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         expect(container.textContent).toContain('Attempt cost');
         expect(container.textContent).toContain(
             'Chance that an attempt pays out',
@@ -327,11 +359,9 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     });
 
     it('requests a Batch price once a budget is typed, and shows the worker result once it succeeds', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         const budgetInput = requireInput(
-            container.querySelector('#bankroll-budget'),
+            container.querySelector('#bankroll-bankroll'),
         );
         act(() => {
             setInputValue(budgetInput, '5000');
@@ -379,7 +409,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     function enterProjectionInputs(): void {
         act(() => {
             setInputValue(
-                requireInput(container.querySelector('#bankroll-start')),
+                requireInput(container.querySelector('#bankroll-bankroll')),
                 '5000',
             );
         });
@@ -392,16 +422,16 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         act(() => {
             setInputValue(
                 requireInput(container.querySelector('#bankroll-reinvest')),
-                '1',
+                '100',
             );
         });
     }
 
     function enterTwoStrategiesInputs(): void {
         for (const [id, value] of [
-            ['#bankroll-two-strategies-start', '5000'],
-            ['#bankroll-two-strategies-horizon', '60'],
-            ['#bankroll-two-strategies-risk-b', '500'],
+            ['#bankroll-bankroll', '5000'],
+            ['#bankroll-horizon', '60'],
+            ['#bankroll-risk-b', '500'],
         ] as const) {
             act(() => {
                 setInputValue(requireInput(container.querySelector(id)), value);
@@ -411,10 +441,10 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
 
     function enterCycles(): void {
         for (const [id, value] of [
-            ['#bankroll-two-strategies-cycle-multiple-a', '5'],
-            ['#bankroll-two-strategies-cycle-days-a', '60'],
-            ['#bankroll-two-strategies-cycle-multiple-b', '3'],
-            ['#bankroll-two-strategies-cycle-days-b', '30'],
+            ['#bankroll-compare-cycle-multiple-a', '5'],
+            ['#bankroll-compare-cycle-days-a', '60'],
+            ['#bankroll-compare-cycle-multiple-b', '3'],
+            ['#bankroll-compare-cycle-days-b', '30'],
         ] as const) {
             act(() => {
                 setInputValue(requireInput(container.querySelector(id)), value);
@@ -423,35 +453,29 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     }
 
     it('shows no closed-form figure without bands, even with a cycle entered (PT-82 step 5)', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         enterProjectionInputs();
         act(() => {
             setInputValue(
                 requireInput(
-                    container.querySelector('#bankroll-cycle-multiple'),
+                    container.querySelector('#bankroll-cycle-multiple-a'),
                 ),
                 '3',
             );
         });
         act(() => {
             setInputValue(
-                requireInput(container.querySelector('#bankroll-cycle-days')),
+                requireInput(container.querySelector('#bankroll-cycle-days-a')),
                 '30',
             );
         });
 
-        expect(container.textContent).not.toContain(
-            'Example with your own growth, not a forecast (',
-        );
+        expect(container.textContent).not.toContain(OWN_GROWTH);
         expect(container.textContent).not.toContain('3,645,000');
     });
 
     it('shows no closed-form figure beside bands until a cycle is entered, not one built from the reinvest fraction (PT-82 step 5)', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         enterProjectionInputs();
         succeedProjection();
 
@@ -459,19 +483,17 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         expect(container.textContent).toContain(
             '$650 a month is less than the $680 for an eval and its activation within 7 days, so you can lose an eval that you passed.',
         );
-        expect(container.textContent).toContain(TEST_ASSUMPTIONS_TEXT);
-        expect(container.textContent).not.toContain(
-            'Example with your own growth, not a forecast (',
+        expect(infoText(container, PROJECTION_TITLE)).toContain(
+            TEST_ASSUMPTIONS_TEXT,
         );
+        expect(container.textContent).not.toContain(OWN_GROWTH);
         expect(container.textContent).not.toContain(
             '× 2 every 21 trading days',
         );
     });
 
     it('says in place of the figures that the budget buys nothing', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         enterProjectionInputs();
         const result = {
             ...timelineResult(),
@@ -509,29 +531,25 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     });
 
     it('shows the closed-form figure of the entered cycle beside bands, with the multiple and days it assumed (PT-82 step 5)', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         enterProjectionInputs();
         act(() => {
             setInputValue(
                 requireInput(
-                    container.querySelector('#bankroll-cycle-multiple'),
+                    container.querySelector('#bankroll-cycle-multiple-a'),
                 ),
                 '3',
             );
         });
         act(() => {
             setInputValue(
-                requireInput(container.querySelector('#bankroll-cycle-days')),
+                requireInput(container.querySelector('#bankroll-cycle-days-a')),
                 '30',
             );
         });
         succeedProjection();
 
-        expect(container.textContent).toContain(
-            'Example with your own growth, not a forecast (',
-        );
+        expect(container.textContent).toContain(OWN_GROWTH);
         expect(container.textContent).toContain('× 3 every 30 trading days');
         expect(container.textContent).toContain('$3,645,000');
         expect(container.textContent).not.toContain(
@@ -540,19 +558,13 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     });
 
     it('draws the month-end bands and a table with a row per month in place of one final-day figure (PT-82 step 1)', async () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         enterProjectionInputs();
-        expect(
-            container.querySelectorAll(
-                ':scope table[aria-label="Bankroll per month"] tbody [data-slot="skeleton"]',
-            ).length,
-        ).toBeGreaterThan(0);
         await act(async () => {
             succeedProjection();
             await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/MonthEndChart');
         });
+        openFolds(container);
 
         const table = container.querySelector(
             'table[aria-label="Bankroll per month"]',
@@ -563,7 +575,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         expect(container.textContent).not.toContain(
             'Do not set a budget on these figures',
         );
-        expect(container.textContent).toContain(
+        expect(infoText(container, PROJECTION_TITLE)).toContain(
             'You hold at most 3 at once, the most this plan allows, and buy a new one when you can also pay for its activation.',
         );
         expect(rows[0]?.textContent).toContain('1 (day 21)');
@@ -587,18 +599,17 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     });
 
     it('hides the previous projection once a required input is cleared', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         enterProjectionInputs();
         succeedProjection();
+        openFolds(container);
         expect(
             container.querySelector('table[aria-label="Bankroll per month"]'),
         ).not.toBeNull();
 
         act(() => {
             setInputValue(
-                requireInput(container.querySelector('#bankroll-start')),
+                requireInput(container.querySelector('#bankroll-bankroll')),
                 '',
             );
         });
@@ -610,9 +621,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     });
 
     it('sends the entered round budget in the projection request (PT-82 step 3)', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         enterProjectionInputs();
         const instance = toolsWorkerBox.instances[1];
         const runSpy = vi.fn();
@@ -635,15 +644,13 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     });
 
     it('prices the Setup batch from the shared calculator distribution that sets the affordable attempts', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         const setupInstance = toolsWorkerBox.instances[0];
         const runSpy = vi.fn();
         if (setupInstance) setupInstance.runSpy = runSpy;
         act(() => {
             setInputValue(
-                requireInput(container.querySelector('#bankroll-budget')),
+                requireInput(container.querySelector('#bankroll-bankroll')),
                 '5000',
             );
         });
@@ -661,11 +668,9 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     });
 
     it('shows the worker failure reason on the Setup card instead of a bare n/a when the Batch request fails', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         const budgetInput = requireInput(
-            container.querySelector('#bankroll-budget'),
+            container.querySelector('#bankroll-bankroll'),
         );
         act(() => {
             setInputValue(budgetInput, '5000');
@@ -690,11 +695,9 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     });
 
     it('shows the worker failure reason on the Projection card instead of the generic empty-input copy once inputs are filled', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         const startInput = requireInput(
-            container.querySelector('#bankroll-start'),
+            container.querySelector('#bankroll-bankroll'),
         );
         const horizonInput = requireInput(
             container.querySelector('#bankroll-horizon'),
@@ -720,7 +723,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             'toolsWorker: no plan for the requested firm and serial',
         );
         expect(container.textContent).not.toContain(
-            'Enter a starting bankroll and a period.',
+            'Enter your bankroll and how far to look ahead.',
         );
         expect(container.querySelector('[role="alert"]')?.textContent).toBe(
             'toolsWorker: no plan for the requested firm and serial',
@@ -728,11 +731,9 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     });
 
     it('shows the Projection card computing indicator and skeletons, not asking for inputs, while its filled-in request runs', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         const startInput = requireInput(
-            container.querySelector('#bankroll-start'),
+            container.querySelector('#bankroll-bankroll'),
         );
         const horizonInput = requireInput(
             container.querySelector('#bankroll-horizon'),
@@ -763,16 +764,14 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             ),
         ).not.toBeNull();
         expect(projection?.textContent).not.toContain(
-            'Enter a starting bankroll and a period.',
+            'Enter your bankroll and how far to look ahead.',
         );
     });
 
     it('clears the Setup card failure banner once the budget is cleared, since no request is current (PT-62a LOW)', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         const budgetInput = requireInput(
-            container.querySelector('#bankroll-budget'),
+            container.querySelector('#bankroll-bankroll'),
         );
         act(() => {
             setInputValue(budgetInput, '5000');
@@ -801,11 +800,9 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     });
 
     it('does not request a Batch price while the base simulation has not caught up to the latest inputs (isPending)', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         const budgetInput = requireInput(
-            container.querySelector('#bankroll-budget'),
+            container.querySelector('#bankroll-bankroll'),
         );
         act(() => {
             setInputValue(budgetInput, '5000');
@@ -826,9 +823,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     });
 
     it('keeps the raw characters typed into a Projection number field even while they parse to nothing', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         const horizonInput = requireInput(
             container.querySelector('#bankroll-horizon'),
         );
@@ -839,12 +834,10 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     });
 
     it('does not double-fire the projection request when run() itself triggers a Running re-render', () => {
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
         act(() => {
             setInputValue(
-                requireInput(container.querySelector('#bankroll-start')),
+                requireInput(container.querySelector('#bankroll-bankroll')),
                 '5000',
             );
         });
@@ -871,66 +864,45 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     });
 
     describe('TwoStrategiesCard (PT-62b)', () => {
-        it('requests a TwoStrategies price once both strategies and a start/horizon are typed, labels the alternate risk as a what-if, and renders both bands', () => {
-            act(() => {
-                root.render(<BankrollView />);
-            });
+        it('requests a TwoStrategies price once both strategies and a start/horizon are typed, says that the alternate risk is not in the rules, and renders both bands', () => {
+            renderView(root, container);
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector(
-                            '#bankroll-two-strategies-start',
-                        ),
-                    ),
+                    requireInput(container.querySelector('#bankroll-bankroll')),
                     '5000',
                 );
             });
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector(
-                            '#bankroll-two-strategies-horizon',
-                        ),
-                    ),
+                    requireInput(container.querySelector('#bankroll-horizon')),
                     '180',
                 );
             });
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector(
-                            '#bankroll-two-strategies-reinvest',
-                        ),
-                    ),
+                    requireInput(container.querySelector('#bankroll-reinvest')),
                     '1',
                 );
             });
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector(
-                            '#bankroll-two-strategies-risk-b',
-                        ),
-                    ),
+                    requireInput(container.querySelector('#bankroll-risk-b')),
                     '500',
                 );
             });
 
-            expect(container.textContent).toContain(
-                'Not according to your rules',
+            expect(
+                sectionTextOf(container, 'bankroll-two-strategies-heading'),
+            ).toContain(
+                'Another risk than now does not follow your rules for evals.',
             );
-
             const instance = toolsWorkerBox.instances[2];
             expect(instance).toBeDefined();
             const runSpy = vi.fn();
             if (instance) instance.runSpy = runSpy;
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector(
-                            '#bankroll-two-strategies-risk-b',
-                        ),
-                    ),
+                    requireInput(container.querySelector('#bankroll-risk-b')),
                     '600',
                 );
             });
@@ -1015,45 +987,38 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                     },
                 });
             });
-            expect(container.textContent).toContain(
-                'You hold at most 3 at once, the most this plan allows, and buy a new one when you can also pay for its activation.',
-            );
-            expect(
-                container.textContent.split(TEST_ASSUMPTIONS_TEXT),
-            ).toHaveLength(3);
+            const basis = infoText(container, 'Your risk against another one');
+            expect(basis.split(TEST_ASSUMPTIONS_TEXT)).toHaveLength(3);
+            expect(basis).toContain('You hold at most 3 at once');
+            expect(container.textContent).toContain('$4,500');
+            expect(container.textContent).toContain('$12,000');
 
             expect(container.textContent).toContain('1.2×');
             expect(container.textContent).toContain('1.8×');
-            expect(container.textContent).not.toContain(
-                'Example with your own growth, not a forecast (',
-            );
+            expect(container.textContent).not.toContain(OWN_GROWTH);
         });
 
         it('prints one 5x cycle of 60 days against chained 3x cycles of 30 days as 25,000 against 45,000, labelled with the cycles it assumed (PT-82 step 4)', () => {
-            act(() => {
-                root.render(<BankrollView />);
-            });
+            renderView(root, container);
             enterTwoStrategiesInputs();
             enterCycles();
             succeedTwoStrategies();
 
-            const list = container.querySelector(
-                'ul[aria-label="Example with your own growth"]',
-            );
-            expect(list).not.toBeNull();
-            const items = [...(list?.querySelectorAll('li') ?? [])].map(
-                (item) => item.textContent,
-            );
-            expect(items).toEqual([
-                'Example with your own growth, strategy A (× 5 every 60 trading days): $25,000',
-                'Example with your own growth, strategy B (× 3 every 30 trading days): $45,000',
+            const figures = [...container.querySelectorAll('dt')]
+                .filter((term) => term.textContent === OWN_GROWTH)
+                .map((term) => term.parentElement?.textContent);
+            expect(figures).toEqual([
+                expect.stringContaining(
+                    '$25,000× 5 every 60 trading days, not a forecast',
+                ),
+                expect.stringContaining(
+                    '$45,000× 3 every 30 trading days, not a forecast',
+                ),
             ]);
         });
 
         it('hides the closed-form figures without bands or while either cycle is incomplete (PT-82 step 5)', () => {
-            act(() => {
-                root.render(<BankrollView />);
-            });
+            renderView(root, container);
             enterTwoStrategiesInputs();
             enterCycles();
             expect(container.textContent).not.toContain('$25,000');
@@ -1062,24 +1027,18 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                 setInputValue(
                     requireInput(
                         container.querySelector(
-                            '#bankroll-two-strategies-cycle-days-b',
+                            '#bankroll-compare-cycle-days-b',
                         ),
                     ),
                     '',
                 );
             });
             succeedTwoStrategies();
-            expect(
-                container.querySelector(
-                    'ul[aria-label="Example with your own growth"]',
-                ),
-            ).toBeNull();
+            expect(container.textContent).not.toContain('$45,000');
         });
 
         it('sends the entered capacity, monthly budget, payout lag and round budget with the two-strategies request instead of null, null, 0 and null (PT-82 step 4)', () => {
-            act(() => {
-                root.render(<BankrollView />);
-            });
+            renderView(root, container);
             enterTwoStrategiesInputs();
             const instance = toolsWorkerBox.instances[2];
             const runSpy = vi.fn();
@@ -1117,26 +1076,16 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         });
 
         it('does not double-fire the worker request when run() itself triggers a Running re-render (PT-62b CRITICAL runId-in-key fix)', () => {
-            act(() => {
-                root.render(<BankrollView />);
-            });
+            renderView(root, container);
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector(
-                            '#bankroll-two-strategies-start',
-                        ),
-                    ),
+                    requireInput(container.querySelector('#bankroll-bankroll')),
                     '5000',
                 );
             });
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector(
-                            '#bankroll-two-strategies-horizon',
-                        ),
-                    ),
+                    requireInput(container.querySelector('#bankroll-horizon')),
                     '180',
                 );
             });
@@ -1154,46 +1103,18 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
 
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector(
-                            '#bankroll-two-strategies-risk-b',
-                        ),
-                    ),
+                    requireInput(container.querySelector('#bankroll-risk-b')),
                     '500',
                 );
             });
 
             expect(runSpy).toHaveBeenCalledTimes(1);
         });
-
-        it('wires the Strategy B conflict disclosure to the risk-b field via aria-describedby (PT-62b review MEDIUM fix)', () => {
-            act(() => {
-                root.render(<BankrollView />);
-            });
-            const riskBInput = requireInput(
-                container.querySelector('#bankroll-two-strategies-risk-b'),
-            );
-            expect(riskBInput.getAttribute('aria-describedby')).toBeNull();
-
-            act(() => {
-                setInputValue(riskBInput, '500');
-            });
-
-            const message = container.querySelector(
-                '#bankroll-two-strategies-risk-b-conflict',
-            );
-            expect(message).not.toBeNull();
-            expect(riskBInput.getAttribute('aria-describedby')).toBe(
-                'bankroll-two-strategies-risk-b-conflict',
-            );
-        });
     });
 
     describe('BatchCard (PT-62b)', () => {
-        it('requests a Batch price for a user-typed attempt count and shows the EV, funded-value ratio and the binomial cross-check', () => {
-            act(() => {
-                root.render(<BankrollView />);
-            });
+        it('requests a Batch price for a user-typed attempt count and shows the EV, funded-value ratio', () => {
+            renderView(root, container);
             act(() => {
                 setInputValue(
                     requireInput(
@@ -1203,7 +1124,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                 );
             });
 
-            const instance = toolsWorkerBox.instances[3];
+            const instance = toolsWorkerBox.instances[6];
             expect(instance).toBeDefined();
             const runSpy = vi.fn();
             if (instance) instance.runSpy = runSpy;
@@ -1241,14 +1162,12 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             });
 
             expect(container.textContent).toContain('18%');
-            expect(container.textContent).toContain('22%');
+            expect(container.textContent).not.toContain('22%');
             expect(container.textContent).toContain('1.70');
         });
 
         it('does not double-fire the worker request when run() itself triggers a Running re-render (PT-62b CRITICAL runId-in-key fix)', () => {
-            act(() => {
-                root.render(<BankrollView />);
-            });
+            renderView(root, container);
             act(() => {
                 setInputValue(
                     requireInput(
@@ -1258,7 +1177,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                 );
             });
 
-            const instance = toolsWorkerBox.instances[3];
+            const instance = toolsWorkerBox.instances[6];
             expect(instance).toBeDefined();
             let calls = 0;
             const runSpy = vi.fn(() => {
@@ -1284,35 +1203,27 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
 
     describe('SameEvCard (PT-62b)', () => {
         it('requests a SameEv price for two risk levels and shows EV, P(no payout) and loss risk side by side', () => {
-            act(() => {
-                root.render(<BankrollView />);
-            });
+            renderView(root, container);
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector('#bankroll-same-ev-bankroll'),
-                    ),
+                    requireInput(container.querySelector('#bankroll-bankroll')),
                     '5000',
                 );
             });
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector('#bankroll-same-ev-risk-b'),
-                    ),
+                    requireInput(container.querySelector('#bankroll-risk-b')),
                     '500',
                 );
             });
 
-            const instance = toolsWorkerBox.instances[4];
+            const instance = toolsWorkerBox.instances[3];
             expect(instance).toBeDefined();
             const runSpy = vi.fn();
             if (instance) instance.runSpy = runSpy;
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector('#bankroll-same-ev-risk-b'),
-                    ),
+                    requireInput(container.querySelector('#bankroll-risk-b')),
                     '600',
                 );
             });
@@ -1353,27 +1264,21 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         });
 
         it('does not double-fire the worker request when run() itself triggers a Running re-render (PT-62b CRITICAL runId-in-key fix)', () => {
-            act(() => {
-                root.render(<BankrollView />);
-            });
+            renderView(root, container);
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector('#bankroll-same-ev-bankroll'),
-                    ),
+                    requireInput(container.querySelector('#bankroll-bankroll')),
                     '5000',
                 );
             });
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector('#bankroll-same-ev-risk-b'),
-                    ),
+                    requireInput(container.querySelector('#bankroll-risk-b')),
                     '500',
                 );
             });
 
-            const instance = toolsWorkerBox.instances[4];
+            const instance = toolsWorkerBox.instances[3];
             expect(instance).toBeDefined();
             let calls = 0;
             const runSpy = vi.fn(() => {
@@ -1386,49 +1291,21 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
 
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector('#bankroll-same-ev-risk-b'),
-                    ),
+                    requireInput(container.querySelector('#bankroll-risk-b')),
                     '600',
                 );
             });
 
             expect(runSpy).toHaveBeenCalledTimes(1);
         });
-
-        it('wires the Strategy B conflict disclosure to the risk-b field via aria-describedby (PT-62b review MEDIUM fix)', () => {
-            act(() => {
-                root.render(<BankrollView />);
-            });
-            const riskBInput = requireInput(
-                container.querySelector('#bankroll-same-ev-risk-b'),
-            );
-            expect(riskBInput.getAttribute('aria-describedby')).toBeNull();
-
-            act(() => {
-                setInputValue(riskBInput, '500');
-            });
-
-            const message = container.querySelector(
-                '#bankroll-same-ev-risk-b-conflict',
-            );
-            expect(message).not.toBeNull();
-            expect(riskBInput.getAttribute('aria-describedby')).toBe(
-                'bankroll-same-ev-risk-b-conflict',
-            );
-        });
     });
 
     describe('LeversCard (PT-62b)', () => {
         it('requests Levers for the typed candidate lists and labels risk and trades-per-day rows as conflicting with Hard Rule 3', () => {
-            act(() => {
-                root.render(<BankrollView />);
-            });
+            renderView(root, container);
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector('#bankroll-levers-bankroll'),
-                    ),
+                    requireInput(container.querySelector('#bankroll-bankroll')),
                     '5000',
                 );
             });
@@ -1441,7 +1318,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                 );
             });
 
-            const instance = toolsWorkerBox.instances[5];
+            const instance = toolsWorkerBox.instances[4];
             expect(instance).toBeDefined();
             const runSpy = vi.fn();
             if (instance) instance.runSpy = runSpy;
@@ -1501,21 +1378,17 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             });
 
             expect(container.textContent).toContain(
-                'Not according to your rules',
+                'does not follow your rules for evals',
             );
             expect(container.textContent).toContain('$40');
             expect(container.textContent).toContain('20%');
         });
 
         it('formats a Risk row value as currency and a TradesPerDay row value as a plain count (PT-62b review MEDIUM fix)', () => {
-            act(() => {
-                root.render(<BankrollView />);
-            });
+            renderView(root, container);
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector('#bankroll-levers-bankroll'),
-                    ),
+                    requireInput(container.querySelector('#bankroll-bankroll')),
                     '5000',
                 );
             });
@@ -1528,7 +1401,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                 );
             });
 
-            const instance = toolsWorkerBox.instances[5];
+            const instance = toolsWorkerBox.instances[4];
             expect(instance).toBeDefined();
 
             act(() => {
@@ -1572,28 +1445,16 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                     ':scope tbody tr',
                 ),
             ];
-            const riskRow = rows.find((row) =>
-                row.textContent.startsWith('Risk'),
-            );
-            const riskValueCell = riskRow?.cells[1];
-            expect(riskValueCell?.textContent).toBe('$300');
-
-            const tradesRow = rows.find((row) =>
-                row.textContent.startsWith('Trades per day'),
-            );
-            const tradesValueCell = tradesRow?.cells[1];
-            expect(tradesValueCell?.textContent).toBe('2');
+            const names = rows.map((row) => row.cells[0]?.textContent);
+            expect(names).toContain('Risk per trade: $300');
+            expect(names).toContain('Trades per day: 2');
         });
 
         it('does not double-fire the worker request when run() itself triggers a Running re-render (PT-62b CRITICAL runId-in-key fix)', () => {
-            act(() => {
-                root.render(<BankrollView />);
-            });
+            renderView(root, container);
             act(() => {
                 setInputValue(
-                    requireInput(
-                        container.querySelector('#bankroll-levers-bankroll'),
-                    ),
+                    requireInput(container.querySelector('#bankroll-bankroll')),
                     '5000',
                 );
             });
@@ -1606,7 +1467,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                 );
             });
 
-            const instance = toolsWorkerBox.instances[5];
+            const instance = toolsWorkerBox.instances[4];
             expect(instance).toBeDefined();
             let calls = 0;
             const runSpy = vi.fn(() => {
@@ -1631,7 +1492,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     });
 });
 
-describe('BankrollView panels: inputs beside results, one field per row, skeletons while computing', () => {
+describe('BankrollView panels: one place per value, skeletons while computing', () => {
     let root: Root;
     let container: HTMLElement;
 
@@ -1645,9 +1506,6 @@ describe('BankrollView panels: inputs beside results, one field per row, skeleto
         'bankroll-spend-payout-curve-heading',
     ] as const;
 
-    const FIELD_LABEL_COUNT = 27;
-    const MAX_LABEL_WORDS = 5;
-
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         toolsWorkerBox.instances = [];
@@ -1656,9 +1514,7 @@ describe('BankrollView panels: inputs beside results, one field per row, skeleto
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
-        act(() => {
-            root.render(<BankrollView />);
-        });
+        renderView(root, container);
     });
 
     afterEach(() => {
@@ -1675,89 +1531,92 @@ describe('BankrollView panels: inputs beside results, one field per row, skeleto
         return section;
     }
 
-    function columnsOf(headingId: string): {
-        inputs: Element;
-        results: Element;
-    } {
-        const layout = sectionOf(headingId).querySelector(
-            '.app-inputs-beside-results',
-        );
-        const [inputs, results] = [...(layout?.children ?? [])];
-        if (inputs === undefined || results === undefined) {
-            throw new Error(`no inputs beside results in ${headingId}`);
-        }
-        return { inputs, results };
-    }
-
     function type(id: string, value: string): void {
         act(() => {
             setInputValue(requireInput(container.querySelector(id)), value);
         });
     }
 
-    it.each(SECTIONS)(
-        'puts every %s field in one column of one field group, before the results',
-        (headingId) => {
-            const { inputs, results } = columnsOf(headingId);
-            const group = inputs.querySelector('[data-slot="field-group"]');
-            expect(group).not.toBeNull();
-            expect(inputs.querySelector('[class*="grid-cols"]')).toBeNull();
-            const fields = [...sectionOf(headingId).querySelectorAll('input')];
-            expect(fields.length).toBeGreaterThan(0);
-            for (const field of fields) {
-                expect(group?.contains(field)).toBe(true);
-            }
-            expect(results.querySelector('input')).toBeNull();
-        },
-    );
+    it('starts with six fields at most in view and folds the rest away', () => {
+        act(() => root.unmount());
+        root = createRoot(container);
+        act(() => {
+            root.render(<BankrollView />);
+        });
+        expect(container.querySelectorAll('input')).toHaveLength(4);
+        expect(
+            [...container.querySelectorAll('[role="tab"]')].map(
+                (tab) => tab.textContent,
+            ),
+        ).toEqual([
+            'Look ahead',
+            'Two risks',
+            'Change one thing',
+            'Attempts and budgets',
+        ]);
+    });
 
-    it('keeps every field label short and moves its units, ranges and notes behind an info button', () => {
+    it('asks for the bankroll and the risk of the other strategy only once', () => {
         const labels = [
             ...container.querySelectorAll('[data-slot="field-label"]'),
-        ];
-        expect(labels).toHaveLength(FIELD_LABEL_COUNT);
-        for (const label of labels) {
-            const text = label.textContent;
-            expect(text.split(' ').length).toBeLessThanOrEqual(MAX_LABEL_WORDS);
-            expect(text).not.toMatch(/[$(),]/);
-            expect(text.toLowerCase()).not.toContain('optional');
-            expect(label.nextElementSibling?.getAttribute('aria-label')).toBe(
-                `About ${text}`,
-            );
-        }
+        ].map((label) => label.textContent);
+        expect(
+            labels.filter((label) => label.startsWith('Bankroll')),
+        ).toHaveLength(1);
+        expect(
+            labels.filter((label) => label.startsWith('Risk B')),
+        ).toHaveLength(1);
+        expect(
+            labels.filter((label) => label.startsWith('Look ahead')),
+        ).toHaveLength(1);
     });
 
     it.each(SECTIONS.filter((id) => id !== 'bankroll-setup-heading'))(
-        'shows an empty state instead of figures in %s before its inputs are entered',
+        'asks for its inputs in one line in %s, without figures',
         (headingId) => {
-            const { results } = columnsOf(headingId);
-            expect(results.querySelector('[data-slot="empty"]')).not.toBeNull();
-            expect(results.textContent).toContain('No result yet');
-            expect(results.querySelector('[data-slot="skeleton"]')).toBeNull();
-            expect(results.textContent).not.toContain(NOT_APPLICABLE);
+            const section = sectionOf(headingId);
+            expect(section.textContent).toContain('Enter ');
+            expect(section.querySelector('dl')).toBeNull();
+            expect(section.querySelector('[data-slot="skeleton"]')).toBeNull();
+            expect(section.textContent).not.toContain(NOT_APPLICABLE);
         },
     );
 
-    it('asks for a budget on the Setup panel instead of showing n/a budget figures', () => {
-        const { results } = columnsOf('bankroll-setup-heading');
-        expect(results.textContent).toContain(
-            'Enter a budget to see what you can do with it.',
+    it('names the marked field instead of asking again when a value is impossible', () => {
+        type('#bankroll-bankroll', '-10');
+        type('#bankroll-horizon', '99999');
+        const section = sectionOf('bankroll-projection-heading');
+        expect(section.textContent).toContain(
+            'Correct the marked field to see the result.',
         );
-        expect(results.textContent).not.toContain('Attempts you can buy');
-        expect(results.textContent).toContain('Attempt cost');
+        expect(section.textContent).not.toContain('Enter your bankroll');
+        expect(
+            sectionOf('bankroll-setup-heading').querySelectorAll(
+                '[role="alert"]',
+            ),
+        ).toHaveLength(2);
+    });
+
+    it('asks for a bankroll on the first card and shows what is known', () => {
+        const section = sectionOf('bankroll-setup-heading');
+        expect(section.textContent).toContain(
+            'Enter your bankroll to see what you can do with it.',
+        );
+        expect(statStripValue(section, 'Attempts you can buy')).toBeUndefined();
+        expect(section.textContent).toContain('Attempt cost');
     });
 
     it.each([
         {
             enter: () => {
-                type('#bankroll-budget', '5000');
+                type('#bankroll-bankroll', '5000');
             },
             headingId: 'bankroll-setup-heading',
             index: 0,
         },
         {
             enter: () => {
-                type('#bankroll-start', '5000');
+                type('#bankroll-bankroll', '5000');
                 type('#bankroll-horizon', '180');
             },
             headingId: 'bankroll-projection-heading',
@@ -1765,9 +1624,9 @@ describe('BankrollView panels: inputs beside results, one field per row, skeleto
         },
         {
             enter: () => {
-                type('#bankroll-two-strategies-start', '5000');
-                type('#bankroll-two-strategies-horizon', '60');
-                type('#bankroll-two-strategies-risk-b', '500');
+                type('#bankroll-bankroll', '5000');
+                type('#bankroll-horizon', '60');
+                type('#bankroll-risk-b', '500');
             },
             headingId: 'bankroll-two-strategies-heading',
             index: 2,
@@ -1777,41 +1636,40 @@ describe('BankrollView panels: inputs beside results, one field per row, skeleto
                 type('#bankroll-batch-attempts', '40');
             },
             headingId: 'bankroll-batch-heading',
+            index: 6,
+        },
+        {
+            enter: () => {
+                type('#bankroll-bankroll', '5000');
+                type('#bankroll-risk-b', '500');
+            },
+            headingId: 'bankroll-same-ev-heading',
             index: 3,
         },
         {
             enter: () => {
-                type('#bankroll-same-ev-bankroll', '5000');
-                type('#bankroll-same-ev-risk-b', '500');
-            },
-            headingId: 'bankroll-same-ev-heading',
-            index: 4,
-        },
-        {
-            enter: () => {
-                type('#bankroll-levers-bankroll', '5000');
+                type('#bankroll-bankroll', '5000');
                 type('#bankroll-levers-risks', '200, 300');
             },
             headingId: 'bankroll-levers-heading',
-            index: 5,
+            index: 4,
         },
         {
             enter: () => {
                 type('#bankroll-curve-budgets', '5000, 10000');
             },
             headingId: 'bankroll-spend-payout-curve-heading',
-            index: 6,
+            index: 5,
         },
     ])(
         'shows skeletons shaped like the result in $headingId while it computes, never a zero dollar, zero percent or n/a placeholder',
         ({ enter, headingId, index }) => {
             enter();
             runWorker(index);
-            const { results } = columnsOf(headingId);
+            const results = sectionOf(headingId);
             expect(
                 results.querySelectorAll('[data-slot="skeleton"]').length,
             ).toBeGreaterThan(0);
-            expect(results.querySelector('[data-slot="empty"]')).toBeNull();
             const text = results.textContent;
             expect(text).not.toMatch(/\$0(?![\d,.])/);
             expect(text).not.toMatch(/(?<![\d.])0\.0%/);

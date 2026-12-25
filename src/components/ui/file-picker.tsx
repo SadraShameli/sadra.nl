@@ -39,6 +39,7 @@ export function FilePicker({
     const [isDragging, setIsDragging] = React.useState(false);
     const [isRejected, setIsRejected] = React.useState(false);
     const hintId = React.useId();
+    const hint = pickerHint(fileName, isRejected);
     const take = (file: File) => {
         const isAccepted = isAcceptedFile(file, accept);
         setIsRejected(!isAccepted);
@@ -94,8 +95,14 @@ export function FilePicker({
                     <span className="truncate font-medium text-ink">
                         {fileName ?? buttonLabel ?? t('choose')}
                     </span>
-                    <span className="text-xs text-ink-muted" id={hintId}>
-                        {t(pickerHint(fileName, isRejected))}
+                    <span
+                        className={cn(
+                            'text-xs text-ink-muted',
+                            hint === 'drop' && 'pointer-coarse:hidden',
+                        )}
+                        id={hintId}
+                    >
+                        {t(hint)}
                     </span>
                 </span>
             </button>

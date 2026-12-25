@@ -1,3 +1,5 @@
+const STORED_WEIGHT_SLACK_KG = 0.001;
+
 export interface PlateLoad {
     perSide: number[];
     remainderKg: number;
@@ -20,7 +22,10 @@ export class PlateCalculator {
         if (!Number.isFinite(targetKg) || targetKg <= this.bar) {
             return {
                 perSide: [],
-                remainderKg: targetKg < this.bar ? this.bar - targetKg : 0,
+                remainderKg:
+                    this.bar - targetKg > STORED_WEIGHT_SLACK_KG
+                        ? this.bar - targetKg
+                        : 0,
                 totalLoadedKg: this.bar,
             };
         }
@@ -30,13 +35,14 @@ export class PlateCalculator {
         const perSide: number[] = [];
 
         for (const plate of this.plates) {
-            while (perSideKg + 1e-6 >= plate) {
+            while (perSideKg + STORED_WEIGHT_SLACK_KG >= plate) {
                 perSide.push(plate);
                 perSideKg -= plate;
             }
         }
 
-        const remainderKg = perSideKg * 2;
+        const isLoaded = Math.abs(perSideKg) <= STORED_WEIGHT_SLACK_KG;
+        const remainderKg = isLoaded ? 0 : perSideKg * 2;
         const totalLoadedKg = targetKg - remainderKg;
 
         return { perSide, remainderKg, totalLoadedKg };

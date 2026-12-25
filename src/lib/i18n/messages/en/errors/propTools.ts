@@ -6,12 +6,11 @@ export const propToolsErrorMessages = {
         planNotFound: 'Plan "{plan}" not found for firm "{firm}".',
     },
     copySplit: {
-        duplicate: 'a split appears more than once',
-        empty: 'enter at least one split, for example 1, 2, 10',
-        splitRange:
-            'each split must be a whole number of accounts from 1 to {max}',
-        tooMany: 'enter at most {max} splits',
-        totalRisk: 'total risk must be a positive dollar amount',
+        duplicate: 'Enter each number only once.',
+        empty: 'Enter at least one number, for example 1, 2, 10.',
+        splitRange: 'Enter whole numbers from 1 to {max}.',
+        tooMany: 'Enter at most {max} numbers.',
+        totalRisk: 'Enter an amount above 0.',
     },
     ladder: {
         emptyGrid: 'The grid is empty. Widen the risk range or step.',

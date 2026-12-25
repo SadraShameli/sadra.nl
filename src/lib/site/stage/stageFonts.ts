@@ -16,6 +16,10 @@ export function addStageFonts(
         fonts.add(new FontFace(family, source, descriptors));
 }
 
+export async function loadPageFonts(uses: readonly string[]): Promise<void> {
+    await Promise.allSettled(uses.map((use) => document.fonts.load(use)));
+}
+
 export function readStageFonts(uses: readonly string[]): StageFontFace[] {
     return Array.from(document.styleSheets)
         .filter(isReadable)
@@ -40,7 +44,11 @@ export function readStageFonts(uses: readonly string[]): StageFontFace[] {
                     };
                 }),
         )
-        .filter(({ family }) => uses.some((use) => use.includes(family)));
+        .filter(
+            ({ family, source }) =>
+                source.includes('url(') &&
+                uses.some((use) => use.includes(family)),
+        );
 }
 
 function isReadable({ href }: CSSStyleSheet): boolean {

@@ -35,21 +35,22 @@ export const dutchHubMessages: Translated<typeof hubMessages> = {
         failure:
             'De totalen van je accounts konden niet worden geladen: {reason}',
         net: 'Netto',
-        open: 'Je accounts openen',
+        open: 'Accounts openen',
         payoutsReceived: 'Ontvangen payouts',
         sessionFailure:
             'Niet te controleren of je bent ingelogd, dus je accounts worden niet getoond.',
         signIn: 'Inloggen',
-        signInLead: 'Log in om je accounts, payouts en kosten bij te houden.',
+        signInLead: 'Als je inlogt, houd je ook je eigen accounts bij:',
         spend: 'Uitgaven',
-        title: 'Mijn accounts',
+        title: 'Prop-accounts',
+        visitor: {
+            alerts: 'Een waarschuwing voordat een account te dicht bij de limiet komt',
+            money: 'Kosten, payouts en wat er overblijft, per account',
+            next: 'Welk account je hierna het beste koopt',
+        },
     },
-    lead: 'Reken een challenge door met de echte regels van elke firm.',
-    recent: {
-        empty: 'Nog geen tools geopend',
-        title: 'Laatst gebruikt',
-    },
-    title: 'Prop-calculator',
+    lead: 'Reken een challenge door met de echte regels van elke firm; elke tool deelt je invoer.',
+    recent: { title: 'Laatst gebruikt' },
 };
 
 export const dutchMetadataMessages: Translated<typeof metadataMessages> = {
@@ -57,7 +58,6 @@ export const dutchMetadataMessages: Translated<typeof metadataMessages> = {
         'Slagingskans, dagen, kosten en payouts voor {count} futures prop firms: {names}.',
     hubTitle: 'Prop-calculator',
     toolDescription: '{blurb} Voor {count} futures prop firms.',
-    toolTitle: '{tool} · {hub}',
 };
 
 export const dutchSectionMessages: Translated<typeof sectionMessages> = {
@@ -70,28 +70,14 @@ export const dutchSectionMessages: Translated<typeof sectionMessages> = {
     },
     cashFlow: { projection: 'Netto in de tijd' },
     compare: {
-        copySplit: 'Eén account of meerdere',
-        firms: 'Firms',
-        plans: 'Plannen',
-        plansWithin: 'Plannen van {firm}',
-        toolbar: 'Sorteren en filters',
+        sorting: 'Sorteren',
     },
     ladderLab: { search: 'Ladders zoeken' },
     planner: { portfolio: 'Je firms' },
     simulator: {
-        charts: 'Grafieken',
-        daysToPass: 'Dagen tot geslaagd',
-        finalBalance: 'Saldo aan het einde',
-        inputsAndResults: 'Resultaten',
-        noPasses: 'Geen enkele simulatie slaagde',
+        logInToSave: 'Inloggen en toevoegen',
         saveAsAccount: 'Toevoegen als account',
-        startingBalance: 'Startsaldo',
         value: 'Waarde',
-    },
-    sizing: {
-        optimalRisk: 'Beste risico per trade',
-        sensitivity: 'Winstpercentage en opbrengst/risico',
-        takeProfitWhatIf: 'Een andere take profit',
     },
     strategyLab: { comparison: 'Scenario’s' },
 };

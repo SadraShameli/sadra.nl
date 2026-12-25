@@ -1,147 +1,124 @@
 'use client';
 
 import { Minus, Plus } from 'lucide-react';
-import { useCallback, useEffect, useRef } from 'react';
+import { type FocusEvent, useEffect, useRef } from 'react';
 
 import { useIsPagePending } from '~/components/PendingPage';
+import { TypedNumberInput } from '~/components/TypedNumberInput';
 import { Button } from '~/components/ui/button';
-import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
-import { cn } from '~/lib/utilities';
 
 interface NumberStepperProperties {
-    className?: string;
-    decimals?: number;
-    label?: string;
-    longPressMultiplier?: number;
-    max?: number;
-    min?: number;
-    onChange: (next: number) => void;
-    step?: number;
-    suffix?: string;
-    value: number;
+    readonly describedBy?: string;
+    readonly id: string;
+    readonly isInvalid?: boolean;
+    readonly label: string;
+    readonly onChange: (next: string) => void;
+    readonly step: number;
+    readonly value: string;
 }
 
-const LONG_PRESS_MS = 350;
-const REPEAT_MS = 90;
+const HOLD_DELAY_MS = 400;
+const HOLD_REPEAT_MS = 180;
+const STEPS_BEFORE_DOUBLE_SPEED = 10;
+const FRACTION_DIGITS = 2;
+
+const STEP_BUTTON_CLASS =
+    'h-full w-9 shrink-0 rounded-none p-0 text-muted-foreground focus-visible:-outline-offset-2! hover:text-foreground has-[>svg]:px-0';
 
 export function NumberStepper({
-    className,
-    decimals = 1,
+    describedBy,
+    id,
+    isInvalid = false,
     label,
-    longPressMultiplier = 5,
-    max = 9999,
-    min = 0,
     onChange,
-    step = 1,
-    suffix,
+    step,
     value,
 }: NumberStepperProperties) {
-    const { format, t } = useText('lifting');
+    const { t } = useText('lifting');
     const isPending = useIsPagePending();
-    const timeoutReference = useRef<null | ReturnType<typeof setTimeout>>(null);
-    const intervalReference = useRef<null | ReturnType<typeof setInterval>>(
-        null,
-    );
-    const valueReference = useRef(value);
+    const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
+    const latest = useRef({ onChange, value });
 
     useEffect(() => {
-        valueReference.current = value;
-    }, [value]);
+        latest.current = { onChange, value };
+    }, [onChange, value]);
 
-    const clamp = useCallback(
-        (n: number): number => {
-            if (Number.isNaN(n)) return min;
-            const rounded = Number(n.toFixed(decimals + 4));
-            return Math.max(min, Math.min(max, rounded));
-        },
-        [min, max, decimals],
-    );
+    useEffect(() => () => clearTimeout(hold.current), []);
 
-    const apply = useCallback(
-        (direction: -1 | 1, magnitude = 1) => {
-            const next = clamp(
-                valueReference.current + direction * step * magnitude,
-            );
-            valueReference.current = next;
-            onChange(next);
-        },
-        [clamp, onChange, step],
-    );
-
-    const applyReference = useRef(apply);
-
-    useEffect(() => {
-        applyReference.current = apply;
-    }, [apply]);
-
-    const startHold = (direction: -1 | 1) => {
-        apply(direction, 1);
-        timeoutReference.current = setTimeout(() => {
-            intervalReference.current = setInterval(() => {
-                applyReference.current(direction, longPressMultiplier);
-            }, REPEAT_MS);
-        }, LONG_PRESS_MS);
+    const apply = (change: number) => {
+        const next = stepped(latest.current.value, change);
+        latest.current.value = next;
+        latest.current.onChange(next);
     };
-
-    const clearHold = () => {
-        if (timeoutReference.current) clearTimeout(timeoutReference.current);
-        if (intervalReference.current) clearInterval(intervalReference.current);
-        timeoutReference.current = null;
-        intervalReference.current = null;
+    const release = () => clearTimeout(hold.current);
+    const startHold = (change: number) => {
+        apply(change);
+        let steps = 0;
+        const repeat = () => {
+            if (change < 0 && numberOf(latest.current.value) <= 0) return;
+            steps++;
+            apply(steps > STEPS_BEFORE_DOUBLE_SPEED ? change * 2 : change);
+            hold.current = setTimeout(repeat, HOLD_REPEAT_MS);
+        };
+        hold.current = setTimeout(repeat, HOLD_DELAY_MS);
     };
-
-    useEffect(() => clearHold, []);
-
-    const display = format.number(value, decimals);
+    const holdProperties = (change: number) => ({
+        className: STEP_BUTTON_CLASS,
+        onClick: (event: React.MouseEvent) => {
+            if (event.detail === 0) apply(change);
+        },
+        onPointerCancel: release,
+        onPointerDown: () => startHold(change),
+        onPointerLeave: release,
+        onPointerUp: release,
+        type: 'button' as const,
+        variant: 'ghost' as const,
+    });
 
     return (
-        <div className={cn('flex flex-col gap-1', className)}>
-            {label && (
-                <span className="type-micro text-muted-foreground">
-                    {label}
-                </span>
-            )}
-            <div className="flex items-stretch overflow-hidden rounded-lg border border-border bg-card">
-                <Button
-                    aria-label={t('log.decrease', { label: label ?? '' })}
-                    className="size-9 shrink-0 rounded-none p-0 text-muted-foreground hover:text-foreground"
-                    onPointerCancel={clearHold}
-                    onPointerDown={() => startHold(-1)}
-                    onPointerLeave={clearHold}
-                    onPointerUp={clearHold}
-                    type="button"
-                    variant="ghost"
-                >
-                    <Minus className="size-4" />
-                </Button>
-                <div className="flex min-w-0 flex-1 items-center justify-center gap-1 border-x border-border/60 px-3 font-semibold tabular-nums">
-                    <span className="text-lg text-foreground">
-                        {isPending ? (
-                            <SkeletonText className="w-10" />
-                        ) : (
-                            display
-                        )}
-                    </span>
-                    {suffix && (
-                        <span className="text-xs text-muted-foreground">
-                            {suffix}
-                        </span>
-                    )}
-                </div>
-                <Button
-                    aria-label={t('log.increase', { label: label ?? '' })}
-                    className="size-9 shrink-0 rounded-none p-0 text-muted-foreground hover:text-foreground"
-                    onPointerCancel={clearHold}
-                    onPointerDown={() => startHold(1)}
-                    onPointerLeave={clearHold}
-                    onPointerUp={clearHold}
-                    type="button"
-                    variant="ghost"
-                >
-                    <Plus className="size-4" />
-                </Button>
-            </div>
+        <div
+            className="flex h-10 items-stretch overflow-hidden rounded-md border border-line-hover md:h-9"
+            data-slot="number-stepper"
+        >
+            <Button
+                aria-label={t('log.decrease', { label })}
+                disabled={!isPending && numberOf(value) <= 0}
+                {...holdProperties(-step)}
+            >
+                <Minus />
+            </Button>
+            <TypedNumberInput
+                aria-describedby={describedBy}
+                aria-invalid={isInvalid || undefined}
+                autoComplete="off"
+                className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 text-center font-semibold tabular-nums shadow-none focus-visible:-outline-offset-2!"
+                id={id}
+                inputMode="decimal"
+                onChange={onChange}
+                onFocus={selectAll}
+                value={isPending ? '' : value}
+            />
+            <Button
+                aria-label={t('log.increase', { label })}
+                {...holdProperties(step)}
+            >
+                <Plus />
+            </Button>
         </div>
     );
+}
+
+function numberOf(value: string): number {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : 0;
+}
+
+function selectAll({ currentTarget }: FocusEvent<HTMLInputElement>): void {
+    currentTarget.select();
+}
+
+function stepped(value: string, change: number): string {
+    const next = Math.max(0, numberOf(value) + change);
+    return String(Number(next.toFixed(FRACTION_DIGITS)));
 }

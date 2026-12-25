@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
     DEFAULT_TAKE_PROFIT_RR_CANDIDATES,
     defaultTakeProfitWhatIfInputs,
-    takeProfitWhatIfNonAnchorLabel,
     takeProfitWhatIfRequest,
     takeProfitWhatIfRowViews,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/takeProfitWhatIfModel';
@@ -20,8 +19,6 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { TopStepVariant } from '~/lib/prop-calculator/core';
 import { TAKE_PROFIT_WHAT_IF_LABEL } from '~/lib/prop-calculator/economics';
-
-import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 const TOPSTEP_50K_SERIAL = serializePlanId({
     accountSize: 50_000,
@@ -98,9 +95,8 @@ describe('takeProfitWhatIfRequest', () => {
 });
 
 describe('takeProfitWhatIfRowViews', () => {
-    it('marks the row at the anchor rr as "your documented rr" and every other row with the what-if label', () => {
+    it('marks only the row of your own reward to risk', () => {
         const views = takeProfitWhatIfRowViews(
-            TOOLS_TEXT,
             [
                 {
                     attemptPassProbability: 0.3,
@@ -127,54 +123,12 @@ describe('takeProfitWhatIfRowViews', () => {
         );
         const anchorRow = views.find((row) => row.rrRatio === 2);
         const otherRow = views.find((row) => row.rrRatio === 1);
-        expect(anchorRow?.label).toBe(TOOLS_TEXT.t('takeProfit.documented'));
         expect(anchorRow?.isAnchor).toBe(true);
-        expect(otherRow?.label).toBe(
-            takeProfitWhatIfNonAnchorLabel(TOOLS_TEXT, 2),
-        );
         expect(otherRow?.isAnchor).toBe(false);
-    });
-
-    it('labels non-anchor rows against the actual anchor rr, not a hardcoded 1:2', () => {
-        const views = takeProfitWhatIfRowViews(
-            TOOLS_TEXT,
-            [
-                {
-                    attemptPassProbability: 0.3,
-                    daysToPassP50: 10,
-                    expectedMonthlyNet: 100,
-                    expectedNet: 90,
-                    label: TAKE_PROFIT_WHAT_IF_LABEL,
-                    rrRatio: 1,
-                    trials: 2000,
-                    winrate: 0.6,
-                },
-                {
-                    attemptPassProbability: 0.2,
-                    daysToPassP50: 14,
-                    expectedMonthlyNet: 80,
-                    expectedNet: 70,
-                    label: TAKE_PROFIT_WHAT_IF_LABEL,
-                    rrRatio: 3,
-                    trials: 2000,
-                    winrate: 0.3,
-                },
-            ],
-            3,
-        );
-        const anchorRow = views.find((row) => row.rrRatio === 3);
-        const otherRow = views.find((row) => row.rrRatio === 1);
-        expect(anchorRow?.label).toBe(TOOLS_TEXT.t('takeProfit.documented'));
-        expect(otherRow?.label).toBe(
-            takeProfitWhatIfNonAnchorLabel(TOOLS_TEXT, 3),
-        );
-        expect(otherRow?.label).toContain('3:1');
-        expect(otherRow?.label).not.toContain('fixed 1:2');
     });
 
     it('ranks rows by expected monthly net, descending', () => {
         const views = takeProfitWhatIfRowViews(
-            TOOLS_TEXT,
             [
                 {
                     attemptPassProbability: 0.3,

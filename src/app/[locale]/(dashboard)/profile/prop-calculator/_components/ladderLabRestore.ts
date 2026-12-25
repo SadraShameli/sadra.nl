@@ -152,8 +152,8 @@ export function labViewForSlot(
                     cancelled:
                         describeLadderSlot(toolsText, slot) ??
                         toolsText.t('ladderLab.cancelled'),
-                    completed: String(progress.completed),
-                    total: String(progress.total),
+                    completed: toolsText.format.count(progress.completed),
+                    total: toolsText.format.count(progress.total),
                 }),
                 progress,
                 slot,

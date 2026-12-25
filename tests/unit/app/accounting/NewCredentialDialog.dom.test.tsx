@@ -103,7 +103,7 @@ describe('the new credential dialog', () => {
     it('says at the field that a Wise profile is needed and sends nothing', async () => {
         typeInto(dialogField('Label'), 'Main');
         typeInto(dialogField('API token'), TOKEN);
-        await submitDialog('Add', settle);
+        await submitDialog('Add connection', settle);
         expect(backend.create).not.toHaveBeenCalled();
         const alerts = [...document.querySelectorAll('[role="alert"]')].map(
             (alert) => alert.textContent,
@@ -131,7 +131,7 @@ describe('the new credential dialog', () => {
         backend.create.mockRejectedValue(new Error('Could not save'));
         typeInto(dialogField('Label'), 'Main');
         typeInto(dialogField('API token'), TOKEN);
-        await submitDialog('Add', settle);
+        await submitDialog('Add connection', settle);
         expect(backend.create).toHaveBeenCalledOnce();
         expect(document.body.textContent).toContain('Could not save');
         cancelDialog();

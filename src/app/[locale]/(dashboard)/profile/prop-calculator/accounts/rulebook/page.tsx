@@ -1,7 +1,10 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { AccountsPageHeader } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountsPageHeader';
+import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
 import { PageTransition } from '~/components/PageTransition';
 import { PendingPage } from '~/components/PendingPage';
 import { ScopedMessages } from '~/components/ScopedMessages';
@@ -17,27 +20,26 @@ import { RulebookView } from './RulebookView';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await serverText('propAccountPages.rulebook');
-    return { description: t('metaDescription'), title: t('metaTitle') };
+    return pageMetadata(routes.propCalculator.accounts.rulebook, t('lead'));
 }
 
 export default async function PropRulebookPage() {
-    const { t } = await serverText('propAccountPages.rulebook');
+    const title = await readPageName(routes.propCalculator.accounts.rulebook);
     return (
         <PageTransition>
             <ScopedMessages namespaces={['propAccountPages', 'propTools']}>
                 <div className="app-prop-accounts__rulebook">
-                    <AccountsPageHeader
-                        description={t('lead')}
-                        title={t('title')}
-                    />
                     <Suspense
                         fallback={
                             <PendingPage>
-                                <RulebookView tradingPlan={null} />
+                                <RulebookView
+                                    title={title}
+                                    tradingPlan={null}
+                                />
                             </PendingPage>
                         }
                     >
-                        <PropRulebookContent />
+                        <PropRulebookContent title={title} />
                     </Suspense>
                 </div>
             </ScopedMessages>
@@ -45,7 +47,7 @@ export default async function PropRulebookPage() {
     );
 }
 
-async function PropRulebookContent() {
+async function PropRulebookContent({ title }: { readonly title: string }) {
     const user = await requireSessionUser(
         loginRedirectFor(routes.propCalculator.accounts.rulebook),
     );
@@ -55,7 +57,7 @@ async function PropRulebookContent() {
     );
     return (
         <HydrateClient>
-            <RulebookView tradingPlan={tradingPlan} />
+            <RulebookView title={title} tradingPlan={tradingPlan} />
         </HydrateClient>
     );
 }

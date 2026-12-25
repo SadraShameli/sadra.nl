@@ -1,9 +1,23 @@
 export const propOverviewAlertsMessages = {
+    about: 'How this is checked',
+    action: {
+        account: 'Open account',
+        balance: 'Enter balance',
+        bankroll: 'Show bankroll',
+        caps: 'Show limits',
+        concentration: 'Show profit per firm',
+        copyGroups: 'Open copy groups',
+        edit: 'Edit account',
+        firms: 'Open firms',
+        ledger: 'Open ledger',
+        rounds: 'Open rounds',
+        rulebook: 'Open rulebook',
+        rules: 'Show the rules',
+    },
     decisionsFailed:
         'The alert for too much risk before a payout could not be checked: your {sources} could not be loaded.',
     decisionsPending:
         'The alert for too much risk before a payout appears once your decisions are loaded.',
-    detail: 'What is going on',
     disclosure: {
         'gross-used-for-missing-net':
             'Payouts without a net amount are counted gross.',
@@ -20,11 +34,11 @@ export const propOverviewAlertsMessages = {
     historyFailed:
         'Some alerts could not be checked: your {sources} could not be loaded.',
     historyPending: 'Some alerts appear once your ledger is loaded.',
-    search: 'Search accounts',
-    severityCount: {
-        critical: '{count, plural, other {{count, number} urgent}}',
-        info: '{count, plural, one {{count, number} remark} other {{count, number} remarks}}',
-        warning:
-            '{count, plural, one {{count, number} warning} other {{count, number} warnings}}',
+    severity: {
+        critical: 'Urgent',
+        info: 'Remark',
+        warning: 'Warning',
     },
+    showAll: 'Show all {count} alerts',
+    showFewer: 'Show fewer',
 } as const;

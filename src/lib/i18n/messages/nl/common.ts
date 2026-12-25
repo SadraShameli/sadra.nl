@@ -3,7 +3,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchCommonMessages: Translated<typeof commonMessages> = {
     actions: {
-        backToHome: 'Terug naar home',
+        backToHome: 'Naar de homepage',
         cancel: 'Annuleren',
         close: 'Sluiten',
         delete: 'Verwijderen',
@@ -32,7 +32,7 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         slide: 'dia',
     },
     colorMode: {
-        toggle: 'Wisselen tussen lichte en donkere modus',
+        toggle: 'Wisselen tussen licht en donker',
     },
     command: {
         description: 'Doorzoek de opdrachten en kies er een.',
@@ -127,8 +127,7 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         choose: 'Bestand kiezen',
         drop: 'of sleep het hierheen',
         rejected: 'Dat bestandstype wordt hier niet geaccepteerd.',
-        replace:
-            'Kies een ander bestand of sleep het hierheen om dit te vervangen',
+        replace: 'Kies een ander bestand om dit te vervangen',
     },
     info: {
         about: 'Over {title}',
@@ -141,8 +140,6 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
     listLimit: {
         assessments:
             'Alleen de nieuwste {limit} beoordelingen staan in de lijst.',
-        customExercises:
-            'Alleen de eerste {limit} eigen oefeningen staan in de lijst.',
         exercises: 'Alleen de eerste {limit} oefeningen staan in de lijst.',
         readings: 'Alleen de nieuwste {limit} metingen worden getoond.',
         recordings: 'Alleen de nieuwste {limit} opnames worden getoond.',
@@ -202,8 +199,7 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         'ledger accounts':
             'De grootboekrekeningen konden niet worden vernieuwd',
         mutations: 'De mutaties konden niet worden vernieuwd',
-        'next slot data':
-            'De gegevens voor je volgende plek konden niet worden vernieuwd',
+        'next slot data': 'De plannen konden niet worden vernieuwd',
         payouts: 'De payouts konden niet worden vernieuwd',
         'realized figures':
             'De gerealiseerde cijfers konden niet worden vernieuwd',

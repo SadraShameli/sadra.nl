@@ -33,7 +33,7 @@ import {
 import { cn } from '~/lib/utilities';
 
 const CURRENT_ROW_CLASS =
-    'data-[current=true]:font-semibold data-[current=true]:text-foreground';
+    'data-[current=true]:font-medium data-[current=true]:text-foreground';
 
 const OPENABLE_ROW_CLASS =
     'has-[[data-lead]_a[href]]:cursor-pointer has-[[data-row-open]]:cursor-pointer';
@@ -56,6 +56,7 @@ interface BodyRowProperties<TData extends RowData> {
     readonly isOpen: boolean;
     readonly isSelected: boolean;
     readonly message: ReactNode;
+    readonly note: ReactNode;
     readonly onOpen: ((row: TData) => void) | undefined;
     readonly onToggle: () => void;
     readonly renderExpanded:
@@ -74,6 +75,7 @@ export function DataTableBodyRow<TData extends RowData>({
     isOpen,
     isSelected,
     message,
+    note,
     onOpen,
     onToggle,
     renderExpanded,
@@ -103,6 +105,11 @@ export function DataTableBodyRow<TData extends RowData>({
             </TableRow>
         );
     }
+    const hasNote = note !== undefined && note !== null;
+    const cellsBeforeLead = Math.max(
+        cells.findIndex(({ column }) => column.id === cardParts.leadId),
+        0,
+    );
     const hasMessage = message !== undefined && message !== null;
     const shownCells = hasMessage
         ? cells.filter(({ column }) => column.id === cardParts.leadId)
@@ -124,6 +131,7 @@ export function DataTableBodyRow<TData extends RowData>({
                     CURRENT_ROW_CLASS,
                     OPENABLE_ROW_CLASS,
                     isCards && DATA_TABLE_CARD_CLASS.row,
+                    hasNote && 'border-b-0 table-cards:pb-1.5',
                     className,
                 )}
                 data-current={isCurrent ? true : undefined}
@@ -142,7 +150,9 @@ export function DataTableBodyRow<TData extends RowData>({
                         />
                     );
                     const content = isShortened ? (
-                        <ShortenedText text={value}>{rendered}</ShortenedText>
+                        <ShortenedText isOpen={isOpen} text={value}>
+                            {rendered}
+                        </ShortenedText>
                     ) : (
                         rendered
                     );
@@ -210,6 +220,40 @@ export function DataTableBodyRow<TData extends RowData>({
                     </TableCell>
                 )}
             </TableRow>
+            {hasNote && (
+                <TableRow
+                    className={cn(
+                        'hover:bg-transparent',
+                        isCards && DATA_TABLE_CARD_CLASS.fullRow,
+                    )}
+                    data-slot="row-note"
+                >
+                    {cellsBeforeLead > 0 && (
+                        <TableCell
+                            className={cn(
+                                'h-auto p-0',
+                                isCards && DATA_TABLE_CARD_CLASS.hidden,
+                            )}
+                            colSpan={cellsBeforeLead}
+                        />
+                    )}
+                    <TableCell
+                        className={cn(
+                            'h-auto pt-0 whitespace-normal',
+                            isCards &&
+                                cn(
+                                    DATA_TABLE_CARD_CLASS.fullRowCell,
+                                    'table-cards:px-(--table-gutter)',
+                                ),
+                        )}
+                        colSpan={cells.length - cellsBeforeLead}
+                    >
+                        <div className="w-0 min-w-full wrap-anywhere">
+                            {note}
+                        </div>
+                    </TableCell>
+                </TableRow>
+            )}
             {hasExpansion && isOpen && (
                 <TableRow
                     className={cn(
@@ -306,12 +350,23 @@ function openClickedRow(event: MouseEvent<HTMLTableRowElement>): void {
 
 function ShortenedText({
     children,
+    isOpen,
     text,
 }: {
     readonly children: ReactNode;
+    readonly isOpen: boolean;
     readonly text: unknown;
 }) {
-    const shortened = <div className="line-clamp-2">{children}</div>;
+    const shortened = (
+        <div
+            className={cn(
+                'line-clamp-2',
+                isOpen && 'table-cards:line-clamp-none',
+            )}
+        >
+            {children}
+        </div>
+    );
     if (typeof text !== 'string' || text === '') return shortened;
     return (
         <Tooltip>

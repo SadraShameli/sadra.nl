@@ -39,6 +39,9 @@ export const DATA_TABLE_CARD_CLASS = {
 export const DATA_TABLE_EDGE_CLASS =
     'relative data-more-right:after:pointer-events-none data-more-right:after:absolute data-more-right:after:inset-y-0 data-more-right:after:right-0 data-more-right:after:z-3 data-more-right:after:w-8 data-more-right:after:bg-linear-to-l data-more-right:after:from-surface data-more-right:after:to-transparent print:after:hidden';
 
+export const DATA_TABLE_HEADER_CLASS =
+    'sticky top-14 z-5 lg:-top-6 [&_th]:shadow-[inset_0_-1px_0_var(--line)] print:static in-[[role=dialog]]:top-0';
+
 export const DATA_TABLE_FIXED_CLASS = {
     actions:
         'sticky right-0 z-2 w-px bg-(--table-row) print:static group-data-more-right/table:before:pointer-events-none group-data-more-right/table:before:absolute group-data-more-right/table:before:inset-y-0 group-data-more-right/table:before:right-full group-data-more-right/table:before:w-6 group-data-more-right/table:before:bg-linear-to-l group-data-more-right/table:before:from-(--table-row) group-data-more-right/table:before:to-transparent print:before:hidden table-cards:before:hidden',
@@ -47,7 +50,7 @@ export const DATA_TABLE_FIXED_CLASS = {
 } as const;
 
 export const DATA_TABLE_ROW_TONE_CLASS =
-    'bg-(--table-row) [--table-row:var(--surface)] hover:bg-(--table-row) hover:[--table-row:var(--surface-muted)] data-[state=selected]:bg-(--table-row) data-[state=selected]:[--table-row:var(--surface-high)] data-[current=true]:[--table-row:color-mix(in_srgb,var(--primary)_10%,var(--surface))]';
+    'bg-(--table-row) [--table-row:var(--surface)] hover:bg-(--table-row) hover:[--table-row:var(--surface-muted)] data-[state=selected]:bg-(--table-row) data-[state=selected]:[--table-row:var(--surface-high)] data-[current=true]:[--table-row:color-mix(in_srgb,var(--primary)_5%,var(--surface))]';
 
 export interface DataTableCardParts {
     readonly detailIds: ReadonlySet<string>;
@@ -109,7 +112,7 @@ export function cellTextClassOf<TData extends RowData>(
         meta?.isLongText === true ||
         (typeof value === 'string' && value.length > LONGEST_UNWRAPPED_TEXT);
     return isLong
-        ? 'min-w-48 wrap-anywhere whitespace-normal table-cards:min-w-0'
+        ? 'min-w-40 wrap-anywhere whitespace-normal table-cards:min-w-0'
         : 'table-cards:wrap-anywhere';
 }
 

@@ -1,9 +1,12 @@
+import { TRPCError } from '@trpc/server';
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { getServerSession } from '~/lib/auth/server';
 import {
     contentDisposition,
     ContentDispositionType,
 } from '~/lib/contentDisposition';
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     idPathParameterSchema,
     MAX_RECORDING_BYTES,
@@ -14,9 +17,13 @@ import {
     authenticateDevice,
     DEVICE_MISMATCH_MESSAGE,
 } from '~/server/api/deviceAuthentication';
-import { readBodyWithin, restErrorResponse } from '~/server/api/restRequest';
+import {
+    PRIVATE_HEADERS,
+    privateJson,
+    readBodyWithin,
+    restErrorResponse,
+} from '~/server/api/restRequest';
 import { db } from '~/server/db';
-import { markIotRecordingsStale } from '~/server/iot/IotPublicReads';
 import { findRecordingFile } from '~/server/iot/RecordingFile';
 import { caller } from '~/trpc/server';
 
@@ -27,12 +34,22 @@ export async function GET(
     const parsed = parseRouteParameters(idPathParameterSchema, await params);
     if (parsed.response) return parsed.response;
 
+    if ((await getServerSession()) === null) {
+        return restErrorResponse(
+            new TRPCError({
+                code: 'UNAUTHORIZED',
+                message: errorText('trpc.unauthorized'),
+            }),
+            'iot.recording.read',
+        );
+    }
+
     const recording = await findRecordingFile(parsed.data.id);
 
     if (!recording) {
-        return NextResponse.json(
+        return privateJson(
             { error: `Recording id ${parsed.data.id} not found`, status: 404 },
-            { status: 404 },
+            404,
         );
     }
 
@@ -41,6 +58,7 @@ export async function GET(
     const range = parseRangeHeader(request.headers.get('range'), size);
 
     const baseHeaders = {
+        ...PRIVATE_HEADERS,
         'Accept-Ranges': 'bytes',
         'Content-Disposition': contentDisposition(
             ContentDispositionType.Attachment,
@@ -100,7 +118,6 @@ export async function POST(
         if (result.status !== 201) {
             return NextResponse.json(result, { status: result.status });
         }
-        markIotRecordingsStale();
         return new NextResponse(null, { status: result.status });
     } catch (error) {
         return restErrorResponse(error, 'iot.recording.create');

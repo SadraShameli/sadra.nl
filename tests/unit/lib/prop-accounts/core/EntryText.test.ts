@@ -67,7 +67,7 @@ describe('parseMoneyText', () => {
 
     it('keeps the entry message wording of the form', () => {
         expect(englishErrorText(MONEY_ENTRY_MESSAGE)).toBe(
-            'Enter a dollar amount with at most 2 decimals',
+            'Use a point for cents and at most 2 decimals, like 51200.50',
         );
     });
 });

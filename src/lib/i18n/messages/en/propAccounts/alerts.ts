@@ -58,18 +58,18 @@ export const alertMessages = {
         'You have {units} accounts to trade a day, more than the {capacity} you can. That is {active} active accounts, with each copy group counted once',
     concentratedFirmProfit: {
         caveat: 'These amounts may be out of date: {caveats}.',
-        firm: '{firm}: {accounts, plural, one {{accounts, number} funded account is} other {{accounts, number} funded accounts are}} in profit, and you can take out {withdrawable}{share, select, none {} other { ({share} of the total)}}; {recentCount, select, 1 {1 payout} other {{recentCount} payouts}} in {recentDays} days ({recentAmount}), {sinceCount} {since, select, never {in total} other {since you went live on {since}}} ({sinceAmount}).',
+        firm: 'You can take out {withdrawable} at {firm}{share, select, none {} other {, {share} of your total}}, from {accounts, plural, one {{accounts, number} funded account} other {{accounts, number} funded accounts}} in profit.',
         note: 'Note: {note}.',
         publishesNoThreshold:
-            'The firm does not say when it moves accounts to live; this limit is your own.',
+            'The firm does not say when it moves accounts to live.',
         publishesTrigger:
-            'This limit is your own. You get a separate alert when the firm moves an account to live.',
+            'You get a separate alert when the firm moves an account to live.',
         staleAccounts:
             '{count, plural, one {{count, number} funded account has} other {{count, number} funded accounts have}} an old balance',
         unreadableAccounts:
             '{count, plural, one {{count, number} account} other {{count, number} accounts}} could not be read',
         unverifiedThreshold:
-            'It is not known when this firm moves accounts to live; this limit is your own.',
+            'It is not known when this firm moves accounts to live.',
     },
     conductPattern: {
         rebuy: 'You bought a new account within {days} days after losing one. The firm may do this: “{consequence}” (“{quote}”)',
@@ -109,8 +109,9 @@ export const alertMessages = {
     firmPayoutTotal: {
         decreased: 'The total of the firm is lower than before',
         mismatch:
-            'The firm says {reported} on {asOf}, your ledger has {ledger}{grossOnly, select, none {} other { ({grossOnly} counted gross)}}',
-        reported: 'The firm says {reported} on {asOf}',
+            '{firm, select, none {The firm} other {{firm}}} says {reported} on {asOf}, your ledger has {ledger}{grossOnly, select, none {} other { ({grossOnly} counted gross)}}',
+        reported:
+            '{firm, select, none {The firm} other {{firm}}} says {reported} on {asOf}',
     },
     idleSessionLimit:
         'No trade for {idleDays} days, since {lastTradedOn}. The limit is {limit} days',

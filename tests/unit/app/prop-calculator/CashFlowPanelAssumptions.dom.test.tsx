@@ -11,6 +11,7 @@ import {
     TEST_ASSUMPTIONS,
     TEST_ASSUMPTIONS_TEXT,
 } from '../../lib/prop-calculator/fixtures/projectionAssumptions';
+import { infoText } from './infoPopover';
 
 vi.mock(
     import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useCashFlowSimulation'),
@@ -63,6 +64,11 @@ describe('CashFlowPanel with a result', () => {
                 />,
             );
         });
-        expect(container.textContent).toContain(TEST_ASSUMPTIONS_TEXT);
+        expect(infoText(container, 'Net over time')).toContain(
+            TEST_ASSUMPTIONS_TEXT,
+        );
+        expect(infoText(container, 'Net over time')).toContain(
+            '5 simulations of 5 accounts, 1 trade per day.',
+        );
     });
 });

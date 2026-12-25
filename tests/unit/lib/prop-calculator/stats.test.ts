@@ -9,6 +9,7 @@ import {
     mean,
     meanStandardError,
     median,
+    medianEstimate,
     NOISE_STANDARD_ERRORS,
     noiseVerdict,
     NoiseVerdict,
@@ -67,6 +68,28 @@ describe('median', () => {
         const input = [3, 1, 2];
         median(input);
         expect(input).toEqual([3, 1, 2]);
+    });
+});
+
+describe('medianEstimate', () => {
+    it('gives no margin below two values', () => {
+        expect(medianEstimate([])).toEqual({ standardError: null, value: 0 });
+        expect(medianEstimate([7])).toEqual({ standardError: null, value: 7 });
+    });
+
+    it('takes the margin from the ranks around the middle', () => {
+        const values = Array.from({ length: 101 }, (_, index) => index);
+        const { standardError, value } = medianEstimate(values);
+        expect(value).toBe(50);
+        expect(standardError).toBeCloseTo(50 / Math.sqrt(101), 10);
+    });
+
+    it('sees a step just beside the middle instead of claiming no margin', () => {
+        const values = Array.from({ length: 400 }, (_, index) =>
+            index < 212 ? 900 : 1350,
+        );
+        expect(medianEstimate(values).value).toBe(900);
+        expect(medianEstimate(values).standardError).toBeGreaterThan(0);
     });
 });
 

@@ -839,7 +839,7 @@ describe('riskCandidatesViewOf (PT-67 step 1)', () => {
         ]);
     });
 
-    it('ranks a funded table and flags the first row as the engine optimum, with no sizing note', () => {
+    it('ranks a funded table, with no sizing note', () => {
         const view = riskCandidatesViewOf(
             ACCOUNT_DETAIL_TEXT,
             TOOLS_TEXT,
@@ -851,10 +851,9 @@ describe('riskCandidatesViewOf (PT-67 step 1)', () => {
 
         expect(view.isRanked).toBe(true);
         expect(view.sizingNote).toBeNull();
-        expect(view.rows.map((r) => r.isEngineOptimum)).toEqual([true, false]);
     });
 
-    it('never ranks an eval table: the documented rung comes first, the engine optimum is only flagged, and the sizing rule is stated', () => {
+    it('never ranks an eval table, and states the sizing rule', () => {
         const view = riskCandidatesViewOf(
             ACCOUNT_DETAIL_TEXT,
             TOOLS_TEXT,
@@ -873,13 +872,8 @@ describe('riskCandidatesViewOf (PT-67 step 1)', () => {
         expect(EVAL_CANDIDATES_NOTE_TEXT).toContain(
             'In an eval you take the largest risk the plan allows. This table is no advice to take less.',
         );
-        expect(view.rows.map((r) => r.riskDollars)).toEqual([500, 250, 125]);
+        expect(view.rows.map((r) => r.riskDollars)).toEqual([250, 500, 125]);
         expect(view.rows.map((r) => r.isDocumented)).toEqual([
-            true,
-            false,
-            false,
-        ]);
-        expect(view.rows.map((r) => r.isEngineOptimum)).toEqual([
             false,
             true,
             false,

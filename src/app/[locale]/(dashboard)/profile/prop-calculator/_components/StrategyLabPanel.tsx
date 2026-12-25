@@ -1,10 +1,9 @@
 'use client';
 
-import { ChartColumn, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
-import { ChartSize } from '~/components/ChartSkeleton';
 import { InfoNote } from '~/components/InfoNote';
 import { MissingValue } from '~/components/MissingValue';
 import {
@@ -12,17 +11,19 @@ import {
     RowActionKind,
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
-import { StatStrip, StatStripSize } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
-import { ChartEmpty } from '~/components/ui/chart/chart-empty';
-import { PERCENT_SCALE } from '~/components/ui/chart/value-scale';
 import {
     DataTable,
     type DataTableColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
+import {
+    DataTableCardPriority,
+    DataTableColumnKind,
+    type DataTableColumnMeta,
+} from '~/components/ui/data-table.features';
 import { Dialog } from '~/components/ui/dialog';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { useErrorText, useLocaleFormat, useText } from '~/lib/i18n/useText';
@@ -44,10 +45,8 @@ import {
     liveTransferNoteText,
 } from '~/lib/prop-calculator/simulator';
 import { MAX_LAB_SCENARIOS } from '~/lib/schemas/url';
-import { cn } from '~/lib/utilities';
 
 import { nextLabScenario } from './calculatorReducer';
-import { DeferredDistributionChart } from './DeferredDistributionChart';
 import { DayStopRuleStyle, describeDayStopRule } from './describeDayStopRule';
 import { labVerdictOf } from './lab/labVerdict';
 import { LabVerdictLines } from './lab/LabVerdictLines';
@@ -58,9 +57,54 @@ import { type ToolsText } from './ToolsText';
 import { type LabLinkOutcome, LabLinkStatus, type LabScenario } from './types';
 import { type LabResult, useLabSimulation } from './useLabSimulation';
 
+const HIDDEN_AT_FIRST = {
+    accts: false,
+    'day-stop': false,
+    groups: false,
+    instrument: false,
+    mode: false,
+    p1: false,
+    'p1-survive': false,
+    pall: false,
+    'pall-survive': false,
+    phalf: false,
+    risk: false,
+    rr: false,
+    'stop-points': false,
+    streak: false,
+    theo: false,
+    tpd: false,
+    trades: false,
+    wr: false,
+};
+
+const NUMBER_META: DataTableColumnMeta = {
+    cardPriority: DataTableCardPriority.Detail,
+    kind: DataTableColumnKind.Number,
+};
+
+const DETAIL_META: DataTableColumnMeta = {
+    cardPriority: DataTableCardPriority.Detail,
+};
+
+const MAIN_META: DataTableColumnMeta = {
+    ...NUMBER_META,
+    cardPriority: DataTableCardPriority.Main,
+};
+
+const NO_BREAK_SPACE = '\u{A0}';
+
 interface LabScenarioEdit {
     isNew: boolean;
     scenario: LabScenario;
+}
+
+interface ResultColumn {
+    readonly header: string;
+    readonly id: string;
+    readonly meta?: DataTableColumnMeta;
+    readonly text: (value: number) => string;
+    readonly valueOf: (result: LabResult) => number | undefined;
 }
 
 interface StrategyLabPanelProperties {
@@ -147,229 +191,170 @@ export default function StrategyLabPanel({
         () => labVerdictOf(scenarios, results),
         [results, scenarios],
     );
+    const poolingGap = results
+        .values()
+        .map((result) => result.lifetimeCapPoolingGap)
+        .find((gap) => gap !== null);
     const [editing, setEditing] = useState<LabScenarioEdit | null>(null);
 
     return (
-        <>
-            <ToolPanel
-                actions={
-                    <>
-                        <Button onClick={onReset} size="sm" variant="ghost">
-                            <RotateCcw className="size-3.5" />
-                            <span className="ml-1 text-xs">
-                                {t('lab.reset')}
-                            </span>
-                        </Button>
-                        <Button
-                            disabled={scenarios.length >= MAX_LAB_SCENARIOS}
-                            onClick={() =>
-                                setEditing({
-                                    isNew: true,
-                                    scenario: nextLabScenario(
-                                        toolsText,
-                                        scenarios,
-                                    ),
-                                })
-                            }
-                            size="sm"
-                            variant="outline"
-                        >
-                            <Plus className="size-3.5" />
-                            <span className="ml-1 text-xs">{t('lab.add')}</span>
-                        </Button>
-                    </>
-                }
-                className="app-prop-calculator__strategy-lab"
-                info={
-                    <>
-                        <p>{t('lab.info.intro')}</p>
-                        <ul className="mt-2 list-disc pl-4">
-                            <li>
-                                {t.rich('lab.info.copy', {
-                                    strong: strongText,
-                                })}
-                            </li>
-                            <li>
-                                {t.rich('lab.info.grouped', {
-                                    strong: strongText,
-                                })}
-                            </li>
-                            <li>
-                                {t.rich('lab.info.independent', {
-                                    strong: strongText,
-                                })}
-                            </li>
-                        </ul>
-                        <p className="mt-2">
-                            {t('lab.info.theory', {
-                                approximation: engineText.t(
-                                    `economics.disclosure.${EconomicsDisclosure.RandomWalkApproximation}`,
-                                ),
-                            })}
-                        </p>
-                    </>
-                }
-                isComputing={pending}
-                title={t('lab.title')}
-                titleAs="h3"
-            >
-                {labLink.status === LabLinkStatus.Rejected && (
-                    <Alert variant="destructive">
-                        <AlertDescription className="text-xs">
-                            {t('linkNotice.lab', {
-                                issue: writeError(labLink.issue),
-                            })}
-                        </AlertDescription>
-                    </Alert>
-                )}
-                {refused.map((refusal) => (
-                    <SimulationFailureNotice
-                        key={refusal.item.id}
-                        message={t('notSimulated', {
-                            issue: writeError(refusal.issue),
-                            label: labScenarioLabel(
-                                toolsText,
-                                refusal.item.label,
-                            ),
-                        })}
-                    />
-                ))}
-                <SimulationFailureNotice message={error} />
-                {isHazardPriced && (
-                    <InfoNote
-                        info={
-                            <>
-                                <p>
-                                    {t('lab.hazardInfo', {
-                                        concludingPayout: engineText.t(
-                                            'simulator.liveTransfer.concludingPayout',
-                                        ),
-                                    })}
-                                </p>
-                                {hazardContinuationNotes(
-                                    engineText,
-                                    results.values(),
-                                    plan,
-                                ).map((note) => (
-                                    <p key={note}>{note}</p>
-                                ))}
-                            </>
+        <ToolPanel
+            actions={
+                <>
+                    <Button onClick={onReset} size="sm" variant="outline">
+                        <RotateCcw />
+                        {t('lab.reset')}
+                    </Button>
+                    <Button
+                        disabled={scenarios.length >= MAX_LAB_SCENARIOS}
+                        onClick={() =>
+                            setEditing({
+                                isNew: true,
+                                scenario: nextLabScenario(toolsText, scenarios),
+                            })
                         }
-                        infoTitle={t('lab.hazardTitle')}
+                        size="sm"
                     >
-                        {t('lab.hazardNote', {
-                            percent: liveTransferHazardPercentText(
-                                engineText,
-                                liveTransferHazard,
-                            ),
+                        <Plus />
+                        {t('lab.add')}
+                    </Button>
+                </>
+            }
+            className="app-prop-calculator__strategy-lab"
+            info={t('lab.info', {
+                approximation: engineText.t(
+                    `economics.disclosure.${EconomicsDisclosure.RandomWalkApproximation}`,
+                ),
+            })}
+            isComputing={pending}
+            title={t('lab.title')}
+            titleAs="h3"
+        >
+            {labLink.status === LabLinkStatus.Rejected && (
+                <Alert variant="destructive">
+                    <AlertDescription>
+                        {t('linkNotice.lab', {
+                            issue: writeError(labLink.issue),
                         })}
-                    </InfoNote>
-                )}
-                {(verdict !== null || pending) && (
-                    <LabVerdictLines
-                        label={labScenarioLabel(
-                            toolsText,
-                            (verdict?.scenario ?? scenarios[0])?.label ?? '',
-                        )}
-                        verdict={verdict}
-                    />
-                )}
-                <StrategyLabTable
-                    isHazardPriced={isHazardPriced}
-                    onEdit={(scenario) =>
-                        setEditing({ isNew: false, scenario })
-                    }
-                    onRemove={onRemove}
-                    rows={scenarios.map((sc) => ({
-                        isComputing: isAwaitingResult(sc.id),
-                        isVerdict: verdict?.scenario.id === sc.id,
-                        onlyOne: scenarios.length <= 1,
-                        result: results.get(sc.id),
-                        scenario: sc,
-                    }))}
+                    </AlertDescription>
+                </Alert>
+            )}
+            {refused.map((refusal) => (
+                <SimulationFailureNotice
+                    key={refusal.item.id}
+                    message={t('notSimulated', {
+                        issue: writeError(refusal.issue),
+                        label: labScenarioLabel(toolsText, refusal.item.label),
+                    })}
                 />
-
-                <Dialog
-                    onOpenChange={(isOpen) => {
-                        if (!isOpen) setEditing(null);
-                    }}
-                    open={editing !== null}
+            ))}
+            <SimulationFailureNotice message={error} />
+            {poolingGap !== undefined && (
+                <SimulationFailureNotice
+                    message={t('lab.lifetimeCapPooled', {
+                        cap: toolsText.format.currency(poolingGap),
+                        plan: plan.label,
+                    })}
+                />
+            )}
+            {isHazardPriced && (
+                <InfoNote
+                    info={
+                        <>
+                            <p>
+                                {t('lab.hazardInfo', {
+                                    concludingPayout: engineText.t(
+                                        'simulator.liveTransfer.concludingPayout',
+                                    ),
+                                })}
+                            </p>
+                            {hazardContinuationNotes(
+                                engineText,
+                                results.values(),
+                                plan,
+                            ).map((note) => (
+                                <p key={note}>{note}</p>
+                            ))}
+                        </>
+                    }
+                    infoTitle={t('lab.hazardTitle')}
                 >
-                    {editing !== null && (
-                        <LabScenarioDialog
-                            initial={editing.scenario}
-                            key={editing.scenario.id}
-                            onCancel={() => setEditing(null)}
-                            onSubmit={(scenario) => {
-                                if (editing.isNew) {
-                                    onAdd(scenario);
-                                } else {
-                                    onUpdate(scenario.id, scenario);
-                                }
-                                setEditing(null);
-                            }}
-                            submitLabel={t(
-                                editing.isNew ? 'lab.addSubmit' : 'lab.save',
-                            )}
-                            title={t(editing.isNew ? 'lab.add' : 'lab.edit')}
-                        />
+                    {t('lab.hazardNote', {
+                        percent: liveTransferHazardPercentText(
+                            engineText,
+                            liveTransferHazard,
+                        ),
+                    })}
+                </InfoNote>
+            )}
+            {(verdict !== null || pending) && (
+                <LabVerdictLines
+                    label={labScenarioLabel(
+                        toolsText,
+                        (verdict?.scenario ?? scenarios[0])?.label ?? '',
                     )}
-                </Dialog>
-            </ToolPanel>
-            <div className="app-prop-calculator__strategy-lab-charts grid gap-4 lg:grid-cols-2">
-                {scenarios.map((scenario) => (
-                    <LabScenarioChartPanel
-                        isComputing={isAwaitingResult(scenario.id)}
-                        key={scenario.id}
-                        plan={plan}
-                        result={results.get(scenario.id)}
-                        scenario={scenario}
+                    verdict={verdict}
+                />
+            )}
+            <StrategyLabTable
+                isHazardPriced={isHazardPriced}
+                onEdit={(scenario) => setEditing({ isNew: false, scenario })}
+                onRemove={onRemove}
+                rows={scenarios.map((sc) => ({
+                    isComputing: isAwaitingResult(sc.id),
+                    isVerdict: verdict?.scenario.id === sc.id,
+                    onlyOne: scenarios.length <= 1,
+                    result: results.get(sc.id),
+                    scenario: sc,
+                }))}
+            />
+
+            <Dialog
+                onOpenChange={(isOpen) => {
+                    if (!isOpen) setEditing(null);
+                }}
+                open={editing !== null}
+            >
+                {editing !== null && (
+                    <LabScenarioDialog
+                        initial={editing.scenario}
+                        key={editing.scenario.id}
+                        onCancel={() => setEditing(null)}
+                        onSubmit={(scenario) => {
+                            if (editing.isNew) {
+                                onAdd(scenario);
+                            } else {
+                                onUpdate(scenario.id, scenario);
+                            }
+                            setEditing(null);
+                        }}
+                        submitLabel={t(
+                            editing.isNew ? 'lab.addSubmit' : 'lab.save',
+                        )}
+                        title={t(editing.isNew ? 'lab.add' : 'lab.edit')}
                     />
-                ))}
-            </div>
-        </>
+                )}
+            </Dialog>
+        </ToolPanel>
     );
 }
 
-function hazardColumns({
-    format,
-    t,
-}: ToolsText): DataTableColumn<StrategyLabRow>[] {
+function hazardColumns(
+    toolsText: ToolsText,
+): DataTableColumn<StrategyLabRow>[] {
+    const { format, t } = toolsText;
     return [
-        {
-            accessorFn: (r) => r.result?.noTransferMonthlyNet,
-            cell: ({ row }) => (
-                <ResultCell
-                    className="text-muted-foreground"
-                    isComputing={row.original.isComputing}
-                    value={
-                        row.original.result?.noTransferMonthlyNet ?? undefined
-                    }
-                >
-                    {(v) => format.currency(v)}
-                </ResultCell>
-            ),
+        resultColumn({
             header: t('lab.column.expectedMonthlyNoTransfer'),
             id: 'monthly-no-transfer',
-        },
-        {
-            accessorFn: (r) => r.result?.liveTransferProbability,
-            cell: ({ row }) => (
-                <ResultCell
-                    isComputing={row.original.isComputing}
-                    value={row.original.result?.liveTransferProbability}
-                >
-                    {(v) =>
-                        format.simulatedShare(
-                            v,
-                            row.original.result?.trials ?? null,
-                        )
-                    }
-                </ResultCell>
-            ),
+            text: (value) => format.currency(value),
+            valueOf: (result) => result.noTransferMonthlyNet ?? undefined,
+        }),
+        shareColumn(toolsText, {
             header: t('lab.column.sentLive'),
             id: 'sent-live',
-        },
+            valueOf: (result) => result.liveTransferProbability,
+        }),
     ];
 }
 
@@ -395,116 +380,130 @@ function hazardContinuationNotes(
     return [...new Set(notes)];
 }
 
-function LabScenarioChartPanel({
-    isComputing,
-    plan,
-    result,
-    scenario,
-}: {
-    readonly isComputing: boolean;
-    readonly plan: Plan;
-    readonly result: LabResult | undefined;
-    readonly scenario: LabScenario;
-}) {
-    const toolsText = useText('propTools');
-    const { format, t } = toolsText;
-    const poolingGap = result?.lifetimeCapPoolingGap ?? null;
-    return (
-        <ToolPanel
-            className="app-prop-calculator__lab-scenario-chart"
-            description={t('lab.chartDescription', {
-                accounts: String(scenario.accounts),
-                dayStop: describeDayStopRule(
-                    toolsText,
-                    scenario.dayStop,
-                    DayStopRuleStyle.Compact,
-                ),
-                mode: t(`lab.correlation.${scenario.correlation}`),
-            })}
-            isComputing={isComputing}
-            title={labScenarioLabel(toolsText, scenario.label)}
-            titleAs="h3"
-        >
-            {result === undefined && !isComputing ? (
-                <ChartEmpty
-                    description={t('lab.notSimulated')}
-                    icon={ChartColumn}
-                    size={ChartSize.Compact}
-                    title={t('lab.noChart')}
-                />
-            ) : (
-                <>
-                    {poolingGap !== null && (
-                        <SimulationFailureNotice
-                            message={t('lab.lifetimeCapPooled', {
-                                cap: format.currency(poolingGap),
-                                plan: plan.label,
-                            })}
-                        />
-                    )}
-                    <DeferredDistributionChart
-                        distribution={result?.accountsPassDistribution ?? null}
-                        scale={PERCENT_SCALE}
-                    />
-                    <StatStrip
-                        isLoading={result === undefined}
-                        items={[
-                            {
-                                id: 'expected-max-loss-streak',
-                                label: t('lab.expectedMaxLossStreak'),
-                                value:
-                                    result &&
-                                    format.number(
-                                        result.expectedMaxLossStreak,
-                                        1,
-                                    ),
-                            },
-                            {
-                                id: 'actual-trades-per-day',
-                                label: t('lab.actualTradesPerDay'),
-                                value:
-                                    result &&
-                                    format.number(result.meanTradesPerDay, 2),
-                            },
-                        ]}
-                        size={StatStripSize.Compact}
-                    />
-                </>
-            )}
-        </ToolPanel>
-    );
+function isOneOutcome({ accounts, correlation }: LabScenario): boolean {
+    return accounts === 1 || correlation === CorrelationMode.Copy;
 }
 
-function MonoCell({
-    children,
-    className,
-}: {
-    children: React.ReactNode;
-    className?: string;
-}) {
-    return <span className={cn('tabular-nums', className)}>{children}</span>;
+function jointShareColumn(
+    toolsText: ToolsText,
+    {
+        meta,
+        ...column
+    }: Omit<ResultColumn, 'text'> & { readonly meta?: DataTableColumnMeta },
+): DataTableColumn<StrategyLabRow> {
+    const { t } = toolsText;
+    return {
+        ...shareColumn(toolsText, { ...column, meta }),
+        accessorFn: ({ result, scenario }) =>
+            result === undefined || isOneOutcome(scenario)
+                ? undefined
+                : column.valueOf(result),
+        cell: ({ row }) =>
+            isOneOutcome(row.original.scenario) ? (
+                <MissingValue reason={t('lab.oneOutcome')} />
+            ) : (
+                <ShareCell row={row.original} valueOf={column.valueOf} />
+            ),
+    };
+}
+
+function labSettingsText(toolsText: ToolsText, scenario: LabScenario): string {
+    const { format, t } = toolsText;
+    return [
+        t('lab.settings.risk', {
+            amount: format.currency(scenario.riskPerTrade),
+        }),
+        format.exactPercent(scenario.winrate),
+        format.ratio(scenario.rrRatio),
+        t('lab.settings.trades', { count: scenario.tradesPerDay }),
+        t('lab.settings.accounts', { count: scenario.accounts }),
+        ...(scenario.accounts === 1
+            ? []
+            : [t(`lab.correlation.${scenario.correlation}`)]),
+        describeDayStopRule(
+            toolsText,
+            scenario.dayStop,
+            DayStopRuleStyle.Compact,
+        ),
+    ]
+        .map((part) => part.split(' ').join(NO_BREAK_SPACE))
+        .join(' · ');
 }
 
 function ResultCell({
     children,
-    className,
     isComputing,
     value,
 }: {
     children: (v: number) => React.ReactNode;
-    className?: string;
     isComputing: boolean;
     value: number | undefined;
 }) {
     const t = useTranslations('propTools.lab');
-    if (value !== undefined) {
-        return <MonoCell className={className}>{children(value)}</MonoCell>;
-    }
+    if (value !== undefined) return children(value);
     return isComputing ? (
         <SkeletonText className="w-12" />
     ) : (
         <MissingValue reason={t('notSimulated')} />
     );
+}
+
+function resultColumn({
+    header,
+    id,
+    meta = NUMBER_META,
+    text,
+    valueOf,
+}: ResultColumn): DataTableColumn<StrategyLabRow> {
+    return {
+        accessorFn: ({ result }) =>
+            result === undefined ? undefined : valueOf(result),
+        cell: ({ row: { original } }) => (
+            <ResultCell
+                isComputing={original.isComputing}
+                value={
+                    original.result === undefined
+                        ? undefined
+                        : valueOf(original.result)
+                }
+            >
+                {text}
+            </ResultCell>
+        ),
+        header,
+        id,
+        meta,
+    };
+}
+
+function ShareCell({
+    row: { isComputing, result },
+    valueOf,
+}: {
+    readonly row: StrategyLabRow;
+    readonly valueOf: ResultColumn['valueOf'];
+}) {
+    const format = useLocaleFormat();
+    return (
+        <ResultCell
+            isComputing={isComputing}
+            value={result === undefined ? undefined : valueOf(result)}
+        >
+            {(value) => format.simulatedShare(value, result?.trials ?? null)}
+        </ResultCell>
+    );
+}
+
+function shareColumn(
+    { format }: ToolsText,
+    column: Omit<ResultColumn, 'text'>,
+): DataTableColumn<StrategyLabRow> {
+    return {
+        ...resultColumn({ ...column, text: (value) => format.percent(value) }),
+        cell: ({ row }) => (
+            <ShareCell row={row.original} valueOf={column.valueOf} />
+        ),
+    };
 }
 
 function StrategyLabTable({
@@ -524,64 +523,154 @@ function StrategyLabTable({
     const hasGroups = rows.some(
         (row) => row.scenario.correlation === CorrelationMode.Grouped,
     );
+    const hasSeparateOutcomes = rows.some((row) => !isOneOutcome(row.scenario));
     const columns = useMemo<DataTableColumn<StrategyLabRow>[]>(
         () => [
             {
                 accessorFn: (r) =>
                     labScenarioLabel(toolsText, r.scenario.label),
-                cell: ({ row }) =>
-                    labScenarioLabel(toolsText, row.original.scenario.label),
+                cell: ({ row: { original } }) => (
+                    <span className="flex flex-col gap-1 lg:min-w-56">
+                        <span data-slot="scenario-name">
+                            {labScenarioLabel(
+                                toolsText,
+                                original.scenario.label,
+                            )}
+                        </span>
+                        <span className="text-xs font-normal text-pretty whitespace-normal text-ink-muted">
+                            {labSettingsText(toolsText, original.scenario)}
+                        </span>
+                    </span>
+                ),
                 header: t('column.scenario'),
                 id: 'label',
                 meta: { isRowHeader: true },
             },
+            resultColumn({
+                header: t('lab.column.expectedMonthly'),
+                id: 'monthly',
+                meta: MAIN_META,
+                text: (value) => format.currency(value),
+                valueOf: (result) => result.expectedMonthlyNet,
+            }),
+            ...(isHazardPriced ? hazardColumns(toolsText) : []),
+            shareColumn(toolsText, {
+                header: t('lab.column.mcEvalPass'),
+                id: 'mc-pass',
+                meta: MAIN_META,
+                valueOf: (result) => result.perAccountPass,
+            }),
+            shareColumn(toolsText, {
+                header: t('lab.column.mcSurvive'),
+                id: 'mc-survive',
+                meta: MAIN_META,
+                valueOf: (result) => result.perAccountFundedSurvival,
+            }),
+            ...(hasSeparateOutcomes
+                ? [
+                      jointShareColumn(toolsText, {
+                          header: t('lab.column.atLeastHalfSurvive'),
+                          id: 'phalf-survive',
+                          meta: MAIN_META,
+                          valueOf: (result) =>
+                              result.pAtLeastFundedSurvival.kHalf,
+                      }),
+                  ]
+                : []),
+            resultColumn({
+                header: t('lab.column.expectedPass'),
+                id: 'expected-pass',
+                text: (value) => format.number(value, 1),
+                valueOf: (result) => result.expectedAccountsPass,
+            }),
+            shareColumn(toolsText, {
+                header: t('column.bust'),
+                id: 'bust',
+                valueOf: (result) => result.pHitDDLimit,
+            }),
+            resultColumn({
+                header: t('lab.column.maxLossStreak'),
+                id: 'streak',
+                text: (value) => format.number(value, 1),
+                valueOf: (result) => result.expectedMaxLossStreak,
+            }),
+            resultColumn({
+                header: t('lab.column.simulatedTrades'),
+                id: 'trades',
+                text: (value) => format.number(value, 2),
+                valueOf: (result) => result.meanTradesPerDay,
+            }),
+            ...(hasSeparateOutcomes
+                ? [
+                      jointShareColumn(toolsText, {
+                          header: t('lab.column.atLeastOnePass'),
+                          id: 'p1',
+                          valueOf: (result) => result.pAtLeast.k1,
+                      }),
+                      jointShareColumn(toolsText, {
+                          header: t('lab.column.atLeastHalfPass'),
+                          id: 'phalf',
+                          valueOf: (result) => result.pAtLeast.kHalf,
+                      }),
+                      jointShareColumn(toolsText, {
+                          header: t('lab.column.allPass'),
+                          id: 'pall',
+                          valueOf: (result) => result.pAtLeast.kAll,
+                      }),
+                      jointShareColumn(toolsText, {
+                          header: t('lab.column.atLeastOneSurvive'),
+                          id: 'p1-survive',
+                          valueOf: (result) => result.pAtLeastFundedSurvival.k1,
+                      }),
+                      jointShareColumn(toolsText, {
+                          header: t('lab.column.allSurvive'),
+                          id: 'pall-survive',
+                          valueOf: (result) =>
+                              result.pAtLeastFundedSurvival.kAll,
+                      }),
+                  ]
+                : []),
+            {
+                accessorFn: (r) => r.result?.theoreticalPassProb,
+                cell: ({ row }) => <TheoCell row={row.original} />,
+                header: t('lab.column.theo'),
+                id: 'theo',
+                meta: NUMBER_META,
+            },
             {
                 accessorFn: (r) => r.scenario.riskPerTrade,
-                cell: ({ row }) => (
-                    <MonoCell>
-                        {format.currency(row.original.scenario.riskPerTrade)}
-                    </MonoCell>
-                ),
+                cell: ({ row }) =>
+                    format.currency(row.original.scenario.riskPerTrade),
                 header: t('lab.column.risk'),
                 id: 'risk',
+                meta: NUMBER_META,
             },
             {
                 accessorFn: (r) => r.scenario.winrate,
-                cell: ({ row }) => (
-                    <MonoCell>
-                        {format.exactPercent(row.original.scenario.winrate)}
-                    </MonoCell>
-                ),
+                cell: ({ row }) =>
+                    format.exactPercent(row.original.scenario.winrate),
                 header: t('lab.column.winRate'),
                 id: 'wr',
+                meta: NUMBER_META,
             },
             {
                 accessorFn: (r) => r.scenario.rrRatio,
-                cell: ({ row }) => (
-                    <MonoCell>
-                        {format.exact(row.original.scenario.rrRatio)}
-                    </MonoCell>
-                ),
+                cell: ({ row }) => format.ratio(row.original.scenario.rrRatio),
                 header: t('lab.column.rr'),
                 id: 'rr',
+                meta: NUMBER_META,
             },
             {
                 accessorFn: (r) => r.scenario.tradesPerDay,
-                cell: ({ row }) => (
-                    <MonoCell>{row.original.scenario.tradesPerDay}</MonoCell>
-                ),
                 header: t('lab.column.tradesPerDay'),
                 id: 'tpd',
+                meta: NUMBER_META,
             },
             {
-                accessorFn: (r) => r.scenario.instrument ?? undefined,
-                cell: ({ row }) => (
-                    <MonoCell>
-                        {row.original.scenario.instrument ?? t('notEnforced')}
-                    </MonoCell>
-                ),
+                accessorFn: (r) => r.scenario.instrument ?? t('notEnforced'),
                 header: t('column.instrument'),
                 id: 'instrument',
+                meta: DETAIL_META,
             },
             ...(hasStopPoints
                 ? [
@@ -592,31 +681,27 @@ function StrategyLabTable({
                               return stopPoints === null ? (
                                   <MissingValue reason={t('lab.noStop')} />
                               ) : (
-                                  <MonoCell>
-                                      {format.exact(stopPoints)}
-                                  </MonoCell>
+                                  format.exact(stopPoints)
                               );
                           },
                           header: t('lab.column.stopPoints'),
                           id: 'stop-points',
+                          meta: NUMBER_META,
                       } satisfies DataTableColumn<StrategyLabRow>,
                   ]
                 : []),
             {
                 accessorFn: (r) => r.scenario.accounts,
-                cell: ({ row }) => (
-                    <MonoCell>{row.original.scenario.accounts}</MonoCell>
-                ),
                 header: t('lab.column.accounts'),
                 id: 'accts',
+                meta: NUMBER_META,
             },
             {
                 accessorFn: (r) =>
                     t(`lab.correlation.${r.scenario.correlation}`),
-                cell: ({ row }) =>
-                    t(`lab.correlation.${row.original.scenario.correlation}`),
                 header: t('lab.column.mode'),
                 id: 'mode',
+                meta: DETAIL_META,
             },
             ...(hasGroups
                 ? [
@@ -628,224 +713,26 @@ function StrategyLabTable({
                           cell: ({ row }) =>
                               row.original.scenario.correlation ===
                               CorrelationMode.Grouped ? (
-                                  <MonoCell>
-                                      {row.original.scenario.groups}
-                                  </MonoCell>
+                                  row.original.scenario.groups
                               ) : (
                                   <MissingValue reason={t('lab.noGroups')} />
                               ),
                           header: t('lab.column.groups'),
                           id: 'groups',
+                          meta: NUMBER_META,
                       } satisfies DataTableColumn<StrategyLabRow>,
                   ]
                 : []),
             {
-                cell: ({ row }) =>
+                accessorFn: (r) =>
                     describeDayStopRule(
                         toolsText,
-                        row.original.scenario.dayStop,
+                        r.scenario.dayStop,
                         DayStopRuleStyle.Compact,
                     ),
                 header: t('lab.column.dayStop'),
                 id: 'day-stop',
-            },
-            {
-                accessorFn: (r) => r.result?.perAccountPass,
-                cell: ({ row }) => (
-                    <ResultCell
-                        isComputing={row.original.isComputing}
-                        value={row.original.result?.perAccountPass}
-                    >
-                        {(v) =>
-                            format.simulatedShare(
-                                v,
-                                row.original.result?.trials ?? null,
-                            )
-                        }
-                    </ResultCell>
-                ),
-                header: t('lab.column.mcEvalPass'),
-                id: 'mc-pass',
-            },
-            {
-                accessorFn: (r) => r.result?.perAccountFundedSurvival,
-                cell: ({ row }) => (
-                    <ResultCell
-                        isComputing={row.original.isComputing}
-                        value={row.original.result?.perAccountFundedSurvival}
-                    >
-                        {(v) =>
-                            format.simulatedShare(
-                                v,
-                                row.original.result?.trials ?? null,
-                            )
-                        }
-                    </ResultCell>
-                ),
-                header: t('lab.column.mcSurvive'),
-                id: 'mc-survive',
-            },
-            {
-                accessorFn: (r) => r.result?.theoreticalPassProb,
-                cell: ({ row }) => <TheoCell row={row.original} />,
-                header: t('lab.column.theo'),
-                id: 'theo',
-                sortUndefined: 'last',
-            },
-            {
-                accessorFn: (r) => r.result?.pAtLeast.k1,
-                cell: ({ row }) => (
-                    <ResultCell
-                        isComputing={row.original.isComputing}
-                        value={row.original.result?.pAtLeast.k1}
-                    >
-                        {(v) =>
-                            format.simulatedShare(
-                                v,
-                                row.original.result?.trials ?? null,
-                            )
-                        }
-                    </ResultCell>
-                ),
-                header: t('lab.column.atLeastOnePass'),
-                id: 'p1',
-            },
-            {
-                accessorFn: (r) => r.result?.pAtLeast.kHalf,
-                cell: ({ row }) => (
-                    <ResultCell
-                        isComputing={row.original.isComputing}
-                        value={row.original.result?.pAtLeast.kHalf}
-                    >
-                        {(v) =>
-                            format.simulatedShare(
-                                v,
-                                row.original.result?.trials ?? null,
-                            )
-                        }
-                    </ResultCell>
-                ),
-                header: t('lab.column.atLeastHalfPass'),
-                id: 'phalf',
-            },
-            {
-                accessorFn: (r) => r.result?.pAtLeast.kAll,
-                cell: ({ row }) => (
-                    <ResultCell
-                        isComputing={row.original.isComputing}
-                        value={row.original.result?.pAtLeast.kAll}
-                    >
-                        {(v) =>
-                            format.simulatedShare(
-                                v,
-                                row.original.result?.trials ?? null,
-                            )
-                        }
-                    </ResultCell>
-                ),
-                header: t('lab.column.allPass'),
-                id: 'pall',
-            },
-            {
-                accessorFn: (r) => r.result?.pAtLeastFundedSurvival.k1,
-                cell: ({ row }) => (
-                    <ResultCell
-                        isComputing={row.original.isComputing}
-                        value={row.original.result?.pAtLeastFundedSurvival.k1}
-                    >
-                        {(v) =>
-                            format.simulatedShare(
-                                v,
-                                row.original.result?.trials ?? null,
-                            )
-                        }
-                    </ResultCell>
-                ),
-                header: t('lab.column.atLeastOneSurvive'),
-                id: 'p1-survive',
-            },
-            {
-                accessorFn: (r) => r.result?.pAtLeastFundedSurvival.kHalf,
-                cell: ({ row }) => (
-                    <ResultCell
-                        isComputing={row.original.isComputing}
-                        value={
-                            row.original.result?.pAtLeastFundedSurvival.kHalf
-                        }
-                    >
-                        {(v) =>
-                            format.simulatedShare(
-                                v,
-                                row.original.result?.trials ?? null,
-                            )
-                        }
-                    </ResultCell>
-                ),
-                header: t('lab.column.atLeastHalfSurvive'),
-                id: 'phalf-survive',
-            },
-            {
-                accessorFn: (r) => r.result?.pAtLeastFundedSurvival.kAll,
-                cell: ({ row }) => (
-                    <ResultCell
-                        isComputing={row.original.isComputing}
-                        value={row.original.result?.pAtLeastFundedSurvival.kAll}
-                    >
-                        {(v) =>
-                            format.simulatedShare(
-                                v,
-                                row.original.result?.trials ?? null,
-                            )
-                        }
-                    </ResultCell>
-                ),
-                header: t('lab.column.allSurvive'),
-                id: 'pall-survive',
-            },
-            {
-                accessorFn: (r) => r.result?.expectedAccountsPass,
-                cell: ({ row }) => (
-                    <ResultCell
-                        isComputing={row.original.isComputing}
-                        value={row.original.result?.expectedAccountsPass}
-                    >
-                        {(v) => format.number(v, 1)}
-                    </ResultCell>
-                ),
-                header: t('lab.column.expectedPass'),
-                id: 'expected-pass',
-            },
-            {
-                accessorFn: (r) => r.result?.expectedMonthlyNet,
-                cell: ({ row }) => (
-                    <ResultCell
-                        isComputing={row.original.isComputing}
-                        value={row.original.result?.expectedMonthlyNet}
-                    >
-                        {(v) => format.currency(v)}
-                    </ResultCell>
-                ),
-                header: t('lab.column.expectedMonthly'),
-                id: 'monthly',
-            },
-            ...(isHazardPriced ? hazardColumns(toolsText) : []),
-            {
-                accessorFn: (r) => r.result?.pHitDDLimit,
-                cell: ({ row }) => (
-                    <ResultCell
-                        isComputing={row.original.isComputing}
-                        value={row.original.result?.pHitDDLimit}
-                    >
-                        {(v) =>
-                            format.simulatedShare(
-                                v,
-                                row.original.result?.trials ?? null,
-                            )
-                        }
-                    </ResultCell>
-                ),
-                header: t('column.bust'),
-                id: 'bust',
+                meta: DETAIL_META,
             },
             rowActionsColumn<StrategyLabRow>({
                 actionsOf: ({ onlyOne, scenario }) => [
@@ -876,6 +763,7 @@ function StrategyLabTable({
         [
             format,
             hasGroups,
+            hasSeparateOutcomes,
             hasStopPoints,
             isHazardPriced,
             onEdit,
@@ -889,16 +777,14 @@ function StrategyLabTable({
         <DataTable<StrategyLabRow>
             columns={columns}
             data={rows}
+            hasColumnsMenu
+            initialColumnVisibility={HIDDEN_AT_FIRST}
             kind={DataTableKind.Comparison}
             rowId={(r) => r.scenario.id}
             skeletonRows={rows.length}
-            tableClassName="app-prop-calculator__strategy-lab-table tabular-nums"
+            tableClassName="app-prop-calculator__strategy-lab-table"
         />
     );
-}
-
-function strongText(chunks: React.ReactNode) {
-    return <strong>{chunks}</strong>;
 }
 
 function TheoCell({ row }: { row: StrategyLabRow }) {
@@ -921,7 +807,6 @@ function TheoCell({ row }: { row: StrategyLabRow }) {
     }
     return (
         <ResultCell
-            className="text-muted-foreground"
             isComputing={row.isComputing}
             value={result?.theoreticalPassProb}
         >

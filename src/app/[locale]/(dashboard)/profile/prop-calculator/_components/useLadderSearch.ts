@@ -28,7 +28,6 @@ import {
 
 const BLOCK_SIZE = 20;
 const MAX_WORKERS = 16;
-const TOP_N = 25;
 
 const IDLE: LadderSearchState = { phase: LadderRunPhase.Idle };
 
@@ -118,7 +117,7 @@ export function useLadderSearch(gridLabels: LadderGridLabels) {
                 });
             }
 
-            const scores: LadderScore[] = [];
+            const scoresByBlock = new Map<number, readonly LadderScore[]>();
             let nextBlock = 0;
             let completed = 0;
             let settled = 0;
@@ -133,6 +132,9 @@ export function useLadderSearch(gridLabels: LadderGridLabels) {
             );
 
             const finish = () => {
+                const scores = blocks.flatMap(
+                    ({ firstIndex }) => scoresByBlock.get(firstIndex) ?? [],
+                );
                 setState({
                     phase: LadderRunPhase.Succeeded,
                     progress: {
@@ -142,7 +144,7 @@ export function useLadderSearch(gridLabels: LadderGridLabels) {
                         total,
                     },
                     result: {
-                        ...rankLadderScores(scores, TOP_N),
+                        ...rankLadderScores(scores, total),
                         droppedAliasCount: gridSize - total,
                         gridSize,
                         laddersScored: total,
@@ -205,7 +207,10 @@ export function useLadderSearch(gridLabels: LadderGridLabels) {
                             return;
                         }
 
-                        scores.push(...event.data.scores);
+                        scoresByBlock.set(
+                            event.data.firstIndex,
+                            event.data.scores,
+                        );
                         completed += event.data.scores.length;
                         settled += 1;
                         const elapsedMs = performance.now() - startedAt;

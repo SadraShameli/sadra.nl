@@ -2,10 +2,14 @@ export const propOverviewFromStateMessages = {
     accountLost: 'Chance to lose the account before the next payout',
     accountLostFirst: 'Chance to lose it first',
     assumptionsLabel: 'How this is calculated',
+    balanceFirst: 'Enter balance first',
+    bothDays: '{days} ({sessions})',
     breach: 'Chance that the payout itself costs you the account',
     calendarDays: '{value} days{error, select, none {} other { ± {error}}}',
     creditBasis:
         'Counts only what you receive. The other figure also counts the payout that is still open at the end.',
+    creditBasisSame:
+        'Counts only what you receive. A payout that is still open at the end does not change these figures.',
     disclosure: {
         snapshot:
             'Calculated from the latest balance of each account, with your rulebook.',

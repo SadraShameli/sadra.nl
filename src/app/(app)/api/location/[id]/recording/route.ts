@@ -1,4 +1,4 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import { type NextRequest } from 'next/server';
 
 import {
     idPathParameterSchema,
@@ -6,7 +6,8 @@ import {
     parseSearchParameters,
     recordingsPageQuerySchema,
 } from '~/lib/schemas/api';
-import { readPublicLocationRecordings } from '~/server/iot/IotPublicReads';
+import { privateJson, restErrorResponse } from '~/server/api/restRequest';
+import { caller } from '~/trpc/server';
 
 export async function GET(
     request: NextRequest,
@@ -17,10 +18,13 @@ export async function GET(
     const page = parseSearchParameters(recordingsPageQuerySchema, request);
     if (page.response) return page.response;
 
-    const result = await readPublicLocationRecordings({
-        ...page.data,
-        location_id: parsed.data.id,
-    });
-
-    return NextResponse.json(result.data ?? result, { status: result.status });
+    try {
+        const result = await caller.location.getLocationRecordings({
+            ...page.data,
+            location_id: parsed.data.id,
+        });
+        return privateJson(result.data ?? result, result.status);
+    } catch (error) {
+        return restErrorResponse(error, 'iot.location.recordings');
+    }
 }

@@ -88,6 +88,9 @@ function describeUserAgent(
 } {
     if (!ua) return { isMobile: false, label: t('unknownDevice') };
     const parsed = new UAParser(ua).getResult();
+    if (parsed.browser.name === undefined && parsed.os.name === undefined) {
+        return { isMobile: false, label: t('unknownDevice') };
+    }
     const browser = parsed.browser.name ?? t('unknownBrowser');
     const system = parsed.os.name ?? t('unknownSystem');
     const isMobile = parsed.device.type === 'mobile';

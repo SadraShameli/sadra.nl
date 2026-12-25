@@ -140,7 +140,6 @@ describe('the funded sweep row shows its winner at the current cushion (PT-108 s
         expect(row.text).toContain(
             'Best: 10% of the cushion, $170 with a cushion of $1,700.',
         );
-        expect(row.label).toContain('10% of the cushion');
     });
 
     it('reads a flat $250 winner as $250 whatever the cushion', () => {

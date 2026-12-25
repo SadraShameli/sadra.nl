@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate';
 import {
@@ -16,7 +16,6 @@ import {
     LEDGER_LIST_INPUT,
     type SetupChecklistCardModel,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
-import { SetupChecklistCompact } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/SetupChecklistCard';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { Alert, AlertDescription } from '~/components/ui/alert';
@@ -57,8 +56,10 @@ interface HubAccountsSummary {
 }
 
 export default function SignedInTeaser({
+    onSetupChange,
     userId,
 }: {
+    readonly onSetupChange: (setup: null | SetupChecklistCardModel) => void;
     readonly userId: string;
 }) {
     const accountsText = useText('propAccounts');
@@ -77,12 +78,16 @@ export default function SignedInTeaser({
     const feesQuery = useQuery(
         api.propAccounts.fee.list.queryOptions(LEDGER_LIST_INPUT),
     );
+    const firmStatementsQuery = useQuery(
+        api.propAccounts.firmStatement.list.queryOptions(),
+    );
     const payoutsQuery = useQuery(
         api.propAccounts.payout.list.queryOptions(LEDGER_LIST_INPUT),
     );
     const copyGroupsQuery = useQuery(
         api.propAccounts.copyGroup.list.queryOptions(),
     );
+    const roundsQuery = useQuery(api.propAccounts.round.list.queryOptions());
     const rulebookQuery = useQuery(
         api.propAccounts.rulebook.get.queryOptions(),
     );
@@ -101,6 +106,8 @@ export default function SignedInTeaser({
             copyGroupsQuery,
             decisionsQuery,
             eventsQuery,
+            firmStatementsQuery,
+            roundsQuery,
             rulebookQuery,
             snapshotsQuery,
             transfersQuery,
@@ -111,9 +118,11 @@ export default function SignedInTeaser({
     const accounts = accountsQuery.data;
     const events = eventsQuery.data;
     const fees = feesQuery.data;
+    const firmStatements = firmStatementsQuery.data;
     const payouts = payoutsQuery.data;
     const copyGroups = copyGroupsQuery.data;
     const decisions = decisionsQuery.data;
+    const rounds = roundsQuery.data;
     const rulebook = rulebookQuery.data;
     const snapshots = snapshotsQuery.data;
     const transfers = transfersQuery.data;
@@ -137,6 +146,8 @@ export default function SignedInTeaser({
         if (
             copyGroups === undefined ||
             decisions === undefined ||
+            firmStatements === undefined ||
+            rounds === undefined ||
             rulebook === undefined ||
             snapshots === undefined ||
             transfers === undefined
@@ -149,7 +160,9 @@ export default function SignedInTeaser({
             decisions,
             events,
             fees,
+            firmStatements,
             payouts,
+            rounds,
             rulebook,
             snapshots,
             today,
@@ -164,15 +177,23 @@ export default function SignedInTeaser({
         decisions,
         events,
         fees,
+        firmStatements,
         isAlertCountUnavailable,
         overviewText,
         payouts,
+        rounds,
         rulebook,
         snapshots,
         today,
         transfers,
         userId,
     ]);
+
+    const setup = summary?.setup ?? null;
+    useEffect(() => {
+        onSetupChange(setup);
+        return () => onSetupChange(null);
+    }, [onSetupChange, setup]);
 
     if (failed?.error) {
         return (
@@ -199,7 +220,9 @@ export default function SignedInTeaser({
                     decisionsQuery,
                     eventsQuery,
                     feesQuery,
+                    firmStatementsQuery,
                     payoutsQuery,
+                    roundsQuery,
                     rulebookQuery,
                     snapshotsQuery,
                     transfersQuery,
@@ -229,9 +252,6 @@ export default function SignedInTeaser({
                 </Alert>
             )}
             <GrossOnlyPayoutsNote count={summary.grossOnlyPayouts} />
-            {summary.setup !== null && !summary.setup.isComplete && (
-                <SetupChecklistCompact model={summary.setup} />
-            )}
         </TeaserFrame>
     );
 }

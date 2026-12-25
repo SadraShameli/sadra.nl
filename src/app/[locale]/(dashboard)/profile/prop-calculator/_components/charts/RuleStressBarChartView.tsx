@@ -17,8 +17,8 @@ import { useText } from '~/lib/i18n/useText';
 import { ChartEmptyState } from './ChartEmptyState';
 
 export interface RuleStressBarDatum {
+    difference: number;
     label: string;
-    monthlyNet: number;
 }
 
 interface Properties {
@@ -30,8 +30,8 @@ const NAME_WIDTH = 128;
 export default function RuleStressBarChartView({ rows }: Properties) {
     const { format, t } = useText('propToolPages.chart');
     const chartConfig: ChartConfig = {
-        monthlyNet: {
-            label: t('series.expectedMonthlyNet'),
+        difference: {
+            label: t('axis.netDifference'),
             look: SeriesLook.Solid,
             shape: SeriesShape.Bar,
         },
@@ -40,14 +40,14 @@ export default function RuleStressBarChartView({ rows }: Properties) {
         return <ChartEmptyState title={t('empty.noData')} />;
     }
     const scale = valueScaleOf(
-        rows.map(({ monthlyNet }) => monthlyNet),
+        rows.map(({ difference }) => difference),
         { hasZero: true },
     );
     return (
         <ChartContainer
             className="app-prop-calculator__rule-stress-bar-chart"
             config={chartConfig}
-            xAxisLabel={t('axis.monthlyNet')}
+            xAxisLabel={t('axis.netDifference')}
         >
             <BarChart
                 data={rows}
@@ -62,9 +62,9 @@ export default function RuleStressBarChartView({ rows }: Properties) {
                 />
                 <ChartTooltip<RuleStressBarDatum>
                     labelOf={({ label }) => label}
-                    valueText={(value) => format.currency(value)}
+                    valueText={(value) => format.signedCurrency(value)}
                 />
-                <ChartBar dataKey="monthlyNet" isHorizontal />
+                <ChartBar dataKey="difference" isHorizontal />
             </BarChart>
         </ChartContainer>
     );

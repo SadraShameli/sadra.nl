@@ -78,13 +78,7 @@ it('uses the active accounting connection without a profile picker', () => {
                 (field) =>
                     field.getAttribute('aria-label') ?? field.textContent,
             ),
-        ).toEqual([
-            'Date range',
-            'Group by',
-            'Default',
-            'Income ledgers',
-            'Spending ledgers',
-        ]);
+        ).toEqual(['Period', 'Group by']);
     } finally {
         act(() => {
             root.unmount();
@@ -99,7 +93,7 @@ it.each([
         'Returns',
         [
             'Income, spending and return',
-            'Cumulative returns',
+            'Income, spending and return so far',
             'Income by ledger',
             'Spending by ledger',
         ],
@@ -108,13 +102,11 @@ it.each([
         'Ledgers',
         [
             'Profit and loss',
-            'Income and spending',
             'Income',
             'Spending',
             'Profit and loss by ledger',
-            'Cash and VAT',
             'Change in cash',
-            'Cash accounts',
+            'Bank accounts',
             'VAT',
         ],
     ],
@@ -171,7 +163,7 @@ it.each([
                 ),
             ).toEqual(headings);
             expect(panel?.textContent).not.toMatch(
-                /Unavailable|unavailable|No activity|Choose ledgers|€/,
+                /Unavailable|unavailable|No activity|Choose .* to see|€/,
             );
         } finally {
             act(() => {

@@ -1,20 +1,19 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { type ReactNode, useMemo } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useMemo } from 'react';
+import { type FieldErrors, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { FormDialog } from '~/components/FormDialog';
 import {
-    FormControlField,
     FormNumberField,
     FormSelectField,
     type FormSelectOption,
 } from '~/components/FormFields';
-import { Button } from '~/components/ui/button';
-import { FieldDescription, FieldLegend, FieldSet } from '~/components/ui/field';
-import { Toggle } from '~/components/ui/toggle';
+import { PanelSubheading } from '~/components/PanelSubheading';
+import { FieldRow } from '~/components/ui/field';
+import { Separator } from '~/components/ui/separator';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -31,18 +30,18 @@ import {
     portfolioEntrySchema,
 } from '~/lib/schemas/url';
 
-import {
-    describeActivationFee,
-    describeEvalFee,
-    describeMonthlySubscriptionFee,
-    purchaseCouponDiscounts,
-} from './feePreview';
-import { PercentInput } from './PercentInput';
-import { describeResetFee, hasResetOption } from './retryDescription';
+import { CouponFields, type CouponPercentName } from './CouponFields';
 import { type PortfolioEntry } from './types';
 
 const GLOBAL_SIZING_KEY = 'global';
-const DISCOUNT_BOUNDS = CALCULATOR_SCALAR_BOUNDS.eval;
+const SIZING_HEADING_ID = 'portfolio-entry-sizing-heading';
+const COUPON_PERCENTS: readonly CouponPercentName[] = [
+    'activationDiscountPercent',
+    'evalDiscountPercent',
+    'monthlySubscriptionDiscountPercent',
+    'resetDiscountPercent',
+];
+const DIRTY = { shouldDirty: true } as const;
 const STOP_POINTS_BOUNDS = CALCULATOR_SCALAR_BOUNDS.sp;
 const wireEntry = portfolioEntrySchema.shape;
 
@@ -84,8 +83,7 @@ export function PortfolioEntryDialog({
     submitLabel: string;
     title: string;
 }) {
-    const toolsText = useText('propTools');
-    const { t } = toolsText;
+    const { t } = useText('propTools');
     const instrumentOptions: readonly FormSelectOption<InstrumentSymbol | null>[] =
         [
             { label: t('portfolio.globalSizing'), value: null },
@@ -151,11 +149,6 @@ export function PortfolioEntryDialog({
         monthlySubscriptionDiscountPercent,
         resetDiscountPercent,
     };
-    const purchaseDiscounts = purchaseCouponDiscounts(
-        plan,
-        coupon,
-        Number.isFinite(count) ? count : 1,
-    );
 
     function clampCount(next: Plan, owner: TradingFirm) {
         const current = form.getValues('count');
@@ -163,12 +156,14 @@ export function PortfolioEntryDialog({
             form.setValue(
                 'count',
                 Math.min(current, owner.maxFundedAccounts(next)),
+                { shouldDirty: true, shouldValidate: true },
             );
         }
     }
 
     return (
         <FormDialog
+            className="sm:max-w-2xl"
             form={form}
             onCancel={onCancel}
             onSubmit={onSubmit}
@@ -176,7 +171,7 @@ export function PortfolioEntryDialog({
             submitLabel={submitLabel}
             title={title}
         >
-            <div className="grid gap-4 md:grid-cols-2">
+            <FieldRow columns={2}>
                 <FormSelectField
                     control={form.control}
                     keyOf={(value) => value}
@@ -204,192 +199,67 @@ export function PortfolioEntryDialog({
                     }}
                     options={planOptions}
                 />
-            </div>
-            <FormNumberField
-                control={form.control}
-                isInteger
-                label={t('portfolio.accountsCapped', {
-                    firm: firm.displayName,
-                    max: String(maxAccounts),
-                })}
-                max={maxAccounts}
-                min={1}
-                name="count"
+            </FieldRow>
+            <FieldRow columns={2}>
+                <FormNumberField
+                    control={form.control}
+                    description={t('portfolio.accountsMax', {
+                        firm: firm.displayName,
+                        max: String(maxAccounts),
+                    })}
+                    isInteger
+                    label={t('column.accounts')}
+                    max={maxAccounts}
+                    min={1}
+                    name="count"
+                />
+            </FieldRow>
+            <CouponFields
+                accountCount={Number.isFinite(count) ? count : 1}
+                discounts={coupon}
+                errors={couponErrorsOf(form.formState.errors)}
+                idPrefix="entry-"
+                onChange={(patch) => {
+                    const next = { ...coupon, ...patch };
+                    form.setValue(
+                        'activationDiscountPercent',
+                        next.activationDiscountPercent,
+                        DIRTY,
+                    );
+                    form.setValue(
+                        'evalDiscountPercent',
+                        next.evalDiscountPercent,
+                        DIRTY,
+                    );
+                    form.setValue(
+                        'linkActivationDiscount',
+                        next.linkActivationDiscount,
+                        DIRTY,
+                    );
+                    form.setValue(
+                        'monthlySubscriptionDiscountPercent',
+                        next.monthlySubscriptionDiscountPercent,
+                        DIRTY,
+                    );
+                    form.setValue(
+                        'resetDiscountPercent',
+                        next.resetDiscountPercent,
+                        DIRTY,
+                    );
+                    void form.trigger(COUPON_PERCENTS);
+                }}
+                plan={plan}
+                titleAs="h3"
             />
-            <FieldSet className="gap-4">
-                <FieldLegend variant="label">
-                    {t('portfolio.couponDiscounts')}
-                </FieldLegend>
-                <FormControlField
-                    control={form.control}
-                    isDisabled={plan.fees.oneTimeEval === 0}
-                    label={t('discount.eval')}
-                    name="evalDiscountPercent"
-                >
-                    {({ describedBy, field, id, isInvalid }) => (
-                        <>
-                            <PercentInput
-                                describedBy={describedBy}
-                                id={id}
-                                isDisabled={plan.fees.oneTimeEval === 0}
-                                isInvalid={isInvalid}
-                                onChange={field.onChange}
-                                value={field.value}
-                            />
-                            <DiscountedPrice percent={evalDiscountPercent}>
-                                {describeEvalFee(
-                                    toolsText,
-                                    plan.fees,
-                                    purchaseDiscounts,
-                                )}
-                            </DiscountedPrice>
-                        </>
-                    )}
-                </FormControlField>
-                <FormControlField
-                    control={form.control}
-                    isDisabled={
-                        plan.fees.activation === 0 || isActivationLinked
-                    }
-                    label={t('discount.activation')}
-                    name="activationDiscountPercent"
-                >
-                    {({ describedBy, field, id, isInvalid }) => (
-                        <>
-                            <div className="flex items-stretch gap-2">
-                                <PercentInput
-                                    describedBy={describedBy}
-                                    id={id}
-                                    isDisabled={
-                                        plan.fees.activation === 0 ||
-                                        isActivationLinked
-                                    }
-                                    isInvalid={isInvalid}
-                                    onChange={field.onChange}
-                                    value={
-                                        isActivationLinked
-                                            ? evalDiscountPercent
-                                            : field.value
-                                    }
-                                />
-                                <Toggle
-                                    className="whitespace-nowrap"
-                                    disabled={plan.fees.activation === 0}
-                                    onPressedChange={(isLinked: boolean) =>
-                                        form.setValue(
-                                            'linkActivationDiscount',
-                                            isLinked,
-                                        )
-                                    }
-                                    pressed={isActivationLinked}
-                                    size="sm"
-                                    variant="outline"
-                                >
-                                    {t('discount.matchEval')}
-                                </Toggle>
-                            </div>
-                            <DiscountedPrice
-                                percent={
-                                    isActivationLinked
-                                        ? evalDiscountPercent
-                                        : activationDiscountPercent
-                                }
-                            >
-                                {describeActivationFee(
-                                    toolsText,
-                                    plan.fees,
-                                    purchaseDiscounts,
-                                )}
-                            </DiscountedPrice>
-                        </>
-                    )}
-                </FormControlField>
-                <FormControlField
-                    control={form.control}
-                    isDisabled={plan.fees.monthlySubscription === 0}
-                    label={t('discount.monthlySubscription')}
-                    name="monthlySubscriptionDiscountPercent"
-                >
-                    {({ describedBy, field, id, isInvalid }) => (
-                        <>
-                            <PercentInput
-                                describedBy={describedBy}
-                                id={id}
-                                isDisabled={plan.fees.monthlySubscription === 0}
-                                isInvalid={isInvalid}
-                                onChange={field.onChange}
-                                value={field.value}
-                            />
-                            <DiscountedPrice
-                                percent={monthlySubscriptionDiscountPercent}
-                            >
-                                {describeMonthlySubscriptionFee(
-                                    toolsText,
-                                    plan.fees,
-                                    purchaseDiscounts,
-                                )}
-                            </DiscountedPrice>
-                        </>
-                    )}
-                </FormControlField>
-                <FormControlField
-                    control={form.control}
-                    isDisabled={!hasResetOption(plan.fees)}
-                    label={t('discount.reset')}
-                    name="resetDiscountPercent"
-                >
-                    {({ describedBy, field, id, isInvalid }) => (
-                        <>
-                            <PercentInput
-                                describedBy={describedBy}
-                                id={id}
-                                isDisabled={!hasResetOption(plan.fees)}
-                                isInvalid={isInvalid}
-                                onChange={field.onChange}
-                                value={field.value}
-                            />
-                            <DiscountedPrice
-                                percent={
-                                    hasResetOption(plan.fees)
-                                        ? resetDiscountPercent
-                                        : evalDiscountPercent
-                                }
-                            >
-                                {describeResetFee(
-                                    toolsText,
-                                    plan.fees,
-                                    purchaseDiscounts,
-                                )}
-                            </DiscountedPrice>
-                        </>
-                    )}
-                </FormControlField>
-                {hasCouponDiscount(coupon) && (
-                    <Button
-                        className="w-fit px-0"
-                        onClick={() => {
-                            form.setValue('activationDiscountPercent', 0);
-                            form.setValue('evalDiscountPercent', 0);
-                            form.setValue('linkActivationDiscount', false);
-                            form.setValue(
-                                'monthlySubscriptionDiscountPercent',
-                                0,
-                            );
-                            form.setValue('resetDiscountPercent', 0);
-                        }}
-                        size="sm"
-                        type="button"
-                        variant="link"
-                    >
-                        {t('portfolio.resetDiscounts')}
-                    </Button>
-                )}
-            </FieldSet>
-            <FieldSet className="gap-4">
-                <FieldLegend variant="label">
+            <Separator />
+            <section
+                aria-labelledby={SIZING_HEADING_ID}
+                className="flex flex-col gap-4"
+            >
+                <PanelSubheading className="text-base" id={SIZING_HEADING_ID}>
                     {t('portfolio.contractSizing')}
-                </FieldLegend>
-                <div className="grid gap-4 md:grid-cols-2">
+                </PanelSubheading>
+                <FieldRow columns={2}>
                     <FormSelectField
                         control={form.control}
                         keyOf={(value) => value ?? GLOBAL_SIZING_KEY}
@@ -417,22 +287,22 @@ export function PortfolioEntryDialog({
                         min={STOP_POINTS_BOUNDS.min}
                         name="stopPoints"
                     />
-                </div>
-            </FieldSet>
+                </FieldRow>
+            </section>
         </FormDialog>
     );
 }
 
-function DiscountedPrice({
-    children,
-    percent,
-}: {
-    readonly children: ReactNode;
-    readonly percent: number;
-}) {
-    return percent >= DISCOUNT_BOUNDS.min && percent <= DISCOUNT_BOUNDS.max ? (
-        <FieldDescription>{children}</FieldDescription>
-    ) : null;
+function couponErrorsOf(
+    errors: FieldErrors<PortfolioEntry>,
+): Partial<Record<CouponPercentName, string>> {
+    return {
+        activationDiscountPercent: errors.activationDiscountPercent?.message,
+        evalDiscountPercent: errors.evalDiscountPercent?.message,
+        monthlySubscriptionDiscountPercent:
+            errors.monthlySubscriptionDiscountPercent?.message,
+        resetDiscountPercent: errors.resetDiscountPercent?.message,
+    };
 }
 
 function portfolioEntryFormSchema(firms: readonly TradingFirm[]) {

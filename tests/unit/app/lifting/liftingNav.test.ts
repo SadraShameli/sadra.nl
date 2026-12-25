@@ -75,7 +75,8 @@ describe('LIFTING_NAV', () => {
         expect(new Set(hrefs).size).toBe(hrefs.length);
         expect(hrefs.toSorted(compareText)).toEqual(
             STATIC_LIFTING_PAGES.filter(
-                (page) => page !== lifting.settings,
+                (page) =>
+                    page !== lifting.programNew && page !== lifting.settings,
             ).toSorted(compareText),
         );
         expect(hrefs).toContain(lifting.routines);

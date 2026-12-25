@@ -34,7 +34,6 @@ export class PrSyncService {
                 completedAt: liftingSet.completedAt,
                 id: liftingSet.id,
                 reps: liftingSet.reps,
-                startedAt: liftingWorkout.startedAt,
                 type: liftingSet.type,
                 weightKg: liftingSet.weightKg,
             })
@@ -60,13 +59,20 @@ export class PrSyncService {
 
         const ordered: PrSet[] = setsQuery
             .filter(
-                (r): r is typeof r & { reps: number; weightKg: number } =>
+                (
+                    r,
+                ): r is typeof r & {
+                    completedAt: Date;
+                    reps: number;
+                    weightKg: number;
+                } =>
+                    r.completedAt !== null &&
                     r.weightKg !== null &&
                     r.reps !== null &&
                     isWorkingType(r.type),
             )
             .map((r) => ({
-                completedAt: r.completedAt ?? r.startedAt,
+                completedAt: r.completedAt,
                 id: r.id,
                 reps: r.reps,
                 weightKg: r.weightKg,

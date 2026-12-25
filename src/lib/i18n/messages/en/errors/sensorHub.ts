@@ -3,6 +3,9 @@ export const sensorHubErrorMessages = {
     deviceNotFoundById: 'Device {id} not found',
     endBeforeStart: 'The end date must not be before the start date',
     locationNotFound: 'Location not found',
+    pickDevice: 'Choose a device.',
+    pickLocation: 'Choose a location.',
+    pickSensor: 'Choose a sensor.',
     rangeTooLong:
         'The date range is too long for {granularity, select, day {day} hour {hour} month {month} raw {raw} other {week}} granularity',
     sensorNotOnDevice: 'Sensor id {id} is not set up for {device}',

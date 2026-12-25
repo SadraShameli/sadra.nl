@@ -10,9 +10,11 @@ import {
 
 export function HeatTip({
     children,
+    side = 'top',
     text,
 }: {
     readonly children: ReactNode;
+    readonly side?: 'bottom' | 'top';
     readonly text: ReactNode;
 }) {
     const [isOpen, setIsOpen] = useState(false);
@@ -30,7 +32,7 @@ export function HeatTip({
             >
                 {children}
             </TooltipTrigger>
-            <TooltipContent className="text-xs whitespace-pre-line" side="top">
+            <TooltipContent className="text-xs whitespace-pre-line" side={side}>
                 {text}
             </TooltipContent>
         </Tooltip>

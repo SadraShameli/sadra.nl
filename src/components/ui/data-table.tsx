@@ -24,6 +24,7 @@ import {
     cardPartsOf,
     DATA_TABLE_CARD_CLASS,
     DATA_TABLE_EDGE_CLASS,
+    DATA_TABLE_HEADER_CLASS,
 } from '~/components/ui/data-table-layout';
 import {
     DataTableClientPagination,
@@ -82,6 +83,7 @@ export type DataTableProperties<TData extends RowData> = {
     emptyState?: DataTableSlot<TData>;
     filterPlaceholder?: string;
     getRowCanExpand?: (row: DataTableRow<TData>) => boolean;
+    hasBar?: boolean;
     hasColumnsMenu?: boolean;
     hasExternalFilters?: boolean;
     headerActions?: DataTableSlot<TData>;
@@ -102,6 +104,7 @@ export type DataTableProperties<TData extends RowData> = {
     rowGroupHeading?: (row: TData) => React.ReactNode;
     rowId?: (row: TData) => string;
     rowMessage?: (row: TData) => React.ReactNode;
+    rowNote?: (row: TData) => React.ReactNode;
     rowSelection?: boolean;
     search?: DataTableSearch;
     serverPagination?: DataTableServerPagination;
@@ -123,6 +126,7 @@ export function DataTable<TData extends RowData>({
     emptyState,
     filterPlaceholder,
     getRowCanExpand,
+    hasBar = true,
     hasColumnsMenu = false,
     hasExternalFilters = false,
     headerActions,
@@ -143,6 +147,7 @@ export function DataTable<TData extends RowData>({
     rowGroupHeading,
     rowId,
     rowMessage,
+    rowNote,
     rowSelection: enableSelection = false,
     search,
     serverPagination,
@@ -158,6 +163,7 @@ export function DataTable<TData extends RowData>({
         activeKey: undefined,
         activeSelector: '',
     });
+    const isWiderThanFrame = edges.hasMoreLeft || edges.hasMoreRight;
     const firstSorting = initialSorting ?? NO_SORTING;
     const firstVisibility = initialColumnVisibility ?? ALL_VISIBLE;
     const [sorting, setSorting] = useState<SortingState>(firstSorting);
@@ -191,6 +197,7 @@ export function DataTable<TData extends RowData>({
             ? DATA_TABLE_BAR_MINIMUM
             : PENDING_ROWS);
     const hasTools =
+        hasBar &&
         kind !== DataTableKind.Sequence &&
         ((isLoading ? pendingTotal : total) >= DATA_TABLE_BAR_MINIMUM ||
             isFiltered);
@@ -307,7 +314,10 @@ export function DataTable<TData extends RowData>({
     return (
         <IsInDataTable value>
             <div
-                className={cn('flex w-full min-w-0 flex-col gap-3', className)}
+                className={cn(
+                    'flex w-full min-w-0 scroll-mt-20 flex-col gap-3 lg:scroll-mt-6',
+                    className,
+                )}
                 data-slot="data-table"
             >
                 {(hasTools ||
@@ -341,7 +351,7 @@ export function DataTable<TData extends RowData>({
                 )}
                 <div
                     className={cn(
-                        'group/table @container/table min-w-0 overflow-hidden rounded-lg border border-line [--table-gutter:1rem] print:overflow-visible',
+                        'group/table @container/table min-w-0 overflow-clip rounded-lg border border-line [--table-gutter:1rem] print:overflow-visible',
                         !hasRowActions && DATA_TABLE_EDGE_CLASS,
                     )}
                     data-more-left={edges.hasMoreLeft ? true : undefined}
@@ -357,6 +367,9 @@ export function DataTable<TData extends RowData>({
                             isCards && DATA_TABLE_CARD_CLASS.table,
                             tableClassName,
                         )}
+                        containerClassName={
+                            isWiderThanFrame ? undefined : 'overflow-clip'
+                        }
                         containerProps={{
                             ...(!(
                                 labelledBy === undefined &&
@@ -376,11 +389,10 @@ export function DataTable<TData extends RowData>({
                             </TableCaption>
                         )}
                         <TableHeader
-                            className={
-                                isCards
-                                    ? DATA_TABLE_CARD_CLASS.header
-                                    : undefined
-                            }
+                            className={cn(
+                                !isWiderThanFrame && DATA_TABLE_HEADER_CLASS,
+                                isCards && DATA_TABLE_CARD_CLASS.header,
+                            )}
                         >
                             {table.getHeaderGroups().map((headerGroup) => (
                                 <TableRow key={headerGroup.id}>
@@ -474,6 +486,7 @@ export function DataTable<TData extends RowData>({
                                         }
                                         key={row.id}
                                         message={rowMessage?.(row.original)}
+                                        note={rowNote?.(row.original)}
                                         onOpen={onRowOpen}
                                         onToggle={() =>
                                             setExpanded((open) => ({

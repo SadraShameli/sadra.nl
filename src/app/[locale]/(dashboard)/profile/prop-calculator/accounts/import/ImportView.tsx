@@ -12,41 +12,29 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 
-import { type AccountDetailText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountDetailText';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
-import {
-    accountOptInOptions,
-    accountPlanOptions,
-    planTagLabel,
-} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPlanOptions';
+import { accountFirmOptions } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPlanOptions';
 import {
     ErrorNoticeTitle,
     QueryErrorNotice,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
-import { messageWithConsequence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
-import { DetailList, DetailListLayout } from '~/components/DetailList';
+import {
+    messageWithConsequence,
+    sentenceOf,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
-import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import {
     DataTable,
+    DataTableCardPriority,
     type DataTableColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '~/components/ui/dialog';
-import { Field, FieldDescription, FieldLabel } from '~/components/ui/field';
+import { Field, FieldLabel } from '~/components/ui/field';
 import { FilePicker } from '~/components/ui/file-picker';
-import InfoPopover from '~/components/ui/info-popover';
-import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { Textarea } from '~/components/ui/textarea';
 import { type FullTextContext } from '~/lib/i18n/Translator';
@@ -57,7 +45,6 @@ import {
     DashboardBalanceConvention,
     type ExternalFirmName,
 } from '~/lib/prop-accounts';
-import { type AccountsText } from '~/lib/prop-accounts/core';
 import {
     ACCOUNT_CSV_COLUMNS,
     AccountCsvColumn,
@@ -79,26 +66,16 @@ import {
     SnapshotCsvColumn,
     snapshotCsvWarnings,
 } from '~/lib/prop-accounts/csv';
-import { ALL_FIRMS, type FirmId, LISTED_FIRM_IDS } from '~/lib/prop-calculator';
-import { MAX_IMPORT_ROWS } from '~/lib/schemas/propAccounts';
 import { useTRPC } from '~/trpc/react';
 
-enum ImportKind {
-    Accounts = 'accounts',
-    Snapshots = 'snapshots',
-}
-
-enum ImportViewColumn {
-    AccountSize = 'accountsize',
-    Firm = 'firm',
-    OfferedOptIns = 'offered-opt-ins',
-    Plan = 'plan',
-    PlanSerial = 'plan-serial',
-}
+import { ColumnsCard } from './ColumnsCard';
+import { EXAMPLE_ACCOUNT_CSV, EXAMPLE_SNAPSHOT_CSV } from './exampleCsv';
+import { ImportKind } from './importKind';
+import { PlanCodesDialog } from './PlanCodesDialog';
 
 enum PreviewColumn {
     Check = 'check',
-    Row = 'row',
+    Line = 'line',
 }
 
 type ImportPageText = FullTextContext<'propAccountPages.import'>;
@@ -107,6 +84,8 @@ interface ImportPanelProperties<Column extends string, Value> {
     readonly columns: readonly Column[];
     readonly commitError: null | string;
     readonly describeColumn: (column: Column) => string;
+    readonly example: string;
+    readonly info?: ReactNode;
     readonly isCommitting: boolean;
     readonly isOutdated: boolean;
     readonly kind: ImportKind;
@@ -116,7 +95,7 @@ interface ImportPanelProperties<Column extends string, Value> {
     readonly previewIsCurrent: boolean;
     readonly reference?: ReactNode;
     readonly required: readonly Column[];
-    readonly shownColumns: readonly Column[];
+    readonly shownColumns: readonly (Column & ShownColumn)[];
     readonly text: string;
     readonly warnings: readonly CsvIssue[];
 }
@@ -128,29 +107,24 @@ interface ImportText {
     readonly text: string;
 }
 
-interface PlanReferenceRow {
-    readonly firmId: FirmId;
-    readonly label: string;
-    readonly optIns: string;
-    readonly planSerial: string;
-    readonly size: number;
-    readonly tags: string;
-}
+type ShownColumn =
+    | (typeof ACCOUNT_SHOWN_COLUMNS)[number]
+    | (typeof SNAPSHOT_SHOWN_COLUMNS)[number];
 
 const NO_CSV_WARNINGS: readonly CsvIssue[] = [];
 
-const ACCOUNT_SHOWN_COLUMNS: readonly AccountCsvColumn[] = [
+const ACCOUNT_SHOWN_COLUMNS = [
     AccountCsvColumn.Label,
     AccountCsvColumn.Firm,
     AccountCsvColumn.Plan,
     AccountCsvColumn.Stage,
-];
+] as const;
 
-const SNAPSHOT_SHOWN_COLUMNS: readonly SnapshotCsvColumn[] = [
+const SNAPSHOT_SHOWN_COLUMNS = [
     SnapshotCsvColumn.Account,
     SnapshotCsvColumn.AsOf,
     SnapshotCsvColumn.Balance,
-];
+] as const;
 
 export function ImportView() {
     const { t } = useText('propAccountPages.import');
@@ -227,7 +201,9 @@ function accountColumnHints({
         }),
         [AccountCsvColumn.ExternalAlias]: t('hint.externalAlias'),
         [AccountCsvColumn.Firm]: t('hint.firm', {
-            firms: LISTED_FIRM_IDS.join(', '),
+            firms: accountFirmOptions()
+                .map(({ firmId, label }) => `${label} (${firmId})`)
+                .join(', '),
             ledgerOnly: AccountTracking.LedgerOnly,
         }),
         [AccountCsvColumn.FirstFundedTradeOn]: date,
@@ -310,6 +286,7 @@ function AccountImport({
                 columns={ACCOUNT_CSV_COLUMNS}
                 commitError={importMany.error?.message ?? null}
                 describeColumn={(column) => columnHints[column]}
+                example={EXAMPLE_ACCOUNT_CSV}
                 isCommitting={importMany.isPending}
                 isOutdated={isOutdated}
                 kind={ImportKind.Accounts}
@@ -323,7 +300,7 @@ function AccountImport({
                 }}
                 preview={preview}
                 previewIsCurrent={deferredText === text}
-                reference={<PlanReference />}
+                reference={<PlanCodesDialog />}
                 required={REQUIRED_ACCOUNT_CSV_COLUMNS}
                 shownColumns={ACCOUNT_SHOWN_COLUMNS}
                 text={text}
@@ -370,41 +347,16 @@ function AccountImportTab({
     );
 }
 
-function ColumnReference<Column extends string>({
-    columns,
-    describeColumn,
-    required,
-}: {
-    columns: readonly Column[];
-    describeColumn: (column: Column) => string;
-    required: readonly Column[];
-}) {
-    const { t } = useText('propAccountPages.import');
-    return (
-        <DetailList
-            className="max-h-96 overflow-y-auto"
-            items={columns.map((column) => ({
-                id: column,
-                label: column,
-                value: (
-                    <>
-                        {required.includes(column) && (
-                            <Badge className="mr-2">{t('required')}</Badge>
-                        )}
-                        {describeColumn(column)}
-                    </>
-                ),
-            }))}
-            label={t('columnsLabel')}
-            layout={DetailListLayout.Stacked}
-        />
-    );
+function columnTitle(t: ImportPageText['t'], column: ShownColumn): string {
+    return t(`column.${column}`);
 }
 
 function CsvImportPanel<Column extends string, Value>({
     columns,
     commitError,
     describeColumn,
+    example,
+    info,
     isCommitting,
     isOutdated,
     kind,
@@ -424,6 +376,7 @@ function CsvImportPanel<Column extends string, Value>({
     const textId = `${baseId}-text`;
     const fileId = `${baseId}-file`;
     const [fileError, setFileError] = useState<null | string>(null);
+    const [fileName, setFileName] = useState<null | string>(null);
     const payload = preview === null ? null : csvCommitPayload(preview);
     const issues = preview === null ? [] : csvIssues(preview);
     const canCommit =
@@ -443,6 +396,7 @@ function CsvImportPanel<Column extends string, Value>({
         try {
             const content = await file.text();
             setFileError(null);
+            setFileName(file.name);
             onTextChange(content);
         } catch {
             setFileError(t('file.unreadable', { name: file.name }));
@@ -452,68 +406,47 @@ function CsvImportPanel<Column extends string, Value>({
     return (
         <section
             aria-labelledby={`${baseId}-heading`}
-            className={`app-prop-accounts__import-${kind}`}
+            className={`app-prop-accounts__import-${kind} flex flex-col gap-6`}
         >
             <ToolPanel
                 actions={reference}
                 contentClassName="gap-4"
-                info={
-                    <ColumnReference
-                        columns={columns}
-                        describeColumn={describeColumn}
-                        required={required}
-                    />
-                }
+                info={info}
                 title={t(`heading.${kind}`)}
                 titleId={`${baseId}-heading`}
             >
-                <Field>
-                    <FieldLabel htmlFor={textId}>{t('csvText')}</FieldLabel>
-                    <Textarea
-                        aria-describedby={`${textId}-hint`}
-                        className="min-h-48 font-mono text-xs"
-                        disabled={isCommitting}
-                        id={textId}
-                        onChange={(event) => {
-                            setFileError(null);
-                            onTextChange(event.target.value);
-                        }}
-                        placeholder={t(`placeholder.${kind}`)}
-                        spellCheck={false}
-                        value={text}
-                    />
-                    <FieldDescription id={`${textId}-hint`}>
-                        {t('textHint', { rows: String(MAX_IMPORT_ROWS) })}
-                    </FieldDescription>
-                </Field>
-                <div className="flex flex-wrap items-center gap-3">
+                <div>
                     <FieldLabel className="sr-only" htmlFor={fileId}>
                         {t(`file.upload.${kind}`)}
                     </FieldLabel>
                     <FilePicker
                         accept=".csv,.tsv,.txt,text/csv,text/plain"
                         buttonLabel={t('file.choose')}
+                        className="[&>button]:min-h-24 [&>button]:justify-center"
                         disabled={isCommitting}
-                        fileName={text === '' ? null : t('file.loaded')}
+                        fileName={text === '' ? null : fileName}
                         id={fileId}
                         onFile={(file) => {
                             void readFile(file);
                         }}
                     />
-                    {text !== '' && (
-                        <Button
-                            disabled={isCommitting}
-                            onClick={() => {
-                                setFileError(null);
-                                onTextChange('');
-                            }}
-                            type="button"
-                            variant="outline"
-                        >
-                            {t('file.clear')}
-                        </Button>
-                    )}
                 </div>
+                <Field>
+                    <FieldLabel htmlFor={textId}>{t('csvText')}</FieldLabel>
+                    <Textarea
+                        className="min-h-36"
+                        disabled={isCommitting}
+                        id={textId}
+                        onChange={(event) => {
+                            setFileError(null);
+                            setFileName(null);
+                            onTextChange(event.target.value);
+                        }}
+                        placeholder={t(`placeholder.${kind}`)}
+                        spellCheck={false}
+                        value={text}
+                    />
+                </Field>
                 {fileError !== null && (
                     <QueryErrorNotice
                         message={fileError}
@@ -521,17 +454,18 @@ function CsvImportPanel<Column extends string, Value>({
                     />
                 )}
                 {preview?.kind === CsvTableKind.Failed && (
-                    <QueryErrorNotice
-                        message={describeCsvFailure(
-                            accountsText,
-                            preview.failure,
+                    <StatusRow
+                        detail={sentenceOf(
+                            describeCsvFailure(accountsText, preview.failure),
                         )}
                         title={t('notImportable')}
+                        tone={StatusTone.Warn}
                     />
                 )}
                 {preview?.kind === CsvTableKind.Parsed && (
                     <PreviewTable
                         issueCount={issues.length}
+                        kind={kind}
                         preview={preview}
                         shownColumns={shownColumns}
                         warnings={warnings}
@@ -543,29 +477,51 @@ function CsvImportPanel<Column extends string, Value>({
                         title={t('nothingImported')}
                     />
                 )}
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                    {preview !== null && payload === null && (
+                        <p className="m-0 mr-auto text-sm text-ink-muted">
+                            {t('fixIssues')}
+                        </p>
+                    )}
+                    {text !== '' && (
+                        <Button
+                            disabled={isCommitting}
+                            onClick={() => {
+                                setFileError(null);
+                                setFileName(null);
+                                onTextChange('');
+                            }}
+                            type="button"
+                            variant="outline"
+                        >
+                            {t('file.clear')}
+                        </Button>
+                    )}
                     <Button
                         disabled={!canCommit}
                         onClick={() => {
                             if (payload !== null) onCommit(payload);
                         }}
                         type="button"
+                        variant={canCommit ? 'default' : 'outline'}
                     >
                         <FileUp />
                         {payload === null
-                            ? t(`heading.${kind}`)
+                            ? t(`submit.${kind}`)
                             : t(`button.${kind}`, {
                                   count: payload.length,
                                   rows: String(payload.length),
                               })}
                     </Button>
-                    {preview !== null && payload === null && (
-                        <p className="text-sm text-muted-foreground">
-                            {t('fixIssues')}
-                        </p>
-                    )}
                 </div>
             </ToolPanel>
+            <ColumnsCard
+                columns={columns}
+                describeColumn={describeColumn}
+                example={example}
+                kind={kind}
+                required={required}
+            />
         </section>
     );
 }
@@ -576,136 +532,21 @@ function describeIssue(
 ): string {
     const problem = writeError(issue.message);
     return issue.column === null
-        ? t('preview.rowIssue', { problem })
+        ? t('preview.lineIssue', { problem })
         : t('preview.columnIssue', { column: issue.column, problem });
-}
-
-function PlanReference() {
-    const { t } = useText('propAccountPages.import');
-    const detailText = useText('propAccountDetail');
-    const accountsText = useText('propAccounts');
-    const rows = useMemo(
-        () => planReferenceRows(detailText, accountsText),
-        [accountsText, detailText],
-    );
-    return (
-        <Dialog>
-            <DialogTrigger asChild>
-                <Button size="sm" type="button" variant="outline">
-                    {t('plans.button')}
-                </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-3xl">
-                <DialogHeader>
-                    <DialogTitle>{t('plans.title')}</DialogTitle>
-                </DialogHeader>
-                <ScrollArea className="h-[60vh]">
-                    <DataTable
-                        columns={[
-                            {
-                                accessorFn: (row) => row.firmId,
-                                cell: ({ row }) => (
-                                    <span className="tabular-nums">
-                                        {row.original.firmId}
-                                    </span>
-                                ),
-                                header: 'firm',
-                                id: ImportViewColumn.Firm,
-                            },
-                            {
-                                accessorFn: (row) => row.planSerial,
-                                cell: ({ row }) => (
-                                    <span className="tabular-nums">
-                                        {row.original.planSerial}
-                                    </span>
-                                ),
-                                header: 'plan',
-                                id: ImportViewColumn.PlanSerial,
-                                meta: { isRowHeader: true },
-                            },
-                            {
-                                accessorFn: (row) => row.size,
-                                cell: ({ row }) => (
-                                    <span className="tabular-nums">
-                                        {row.original.size}
-                                    </span>
-                                ),
-                                header: 'accountSize',
-                                id: ImportViewColumn.AccountSize,
-                            },
-                            {
-                                accessorFn: (row) => `${row.label} ${row.tags}`,
-                                cell: ({ row }) => (
-                                    <>
-                                        {row.original.label}
-                                        {row.original.tags !== '' && (
-                                            <span className="ml-2 text-xs text-muted-foreground">
-                                                ({row.original.tags})
-                                            </span>
-                                        )}
-                                    </>
-                                ),
-                                header: t('plans.plan'),
-                                id: ImportViewColumn.Plan,
-                            },
-                            {
-                                accessorFn: (row) => row.optIns || undefined,
-                                cell: ({ row }) => (
-                                    <span className="text-muted-foreground">
-                                        {row.original.optIns === ''
-                                            ? t('plans.none')
-                                            : row.original.optIns}
-                                    </span>
-                                ),
-                                header: t('plans.optIns'),
-                                id: ImportViewColumn.OfferedOptIns,
-                            },
-                        ]}
-                        data={[...rows]}
-                        kind={DataTableKind.Comparison}
-                        rowId={(row) => row.planSerial}
-                    />
-                </ScrollArea>
-            </DialogContent>
-        </Dialog>
-    );
-}
-
-function planReferenceRows(
-    detailText: AccountDetailText,
-    accountsText: AccountsText,
-): readonly PlanReferenceRow[] {
-    return ALL_FIRMS.flatMap((firm) =>
-        accountPlanOptions(firm).map((option) => {
-            const plan = firm.findPlanBySerial(option.planSerial);
-            return {
-                firmId: firm.id,
-                label: option.label,
-                optIns:
-                    plan === null
-                        ? ''
-                        : accountOptInOptions(accountsText, plan)
-                              .map((optIn) => optIn.label)
-                              .join(', '),
-                planSerial: option.planSerial,
-                size: plan?.id.accountSize ?? 0,
-                tags: option.tags
-                    .map((tag) => planTagLabel(detailText, tag))
-                    .join(', '),
-            };
-        }),
-    );
 }
 
 function PreviewTable<Column extends string, Value>({
     issueCount,
+    kind,
     preview,
     shownColumns,
     warnings,
 }: {
     issueCount: number;
+    kind: ImportKind;
     preview: Extract<CsvPreview<Column, Value>, { kind: CsvTableKind.Parsed }>;
-    shownColumns: readonly Column[];
+    shownColumns: readonly (Column & ShownColumn)[];
     warnings: readonly CsvIssue[];
 }) {
     const text = useText('propAccountPages.import');
@@ -714,14 +555,17 @@ function PreviewTable<Column extends string, Value>({
         (row) => row.issues.length > 0,
     ).length;
     const warningsByRow = Map.groupBy(warnings, (warning) => warning.rowNumber);
-    const rowCount = String(preview.rows.length);
+    const rowCount = preview.rows.length;
     const readText =
         rowsWithIssues === 0
-            ? t('preview.readReady', { rows: rowCount })
+            ? t(
+                  kind === ImportKind.Accounts
+                      ? 'preview.readReady'
+                      : 'preview.readReadyBalances',
+                  { rows: rowCount },
+              )
             : t('preview.readWithIssues', {
-                  affected: String(rowsWithIssues),
-                  count: issueCount,
-                  issues: String(issueCount),
+                  affected: rowsWithIssues,
                   rows: rowCount,
               });
     const warningText =
@@ -745,34 +589,22 @@ function PreviewTable<Column extends string, Value>({
             <DataTable
                 columns={[
                     {
-                        cell: ({ row: { original: row } }) => (
-                            <span className="tabular-nums">
-                                {row.rowNumber}
-                            </span>
-                        ),
-                        header: t('preview.row'),
-                        id: PreviewColumn.Row,
+                        cell: ({ row: { original: row } }) =>
+                            t('preview.lineNumber', {
+                                line: String(row.rowNumber),
+                            }),
+                        header: t('preview.line'),
+                        id: PreviewColumn.Line,
                         meta: { isRowHeader: true },
                     },
-                    ...shownColumns.map(
-                        (column): DataTableColumn<PreviewRow> => ({
-                            cell: ({ row: { original: row } }) => (
-                                <div className="max-w-48 truncate">
-                                    {row.cells.get(column) ?? ''}
-                                </div>
-                            ),
-                            header: column,
-                            id: column,
-                        }),
-                    ),
                     {
                         cell: ({ row: { original: row } }) =>
                             row.issues.length === 0 ? (
                                 <div className="flex flex-col gap-1">
-                                    <span className="flex items-center gap-1">
+                                    <span className="flex items-center gap-1.5">
                                         <CircleCheck
                                             aria-hidden
-                                            className="size-4"
+                                            className="size-4 shrink-0"
                                         />
                                         {t('preview.ready')}
                                     </span>
@@ -784,7 +616,7 @@ function PreviewTable<Column extends string, Value>({
                                     />
                                 </div>
                             ) : (
-                                <ul className="flex flex-col gap-1">
+                                <ul className="m-0 flex list-none flex-col gap-1 p-0">
                                     {row.issues.map((issue, index) => (
                                         <li key={index}>
                                             {describeIssue(text, issue)}
@@ -794,7 +626,25 @@ function PreviewTable<Column extends string, Value>({
                             ),
                         header: t('preview.check'),
                         id: PreviewColumn.Check,
+                        meta: {
+                            cardPriority: DataTableCardPriority.Main,
+                            isLongText: true,
+                        },
                     },
+                    ...shownColumns.map(
+                        (column, index): DataTableColumn<PreviewRow> => ({
+                            accessorFn: (row) => row.cells.get(column),
+                            header: columnTitle(t, column),
+                            id: column,
+                            meta: {
+                                cardPriority:
+                                    index === 0
+                                        ? DataTableCardPriority.Main
+                                        : DataTableCardPriority.Detail,
+                                isShortened: true,
+                            },
+                        }),
+                    ),
                 ]}
                 data={[...preview.rows]}
                 kind={DataTableKind.Sequence}
@@ -917,18 +767,17 @@ function SnapshotImport({
                 queries={[storedQuery]}
                 subject="stored snapshots"
             />
-            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                {t('snapshotCheck.summary')}
-                <InfoPopover title={t('snapshotCheck.title')}>
-                    <p>{t('snapshotCheck.rows')}</p>
-                    <p>{t('snapshotCheck.stages')}</p>
-                    <p>{t('snapshotCheck.olderSnapshots')}</p>
-                </InfoPopover>
-            </div>
             <CsvImportPanel
                 columns={SNAPSHOT_CSV_COLUMNS}
                 commitError={bulkCreate.error?.message ?? null}
                 describeColumn={(column) => columnHints[column]}
+                example={EXAMPLE_SNAPSHOT_CSV}
+                info={
+                    <>
+                        <p>{t('snapshotCheck.stages')}</p>
+                        <p>{t('snapshotCheck.olderSnapshots')}</p>
+                    </>
+                }
                 isCommitting={bulkCreate.isPending}
                 isOutdated={isOutdated || storedQuery.isError}
                 kind={ImportKind.Snapshots}

@@ -1,9 +1,14 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, Dumbbell, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 
+import {
+    setResultText,
+    type SetUnits,
+} from '~/app/[locale]/(dashboard)/profile/lifting/_components/setText';
 import { PlateVisualizer } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/PlateVisualizer';
 import { useIsPagePending } from '~/components/PendingPage';
 import { RowActionKind, RowActionsMenu } from '~/components/RowActionsMenu';
@@ -16,33 +21,15 @@ import {
     TooltipTrigger,
 } from '~/components/ui/tooltip';
 import { useText } from '~/lib/i18n/useText';
-import { WeightUnit } from '~/lib/lifting/format';
-import {
-    SET_TYPE_VALUES,
-    type SetType,
-    type UnitDistance,
-    type UnitWeight,
-} from '~/lib/lifting/types';
 import { cn } from '~/lib/utilities';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
-import { SetRow, type SetRowData } from './SetRow';
+import { type LoggedSet, type SetValues } from './setForm';
+import { SET_GRID_CLASS, SetRow } from './SetRow';
 
-interface ExerciseCardProperties {
-    availablePlatesKg: readonly number[];
-    barWeightKg: number;
-    defaultRestSeconds: number;
-    onRequestRest: (seconds: number) => void;
-    unitDistance: UnitDistance;
-    unitWeight: UnitWeight;
-    workoutExercise: WorkoutExercise;
-}
-
-type WorkoutExercise = WorkoutWithSets['exercises'][number];
-
-type WorkoutWithSets = NonNullable<
+type WorkoutExercise = NonNullable<
     RouterOutputs['lifting']['workout']['getActive']
->;
+>['exercises'][number];
 
 export function ExerciseCard({
     availablePlatesKg,
@@ -51,121 +38,92 @@ export function ExerciseCard({
     onRequestRest,
     unitDistance,
     unitWeight,
-    workoutExercise: wex,
-}: ExerciseCardProperties) {
-    const { format, t } = useText('lifting');
+    workoutExercise: { exercise, id, sets },
+}: SetUnits & {
+    readonly availablePlatesKg: readonly number[];
+    readonly barWeightKg: number;
+    readonly defaultRestSeconds: number;
+    readonly onRequestRest: (seconds: number) => void;
+    readonly workoutExercise: WorkoutExercise;
+}) {
+    const text = useText('lifting');
+    const { t } = text;
     const isPending = useIsPagePending();
     const api = useTRPC();
-    const [platesOpen, setPlatesOpen] = useState(false);
     const queryClient = useQueryClient();
-    const invalidate = () =>
-        queryClient.invalidateQueries(
-            api.lifting.workout.getActive.pathFilter(),
-        );
-
-    const workoutSetCreation = useMutation(
-        api.lifting.set.create.mutationOptions({
-            onSuccess: invalidate,
-        }),
-    );
+    const [arePlatesOpen, setArePlatesOpen] = useState(false);
+    const [isFolded, setIsFolded] = useState(false);
+    const settled = {
+        onError: (error: { readonly message: string }) =>
+            toast.error(error.message),
+        onSuccess: () =>
+            queryClient.invalidateQueries(
+                api.lifting.workout.getActive.pathFilter(),
+            ),
+    };
+    const addSet = useMutation(api.lifting.set.create.mutationOptions(settled));
     const updateSet = useMutation(
-        api.lifting.set.update.mutationOptions({
-            onSuccess: invalidate,
-        }),
+        api.lifting.set.update.mutationOptions(settled),
     );
     const completeSet = useMutation(
-        api.lifting.set.complete.mutationOptions({
-            onSuccess: invalidate,
-        }),
+        api.lifting.set.complete.mutationOptions(settled),
     );
-    const workoutSetDeletion = useMutation(
-        api.lifting.set.delete.mutationOptions({
-            onSuccess: invalidate,
-        }),
+    const deleteSet = useMutation(
+        api.lifting.set.delete.mutationOptions(settled),
     );
-    const exerciseRemoval = useMutation(
-        api.lifting.workout.removeExercise.mutationOptions({
-            onSuccess: invalidate,
-        }),
+    const removeExercise = useMutation(
+        api.lifting.workout.removeExercise.mutationOptions(settled),
     );
 
-    const lastSet = wex.sets.findLast((s) => s.completedAt !== null);
-    const targetRestSeconds =
-        wex.exercise.defaultRestSeconds ?? defaultRestSeconds;
+    const isCardio = exercise.equipment === 'cardio';
+    const doneSets = sets.filter(({ completedAt }) => completedAt !== null);
+    const lastDone = doneSets.at(-1);
+    const lastResult =
+        lastDone === undefined
+            ? null
+            : setResultText(text, lastDone, { unitDistance, unitWeight });
+    const lastSet = sets.at(-1);
+    const nextSet =
+        sets.find(({ completedAt }) => completedAt === null) ?? lastSet;
 
-    const lastWeight = lastSet?.weightKg ?? 0;
-    const lastReps = lastSet?.reps ?? 0;
-
-    const handleAddSet = () => {
-        workoutSetCreation.mutate({
-            reps: lastReps,
-            type: 'working',
-            weightKg: lastWeight,
-            workoutExerciseId: wex.id,
-        });
-    };
-
-    const handleCompleteSet = async (
-        id: string,
-        values: {
-            distanceM: null | number;
-            durationS: null | number;
-            reps: null | number;
-            rir: null | number;
-            rpe: null | number;
-            tempo: null | string;
-            weightKg: null | number;
-        },
-    ) => {
+    const wasSetSaved = async (
+        set: LoggedSet,
+        values: SetValues,
+    ): Promise<boolean> => {
         try {
             await updateSet.mutateAsync({
-                distanceM: values.distanceM,
-                durationS: values.durationS,
-                id,
-                notes: null,
-                reps: values.reps,
-                rir: values.rir,
-                rpe: values.rpe,
-                tempo: values.tempo,
-                type: 'working',
-                weightKg: values.weightKg,
+                ...values,
+                id: set.id,
+                notes: set.notes,
+                type: set.type,
             });
-            const isOpen =
-                wex.sets.find((candidate) => candidate.id === id)
-                    ?.completedAt === null;
-            if (isOpen) await completeSet.mutateAsync({ id });
-            onRequestRest(targetRestSeconds);
+            if (set.completedAt === null) {
+                await completeSet.mutateAsync({ id: set.id });
+                onRequestRest(
+                    exercise.defaultRestSeconds ?? defaultRestSeconds,
+                );
+            }
+            return true;
         } catch {
-            return;
+            return false;
         }
     };
-
-    const heaviestForPlates =
-        lastSet?.weightKg ?? wex.sets[0]?.weightKg ?? barWeightKg;
 
     return (
         <ToolPanel
             actions={
                 <div className="flex items-center gap-1">
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button
-                                aria-label={t('log.togglePlates')}
-                                className="size-9 p-0"
-                                onClick={() => setPlatesOpen((s) => !s)}
-                                type="button"
-                                variant="ghost"
-                            >
-                                <ChevronDown
-                                    className={cn(
-                                        'size-4 text-muted-foreground transition',
-                                        platesOpen && 'rotate-180',
-                                    )}
-                                />
-                            </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>{t('log.togglePlates')}</TooltipContent>
-                    </Tooltip>
+                    {!isCardio && (
+                        <IconToggle
+                            icon={Dumbbell}
+                            isPressed={arePlatesOpen}
+                            label={t('log.togglePlates')}
+                            onToggle={() => {
+                                setArePlatesOpen(!arePlatesOpen);
+                                setIsFolded(false);
+                            }}
+                        />
+                    )}
                     <RowActionsMenu
                         actions={[
                             {
@@ -173,114 +131,164 @@ export function ExerciseCard({
                                     confirmLabel: t('log.remove'),
                                     description: t(
                                         'log.removeExerciseDescription',
-                                        { exercise: wex.exercise.name },
                                     ),
-                                    title: t('log.removeExerciseTitle'),
+                                    title: t('log.removeExerciseTitle', {
+                                        exercise: exercise.name,
+                                    }),
                                 },
                                 icon: Trash2,
                                 isDestructive: true,
                                 kind: RowActionKind.Select,
                                 label: t('log.removeExercise'),
-                                onSelect: () =>
-                                    exerciseRemoval.mutate({
-                                        id: wex.id,
-                                    }),
+                                onSelect: () => removeExercise.mutate({ id }),
                             },
                         ]}
-                        isPending={exerciseRemoval.isPending}
-                        label={wex.exercise.name}
+                        isPending={removeExercise.isPending}
+                        label={exercise.name}
+                    />
+                    <IconToggle
+                        icon={ChevronDown}
+                        iconClassName={cn(
+                            'transition-transform',
+                            !isFolded && 'rotate-180',
+                        )}
+                        isPressed={isFolded}
+                        label={t(
+                            isFolded
+                                ? 'log.unfoldExercise'
+                                : 'log.foldExercise',
+                        )}
+                        onToggle={() => setIsFolded(!isFolded)}
                     />
                 </div>
             }
-            className="gap-4 py-4"
-            contentClassName="gap-0"
+            contentClassName={isFolded ? 'hidden' : 'gap-3'}
             description={
                 isPending ? (
                     <SkeletonText className="w-32" />
-                ) : lastSet === undefined ? undefined : (
-                    <span className="tabular-nums">
-                        {t('log.lastSet', {
-                            reps: String(lastSet.reps ?? '-'),
-                            weight:
-                                lastSet.weightKg === null
-                                    ? '-'
-                                    : WeightUnit.format(
-                                          format,
-                                          lastSet.weightKg,
-                                          unitWeight,
-                                      ),
-                        })}
-                    </span>
+                ) : (
+                    [
+                        t('log.setsDone', {
+                            done: doneSets.length,
+                            total: sets.length,
+                        }),
+                        lastResult === null
+                            ? null
+                            : t('log.lastSet', { result: lastResult }),
+                    ]
+                        .filter((part) => part !== null)
+                        .join(' · ')
                 )
             }
             title={
-                isPending ? (
-                    <SkeletonText className="w-40" />
-                ) : (
-                    wex.exercise.name
-                )
+                isPending ? <SkeletonText className="w-40" /> : exercise.name
             }
         >
-            {platesOpen && (
-                <div className="mb-3">
-                    <PlateVisualizer
-                        availableKg={availablePlatesKg}
-                        barKg={barWeightKg}
-                        targetKg={heaviestForPlates}
-                        unitWeight={unitWeight}
-                    />
+            {arePlatesOpen && (
+                <PlateVisualizer
+                    availableKg={availablePlatesKg}
+                    barKg={barWeightKg}
+                    targetKg={nextSet?.weightKg ?? barWeightKg}
+                    unitWeight={unitWeight}
+                />
+            )}
+            {sets.length > 0 && (
+                <div>
+                    <div
+                        aria-hidden
+                        className={cn(
+                            SET_GRID_CLASS,
+                            'border-b border-line-faint pb-2 text-sm font-medium max-md:hidden',
+                        )}
+                    >
+                        <span>{t('workout.set')}</span>
+                        <span>
+                            {isCardio
+                                ? t('log.distance', { unit: unitDistance })
+                                : t('log.weight', { unit: unitWeight })}
+                        </span>
+                        <span>
+                            {t(isCardio ? 'log.duration' : 'shared.reps')}
+                        </span>
+                        <span>RPE</span>
+                    </div>
+                    <ul className="flex flex-col divide-y divide-line-faint">
+                        {sets.map((set) => (
+                            <li key={set.id}>
+                                <SetRow
+                                    exerciseName={exercise.name}
+                                    isBusy={
+                                        updateSet.isPending ||
+                                        completeSet.isPending
+                                    }
+                                    isCardio={isCardio}
+                                    onDelete={() =>
+                                        deleteSet.mutate({ id: set.id })
+                                    }
+                                    onSave={(values) =>
+                                        wasSetSaved(set, values)
+                                    }
+                                    set={set}
+                                    unitDistance={unitDistance}
+                                    unitWeight={unitWeight}
+                                />
+                            </li>
+                        ))}
+                    </ul>
                 </div>
             )}
-
-            <ul className="flex flex-col gap-2">
-                {wex.sets.map((s) => {
-                    const data: SetRowData = {
-                        completedAt: s.completedAt,
-                        distanceM: s.distanceM,
-                        durationS: s.durationS,
-                        id: s.id,
-                        order: s.order,
-                        reps: s.reps,
-                        rir: s.rir,
-                        rpe: s.rpe,
-                        tempo: s.tempo,
-                        type: normalizeSetType(s.type),
-                        weightKg: s.weightKg,
-                    };
-                    return (
-                        <li key={s.id}>
-                            <SetRow
-                                busy={
-                                    updateSet.isPending || completeSet.isPending
-                                }
-                                onComplete={handleCompleteSet}
-                                onDelete={(id) =>
-                                    workoutSetDeletion.mutate({ id })
-                                }
-                                set={data}
-                                unitDistance={unitDistance}
-                                unitWeight={unitWeight}
-                            />
-                        </li>
-                    );
-                })}
-            </ul>
-
             <Button
-                className="mt-3 gap-2 self-start"
-                disabled={workoutSetCreation.isPending}
-                onClick={handleAddSet}
+                className="self-start"
+                disabled={addSet.isPending}
+                onClick={() =>
+                    addSet.mutate({
+                        distanceM: lastSet?.distanceM,
+                        durationS: lastSet?.durationS,
+                        reps: lastSet?.reps,
+                        type: 'working',
+                        weightKg: lastSet?.weightKg,
+                        workoutExerciseId: id,
+                    })
+                }
+                size="sm"
                 type="button"
                 variant="outline"
             >
-                <Plus className="size-4" /> {t('log.addSet')}
+                <Plus />
+                {t('log.addSet')}
             </Button>
         </ToolPanel>
     );
 }
 
-function normalizeSetType(value: string): SetType {
-    return SET_TYPE_VALUES.includes(value as SetType)
-        ? (value as SetType)
-        : 'working';
+function IconToggle({
+    icon: Icon,
+    iconClassName,
+    isPressed,
+    label,
+    onToggle,
+}: {
+    readonly icon: typeof ChevronDown;
+    readonly iconClassName?: string;
+    readonly isPressed: boolean;
+    readonly label: string;
+    readonly onToggle: () => void;
+}) {
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Button
+                    aria-label={label}
+                    aria-pressed={isPressed}
+                    onClick={onToggle}
+                    size="icon-sm"
+                    type="button"
+                    variant="ghost"
+                >
+                    <Icon className={iconClassName} />
+                </Button>
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
+    );
 }

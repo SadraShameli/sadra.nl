@@ -6,8 +6,10 @@ import { useTranslations } from 'next-intl';
 import { Button } from '~/components/ui/button';
 import {
     Dialog,
+    DialogClose,
     DialogContent,
     DialogDescription,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
     DialogTrigger,
@@ -27,16 +29,12 @@ export function EditInputsDialog({
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <Button
-                    className="h-7 gap-1.5 px-2 text-xs"
-                    size="sm"
-                    variant="outline"
-                >
-                    <SlidersHorizontal className="size-3.5" />
+                <Button size="sm" variant="outline">
+                    <SlidersHorizontal />
                     {t('edit')}
                 </Button>
             </DialogTrigger>
-            <DialogContent className="max-h-[85dvh] sm:max-w-3xl">
+            <DialogContent className="[--dialog-gap:--spacing(5)] sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>{t('edit')}</DialogTitle>
                     <DialogDescription>
@@ -44,6 +42,11 @@ export function EditInputsDialog({
                     </DialogDescription>
                 </DialogHeader>
                 <CalculatorInputsForm evalLadderScope={evalLadderScope} />
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button type="button">{t('done')}</Button>
+                    </DialogClose>
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     );

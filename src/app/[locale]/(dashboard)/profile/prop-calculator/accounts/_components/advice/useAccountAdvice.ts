@@ -30,7 +30,6 @@ import {
 } from '~/lib/prop-calculator/advisor';
 
 export enum AccountAdvicePhase {
-    Failed = 'failed',
     Loading = 'loading',
     Ready = 'ready',
 }
@@ -43,17 +42,19 @@ export enum AdviceValuesPhase {
     Unavailable = 'unavailable',
 }
 
+export enum OptimaPhase {
+    Failed = 'failed',
+    Loading = 'loading',
+    Ready = 'ready',
+}
+
 export type AccountAdviceState =
     | {
           readonly advice: Advice;
           readonly failedOptima: readonly AdvisorRequestFailed[];
+          readonly optima: OptimaState;
           readonly phase: AccountAdvicePhase.Ready;
           readonly values: AdviceValuesState;
-      }
-    | {
-          readonly phase: AccountAdvicePhase.Failed;
-          readonly reason: string;
-          readonly retry: () => void;
       }
     | { readonly phase: AccountAdvicePhase.Loading };
 
@@ -74,6 +75,15 @@ export type AdviceValuesState =
           readonly reason: string;
       };
 
+export type OptimaState =
+    | {
+          readonly phase: OptimaPhase.Failed;
+          readonly reason: string;
+          readonly retry: () => void;
+      }
+    | { readonly phase: OptimaPhase.Loading }
+    | { readonly phase: OptimaPhase.Ready };
+
 export interface UseAccountAdviceInput {
     readonly advisor: SizingAdvisor;
     readonly firmId: FirmId;
@@ -87,7 +97,11 @@ const IDLE_VALUES: AdviceValuesState = { phase: AdviceValuesPhase.Idle };
 
 const LOADING: AccountAdviceState = { phase: AccountAdvicePhase.Loading };
 
+const LOADING_OPTIMA: OptimaState = { phase: OptimaPhase.Loading };
+
 const LOADING_VALUES: AdviceValuesState = { phase: AdviceValuesPhase.Loading };
+
+const READY_OPTIMA: OptimaState = { phase: OptimaPhase.Ready };
 
 export function useAccountAdvice(
     input: null | UseAccountAdviceInput,
@@ -163,7 +177,6 @@ export function useAccountAdvice(
         engineTask.state.phase === WorkerTaskPhase.Done
             ? engineTask.state.result
             : null;
-    const hasNoRequests = requests?.length === 0;
     const valuesState: AdviceValuesState =
         valuesUnavailableReason === null
             ? adviceValuesStateOf(text, valueJob !== null, valueTask)
@@ -173,31 +186,25 @@ export function useAccountAdvice(
               };
     const ready = useMemo(() => {
         if (advisor === undefined) return null;
-        if (hasNoRequests) {
+        if (outcome === null) {
             return { advice: advisor.assemble([]), failedOptima: [] };
         }
-        if (outcome === null) return null;
         return {
             advice: advisor.assemble(engineOptimumResultsOf(outcome)),
             failedOptima: failedOptimaOf(writeError, outcome),
         };
-    }, [advisor, hasNoRequests, outcome, writeError]);
+    }, [advisor, outcome, writeError]);
 
-    if (ready !== null) {
-        return {
-            ...ready,
-            phase: AccountAdvicePhase.Ready,
-            values: valuesState,
-        };
-    }
-    if (engineTask.state.phase === WorkerTaskPhase.Failed) {
-        return {
-            phase: AccountAdvicePhase.Failed,
-            reason: writeError(engineTask.state.reason),
-            retry: engineTask.retry,
-        };
-    }
-    return LOADING;
+    if (ready === null) return LOADING;
+    return {
+        ...ready,
+        optima:
+            requests?.length === 0
+                ? READY_OPTIMA
+                : optimaStateOf(writeError, engineTask),
+        phase: AccountAdvicePhase.Ready,
+        values: valuesState,
+    };
 }
 
 function adviceValuesStateOf(
@@ -262,6 +269,29 @@ function failedOptimaOf(
             ...outcome,
             reason: writeError(outcome.reason),
         }));
+}
+
+function optimaStateOf(
+    writeError: TranslateErrorText,
+    task: CachedWorkerTask<never, AdvisorWorkerResult>,
+): OptimaState {
+    switch (task.state.phase) {
+        case WorkerTaskPhase.Cancelled:
+        case WorkerTaskPhase.Idle:
+        case WorkerTaskPhase.Running: {
+            return LOADING_OPTIMA;
+        }
+        case WorkerTaskPhase.Done: {
+            return READY_OPTIMA;
+        }
+        case WorkerTaskPhase.Failed: {
+            return {
+                phase: OptimaPhase.Failed,
+                reason: writeError(task.state.reason),
+                retry: task.retry,
+            };
+        }
+    }
 }
 
 function writtenSlot<T>(

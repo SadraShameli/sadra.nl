@@ -155,12 +155,12 @@ describe('parseCopySplitInputs', () => {
     });
 
     it.each([
-        ['', '2000', /split/],
-        ['1,x', '2000', /split/],
+        ['', '2000', /at least one number/],
+        ['1,x', '2000', /whole numbers from 1 to 20/],
         ['1,1.5', '2000', /whole/],
-        ['2,2', '2000', /more than once/],
-        ['1,2', '0', /total risk/],
-        ['1,2', 'abc', /total risk/],
+        ['2,2', '2000', /only once/],
+        ['1,2', '0', /above 0/],
+        ['1,2', 'abc', /above 0/],
         ['1,21', '2000', /1 to 20/],
     ])('rejects splits %j with total risk %j', (splits, totalRisk, issue) => {
         const parsed = parseCopySplitInputs({ splits, totalRisk });
@@ -190,14 +190,8 @@ describe('copySplitRequest', () => {
 });
 
 describe('copySplitHeader', () => {
-    it('names the active objective and the trials per split', () => {
+    it('names the trials per split', () => {
         const header = copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT);
-        expect(header.title).toContain(
-            ENGINE_TEXT.t(
-                `advisor.objective.label.${SizingObjective.MonthlyNet}`,
-            ),
-        );
-        expect(header.title).toContain('One account or several, goal:');
         expect(header.trialsText).toContain('150');
         expect(header.note).toBeNull();
     });
@@ -208,7 +202,6 @@ describe('copySplitHeader', () => {
             isObjectiveNotApplicable: true,
             requestedObjective: SizingObjective.RuinFirst,
         });
-        expect(header.title).toContain('Net per month');
         expect(header.note).toContain(
             ENGINE_TEXT.t('advisor.objective.ruinFirstNotApplicable'),
         );
@@ -242,7 +235,6 @@ describe('copySplitHeader', () => {
     it('has no em dash', () => {
         const header = copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT);
         expect(header.noiseNote ?? '').not.toContain('\u{2014}');
-        expect(header.title).not.toContain('\u{2014}');
         expect(header.trialsText).not.toContain('\u{2014}');
     });
 });
@@ -265,9 +257,9 @@ describe('copySplitRowViews', () => {
         expect(two?.totalFees).toBe('$100');
         expect(two?.netPerFeeDollar).toBe('1.5');
         expect(two?.passRate).toBe('40%');
-        expect(two?.daysToPass).toBe('8');
+        expect(two?.daysToPass).toBe('8 days');
         expect(two?.contracts).toBe(
-            '2 contracts at the eval limit: $800 per account, $1,600 for the group',
+            '2 contracts per account at the eval limit: $800 each, $1,600 together',
         );
     });
 

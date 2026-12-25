@@ -11,8 +11,11 @@ const harness = vi.hoisted(() => ({
     weekStart: 'mon',
 }));
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('~/trpc/react', async () => {
     const { trpcDoubleReact } = await import('../../../stubs/trpcDouble');
+    const { volumeAnalyzer } = await import('~/lib/lifting/math/volume');
     const training = () => ({
         lastWorkout: null,
         recentPrs: [],
@@ -33,10 +36,11 @@ vi.mock('~/trpc/react', async () => {
                     frequencyHeatmap: loaded([]),
                     summaryHero: loadedTraining,
                     volumePerMuscle: loaded({
-                        setsPerMuscle: {},
+                        setsPerMuscle: volumeAnalyzer.setsPerMuscle([]),
                         tonnageKg: 0,
                     }),
                 },
+                routine: { list: loaded([]) },
                 settings: { get: loaded({ unitWeight: 'kg' }) },
                 workout: {
                     getActive: loaded(null),
@@ -49,8 +53,6 @@ vi.mock('~/trpc/react', async () => {
         },
     });
 });
-
-const RANGE = { from: new Date(2026, 4, 1), to: new Date(2026, 4, 2) };
 
 function at(iso: string): Date {
     return new Date(iso);
@@ -91,10 +93,10 @@ describe('weekly streaks in the time zone of the lifter', () => {
         const today = textOf(<TodayHero />);
         expect(today).toContain('Weeks in a row2 weeks');
         expect(today).toContain('Workouts this week1');
-        const analytics = textOf(<AnalyticsDashboard range={RANGE} />);
+        const analytics = textOf(<AnalyticsDashboard now={new Date()} />);
         expect(analytics).toContain('Weeks in a row2 weeks');
-        expect(analytics).toContain('Most weeks in a row2 weeks');
-        expect(analytics).toContain('Workouts per week0.5');
+        expect(analytics).toContain('Your longest so far');
+        expect(analytics).toContain('2 workouts in this period');
     });
 
     it('puts both in one week when the lifter starts the week on Sunday', () => {
@@ -132,16 +134,16 @@ describe('weekly streaks in the time zone of the lifter', () => {
         vi.setSystemTime(at(now));
         harness.sessions = sessions.map(at);
         expect(textOf(<TodayHero />)).toContain('Weeks in a row3 weeks');
-        expect(textOf(<AnalyticsDashboard range={RANGE} />)).toContain(
-            'Most weeks in a row3 weeks',
+        expect(textOf(<AnalyticsDashboard now={new Date()} />)).toContain(
+            'Weeks in a row3 weeksYour longest so far',
         );
     });
 
     it('leaves the count open in the server markup, which has another time zone', () => {
         harness.sessions = [new Date()];
-        expect(renderToString(<TodayHero />)).not.toContain(' wk');
+        expect(renderToString(<TodayHero />)).not.toMatch(/\d weeks?/);
         expect(
-            renderToString(<AnalyticsDashboard range={RANGE} />),
-        ).not.toContain(' wk');
+            renderToString(<AnalyticsDashboard now={new Date()} />),
+        ).not.toMatch(/\d weeks?/);
     });
 });

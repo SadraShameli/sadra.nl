@@ -1,9 +1,13 @@
 export const liveMessages = {
+    basis: 'From {trials} simulations of one year ({days} trading days). ± is the margin of the simulation.',
     bustProbability: 'Chance to lose the account',
+    chooseInstrument: 'Choose an instrument',
     daysToBust: 'Days until the account is lost',
     daysToFirstWithdrawal: 'Days until the first withdrawal',
-    expectedAnnualWithdrawals: 'Withdrawals per year',
+    expectedAnnualWithdrawals: 'Withdrawals per year, average',
     inactivityClosure: 'Closed because you did not trade',
+    info: 'Uses your win rate, reward to risk and trades per day. The risk per trade follows the cushion of the live account, rounded to whole contracts, and not the risk in your inputs. The real value lies within ± about two times out of three, and nearly always within twice that.',
+    instrument: 'Instrument',
     noBust: 'No simulated live account was lost.',
     noStage: 'No live account for this plan',
     note: {
@@ -31,8 +35,8 @@ export const liveMessages = {
             'The live drawdown of this plan never locks, so a live account cannot be calculated.',
         'payout-request':
             'Enter a payout amount above $0 in your inputs, or leave it empty.',
-        sizing: 'Choose an instrument and a stop in your inputs.',
+        sizing: 'Choose an instrument and a stop first.',
     },
-    title: 'Live account',
-    withdrawalsByHorizon: 'Withdrawals in total',
+    title: 'What to expect',
+    withdrawalsByHorizon: 'Withdrawals in this year, middle',
 } as const;

@@ -3,14 +3,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AccountingPageFrame } from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingPageFrame';
-import {
-    AccountingSection,
-    accountingSectionPage,
-} from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingSection';
+import { AccountingSection } from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingSection';
 import { routes } from '~/lib/site/routes';
 import { TRPCReactProvider } from '~/trpc/react';
-
-import { navigationLabel } from '../navigationLabel';
 
 const navigation = vi.hoisted(() => ({ pathname: '/' }));
 
@@ -66,7 +61,7 @@ describe('AccountingPageFrame', () => {
 
     it('titles a page and leaves its neighbours to the sidebar', () => {
         render(AccountingSection.Mutations, routes.accounting.mutations);
-        expect(container.querySelector('h1')?.textContent).toBe('Mutations');
+        expect(container.querySelector('h1')?.textContent).toBe('Entries');
         expect(container.querySelector('nav')).toBeNull();
         expect(container.querySelector('main')).toBeNull();
     });
@@ -77,21 +72,9 @@ describe('AccountingPageFrame', () => {
             routes.accounting.mutations,
             <Waiting />,
         );
-        expect(container.querySelector('h1')?.textContent).toBe('Mutations');
+        expect(container.querySelector('h1')?.textContent).toBe('Entries');
         expect(
             container.querySelector('[data-slot="pending-page"]')?.textContent,
         ).toBe('pending screen');
-    });
-
-    it('gives the run detail page its back link to the runs page and no menu of its own', () => {
-        render(AccountingSection.RunDetail, routes.accounting.run('run-1'));
-        const back = container.querySelector(':scope header a');
-        expect(back?.textContent).toBe(
-            navigationLabel(
-                accountingSectionPage(AccountingSection.Runs).titleKey,
-            ),
-        );
-        expect(back?.getAttribute('href')).toBe(routes.accounting.runs);
-        expect(container.querySelector(':scope header nav')).toBeNull();
     });
 });

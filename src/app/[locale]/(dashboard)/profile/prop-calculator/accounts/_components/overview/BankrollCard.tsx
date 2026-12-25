@@ -7,11 +7,17 @@ import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
 import { StatStrip } from '~/components/StatStrip';
 import { TypedNumberInput } from '~/components/TypedNumberInput';
-import { Field, FieldError, FieldLabel } from '~/components/ui/field';
+import {
+    Field,
+    FieldDescription,
+    FieldError,
+    FieldLabel,
+} from '~/components/ui/field';
 import { SkeletonText } from '~/components/ui/skeleton';
+import { TypedNumberUnit } from '~/lib/i18n/typedNumber';
 import { useText } from '~/lib/i18n/useText';
 import { ScaleAtMultipleKind } from '~/lib/prop-accounts/bankroll';
-import { cn } from '~/lib/utilities';
+import { SampleLevel } from '~/lib/prop-accounts/core';
 
 import {
     type BankrollCardModel,
@@ -21,7 +27,8 @@ import {
 } from './overviewModel';
 import { InfoStack, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
-import { SampleBadge } from './SampleBadge';
+
+const BUDGET_FIELD_ID = 'prop-overview-candidate-budget';
 
 export const BankrollCard = memo(function BankrollCard({
     model,
@@ -58,9 +65,6 @@ export const BankrollCard = memo(function BankrollCard({
                     },
                 ]}
             />
-            {model.grownFromText !== null && (
-                <p className="text-sm">{model.grownFromText}</p>
-            )}
             {hasFigure(model.moneyWeightedReturn) && (
                 <p className="text-sm text-muted-foreground">
                     {t('bankroll.moneyWeightedReturn', {
@@ -105,13 +109,18 @@ function LossRiskBlock({
     const { t } = useText('propOverview');
     if (lossRisk.kind === BankrollLossRiskKind.Unavailable) {
         return (
-            <p className="text-sm text-muted-foreground">
-                {isPending ? (
-                    <SkeletonText className="w-80" />
-                ) : (
-                    lossRisk.reason
-                )}
-            </p>
+            <div className="flex flex-col gap-1">
+                <PanelSubheading>
+                    {t('bankroll.lossRisk.title')}
+                </PanelSubheading>
+                <p className="text-sm text-muted-foreground">
+                    {isPending ? (
+                        <SkeletonText className="w-80" />
+                    ) : (
+                        lossRisk.reason
+                    )}
+                </p>
+            </div>
         );
     }
     return (
@@ -165,7 +174,7 @@ function ScaleAtMultipleLine({
     const overviewText = useText('propOverview');
     const { format, t } = overviewText;
     const [text, setText] = useState('');
-    const budgetErrorId = useId();
+    const budgetNoteId = useId();
     const budgetCents = enteredMonthlyBudgetCentsOf(text);
     const isBudgetInvalid = text.trim() !== '' && budgetCents === null;
     const canEnterBudget = inputs.cohortMultiple?.value != null;
@@ -173,41 +182,48 @@ function ScaleAtMultipleLine({
         ? scaleModelAtBudget(overviewText, inputs, budgetCents)
         : initial;
     return (
-        <div className="flex flex-col gap-2">
+        <div className="grid items-start gap-6 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
             {canEnterBudget && (
-                <Field className="max-w-xs" data-invalid={isBudgetInvalid}>
-                    <FieldLabel htmlFor="prop-overview-candidate-budget">
+                <Field data-invalid={isBudgetInvalid}>
+                    <FieldLabel htmlFor={BUDGET_FIELD_ID}>
                         {t('bankroll.candidateBudget')}
                     </FieldLabel>
                     <TypedNumberInput
-                        aria-describedby={
-                            isBudgetInvalid ? budgetErrorId : undefined
-                        }
+                        aria-describedby={budgetNoteId}
                         aria-invalid={isBudgetInvalid || undefined}
                         aria-label={t('bankroll.candidateBudget')}
-                        id="prop-overview-candidate-budget"
+                        id={BUDGET_FIELD_ID}
                         inputMode="decimal"
                         onChange={setText}
-                        placeholder={t('bankroll.optional')}
+                        placeholder="500"
+                        unit={TypedNumberUnit.Dollar}
                         value={text}
                     />
-                    {isBudgetInvalid && (
-                        <FieldError id={budgetErrorId}>
+                    {isBudgetInvalid ? (
+                        <FieldError id={budgetNoteId}>
                             {t('bankroll.candidateBudgetInvalid', {
                                 zero: format.currency(0),
                             })}
                         </FieldError>
+                    ) : (
+                        <FieldDescription id={budgetNoteId}>
+                            {t('bankroll.candidateBudgetHint')}
+                        </FieldDescription>
                     )}
                 </Field>
             )}
-            <div className={cn(isBudgetInvalid && 'invisible')}>
-                <ScaleLine scale={scale} />
+            <div className={isBudgetInvalid ? 'invisible' : undefined}>
+                <ScaleResult scale={scale} />
             </div>
         </div>
     );
 }
 
-function ScaleLine({ scale }: { readonly scale: BankrollCardModel['scale'] }) {
+function ScaleResult({
+    scale,
+}: {
+    readonly scale: BankrollCardModel['scale'];
+}) {
     const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     if (scale.kind === ScaleAtMultipleKind.Unavailable) {
@@ -219,21 +235,20 @@ function ScaleLine({ scale }: { readonly scale: BankrollCardModel['scale'] }) {
     }
     return (
         <div className="flex flex-col gap-1">
-            <p className="text-sm">
-                {t.rich('bankroll.scale.line', {
+            <p className="text-sm font-medium">{scale.projectionLabel}</p>
+            <p className="type-display-item tabular-nums">{scale.projected}</p>
+            <p className="text-xs text-muted-foreground">
+                {t('bankroll.scale.basisLine', {
+                    basis: scale.budgetLabel,
                     budget: scale.budget,
-                    label: scale.projectionLabel,
-                    level: () => <SampleBadge level={scale.sampleLevel} />,
                     lower: scale.intervalLower,
                     multiple: scale.multiple,
                     n: String(scale.n),
-                    projected: scale.projected,
                     range: scale.hasInterval ? 'shown' : 'hidden',
                     upper: scale.intervalUpper,
-                })}
-            </p>
-            <p className="text-xs text-muted-foreground">
-                {t('bankroll.scale.basisLine', { basis: scale.budgetLabel })}
+                })}{' '}
+                {scale.sampleLevel !== SampleLevel.Adequate &&
+                    t('bankroll.scale.tooFew')}
             </p>
             {scale.cappedNote !== null && (
                 <p className="text-xs text-muted-foreground">

@@ -12,6 +12,7 @@ import {
 
 const harness = vi.hoisted(() => ({
     achieved: [] as unknown[],
+    created: [] as unknown[],
     deleted: [] as unknown[],
     goal: (id: string, status: string, targetValue: number) => ({
         achievedAt: null,
@@ -45,8 +46,22 @@ vi.mock('~/trpc/react', async () => {
     return trpcDoubleReact({
         procedures: {
             lifting: {
+                analytics: {
+                    consistency: {
+                        query: () => ({
+                            data: { sessions: [], weekStart: 'mon' },
+                        }),
+                    },
+                },
+                exercise: {
+                    list: {
+                        query: () => ({
+                            data: [{ id: 'deadlift', name: 'Deadlift' }],
+                        }),
+                    },
+                },
                 goal: {
-                    create: { mutation: recorder([]) },
+                    create: { mutation: recorder(harness.created) },
                     delete: { mutation: recorder(harness.deleted) },
                     list: {
                         query: () => ({
@@ -54,12 +69,35 @@ vi.mock('~/trpc/react', async () => {
                                 goal('goal-active', 'active', 80),
                                 goal('goal-paused', 'paused', 78),
                                 goal('goal-failed', 'failed', 76),
+                                goal('goal-achieved', 'achieved', 82),
+                                {
+                                    ...goal('goal-late', 'active', 200),
+                                    exerciseId: 'deadlift',
+                                    exerciseName: 'Deadlift',
+                                    exerciseSlug: 'deadlift',
+                                    kind: 'onerepmax',
+                                    targetDate: '2026-09-02',
+                                },
                             ],
                             isLoading: false,
                         }),
                     },
                     markAchieved: {
                         mutation: recorder(harness.achieved),
+                    },
+                    progress: {
+                        query: () => ({
+                            data: {
+                                bodyweight: { unit: 'kg', value: 80.3 },
+                                exercises: [
+                                    {
+                                        exerciseId: 'deadlift',
+                                        heaviestKg: 162.5,
+                                        mostReps: 8,
+                                    },
+                                ],
+                            },
+                        }),
                     },
                     update: { mutation: recorder(harness.updated) },
                 },
@@ -79,7 +117,7 @@ vi.mock('~/trpc/react', async () => {
 const { GoalsView } =
     await import('~/app/[locale]/(dashboard)/profile/lifting/_components/GoalsView');
 
-describe('GoalsView row menu', () => {
+describe('GoalsView', () => {
     let container: HTMLDivElement;
     let root: Root;
 
@@ -134,5 +172,19 @@ describe('GoalsView row menu', () => {
         expect(harness.deleted).toEqual([]);
         confirmRowAction('Delete');
         expect(harness.deleted).toEqual([{ id: 'goal-active' }]);
+    });
+
+    it('counts only ended goals in the achievement rate', () => {
+        expect(container.textContent).toContain(
+            '1 of 2 ended goals achieved, 50%',
+        );
+    });
+
+    it('lists a late goal first and shows where you are now', () => {
+        const first = container.querySelector(':scope tbody tr')?.textContent;
+        expect(first).toContain('Heaviest weight (1RM), Deadlift');
+        expect(first).toContain('200 kg');
+        expect(first).toContain('162.5 kg');
+        expect(first).toContain('Late');
     });
 });

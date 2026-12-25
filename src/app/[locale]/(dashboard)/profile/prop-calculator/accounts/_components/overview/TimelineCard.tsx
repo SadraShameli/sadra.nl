@@ -7,7 +7,11 @@ import { DataTableAlign } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
 import { type TimelineCardModel } from './overviewModel';
-import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
+import {
+    infoLinesOf,
+    OverviewEmptyPanel,
+    OverviewPanel,
+} from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
 import { OverviewTable } from './OverviewTable';
 
@@ -20,8 +24,10 @@ enum TimelineCardColumn {
 
 export const TimelineCard = memo(function TimelineCard({
     model,
+    notices,
 }: {
     readonly model: TimelineCardModel;
+    readonly notices: readonly string[];
 }) {
     const isPending = useIsPagePending();
     const { format, t } = useText('propOverview');
@@ -36,7 +42,11 @@ export const TimelineCard = memo(function TimelineCard({
     }
     return (
         <OverviewPanel
-            info={t('timeline.info')}
+            info={infoLinesOf([
+                t('timeline.info'),
+                t('timeline.edits'),
+                ...notices,
+            ])}
             section={OverviewSectionId.Timeline}
         >
             <OverviewTable
@@ -79,6 +89,8 @@ export const TimelineCard = memo(function TimelineCard({
                     },
                 ]}
                 data={[...model.entries]}
+                emptyMessage={t('timeline.noMatch')}
+                filterPlaceholder={t('timeline.search')}
                 initialSorting={[{ desc: true, id: TimelineCardColumn.Date }]}
                 rowId={(row) => row.key}
             />

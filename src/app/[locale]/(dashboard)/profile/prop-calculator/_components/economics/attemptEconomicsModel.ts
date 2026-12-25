@@ -86,9 +86,11 @@ export function attemptEconomicsCardModel(
     const trialCount = outputs.netValues.length;
     const fundedCount = outputs.fundedPayoutValues.length;
     const fundedTrials = t('economics.fundedTrials', {
-        count: String(fundedCount),
+        count: format.count(fundedCount),
     });
-    const allTrials = t('economics.trials', { count: String(trialCount) });
+    const allTrials = t('economics.trials', {
+        count: format.count(trialCount),
+    });
     const fundedValueStandardError =
         outputs.estimates.expectedPayoutPerFundedAccount.standardError === null
             ? null

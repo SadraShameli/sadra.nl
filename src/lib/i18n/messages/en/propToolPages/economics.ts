@@ -14,6 +14,6 @@ export const economicsMessages = {
     payoutsPerPaidFunded: 'Payouts per account that pays out',
     perAttemptPass: 'Chance to pass',
     ratio: '{ratio}, after cost {net}',
-    title: 'One attempt',
+    title: 'Cost and return per attempt',
     trials: '({count} simulations)',
 } as const;

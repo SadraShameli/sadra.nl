@@ -120,7 +120,7 @@ describe('ToolPageHeading', () => {
         expect(order).toEqual(order.toSorted((a, b) => a - b));
     });
 
-    it('renders the share button only, with no saved scenarios, for an own-codec tool', () => {
+    it('renders the share button and the saved scenarios for an own-codec tool', () => {
         const entry = toolCatalogEntry(ToolId.PositionSize);
         render(
             <ToolPageHeading
@@ -136,7 +136,7 @@ describe('ToolPageHeading', () => {
         ).toHaveLength(1);
         expect(
             container.querySelector('[data-testid="saved-scenarios"]'),
-        ).toBeNull();
+        ).not.toBeNull();
     });
 
     it('renders the h1 and no toolbar for the rules browser', () => {

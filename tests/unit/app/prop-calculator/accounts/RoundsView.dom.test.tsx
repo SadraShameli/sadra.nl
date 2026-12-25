@@ -7,7 +7,6 @@ import type * as UseToolsWorkerModule from '~/app/[locale]/(dashboard)/profile/p
 import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { RoundsView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rounds/RoundsView';
 import { Locale } from '~/lib/i18n/Locale';
-import { textIn } from '~/lib/i18n/textIn';
 import {
     AccountEventKind,
     AccountStage,
@@ -37,7 +36,20 @@ import {
 } from '~/lib/prop-calculator/portfolioTimeline';
 
 import { withMessages } from '../../../../stubs/withMessages';
-import { typeInto } from '../../../components/formDialog';
+import {
+    dialogField,
+    dialogTitled,
+    isDialogOpen,
+    submitDialog,
+    typeInto,
+} from '../../../components/formDialog';
+import {
+    chooseRowAction,
+    confirmRowAction,
+    openRowActions,
+    rowActionItem,
+    rowActionLabels,
+} from '../../../components/rowActionsMenu';
 import {
     TEST_ASSUMPTIONS,
     TEST_ASSUMPTIONS_TEXT,
@@ -68,9 +80,6 @@ const { firm: FIRST_FIRM, plan: FIRST_PLAN } = firstModeledPlan();
 
 const USER_ID = 'user-a';
 const TODAY = '2026-09-26';
-const DUTCH_FORM_LABEL = textIn(Locale.Dutch, 'propAccountPages').t(
-    'rounds.form.name',
-);
 const ROUND_ID = '5b0c3f7e-8a51-4c4e-9f0a-3d0f1c2b4a61';
 const ALPHA_ID = '2a4c6e8f-1b3d-4f5a-9c7e-0d2f4a6c8e1b';
 const BRAVO_ID = '9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f';
@@ -79,7 +88,9 @@ const SECOND_ROUND_ID = '3e7a9c1d-5b2f-4a8c-9d0e-6f1a2b3c4d5e';
 const harness = vi.hoisted(() => {
     const queries = new Map<string, FakeQuery>();
     const create = vi.fn(() => Promise.resolve({ id: 'created-round' }));
-    const assign = vi.fn(() => Promise.resolve({}));
+    const close = vi.fn(() => Promise.resolve({}));
+    const remove = vi.fn();
+    const update = vi.fn(() => Promise.resolve({}));
     const pending: FakeQuery = {
         data: undefined,
         error: null,
@@ -87,17 +98,20 @@ const harness = vi.hoisted(() => {
         isPending: true,
     };
     return {
-        assign,
+        close,
         create,
         queries,
         query: (name: string) => ({
             query: () => queries.get(name) ?? pending,
         }),
+        remove,
         reset() {
             queries.clear();
-            create.mockClear();
-            assign.mockClear();
+            for (const call of [close, create, remove, update]) {
+                call.mockClear();
+            }
         },
+        update,
     };
 });
 
@@ -137,10 +151,10 @@ vi.mock('~/trpc/react', async () => {
                 fee: { list: harness.query('fee.list') },
                 payout: { list: harness.query('payout.list') },
                 round: {
-                    assign: {
+                    close: {
                         mutation: () => ({
                             isPending: false,
-                            mutateAsync: harness.assign,
+                            mutateAsync: harness.close,
                         }),
                     },
                     create: {
@@ -150,6 +164,18 @@ vi.mock('~/trpc/react', async () => {
                         }),
                     },
                     list: harness.query('round.list'),
+                    remove: {
+                        mutation: () => ({
+                            isPending: false,
+                            mutate: harness.remove,
+                        }),
+                    },
+                    update: {
+                        mutation: () => ({
+                            isPending: false,
+                            mutateAsync: harness.update,
+                        }),
+                    },
                 },
                 rulebook: { get: harness.query('rulebook.get') },
             },
@@ -281,10 +307,8 @@ function feeFor(
     };
 }
 
-function input(scope: ParentNode, selector: string): HTMLInputElement {
-    const found = scope.querySelector<HTMLInputElement>(selector);
-    if (found === null) throw new Error(`no input ${selector}`);
-    return found;
+function isOverrideOffered(): boolean {
+    return document.body.textContent.includes('Allow more than the budget');
 }
 
 function payoutFor(
@@ -304,6 +328,12 @@ function payoutFor(
         status: PayoutStatus.Paid,
         userId: USER_ID,
     };
+}
+
+function postedRequests(): unknown[] {
+    return toolsWorkerBox.instances.flatMap(
+        ({ runSpy }) => vi.mocked(runSpy).mock.calls,
+    );
 }
 
 function roundListRow(
@@ -326,13 +356,22 @@ function roundListRow(
     };
 }
 
-async function submitForm(scope: ParentNode, label = 'Add round') {
-    const form = element(scope, `form[aria-label="${label}"]`);
-    await act(async () => {
-        form.dispatchEvent(
-            new Event('submit', { bubbles: true, cancelable: true }),
-        );
-        await new Promise((resolve) => setTimeout(resolve, 0));
+async function save(label: string) {
+    await submitDialog(
+        label,
+        () => new Promise((resolve) => setTimeout(resolve, 0)),
+    );
+}
+
+function toggleAccount(label: string) {
+    const row = [
+        ...document.body.querySelectorAll<HTMLLabelElement>(
+            ':scope [role="dialog"] li label',
+        ),
+    ].find((candidate) => candidate.textContent.startsWith(label));
+    if (row === undefined) throw new Error(`no account ${label}`);
+    act(() => {
+        row.control?.click();
     });
 }
 
@@ -361,6 +400,14 @@ describe('RoundsView', () => {
         harness.queries.set('payout.list', answer([]));
         harness.queries.set('round.list', answer([]));
         harness.queries.set('rulebook.get', answer(DEFAULT_RULEBOOK));
+        harness.queries.set(
+            'bankroll.summary',
+            answer({ availableCents: null }),
+        );
+        harness.queries.set(
+            'edge.summary',
+            answer({ summary: { sampleSize: 0 } }),
+        );
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
@@ -434,131 +481,241 @@ describe('RoundsView', () => {
         expect(columnTexts(table, 'Payouts')).toEqual(['$1,000', '$200']);
     });
 
-    it('shows a suggestion and prefills the create form when accepted', () => {
+    const SUGGESTED_ACCOUNTS = [
+        account(ALPHA_ID, 'Alpha', { purchasedOn: '2026-06-01' }),
+        account(BRAVO_ID, 'Bravo', { purchasedOn: '2026-06-05' }),
+    ];
+    const FIRM_VALUE = firmKeyId({
+        firmId: FIRST_FIRM.id,
+        kind: FirmKeyKind.Modeled,
+    });
+
+    function clickButton(label: string) {
+        const button = [...container.querySelectorAll('button')].find(
+            (candidate) => candidate.textContent === label,
+        );
+        if (button === undefined) throw new Error(`no ${label} button`);
+        act(() => {
+            button.click();
+        });
+    }
+
+    function openAddDialog() {
         harness.queries.set(
             'account.list',
-            answer([
-                account(ALPHA_ID, 'Alpha', { purchasedOn: '2026-06-01' }),
-                account(BRAVO_ID, 'Bravo', { purchasedOn: '2026-06-05' }),
-            ]),
+            answer([account(ALPHA_ID, 'Alpha')]),
         );
+        render();
+        clickButton('Add round');
+    }
+
+    it('opens the window it fills when a suggestion is accepted, with its accounts chosen', () => {
+        harness.queries.set('account.list', answer(SUGGESTED_ACCOUNTS));
         render();
         expect(container.textContent).toContain('Suggestions');
         expect(container.textContent).toContain('2 accounts');
-        act(() => {
-            element(container, 'button[type="button"]').click();
-        });
-        const firmValue = firmKeyId({
-            firmId: FIRST_FIRM.id,
-            kind: FirmKeyKind.Modeled,
-        });
-        const select = [...container.querySelectorAll('select')].find(
-            (candidate) =>
-                [...candidate.options].some(
-                    (option) => option.value === firmValue,
-                ),
+        clickButton('Add this round');
+        const dialog = dialogTitled('Add round');
+        expect(dialog.querySelector('select')?.value).toBe(FIRM_VALUE);
+        expect(dialogField('Start date').value).toBe('1 Jun 2026');
+        expect(dialogField('Name').value).toBe(
+            `${FIRST_FIRM.displayName}, Jun 2026`,
         );
-        expect(select?.value).toBe(firmValue);
-        expect(input(container, 'input[name="openedOn"]').value).toBe(
-            '1 Jun 2026',
-        );
+        expect(
+            dialog.querySelectorAll('[role="checkbox"][data-state="checked"]'),
+        ).toHaveLength(2);
     });
 
-    it('assigns the suggested accounts to the round it creates from a prefilled suggestion', async () => {
-        harness.queries.set(
-            'account.list',
-            answer([
-                account(ALPHA_ID, 'Alpha', { purchasedOn: '2026-06-01' }),
-                account(BRAVO_ID, 'Bravo', { purchasedOn: '2026-06-05' }),
-            ]),
-        );
+    it('creates a suggested round together with its accounts in one call', async () => {
+        harness.queries.set('account.list', answer(SUGGESTED_ACCOUNTS));
         render();
-        act(() => {
-            element(container, 'button[type="button"]').click();
-        });
-        await submitForm(container);
+        clickButton('Add this round');
+        await save('Add round');
         expect(harness.create).toHaveBeenCalledTimes(1);
-        expect(harness.assign).toHaveBeenNthCalledWith(1, {
-            accountId: ALPHA_ID,
-            roundId: 'created-round',
-        });
-        expect(harness.assign).toHaveBeenNthCalledWith(2, {
-            accountId: BRAVO_ID,
-            roundId: 'created-round',
-        });
-    });
-
-    it('keeps the add-round button disabled while suggested accounts are still being assigned', async () => {
-        harness.queries.set(
-            'account.list',
-            answer([
-                account(ALPHA_ID, 'Alpha', { purchasedOn: '2026-06-01' }),
-                account(BRAVO_ID, 'Bravo', { purchasedOn: '2026-06-05' }),
-            ]),
+        expect(harness.create).toHaveBeenCalledWith(
+            expect.objectContaining({ accountIds: [ALPHA_ID, BRAVO_ID] }),
         );
-        let resolveFirstAssign: (() => void) | undefined;
-        harness.assign.mockImplementationOnce(
-            () =>
-                new Promise((resolve) => {
-                    resolveFirstAssign = () => resolve({});
-                }),
-        );
-        render();
-        act(() => {
-            element(container, 'button[type="button"]').click();
-        });
-        const form = element(container, 'form[aria-label="Add round"]');
-        await act(async () => {
-            form.dispatchEvent(
-                new Event('submit', { bubbles: true, cancelable: true }),
-            );
-            await Promise.resolve();
-            await Promise.resolve();
-        });
-        const button = element(
-            container,
-            'button[type="submit"]',
-        ) as HTMLButtonElement;
-        expect(button.disabled).toBe(true);
-        await act(async () => {
-            resolveFirstAssign?.();
-            await new Promise((resolve) => setTimeout(resolve, 0));
-        });
-        expect(button.disabled).toBe(false);
+        expect(isDialogOpen()).toBe(false);
     });
 
     it('creates a round through round.create with the picked firm', async () => {
-        render();
-        const firmValue = firmKeyId({
-            firmId: FIRST_FIRM.id,
-            kind: FirmKeyKind.Modeled,
-        });
-        chooseSelectValue(container, firmValue);
-        typeInto(input(container, 'input[name="label"]'), 'Q2 push');
-        await submitForm(container);
+        openAddDialog();
+        chooseSelectValue(document.body, FIRM_VALUE);
+        typeInto(dialogField('Name'), 'Q2 push');
+        await save('Add round');
         expect(harness.create).toHaveBeenCalledWith({
+            accountIds: [],
             budgetCents: null,
             externalFirmId: null,
             firmId: FIRST_FIRM.id,
             label: 'Q2 push',
-            notes: null,
             openedOn: TODAY,
+            overrideRoundBudget: false,
         });
+    });
+
+    it('marks every wrong field at once', async () => {
+        openAddDialog();
+        typeInto(dialogField('Budget (optional)'), '-5');
+        typeInto(dialogField('Start date'), 'someday');
+        await save('Add round');
+        expect(harness.create).not.toHaveBeenCalled();
+        const errors = [
+            ...document.body.querySelectorAll('[data-slot="field-error"]'),
+        ].map((error) => error.textContent);
+        expect(errors).toHaveLength(4);
+        expect(errors).toContain('Choose a firm.');
+        expect(errors).toContain('Enter a name.');
+    });
+
+    it('refuses a name that another round already has', async () => {
+        harness.queries.set(
+            'round.list',
+            answer([roundListRow(ROUND_ID, 'Q1 push')]),
+        );
+        openAddDialog();
+        chooseSelectValue(document.body, FIRM_VALUE);
+        typeInto(dialogField('Name'), ' Q1 push ');
+        await save('Add round');
+        expect(harness.create).not.toHaveBeenCalled();
+        expect(document.body.textContent).toContain(
+            'You already have a round with this name.',
+        );
+    });
+
+    describe('the menu of a round', () => {
+        beforeEach(() => {
+            harness.queries.set(
+                'round.list',
+                answer([
+                    roundListRow(ROUND_ID, 'Q1 push', {
+                        budgetCents: 100_000,
+                        notes: 'Keep this note',
+                    }),
+                ]),
+            );
+            harness.queries.set(
+                'account.list',
+                answer([
+                    account(ALPHA_ID, 'Alpha', { roundId: ROUND_ID }),
+                    account(BRAVO_ID, 'Bravo'),
+                ]),
+            );
+            harness.queries.set(
+                'fee.list',
+                answer([feeFor(ALPHA_ID, 'fee-alpha', 90_000, '2026-06-01')]),
+            );
+        });
+
+        it('edits the name, the budget and the accounts, and keeps the note of the round', async () => {
+            render();
+            chooseRowAction('Q1 push', 'Edit');
+            expect(dialogField('Budget (optional)').value).toBe('1,000');
+            typeInto(dialogField('Name'), 'Q1 again');
+            typeInto(dialogField('Budget (optional)'), '1,200');
+            toggleAccount('Alpha');
+            toggleAccount('Bravo');
+            await save('Save round');
+            expect(harness.update).toHaveBeenCalledWith({
+                accountIds: [BRAVO_ID],
+                budgetCents: 120_000,
+                externalFirmId: null,
+                firmId: FIRST_FIRM.id,
+                id: ROUND_ID,
+                label: 'Q1 again',
+                notes: 'Keep this note',
+                openedOn: '2026-06-01',
+                overrideRoundBudget: false,
+            });
+        });
+
+        it('asks to allow more than the budget only when an account joins a round that spent it', () => {
+            render();
+            chooseRowAction('Q1 push', 'Edit');
+            toggleAccount('Bravo');
+            expect(isOverrideOffered()).toBe(false);
+            typeInto(dialogField('Budget (optional)'), '900');
+            expect(isOverrideOffered()).toBe(true);
+            toggleAccount('Bravo');
+            expect(isOverrideOffered()).toBe(false);
+        });
+
+        it('closes a round on the chosen day, but not before it started', async () => {
+            render();
+            chooseRowAction('Q1 push', 'Close round');
+            dialogTitled('Close “Q1 push”?');
+            typeInto(dialogField('End date'), '2026-05-31');
+            await save('Close round');
+            expect(harness.close).not.toHaveBeenCalled();
+            expect(document.body.textContent).toContain(
+                'Choose 1 Jun 2026 or later',
+            );
+            typeInto(dialogField('End date'), '2026-09-20');
+            await save('Close round');
+            expect(harness.close).toHaveBeenCalledWith({
+                closedOn: '2026-09-20',
+                id: ROUND_ID,
+            });
+        });
+
+        it('deletes a round after a question that names it and says what happens to its accounts', () => {
+            render();
+            chooseRowAction('Q1 push', 'Delete');
+            expect(harness.remove).not.toHaveBeenCalled();
+            expect(document.body.textContent).toContain('Delete “Q1 push”?');
+            expect(document.body.textContent).toContain(
+                'Its account stays, but is no longer in a round.',
+            );
+            confirmRowAction('Delete');
+            expect(harness.remove.mock.calls[0]?.[0]).toEqual({
+                id: ROUND_ID,
+            });
+        });
+
+        it('offers no Close on a closed round, and no accounts to add', () => {
+            harness.queries.set(
+                'round.list',
+                answer([
+                    roundListRow(ROUND_ID, 'Q1 push', {
+                        closedOn: '2026-07-01',
+                        status: RoundStatus.Closed,
+                    }),
+                ]),
+            );
+            render();
+            openRowActions('Q1 push');
+            expect(rowActionLabels()).toEqual(['Edit', 'Delete']);
+            act(() => {
+                rowActionItem('Edit').click();
+            });
+            const dialog = dialogTitled('Edit round');
+            expect(dialog.textContent).toContain('Alpha');
+            expect(dialog.textContent).not.toContain('Bravo');
+            expect(dialog.textContent).toContain('This round is closed.');
+        });
+    });
+
+    it('starts with adding an account while there is none', () => {
+        render();
+        expect(container.textContent).toContain('Add your first account.');
+        expect(
+            container.querySelector('a[href$="/accounts/new"]'),
+        ).not.toBeNull();
+        expect(container.textContent).not.toContain('Add round');
     });
 
     describe('the budget in Dutch', () => {
         beforeEach(() => {
+            harness.queries.set(
+                'account.list',
+                answer([account(ALPHA_ID, 'Alpha')]),
+            );
             act(() => {
                 root.render(withMessages(Locale.Dutch, <RoundsView />));
             });
-            chooseSelectValue(
-                container,
-                firmKeyId({
-                    firmId: FIRST_FIRM.id,
-                    kind: FirmKeyKind.Modeled,
-                }),
-            );
-            typeInto(input(container, 'input[name="label"]'), 'Q2 push');
+            clickButton('Ronde toevoegen');
+            chooseSelectValue(document.body, FIRM_VALUE);
+            typeInto(dialogField('Naam'), 'Q2 push');
         });
 
         it.each([
@@ -567,11 +724,10 @@ describe('RoundsView', () => {
             ['1.250', 125_000],
             ['450.50', 45_050],
         ])('saves %s as %i cents', async (typed, budgetCents) => {
-            const budget = input(container, 'input[name="budgetCents"]');
+            const budget = dialogField('Budget (optioneel)');
             expect(budget.placeholder).toBe('0,00');
             typeInto(budget, typed);
-            expect(budget.value).toBe(typed);
-            await submitForm(container, DUTCH_FORM_LABEL);
+            await save('Ronde toevoegen');
             expect(harness.create).toHaveBeenCalledWith(
                 expect.objectContaining({ budgetCents }),
             );
@@ -579,14 +735,14 @@ describe('RoundsView', () => {
 
         it.each([
             ['0', 'Vul een bedrag boven $\u{A0}0 in'],
-            ['1,2,3', 'Vul een dollarbedrag met maximaal 2 decimalen in'],
-            ['1.2.3', 'Vul een dollarbedrag met maximaal 2 decimalen in'],
+            ['1,2,3', 'Gebruik een komma voor centen'],
+            ['1.2.3', 'Gebruik een komma voor centen'],
         ])('refuses %s with a Dutch message', async (typed, message) => {
-            typeInto(input(container, 'input[name="budgetCents"]'), typed);
-            await submitForm(container, DUTCH_FORM_LABEL);
+            typeInto(dialogField('Budget (optioneel)'), typed);
+            await save('Ronde toevoegen');
             expect(harness.create).not.toHaveBeenCalled();
-            expect(container.textContent).toContain(message);
-            expect(container.textContent).not.toContain('Too small');
+            expect(document.body.textContent).toContain(message);
+            expect(document.body.textContent).not.toContain('Too small');
         });
     });
 
@@ -605,6 +761,10 @@ describe('RoundsView', () => {
     ])(
         'keeps the page and says it may be out of date when refreshing %s fails',
         (name) => {
+            harness.queries.set(
+                'account.list',
+                answer([account(ALPHA_ID, 'Alpha')]),
+            );
             harness.queries.set(name, {
                 ...answer([]),
                 ...harness.queries.get(name),
@@ -780,6 +940,41 @@ describe('RoundsView', () => {
         );
         expect(container.textContent).toContain(TEST_ASSUMPTIONS_TEXT);
     });
+
+    it.each(['rulebook.get', 'bankroll.summary', 'edge.summary'])(
+        'calculates no "Next round" from standard values while %s is loading',
+        (name) => {
+            harness.queries.set(
+                'round.list',
+                answer([
+                    {
+                        budgetCents: null,
+                        closedOn: '2026-07-01',
+                        externalFirmId: null,
+                        firmId: FIRST_FIRM.id,
+                        id: ROUND_ID,
+                        label: 'Q1 push',
+                        notes: null,
+                        openedOn: '2026-06-01',
+                        status: RoundStatus.Closed,
+                        userId: USER_ID,
+                    },
+                ]),
+            );
+            harness.queries.set(
+                'account.list',
+                answer([account(ALPHA_ID, 'Alpha', { roundId: ROUND_ID })]),
+            );
+            const settled = harness.queries.get(name);
+            harness.queries.delete(name);
+            render();
+            expect(postedRequests()).toHaveLength(0);
+            if (settled === undefined) throw new Error(`no answer for ${name}`);
+            harness.queries.set(name, settled);
+            render();
+            expect(postedRequests()).toHaveLength(1);
+        },
+    );
 
     it('prices the "Next round" request at the measured rebuy lag and states it on the card (PT-111, F-76)', () => {
         harness.queries.set(
@@ -1138,14 +1333,14 @@ describe('RoundsView', () => {
             (cell) => cell.textContent,
         );
         expect(headers).toEqual(
-            expect.arrayContaining(['Payouts', 'Cycle', 'Active accounts']),
+            expect.arrayContaining(['Payouts', 'Return so far', 'Active']),
         );
         const cells = [...table.querySelectorAll(':scope tbody td')].map(
             (cell) => cell.textContent,
         );
         expect(cells).toContain('$300');
-        expect(cells).toContain('41 days');
-        expect(cells).toContain('1 active');
+        expect(cells).toContain('3×in 41 days');
+        expect(cells).toContain('1');
     });
 });
 

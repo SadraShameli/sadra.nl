@@ -9,6 +9,7 @@ import { Textarea } from '~/components/ui/textarea';
 import { type CvInput } from '~/lib/schemas/resume';
 
 export function CvTextField({
+    className,
     form,
     isLabelHidden = false,
     isMultiline = false,
@@ -16,6 +17,7 @@ export function CvTextField({
     name,
     placeholder,
 }: {
+    className?: string;
     form: UseFormReturn<CvInput>;
     isLabelHidden?: boolean;
     isMultiline?: boolean;
@@ -30,7 +32,7 @@ export function CvTextField({
     const control = isMultiline ? (
         <Textarea
             aria-invalid={isInvalid}
-            className="max-h-[50dvh] min-h-24"
+            className="max-h-[50dvh] min-h-10 md:min-h-9 md:py-1.5"
             id={id}
             placeholder={placeholder}
             {...form.register(name)}
@@ -38,6 +40,7 @@ export function CvTextField({
     ) : (
         <Input
             aria-invalid={isInvalid}
+            className={className}
             id={id}
             placeholder={placeholder}
             {...form.register(name)}

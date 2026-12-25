@@ -186,7 +186,6 @@ export interface RiskCandidateRowView {
     readonly contractsText: null | string;
     readonly creditFreeNetOfDurationCharge: number;
     readonly isDocumented: boolean;
-    readonly isEngineOptimum: boolean;
     readonly monthlyNetCharge: number;
     readonly netOfDurationCharge: number;
     readonly rank: number;
@@ -563,7 +562,6 @@ export function riskCandidatesViewOf(
         creditFreeNetOfDurationCharge: row.creditFreeNetOfDurationCharge,
         isDocumented:
             documentedRisk !== null && isDocumentedRow(row, documentedRisk),
-        isEngineOptimum: position === 0,
         monthlyNetCharge: row.monthlyNetCharge,
         netOfDurationCharge: row.netOfDurationCharge,
         rank: position + 1,
@@ -596,11 +594,7 @@ export function riskCandidatesViewOf(
                       ),
                   ]),
         ],
-        rows: isRanked
-            ? views
-            : views.toSorted(
-                  (a, b) => Number(b.isDocumented) - Number(a.isDocumented),
-              ),
+        rows: views,
         sizingNote: isRanked ? null : text.t('adviceValue.evalCandidatesNote'),
     };
 }

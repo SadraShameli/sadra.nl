@@ -1,8 +1,12 @@
-import { desc, eq } from 'drizzle-orm';
+import { count, desc, eq } from 'drizzle-orm';
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { PageHeader } from '~/components/PageHeader';
+import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
+import { DashboardPage } from '~/components/dashboard';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
@@ -19,25 +23,24 @@ import { RECENT_ASSESSMENT_LIMIT } from './_components/recentAssessments';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await serverText('tradeChecklist');
-    return {
-        description: t('pages.checklist.metaDescription'),
-        title: t('pages.checklist.title'),
-    };
+    return pageMetadata(
+        routes.tradeChecklist.index,
+        t('pages.checklist.metaDescription'),
+    );
 }
 
 export default async function TradeChecklistPage() {
     const { t } = await serverText('tradeChecklist');
     return (
         <PageTransition>
-            <div className="app-trade-checklist__hub">
-                <PageHeader
-                    lead={t('pages.checklist.lead')}
-                    title={t('pages.checklist.title')}
-                />
+            <DashboardPage
+                description={t('pages.checklist.lead')}
+                title={await readPageName(routes.tradeChecklist.index)}
+            >
                 <Suspense fallback={<PendingChecklist />}>
                     <TradeChecklistContent />
                 </Suspense>
-            </div>
+            </DashboardPage>
         </PageTransition>
     );
 }
@@ -47,16 +50,21 @@ async function TradeChecklistContent() {
     const userId = user.id;
 
     const text = await serverText('tradeChecklist');
-    const [storedPlans, gradeTallies, historyRows] = await Promise.all([
-        loadTradingPlans(userId),
-        loadGradeTallies(userId),
-        db
-            .select()
-            .from(tradeAssessments)
-            .where(eq(tradeAssessments.userId, userId))
-            .orderBy(desc(tradeAssessments.createdAt))
-            .limit(RECENT_ASSESSMENT_LIMIT),
-    ]);
+    const [storedPlans, gradeTallies, historyRows, [counted]] =
+        await Promise.all([
+            loadTradingPlans(userId),
+            loadGradeTallies(userId),
+            db
+                .select()
+                .from(tradeAssessments)
+                .where(eq(tradeAssessments.userId, userId))
+                .orderBy(desc(tradeAssessments.createdAt))
+                .limit(RECENT_ASSESSMENT_LIMIT),
+            db
+                .select({ total: count().as('total') })
+                .from(tradeAssessments)
+                .where(eq(tradeAssessments.userId, userId)),
+        ]);
 
     const plans = storedPlans.map((plan) => shownPlan(text, plan));
     const history = historyRows.map((row) =>
@@ -69,6 +77,7 @@ async function TradeChecklistContent() {
             activePlan={active}
             gradeTallies={gradeTallies}
             history={history}
+            historyTotal={counted?.total ?? history.length}
             plans={plans}
         />
     ) : (

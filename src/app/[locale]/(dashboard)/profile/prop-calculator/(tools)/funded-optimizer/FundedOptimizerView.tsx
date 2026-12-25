@@ -3,22 +3,20 @@
 import { useMemo } from 'react';
 
 import { useCalculatorInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
+import { FundedColumn } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/FundedColumn';
 import {
     fundedOptimizerLiveTransferLines,
     fundedOptimizerPlacementNotes,
-    fundedOptimizerPolicyBasis,
-    fundedOptimizerRanking,
+    fundedOptimizerPolicyText,
     fundedOptimizerRequest,
+    type FundedOptimizerRow,
     fundedOptimizerRows,
+    fundedOptimizerSort,
     fundedOptimizerTrialsNote,
+    isEveryCandidateLosing,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
 import { useFundedSweep } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/fundedOptimizer/useFundedSweep';
 import { InputsSummary } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary';
-import {
-    ObjectiveNotes,
-    ObjectiveSelect,
-    useCalculatorObjectiveChip,
-} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ObjectiveChip';
 import { SimulationFailureNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SimulationFailureNotice';
 import { ToolId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading';
@@ -29,10 +27,17 @@ import {
     type FundedSweepRequest,
     type FundedSweepResult,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/fundedSweepWorkerMessages';
-import { FilterToolbar } from '~/components/FilterToolbar';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
-import { DataTable, DataTableKind } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
+import {
+    DataTableCardPriority,
+    DataTableColumnKind,
+} from '~/components/ui/data-table.features';
 import { type FullTextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -43,37 +48,39 @@ import {
     fundedRowHeaders,
     fundedSortDescription,
     FundedSortKey,
-    fundedSurvivorsNote,
 } from '~/lib/prop-calculator/optimize';
 import { type SimInputs } from '~/lib/prop-calculator/simulator';
 
-function fundedColumnId(index: number): string {
-    return `funded-column-${String(index)}`;
-}
-
 const RESULT_HEADING_ID = 'funded-optimizer-result-heading';
 
-const POLICY_COLUMN_INDEX = 0;
+const COLUMN_ORDER = [
+    FundedColumn.Policy,
+    FundedColumn.MonthlyNet,
+    FundedColumn.CycleNet,
+    FundedColumn.Survivors,
+    FundedColumn.Bust,
+    FundedColumn.MonthlyPaidOut,
+    FundedColumn.StillOpen,
+] as const;
 
-const SORT_COLUMN_INDEX: Readonly<Record<FundedSortKey, number>> = {
-    [FundedSortKey.Cycle]: 1,
-    [FundedSortKey.Monthly]: 3,
+const MAIN_COLUMNS: ReadonlySet<FundedColumn> = new Set([
+    FundedColumn.CycleNet,
+    FundedColumn.MonthlyNet,
+    FundedColumn.Survivors,
+]);
+
+const SORT_COLUMN: Readonly<Record<FundedSortKey, FundedColumn>> = {
+    [FundedSortKey.Cycle]: FundedColumn.CycleNet,
+    [FundedSortKey.Monthly]: FundedColumn.MonthlyNet,
 };
 
 export function FundedOptimizerView() {
     const engineText = useText('propEngine');
     const toolText = useText('propToolPages');
-    const toolsText = useText('propTools');
-    const { t } = toolText;
+    const { format, t } = toolText;
     const { state } = useCalculatorInputs();
     const { rulebook } = useToolRulebook();
-    const ranking = fundedOptimizerRanking(
-        toolText,
-        toolsText,
-        engineText,
-        state.objective,
-    );
-    const objectiveChip = useCalculatorObjectiveChip();
+    const sort = fundedOptimizerSort(state.objective);
 
     const request = useMemo(
         () => fundedOptimizerRequest(state, rulebook),
@@ -84,10 +91,6 @@ export function FundedOptimizerView() {
         ...request.base,
         plan: state.plan,
     };
-    const policyBasis = useMemo(
-        () => fundedOptimizerPolicyBasis(state),
-        [state],
-    );
     const builtResult =
         sweep.reason === null &&
         sweep.phase !== WorkerTaskPhase.Running &&
@@ -118,21 +121,15 @@ export function FundedOptimizerView() {
     return (
         <>
             <ToolPageHeading toolId={ToolId.FundedOptimizer} />
-            <div className="app-prop-calculator__funded-optimizer mb-10 flex flex-col gap-6">
+            <div className="app-prop-calculator__funded-optimizer flex flex-col gap-6">
                 <InputsSummary />
                 <section aria-labelledby={RESULT_HEADING_ID}>
                     <ToolPanel
-                        description={t('fundedOptimizer.basis', {
-                            cushion: t(
-                                `fundedOptimizer.policyBasis.${policyBasis.cushion}`,
-                            ),
-                            lifetimeCap: t(
-                                `fundedOptimizer.lifetimeCapBasis.${request.policy.lifetimePayoutCapBasis}`,
-                            ),
-                            payoutRequest: t(
-                                `fundedOptimizer.policyBasis.${policyBasis.payoutRequest}`,
-                            ),
-                        })}
+                        description={fundedOptimizerPolicyText(
+                            toolText,
+                            state,
+                            request,
+                        )}
                         info={
                             <>
                                 {notes.length > 0 && (
@@ -150,15 +147,16 @@ export function FundedOptimizerView() {
                                 <p className="whitespace-pre-line">
                                     {fundedSortDescription(
                                         engineText,
-                                        ranking.sort,
+                                        sort,
                                         sortDescriptionInputs,
                                     )}
                                 </p>
                                 <p className="whitespace-pre-line">
-                                    {fundedSurvivorsNote(
-                                        engineText,
-                                        request.base.trials,
-                                    )}
+                                    {t('fundedOptimizer.survivorsNote', {
+                                        trials: format.count(
+                                            request.base.trials,
+                                        ),
+                                    })}
                                 </p>
                             </>
                         }
@@ -167,27 +165,24 @@ export function FundedOptimizerView() {
                             (sweep.result === null ||
                                 sweep.phase === WorkerTaskPhase.Running)
                         }
-                        title={ranking.heading}
+                        title={t('fundedOptimizer.heading')}
                         titleId={RESULT_HEADING_ID}
                     >
-                        <FilterToolbar label={t('fundedOptimizer.toolbar')}>
-                            <ObjectiveSelect
-                                objective={objectiveChip.objective}
-                                onChange={objectiveChip.onChange}
-                            />
-                        </FilterToolbar>
                         <FundedOptimizerResult
                             progress={sweep.progress}
                             reason={sweep.reason}
                             request={request}
                             result={sweep.result}
-                            sort={ranking.sort}
+                            sort={sort}
                             state={sweep.phase}
                         />
-                        <ObjectiveNotes
-                            choiceNotes={objectiveChip.choiceNotes}
-                            note={objectiveChip.note}
-                        />
+                        {builtResult !== null &&
+                            isEveryCandidateLosing(builtResult.rows, sort) && (
+                                <StatusRow
+                                    title={t('fundedOptimizer.allLose')}
+                                    tone={StatusTone.Warn}
+                                />
+                            )}
                     </ToolPanel>
                 </section>
             </div>
@@ -213,6 +208,44 @@ function describeFundedSweepRefusal(
     }
 }
 
+function fundedColumn(
+    column: FundedColumn,
+    header: string | undefined,
+): DataTableColumn<FundedOptimizerRow> {
+    const isPolicy = column === FundedColumn.Policy;
+    return {
+        accessorFn: ({ sortValues }) => sortValues[column],
+        cell: ({ row: { original } }) => {
+            const standardError = original.standardErrors[column] ?? null;
+            return (
+                <span>
+                    {original.cells[column]}
+                    {standardError !== null && (
+                        <span className="text-ink-muted">
+                            {' '}
+                            ± {standardError}
+                        </span>
+                    )}
+                </span>
+            );
+        },
+        header,
+        id: fundedColumnId(column),
+        meta: isPolicy
+            ? { isRowHeader: true }
+            : {
+                  cardPriority: MAIN_COLUMNS.has(column)
+                      ? DataTableCardPriority.Main
+                      : DataTableCardPriority.Detail,
+                  kind: DataTableColumnKind.Number,
+              },
+    };
+}
+
+function fundedColumnId(column: FundedColumn): string {
+    return `funded-column-${String(column)}`;
+}
+
 function FundedOptimizerResult({
     progress,
     reason,
@@ -230,6 +263,7 @@ function FundedOptimizerResult({
 }) {
     const engineText = useText('propEngine');
     const text = useText('propToolPages.fundedOptimizer');
+    const { format } = text;
     if (reason !== null) return <SimulationFailureNotice message={reason} />;
     const isPending = result === null || state === WorkerTaskPhase.Running;
     if (!isPending && result.kind === FundedCandidateBuildKind.Refused) {
@@ -249,36 +283,16 @@ function FundedOptimizerResult({
                   sort,
                   request.base.trials,
               );
+    const headers = fundedRowHeaders(engineText);
     return (
         <>
             <DataTable
-                columns={fundedRowHeaders(engineText).map((label, index) => ({
-                    accessorFn: (row: (typeof rows)[number]) =>
-                        row.sortValues[index],
-                    cell: ({
-                        row: { original: row },
-                    }: {
-                        row: { original: (typeof rows)[number] };
-                    }) => {
-                        const standardError = row.standardErrors[index] ?? null;
-                        return (
-                            <span className="whitespace-nowrap tabular-nums">
-                                {standardError === null
-                                    ? row.cells[index]
-                                    : text.t('standardError', {
-                                          standardError,
-                                          value: row.cells[index] ?? '',
-                                      })}
-                            </span>
-                        );
-                    },
-                    header: label,
-                    id: fundedColumnId(index),
-                    meta: { isRowHeader: index === POLICY_COLUMN_INDEX },
-                }))}
-                data={[...rows]}
+                columns={COLUMN_ORDER.map((column) =>
+                    fundedColumn(column, headers[column]),
+                )}
+                data={rows}
                 initialSorting={[
-                    { desc: true, id: fundedColumnId(SORT_COLUMN_INDEX[sort]) },
+                    { desc: true, id: fundedColumnId(SORT_COLUMN[sort]) },
                 ]}
                 isLoading={isPending}
                 key={sort}
@@ -289,8 +303,8 @@ function FundedOptimizerResult({
             {isPending && progress !== null && (
                 <p className="text-xs text-muted-foreground" role="status">
                     {text.t('progress', {
-                        completed: String(progress.completed),
-                        total: String(progress.total),
+                        completed: format.count(progress.completed),
+                        total: format.count(progress.total),
                     })}
                 </p>
             )}

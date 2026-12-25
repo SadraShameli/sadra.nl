@@ -64,6 +64,8 @@ const CHANGED_FIELD_KEYS = {
     [ChangedField.Tracking]: 'tracking',
 } as const satisfies Record<ChangedField, string>;
 
+const SNAPSHOT_FIELD_PREFIX = 'snapshot.';
+
 const changedFieldSchema = z.enum(ChangedField);
 const stageSchema = z.enum(AccountStage);
 
@@ -86,6 +88,9 @@ function eventChangeText(
     accountsText: AccountsText,
     { field, from, to }: AccountEventChange,
 ): string {
+    if (to !== null && field.startsWith(SNAPSHOT_FIELD_PREFIX)) {
+        return t('ledgerRecords.events.changed.balanceCorrected');
+    }
     const known = changedFieldSchema.safeParse(field);
     if (!known.success) return t('ledgerRecords.events.changed.other');
     if (known.data === ChangedField.Stage) {

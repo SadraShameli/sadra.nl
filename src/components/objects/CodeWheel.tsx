@@ -14,9 +14,9 @@ const WINDOW_SPACING = 53;
 const DIGIT_SPACING = 62;
 const DIGIT_BASELINE = 276;
 const DRUM_DIGITS = [9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
-const LOOSE_DIGITS = [4, 7, 1, 9, 2, 6];
+const EMPTY_WHEEL_OPACITY = 0.35;
 
-export const WHEEL_COUNT = LOOSE_DIGITS.length;
+export const WHEEL_COUNT = 6;
 
 interface CodeWheelProps extends PaintProps {
     readonly digit: string | undefined;
@@ -25,7 +25,7 @@ interface CodeWheelProps extends PaintProps {
 
 export function CodeWheel({ base, digit, index }: CodeWheelProps) {
     const x = wheelLeft(index);
-    const turn = isDigit(digit) ? Number(digit) : (LOOSE_DIGITS[index] ?? 0);
+    const turn = isDigit(digit) ? Number(digit) : 0;
     return (
         <g clipPath={`url(#${wheelClipId(base, index)})`}>
             <rect {...WINDOW} className="fill-object-drum" x={x} />
@@ -33,6 +33,7 @@ export function CodeWheel({ base, digit, index }: CodeWheelProps) {
                 className="fill-object-digit font-serif font-medium lining-nums"
                 data-part={ObjectPart.Wheel}
                 fontSize="46"
+                opacity={isDigit(digit) ? 1 : EMPTY_WHEEL_OPACITY}
                 style={
                     {
                         '--object-wheel': index,

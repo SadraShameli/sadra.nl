@@ -15,7 +15,8 @@ export const dutchPropEngineEconomicsMessages: Translated<
         'deterministic-illustration': 'een voorbeeld, geen voorspelling',
         'discrete-sawtooth':
             'het kleinste aantal pogingen dat veilig genoeg is',
-        'kelly-not-prop-sizing': 'Voor je eigen geld, niet voor prop-accounts',
+        'kelly-not-prop-sizing':
+            'Kelly is voor je eigen geld, niet voor prop-accounts',
         'near-fresh-eval-approximation':
             'een schatting, het beste voor een nieuwe eval',
         'no-payout-ignores-payout-size':

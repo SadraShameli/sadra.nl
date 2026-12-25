@@ -94,11 +94,8 @@ describe('FundedPayoutsCard', () => {
         ).toHaveLength(2);
     });
 
-    it('draws only the modeled distribution while no funded account is fully observed, and says so', async () => {
+    it('draws only the modeled distribution while no funded account is fully observed', async () => {
         await renderDistributions(model([row({ realizedProbabilities: [] })]));
-        expect(container.textContent).toContain(
-            'Your own: no funded account is old enough yet.',
-        );
         expect(
             container.querySelectorAll(
                 '.app-prop-calculator__accounts-passed-chart',
@@ -125,35 +122,41 @@ describe('FundedPayoutsCard', () => {
         ).not.toBeNull();
     });
 
-    it('keeps a line for the modeled share while the engine has not answered', () => {
-        const linesWith = (overrides: Partial<Row>) => {
-            render(model([row(overrides)]));
-            return container.querySelectorAll(':scope tbody tr').length;
-        };
-        const whileComputing = linesWith({
-            modeledCounts: null,
-            modeledFundedValue: 'Pending',
-            modeledProbabilities: null,
-        });
-        expect(
-            container.querySelectorAll(':scope tbody tr')[1]?.textContent,
-        ).toBe('Alpha Prop $50K (expected)');
-        expect(linesWith({})).toBe(whileComputing);
-    });
-
-    it('draws only the realized distribution and says the engine has none when it answered without one', async () => {
-        await renderDistributions(model([row({ modeledProbabilities: null })]));
-        expect(container.textContent).toContain(
-            'Expected: not available for this plan.',
+    it('shows one line per plan, also while the engine has not answered', () => {
+        render(model([row()]));
+        expect(container.querySelectorAll(':scope tbody tr')).toHaveLength(1);
+        render(
+            model([
+                row({
+                    modeledCounts: null,
+                    modeledFundedValue: 'Pending',
+                    modeledProbabilities: null,
+                }),
+            ]),
         );
-        expect(
-            container.querySelectorAll(
-                '.app-prop-calculator__accounts-passed-chart',
-            ),
-        ).toHaveLength(1);
+        expect(container.querySelectorAll(':scope tbody tr')).toHaveLength(1);
     });
 
-    it('says the modeled distribution could not be computed, with the reason, when the engine failed or refused the plan', () => {
+    it('shows one chart with a choice of plan, and offers no plan without anything to draw', () => {
+        render(
+            model([
+                row({ key: 'a', plan: 'Alpha Prop $50K' }),
+                row({
+                    key: 'b',
+                    modeledCounts: null,
+                    modeledFundedValue: 'Not available',
+                    modeledProbabilities: null,
+                    plan: 'Bravo Prop $50K',
+                    realizedProbabilities: [],
+                }),
+            ]),
+        );
+        const choice = container.querySelector(':scope [role="combobox"]');
+        expect(choice?.textContent).toBe('Alpha Prop $50K');
+        expect(container.querySelectorAll('h3')).toHaveLength(1);
+    });
+
+    it('says why the expected figures are missing when the engine failed or refused the plan', () => {
         render(
             model([
                 row({
@@ -165,24 +168,34 @@ describe('FundedPayoutsCard', () => {
                 }),
             ]),
         );
-        expect(container.textContent).not.toContain(
-            'Expected: not available for this plan.',
-        );
-        expect(container.textContent).toContain('Expected:');
-        expect(infoText(container, 'Not available')).toContain(
+        expect(container.textContent).toContain(
             'Web workers are not available in this browser.',
         );
     });
 
-    it('keeps the counts table with the too young column and the disclosures', () => {
+    it('shows how often the own accounts paid out, the accounts that are not old enough and the disclosures', () => {
         render(model([row()]));
         const headers = [...container.querySelectorAll(':scope thead th')].map(
             (header) => header.textContent,
         );
-        expect(headers).toContain('Not old enough');
-        expect(headers).toContain('10+');
+        expect(headers).toEqual([
+            'Plan',
+            'Expected payouts',
+            'Chance of no payout',
+            'Your own payouts',
+            'Your own accounts',
+            'Not old enough',
+        ]);
         expect(infoText(container, 'Payouts per funded account')).toContain(
             'listed open',
+        );
+    });
+
+    it('leaves out the own figures while no plan has one', () => {
+        render(model([row({ realizedFundedValue: 'n/a' })]));
+        expect(container.textContent).not.toContain('Your own payouts');
+        expect(infoText(container, 'Payouts per funded account')).toContain(
+            'Your own: no funded account is old enough yet.',
         );
     });
 
@@ -199,23 +212,5 @@ describe('FundedPayoutsCard', () => {
         if (table === null) throw new Error('no funded payouts table');
         expect(warningNotes(table)).toHaveLength(1);
         expect(inlineWarningNotes(table)).toEqual([]);
-    });
-
-    it('tells the modeled share row apart by its label, never by a muted tint', () => {
-        render(model([row()]));
-        const rows = [...container.querySelectorAll(':scope tbody tr')];
-        const modeled = rows.find((line) =>
-            line.textContent.includes('(expected)'),
-        );
-        if (modeled === undefined) throw new Error('no modeled share row');
-        const tinted = rows.flatMap((line) => [
-            line,
-            ...line.querySelectorAll('*'),
-        ]);
-        expect(
-            tinted.filter((node) =>
-                node.classList.contains('text-muted-foreground'),
-            ),
-        ).toEqual([]);
     });
 });

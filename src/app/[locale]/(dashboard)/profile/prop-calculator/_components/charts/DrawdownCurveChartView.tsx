@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 
+import { evalEndDayOf } from './sampledPaths';
 import { SampledPathsChart } from './SampledPathsChart';
 
 interface Properties {
@@ -26,6 +27,7 @@ export default function DrawdownCurveChartView({ result }: Properties) {
         <SampledPathsChart
             className="app-prop-calculator__drawdown-curve-chart"
             curves={curves}
+            evalEndDay={evalEndDayOf(result)}
             hasZero
             limits={limits}
             medianLabel={t('series.medianDrawdown')}

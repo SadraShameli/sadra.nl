@@ -61,10 +61,10 @@ describe('a rule the server refuses', () => {
         const dutch = await createRule(Locale.Dutch);
 
         expect(english).toContain(
-            'Minimum amount must not exceed maximum amount',
+            '“Amount from” must not be higher than “Amount to”',
         );
         expect(dutch).toContain(
-            'Het minimumbedrag mag niet hoger zijn dan het maximumbedrag',
+            '“Bedrag vanaf” mag niet hoger zijn dan “Bedrag tot”',
         );
         expect(JSON.parse(dutch)).toHaveProperty(
             'error.json.message',

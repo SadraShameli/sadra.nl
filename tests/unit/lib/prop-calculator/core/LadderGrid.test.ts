@@ -284,7 +284,7 @@ describe('describeLadderGridFailure words grid errors with the LadderLab field l
     it('names the Step field for a zero step', () => {
         expect(
             englishGridFailure(() => buildLadderGrid({ ...valid, step: 0 })),
-        ).toBe('Difference between risks ($) must be above 0, not "0"');
+        ).toBe('Step between risks ($) must be above 0, not "0"');
     });
 
     it('names Max rung and Min rung when max is below lo', () => {
@@ -308,7 +308,7 @@ describe('describeLadderGridFailure words grid errors with the LadderLab field l
             ),
         );
         expect(englishOf(reason)).toBe(
-            'ladder grid has 41,478,480 ladders, above the 1,000,000 limit: raise Difference between risks ($), lower Trades in the ladder or narrow Lowest risk ($)/Highest risk ($)',
+            'ladder grid has 41,478,480 ladders, above the 1,000,000 limit: raise Step between risks ($), lower Trades in the ladder or narrow Lowest risk ($)/Highest risk ($)',
         );
         expect(englishOf(reason)).not.toContain('--');
     });

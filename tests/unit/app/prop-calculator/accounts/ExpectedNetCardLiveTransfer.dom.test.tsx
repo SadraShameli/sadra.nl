@@ -9,7 +9,7 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 
 import { infoContent, withInfoTexts } from '../infoPopover';
-import { inlineWarningNotes, warningNotes } from './warningNotes';
+import { warningNotes } from './warningNotes';
 
 const FIGURE = {
     creditFree: '$1,111',
@@ -133,7 +133,7 @@ describe('ExpectedNetCard plan notes', () => {
         vi.unstubAllGlobals();
     });
 
-    it('starts the policy-sensitive note on its own line under the plan name', () => {
+    it('says once under the table that the order depends on the payout amount', () => {
         const model = modelOf([]);
         act(() => {
             root.render(
@@ -150,9 +150,9 @@ describe('ExpectedNetCard plan notes', () => {
             );
         });
 
-        const planCell = container.querySelector(':scope tbody th');
-        if (planCell === null) throw new Error('no plan row header');
-        expect(warningNotes(planCell)).toHaveLength(1);
-        expect(inlineWarningNotes(planCell)).toEqual([]);
+        expect(warningNotes(container)).toHaveLength(1);
+        expect(container.textContent).toContain(
+            'Which plan earns most depends on the payout amount you choose.',
+        );
     });
 });

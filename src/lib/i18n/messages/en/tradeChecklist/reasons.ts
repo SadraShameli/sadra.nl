@@ -2,14 +2,20 @@ export const tradeChecklistReasonsMessages = {
     balancedCoherent: 'A sideways day with a reversal at the edge: that fits.',
     biasAligned: 'The weekly and daily direction agree: {direction}.',
     biasAlignedNote: 'Week and day agree',
+    biasDailyNote: 'Only the daily direction is clear',
+    biasOppositeNote: 'Week and day disagree',
     biasPartialNote: 'Partly the same direction',
     biasUnclear: 'The direction on the higher charts is unclear.',
+    biasUnclearNote: 'No clear daily direction',
     bothSided: 'Price targets on both sides: wait until one is reached.',
     confluencesMissing:
-        'Find {count, plural, one {# more reason} other {# more reasons}} at the entry for an A.',
+        'Find {count, plural, one {# more reason} other {# more reasons}} at the entry for full points.',
     confluencesNone: 'No other reasons at the entry.',
     confluencesNote: '{count, plural, one {# reason} other {# reasons}}',
     confluencesStacked: '{count, number} reasons at the entry ({confluences}).',
+    contextNote:
+        '{hours, select, inside {Inside} other {Outside}} your trading hours, {trades, select, left {trades left} other {no trades left}}',
+    directions: { bearish: 'down', bullish: 'up', unclear: 'unclear' },
     displacementAway: 'The last strong move goes away from your target.',
     displacementToward: 'The last strong move goes toward your target.',
     distracted: 'You are distracted: do not trade.',
@@ -17,6 +23,8 @@ export const tradeChecklistReasonsMessages = {
     dolFar: 'The target is {distance, number}R away: price may turn before it.',
     dolMissing: 'No price target chosen.',
     dolNear: 'The target is only {distance, number}R away: little room.',
+    dolNote:
+        '{target, select, chosen {Target chosen} other {No target chosen}}, {clarity, select, single {one clear level} other {not one clear level}}, {room, select, enough {enough room} near {little room} far {far away} other {no distance}}',
     dolNotSingular: 'There is not one clear price target.',
     dolRoom: 'The target is {distance, number}R away: enough room.',
     dolTaken: 'The price target was already reached.',
@@ -58,6 +66,8 @@ export const tradeChecklistReasonsMessages = {
         'Expected {expected, number, ::.0}R is above the minimum of your plan, {minimum, number}R.',
     rrNote: '{expected, number, ::.0}R net',
     rrZero: 'After slippage nothing is left to win.',
+    stateNote:
+        '{sweep, select, taken {Stops taken first} other {Stops not taken first}}, {move, select, toward {last move toward the target} away {last move away from the target} other {no strong move yet}}, {fit, select, fits {setup fits the day} other {setup does not fit the day}}',
     stopExposed: 'No price zone protects the stop.',
     stopMissingArrays:
         'Find {count, plural, one {# more price zone} other {# more price zones}} to protect the stop.',
@@ -68,5 +78,5 @@ export const tradeChecklistReasonsMessages = {
         'Only {count, number} of the {required, number} price zones protect the stop.',
     sweepMissing: 'Price did not take the stops on the other side first.',
     sweepPresent: 'Price first took the stops on the other side.',
-    weeklyMissing: 'Wait until the weekly direction agrees for an A.',
+    weeklyMissing: 'Wait until the weekly direction agrees for more points.',
 } as const;

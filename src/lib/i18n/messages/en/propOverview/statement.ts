@@ -5,13 +5,12 @@ export const propOverviewStatementMessages = {
         section: 'Payouts per month',
         target: 'Target',
     },
-    cohort: '{multiple}{range, select, shown { (between {lower} and {upper})} other {}}, from {n}',
+    cohort: '{multiple}{range, select, shown { (between {lower} and {upper})} other {}}{n, select, 1 {} other {, from {n}}}',
     cohorts: {
         emptyTitle: 'No accounts bought yet',
         inProgress: 'Still active',
         month: 'Bought in',
         realizedMultiple: 'Return of ended accounts',
-        section: 'By month of purchase',
         tab: 'By month of purchase',
         toDate: 'Return so far',
     },
@@ -30,4 +29,5 @@ export const propOverviewStatementMessages = {
     payoutCount: 'Number of payouts',
     payoutsReceived: 'Payouts received',
     trailingMultiple: 'Return, last 3 months',
+    view: 'Table',
 } as const;

@@ -6,7 +6,6 @@ import { AccountManagement } from '~/app/[locale]/(dashboard)/profile/_component
 import { AccountScreen } from '~/app/[locale]/(dashboard)/profile/_components/AccountScreen';
 import { ActionPlaceholder } from '~/app/[locale]/(dashboard)/profile/_components/ActionPlaceholder';
 import { PendingSensorHub } from '~/app/[locale]/(dashboard)/profile/_components/SensorHubTab';
-import { PendingTradingPlans } from '~/app/[locale]/(dashboard)/profile/_components/TradingPlanTab';
 import { DashboardPage } from '~/components/dashboard';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { PendingPage } from '~/components/PendingPage';
@@ -92,14 +91,9 @@ describe('the profile screens before their data', () => {
             texts: ['Name', 'Email', 'Role', 'Joined', 'All roles'],
         },
         {
-            name: 'trading plans',
-            screen: <PendingTradingPlans />,
-            texts: ['Plan', 'Status', 'Updated'],
-        },
-        {
             name: 'sensor hub',
             screen: <PendingSensorHub />,
-            texts: ['Locations', 'Devices', 'Subscriptions', 'Short name'],
+            texts: ['Locations', 'Devices', 'Subscriptions', 'Added'],
         },
     ])('shows the real frame of the $name screen', ({ screen, texts }) => {
         show(screen);

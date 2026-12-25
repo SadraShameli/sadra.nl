@@ -291,20 +291,6 @@ export class PropAccountRepo {
         return statement !== undefined;
     }
 
-    async isRoundInUse(id: string): Promise<boolean> {
-        const [row] = await this.database
-            .select({ id: propAccount.id })
-            .from(propAccount)
-            .where(
-                and(
-                    eq(propAccount.userId, this.userId),
-                    eq(propAccount.roundId, id),
-                ),
-            )
-            .limit(1);
-        return row !== undefined;
-    }
-
     async latestLifecycleEventOn(accountId: string): Promise<null | string> {
         const [row] = await this.database
             .select({ occurredOn: propAccountEvent.occurredOn })

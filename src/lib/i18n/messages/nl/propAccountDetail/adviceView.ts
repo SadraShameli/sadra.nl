@@ -12,7 +12,7 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
             'Niet de waarde bovenaan: hier vraag je een ander payoutbedrag aan.',
     },
     bestPayoutSize:
-        'Beste payoutbedrag {size}{sensitivity, select, sensitive { (een ander bedrag is het beste als je alleen telt wat je ontvangt)} other {}}. {figures}',
+        'Beste payoutbedrag {size}{sensitivity, select, sensitive { (een ander bedrag is het beste als je alleen telt wat je ontvangt)} other {}}.',
     cap: {
         balanceShare:
             'Hoogstens {share} van de winst: {amount}{limits, select, yes { (dit houdt je tegen)} other {}}',
@@ -93,10 +93,6 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
     },
     firmMinimum:
         'Het minimum van de firm is {minimum}, meer dan jouw {requested}.',
-    fundedCash:
-        'Verwacht vanaf nu {expected}, waarvan {realized} wordt uitbetaald.',
-    fundedMonthlyNet:
-        'Verwacht per maand {expected}, waarvan {realized} wordt uitbetaald.',
     fundedRefusal: {
         'ladder-rung-below-one-contract':
             'Een van de risico’s is te klein voor één contract bij deze stop.',
@@ -104,25 +100,28 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
             'Voor dit plan en deze stop is er niets te vergelijken.',
         'percent-needs-stop': 'Kies eerst een instrument en een stop.',
     },
-    headline: '{rule}, {date}',
+    headline: '{rule}, met je saldo van {date}.',
     ladder: {
         certainPass:
             'Elke gesimuleerde poging slaagde, maar dat betekent niet dat die van jou zeker slaagt.',
-        fastest:
-            'Snelste ladder: {ladder}. {passRate} kans om te slagen, {days} dagen, {cost} per funded account.',
-        fastestFromState:
-            'Snelste ladder vanaf nu: {ladder}. {passRate} kans om te slagen, {days} dagen, nog {cost} uit te geven.',
+        fastest: 'Snelste ladder: {ladder}.',
+        fastestFromState: 'Snelste ladder vanaf nu: {ladder}.',
         freshAttempt:
             'Een nieuwe eval: {passRate} kans om te slagen, {passDays} dagen als die slaagt, {failDays} dagen als die mislukt.',
         noneScored: 'Geen enkele ladder was te vergelijken.',
         recorded:
-            'Eerder gevonden ladder: {ladder}. {passRate} kans om te slagen, {days} dagen, {cost} per funded account ({file}, {section}, {row}).',
+            'Uit {date, select, none {een eerdere berekening} other {je berekening van {date}}}: {ladder}. {passRate} kans om te slagen, {days} dagen, {cost} per funded account.',
         recordedStale: 'Dit resultaat is verouderd.',
     },
-    limiter: {
-        balanceShare: 'de limiet van {share} van de winst ({amount})',
-        none: 'de buffer die je houdt',
-        request: 'de limiet van {amount} per payout',
+    limitName: {
+        'ceiling-cap': 'Winst om te stoppen',
+        'consistency-cap': 'Consistentieregel',
+        'cushion-cap': 'Alles wat er van je buffer over is',
+        'daily-loss-cap': 'Limiet voor dagverlies',
+        'daily-profit-cap': 'Winst om te stoppen',
+        'no-cushion': 'Geen buffer meer',
+        'personal-cap': 'Je eigen limiet',
+        'remaining-target-cap': 'Nog tot het winstdoel',
     },
     limits: {
         both: 'Telt je eigen limieten mee: je stopt voor de dag bij {loss} verlies of {profit} winst.',
@@ -136,13 +135,11 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
         statement: '{statement} ({evidence}).',
     },
     optimumLabel: {
-        candidate: '{source}: {candidate}',
         ownRequest: '{source}: jouw payoutbedrag {amount}',
-        request: '{source}: payouts van {amount}',
     },
-    ownPayoutRequest: 'Jouw payoutbedrag {amount}. {figures}',
+    ownPayoutRequest: 'Jouw payoutbedrag {amount}.',
     payout: {
-        notEligible: 'Nog geen payout: {reason}',
+        notEligible: 'Nog geen payout. {reason}',
         request:
             'Vraag {amount} aan; {cushion} blijft in het account ({basis}).',
         unreachable: 'Met je regels is deze payout niet mogelijk.',
@@ -153,20 +150,8 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
         waitQualifyingDays:
             'Je hebt nog {count, plural, one {{count, number} payoutdag} other {{count, number} payoutdagen}} nodig.',
     },
-    provenance: {
-        computed: 'berekend op {date}',
-        fingerprint: 'versie van de planregels {fingerprint}',
-        firmData: 'regels van de firm gecontroleerd op {date}',
-        firmDataUnverified: 'regels van de firm niet gecontroleerd',
-        noOpenItems: 'geen open vragen',
-        noSimulation: 'niet gesimuleerd',
-        openItems:
-            '{count, plural, one {{count, number} open vraag} other {{count, number} open vragen}}',
-        simulated: '{trials} simulaties',
-        simulatedWithSeed: '{trials} simulaties (nummer {seed})',
-        snapshot: 'saldo van {date}',
-        solver: 'versie {version}',
-    },
+    simulations:
+        '{trials} simulaties{seed, select, none {} other { (nummer {seed})}}.',
     source: {
         documented: 'Jouw regels',
         'dp-at-state': 'Beste risico per trade, vanaf nu',
@@ -178,25 +163,7 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
         'next-payout-projection': 'Volgende payout',
         'payout-size-sweep': 'Payoutbedragen vergeleken',
     },
-    stale: {
-        'funded-snapshot-stale': 'Je laatste saldo is te oud.',
-        message: 'Vul het saldo van vandaag in om weer advies te krijgen.',
-        'plan-rules-changed':
-            'De regels van het plan zijn gewijzigd sinds je dit account kocht.',
-        'session-snapshot-stale':
-            'Je laatste saldo is meer dan één handelsdag oud.',
-    },
-    startBasis: {
-        fresh: 'met een nieuw account',
-        'from-state': 'vanaf nu',
-    },
-    sweepFresh:
-        '{expected} netto per maand, waarvan {creditFree} wordt uitbetaald; {bust} kans om het account te verliezen.',
-    sweepFromState:
-        '{expected} verwacht vanaf nu, waarvan {creditFree} wordt uitbetaald; {bust} kans om het account te verliezen.',
     uncertain: '{value} ± {standardError}',
-    windowRule:
-        'Hoogstens {count, plural, one {één trade} other {{count, number} trades}} per venster',
     winner: {
         belowOneContract:
             'Beste: {candidate}, {risk} bij een buffer van {cushion}. Dat is te klein voor één {symbol}-contract met een stop van {stop} punten.',
@@ -204,5 +171,4 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
             'Beste: {candidate}, {risk} bij een buffer van {cushion}. Dat zijn {count, plural, one {{count, number} {symbol}-contract} other {{count, number} {symbol}-contracten}} ({contractRisk}) met een stop van {stop} punten.',
         plain: 'Beste: {candidate}, {risk} bij een buffer van {cushion}.',
     },
-    withdrawable: 'Je kunt {amount} opnemen, vanwege {limiters}',
 };

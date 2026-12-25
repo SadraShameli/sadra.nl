@@ -2,15 +2,14 @@ import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AcceptRiskButton } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AcceptRiskButton';
 import { AccountStage, usdCents } from '~/lib/prop-accounts';
 import { AdviceSource } from '~/lib/prop-calculator/advisor';
 
 import { dialogTitled, findDialogTitled } from '../../../components/formDialog';
-import {
-    chooseRowAction,
-    rowActionsTrigger,
-} from '../../../components/rowActionsMenu';
+import { chooseRowAction } from '../../../components/rowActionsMenu';
 import { clickColumnHeader, columnTexts } from '../tableSorting';
+import { acceptRisk } from './advicePanels';
 
 vi.mock('sonner', () => ({
     toast: { error: vi.fn(), success: vi.fn() },
@@ -88,13 +87,16 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
     function render(decisions: readonly DecisionRow[]) {
         act(() => {
             root.render(
-                <DecisionLog
-                    accountId="account-a"
-                    decidedOn="2026-09-27"
-                    decisions={decisions}
-                    stepCents={STEP_CENTS}
-                    suggestion={SUGGESTION}
-                />,
+                <>
+                    <AcceptRiskButton
+                        accountId="account-a"
+                        decidedOn="2026-09-27"
+                        decisions={decisions}
+                        risk={500}
+                        suggestion={SUGGESTION}
+                    />
+                    <DecisionLog decisions={decisions} stepCents={STEP_CENTS} />
+                </>,
             );
         });
     }
@@ -110,7 +112,7 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
     function acceptButton(): HTMLButtonElement {
         const button = [...container.querySelectorAll('button')].find(
             (candidate) =>
-                candidate.textContent === 'Accept this risk' ||
+                candidate.textContent === 'Accept $500' ||
                 candidate.textContent === 'Already accepted',
         );
         if (button === undefined) throw new Error('no accept button');
@@ -189,7 +191,7 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
     it('shows nothing for a decision whose actual risk is not recorded', () => {
         render([decisionOf()]);
 
-        expect(adherenceCells()).toEqual(['']);
+        expect(adherenceCells()).toEqual(['-Not available']);
     });
 
     it('sums the verdicts the way the weekly review counts them, leaving unrecorded decisions out', () => {
@@ -213,7 +215,7 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
     it('enables "Accept size" for a snapshot with no accepted decision', () => {
         render([]);
 
-        expect(acceptButton().textContent).toBe('Accept this risk');
+        expect(acceptButton().textContent).toBe('Accept $500');
         expect(acceptButton().disabled).toBe(false);
     });
 
@@ -239,7 +241,7 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
             }),
         ]);
 
-        expect(acceptButton().textContent).toBe('Accept this risk');
+        expect(acceptButton().textContent).toBe('Accept $500');
         expect(acceptButton().disabled).toBe(false);
     });
 
@@ -251,11 +253,11 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
             }),
         ]);
 
-        expect(acceptButton().textContent).toBe('Accept this risk');
+        expect(acceptButton().textContent).toBe('Accept $500');
         expect(acceptButton().disabled).toBe(false);
     });
 
-    it('offers to record the actual risk only on a decision that has none yet', () => {
+    it('offers to fill in the real risk of a decision', () => {
         render([
             decisionOf({
                 actualRiskCents: usdCents(47_000),
@@ -265,17 +267,13 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
             decisionOf({ id: 'd2' }),
         ]);
 
-        expect(() =>
-            rowActionsTrigger('the decision of 25 Sep 2026'),
-        ).toThrow();
         chooseRowAction('the decision of 26 Sep 2026', 'Fill in the real risk');
         expect(
             findDialogTitled('Real risk for the decision of 26 Sep 2026'),
         ).not.toBeNull();
-        expect(container.textContent).toContain('Not filled in');
     });
 
-    it('keeps the record button disabled while the actual risk is empty and rejects a negative amount with a message', async () => {
+    it('rejects a negative amount with a message and saves nothing', async () => {
         render([decisionOf()]);
         chooseRowAction('the decision of 26 Sep 2026', 'Fill in the real risk');
         const dialog = dialogTitled(
@@ -285,14 +283,12 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
             (button) => button.textContent === 'Save risk',
         );
         if (submit === undefined) throw new Error('no Record actual button');
-        expect(submit.disabled).toBe(true);
         const input = dialog.querySelector('input');
         if (input === null) throw new Error('no actual risk input');
         act(() => {
             Reflect.set(HTMLInputElement.prototype, 'value', '-5', input);
             input.dispatchEvent(new Event('input', { bubbles: true }));
         });
-        expect(submit.disabled).toBe(false);
         await act(async () => {
             submit.click();
             await new Promise((resolve) => {
@@ -304,12 +300,10 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
         expect(recordActual).not.toHaveBeenCalled();
     });
 
-    it('accepts a new size once through the mutation', () => {
+    it('accepts a risk once, after the question', () => {
         render([]);
 
-        act(() => {
-            acceptButton().click();
-        });
+        acceptRisk(container);
 
         expect(mutate).toHaveBeenCalledTimes(1);
     });

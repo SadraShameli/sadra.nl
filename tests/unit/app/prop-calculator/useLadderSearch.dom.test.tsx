@@ -129,6 +129,36 @@ describe('useLadderSearch', () => {
         });
     }
 
+    function rankedLadders(isReversed: boolean): string[] {
+        FakeWorker.instances = [];
+        start();
+        const open = new Set(FakeWorker.instances);
+        while (phase() === LadderRunPhase.Running) {
+            const waiting = [...open].filter(({ posted }) => posted.length > 0);
+            const worker = isReversed ? waiting.at(-1) : waiting[0];
+            const request = worker?.posted.pop() as
+                LadderWorkerRequest | undefined;
+            if (worker === undefined || request === undefined) {
+                throw new Error('no block is waiting');
+            }
+            act(() => {
+                worker.emit('message', {
+                    firstIndex: request.firstIndex,
+                    kind: LadderWorkerResponseKind.Scored,
+                    runId: request.runId,
+                    scores: request.ladders.map((ladder) => ({
+                        ...SCORE,
+                        ladder,
+                    })),
+                });
+            });
+        }
+        const { state }: { state: LadderSearchState } = hook();
+        return state.phase === LadderRunPhase.Succeeded
+            ? state.result.bySpeed.map(({ ladder }) => ladder.join('/'))
+            : [];
+    }
+
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         vi.stubGlobal('Worker', FakeWorker);
@@ -244,5 +274,11 @@ describe('useLadderSearch', () => {
         );
         renderIn('visible');
         expect(phase()).toBe(LadderRunPhase.Cancelled);
+    });
+
+    it('ranks equal ladders the same whichever worker answers first', () => {
+        const forward = rankedLadders(false);
+        expect(forward.length).toBeGreaterThan(25);
+        expect(rankedLadders(true)).toStrictEqual(forward);
     });
 });

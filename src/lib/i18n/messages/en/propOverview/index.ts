@@ -10,6 +10,7 @@ import { propOverviewDiversificationMessages } from './diversification';
 import { propOverviewEvSourcesMessages } from './evSources';
 import { propOverviewExpectedNetMessages } from './expectedNet';
 import { propOverviewExposureMessages } from './exposure';
+import { propOverviewFiguresMessages } from './figures';
 import { propOverviewFirmReturnsMessages } from './firmReturns';
 import { propOverviewFirmsMessages } from './firms';
 import { propOverviewFromStateMessages } from './fromState';
@@ -50,6 +51,7 @@ export const propOverviewMessages = {
     evSources: propOverviewEvSourcesMessages,
     expectedNet: propOverviewExpectedNetMessages,
     exposure: propOverviewExposureMessages,
+    figures: propOverviewFiguresMessages,
     firmReturns: propOverviewFirmReturnsMessages,
     firms: propOverviewFirmsMessages,
     fromState: propOverviewFromStateMessages,

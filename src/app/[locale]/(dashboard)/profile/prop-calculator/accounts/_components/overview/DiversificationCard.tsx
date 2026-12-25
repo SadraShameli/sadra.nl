@@ -4,7 +4,11 @@ import { memo } from 'react';
 import { FigureText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
-import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
+import {
+    DataTableAlign,
+    DataTableKind,
+    DataTableNarrowLayout,
+} from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
@@ -45,7 +49,7 @@ export const DiversificationCard = memo(function DiversificationCard({
     }
     return (
         <OverviewPanel
-            contentClassName="grid gap-6 lg:grid-cols-2"
+            contentClassName="grid items-start gap-6 lg:grid-cols-2"
             section={OverviewSectionId.Diversification}
         >
             <ShareTable
@@ -114,6 +118,7 @@ function ShareTable({
                         { desc: true, id: DiversificationCardColumn.Amount },
                     ]}
                     kind={DataTableKind.Comparison}
+                    narrowLayout={DataTableNarrowLayout.Scroll}
                     rowId={(row) => row.key}
                 />
             )}

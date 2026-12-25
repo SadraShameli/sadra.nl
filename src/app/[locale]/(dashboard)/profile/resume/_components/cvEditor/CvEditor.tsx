@@ -64,7 +64,7 @@ export function CvEditor({
 
     return (
         <form
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-6"
             noValidate
             onSubmit={form.handleSubmit(
                 (values) => {
@@ -86,7 +86,12 @@ export function CvEditor({
                 languageOptions={languageOptions}
             />
 
-            <CvEditorActions cvId={cvId} isPending={isPending} />
+            <CvEditorActions
+                cvId={cvId}
+                isDirty={form.formState.isDirty}
+                isPending={isPending}
+                onCancel={() => form.reset()}
+            />
         </form>
     );
 }

@@ -1,13 +1,12 @@
 import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
-import { Locale } from '~/lib/i18n/Locale';
-import { type LocaleFormat, localeFormat } from '~/lib/i18n/LocaleFormat';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import {
     type ExternalFirmName,
     type FirmKey,
     firmKeyId,
     FirmKeyKind,
 } from '~/lib/prop-accounts';
-import { ALL_FIRMS, type Plan } from '~/lib/prop-calculator';
+import { ALL_FIRMS } from '~/lib/prop-calculator';
 import { externalFirmCreateSchema } from '~/lib/schemas/propAccounts';
 
 export enum LedgerOnlyFirmGroup {
@@ -23,8 +22,6 @@ export interface LedgerOnlyFirmOption {
 }
 
 const NAME_COLLATOR = new Intl.Collator('en', { sensitivity: 'base' });
-const SIZE_SEPARATOR = ' · ';
-const STORED_FORMAT = localeFormat(Locale.English);
 
 export function externalFirmNameError(
     name: string,
@@ -70,7 +67,9 @@ export function ledgerOnlyFirmOptions(
     { collator }: LocaleFormat,
     externalFirms: readonly ExternalFirmName[],
 ): readonly LedgerOnlyFirmOption[] {
-    const listed = ALL_FIRMS.map((firm) =>
+    const listed = ALL_FIRMS.toSorted((a, b) =>
+        collator.compare(a.displayName, b.displayName),
+    ).map((firm) =>
         optionOf(
             { firmId: firm.id, kind: FirmKeyKind.Modeled },
             LedgerOnlyFirmGroup.Listed,
@@ -86,16 +85,7 @@ export function ledgerOnlyFirmOptions(
                 firm.name,
             ),
         );
-    return [...listed, ...own];
-}
-
-export function ledgerOnlyPlanLabel(plan: Plan, accountSize: number): string {
-    if (accountSize === plan.id.accountSize) return plan.label;
-    const ownPrefix = `${STORED_FORMAT.compactCurrency(plan.id.accountSize)}${SIZE_SEPARATOR}`;
-    const size = STORED_FORMAT.compactCurrency(accountSize);
-    return plan.label.startsWith(ownPrefix)
-        ? `${size}${SIZE_SEPARATOR}${plan.label.slice(ownPrefix.length)}`
-        : `${plan.label} at ${size}`;
+    return [...own, ...listed];
 }
 
 function optionOf(

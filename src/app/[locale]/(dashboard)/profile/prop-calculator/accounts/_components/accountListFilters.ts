@@ -23,10 +23,9 @@ import {
     firmKeyId,
     firmKeyLabel,
     firmKeyOf,
+    isEndedAccountRow,
     type LedgerOnlyPlanKey,
     type PayoutReadinessBoard,
-    type PayoutReadinessRow,
-    PayoutReadinessRowKind,
     type PlanKeyInput,
     type PlanKeyResolution,
     PlanKeyResolutionKind,
@@ -39,10 +38,6 @@ import {
 import { alertMessageKey } from '~/lib/prop-accounts/alerts';
 import { type AccountsText } from '~/lib/prop-accounts/core';
 import { accountsMessage, accountsPartText } from '~/lib/prop-accounts/core';
-import {
-    PayoutBlockReasonKind,
-    PayoutWaitBasis,
-} from '~/lib/prop-calculator/advisor';
 
 import { type AccountDetailText } from './AccountDetailText';
 import {
@@ -50,12 +45,6 @@ import {
     missingCushionReason,
 } from './accountStateReasonText';
 import { sentenceOf } from './sentenceText';
-
-export enum PayoutReadinessTier {
-    Blocked = 'blocked',
-    Eligible = 'eligible',
-    Waiting = 'waiting',
-}
 
 export interface AccountAlertSubjectView {
     readonly key: string;
@@ -112,7 +101,6 @@ export interface AccountListRow {
     readonly latestSnapshot: AccountListSnapshot | null;
     readonly plan: PlanKeyResolution;
     readonly planIssue: null | string;
-    readonly readiness: null | PayoutReadinessTier;
     readonly readOnlyNotice: null | string;
     readonly tagsNotice: null | string;
 }
@@ -147,14 +135,6 @@ export const DEFAULT_ACCOUNT_LIST_FILTERS: AccountListFilters = {
 };
 
 const NO_EXPECTED_VALUES: ReadonlyMap<string, null | number> = new Map();
-
-const READINESS_TIER_RANK: Readonly<Record<PayoutReadinessTier, number>> = {
-    [PayoutReadinessTier.Blocked]: 2,
-    [PayoutReadinessTier.Eligible]: 0,
-    [PayoutReadinessTier.Waiting]: 1,
-};
-
-const UNRANKED_READINESS = 3;
 
 export function accountFirmLabel(
     accountsText: AccountsText,
@@ -237,9 +217,6 @@ export function buildAccountListRows(
     const cushionGaps = new Map(
         boards?.cushion.unavailable.map((row) => [row.accountId, row.reason]),
     );
-    const readiness = new Map(
-        boards?.readiness.rows.map((row) => [row.accountId, row]),
-    );
     const latest = new Map<string, AccountListSnapshot>();
     for (const snapshot of snapshots) {
         const current = latest.get(snapshot.accountId);
@@ -289,7 +266,6 @@ export function buildAccountListRows(
                               ),
                           )
                           .join('; '),
-            readiness: readinessTierOf(readiness.get(account.id)),
             readOnlyNotice:
                 issues.length === 0
                     ? null
@@ -305,6 +281,19 @@ export function buildAccountListRows(
                     : null,
         };
     });
+}
+
+export function compareAccountRows(
+    { collator }: LocaleFormat,
+    left: AccountListRow,
+    right: AccountListRow,
+): number {
+    return (
+        Number(isEndedAccountRow(left.account)) -
+            Number(isEndedAccountRow(right.account)) ||
+        collator.compare(left.account.label, right.account.label) ||
+        compareText(left.account.id, right.account.id)
+    );
 }
 
 export function filterAccountRows(
@@ -333,18 +322,6 @@ export function hasActiveAccountFilters(filters: AccountListFilters): boolean {
         filters.copyGroupId !== null ||
         filters.tag !== null ||
         filters.includeArchived
-    );
-}
-
-export function orderAccountRows(
-    format: LocaleFormat,
-    rows: readonly AccountListRow[],
-): readonly AccountListRow[] {
-    return rows.toSorted(
-        (left, right) =>
-            readinessRankOf(left.readiness) -
-                readinessRankOf(right.readiness) ||
-            compareLabels(format, left, right),
     );
 }
 
@@ -416,44 +393,11 @@ function boardCushionOf(
     };
 }
 
-function compareLabels(
-    { collator }: LocaleFormat,
-    left: AccountListRow,
-    right: AccountListRow,
-): number {
-    return (
-        collator.compare(left.account.label, right.account.label) ||
-        compareText(left.account.id, right.account.id)
-    );
-}
-
 function ownerRepairText(accountsText: AccountsText): string {
     return accountsPartText(
         accountsText,
         accountsMessage('storedAccount.ownerRepair'),
     );
-}
-
-function readinessRankOf(tier: null | PayoutReadinessTier): number {
-    return tier === null ? UNRANKED_READINESS : READINESS_TIER_RANK[tier];
-}
-
-function readinessTierOf(
-    row: PayoutReadinessRow | undefined,
-): null | PayoutReadinessTier {
-    if (row === undefined) return null;
-    switch (row.kind) {
-        case PayoutReadinessRowKind.Blocked: {
-            return row.reason.kind === PayoutBlockReasonKind.PayoutPending ||
-                (row.wait !== null &&
-                    row.wait.basis !== PayoutWaitBasis.NoClosedForm)
-                ? PayoutReadinessTier.Waiting
-                : PayoutReadinessTier.Blocked;
-        }
-        case PayoutReadinessRowKind.Eligible: {
-            return PayoutReadinessTier.Eligible;
-        }
-    }
 }
 
 function readOnlyExplanation(

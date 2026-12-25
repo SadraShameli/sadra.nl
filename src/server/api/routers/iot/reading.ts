@@ -122,8 +122,6 @@ enum DeviceFilterKind {
 export interface BucketedReading {
     readonly avg: number;
     readonly bucket: Date | string;
-    readonly max: number;
-    readonly min: number;
     readonly sensor_id: number;
 }
 
@@ -223,8 +221,6 @@ function rankedBuckets(
             bucket: sql<string>`date_trunc(${granularity}, ${reading.created_at})`.as(
                 'bucket',
             ),
-            max: sql<number>`max(${reading.value})`.as('max'),
-            min: sql<number>`min(${reading.value})`.as('min'),
             newest_rank:
                 sql<number>`row_number() over (partition by ${reading.sensor_id} order by max(${reading.created_at}) desc)`.as(
                     'newest_rank',
@@ -242,8 +238,6 @@ function rankedReadings(context: ContextType, where: SQL | undefined) {
         .select({
             avg: sql<number>`${reading.value}`.as('avg'),
             bucket: sql<string>`${reading.created_at}`.as('bucket'),
-            max: sql<number>`${reading.value}`.as('max'),
-            min: sql<number>`${reading.value}`.as('min'),
             newest_rank:
                 sql<number>`row_number() over (partition by ${reading.sensor_id} order by ${reading.created_at} desc)`.as(
                     'newest_rank',
@@ -520,8 +514,6 @@ export const readingRouter = createTRPCRouter({
                 .select({
                     avg: ranked.avg,
                     bucket: ranked.bucket,
-                    max: ranked.max,
-                    min: ranked.min,
                     sensor_id: ranked.sensor_id,
                 })
                 .from(ranked)
@@ -549,13 +541,12 @@ export const readingRouter = createTRPCRouter({
                 const shownFrom = isTruncated
                     ? (points[0]?.at ?? from.getTime())
                     : from.getTime();
-                const highestValue = Math.max(...sensorRows.map((r) => r.max));
-                const lowestValue = Math.min(...sensorRows.map((r) => r.min));
+                const values = points.map(({ value }) => value);
                 out.push({
-                    highest: Math.round(highestValue * 100) / 100,
+                    highest: Math.max(...values),
                     is_truncated: isTruncated,
                     latestReading: lastPoint,
-                    lowest: Math.round(lowestValue * 100) / 100,
+                    lowest: Math.min(...values),
                     period: readingsPeriodOf(to.getTime() - shownFrom),
                     readings: points,
                     sensor: s,

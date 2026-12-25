@@ -4,6 +4,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchAccountDetailStateMessages: Translated<
     typeof accountDetailStateMessages
 > = {
+    afterPayout: 'Na je payout van {amount}',
     alerts: {
         notChecked: {
             dayLoss:
@@ -23,21 +24,18 @@ export const dutchAccountDetailStateMessages: Translated<
             unknown: 'Niet bekend',
             'within-plan': 'Je volgde het plan en verloor toch',
         },
-        title: 'Waarom het account verloren ging',
     },
     consistency: {
+        broken: 'Consistentieregel overtreden',
         evaluated:
-            'Je beste dag is {bestDay} van {total} winst; de regel is {rule}{violated, select, yes {, en die is overtreden} other {}}{note, select, none {} other { ({note})}}.',
-        noRule: 'Deze fase heeft geen consistentieregel.',
+            'Je beste dag is {bestDay}, je totale winst {total}. De regel: {rule}.',
+        met: 'Aan de consistentieregel voldaan',
         notEvaluated:
             'Vul je beste dag in om de regel van {rule} te controleren.',
     },
     cushion: 'Buffer',
-    dashboardName: '{plan}, bij de firm {alias}',
-    empty: {
-        description: 'Je ziet dan hoeveel je nog mag verliezen.',
-        title: 'Vul eerst een saldo in',
-    },
+    dashboardName: 'Naam bij de firm: {alias}',
+    enterBalance: 'Saldo invullen',
     firmCountConsequence:
         'Je buffer staat er niet, omdat de payouts bij deze firm niet bekend zijn.',
     floor: 'Drawdownlimiet',
@@ -47,26 +45,21 @@ export const dutchAccountDetailStateMessages: Translated<
         balanceHistory: 'Saldo’s',
         deleted: 'Saldo verwijderd.',
         deleteDescription: 'Het saldo wordt definitief verwijderd.',
-        deleteTitle: 'Dit saldo verwijderen?',
+        deleteTitle: 'Het saldo van {amount} op {date} verwijderen?',
         empty: 'Nog geen saldo’s',
-        event: 'Gebeurtenis',
-        highestEod: 'Hoogste aan het einde van een dag',
-        latest: 'Laatste saldo <strong>{balance}</strong> op {date}{highest, select, none {} other {, hoogste {highest}}}{days, select, none {} other {, {days} handelsdagen}}',
-        lifecycleEvents: 'Gebeurtenissen',
+        highestEod: 'Hoogste slotsaldo',
+        period: {
+            all: 'Alles',
+            label: 'Periode',
+            stage: 'Deze fase',
+        },
         row: 'het saldo van {date}',
         tradingDays: 'Handelsdagen',
-    },
-    ledgerOnlyPlan: {
-        accountSize: 'Accountgrootte',
-        note: 'Je houdt hier alleen het geld bij, dus er is geen advies.',
-        plan: 'Plan',
-        tracking: 'Wat je bijhoudt',
     },
     live: {
         approximation:
             'Dit zijn de algemene liveregels van de firm, niet die van precies dit plan.',
         contractLimit: 'Contractlimiet',
-        cushionPercent: 'Deel van de buffer per trade',
         dailyLossLimit: 'Limiet voor dagverlies',
         drawdown: 'Drawdown',
         drawdownValue: '{amount} {kind}',
@@ -74,19 +67,23 @@ export const dutchAccountDetailStateMessages: Translated<
         minimumPayout: 'Kleinste payout',
         minis: '{count} mini’s',
         no: 'Nee',
-        noRule: 'De firm heeft zo’n regel niet voor dit plan.',
-        notModeled: 'De liveregels van dit plan zijn niet bekend',
+        notModeled: 'De liveregels van dit plan zijn niet bekend.',
+        ofCushion: '{share} van de buffer',
         payoutShare: 'Jouw deel van een payout',
-        pending: 'Vul een livesaldo in om de liveregels te zien',
+        pending: 'Vul een livesaldo in om de liveregels te zien.',
         requiresLock: 'Pas een payout als de drawdown vaststaat',
+        riskPerTrade: 'Risico per trade',
         yes: 'Ja',
     },
-    liveNotModeled: 'De liveregels van dit plan zijn niet bekend.',
-    lock: 'Drawdownlimiet blijft staan',
-    locked: 'Ja',
+    locked: 'Verschuift niet meer',
+    moneyOnly: {
+        detail: 'De regels van dit account zijn hier niet bekend, dus er is geen advies. Payouts en kosten tellen wel mee.',
+        title: 'Je houdt alleen het geld bij',
+    },
+    nearLimit: 'Nog maar {amount} voordat je dit account verliest',
     noFirmAccount:
         'Er is geen account van deze firm gevonden, dus het aantal payouts is onbekend.',
-    notLocked: 'Nog niet',
+    notLocked: 'Schuift nog mee omhoog met je saldo',
     performance: {
         incomparable: {
             'funded-reset':
@@ -107,25 +104,26 @@ export const dutchAccountDetailStateMessages: Translated<
             'funded-reset':
                 'De payoutplanner kent de funded reset van dit account niet.',
             'not-funded': 'De payoutplanner werkt alleen voor funded accounts.',
-            'payout-after-snapshot':
-                'Vul eerst een nieuw saldo in, want je had een payout.',
             'unreadable-rules':
                 'Je eigen limieten voor dit account zijn niet te lezen.',
         },
     },
     planRules: {
-        all: '{count, plural, one {Alle {count, number} regels} other {Alle {count, number} regels}}',
-        beforeLive:
-            'Deze regels golden voordat het account live ging. De regels die nu gelden, staan bij “Liveregels”.',
+        checkedOn: 'Gecontroleerd bij de firm op {date}.',
+        current: '{title}, geldt nu',
+        eval: 'Eval',
+        funded: 'Funded',
         name: '{firm} {plan}',
-        none: 'Geen',
+        openItems:
+            '{count, plural, one {{count, number} punt is niet zeker} other {{count, number} punten zijn niet zeker}}',
         optionsTaken: 'Extra opties',
         unavailable:
             'De regels zijn niet te tonen, omdat het plan niet is gevonden.',
+        unknown:
+            'De regels van dit account zijn niet bekend. Kies een plan om ze te zien.',
     },
     refreshFailed: 'Het account kon niet worden vernieuwd',
     replacement: {
-        empty: 'Dit account vervangt geen ander account',
         measuredLag:
             'Dagen tot een nieuw account op dit plan: {days} (uit {n})',
         missing: 'Dit account vervangt een account dat niet meer bestaat.',
@@ -134,19 +132,19 @@ export const dutchAccountDetailStateMessages: Translated<
         replacedBy: 'Vervangen door <accounts></accounts>',
         replaces: 'Vervangt <account>{name}</account>',
     },
+    roomNotKnown:
+        'De liveregels van dit plan zijn niet bekend, dus de limiet is niet bekend.',
     rulebookConsequence: 'Je buffer staat er pas als je regelboek geladen is.',
     section: {
-        accountState: 'Buffer en drawdown',
         alerts: 'Meldingen',
         events: 'Gebeurtenissen',
         fees: 'Kosten',
         livePreview: 'Als je live gaat',
         liveRules: 'Liveregels',
         payouts: 'Payouts',
-        performance: 'Sinds het vorige saldo',
         planRules: 'Planregels',
         replacement: 'Vervangen accounts',
-        simulate: 'Dit plan simuleren',
+        simulate: 'Dit plan vanaf dag één',
         snapshots: 'Saldo’s',
         valueAndPayout: 'Waarde en volgende payout',
         violations: 'Overtredingen',
@@ -160,18 +158,17 @@ export const dutchAccountDetailStateMessages: Translated<
                 'Zonder instrument en stop worden risico’s niet op hele contracten afgerond.',
         },
         freshStart:
-            'De simulator begint met een nieuw account, niet met je huidige saldo',
+            'De simulator begint met een nieuw account, niet met je huidige saldo.',
         lag: '{days} handelsdagen tot een nieuw account, uit {samples} van jezelf.',
-        live: 'De simulator werkt niet voor live accounts.',
         rulebookFailed: 'Je regelboek kon niet worden geladen: {reason}',
-        rulebookPending: 'Je regelboek wordt nog geladen.',
-        withMeasuredLag:
-            'Openen in simulator met je eigen dagen tot een nieuw account',
+        withMeasuredLag: 'Openen met je eigen wachtdagen',
     },
     snapshotForm: {
         add: 'Saldo toevoegen',
         added: 'Saldo van {date} toegevoegd.',
-        title: 'Saldo toevoegen',
+        edit: 'Saldo bewerken',
+        save: 'Saldo opslaan',
+        saved: 'Saldo van {date} opgeslagen.',
     },
     storedRecord: {
         fee: {
@@ -192,9 +189,19 @@ export const dutchAccountDetailStateMessages: Translated<
         },
         title: 'Er klopt iets niet in dit account',
     },
+    tab: {
+        balances: 'Saldo’s',
+        log: 'Logboek',
+        money: 'Geld',
+        outlook: 'Vooruitzicht',
+        rules: 'Regels',
+        today: 'Vandaag',
+    },
     unlistedFirm:
         'Tot je eigen firms geladen zijn, staat deze als “Andere firm”.',
     upgrade: {
+        balancesFirst:
+            'Verwijder eerst de saldo’s van dit account; een plan vraagt er andere gegevens bij.',
         change: 'Dit wijzigt {change}.',
         confirm: 'Ja, wijzig dit',
         done: '{account} heeft nu een plan.',
@@ -202,5 +209,5 @@ export const dutchAccountDetailStateMessages: Translated<
         submit: 'Plan kiezen',
         title: 'Kies een plan',
     },
-    valueStrip: 'Waarde en wat je nu doet',
+    valueStrip: 'Je account nu',
 };

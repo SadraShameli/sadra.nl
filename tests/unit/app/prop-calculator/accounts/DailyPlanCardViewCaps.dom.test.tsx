@@ -127,18 +127,18 @@ describe('the daily plan card shows the window rule, the caps and the consistenc
     it('prints the trade window rule', () => {
         render({ maxTradesPerWindow: 1 });
 
-        expect(container.textContent).toContain('At most one trade per window');
+        expect(container.textContent).toContain('Trades per window, at most1');
     });
 
-    it('pluralises the window rule above one trade', () => {
+    it('prints the number of trades above one', () => {
         render({ maxTradesPerWindow: 2 });
 
-        expect(container.textContent).toContain('At most 2 trades per window');
+        expect(container.textContent).toContain('Trades per window, at most2');
     });
 
     it('leaves the window rule out when one day allows no more trades than one window, so two limits never disagree', () => {
         render({ maxTradesPerDay: 1, maxTradesPerWindow: 2 });
-        expect(container.textContent).not.toMatch(/2 trades per/u);
+        expect(container.textContent).not.toContain('Trades per window');
     });
 
     it('says when the plan ends for trades still to be made, never that the day has stopped', () => {
@@ -160,7 +160,7 @@ describe('the daily plan card shows the window rule, the caps and the consistenc
             },
         });
         expect(container.textContent).toContain(
-            'today. This is all that is left above the drawdown limit; losing it ends the',
+            '$3,460 (All that is left of your cushion)',
         );
         expect(container.textContent).not.toContain('intact');
     });
@@ -173,9 +173,7 @@ describe('the daily plan card shows the window rule, the caps and the consistenc
             },
         });
 
-        expect(container.textContent).toContain(
-            'You can lose at most $1,500 today. Because of the daily loss limit.',
-        );
+        expect(container.textContent).toContain('$1,500 (Daily loss limit)');
     });
 
     it('prints the daily profit ceiling and the ConsistencyCap text with its figure', () => {
@@ -190,11 +188,9 @@ describe('the daily plan card shows the window rule, the caps and the consistenc
         });
 
         const text = container.textContent;
-        expect(text).toContain('Stop at a profit of $400 today.');
         expect(text).toContain(
-            'More than $400 profit today would delay your payout.',
+            'Stop for today at a profit of$400 (Consistency rule)',
         );
-        expect(text).not.toContain('Because of the consistency rule.');
     });
 
     it('prints one ceiling line when the daily ceiling and the rule ceiling are the same', () => {
@@ -208,9 +204,7 @@ describe('the daily plan card shows the window rule, the caps and the consistenc
             rungs: [rung(200, 400)],
         });
 
-        expect(container.textContent.split('Stop at a profit of')).toHaveLength(
-            2,
-        );
+        expect(container.textContent.split('$400 (')).toHaveLength(2);
     });
 
     it('prints both ceilings when a personal cap makes the daily ceiling tighter than the rule ceiling', () => {
@@ -227,12 +221,8 @@ describe('the daily plan card shows the window rule, the caps and the consistenc
         });
 
         const text = container.textContent;
-        expect(text).toContain(
-            'Stop at a profit of $200 today. Because of your own limit.',
-        );
-        expect(text).toContain(
-            'The rules allow at most $400 profit. Because of the profit you stop at today.',
-        );
+        expect(text).toContain('$200 (Your own limit)');
+        expect(text).toContain('$400 (Profit to stop at)');
     });
 
     it('prints no ceiling line when no ceiling applies', () => {
@@ -260,9 +250,7 @@ describe('the daily plan card shows the window rule, the caps and the consistenc
         expect(text).toContain(
             'No trade fits the consistency rule today. You may trade, but your payout then comes later.',
         );
-        expect(text).toContain(
-            'More than $0.50 profit today would delay your payout.',
-        );
+        expect(text).toContain('$0.50 (Consistency rule)');
     });
 
     it('still says "No trade is placeable today" when a loss cap leaves no room', () => {

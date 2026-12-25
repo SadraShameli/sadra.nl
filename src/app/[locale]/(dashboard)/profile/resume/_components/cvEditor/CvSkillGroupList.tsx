@@ -30,7 +30,12 @@ export function CvSkillGroupList({
             itemNoun={t('skillGroup')}
             onAdd={() => groups.append({ items: [], label: '' })}
             onMove={groups.move}
-            onRemove={groups.remove}
+            onRemove={(index) => {
+                const removed = form.getValues(`${path}.groups.${index}`);
+                groups.remove(index);
+                return () =>
+                    groups.insert(index, removed, { shouldFocus: false });
+            }}
             renderItem={(_, index) => (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
                     <CvTextField

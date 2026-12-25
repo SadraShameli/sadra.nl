@@ -1,138 +1,174 @@
-import { type bankrollMessages } from '~/lib/i18n/messages/en/propToolPages/bankroll';
+import {
+    type bankrollMessages,
+    type numberRuleMessages,
+} from '~/lib/i18n/messages/en/propToolPages/bankroll';
 import { type Translated } from '~/lib/i18n/messages/Translated';
 
-const HORIZON_INFO = 'Hoe ver je vooruit kijkt.';
-const REINVEST_INFO =
-    'Het deel van elke payout voor nieuwe pogingen, van 0 tot 1. Leeg betekent dat je alles houdt.';
+export const dutchNumberRuleMessages: Translated<typeof numberRuleMessages> = {
+    any: 'Vul een getal van {min} tot en met {max} in.',
+    example: 'Bijv. {value}',
+    list: 'Vul getallen van {min} tot en met {max} in, met puntkomma’s ertussen.',
+    tooMany: 'Vul hoogstens {max} waarden in.',
+    whole: 'Vul een heel getal van {min} tot en met {max} in.',
+    wholeList:
+        'Vul hele getallen van {min} tot en met {max} in, met puntkomma’s ertussen.',
+};
 
 export const dutchBankrollMessages: Translated<typeof bankrollMessages> = {
     batch: {
-        attempts: 'Pogingen',
-        attemptsInfo: 'Hoeveel pogingen je wilt kopen.',
-        attemptsPlaceholder: 'Bijvoorbeeld 40',
-        compoundDistribution: 'Uit de simulatie',
-        crossCheck: 'Snelle schatting',
-        crossCheckCaption: 'Alleen om mee te vergelijken',
+        compoundDistribution: 'De kans op verlies komt uit de simulatie.',
         empty: 'Vul een aantal pogingen in om het resultaat te zien.',
-        fundedValueRatio: 'Payouts per $ 1 kosten',
+        fundedValueRatio:
+            'Wat een funded account uitbetaalt per $ 1 kosten van een poging',
         info: 'Wat een vast aantal pogingen oplevert en de kans dat ze samen geld verliezen.',
         lossProbability: 'Kans op verlies',
         meanNet: 'Verwacht netto',
-        title: 'Een aantal pogingen',
+        title: 'Een vast aantal pogingen',
     },
     curve: {
         attempts: 'Pogingen',
         budget: 'Budget',
-        budgets: 'Budgetten',
-        budgetsInfo: 'Tot {max} bedragen in dollars, met puntkomma’s ertussen.',
-        budgetsPlaceholder: 'Bijvoorbeeld 5000; 10000; 20000',
         empty: 'Vul budgetten in om te zien wat elk budget oplevert.',
         expectedNet: 'Verwacht netto',
-        expectedPayouts: 'Verwachte payouts',
-        expectedSpend: 'Verwachte uitgaven',
+        expectedPayouts: 'Payouts',
+        expectedSpend: 'Uitgaven',
         info: 'Hoeveel pogingen je met elk budget koopt en wat ze opleveren.',
         lossProbability: 'Kans op verlies',
-        netP10: 'Netto, slecht scenario',
-        netP90: 'Netto, goed scenario',
+        netP10: 'Slecht scenario',
+        netP90: 'Goed scenario',
         notPriced: 'Dit budget is niet berekend.',
         table: 'Uitgaven en payouts per budget',
-        title: 'Uitgaven en payouts',
-        tooMany: 'Vul hoogstens {max} budgetten in.',
+        title: 'Wat elk budget oplevert',
     },
     cycle: {
-        days: 'Dagen per cyclus',
-        daysInfo: 'Optioneel. Handelsdagen in één cyclus.',
         description: '× {multiple} per {days} handelsdagen',
-        heading: 'Je eigen groei',
-        illustration:
-            'Voorbeeld met je eigen groei, geen voorspelling ({cycle}): <figure></figure>',
-        info: 'Optioneel. Vul in hoeveel je bankroll volgens jou per cyclus groeit en zie waar dat uitkomt.',
-        multiple: 'Groei per cyclus',
-        multipleInfo: 'Optioneel. 2 betekent dat de bankroll verdubbelt.',
+        heading: 'Vergelijken met je eigen groei',
     },
-    emptyTitle: 'Nog geen resultaat',
+    field: {
+        bankroll: {
+            info: 'Elke kaart op deze pagina gebruikt dit bedrag. De knop vult in wat je prop-accounts beschikbaar hebben.',
+            label: 'Bankroll ($)',
+        },
+        'batch-attempts': {
+            info: 'Hoeveel pogingen je wilt kopen.',
+            label: 'Pogingen',
+        },
+        capacity: {
+            info: 'Het hoogste aantal accounts tegelijk, evals meegerekend. Leeg betekent wat het plan toestaat.',
+            label: 'Accounts tegelijk',
+        },
+        'curve-budgets': {
+            info: 'Tot 10 bedragen om te vergelijken.',
+            label: 'Budgetten ($)',
+        },
+        'cycle-days-a': {
+            info: 'Hoelang je eigen groei duurt met je huidige risico.',
+            label: 'Cyclus (handelsdagen)',
+        },
+        'cycle-days-b': {
+            info: 'Hoelang je eigen groei duurt met risico B.',
+            label: 'Cyclus met risico B (handelsdagen)',
+        },
+        'cycle-multiple-a': {
+            info: 'Hoeveel je bankroll volgens jou in één cyclus groeit. 2 betekent dat hij verdubbelt.',
+            label: 'Groei per cyclus (×)',
+        },
+        'cycle-multiple-b': {
+            info: 'Hoeveel je bankroll volgens jou in één cyclus groeit met risico B.',
+            label: 'Groei met risico B (×)',
+        },
+        horizon: {
+            info: 'Hoe ver je vooruitkijkt.',
+            label: 'Vooruitkijken (handelsdagen)',
+        },
+        'levers-request-sizes': {
+            info: 'Tot 10 bedragen om te proberen.',
+            label: 'Payoutbedragen om te proberen ($)',
+        },
+        'levers-risks': {
+            info: 'Tot 10 bedragen om te proberen.',
+            label: 'Risico’s per trade om te proberen ($)',
+        },
+        'levers-trades-per-day': {
+            info: 'Tot 10 aantallen om te proberen.',
+            label: 'Trades per dag om te proberen',
+        },
+        'loss-threshold': {
+            info: 'De hoogste kans op verlies die je accepteert. Die bepaalt welke bankroll je nodig hebt.',
+            label: 'Geaccepteerde verlieskans (%)',
+        },
+        'monthly-budget': {
+            info: 'Het meeste dat je in één maand aan nieuwe pogingen uitgeeft.',
+            label: 'Maandbudget ($)',
+        },
+        'payout-lag': {
+            info: 'Handelsdagen tussen een payout en het geld op je rekening. Leeg betekent 0.',
+            label: 'Wachttijd payout (handelsdagen)',
+        },
+        reinvest: {
+            info: 'Het deel van elke payout dat je voor nieuwe pogingen gebruikt.',
+            label: 'Payouts opnieuw ingezet (%)',
+        },
+        'risk-b': {
+            info: 'Het risico per trade dat je met je huidige wilt vergelijken.',
+            label: 'Risico B ($ per trade)',
+        },
+        'round-budget': {
+            info: 'Het meeste dat je in de hele periode aan pogingen uitgeeft.',
+            label: 'Totaal budget ($)',
+        },
+    },
+    fixFields: 'Verbeter het gemarkeerde veld om het resultaat te zien.',
     growth: {
+        finalBad: 'Aan het einde, slecht',
+        finalGood: 'Aan het einde, goed',
+        finalMiddle: 'Aan het einde, midden',
         measuredCycleDays: 'Dagen per cyclus',
         multiple: 'Groei van de bankroll',
+        own: 'Met je eigen groei',
+        ownCaption: '{cycle}, geen voorspelling',
     },
     levers: {
-        bankroll: 'Bankroll',
-        bankrollInfo: 'Het bedrag dat je kunt verliezen, in dollars.',
-        bankrollPlaceholder: 'Vul je bankroll in',
-        deltaEvPerAttempt: 'Verwacht per poging',
-        deltaLossRisk: 'Verschil in kans op verlies',
-        deltaMonthlyNet: 'Verschil in netto per maand',
-        deltaPass: 'Verschil in kans om te slagen',
-        deltaPays: 'Verschil in kans op een payout',
-        empty: 'Vul je bankroll in en minstens één lijst met waarden om te proberen.',
+        changes: 'Bedragen en procentpunten tonen het verschil met nu.',
+        deltaEvPerAttempt: 'Per poging',
+        deltaMonthlyNet: 'Netto per maand',
+        deltaPass: 'Kans om te slagen',
+        deltaPays: 'Kans op een payout',
+        empty: 'Vul hierboven je bankroll in en minstens één lijst met waarden om te proberen.',
         info: 'Verander steeds één ding en zie wat het met je resultaten doet.',
         kind: {
             base: 'Zoals het nu is',
             'request-size': 'Bedrag per payout',
-            risk: 'Risico',
+            risk: 'Risico per trade',
             'trades-per-day': 'Trades per dag',
         },
         label: {
-            conflictsWithEvalSizing: 'Niet volgens je regels voor evals',
-            requestUnchanged: 'Je payoutbedrag blijft gelijk',
+            conflictsWithEvalSizing:
+                'Een ander risico of aantal trades volgt je regels voor evals niet.',
+            requestUnchanged: 'Het payoutbedrag in je regelboek blijft gelijk.',
         },
         lever: 'Wat verandert',
         lossRisk: 'Kans op verlies',
-        note: 'Opmerking',
-        requestSizes: 'Bedrag per payout',
-        requestSizesInfo:
-            'Bedragen om te proberen in dollars, met puntkomma’s ertussen.',
-        requestSizesPlaceholder: 'Bijvoorbeeld 500; 1000',
-        risks: 'Risico per trade',
-        risksInfo:
-            'Bedragen om te proberen in dollars, met puntkomma’s ertussen.',
-        risksPlaceholder: 'Bijvoorbeeld 200; 300',
-        title: 'Wat als je één ding verandert',
-        tradesPerDay: 'Trades per dag',
-        tradesPerDayInfo: 'Aantallen om te proberen, met puntkomma’s ertussen.',
-        tradesPerDayPlaceholder: 'Bijvoorbeeld 1; 2',
-        value: 'Waarde',
+        named: '{name}: {value}',
+        title: 'Wat maakt het meeste verschil?',
     },
-    listIssue: {
-        numbers: 'Vul getallen boven 0 in, met puntkomma’s ertussen.',
-        'whole-numbers':
-            'Vul hele getallen boven 0 in, met puntkomma’s ertussen.',
-    },
-    notSet: 'Niet ingesteld',
     projection: {
         bankrollP10: 'Slecht scenario',
         bankrollP50: 'Midden',
         bankrollP90: 'Goed scenario',
-        capacity: 'Accounts tegelijk',
-        capacityInfo:
-            'Optioneel. Het hoogste aantal accounts tegelijk, evals meegerekend. Leeg betekent wat het plan toestaat.',
         cardsBought: 'Gekochte pogingen',
-        empty: 'Vul een startbankroll en een periode in.',
+        empty: 'Vul je bankroll in en hoe ver je vooruitkijkt.',
         finalNetNegative: 'Kans op verlies aan het einde',
-        horizon: 'Handelsdagen',
-        horizonInfo: HORIZON_INFO,
-        info: 'Wat er gebeurt als je payouts gebruikt om nieuwe pogingen te kopen.',
+        info: 'Wat er met je bankroll gebeurt als je payouts gebruikt om nieuwe pogingen te kopen.',
         month: 'Maand',
         monthDay: '{month} (dag {day})',
         monthEnds: 'Bankroll aan het eind van elke maand',
         monthEndTable: 'Bankroll per maand',
-        monthlyBudget: 'Maandbudget',
-        monthlyBudgetInfo:
-            'Optioneel. Het meeste dat je in één maand aan nieuwe pogingen uitgeeft.',
         pathRuin: 'Kans dat de bankroll opraakt',
-        payoutLag: 'Dagen tot een payout binnen is',
-        payoutLagInfo:
-            'Handelsdagen tussen een payout en het geld op je rekening. Leeg betekent 0.',
         payoutsP50: 'Payouts',
-        reinvest: 'Deel dat je opnieuw gebruikt',
-        reinvestInfo: REINVEST_INFO,
-        roundBudget: 'Totaal budget',
-        roundBudgetInfo:
-            'Optioneel. Het meeste dat je in de hele periode aan pogingen uitgeeft.',
+        showTable: 'Tabel per maand',
         spendP50: 'Uitgaven',
-        start: 'Startbankroll',
-        startInfo: 'Het geld waarmee je begint, in dollars.',
-        title: 'Vooruitkijken',
+        title: 'Je bankroll maand voor maand',
     },
     rulebook: {
         notice: {
@@ -147,14 +183,16 @@ export const dutchBankrollMessages: Translated<typeof bankrollMessages> = {
             'user-outdated':
                 'Je regelboek kon niet worden vernieuwd, dus een eerdere versie wordt gebruikt.',
         },
-        owner: { default: 'de standaardregels', user: 'je regelboek' },
+        owner: {
+            default: 'de standaardregels',
+            inputs: 'je invoer',
+            user: 'je regelboek',
+        },
+        payoutBasis:
+            'Rekent met {payout} per payout, uit {owner}, en laat minstens {cushion} op het account staan.',
     },
     sameEv: {
-        bankroll: 'Bankroll',
-        bankrollInfo:
-            'Het bedrag waaruit beide strategieën uitgeven, in dollars.',
-        bankrollPlaceholder: 'Vul je bankroll in',
-        empty: 'Vul je bankroll en een risico voor strategie B in.',
+        empty: 'Vul je bankroll en risico B in.',
         evPerAttempt: 'Verwacht per poging',
         info: 'Twee risico’s kunnen per poging evenveel opleveren, terwijl je bij één ervan veel vaker je bankroll verliest.',
         lossRisk: 'Kans op verlies',
@@ -165,34 +203,32 @@ export const dutchBankrollMessages: Translated<typeof bankrollMessages> = {
         attemptCost: 'Kosten per poging',
         attemptPays: 'Kans dat een poging uitbetaalt',
         attemptsAffordable: 'Pogingen die je kunt kopen',
+        bankrollHint: 'Wat je aan pogingen kunt uitgeven.',
         batchNetNegative: 'Kans op verlies',
-        budget: 'Budget',
-        budgetInfo: 'Wat je aan pogingen kunt uitgeven, in dollars.',
-        budgetPlaceholder: 'Vul je budget in',
         budgetShort:
             'Je hebt minstens {budget} ({attemptsText} {attempts, plural, one {poging} other {pogingen}}) nodig voor de kans op verlies die je accepteert',
         budgetWithAttempts:
             '{budget} ({attempts, select, 1 {1 poging} other {{attempts} pogingen}})',
-        empty: 'Vul een budget in om te zien wat je ermee kunt.',
-        headline: 'Belangrijkste cijfer',
-        ignoresPayoutSize: 'Kijkt niet naar de grootte van payouts',
-        info: 'Hoe groot de kans is dat je met dit budget geld verliest en hoeveel je nodig hebt om veiliger te zijn.',
-        lossThreshold: 'Geaccepteerde kans op verlies',
-        lossThresholdInfo:
-            'Optioneel. Van 0 tot 0,5, dus 0,1 is 10%. Leeg gebruikt je regelboek.',
-        lossThresholdPlaceholder: 'Bijvoorbeeld 0,1',
+        empty: 'Vul je bankroll in om te zien wat je ermee kunt.',
+        horizonHint: '252 is één jaar.',
+        ignoresPayoutSize: 'Kijkt niet naar de grootte van payouts.',
+        info: 'Hoe groot de kans is dat je met deze bankroll geld verliest en hoeveel je nodig hebt om veiliger te zijn.',
+        lossThresholdHint: 'Leeg gebruikt je regelboek.',
         maxAttempts:
             'Je invoer staat {attempts, select, 1 {1 poging} other {{attempts} pogingen}} toe, maar deze cijfers tellen één poging tegelijk.',
-        minimumBudget: 'Budget dat je nodig hebt',
+        minimumBudget: 'Bankroll die je nodig hebt',
+        moreFields: 'Meer grenzen',
         noPayout:
             'Kans op geen payout in {attempts, select, 1 {1 poging} other {{attempts} pogingen}}',
-        noPositiveEdge:
-            'Je verliest gemiddeld geld, dus geen enkel budget maakt dit veilig.',
+        noPositiveEdge: 'Je verliest gemiddeld geld.',
+        noPositiveEdgeDetail:
+            'Geen enkele bankroll maakt dit veilig. Je bankroll en geaccepteerde verlieskans laten daarom alleen zien hoeveel pogingen je kunt kopen. Verander eerst je invoer.',
         perAttempt: 'Per poging',
-        thresholdNotSet: 'Niet ingevuld',
-        title: 'Je budget',
-        useAvailable: 'Je beschikbare bankroll gebruiken ({amount})',
-        yourBudget: 'Je budget',
+        reinvestHint: 'Leeg betekent alles houden.',
+        thresholdNotSet: 'Vul de verlieskans in die je accepteert.',
+        title: 'Je bankroll',
+        useAvailable: 'Gebruik {amount}',
+        yourBudget: 'Je bankroll',
     },
     setupRealized: {
         attemptPays: 'Pogingen die uitbetaalden',
@@ -203,44 +239,31 @@ export const dutchBankrollMessages: Translated<typeof bankrollMessages> = {
         failure: 'Je eigen cijfers konden niet worden geladen.',
         heading: 'Uit je eigen accounts',
         label: 'Eigen',
-        minimumBudget: 'Budget dat je nodig hebt',
+        minimumBudget: 'Bankroll die je nodig hebt',
         noPayout:
             'Kans op geen payout in {attempts, select, 1 {1 poging} other {{attempts} pogingen}}',
         noPositiveEdge:
-            'Je afgelopen pogingen verloren gemiddeld geld, dus geen enkel budget maakt dit veilig.',
+            'Je afgelopen pogingen verloren gemiddeld geld, dus geen enkele bankroll maakt dit veilig.',
         sampleNote: '{note}.',
         sampleSize: '{count, select, 1 {1 poging} other {{count} pogingen}}',
         source: 'Op basis van {count} afgelopen pogingen; gekopieerde accounts tellen één keer.',
+        tooFew: 'Je hebt {count, plural, one {# afgelopen poging} other {# afgelopen pogingen}}. Vanaf {minimum} tonen we hier je eigen kans en bankroll.',
     },
     strategy: {
-        conflict: 'Strategie B: {warning}',
-        heading: 'Strategie {label}',
-        risk: 'Risico van strategie B',
-        riskInfo:
-            'Risico per trade in dollars. Strategie A gebruikt het risico uit je invoer.',
-        riskPlaceholder: 'Bijvoorbeeld 500',
+        heading: 'Risico {label}',
+        headingWithRisk: 'Risico {label}: {risk} per trade',
+    },
+    tab: {
+        attempts: 'Pogingen en budgetten',
+        compare: 'Twee risico’s',
+        'look-ahead': 'Vooruitkijken',
+        'what-if': 'Eén ding veranderen',
     },
     twoStrategies: {
-        cycleDays: 'Dagen per cyclus {label}',
-        cycleDaysInfo:
-            'Optioneel. Handelsdagen in één cyclus van strategie {label}.',
-        cycleInfo:
-            'Optioneel. Vul voor beide strategieën je eigen groei per cyclus in om ze te vergelijken.',
-        cycleMultiple: 'Groei per cyclus {label}',
-        cycleMultipleInfo:
-            'Optioneel. 2 betekent dat de bankroll van strategie {label} verdubbelt.',
-        empty: 'Vul een startbankroll, een periode en een risico voor strategie B in.',
-        finalBankroll: 'Bankroll aan het einde (slecht, midden, goed)',
-        horizon: 'Handelsdagen',
-        horizonInfo: HORIZON_INFO,
-        illustration:
-            'Voorbeeld met je eigen groei, strategie {label} ({cycle}): <figure></figure>',
-        illustrationLabel: 'Voorbeeld met je eigen groei',
-        info: 'Vergelijkt je huidige risico (A) met een ander risico (B). De andere instellingen komen uit “Vooruitkijken”.',
-        reinvest: 'Deel dat je opnieuw gebruikt',
-        reinvestInfo: REINVEST_INFO,
-        start: 'Startbankroll',
-        startInfo: 'Het geld waarmee beide strategieën beginnen, in dollars.',
-        title: 'Twee strategieën',
+        conflict: 'Een ander risico dan nu volgt je regels voor evals niet.',
+        empty: 'Vul je bankroll, hoe ver je vooruitkijkt en risico B in.',
+        info: 'Vergelijkt je huidige risico (A) met een ander risico (B). De rest blijft gelijk.',
+        riskA: 'Risico A is {risk}, uit je invoer.',
+        title: 'Je risico tegenover een ander',
     },
 };

@@ -1,7 +1,6 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { RefreshCw } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { z } from 'zod';
@@ -9,15 +8,14 @@ import { z } from 'zod';
 import { NoConnectionPanel } from '~/app/[locale]/(dashboard)/profile/accounting/_components/NoConnectionPanel';
 import { useActiveCredentials } from '~/app/[locale]/(dashboard)/profile/accounting/_components/useActiveCredentials';
 import { LoadErrorNotice, LoadNotice } from '~/components/LoadedContent';
-import { PendingPage, useIsPagePending } from '~/components/PendingPage';
+import { PendingPage } from '~/components/PendingPage';
 import {
     type StaleCheckQuery,
     StaleDataNotice,
 } from '~/components/StaleDataNotice';
+import { TabsStrip } from '~/components/TabsStrip';
 import { ToolPanel } from '~/components/ToolPanel';
-import { Button } from '~/components/ui/button';
 import { EmptyState } from '~/components/ui/empty-state';
-import { SkeletonText } from '~/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { CredentialRole } from '~/lib/accounting/credentials/index';
 import { MutationHistoryCoverage } from '~/lib/accounting/providers/provider';
@@ -38,17 +36,12 @@ import {
 import { useText } from '~/lib/i18n/useText';
 import { abortableQueryTransport, useTRPC } from '~/trpc/react';
 
-import {
-    AccountingChartTypeSelect,
-    AccountingChartView,
-    AccountingChartViewContext,
-} from './AccountingChartTypeSelect';
 import { AccountingDateControls } from './AccountingDateControls';
 import {
     AccountingBookedFlowCharts,
     AccountingLedgerCharts,
+    AccountingLedgerControls,
     AccountingReturnCharts,
-    AccountingReturnControls,
     type LedgerView,
 } from './LedgerCharts';
 import { AccountingBookingCharts, AccountingOverview } from './MutationCharts';
@@ -130,8 +123,6 @@ export function PendingVisualizations() {
             credentialId=""
             history={PLACEHOLDER_HISTORY}
             historyQuery={PLACEHOLDER_QUERY}
-            isRefreshing={false}
-            refresh={ignoreRefresh}
         />
     );
 }
@@ -144,7 +135,6 @@ function ConnectedVisualizations({
     const t = useTranslations('accounting.visualizations.dashboard');
     const loads = useTranslations('accounting.labels.loads');
     const api = useTRPC();
-    const queryClient = useQueryClient();
     const historyQuery = useQuery(
         api.accounting.visualizations.history.queryOptions(
             { credentialId },
@@ -152,17 +142,11 @@ function ConnectedVisualizations({
         ),
     );
     if (historyQuery.isPending) return <LoadingVisualizations />;
-    const refresh = () => {
-        void historyQuery.refetch();
-        void queryClient.invalidateQueries(
-            api.accounting.visualizations.ledgerMovements.pathFilter(),
-        );
-    };
     if (historyQuery.data === undefined)
         return (
             <LoadErrorNotice
                 noun={loads('mutationHistory')}
-                onRetry={refresh}
+                onRetry={() => void historyQuery.refetch()}
             />
         );
 
@@ -173,15 +157,6 @@ function ConnectedVisualizations({
         return (
             <ToolPanel title={t('historyTitle')}>
                 <EmptyState
-                    action={
-                        <Button
-                            onClick={refresh}
-                            type="button"
-                            variant="outline"
-                        >
-                            {t('refresh')}
-                        </Button>
-                    }
                     description={t('emptyDescription')}
                     title={t('emptyTitle')}
                 />
@@ -194,14 +169,8 @@ function ConnectedVisualizations({
             credentialId={credentialId}
             history={history}
             historyQuery={historyQuery}
-            isRefreshing={historyQuery.isFetching}
-            refresh={refresh}
         />
     );
-}
-
-function ignoreRefresh(): void {
-    return;
 }
 
 function LedgerVisualizations({
@@ -310,23 +279,17 @@ function VisualizationDashboard({
     credentialId,
     history,
     historyQuery,
-    isRefreshing,
-    refresh,
 }: {
     readonly bounds: AccountingDateRange;
     readonly credentialId: string;
     readonly history: MutationHistory;
     readonly historyQuery: StaleCheckQuery;
-    readonly isRefreshing: boolean;
-    readonly refresh: () => void;
 }) {
-    const { format, t } = useText('accounting.visualizations.dashboard');
+    const t = useTranslations('accounting.visualizations.dashboard');
     const api = useTRPC();
-    const isPending = useIsPagePending();
     const [selection, setSelection] = useState<Selection>();
     const [tab, setTab] = useState(VisualizationTab.Overview);
     const [scope, setScope] = useState<null | ReturnScope>(null);
-    const [chartView, setChartView] = useState(AccountingChartView.Default);
     const range = selection?.range ?? bounds;
     const grouping =
         selection !== undefined &&
@@ -379,128 +342,41 @@ function VisualizationDashboard({
                   ),
         [activeScope, movements.data, periods],
     );
-    const isAllHistory = range.from === bounds.from && range.to === bounds.to;
     const view = useMemo(
         () => analyzeMutationActivity(history.activity, periods),
         [history.activity, periods],
     );
 
     return (
-        <AccountingChartViewContext value={chartView}>
-            <div className="grid min-w-0 gap-4">
-                <div className="grid gap-2 rounded-xl border border-line bg-surface-raised p-3">
-                    <AccountingDateControls
-                        bounds={bounds}
-                        grouping={grouping}
-                        onChange={(next, nextGrouping, isAllTime) =>
-                            setSelection({
-                                grouping: nextGrouping,
-                                range: isAllTime ? undefined : next,
-                            })
-                        }
-                        range={range}
-                    >
-                        <div className="col-span-2 grid min-w-0 grid-cols-2 items-end gap-3 md:flex md:flex-1">
-                            <AccountingChartTypeSelect
-                                onChange={setChartView}
-                                value={chartView}
-                            />
-                            <div className="flex min-w-0 items-center justify-between gap-1.5 md:flex-1 md:gap-3">
-                                <p
-                                    aria-live="polite"
-                                    className="min-w-0 text-xs font-medium text-ink"
-                                >
-                                    {isPending ? (
-                                        <SkeletonText className="w-36" />
-                                    ) : (
-                                        format.dateRange(range.from, range.to)
-                                    )}
-                                    {isAllHistory ? null : (
-                                        <span className="sr-only">
-                                            {' · '}{' '}
-                                            {t('availableHistory', {
-                                                range: format.dateRange(
-                                                    bounds.from,
-                                                    bounds.to,
-                                                ),
-                                            })}
-                                        </span>
-                                    )}
-                                </p>
-                                <Button
-                                    aria-label={t(
-                                        isRefreshing ? 'refreshing' : 'refresh',
-                                    )}
-                                    className="h-9 shrink-0"
-                                    disabled={isRefreshing}
-                                    onClick={refresh}
-                                    size="sm"
-                                    type="button"
-                                    variant="outline"
-                                >
-                                    <RefreshCw aria-hidden className="size-4" />
-                                    <span className="hidden md:inline">
-                                        {t(
-                                            isRefreshing
-                                                ? 'refreshing'
-                                                : 'refresh',
-                                        )}
-                                    </span>
-                                </Button>
-                            </div>
-                        </div>
-                    </AccountingDateControls>
-                    {history.canReadLedgerMovements && (
-                        <AccountingReturnControls
-                            accounts={ledgerView?.accounts ?? []}
-                            catalog={
-                                lifetime.data?.flatMap(
-                                    ({ movements }) => movements,
-                                ) ?? []
-                            }
-                            disabled={lifetime.data === undefined}
-                            isLoading={lifetime.isPending}
-                            isRateLoading={
-                                movements.isPending || lifetime.isPending
-                            }
-                            ledgers={history.ledgerNames}
-                            onChangeScope={setScope}
-                            onResetScope={
-                                scope === null
-                                    ? undefined
-                                    : () => setScope(null)
-                            }
-                            onRetry={
-                                lifetime.isError && lifetime.data === undefined
-                                    ? () => {
-                                          void lifetime.refetch();
-                                      }
-                                    : undefined
-                            }
-                            rate={ledgerView?.total.returnOnSpend ?? null}
-                            scope={activeScope}
-                        />
-                    )}
-                </div>
-                <StaleDataNotice
-                    queries={[historyQuery, movements, lifetime]}
-                    subject="accounting data"
-                />
-                <Tabs
-                    activationMode="manual"
-                    className="grid min-w-0 gap-4"
-                    onValueChange={(value) =>
-                        setTab(visualizationTabSchema.parse(value))
-                    }
-                    value={tab}
-                >
-                    <TabsList
-                        aria-label={t('tabsLabel')}
-                        className="grid h-auto w-full grid-cols-4 rounded-lg md:inline-flex md:w-fit"
-                    >
+        <div className="grid min-w-0 gap-6">
+            <AccountingDateControls
+                bounds={bounds}
+                grouping={grouping}
+                onChange={(next, nextGrouping, isAllTime) =>
+                    setSelection({
+                        grouping: nextGrouping,
+                        range: isAllTime ? undefined : next,
+                    })
+                }
+                range={range}
+            />
+            <StaleDataNotice
+                queries={[historyQuery, movements, lifetime]}
+                subject="accounting data"
+            />
+            <Tabs
+                activationMode="manual"
+                className="grid min-w-0 gap-6"
+                onValueChange={(value) =>
+                    setTab(visualizationTabSchema.parse(value))
+                }
+                value={tab}
+            >
+                <TabsStrip activeKey={tab} className="-my-1">
+                    <TabsList aria-label={t('tabsLabel')} className="w-max">
                         {TABS.map((value) => (
                             <TabsTrigger
-                                className="min-w-0 px-1.5 transition-colors md:px-3"
+                                className="max-md:px-2"
                                 key={value}
                                 value={value}
                             >
@@ -508,33 +384,56 @@ function VisualizationDashboard({
                             </TabsTrigger>
                         ))}
                     </TabsList>
+                </TabsStrip>
+                <TabsContent
+                    className={PANEL_CLASS}
+                    value={VisualizationTab.Overview}
+                >
+                    <AccountingOverview view={view} />
+                </TabsContent>
+                <TabsContent
+                    className={PANEL_CLASS}
+                    value={VisualizationTab.Bookings}
+                >
+                    <AccountingBookingCharts history={history} view={view} />
+                </TabsContent>
+                {(
+                    [
+                        VisualizationTab.Returns,
+                        VisualizationTab.Ledgers,
+                    ] as const
+                ).map((value) => (
                     <TabsContent
                         className={PANEL_CLASS}
-                        value={VisualizationTab.Overview}
+                        key={value}
+                        value={value}
                     >
-                        <AccountingOverview view={view} />
-                    </TabsContent>
-                    <TabsContent
-                        className={PANEL_CLASS}
-                        value={VisualizationTab.Bookings}
-                    >
-                        <AccountingBookingCharts
-                            history={history}
-                            view={view}
-                        />
-                    </TabsContent>
-                    {(
-                        [
-                            VisualizationTab.Returns,
-                            VisualizationTab.Ledgers,
-                        ] as const
-                    ).map((value) => (
-                        <TabsContent
-                            className={PANEL_CLASS}
-                            key={value}
-                            value={value}
-                        >
-                            {history.canReadLedgerMovements ? (
+                        {history.canReadLedgerMovements ? (
+                            <div className="grid gap-6">
+                                <AccountingLedgerControls
+                                    accounts={ledgerView?.accounts ?? []}
+                                    catalog={
+                                        lifetime.data?.flatMap(
+                                            ({ movements }) => movements,
+                                        ) ?? []
+                                    }
+                                    disabled={lifetime.data === undefined}
+                                    isLoading={lifetime.isPending}
+                                    ledgers={history.ledgerNames}
+                                    onChangeScope={setScope}
+                                    onResetScope={
+                                        scope === null
+                                            ? undefined
+                                            : () => setScope(null)
+                                    }
+                                    onRetry={
+                                        lifetime.isError &&
+                                        lifetime.data === undefined
+                                            ? () => void lifetime.refetch()
+                                            : undefined
+                                    }
+                                    scope={activeScope}
+                                />
                                 <LedgerVisualizations
                                     history={history}
                                     lifetime={lifetime}
@@ -543,18 +442,18 @@ function VisualizationDashboard({
                                     scope={activeScope}
                                     view={ledgerView}
                                 />
-                            ) : (
-                                <ToolPanel title={t('ledgersTitle')}>
-                                    <EmptyState
-                                        description={t('ledgersUnavailable')}
-                                        title={t('ledgersUnavailableTitle')}
-                                    />
-                                </ToolPanel>
-                            )}
-                        </TabsContent>
-                    ))}
-                </Tabs>
-            </div>
-        </AccountingChartViewContext>
+                            </div>
+                        ) : (
+                            <ToolPanel title={t('ledgersTitle')}>
+                                <EmptyState
+                                    description={t('ledgersUnavailable')}
+                                    title={t('ledgersUnavailableTitle')}
+                                />
+                            </ToolPanel>
+                        )}
+                    </TabsContent>
+                ))}
+            </Tabs>
+        </div>
     );
 }

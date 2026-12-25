@@ -7,6 +7,7 @@ import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
+import { FiguresState } from './FiguresState';
 import {
     overviewSectionAnchor,
     overviewSectionHeadingId,
@@ -64,18 +65,20 @@ export function OverviewEmptyPanel({
 }
 
 export function OverviewPanel({
+    actions,
     children,
     contentClassName,
     description,
+    hasCalculatedFigures = false,
     info,
-    isComputing = false,
     section,
 }: {
+    readonly actions?: ReactNode;
     readonly children: ReactNode;
     readonly contentClassName?: string;
     readonly description?: ReactNode;
+    readonly hasCalculatedFigures?: boolean;
     readonly info?: ReactNode;
-    readonly isComputing?: boolean;
     readonly section: OverviewSectionId;
 }) {
     const { t } = useText('propOverview');
@@ -90,10 +93,13 @@ export function OverviewPanel({
             id={overviewSectionAnchor(section)}
         >
             <ToolPanel
+                actions={actions}
                 contentClassName={contentClassName}
-                description={description}
+                description={
+                    description ??
+                    (hasCalculatedFigures ? <FiguresState /> : undefined)
+                }
                 info={info}
-                isComputing={isComputing}
                 title={t(`sectionTitle.${section}`)}
                 titleId={headingId}
             >

@@ -27,8 +27,25 @@ export const nextSlotPageMessages = {
         strategy:
             'Your trades: {winRate} win rate, {rr}:1 reward to risk, up to {trades, select, 1 {1 trade} other {{trades} trades}} a day in the eval.',
     },
-    capacity:
-        'You trade {used} of {limit} accounts a day; room for {remaining} more. A copy group counts once.',
+    before: {
+        full: {
+            detail: 'You already trade {used} of {limit} accounts a day. A copy group counts once. Stop with one first, or change the number in your rulebook.',
+            title: 'No room for another account',
+        },
+        noCapacity: {
+            detail: 'Fill in your rulebook how many accounts you can trade a day to see here whether there is room.',
+            title: 'Your daily limit is not set',
+        },
+        room: {
+            detail: 'You trade {used} of {limit} accounts a day. A copy group counts once.',
+            title: 'Room for {count, plural, one {{count, number} more account} other {{count, number} more accounts}}',
+        },
+        title: 'Before you buy',
+        unranked: {
+            detail: 'For these firms it is not known when they move an account to live, or how many accounts they allow. Both can end your payouts earlier than calculated. Compare the figures below, and ask the firm about these two rules before you buy.',
+            title: 'No plan gets a place yet',
+        },
+    },
     columns: {
         allocatable: 'Accounts to buy',
         'batch-loss': 'Chance to lose your bankroll',
@@ -44,17 +61,11 @@ export const nextSlotPageMessages = {
         'optimum-request': 'Best payout amount',
         'per-screen-hour': 'Net per screen hour',
         plan: 'Plan',
-        'plan-reason': 'Reason',
+        'plan-reason': 'Why it has no place',
         rank: 'Place',
         request: 'Your payout amount',
+        size: 'Size',
     },
-    controls: {
-        objective: 'Goal',
-        rankBy: 'Rank by',
-        screenHour: 'Net per screen hour',
-    },
-    emptyDescription: 'All plans are listed below with the reason.',
-    emptyTitle: 'No plan to buy now',
     engineFailed: 'Not all plans could be calculated',
     label: {
         documentedPolicy: 'Your rules',
@@ -73,33 +84,16 @@ export const nextSlotPageMessages = {
             'Keeps {amount} in the account instead of {requested}',
         trials: '{trials} simulations',
     },
-    lead: 'Which plan is best to buy next, sorted by expected net per month.',
+    lead: 'Which account to buy next.',
     listed: {
-        badge: 'Not checked',
-        excluded: {
-            description: 'Plans that are not in the list, with the reason.',
-            title: 'Left out',
-        },
-        pending: {
-            description: 'These plans are still being calculated.',
-            title: 'Being calculated',
-        },
-        refused: {
-            description: 'These plans could not be calculated.',
-            title: 'Not calculated',
-        },
-        unverified: {
-            description:
-                'Not all rules of these firms are checked, so their figures may be too high.',
-            title: 'Rules not checked',
-        },
-        why: 'Why {firm} is not checked',
+        all: 'All plans',
+        description: 'What each plan earns on average with your rulebook.',
+        others: 'Other plans',
     },
     loadFailed: 'This page could not be loaded',
-    metaDescription:
-        'Which plan is best to buy next, sorted by expected net per month.',
-    metaTitle: 'Next slot',
     missingRequest: 'this plan was not calculated',
+    needsHours:
+        'Fill in your rulebook how many hours and accounts you trade to rank by net per screen hour.',
     note: {
         belowMinimumCushion:
             'You keep less than the {amount} your standard rules ask for ({rule}).',
@@ -131,10 +125,9 @@ export const nextSlotPageMessages = {
         notApplied:
             'The list is now sorted by net per screen hour, so {objective} only decides when plans are equal.',
     },
-    progress: {
-        detail: 'The order can still change.',
-        title: '{computed} of {requested} plans calculated.',
-    },
+    progress:
+        '{computed} of {requested} plans calculated. The order can still change.',
+    rankBy: 'Rank by',
     rankedTitle: 'Plans to buy',
     rankingBasis: {
         'cycle-cash': 'Sorted by net per cycle, then by net per month.',
@@ -144,18 +137,16 @@ export const nextSlotPageMessages = {
         screenHour: 'Sorted by net per screen hour.',
     },
     rankOf: '{rank} of {total}',
+    reason: {
+        'cap-scope-unverified': 'Account limit unknown.',
+        'live-trigger-discretionary': 'Can go live at any time.',
+        'live-trigger-unverified': 'Move to live unknown.',
+    },
     rowAssumptions: '{plan}: {sizing}; {labels}.',
     sizing: {
         'instrument-stop': 'With your instrument and stop',
         unsized: 'Without whole contracts',
     },
-    sort: {
-        hour: 'Net per month divided by the hours you trade. The goal only decides when plans are equal.',
-        needsHours:
-            'Fill in your rulebook how many hours and accounts you trade first.',
-        objective: 'Sorted by the goal above.',
-    },
-    title: 'Next slot',
     transferNotes: 'When the firm moves this plan to live',
     wrongResult: 'the calculation gave no result',
 } as const;

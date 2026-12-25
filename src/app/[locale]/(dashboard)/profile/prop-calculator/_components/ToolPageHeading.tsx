@@ -14,26 +14,36 @@ import {
 } from './toolCatalog';
 
 export type ToolPageHeadingProperties =
-    | { ownQuery: string; pageQuery?: never; toolId: OwnCodecToolId }
     | {
+          extraAction?: never;
+          ownQuery: string;
+          pageQuery?: never;
+          toolId: OwnCodecToolId;
+      }
+    | {
+          extraAction?: ReactNode;
           ownQuery?: never;
           pageQuery?: string;
           toolId: Exclude<ToolId, OwnCodecToolId>;
       };
 
-export function ToolPageHeading({
-    ownQuery,
-    pageQuery,
-    toolId,
-}: ToolPageHeadingProperties) {
-    const entry = toolCatalogEntry(toolId);
+export function ToolPageHeading(properties: ToolPageHeadingProperties) {
+    const entry = toolCatalogEntry(properties.toolId);
     return (
         <ToolEntryHeader
             actions={
                 entry.sharesState ? (
                     <CalculatorToolbar
-                        ownQuery={ownQuery}
-                        pageQuery={pageQuery}
+                        extraAction={properties.extraAction}
+                        ownTool={
+                            properties.ownQuery === undefined
+                                ? undefined
+                                : {
+                                      id: properties.toolId,
+                                      query: properties.ownQuery,
+                                  }
+                        }
+                        pageQuery={properties.pageQuery}
                     />
                 ) : undefined
             }

@@ -64,16 +64,28 @@ vi.mock('~/trpc/server', () => {
 vi.mock(
     '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/AccountDetailView',
     () => ({
-        AccountDetailView: ({ advice }: { readonly advice: ReactNode }) =>
-            advice,
+        AccountDetailView: ({ today }: { readonly today: ReactNode }) => today,
         PendingAccountDetail: () => null,
     }),
 );
 
 vi.mock(
-    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel',
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdviceProvider',
     () => ({
-        AdvicePanel: () => {
+        AdviceProvider: ({ children }: { readonly children: ReactNode }) =>
+            children,
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdviceOutlook',
+    () => ({ AdviceOutlook: () => null }),
+);
+
+vi.mock(
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdviceToday',
+    () => ({
+        AdviceToday: () => {
             probe.seen.push(useContext(ComputationCacheContext));
             return null;
         },

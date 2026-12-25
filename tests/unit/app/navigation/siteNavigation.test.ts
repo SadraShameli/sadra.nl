@@ -6,7 +6,6 @@ import {
     NAV_MENUS,
     type NavEntry,
     NavEntryId,
-    navEntryPages,
     type NavLink,
     type NavMenu,
     navMenuForPath,
@@ -42,14 +41,12 @@ const PUBLIC_TOOLS: readonly NavEntryId[] = [
     NavEntryId.Lifting,
 ];
 
-function menuHrefs({ entries, overview }: NavMenu): string[] {
-    return entries
-        .flatMap((entry) => [entry, ...navEntryPages(entry, overview)])
-        .map(({ href }) =>
-            typeof href === 'string'
-                ? href
-                : `${href.pathname ?? ''}#${href.hash ?? ''}`,
-        );
+function menuHrefs({ entries }: NavMenu): string[] {
+    return entries.map(({ href }) =>
+        typeof href === 'string'
+            ? href
+            : `${href.pathname ?? ''}#${href.hash ?? ''}`,
+    );
 }
 
 function navMenu(id: NavMenuId): NavMenu {
@@ -95,7 +92,6 @@ describe('the navbar items', () => {
             [
                 '/#portfolio',
                 '/#project-trading-bot',
-                '/#project-sensor-hub',
                 '/#project-project-ai',
                 '/#project-mino-markt',
             ],
@@ -118,8 +114,9 @@ describe('the navbar items', () => {
                 routes.legal.terms,
             ],
         ],
-    ])('still reaches every page the %s menu had before', (id, hrefs) => {
+    ])('links every page of the %s menu once', (id, hrefs) => {
         const reached = menuHrefs(navMenu(id));
+        expect(reached).toHaveLength(hrefs.length);
         expect(new Set(reached)).toEqual(new Set(hrefs));
     });
 
@@ -134,26 +131,20 @@ describe('the navbar items', () => {
         }
     });
 
-    it('lists the featured projects in Portfolio and highlights it for that section', () => {
+    it('lists the projects without a menu of their own in Portfolio and highlights it for that section', () => {
         expect(
             navMenu(NavMenuId.Portfolio).entries.map(({ labelKey }) =>
                 navigationLabel(labelKey),
             ),
-        ).toEqual(['TradingBot', 'Sensor Hub', 'Project A.I.', 'Mino Markt']);
+        ).toEqual([
+            'Selected projects',
+            'TradingBot',
+            'Project A.I.',
+            'Mino Markt',
+        ]);
         expect(HOME_SECTION_MENU[HomeSectionId.Portfolio]).toBe(
             NavMenuId.Portfolio,
         );
-    });
-
-    it('gives an entry without pages one link to itself and names where it goes', () => {
-        const [aboutMe, contact] = navMenu(NavMenuId.About).entries;
-        if (contact === undefined) throw new Error('no contact entry');
-        expect(navEntryPages(aboutMe, undefined)).toEqual([
-            { href: aboutMe.href, labelKey: 'menu.viewOnHomepage' },
-        ]);
-        expect(navEntryPages(contact, undefined)).toEqual([
-            { href: contact.href, labelKey: 'menu.openPage' },
-        ]);
     });
 });
 

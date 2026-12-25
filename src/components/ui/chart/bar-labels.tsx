@@ -12,21 +12,18 @@ import { CHART_MARGIN } from './chart-axes';
 
 interface BarLabelText {
     readonly name: string;
-    readonly note: string;
     readonly text: string;
     readonly value: number;
 }
 
 const FONT_SIZE = 12;
 const NARROW_FONT_SIZE = 10;
-const LINE_HEIGHT = 14;
 const GAP = 6;
-const NOTE_ROOM_PX = 60;
 const WIDE_ROOM_PX = 36;
 
 export const LABELLED_BAR_MARGIN = {
     ...CHART_MARGIN,
-    top: 2 * LINE_HEIGHT + GAP,
+    top: FONT_SIZE + 2 * GAP,
 } as const;
 
 export function BarLabels({
@@ -43,15 +40,13 @@ export function BarLabels({
         return null;
     }
     const room = plot.width / Math.max(1, barCount);
-    const hasNotes = room >= NOTE_ROOM_PX;
     return (
         <ZIndexLayer zIndex={DefaultZIndexes.label}>
-            {labels.map(({ name, note, text, value }) => {
+            {labels.map(({ name, text, value }) => {
                 const x = xOf(name, { position: 'middle' });
-                const isBelow = value < 0;
-                const near =
-                    (yOf(value) ?? 0) + (isBelow ? GAP + FONT_SIZE / 2 : -GAP);
-                const far = near + (isBelow ? LINE_HEIGHT : -LINE_HEIGHT);
+                const y =
+                    (yOf(value) ?? 0) +
+                    (value < 0 ? GAP + FONT_SIZE / 2 : -GAP);
                 return (
                     <g
                         data-slot="bar-label"
@@ -71,19 +66,10 @@ export function BarLabels({
                             }
                             fontWeight={500}
                             x={x}
-                            y={!hasNotes || isBelow ? near : far}
+                            y={y}
                         >
                             {text}
                         </text>
-                        {hasNotes && (
-                            <text
-                                fill="var(--ink-muted)"
-                                x={x}
-                                y={isBelow ? far : near}
-                            >
-                                {note}
-                            </text>
-                        )}
                     </g>
                 );
             })}

@@ -13,6 +13,7 @@ export interface PageHeaderBackLink {
 export interface PageHeaderProperties {
     readonly actions?: ReactNode;
     readonly actionsReference?: Ref<HTMLDivElement>;
+    readonly areActionsBesideTitle?: boolean;
     readonly backLink?: PageHeaderBackLink;
     readonly className?: string;
     readonly lead?: ReactNode;
@@ -25,6 +26,7 @@ export interface PageHeaderProperties {
 export function PageHeader({
     actions,
     actionsReference,
+    areActionsBesideTitle = false,
     backLink,
     className,
     lead,
@@ -40,6 +42,8 @@ export function PageHeader({
                 'app-tool__header',
                 'mb-6 grid min-w-0 grid-cols-1 md:grid-cols-[minmax(0,1fr)_fit-content(60%)] md:gap-x-6',
                 'md:[grid-template-areas:"back_back"_"title_actions"_"lead_lead"_"meta_meta"_"tabs_tabs"]',
+                areActionsBesideTitle &&
+                    'max-md:[&>:not(h1,[data-slot=page-actions])]:col-span-2 max-md:grid-cols-[minmax(min-content,1fr)_fit-content(60%)] max-md:gap-x-4',
                 className,
             )}
         >
@@ -67,7 +71,12 @@ export function PageHeader({
             )}
             {hasActions && (
                 <div
-                    className="mt-3 flex flex-wrap items-center gap-2 empty:hidden md:mt-0 md:justify-end md:self-start md:[grid-area:actions]"
+                    className={cn(
+                        'flex flex-wrap items-center gap-2 empty:hidden md:justify-end md:self-start md:[grid-area:actions]',
+                        areActionsBesideTitle
+                            ? '-my-1 min-w-0 justify-end max-md:col-start-2 max-md:row-start-1 *:min-w-0 *:shrink'
+                            : 'mt-3 md:mt-0',
+                    )}
                     data-slot="page-actions"
                     ref={actionsReference}
                 >

@@ -1,48 +1,13 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-    differenceInCalendarDays,
-    isBefore,
-    parseISO,
-    startOfDay,
-    subDays,
-} from 'date-fns';
-import {
-    CalendarClock,
-    CalendarRange,
-    CalendarX,
-    Check,
-    CircleCheck,
-    Flag,
-    type LucideIcon,
-    Pause,
-    Play,
-    Plus,
-    RotateCcw,
-    Target,
-} from 'lucide-react';
-import {
-    type ComponentProps,
-    useCallback,
-    useId,
-    useMemo,
-    useState,
-} from 'react';
-import { labelDayButton, type Modifiers } from 'react-day-picker';
-import { nl } from 'react-day-picker/locale/nl';
-import { Controller, useForm } from 'react-hook-form';
+import { parseISO } from 'date-fns';
+import { Check, Flag, Pause, Play, RotateCcw, Target } from 'lucide-react';
+import { useMemo } from 'react';
 import { toast } from 'sonner';
 
-import {
-    DayHeatmap,
-    EmptyDayHeatmap,
-    type HeatmapDays,
-    heatmapDays,
-    PendingDayHeatmap,
-} from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/DayHeatmap';
 import { labelColumn } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/labelColumn';
+import { StatusBadge, StatusBadgeTone } from '~/components/dashboard';
 import { DisplayDate } from '~/components/DisplayDate';
 import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
@@ -54,123 +19,71 @@ import {
 } from '~/components/RowActionsMenu';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
-import { Badge } from '~/components/ui/badge';
-import { Button } from '~/components/ui/button';
-import { Calendar, CalendarDayButton } from '~/components/ui/calendar';
 import {
     DataTable,
+    DataTableCardPriority,
     type DataTableColumn,
+    DataTableColumnKind,
     DataTableFilterFunction,
 } from '~/components/ui/data-table';
 import { DataTableDateRange } from '~/components/ui/data-table-date-range';
 import { DataTableFacetSelect } from '~/components/ui/data-table-facet-select';
-import { DatePicker, DateSpan } from '~/components/ui/date-picker';
-import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
-import { Field, FieldError, FieldLabel } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
+import { DateSpan } from '~/components/ui/date-picker';
+import { EmptyStatePanel, NoMatchesState } from '~/components/ui/empty-state';
 import { Progress } from '~/components/ui/progress';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '~/components/ui/select';
 import { SkeletonText } from '~/components/ui/skeleton';
-import { useIsClient } from '~/components/useIsClient';
 import { useToday } from '~/components/useToday';
-import { Locale } from '~/lib/i18n/Locale';
 import { Link } from '~/lib/i18n/navigation';
-import { type TextContext, type Translator } from '~/lib/i18n/Translator';
+import { type Translator } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
-import { WeightUnit } from '~/lib/lifting/format';
-import { type CreateGoalInput, goalInputSchema } from '~/lib/lifting/schemas';
-import {
-    GOAL_KIND_VALUES,
-    GOAL_STATUS,
-    type GoalKind,
-    type GoalStatus,
-    type UnitWeight,
-    type WeekStart,
-} from '~/lib/lifting/types';
-import { localIsoDate } from '~/lib/localDate';
+import { calendarWeekStart } from '~/lib/lifting/localWeek';
+import { GOAL_STATUS, type GoalStatus } from '~/lib/lifting/types';
 import { routes } from '~/lib/site/routes';
-import { type RouterOutputs, useTRPC } from '~/trpc/react';
+import { useTRPC } from '~/trpc/react';
 
-type GoalRow = RouterOutputs['lifting']['goal']['list'][number];
+import { AddGoal } from './AddGoal';
+import { GoalCalendar } from './GoalCalendar';
+import {
+    currentGoalText,
+    currentGoalValue,
+    daysUntil,
+    goalName,
+    type GoalRow,
+    type GoalState,
+    goalStateOf,
+    goalStateRank,
+    goalStateText,
+    goalTargetText,
+} from './goalText';
 
-const EXERCISE_NONE = '__none__';
+const EXPECTED_GOALS = 5;
 
-const HEATMAP_PAST_DAYS = 364;
-const HEATMAP_WEEKS = 53;
-const PENDING_MONTH = new Date(2026, 11, 15);
-const PENDING_TODAY = new Date(0);
+const STATE_TONES: Readonly<Record<GoalState, StatusBadgeTone>> = {
+    achieved: StatusBadgeTone.Quiet,
+    active: StatusBadgeTone.Neutral,
+    failed: StatusBadgeTone.Failed,
+    overdue: StatusBadgeTone.Attention,
+    paused: StatusBadgeTone.Quiet,
+};
 
-const WEIGHT_KIND: ReadonlySet<GoalKind> = new Set([
-    'bodyweight',
-    'onerepmax',
-    'volume',
+const RUNNING_STATUSES: ReadonlySet<GoalStatus> = new Set([
+    GOAL_STATUS.ACTIVE,
+    GOAL_STATUS.PAUSED,
 ]);
 
-enum GoalCalendarMarker {
-    Achieved = 'achieved',
-    TargetOverdue = 'targetOverdue',
-    TargetUpcoming = 'targetUpcoming',
-}
-
-function formatGoalTarget(
-    { format, t }: TextContext<'lifting'>,
-    kind: GoalKind,
-    value: number,
-    unitWeight: UnitWeight,
-): string {
-    if (WEIGHT_KIND.has(kind)) {
-        return WeightUnit.format(format, value, unitWeight);
-    }
-    const written = format.number(value);
-    if (kind === 'rep_pr') return t('goals.targetReps', { value: written });
-    if (kind === 'weekly_frequency') {
-        return t('goals.targetWeekly', { value: written });
-    }
-    return kind === 'streak'
-        ? t('goals.targetWeeks', { value: written })
-        : written;
-}
-
-const GOAL_CALENDAR_MARKERS: readonly {
-    readonly icon: LucideIcon;
-    readonly marker: GoalCalendarMarker;
-}[] = [
-    {
-        icon: CircleCheck,
-        marker: GoalCalendarMarker.Achieved,
-    },
-    {
-        icon: CalendarClock,
-        marker: GoalCalendarMarker.TargetUpcoming,
-    },
-    {
-        icon: CalendarX,
-        marker: GoalCalendarMarker.TargetOverdue,
-    },
-];
-
-type CalendarMarkers = Record<GoalCalendarMarker, Date[]>;
-
-interface Stats {
-    achieved: number;
-    active: number;
-    failed: number;
-    paused: number;
-    total: number;
+interface ShownGoal extends GoalRow {
+    readonly current: null | number;
+    readonly daysLeft: number | undefined;
+    readonly state: GoalState;
 }
 
 export function GoalsView() {
     const { format, t } = useText('lifting');
     const api = useTRPC();
-    const formId = useId();
     const queryClient = useQueryClient();
     const goalsQuery = useQuery(api.lifting.goal.list.queryOptions({}));
+    const progress = useQuery(api.lifting.goal.progress.queryOptions());
+    const training = useQuery(api.lifting.analytics.consistency.queryOptions());
     const settings = useQuery(api.lifting.settings.get.queryOptions());
     const today = useToday();
     const unitWeight = settings.data?.unitWeight ?? 'kg';
@@ -180,16 +93,7 @@ export function GoalsView() {
     );
 
     const invalidate = () =>
-        queryClient.invalidateQueries(api.lifting.goal.list.pathFilter());
-    const create = useMutation(
-        api.lifting.goal.create.mutationOptions({
-            onError: (error) => toast.error(error.message),
-            onSuccess: () => {
-                toast.success(t('goals.created'));
-                void invalidate();
-            },
-        }),
-    );
+        queryClient.invalidateQueries(api.lifting.goal.pathFilter());
     const markAchieved = useMutation(
         api.lifting.goal.markAchieved.mutationOptions({
             onError: (error) => toast.error(error.message),
@@ -215,618 +119,373 @@ export function GoalsView() {
         }),
     );
 
-    const newGoalForm = useForm<CreateGoalInput>({
-        defaultValues: {
-            kind: 'onerepmax',
-            targetDate: null,
-            targetValue: 0,
-        },
-        resolver: zodResolver(goalInputSchema),
-    });
-    const [calendarMonth, setCalendarMonth] = useState<Date>();
-
-    const stats = useMemo(() => computeStats(goals), [goals]);
-    const calendarMarkers = useMemo(
-        () => today && buildCalendarMarkers(goals, today),
-        [goals, today],
+    const exerciseNameById = useMemo(
+        () =>
+            new Map(
+                goals.map(({ exerciseId, exerciseName }) => [
+                    exerciseId ?? '',
+                    exerciseName ?? t('goals.unassigned'),
+                ]),
+            ),
+        [goals, t],
     );
 
-    const exerciseNameById = useMemo(() => {
-        const map = new Map<string, string>();
-        for (const g of goals) {
-            if (g.exerciseId && g.exerciseName) {
-                map.set(g.exerciseId, g.exerciseName);
-            }
-        }
-        return map;
-    }, [goals]);
-
-    const setStatus = useCallback(
-        (g: GoalRow, status: GoalStatus) => {
-            update.mutate({
-                exerciseId: g.exerciseId,
-                id: g.id,
-                kind: g.kind,
-                status,
-                targetDate: g.targetDate,
-                targetValue: g.targetValue,
-            });
-        },
-        [update],
+    const rows = useMemo<ShownGoal[]>(
+        () =>
+            goals.map((goal) => ({
+                ...goal,
+                current: RUNNING_STATUSES.has(goal.status)
+                    ? currentGoalValue(goal, {
+                          progress: progress.data,
+                          today,
+                          training: training.data,
+                      })
+                    : null,
+                daysLeft:
+                    today !== undefined &&
+                    goal.targetDate !== null &&
+                    goal.status === GOAL_STATUS.ACTIVE
+                        ? daysUntil(goal.targetDate, today)
+                        : undefined,
+                state: goalStateOf(goal, today),
+            })),
+        [goals, progress.data, today, training.data],
     );
 
-    const submit = newGoalForm.handleSubmit((values) => {
-        create.mutate(values, {
-            onSuccess: () =>
-                newGoalForm.reset({
-                    kind: values.kind,
-                    targetDate: null,
-                    targetValue: 0,
-                }),
-        });
-    });
-
-    const columns = useMemo<DataTableColumn<GoalRow>[]>(
-        () => [
+    const columns = useMemo<DataTableColumn<ShownGoal>[]>(() => {
+        const text = { format, t };
+        const targetOf = ({ kind, targetValue }: GoalRow) =>
+            goalTargetText(text, kind, targetValue, unitWeight);
+        return [
             {
-                ...labelColumn(format, (goal: GoalRow) =>
-                    t(`labels.goalKinds.${goal.kind}`),
+                ...labelColumn(format, (goal: GoalRow) => goalName(text, goal)),
+                cell: ({ row: { original: goal } }) => (
+                    <>
+                        {t(`labels.goalKinds.${goal.kind}`)}
+                        {goal.exerciseSlug && goal.exerciseName && (
+                            <>
+                                {', '}
+                                <Link
+                                    className="hover:underline"
+                                    href={routes.lifting.exercise(
+                                        goal.exerciseSlug,
+                                    )}
+                                >
+                                    {goal.exerciseName}
+                                </Link>
+                            </>
+                        )}
+                    </>
                 ),
-                cell: ({ row }) => (
-                    <Badge>{t(`labels.goalKinds.${row.original.kind}`)}</Badge>
-                ),
+                header: t('goals.goal'),
+                id: 'goal',
+                meta: { isRowHeader: true },
+            },
+            {
+                accessorFn: ({ kind }) => t(`labels.goalKinds.${kind}`),
+                enableHiding: false,
                 filterFn: DataTableFilterFunction.Equals,
                 header: t('shared.kind'),
                 id: 'kind',
             },
             {
-                accessorKey: 'targetValue',
-                cell: ({ row }) => (
-                    <span className="font-semibold text-foreground tabular-nums">
-                        {formatGoalTarget(
-                            { format, t },
-                            row.original.kind,
-                            row.original.targetValue,
-                            unitWeight,
-                        )}
-                    </span>
-                ),
-                header: t('goals.target'),
-                meta: { isRowHeader: true },
-            },
-            {
-                accessorFn: (row) => row.exerciseId ?? EXERCISE_NONE,
-                cell: ({ row }) =>
-                    row.original.exerciseSlug && row.original.exerciseName ? (
-                        <Link
-                            className="text-xs text-muted-foreground hover:text-foreground hover:underline"
-                            href={routes.lifting.exercise(
-                                row.original.exerciseSlug,
-                            )}
-                        >
-                            {row.original.exerciseName}
-                        </Link>
-                    ) : (
-                        <MissingValue />
-                    ),
-                enableSorting: false,
+                accessorFn: ({ exerciseId }) => exerciseId ?? '',
+                enableGlobalFilter: false,
+                enableHiding: false,
                 filterFn: DataTableFilterFunction.Equals,
                 header: t('shared.exercise'),
                 id: 'exercise',
             },
             {
-                accessorFn: (row) =>
-                    row.targetDate ? parseISO(row.targetDate).getTime() : -1,
+                accessorKey: 'targetValue',
                 cell: ({ row }) => (
-                    <TargetDateCell
-                        status={row.original.status}
-                        targetDate={row.original.targetDate}
-                    />
+                    <span className="font-semibold">
+                        {targetOf(row.original)}
+                    </span>
                 ),
+                header: t('goals.target'),
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Number,
+                },
+            },
+            {
+                accessorFn: ({ current }) => current,
+                cell: ({ row: { original: goal } }) =>
+                    goal.current === null ? (
+                        <MissingValue
+                            reason={
+                                RUNNING_STATUSES.has(goal.status)
+                                    ? t(
+                                          goal.kind === 'volume'
+                                              ? 'goals.noPeriod'
+                                              : 'goals.currentMissing',
+                                      )
+                                    : undefined
+                            }
+                        />
+                    ) : (
+                        currentGoalText(
+                            text,
+                            goal.kind,
+                            goal.current,
+                            unitWeight,
+                        )
+                    ),
+                header: t('goals.current'),
+                id: 'current',
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Number,
+                },
+            },
+            {
+                accessorFn: ({ targetDate }) =>
+                    targetDate ? parseISO(targetDate).getTime() : undefined,
+                cell: ({ row: { original: goal } }) =>
+                    goal.targetDate ? (
+                        format.date(goal.targetDate)
+                    ) : (
+                        <MissingValue />
+                    ),
                 filterFn: DataTableFilterFunction.InNumberRange,
                 header: t('goals.targetDate'),
                 id: 'targetDate',
+                meta: { kind: DataTableColumnKind.Date },
             },
             {
-                ...labelColumn(format, (goal: GoalRow) =>
-                    t(`labels.goalStatuses.${goal.status}`),
-                ),
+                accessorFn: ({ daysLeft }) => daysLeft,
+                cell: ({ row }) => {
+                    const days = row.original.daysLeft;
+                    if (days === undefined) return <MissingValue />;
+                    if (days === 0) return t('goals.dueToday');
+                    return days > 0
+                        ? t('goals.left', { days })
+                        : t('goals.late', { days: -days });
+                },
+                header: t('goals.timeLeft'),
+                id: 'timeLeft',
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Number,
+                },
+            },
+            {
+                accessorFn: ({ state }) => goalStateText(text, state),
                 cell: ({ row }) => (
-                    <Badge>
-                        {t(`labels.goalStatuses.${row.original.status}`)}
-                    </Badge>
+                    <StatusBadge tone={STATE_TONES[row.original.state]}>
+                        {goalStateText(text, row.original.state)}
+                    </StatusBadge>
                 ),
                 filterFn: DataTableFilterFunction.Equals,
                 header: t('shared.status'),
                 id: 'status',
+                meta: { cardPriority: DataTableCardPriority.Main },
+                sortFn: (first, second) =>
+                    goalStateRank(first.original.state) -
+                    goalStateRank(second.original.state),
             },
             {
-                accessorFn: (row) => new Date(row.createdAt).getTime(),
+                accessorFn: ({ createdAt }) => new Date(createdAt).getTime(),
                 cell: ({ row }) => (
-                    <span className="text-muted-foreground tabular-nums">
-                        <DisplayDate value={row.original.createdAt} />
-                    </span>
+                    <DisplayDate value={row.original.createdAt} />
                 ),
                 header: t('goals.createdColumn'),
                 id: 'created',
+                meta: { kind: DataTableColumnKind.Date },
             },
             {
-                accessorFn: (row) =>
-                    row.achievedAt ? new Date(row.achievedAt).getTime() : 0,
+                accessorFn: ({ achievedAt }) =>
+                    achievedAt ? new Date(achievedAt).getTime() : undefined,
                 cell: ({ row }) =>
                     row.original.achievedAt ? (
-                        <span className="text-muted-foreground tabular-nums">
-                            <DisplayDate value={row.original.achievedAt} />
-                        </span>
+                        <DisplayDate value={row.original.achievedAt} />
                     ) : (
                         <MissingValue />
                     ),
-                header: t('labels.goalStatuses.achieved'),
+                header: t('goals.achievedOn'),
                 id: 'achieved',
+                meta: { kind: DataTableColumnKind.Date },
             },
-            rowActionsColumn<GoalRow>({
+            rowActionsColumn<ShownGoal>({
                 actionsOf: (goal) => [
                     ...goalStatusActions(t, goal, {
                         onAchieve: () => markAchieved.mutate({ id: goal.id }),
-                        onStatus: (status) => setStatus(goal, status),
+                        onStatus: (status) =>
+                            update.mutate({
+                                exerciseId: goal.exerciseId,
+                                id: goal.id,
+                                kind: goal.kind,
+                                status,
+                                targetDate: goal.targetDate,
+                                targetValue: goal.targetValue,
+                            }),
                     }),
                     deleteRowAction({
                         description: t('goals.deleteDescription'),
                         onDelete: () => remove.mutate({ id: goal.id }),
-                        title: t('goals.deleteTitle'),
+                        title: t('goals.deleteTitle', {
+                            goal: goalName(text, goal),
+                            target: targetOf(goal),
+                        }),
                     }),
                 ],
                 isPendingOf: () =>
                     markAchieved.isPending ||
                     update.isPending ||
                     remove.isPending,
-                labelOf: (goal) =>
-                    `${t(`labels.goalKinds.${goal.kind}`)} ${formatGoalTarget({ format, t }, goal.kind, goal.targetValue, unitWeight)}`,
+                labelOf: (goal) => `${goalName(text, goal)} ${targetOf(goal)}`,
             }),
-        ],
-        [format, markAchieved, remove, setStatus, t, unitWeight, update],
-    );
+        ];
+    }, [format, markAchieved, remove, t, unitWeight, update]);
 
-    const labelCalendarDay = useCallback<typeof labelDayButton>(
-        (...parameters) => labelGoalCalendarDay({ format, t }, ...parameters),
-        [format, t],
-    );
-
-    const areGoalsUnavailable =
-        goalsQuery.isError && goalsQuery.data === undefined;
-    const achievementRate =
-        stats.total > 0 ? Math.round((stats.achieved / stats.total) * 100) : 0;
-
-    return (
-        <div className="flex flex-col gap-6">
+    const notices = (
+        <>
             <LoadNotice noun={t('nouns.unitSettings')} query={settings} />
             <LoadNotice noun={t('goals.noun')} query={goalsQuery} />
-            {!areGoalsUnavailable && (
-                <StatStrip
-                    isLoading={goalsQuery.isPending}
-                    items={[
-                        {
-                            id: 'active',
-                            label: t('labels.goalStatuses.active'),
-                            value: stats.active,
-                        },
-                        {
-                            caption:
-                                stats.total > 0
-                                    ? t('goals.achievementRateCaption', {
-                                          rate: achievementRate,
-                                      })
-                                    : '\u{A0}',
-                            id: 'achieved',
-                            label: t('labels.goalStatuses.achieved'),
-                            value: stats.achieved,
-                        },
-                        {
-                            id: 'failed',
-                            label: t('labels.goalStatuses.failed'),
-                            value: stats.failed,
-                        },
-                        {
-                            id: 'paused',
-                            label: t('labels.goalStatuses.paused'),
-                            value: stats.paused,
-                        },
-                    ]}
-                />
-            )}
-
-            <ToolPanel title={t('goals.newGoal')}>
-                <form className="flex flex-col gap-3" onSubmit={submit}>
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                        <Controller
-                            control={newGoalForm.control}
-                            name="kind"
-                            render={({ field, fieldState }) => (
-                                <Field data-invalid={fieldState.invalid}>
-                                    <FieldLabel
-                                        className="text-xs text-muted-foreground"
-                                        htmlFor={`${formId}-kind`}
-                                    >
-                                        {t('shared.kind')}
-                                    </FieldLabel>
-                                    <Select
-                                        onValueChange={field.onChange}
-                                        value={field.value}
-                                    >
-                                        <SelectTrigger
-                                            aria-invalid={fieldState.invalid}
-                                            id={`${formId}-kind`}
-                                        >
-                                            <SelectValue>
-                                                {t(
-                                                    `labels.goalKinds.${field.value}`,
-                                                )}
-                                            </SelectValue>
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {GOAL_KIND_VALUES.map((k) => (
-                                                <SelectItem key={k} value={k}>
-                                                    {t(`labels.goalKinds.${k}`)}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <FieldError errors={[fieldState.error]} />
-                                </Field>
-                            )}
-                        />
-                        <Controller
-                            control={newGoalForm.control}
-                            name="targetValue"
-                            render={({ field, fieldState }) => (
-                                <Field data-invalid={fieldState.invalid}>
-                                    <FieldLabel
-                                        className="text-xs text-muted-foreground"
-                                        htmlFor={`${formId}-targetValue`}
-                                    >
-                                        {t('goals.targetValue')}
-                                    </FieldLabel>
-                                    <Input
-                                        aria-invalid={fieldState.invalid}
-                                        id={`${formId}-targetValue`}
-                                        inputMode="decimal"
-                                        onChange={(event) => {
-                                            const n = Number(
-                                                event.target.value,
-                                            );
-                                            field.onChange(
-                                                Number.isFinite(n) ? n : 0,
-                                            );
-                                        }}
-                                        ref={field.ref}
-                                        step="any"
-                                        type="number"
-                                        value={field.value}
-                                    />
-                                    <FieldError errors={[fieldState.error]} />
-                                </Field>
-                            )}
-                        />
-                        <Controller
-                            control={newGoalForm.control}
-                            name="targetDate"
-                            render={({ field, fieldState }) => (
-                                <Field data-invalid={fieldState.invalid}>
-                                    <FieldLabel
-                                        className="text-xs text-muted-foreground"
-                                        htmlFor={`${formId}-targetDate`}
-                                    >
-                                        {t('goals.targetDate')}
-                                    </FieldLabel>
-                                    <DatePicker
-                                        className="w-full"
-                                        id={`${formId}-targetDate`}
-                                        minDate={today && startOfDay(today)}
-                                        onChange={(d) =>
-                                            field.onChange(
-                                                d ? localIsoDate(d) : null,
-                                            )
-                                        }
-                                        value={
-                                            field.value
-                                                ? parseISO(field.value)
-                                                : undefined
-                                        }
-                                    />
-                                    <FieldError errors={[fieldState.error]} />
-                                </Field>
-                            )}
-                        />
-                    </div>
-                    <div className="flex justify-end">
-                        <Button
-                            className="gap-2"
-                            disabled={create.isPending}
-                            type="submit"
-                        >
-                            <Plus className="size-4" />
-                            {t(
-                                create.isPending
-                                    ? 'shared.saving'
-                                    : 'goals.create',
-                            )}
-                        </Button>
-                    </div>
-                </form>
-            </ToolPanel>
-
-            {!areGoalsUnavailable && (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
-                    <ToolPanel
-                        className="h-full"
-                        contentClassName="flex flex-1 flex-col"
-                        title={t('goals.achievementHeatmap')}
-                    >
-                        <AchievementHeatmap
-                            goals={goals}
-                            isLoading={goalsQuery.isPending}
-                            today={today}
-                            weekStart={settings.data?.weekStart ?? 'mon'}
-                        />
-                    </ToolPanel>
-                    <ToolPanel
-                        contentClassName="flex flex-col items-center gap-3"
-                        title={t('goals.targetCalendar')}
-                    >
-                        {today === undefined ? (
-                            <Calendar
-                                components={{
-                                    CaptionLabel: PendingCaption,
-                                    DayButton: PendingCalendarDay,
-                                }}
-                                mode="single"
-                                month={PENDING_MONTH}
-                                today={PENDING_TODAY}
-                            />
-                        ) : (
-                            <Calendar
-                                components={{
-                                    DayButton: GoalCalendarDayButton,
-                                }}
-                                labels={{ labelDayButton: labelCalendarDay }}
-                                mode="single"
-                                modifiers={calendarMarkers}
-                                month={calendarMonth ?? today}
-                                onMonthChange={setCalendarMonth}
-                                selected={undefined}
-                            />
-                        )}
-                        <CalendarLegend />
-                    </ToolPanel>
-                </div>
-            )}
-
-            {!areGoalsUnavailable && (
-                <ToolPanel title={t('goals.allGoals')}>
-                    {!goalsQuery.isPending && goals.length === 0 ? (
-                        <EmptyState
-                            description={t('goals.emptyDescription')}
-                            icon={Target}
-                            title={t('goals.emptyTitle')}
-                        />
-                    ) : (
-                        <DataTable<GoalRow>
-                            columns={columns}
-                            data={goals}
-                            emptyState={
-                                <NoMatchesState
-                                    icon={Target}
-                                    noun={t('goals.noun')}
-                                />
-                            }
-                            headerActions={(table) => (
-                                <>
-                                    <DataTableFacetSelect
-                                        column={table.getColumn('kind')}
-                                        label={t('shared.kind')}
-                                        placeholder={t('shared.allKinds')}
-                                    />
-                                    <DataTableFacetSelect
-                                        column={table.getColumn('exercise')}
-                                        format={(id) =>
-                                            id === EXERCISE_NONE
-                                                ? t('goals.unassigned')
-                                                : (exerciseNameById.get(id) ??
-                                                  id)
-                                        }
-                                        label={t('shared.exercise')}
-                                        placeholder={t('shared.allExercises')}
-                                    />
-                                    <DataTableFacetSelect
-                                        column={table.getColumn('status')}
-                                        label={t('shared.status')}
-                                        placeholder={t('goals.allStatuses')}
-                                    />
-                                    <DataTableDateRange
-                                        column={table.getColumn('targetDate')}
-                                        label={t('goals.targetDate')}
-                                        placeholder={t('goals.anyTargetDate')}
-                                        span={DateSpan.Any}
-                                    />
-                                </>
-                            )}
-                            isLoading={goalsQuery.isPending}
-                            rowId={(r) => r.id}
-                        />
-                    )}
-                </ToolPanel>
-            )}
-
-            {stats.total > 0 && (
-                <ToolPanel
-                    contentClassName="gap-3"
-                    title={t('goals.achievementRate')}
-                >
-                    <span className="text-muted-foreground tabular-nums">
-                        {t('goals.achievementRateDetail', {
-                            achieved: stats.achieved,
-                            rate: achievementRate,
-                            total: stats.total,
-                        })}
-                    </span>
-                    <Progress className="h-2" value={achievementRate} />
-                </ToolPanel>
-            )}
-        </div>
+        </>
     );
-}
-
-function achievementDays(
-    goals: GoalRow[],
-    now: Date,
-    weekStart: WeekStart,
-): HeatmapDays {
-    const today = startOfDay(now);
-    const valueByDate = new Map<string, number>();
-    for (const { achievedAt } of goals) {
-        if (!achievedAt) continue;
-        const date = localIsoDate(achievedAt);
-        valueByDate.set(date, (valueByDate.get(date) ?? 0) + 1);
+    if (goalsQuery.isError && goalsQuery.data === undefined) {
+        return <div className="flex flex-col gap-6">{notices}</div>;
     }
-    return heatmapDays({
-        from: subDays(today, HEATMAP_PAST_DAYS),
-        to: today,
-        valueByDate,
-        weekStart,
-    });
-}
-
-function AchievementHeatmap({
-    goals,
-    isLoading,
-    today,
-    weekStart,
-}: {
-    readonly goals: GoalRow[];
-    readonly isLoading: boolean;
-    readonly today: Date | undefined;
-    readonly weekStart: WeekStart;
-}) {
-    const { t } = useText('lifting');
-    const days = useMemo(
-        () => today && achievementDays(goals, today, weekStart),
-        [goals, today, weekStart],
-    );
-
-    if (isLoading || days === undefined) {
+    if (goalsQuery.data?.length === 0) {
         return (
-            <PendingDayHeatmap
-                weekCount={HEATMAP_WEEKS}
-                weekStart={weekStart}
-            />
+            <div className="flex flex-col gap-6">
+                {notices}
+                <EmptyStatePanel
+                    action={<AddGoal />}
+                    description={t('goals.emptyDescription')}
+                    icon={Target}
+                    title={t('goals.emptyTitle')}
+                />
+            </div>
         );
     }
 
-    return days.hasAny ? (
-        <DayHeatmap
-            describe={({ date, value }) =>
-                t('goals.heatmapCell', { count: value, date })
-            }
-            weeks={days.weeks}
-            weekStart={weekStart}
-        />
-    ) : (
-        <EmptyDayHeatmap weekCount={HEATMAP_WEEKS} weekStart={weekStart}>
-            <EmptyState
-                description={t('goals.heatmapEmptyDescription')}
-                icon={CalendarRange}
-                title={t('goals.heatmapEmptyTitle')}
-            />
-        </EmptyDayHeatmap>
-    );
-}
-
-function buildCalendarMarkers(goals: GoalRow[], now: Date): CalendarMarkers {
-    const today = startOfDay(now);
-    const markers: CalendarMarkers = {
-        [GoalCalendarMarker.Achieved]: [],
-        [GoalCalendarMarker.TargetOverdue]: [],
-        [GoalCalendarMarker.TargetUpcoming]: [],
-    };
-    for (const g of goals) {
-        if (g.achievedAt) {
-            markers[GoalCalendarMarker.Achieved].push(
-                startOfDay(new Date(g.achievedAt)),
-            );
-        }
-        if (!g.targetDate || g.status !== GOAL_STATUS.ACTIVE) continue;
-        const d = parseISO(g.targetDate);
-        markers[
-            isBefore(d, today)
-                ? GoalCalendarMarker.TargetOverdue
-                : GoalCalendarMarker.TargetUpcoming
-        ].push(d);
-    }
-    return markers;
-}
-
-function CalendarLegend() {
-    const { t } = useText('lifting');
+    const isLoading =
+        goalsQuery.isPending ||
+        settings.isPending ||
+        progress.isPending ||
+        training.isPending ||
+        today === undefined;
+    const counts = countGoals(goals);
     return (
-        <div className="flex flex-wrap items-center justify-center gap-3 type-micro text-muted-foreground">
-            {GOAL_CALENDAR_MARKERS.map(({ icon: Icon, marker }) => (
-                <span className="inline-flex items-center gap-1.5" key={marker}>
-                    <Icon aria-hidden className="size-3.5 text-ink" />
-                    {t(`goals.markers.${marker}`)}
-                </span>
-            ))}
+        <div className="flex flex-col gap-6">
+            {notices}
+            <LoadNotice noun={t('nouns.goalProgress')} query={progress} />
+            <LoadNotice noun={t('nouns.streaks')} query={training} />
+            <StatStrip
+                isLoading={goalsQuery.isPending}
+                items={[
+                    GOAL_STATUS.ACTIVE,
+                    GOAL_STATUS.ACHIEVED,
+                    GOAL_STATUS.FAILED,
+                    GOAL_STATUS.PAUSED,
+                ].map((status) => ({
+                    id: status,
+                    label: t(`labels.goalStatuses.${status}`),
+                    value: format.count(counts[status]),
+                }))}
+            />
+            <AchievementRate counts={counts} isLoading={goalsQuery.isPending} />
+            <ToolPanel title={t('goals.allGoals')}>
+                <DataTable<ShownGoal>
+                    columns={columns}
+                    data={rows}
+                    emptyState={
+                        <NoMatchesState icon={Target} noun={t('goals.noun')} />
+                    }
+                    filterPlaceholder={t('goals.search')}
+                    hasColumnsMenu
+                    headerActions={(table) => (
+                        <>
+                            <DataTableFacetSelect
+                                column={table.getColumn('kind')}
+                                label={t('shared.kind')}
+                                placeholder={t('shared.allKinds')}
+                            />
+                            <DataTableFacetSelect
+                                column={table.getColumn('exercise')}
+                                format={(id) => exerciseNameById.get(id) ?? id}
+                                label={t('shared.exercise')}
+                                placeholder={t('shared.allExercises')}
+                            />
+                            <DataTableFacetSelect
+                                column={table.getColumn('status')}
+                                label={t('shared.status')}
+                                placeholder={t('goals.allStatuses')}
+                            />
+                            <DataTableDateRange
+                                column={table.getColumn('targetDate')}
+                                label={t('goals.targetDate')}
+                                placeholder={t('goals.anyTargetDate')}
+                                span={DateSpan.Any}
+                                weekStartsOn={calendarWeekStart(
+                                    settings.data?.weekStart,
+                                )}
+                            />
+                        </>
+                    )}
+                    initialColumnVisibility={{
+                        created: false,
+                        exercise: false,
+                        kind: false,
+                    }}
+                    initialSorting={[{ desc: false, id: 'status' }]}
+                    isLoading={isLoading}
+                    rowId={(goal) => goal.id}
+                    skeletonRows={EXPECTED_GOALS}
+                />
+            </ToolPanel>
+            <GoalCalendar
+                goals={goals}
+                today={today}
+                weekStartsOn={calendarWeekStart(settings.data?.weekStart)}
+            />
         </div>
     );
 }
 
-function computeStats(goals: GoalRow[]): Stats {
+function AchievementRate({
+    counts: { achieved, failed },
+    isLoading,
+}: {
+    readonly counts: Readonly<Record<GoalStatus, number>>;
+    readonly isLoading: boolean;
+}) {
+    const { t } = useText('lifting');
+    const ended = achieved + failed;
+    const rate = ended === 0 ? 0 : Math.round((achieved / ended) * 100);
+    return (
+        <ToolPanel contentClassName="gap-3" title={t('goals.achievementRate')}>
+            <span className="text-sm text-muted-foreground">
+                {isLoading ? (
+                    <SkeletonText className="w-64 max-w-full" />
+                ) : ended === 0 ? (
+                    t('goals.achievementRateMissing')
+                ) : (
+                    t('goals.achievementRateDetail', { achieved, ended, rate })
+                )}
+            </span>
+            <Progress
+                aria-label={t('goals.achievementRate')}
+                value={isLoading ? 0 : rate}
+            />
+        </ToolPanel>
+    );
+}
+
+function countGoals(
+    goals: readonly GoalRow[],
+): Readonly<Record<GoalStatus, number>> {
     const counts: Record<GoalStatus, number> = {
         achieved: 0,
         active: 0,
         failed: 0,
         paused: 0,
     };
-    for (const g of goals) counts[g.status]++;
-    return { ...counts, total: goals.length };
-}
-
-function dayButtonLabel(locale: Locale): typeof labelDayButton {
-    const dutchLabel = nl.labels?.labelDayButton;
-    return typeof dutchLabel === 'function' && locale === Locale.Dutch
-        ? dutchLabel
-        : labelDayButton;
-}
-
-function GoalCalendarDayButton({
-    children,
-    modifiers,
-    ...properties
-}: ComponentProps<typeof CalendarDayButton>) {
-    const markers = goalCalendarMarkersOn(modifiers);
-    return (
-        <CalendarDayButton modifiers={modifiers} {...properties}>
-            {children}
-            {markers.length > 0 && (
-                <span className="flex items-center gap-0.5">
-                    {markers.map(({ icon: Icon, marker }) => (
-                        <Icon
-                            aria-hidden
-                            className="size-3 text-ink"
-                            key={marker}
-                        />
-                    ))}
-                </span>
-            )}
-        </CalendarDayButton>
-    );
-}
-
-function goalCalendarMarkersOn(
-    modifiers: Modifiers,
-): typeof GOAL_CALENDAR_MARKERS {
-    return GOAL_CALENDAR_MARKERS.filter(
-        ({ marker }) => modifiers[marker] === true,
-    );
+    for (const { status } of goals) counts[status]++;
+    return counts;
 }
 
 function goalStatusActions(
@@ -885,69 +544,4 @@ function goalStatusActions(
             ];
         }
     }
-}
-
-function labelGoalCalendarDay(
-    { format, t }: TextContext<'lifting'>,
-    ...parameters: Parameters<typeof labelDayButton>
-): string {
-    const [, modifiers] = parameters;
-    return [
-        dayButtonLabel(format.locale)(...parameters),
-        ...goalCalendarMarkersOn(modifiers).map(({ marker }) =>
-            t(`goals.markers.${marker}`),
-        ),
-    ].join(', ');
-}
-
-function PendingCalendarDay({
-    'aria-label': _dateLabel,
-    children: _date,
-    ...properties
-}: ComponentProps<typeof CalendarDayButton>) {
-    return (
-        <CalendarDayButton {...properties}>
-            <SkeletonText className="w-4" />
-        </CalendarDayButton>
-    );
-}
-
-function PendingCaption() {
-    return <SkeletonText className="w-28" />;
-}
-
-function TargetDateCell({
-    status,
-    targetDate,
-}: {
-    status: GoalStatus;
-    targetDate: null | string;
-}) {
-    const { format, t } = useText('lifting');
-    const isClient = useIsClient();
-    if (!targetDate) return <MissingValue />;
-    if (!isClient || status !== GOAL_STATUS.ACTIVE) {
-        return (
-            <span className="text-muted-foreground tabular-nums">
-                {format.date(targetDate)}
-            </span>
-        );
-    }
-    const date = parseISO(targetDate);
-    const today = startOfDay(new Date());
-    const diff = differenceInCalendarDays(date, today);
-    const label =
-        diff === 0
-            ? t('goals.dueToday')
-            : diff > 0
-              ? t('goals.dueIn', { days: diff })
-              : t('goals.overdue', { days: Math.abs(diff) });
-    return (
-        <span className="flex flex-col tabular-nums">
-            <span className="text-muted-foreground">
-                {format.date(targetDate)}
-            </span>
-            <span className="type-micro text-muted-foreground">{label}</span>
-        </span>
-    );
 }

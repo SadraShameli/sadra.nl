@@ -1,10 +1,7 @@
-import { Radar } from 'lucide-react';
 import { memo } from 'react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
-import { useIsPagePending } from '~/components/PendingPage';
 import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
 import { type LiveProximityCardModel } from './overviewModel';
@@ -32,19 +29,21 @@ enum PerAccountTriggerColumn {
     Source = 'source',
 }
 
+export function hasLiveProximity(model: LiveProximityCardModel): boolean {
+    return (
+        model.accounts.length > 0 ||
+        model.singleDayFacts.length > 0 ||
+        model.firms.some(({ isVerified }) => isVerified)
+    );
+}
+
 export const LiveProximityCard = memo(function LiveProximityCard({
     model,
 }: {
     readonly model: LiveProximityCardModel;
 }) {
-    const isPending = useIsPagePending();
     const { format, t } = useText('propOverview');
-    const isEmpty =
-        !isPending &&
-        model.firms.length === 0 &&
-        model.accounts.length === 0 &&
-        model.singleDayFacts.length === 0 &&
-        model.unlistedNote === null;
+    const firms = model.firms.filter(({ isVerified }) => isVerified);
     return (
         <OverviewPanel
             info={
@@ -57,18 +56,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
             }
             section={OverviewSectionId.LiveProximity}
         >
-            {isEmpty && (
-                <EmptyState
-                    icon={Radar}
-                    size={EmptyStateSize.Compact}
-                    title={t(
-                        model.openFundedAccounts === 0
-                            ? 'liveProximity.noAccount'
-                            : 'liveProximity.noTrigger',
-                    )}
-                />
-            )}
-            {(isPending || model.firms.length > 0) && (
+            {firms.length > 0 && (
                 <OverviewTable
                     aria-label={t('liveProximity.firmsLabel')}
                     columns={[
@@ -142,7 +130,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             id: FirmWideTriggerColumn.Source,
                         },
                     ]}
-                    data={[...model.firms]}
+                    data={firms}
                     kind={DataTableKind.Comparison}
                     rowId={(row) => row.key}
                 />

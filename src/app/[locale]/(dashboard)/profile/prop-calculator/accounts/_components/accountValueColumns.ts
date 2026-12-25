@@ -11,10 +11,7 @@ import {
     EngineSlotKind,
     failureReasonOf,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/engineSlot';
-import {
-    estimateCurrency,
-    estimatePercent,
-} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/uncertainText';
+import { estimateCurrency } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/uncertainText';
 import { sentenceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import {
@@ -28,6 +25,7 @@ import {
     AccountAction,
     type Advice,
     AdviceStalenessKind,
+    AdviceStalenessReason,
     type DocumentedSizing,
     nextPayoutEvidenceText,
     type NextPayoutProjection,
@@ -130,26 +128,18 @@ export interface AccountValueOptions {
 }
 
 export interface AtRiskView {
+    readonly amount: null | string;
     readonly kind: AtRiskKind;
     readonly note: null | string;
     readonly text: string;
 }
 
-export type EvPerAttemptView =
-    | {
-          readonly fundedValueBasis: FigureBasis;
-          readonly kind: EvPerAttemptKind.Ready;
-          readonly note: string;
-          readonly passBasis: FigureBasis;
-          readonly text: string;
-      }
-    | { readonly kind: EvPerAttemptKind.Pending }
-    | { readonly kind: EvPerAttemptKind.Unavailable; readonly reason: string };
-
 export type ExpectedPayoutsView =
     | {
+          readonly amount: string;
           readonly creditFree: number;
           readonly kind: ExpectedPayoutsKind.Ready;
+          readonly margin: null | string;
           readonly text: string;
       }
     | { readonly kind: ExpectedPayoutsKind.NotValued; readonly reason: string }
@@ -163,6 +153,8 @@ export interface NextActionView {
 
 export interface NextPayoutView {
     readonly days: null | number;
+    readonly detail: null | string;
+    readonly headline: null | string;
     readonly isSoon: boolean;
     readonly kind: NextPayoutKind;
     readonly note: null | string;
@@ -174,6 +166,17 @@ export interface RealizedAttemptFigures {
     readonly fundedValue: null | RealizedFigure;
     readonly passRate: null | RealizedFigure;
 }
+
+type EvPerAttemptView =
+    | {
+          readonly fundedValueBasis: FigureBasis;
+          readonly kind: EvPerAttemptKind.Ready;
+          readonly note: string;
+          readonly passBasis: FigureBasis;
+          readonly text: string;
+      }
+    | { readonly kind: EvPerAttemptKind.Pending }
+    | { readonly kind: EvPerAttemptKind.Unavailable; readonly reason: string };
 
 type NextActionSource =
     | { readonly advice: Advice; readonly kind: NextActionSourceKind.Advice }
@@ -192,6 +195,8 @@ interface RealizedFigure {
     readonly n: number;
     readonly value: number;
 }
+
+const DAYS_WITHOUT_DECIMALS = 10;
 
 export const MIN_PAYING_SHARE_FOR_NEXT_PAYOUT_HIGHLIGHT = 0.5;
 
@@ -240,6 +245,15 @@ export function expectedValueOf(
     return columns?.expectedPayouts.kind === ExpectedPayoutsKind.Ready
         ? columns.expectedPayouts.creditFree
         : null;
+}
+
+export function isOutdatedByPlanRules(staleness: Advice['staleness']): boolean {
+    return (
+        staleness.kind === AdviceStalenessKind.Stale &&
+        staleness.reasons.every(
+            (reason) => reason === AdviceStalenessReason.PlanRulesChanged,
+        )
+    );
 }
 
 export function nextActionOf(
@@ -296,12 +310,10 @@ function adviceActionOf(
         case AccountAction.EnterSnapshot: {
             return actionView(
                 text,
-                action,
-                advice.staleness.kind === AdviceStalenessKind.Stale
-                    ? text.t('values.nextAction.staleSnapshot', {
-                          date: text.format.date(advice.staleness.snapshotAsOf),
-                      })
-                    : null,
+                isOutdatedByPlanRules(advice.staleness)
+                    ? AccountAction.NotModeled
+                    : action,
+                staleReasonOf(text, advice.staleness),
             );
         }
         case AccountAction.NotModeled: {
@@ -317,30 +329,15 @@ function adviceActionOf(
                 action,
                 joinedSentences([
                     payoutRequestTextOf(text, advice),
-                    documentedSizingTextOf(
-                        text,
-                        engineText,
-                        advice.documented,
-                        (risk) =>
-                            text.t('values.nextAction.sizingUnchanged', {
-                                risk,
-                            }),
-                    ),
+                    unchangedSizingOf(text, advice.documented),
                 ]),
             );
         }
-        case AccountAction.Retire:
-        case AccountAction.Trade: {
+        case AccountAction.Retire: {
             return actionView(
                 text,
                 action,
-                documentedSizingTextOf(
-                    text,
-                    engineText,
-                    advice.documented,
-                    (risk) =>
-                        text.t('values.nextAction.documentedRisk', { risk }),
-                ),
+                sizingReasonOf(text, engineText, advice.documented),
             );
         }
         case AccountAction.StopForToday: {
@@ -356,6 +353,22 @@ function adviceActionOf(
                 action,
                 text.t('values.suspendedNotValued'),
             );
+        }
+        case AccountAction.Trade: {
+            const rung = advice.documented?.rungs[0];
+            const view = actionView(
+                text,
+                action,
+                sizingReasonOf(text, engineText, advice.documented),
+            );
+            return rung === undefined
+                ? view
+                : {
+                      ...view,
+                      text: text.t('values.nextAction.trade', {
+                          risk: text.format.currency(rung.risk),
+                      }),
+                  };
         }
     }
 }
@@ -375,6 +388,7 @@ function atRiskOf(
         planValues.kind !== EngineSlotKind.Ready
     ) {
         return {
+            amount: null,
             kind: AtRiskKind.AtLeast,
             note: null,
             text: t('values.atRisk.atLeast', {
@@ -403,6 +417,7 @@ function atRiskOf(
         .join(' ');
     return bust.value < 0
         ? {
+              amount: format.currency(0),
               kind: AtRiskKind.Exact,
               note: t('values.atRisk.freshWorthMore', {
                   amount: format.currency(bust.value),
@@ -412,6 +427,7 @@ function atRiskOf(
               text: t('values.atRisk.exact', { amount: format.currency(0) }),
           }
         : {
+              amount: format.currency(bust.value),
               kind: AtRiskKind.Exact,
               note: disclosure,
               text: t('values.atRisk.exact', {
@@ -425,34 +441,11 @@ function atRiskUnavailable(
     reason: string,
 ): AtRiskView {
     return {
+        amount: null,
         kind: AtRiskKind.Unavailable,
         note: null,
         text: t('values.atRisk.unavailable', { reason }),
     };
-}
-
-function documentedSizingTextOf(
-    { format, t }: AccountDetailText,
-    engineText: EngineText,
-    documented: DocumentedSizing | null,
-    leadOf: (risk: string) => string,
-): null | string {
-    const rung = documented?.rungs[0];
-    if (documented === null || rung === undefined) return null;
-    return joinedSentences([
-        leadOf(format.currency(rung.risk)),
-        t('values.nextAction.basis', {
-            basis: engineText.t(
-                `advisor.sizing.provenance.${documented.provenance}`,
-            ),
-        }),
-        ...rung.cappedBy.map((constraint) =>
-            engineText.t(`advisor.sizing.constraint.${constraint}`),
-        ),
-        ...documented.assumptions.map((assumption) =>
-            engineText.t(`advisor.assumption.sizing.${assumption}`),
-        ),
-    ]);
 }
 
 function evPerAttemptOf(
@@ -504,8 +497,13 @@ function expectedPayoutsOf(
         case EngineSlotKind.Ready: {
             const { creditFree } = slot.figures.valueNow;
             return {
+                amount: format.currency(creditFree.value),
                 creditFree: creditFree.value,
                 kind: ExpectedPayoutsKind.Ready,
+                margin:
+                    creditFree.standardError === null
+                        ? null
+                        : format.currency(creditFree.standardError),
                 text: estimateCurrency(format, creditFree),
             };
         }
@@ -525,50 +523,46 @@ function nextPayoutDisclosureOf(
     text: AccountDetailText,
     engineText: EngineText,
     projection: NextPayoutProjection,
-    payingShare: number,
     options: AccountValueOptions,
-): string {
+): null | string {
     const { format, t } = text;
-    const lost = projection.accountLostBeforeFirstPayoutProbability;
     const breach = projection.firstPayoutCausedBreachProbability;
-    return [
-        t('values.nextPayout.evidence', {
-            evidence: nextPayoutEvidenceText(engineText, projection),
-        }),
-        lost === null
-            ? null
-            : t('values.nextPayout.lost', {
-                  share: estimatePercent(
-                      format,
-                      {
-                          standardError:
-                              projection.accountLostBeforeFirstPayoutStandardError,
-                          value: lost,
-                      },
-                      projection.trials,
-                  ),
-              }),
+    const { standardError } = projection.expectedCalendarDaysToFirstPayout;
+    return joinedSentences([
+        nextPayoutLostOf(text, projection),
         breach === null
             ? null
             : t('values.nextPayout.breach', {
-                  share: estimatePercent(
-                      format,
-                      {
-                          standardError:
-                              projection.firstPayoutCausedBreachStandardError,
-                          value: breach,
-                      },
-                      projection.payingTrials,
-                  ),
+                  share: format.simulatedShare(breach, projection.payingTrials),
               }),
-        payingShare < 1 ? t('values.nextPayout.averaged') : null,
+        t('values.nextPayout.evidence', {
+            evidence: nextPayoutEvidenceText(engineText, projection),
+        }),
+        projection.payingTrials < projection.trials
+            ? t('values.nextPayout.averaged')
+            : null,
+        standardError === null
+            ? null
+            : t('values.nextPayout.margin', {
+                  margin: format.number(standardError, 1),
+              }),
         t('values.nextPayout.soonRule', {
             days: String(options.highlightWithinDays),
             share: format.percent(MIN_PAYING_SHARE_FOR_NEXT_PAYOUT_HIGHLIGHT),
         }),
-    ]
-        .filter((sentence) => sentence !== null)
-        .join(' ');
+    ]);
+}
+
+function nextPayoutLostOf(
+    { format, t }: AccountDetailText,
+    projection: NextPayoutProjection,
+): null | string {
+    const lost = projection.accountLostBeforeFirstPayoutProbability;
+    return lost === null
+        ? null
+        : t('values.nextPayout.lost', {
+              share: format.simulatedShare(lost, projection.trials),
+          });
 }
 
 function nextPayoutOf(
@@ -598,6 +592,8 @@ function nextPayoutView(
 ): NextPayoutView {
     return {
         days: null,
+        detail: text,
+        headline: null,
         isSoon: false,
         note: null,
         payingShare: null,
@@ -735,34 +731,46 @@ function readyNextPayoutOf(
     const timing = nextPayoutTimingOf(nextPayout);
     switch (timing.kind) {
         case NextPayoutTimingKind.AlreadyEligible: {
-            return nextPayoutView(
-                NextPayoutKind.Now,
-                engineText.t('advisor.nextPayout.eligibleNow'),
-                {
-                    days: 0,
-                    isSoon: false,
-                    note: t('values.nextPayout.eligibleNow', {
-                        caveat: engineText.t(
-                            'advisor.nextPayout.eligibleNowCaveat',
-                        ),
-                    }),
-                    payingShare,
-                },
-            );
+            const headline = engineText.t('advisor.nextPayout.eligibleNow');
+            const note = t('values.nextPayout.eligibleNow', {
+                caveat: engineText.t('advisor.nextPayout.eligibleNowCaveat'),
+            });
+            return nextPayoutView(NextPayoutKind.Now, headline, {
+                days: 0,
+                detail: note,
+                headline,
+                isSoon: false,
+                note,
+                payingShare,
+            });
         }
         case NextPayoutTimingKind.InDays: {
             const days = timing.calendarDays;
-            const daysText = format.number(days.value, 1);
+            const daysText = t('values.nextPayout.days', {
+                days: format.number(
+                    days.value,
+                    days.value < DAYS_WITHOUT_DECIMALS ? 1 : 0,
+                ),
+            });
+            const share = format.simulatedShare(payingShare, nextPayout.trials);
+            const isCertain = payingShare >= 1;
+            const lost = nextPayoutLostOf(text, nextPayout);
             return nextPayoutView(
                 NextPayoutKind.InDays,
-                days.standardError === null
-                    ? t('values.nextPayout.days', { days: daysText })
-                    : t('values.nextPayout.daysWithError', {
-                          days: daysText,
-                          standardError: format.number(days.standardError, 1),
-                      }),
+                isCertain
+                    ? daysText
+                    : t('values.nextPayout.chance', { days: daysText, share }),
                 {
                     days: days.value,
+                    detail: joinedSentences([
+                        isCertain
+                            ? null
+                            : t('values.nextPayout.share', { share }),
+                        lost,
+                    ]),
+                    headline: isCertain
+                        ? daysText
+                        : t('values.nextPayout.about', { days: daysText }),
                     isSoon:
                         days.value <= options.highlightWithinDays &&
                         payingShare >=
@@ -771,7 +779,6 @@ function readyNextPayoutOf(
                         text,
                         engineText,
                         nextPayout,
-                        payingShare,
                         options,
                     ),
                     payingShare,
@@ -793,4 +800,53 @@ function readyNextPayoutOf(
             );
         }
     }
+}
+
+function sizingReasonOf(
+    { t }: AccountDetailText,
+    engineText: EngineText,
+    documented: DocumentedSizing | null,
+): null | string {
+    const rung = documented?.rungs[0];
+    if (documented === null || rung === undefined) return null;
+    return rung.cappedBy.length > 0
+        ? joinedSentences(
+              rung.cappedBy.map((constraint) =>
+                  engineText.t(`advisor.sizing.constraint.${constraint}`),
+              ),
+          )
+        : t('values.nextAction.basis', {
+              basis: engineText.t(
+                  `advisor.sizing.provenance.${documented.provenance}`,
+              ),
+          });
+}
+
+function staleReasonOf(
+    { format, t }: AccountDetailText,
+    staleness: Advice['staleness'],
+): null | string {
+    if (staleness.kind !== AdviceStalenessKind.Stale) return null;
+    const reasons = new Set(
+        staleness.reasons.map((reason) =>
+            reason === AdviceStalenessReason.PlanRulesChanged
+                ? t('values.nextAction.planRulesChanged')
+                : t('values.nextAction.staleSnapshot', {
+                      date: format.date(staleness.snapshotAsOf),
+                  }),
+        ),
+    );
+    return [...reasons].join(' ');
+}
+
+function unchangedSizingOf(
+    { format, t }: AccountDetailText,
+    documented: DocumentedSizing | null,
+): null | string {
+    const rung = documented?.rungs[0];
+    return rung === undefined
+        ? null
+        : t('values.nextAction.sizingUnchanged', {
+              risk: format.currency(rung.risk),
+          });
 }

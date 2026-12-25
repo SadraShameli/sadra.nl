@@ -20,7 +20,6 @@ import {
     dollars,
     type Dollars,
     findFirm,
-    floorToWholeCents,
     fraction,
     type Fraction0to1,
     type Plan,
@@ -54,10 +53,7 @@ import {
 import { type SimOutputs } from '~/lib/prop-calculator/simulator';
 import { mean } from '~/lib/prop-calculator/stats';
 
-export enum BankrollListIssue {
-    Numbers = 'numbers',
-    WholeNumbers = 'whole-numbers',
-}
+import { type BankrollValues } from './bankrollFields';
 
 export enum BankrollSetupStatus {
     NoPositiveEdge = 'no-positive-edge',
@@ -245,14 +241,6 @@ export function bankrollLeversRequest(
     };
 }
 
-export function bankrollListIssue(
-    raw: string,
-    values: null | readonly number[],
-    issue = BankrollListIssue.Numbers,
-): BankrollListIssue | null {
-    return values === null && raw.trim() !== '' ? issue : null;
-}
-
 export function bankrollMinimumBudgetForThreshold(
     out: SimOutputs,
     lossThreshold: Fraction0to1 | null,
@@ -262,6 +250,28 @@ export function bankrollMinimumBudgetForThreshold(
         out.costPerAttempt,
         lossThreshold,
     ).minimumBudget;
+}
+
+export function bankrollProjectionFields({
+    bankroll,
+    capacity,
+    horizonDays,
+    monthlyBudget,
+    payoutLagDays,
+    reinvestFraction,
+    roundBudget,
+}: BankrollValues): BankrollProjectionFields | null {
+    return bankroll === null || horizonDays === null
+        ? null
+        : {
+              capacity,
+              horizonDays,
+              monthlyBudget,
+              payoutLagDays: payoutLagDays ?? 0,
+              reinvestFraction: reinvestFraction ?? fraction(0),
+              roundBudget,
+              start: bankroll,
+          };
 }
 
 export function bankrollProjectionRequest(
@@ -433,35 +443,6 @@ export function bankrollVariantWithRisk(
     riskPerTrade: number,
 ): BankrollPlanVariantInputs {
     return { ...variant, base: { ...variant.base, riskPerTrade } };
-}
-
-export function parseBankrollCandidateList(
-    raw: string,
-): null | readonly number[] {
-    const values = raw
-        .split(',')
-        .map((piece) => piece.trim())
-        .filter((piece) => piece.length > 0)
-        .map(Number);
-    if (values.length === 0) return null;
-    return values.every((value) => Number.isFinite(value) && value > 0)
-        ? values
-        : null;
-}
-
-export function parseBankrollCountList(raw: string): null | readonly number[] {
-    const values = parseBankrollCandidateList(raw);
-    const isWhole = values?.every((value) => Number.isSafeInteger(value));
-    return isWhole === true ? values : null;
-}
-
-export function parseBankrollDollarCandidateList(
-    raw: string,
-): null | readonly number[] {
-    const values = parseBankrollCandidateList(raw);
-    if (values === null) return null;
-    const rounded = values.map(floorToWholeCents);
-    return rounded.every((value) => value > 0) ? rounded : null;
 }
 
 export function planReferenceOf(

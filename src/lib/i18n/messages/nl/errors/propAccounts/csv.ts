@@ -18,11 +18,11 @@ export const dutchCsvIssueErrorMessages: Translated<
     flag: 'moet yes of no zijn',
     invalidQuotes:
         'heeft een veld tussen aanhalingstekens met tekst na het laatste aanhalingsteken',
-    labelRepeated: 'herhaalt het label "{label}" van rij {row}',
+    labelRepeated: 'herhaalt het label "{label}" van regel {row}',
     ledgerOnlyField:
         'een kasboekaccount accepteert alleen {fields}; dit veld is voor planregels die het account niet heeft',
     ledgerOnlyOptIn:
-        'opties gelden alleen voor gemodelleerde plannen; laat dit leeg op een rij met een kasboekaccount',
+        'opties gelden alleen voor gemodelleerde plannen; laat dit leeg op een regel met een kasboekaccount',
     missingQuotes: 'heeft een aanhalingsteken dat nooit wordt gesloten',
     money: 'moet een dollarbedrag zijn zoals 1234.56',
     planUnresolved:

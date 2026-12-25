@@ -1,21 +1,19 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect } from 'react';
 
-import {
-    type BankrollViewState,
-    decodeBankrollViewState,
-    encodeBankrollViewState,
-} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/bankrollUrlState';
 import { BatchCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/BatchCard';
 import { LeversCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/LeversCard';
+import { PayoutBasisText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/PayoutBasisText';
 import { ProjectionCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/ProjectionCard';
 import { RulebookSourceNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/RulebookSourceNotice';
 import { SameEvCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/SameEvCard';
 import { SetupCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/SetupCard';
 import { SpendPayoutCurveCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/SpendPayoutCurveCard';
 import { TwoStrategiesCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/TwoStrategiesCard';
+import { useBankrollFields } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useBankrollFields';
 import { useBankrollVariant } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useBankrollVariant';
+import { useCalculatorInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
 import { replacePageParameters } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorUrlSync';
 import { InputsSummary } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary';
 import {
@@ -24,7 +22,22 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading';
 import { ToolSearch } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolSearch';
+import {
+    ToolRulebookStatus,
+    useToolRulebook,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolRulebook';
+import { PageTabs } from '~/components/PageTabs';
 import { useIsPagePending } from '~/components/PendingPage';
+import { useText } from '~/lib/i18n/useText';
+import { CENTS_PER_DOLLAR } from '~/lib/prop-calculator';
+import { minimumPayoutRequest } from '~/lib/prop-calculator/core';
+
+enum BankrollTab {
+    Attempts = 'attempts',
+    Compare = 'compare',
+    LookAhead = 'look-ahead',
+    WhatIf = 'what-if',
+}
 
 export function BankrollView() {
     return (
@@ -33,13 +46,13 @@ export function BankrollView() {
 }
 
 function BankrollTool({ search }: { readonly search: string }) {
+    const { t } = useText('propToolPages.bankroll.tab');
     const isPending = useIsPagePending();
-    const { rulebookSource } = useBankrollVariant();
-    const [state, setState] = useState<BankrollViewState>(() =>
-        decodeBankrollViewState(new URLSearchParams(search)),
-    );
-
-    const pageQuery = useMemo(() => encodeBankrollViewState(state), [state]);
+    const { state } = useCalculatorInputs();
+    const { status } = useToolRulebook();
+    const { rulebook, rulebookSource, variant } = useBankrollVariant();
+    const fields = useBankrollFields(search);
+    const { query } = fields;
 
     useEffect(() => {
         if (isPending) return;
@@ -47,30 +60,77 @@ function BankrollTool({ search }: { readonly search: string }) {
         replacePageParameters(
             url.searchParams,
             pageOwnedParametersOf(ToolId.Bankroll),
-            new URLSearchParams(pageQuery),
+            new URLSearchParams(query),
         );
         if (url.href !== window.location.href) {
             window.history.replaceState(null, '', url.href);
         }
-    }, [isPending, pageQuery]);
-
-    const change = (patch: Partial<BankrollViewState>): void => {
-        setState((current) => ({ ...current, ...patch }));
-    };
+    }, [isPending, query]);
 
     return (
         <>
-            <ToolPageHeading pageQuery={pageQuery} toolId={ToolId.Bankroll} />
-            <div className="mb-10 flex flex-col gap-8">
+            <ToolPageHeading pageQuery={query} toolId={ToolId.Bankroll} />
+            <div className="mb-10 flex flex-col gap-6">
                 <InputsSummary />
                 <RulebookSourceNotice source={rulebookSource} />
-                <SetupCard onChange={change} state={state} />
-                <ProjectionCard onChange={change} state={state} />
-                <TwoStrategiesCard onChange={change} state={state} />
-                <BatchCard />
-                <SameEvCard />
-                <LeversCard />
-                <SpendPayoutCurveCard />
+                <p className="m-0 text-sm text-pretty text-ink-muted">
+                    <PayoutBasisText
+                        basis={{
+                            cushion: state.plan.resolveRetainedCushion(
+                                variant.policy.retainedCushionRequest ??
+                                    undefined,
+                            ),
+                            isEntered: state.payoutRequestSize !== null,
+                            payout: Math.max(
+                                state.payoutRequestSize ??
+                                    rulebook.payout.requestCents /
+                                        CENTS_PER_DOLLAR,
+                                minimumPayoutRequest(state.plan),
+                            ),
+                            source: rulebookSource,
+                        }}
+                        isRulebookLoading={
+                            status === ToolRulebookStatus.Loading
+                        }
+                    />
+                </p>
+                <SetupCard fields={fields} />
+                <PageTabs
+                    defaultValue={BankrollTab.LookAhead}
+                    keepsOpenedTabs
+                    tabs={[
+                        {
+                            content: <ProjectionCard fields={fields} />,
+                            label: t(BankrollTab.LookAhead),
+                            value: BankrollTab.LookAhead,
+                        },
+                        {
+                            content: (
+                                <div className="flex flex-col gap-6">
+                                    <TwoStrategiesCard fields={fields} />
+                                    <SameEvCard fields={fields} />
+                                </div>
+                            ),
+                            label: t(BankrollTab.Compare),
+                            value: BankrollTab.Compare,
+                        },
+                        {
+                            content: <LeversCard fields={fields} />,
+                            label: t(BankrollTab.WhatIf),
+                            value: BankrollTab.WhatIf,
+                        },
+                        {
+                            content: (
+                                <div className="flex flex-col gap-6">
+                                    <SpendPayoutCurveCard fields={fields} />
+                                    <BatchCard fields={fields} />
+                                </div>
+                            ),
+                            label: t(BankrollTab.Attempts),
+                            value: BankrollTab.Attempts,
+                        },
+                    ]}
+                />
             </div>
         </>
     );

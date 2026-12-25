@@ -75,6 +75,7 @@ describe('relative assessment times', () => {
                 onDelete={vi.fn()}
                 onDeleteAll={vi.fn()}
                 onSelect={vi.fn()}
+                total={1}
             />,
         );
         expect(errors).toEqual([]);

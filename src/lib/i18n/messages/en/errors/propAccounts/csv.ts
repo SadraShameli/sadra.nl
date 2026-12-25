@@ -11,11 +11,11 @@ export const csvIssueErrorMessages = {
         'no listed firm and none of your own firms is named "{name}"; add the firm first',
     flag: 'must be yes or no',
     invalidQuotes: 'has a quoted field with text after its closing quote',
-    labelRepeated: 'repeats the label "{label}" from row {row}',
+    labelRepeated: 'repeats the label "{label}" from line {row}',
     ledgerOnlyField:
         'a ledger-only account takes only {fields}; this field feeds plan rules it does not have',
     ledgerOnlyOptIn:
-        'opt-ins apply to modeled plans only; leave it empty on a ledger-only row',
+        'opt-ins apply to modeled plans only; leave it empty on a ledger-only line',
     missingQuotes: 'has a quote that is never closed',
     money: 'must be a dollar amount like 1234.56',
     planUnresolved:

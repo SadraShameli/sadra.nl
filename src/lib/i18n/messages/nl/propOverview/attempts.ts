@@ -36,11 +36,8 @@ export const dutchPropOverviewAttemptsMessages: Translated<
         engine: 'Een funded account telt mee zodra het is afgelopen of {calendarDays} dagen oud is ({tradingDays} handelsdagen), dezelfde periode als in de simulatie.',
     },
     throughput: {
-        byFirm: 'Pogingen per maand per firm',
         emptyTitle: 'Nog geen pogingen',
-        mean: 'Gemiddeld {mean} pogingen per maand{perFirm, select, none {} other {, {perFirm} per firm}}.',
-        meanByFirm: 'Gemiddeld aantal pogingen per maand per firm',
         meanPerMonth: 'Gemiddeld per maand',
-        perMonth: 'Pogingen per maand',
+        total: 'Alle firms',
     },
 };

@@ -2,6 +2,10 @@ import { and, eq, isNotNull, ne } from 'drizzle-orm';
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
+import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
 import { AccountScreen } from '~/app/[locale]/(dashboard)/profile/_components/AccountScreen';
 import { DashboardPage } from '~/components/dashboard';
 import { FlashToast } from '~/components/FlashToast';
@@ -11,12 +15,12 @@ import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
 import { type MessageKey } from '~/lib/i18n/Translator';
 import { profileSearchSchema } from '~/lib/schemas/url';
+import { routes } from '~/lib/site/routes';
 import { account, db } from '~/server/db';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
-export async function generateMetadata(): Promise<Metadata> {
-    const { t } = await serverText('profile.pages.account');
-    return { title: t('title') };
+export function generateMetadata(): Promise<Metadata> {
+    return pageMetadata(routes.profile.account);
 }
 
 const SUCCESSES: Readonly<
@@ -40,7 +44,10 @@ export default async function AccountPage({
 }: PageProps<'/[locale]/profile/account'>) {
     const { t } = await serverText('profile.pages.account');
     return (
-        <DashboardPage description={t('description')} title={t('title')}>
+        <DashboardPage
+            description={t('description')}
+            title={await readPageName(routes.profile.account)}
+        >
             <Suspense
                 fallback={
                     <PendingPage>

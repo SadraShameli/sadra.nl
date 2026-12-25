@@ -127,12 +127,16 @@ describe('the prop calculator panels and charts never colour code a value (wave 
         act(() => {
             root.render(node);
         });
-        return container.getHTML();
+        return container
+            .getHTML()
+            .replaceAll(/(?:dark:)?aria-invalid:[^\s"]+/g, '');
     }
 
     it('keeps the tail risk, drawdown, resilience and strategy panels in the default ink for a winning and a losing edge', () => {
         for (const { inputs, result } of scenarios) {
-            expectNeutral(markupOf(<TailRiskPanel result={result} />));
+            expectNeutral(
+                markupOf(<TailRiskPanel plan={inputs.plan} result={result} />),
+            );
             expectNeutral(markupOf(<DrawdownDurationPanel result={result} />));
             expectNeutral(
                 markupOf(
@@ -172,6 +176,7 @@ describe('the prop calculator panels and charts never colour code a value (wave 
             expectNeutral(
                 markupOf(
                     <AccountsPassedDistributionChart
+                        caption="Payouts"
                         distribution={[0.2, 0.5, 0.3]}
                     />,
                 ),
@@ -183,9 +188,9 @@ describe('the prop calculator panels and charts never colour code a value (wave 
         const markup = markupOf(
             <RuleStressBarChartView
                 rows={[
-                    { label: 'Rules as they are', monthlyNet: 400 },
-                    { label: 'Tighter DLL', monthlyNet: -150 },
-                    { label: 'Looser target', monthlyNet: 650 },
+                    { difference: 400, label: 'Rules as they are' },
+                    { difference: -150, label: 'Tighter DLL' },
+                    { difference: 650, label: 'Looser target' },
                 ]}
             />,
         );

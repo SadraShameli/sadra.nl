@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { type ReactNode, useRef } from 'react';
 
 import {
@@ -8,6 +9,8 @@ import {
     useStage,
 } from '~/app/[locale]/(app)/_components/home/stage/useStage';
 import { useStageProgress } from '~/app/[locale]/(app)/_components/home/stage/useStageProgress';
+import HeadphonesDarkImage from '~/assets/images/headphones-dark.webp';
+import HeadphonesLightImage from '~/assets/images/headphones-light.webp';
 import { AutoplayVideo } from '~/components/AutoplayVideo';
 import { type LoopingVideo } from '~/lib/site/content';
 import { StageKind } from '~/lib/site/stage/StageRecipe';
@@ -59,6 +62,26 @@ export function HeadphoneStage({
             >
                 {hasStage ? (
                     <div className="sticky top-0 box-content h-svh pb-(--stage-overhang) motion-reduce:absolute motion-reduce:inset-0 motion-reduce:h-auto">
+                        <div
+                            aria-hidden
+                            className={cn(
+                                'headphone-still transition-opacity duration-700',
+                                status === StageStatus.Ready && 'opacity-0',
+                            )}
+                        >
+                            <Image
+                                alt=""
+                                className="h-auto w-full dark:hidden"
+                                sizes="(min-width: 1024px) 640px, 95vw"
+                                src={HeadphonesLightImage}
+                            />
+                            <Image
+                                alt=""
+                                className="hidden h-auto w-full dark:block"
+                                sizes="(min-width: 1024px) 640px, 95vw"
+                                src={HeadphonesDarkImage}
+                            />
+                        </div>
                         <canvas
                             aria-hidden
                             className={cn(

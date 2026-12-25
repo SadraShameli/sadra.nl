@@ -1,13 +1,11 @@
 export const tradeChecklistWizardMessages = {
-    accountCaption: '{account} account',
     accountType: 'Account type',
     back: 'Back',
     bias: { bearish: 'Down', bullish: 'Up', unclear: 'Unclear' },
     biasConviction: 'How sure you are of the direction',
     biasLegend: 'Direction, {timeframe}',
-    bothSided: 'Price targets on both sides?',
-    bothSidedDescription: 'If yes, there is no trade until one is reached.',
-    clearAll: 'Clear selection',
+    bothSided: 'Are there price targets on both sides?',
+    bothSidedDescription: 'Price can go either way: wait until one is reached.',
     dayType: 'Kind of day',
     dayTypeHints: {
         balanced: 'Suits a reversal',
@@ -28,14 +26,28 @@ export const tradeChecklistWizardMessages = {
     dolDistance: 'Distance to the target (R)',
     dolSingular: 'One clear price target',
     dolSingularDescription: 'One level above or below the price.',
-    dolTaken: 'Price target already reached',
-    dolTakenDescription: 'If yes, there is no trade.',
+    dolTaken: 'Is the price target already reached?',
+    dolTakenDescription: 'Then there is little left to win.',
     dolType: 'Kind of price target',
+    done: 'Done',
+    effects: {
+        costsPoints: 'Yes: costs points.',
+        none: 'Yes: changes nothing in your plan.',
+        noTrade: 'Yes: no trade.',
+        warningOnly: 'Yes: only a warning.',
+    },
     expectedSlippage: 'Expected slippage (R)',
-    flag: 'Warning',
     gradeSetup: 'Grade this setup',
-    knockoutFlag: 'No trade',
-    macroWindow: 'Trading hours now',
+    hours: {
+        closed: 'Now {now}. No trading hours in your plan.',
+        later: 'Now {now}. Next window on {start}.',
+        next: 'Now {now}. Next window at {start}, in {wait}.',
+        open: 'Now {now}. You are inside a window until {end}.',
+        wait: '{hours, plural, =0 {} other {# h }}{minutes, number} min',
+        yours: '{start} to {end} for you',
+    },
+    jump: 'Go to a step',
+    macroWindow: 'Trading hours (New York time)',
     mental: {
         boredomHunt: 'Am I looking for a trade because I want to trade?',
         distracted: 'Does anything distract me?',
@@ -44,9 +56,8 @@ export const tradeChecklistWizardMessages = {
     },
     mentalRules: {
         boredomHunt: 'If you have to search for it, it is not there.',
-        distracted: 'Do not trade without full attention.',
-        hesitation:
-            'If the setup is right, take it. Do not wait for more proof.',
+        distracted: 'A trade needs your full attention.',
+        hesitation: 'If the setup is right, take it.',
         revengeOrFomo: 'Do not try to win it back. Wait for the next session.',
     },
     narrativeCoherent: 'Day and setup fit together',
@@ -55,29 +66,34 @@ export const tradeChecklistWizardMessages = {
     narrativeMismatchDetail:
         'A sideways day suits a reversal, a day with one direction suits a continuation.',
     next: 'Next',
+    noTargetHint: 'Costs points',
     notesPlaceholder: 'Anything you want to remember about this trade.',
     opposingSweep: 'Stops on the other side were taken',
     opposingSweepDescription:
         'Did price first go through a high or low in the other direction?',
-    outsideWindow: 'Outside trading hours: no trade',
-    overExtended: 'The market has already moved far',
-    overExtendedDescription: 'Getting in late costs points.',
-    planMinimum: 'Minimum of your plan: {minimum, number}R',
+    outsideWindow: 'Outside your trading hours',
+    overExtended: 'Has the market already moved far?',
+    overExtendedDescription: 'You may be late.',
     planMinimumBelow: 'Below the minimum of your plan',
     planMinimumDetail:
-        'Target minus slippage. Your plan asks for {minimum, number}R.',
+        'Target minus slippage. Your plan asks for at least {minimum, number}R.',
     planMinimumMet: 'Meets the minimum of your plan',
+    planMinimumOpen: 'Enter a target to compare it with your plan',
+    progress: 'Progress of the checklist',
     quotaDescription:
         'Your plan allows {limit, plural, one {# trade} other {# trades}} per window on each account.',
-    quotaUsed: 'Trades of this window already taken?',
+    quotaUsed: 'Have you already taken the trades of this window?',
     riskHint: '{amount} risk',
-    riskThisTrade: 'Risk this trade',
-    selectAll: 'Select all',
+    ruleEffects: {
+        costsPoints: 'This costs points.',
+        none: 'This changes nothing in your plan.',
+        noTrade: 'Your plan rules out a trade.',
+        warningOnly: 'This is only a warning.',
+    },
     setupTypeHints: {
         continuation: 'Along with the direction',
         reversal: 'At the edge of the price range',
     },
-    softFlag: 'Costs points',
     step: 'Step {step, number} of {steps, number}',
     steps: {
         bias: {
@@ -103,7 +119,8 @@ export const tradeChecklistWizardMessages = {
             title: 'Final checks',
         },
         mental: {
-            subtitle: 'One yes here means no trade.',
+            subtitle:
+                'Answer honestly. Below each question you see what a yes does.',
             title: 'State of mind',
         },
         rr: {
@@ -112,8 +129,7 @@ export const tradeChecklistWizardMessages = {
             title: 'Reward to risk',
         },
         sl: {
-            subtitle:
-                'The stop must sit behind enough price zones, or there is no trade.',
+            subtitle: 'What stands between the price and your stop.',
             title: 'Stop protection',
         },
         state: {
@@ -121,12 +137,14 @@ export const tradeChecklistWizardMessages = {
             title: 'Market',
         },
     },
-    stopExposed: 'No trade: the stop is not protected',
-    stopHints: {
-        bb: 'The stop sits behind a breaker block.',
-        ob: 'The stop sits behind an order block.',
-        swing: 'The stop sits behind a clear high or low.',
+    stopEffects: {
+        costsPoints: 'With fewer it costs points.',
+        none: 'With fewer nothing changes.',
+        noTrade: 'With fewer there is no trade.',
+        warningOnly: 'With fewer you get a warning.',
     },
+    stopExposed: 'Stop is not protected enough',
+    stopOpen: 'Tick what protects your stop',
     stopProtected: 'Stop is protected',
     stopRequirement:
         'Your plan asks for {required, plural, one {# price zone} other {# price zones}} behind the stop.',

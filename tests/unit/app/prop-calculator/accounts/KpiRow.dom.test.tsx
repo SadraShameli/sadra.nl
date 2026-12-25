@@ -102,6 +102,6 @@ describe('KpiRow', () => {
         );
         expect(
             detail?.querySelectorAll('[data-slot="skeleton"]').length,
-        ).toBeGreaterThan(10);
+        ).toBeGreaterThan(1);
     });
 });

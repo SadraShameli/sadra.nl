@@ -1,8 +1,14 @@
+import { EstimateText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/EstimateText';
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
+import { DetailList, DetailListLayout } from '~/components/DetailList';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { Badge } from '~/components/ui/badge';
 import { Card } from '~/components/ui/card';
-import { DataTable, DataTableKind } from '~/components/ui/data-table';
+import {
+    DataTable,
+    DataTableCardPriority,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
@@ -19,7 +25,7 @@ import {
 } from './adviceViewModel';
 
 enum OptimaTableColumn {
-    Result = 'result',
+    Figures = 'figures',
     Source = 'source',
 }
 
@@ -41,26 +47,12 @@ export function DpAdviceSection({ query }: { readonly query: DpAdviceQuery }) {
             />
         );
     }
-    if (query.data === undefined) {
-        return (
-            <p aria-busy="true" className="text-sm">
-                <SkeletonText className="w-80" />
-            </p>
-        );
-    }
+    if (query.data === undefined) return null;
     const view = dpAdviceRowViewsOf(text, engineText, query.data);
     return (
         <>
             <StaleDataNotice queries={[query]} subject="stored DP solves" />
-            {view.rows.length === 0 ? (
-                <EmptyState
-                    className="border border-dashed py-6"
-                    description={t('advicePanel.dp.emptyHint')}
-                    title={t('advicePanel.dp.empty')}
-                />
-            ) : (
-                <DpAdviceRows view={view} />
-            )}
+            <DpAdviceRows view={view} />
         </>
     );
 }
@@ -86,35 +78,42 @@ export function OptimaTable({
         <DataTable
             columns={[
                 {
-                    cell: ({ row: { original: row } }) => <>{row.label}</>,
+                    cell: ({ row: { original: row } }) => (
+                        <span className="flex flex-col gap-1">
+                            <span className="font-medium">{row.label}</span>
+                            <span className="font-normal text-ink-muted">
+                                {row.text}
+                            </span>
+                        </span>
+                    ),
                     header: t('advicePanel.optima.column.source'),
                     id: OptimaTableColumn.Source,
-                    meta: { isRowHeader: true },
+                    meta: { isLongText: true, isRowHeader: true },
                 },
                 {
-                    cell: ({ row: { original: row } }) => (
-                        <>
-                            <p>{row.text}</p>
-                            {row.figures.length > 0 && (
-                                <ul className="mt-1 flex flex-col gap-0.5 text-xs text-muted-foreground tabular-nums">
-                                    {row.figures.map((figure) => (
-                                        <li key={figure.kind}>
-                                            {t('advicePanel.optima.figure', {
-                                                label: figure.label,
-                                                value: figureTextOf(
-                                                    text,
-                                                    figure,
-                                                ),
-                                            })}
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </>
-                    ),
-                    header: t('advicePanel.optima.column.result'),
-                    id: OptimaTableColumn.Result,
-                    meta: { pending: () => <PendingOptimum /> },
+                    cell: ({ row: { original: row } }) =>
+                        row.figures.length === 0 ? null : (
+                            <DetailList
+                                className="gap-y-1"
+                                items={row.figures.map((figure) => ({
+                                    id: figure.kind,
+                                    label: figure.label,
+                                    value: (
+                                        <EstimateText
+                                            text={figureTextOf(text, figure)}
+                                        />
+                                    ),
+                                }))}
+                                layout={DetailListLayout.Stacked}
+                            />
+                        ),
+                    header: t('advicePanel.optima.column.figures'),
+                    id: OptimaTableColumn.Figures,
+                    meta: {
+                        cardPriority: DataTableCardPriority.Main,
+                        isLongText: true,
+                        pending: () => <PendingOptimum />,
+                    },
                 },
             ]}
             data={[...rows]}
@@ -225,17 +224,12 @@ const PENDING_FIGURES = [0, 1, 2] as const;
 
 function PendingOptimum() {
     return (
-        <div>
-            <p>
-                <SkeletonText className="w-48" />
-            </p>
-            <ul className="mt-1 flex flex-col gap-0.5 text-xs">
-                {PENDING_FIGURES.map((figure) => (
-                    <li key={figure}>
-                        <SkeletonText className="w-40" />
-                    </li>
-                ))}
-            </ul>
-        </div>
+        <ul className="flex flex-col gap-1">
+            {PENDING_FIGURES.map((figure) => (
+                <li key={figure}>
+                    <SkeletonText className="w-40" />
+                </li>
+            ))}
+        </ul>
     );
 }

@@ -6,6 +6,7 @@ import { isMissingFigure } from '~/app/[locale]/(dashboard)/profile/prop-calcula
 import { MissingValue } from '~/components/MissingValue';
 import { useIsPagePending } from '~/components/PendingPage';
 import {
+    DataTableAlign,
     type DataTableColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
@@ -19,7 +20,6 @@ import {
     type PayoutTimingCardModel,
     type PayoutTimingFigure,
 } from './payoutTimingModel';
-import { SampleBadge } from './SampleBadge';
 
 enum PayoutTimingColumn {
     BetweenPayouts = 'between-payouts',
@@ -47,7 +47,7 @@ function payoutTimingColumns(
             ),
             header: t('columns.plan'),
             id: PayoutTimingColumn.Plan,
-            meta: { isRowHeader: true },
+            meta: { isLongText: true, isRowHeader: true },
         },
         {
             accessorFn: (row) => row.toFirstPayout.value,
@@ -58,6 +58,7 @@ function payoutTimingColumns(
             ),
             header: t('payoutTiming.toFirst'),
             id: PayoutTimingColumn.ToFirstPayout,
+            meta: { align: DataTableAlign.End },
         },
         {
             accessorFn: (row) => row.betweenPayouts.value,
@@ -68,6 +69,7 @@ function payoutTimingColumns(
             ),
             header: t('payoutTiming.between'),
             id: PayoutTimingColumn.BetweenPayouts,
+            meta: { align: DataTableAlign.End },
         },
     ];
 }
@@ -79,7 +81,7 @@ export const PayoutTimingCard = memo(function PayoutTimingCard({
 }) {
     const isPending = useIsPagePending();
     const { t } = useText('propOverview');
-    if (!isPending && !model.rows.some(hasObservedTiming)) {
+    if (!isPending && model.rows.length === 0) {
         return (
             <OverviewEmptyPanel
                 description={t('payoutTiming.emptyDescription')}
@@ -111,7 +113,7 @@ function Figure({ figure }: { readonly figure: PayoutTimingFigure }) {
     if (figure.n === 0)
         return <MissingValue reason={t('payoutTiming.noSample')} />;
     return (
-        <span className="inline-flex flex-wrap items-center gap-1.5">
+        <span className="inline-flex flex-wrap items-baseline justify-end gap-1.5">
             <FigureText text={figure.mean} />
             <span className="text-xs text-muted-foreground">
                 {t('payoutTiming.sample', {
@@ -121,15 +123,6 @@ function Figure({ figure }: { readonly figure: PayoutTimingFigure }) {
                     n: String(figure.n),
                 })}
             </span>
-            <SampleBadge level={figure.sampleLevel} />
         </span>
-    );
-}
-
-function hasObservedTiming(row: PayoutTimingRow): boolean {
-    return (
-        row.toFirstPayout.n > 0 ||
-        row.betweenPayouts.n > 0 ||
-        row.unpaidNote !== null
     );
 }

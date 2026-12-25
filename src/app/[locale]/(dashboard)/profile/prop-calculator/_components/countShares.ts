@@ -8,15 +8,12 @@ const SMALLEST_TAIL = 1e-9;
 
 export function countShares(
     distribution: readonly number[],
-    {
-        hasOpenEnd,
-        isTrimmed,
-    }: { readonly hasOpenEnd: boolean; readonly isTrimmed: boolean },
+    hasOpenEnd: boolean,
 ): CountShare[] {
     const last = distribution.length - 1;
-    const lastShown = isTrimmed
-        ? distribution.findLastIndex((share) => share >= SMALLEST_SHOWN_SHARE)
-        : last;
+    const lastShown = distribution.findLastIndex(
+        (share) => share >= SMALLEST_SHOWN_SHARE,
+    );
     const shares = distribution
         .slice(0, lastShown + 1)
         .map((share, count): CountShare => ({

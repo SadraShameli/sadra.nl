@@ -54,11 +54,16 @@ const DAY_BY_STORED_NAME: ReadonlyMap<string, BuiltInDay> = new Map([
     ['Workout B', BuiltInDay.WorkoutB],
 ]);
 
+const WORKOUT_CODE = /^[A-Z]\d?$/u;
+
 const STORED_WEEK_NAME = /^(?:Cycle (?<cycle>\d+) · )?Week (?<week>\d+)$/u;
 
 export function programDayName(t: Translator<'lifting'>, name: string): string {
     const day = DAY_BY_STORED_NAME.get(name);
-    return day === undefined ? name : t(`programs.builtIn.day.${day}`);
+    if (day !== undefined) return t(`programs.builtIn.day.${day}`);
+    return WORKOUT_CODE.test(name)
+        ? t('programs.builtIn.workoutCode', { code: name })
+        : name;
 }
 
 export function programDescription(

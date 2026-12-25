@@ -1,59 +1,52 @@
 export const accountDetailAdvicePanelMessages = {
-    accountSuspended: {
-        detail: 'A suspended account gets no advice. Make it active to see advice again.',
-        title: 'This account is suspended',
-    },
     assumptions: {
         bias: {
-            conservative: 'Careful',
-            neutral: 'Neutral',
-            optimistic: 'A bit too high',
+            conservative: 'Makes the figures a bit too low: {text}',
+            optimistic: 'Makes the figures a bit too high: {text}',
         },
         empty: 'Everything you filled in was used',
-        unverified:
-            '<badge>Not checked</badge> The rules of this firm have not been checked yet.',
+        unverified: 'The rules of this firm have not been checked yet.',
     },
     candidates: {
+        best: 'Best for one trade',
         column: {
-            continuation: 'Value, with the last open payout',
+            continuation: 'With the last open payout',
             contracts: 'Contracts',
-            creditFree: 'Value of what you receive',
+            creditFree: 'What you receive',
             netOfDurationCharge: 'Value, counting the time',
-            note: 'Note',
-            rank: 'Place',
             risk: 'Risk',
         },
         documentedRung: 'Your rule',
         documentedStays:
-            'Your rule stays your plan. This only compares risks for one trade.',
-        engineOptimum: 'Best for one trade',
+            'Your rule stays your plan. This only compares what one trade does with each risk.',
         hazardLabel: 'How this is calculated',
-        intro: '{label}; {basis}.',
         none: 'There is nothing to compare.',
         notModeled: 'Not calculated for this account.',
     },
     computeFailed: 'The advice could not be computed',
     dailyPlan: {
+        amountBecause: '{amount} ({reason})',
         cannotPlace:
             '{count, plural, one {Trade} other {Trades}} {trades}: too small for one contract at this stop.',
         cannotPlaceAtRisk:
             '{count, plural, one {Trade} other {Trades}} {trades}: too small for one contract at this stop, which risks {risk}.',
-        dailyLossCap: 'You can lose at most {amount} today. {reason}',
-        dailyProfitCeiling: 'Stop at a profit of {amount} today. {reason}',
+        dailyLossCap: 'Most you can lose today',
+        dailyProfitCeiling: 'Stop for today at a profit of',
         placementNotChecked:
             'For evals it is not checked whether a trade is large enough for one contract.',
-        ruleProfitCeiling: 'The rules allow at most {amount} profit. {reason}',
+        ruleProfitCeiling: 'Most profit the rules allow today',
         rungs: 'Your trades for today',
         sizeInContracts: 'Show contracts',
         stop: 'Stop for today: {reason}',
         stopReason: '{reason} ({caps})',
-        value: 'The account is worth {now} now, {win} after a win and {loss} after a loss.',
-        valueAtStop:
-            'This counts whole contracts at your stop, so it can differ from the value at the top.',
+        tradesPerWindow: 'Trades per window, at most',
     },
     decisions: {
-        accept: 'Accept this risk',
+        accept: 'Accept {risk}',
+        acceptDescription:
+            'It is saved as your decision of today. Later you can compare it with what you really risked.',
         accepted: 'Risk accepted.',
+        acceptTitle: 'Accept a risk of {risk} per trade?',
         actualFor: 'Real risk for the decision of {date}',
         actualRecorded: 'Real risk saved.',
         actualRisk: 'Real risk',
@@ -71,18 +64,14 @@ export const accountDetailAdvicePanelMessages = {
             decidedOn: 'Date',
             headline: 'Advice',
         },
-        empty: 'No decisions yet',
         followed:
-            'You followed {followed} of {measured} decisions, within {step} of the advice.',
+            'You followed {followed} of {measured, select, 1 {1 decision} other {{measured} decisions}}, within {step} of the advice.',
         notRecorded: 'Not filled in',
         record: 'Save risk',
         recordActual: 'Fill in the real risk',
         row: 'the decision of {date}',
     },
     dp: {
-        empty: 'There is no saved calculation of the best risk per trade for this account.',
-        emptyHint:
-            'The calculation takes long, so it does not run on this page.',
         loadFailed: 'The saved calculations could not be loaded',
         notValidated: 'Not checked',
         sample: '{label}, cushion {cushion}: {risks}',
@@ -92,7 +81,6 @@ export const accountDetailAdvicePanelMessages = {
     firmCountConsequence:
         'Check yourself whether this payout moves the account to live.',
     headline: {
-        firstRung: '{basis}: {risk} on the first trade',
         none: 'There is no advice for this stage now.',
     },
     inactive: {
@@ -100,7 +88,6 @@ export const accountDetailAdvicePanelMessages = {
         title: 'No advice for this account',
     },
     instrument: 'Instrument',
-    nextAction: 'Next action: {action}',
     noSnapshot: {
         description: 'The advice uses your latest balance.',
         title: 'Enter a balance to get advice',
@@ -112,37 +99,35 @@ export const accountDetailAdvicePanelMessages = {
     },
     optima: {
         column: {
-            result: 'Result',
+            figures: 'Figures',
             source: 'Calculation',
         },
         empty: 'Nothing calculated for this stage',
-        figure: '{label} {value}',
     },
     payout: {
-        horizonCredit: 'Still open at the end: {amount}',
-        netAfterSplit: 'You receive {amount}',
+        heldByCushion: 'The cushion you keep sets this amount.',
+        horizonCredit: 'Still open at the end of the simulation: {amount}.',
+        met: 'Done:',
+        open: 'Open:',
         ready: {
-            body: 'You can ask for a payout now. Your risk for today stays the same.',
             flag: 'You risk {excess} more than your rules allow, while a payout is ready.',
             flagTitle: 'Too much risk',
-            hazardLabel: 'How this is calculated',
             lesson: 'Take the payout first. Do not risk the account for a larger one.',
-            title: 'Ask for a payout',
         },
+        received: 'You receive',
         stake: {
-            continuing: 'Keep trading: {value}',
+            continuing: 'Keep trading',
             leftOut: 'Not calculated: {reason}',
             notModeled: 'Not calculated for this account.',
-            receive: 'You receive {amount} now.',
-            requesting: 'Ask for it now: {value}',
+            requesting: 'Ask for it now',
             title: 'Ask for it now or keep trading',
-            whatIf: 'Keep trading with a risk of {risk} is worth {value}.',
+            whatIf: 'Keep trading with a risk of {risk}',
         },
+        withdrawable: 'You can take out now',
     },
-    reasonsEmpty: 'The same as your rules',
+    reasonsEmpty: 'The best choice is the same as your rules.',
     rebuyLagConsequence:
         'A date of one of your accounts is wrong, so the time between accounts counts as zero. See the alerts on “Prop accounts”.',
-    recomputing: 'Calculating again. You still see the previous figures.',
     retry: 'Try again',
     retryRefresh: 'Try again',
     rung: {
@@ -157,46 +142,43 @@ export const accountDetailAdvicePanelMessages = {
     section: {
         candidates: 'Other risks compared',
         decisions: 'Your decisions',
-        dp: 'Best risk per trade',
+        dp: 'Saved calculation of the best risk',
         nextTrade: 'What the next trade can do',
         optima: 'Best choices in the simulation',
         payout: 'Payout',
-        reasons: 'Why',
         riskCheck: 'Check a risk first',
-        today: 'Today',
+        today: 'Your trades for today',
     },
-    sessionFailed: 'Could not check whether you are logged in',
-    signIn: {
-        detail: 'Log in to get advice for this account.',
-        title: 'Log in to see the advice',
-    },
+    signIn: {},
     stopInvalid: 'Enter a stop from {min} to {max} points.',
     swing: {
-        bust: 'A loss here costs you the account. A new eval costs {fee}{lag, select, none {} other { and starts after {lag} days}}.',
-        delta: '{amount} value',
-        deltaWithSpread: '{amount} ± {spread} value',
+        average:
+            'The account is worth {now} now and on average {average} after the first trade.',
+        bust: 'If you lose trade {trade}, you lose the account. A new eval costs {fee}{lag, select, none {} other { and starts after {lag} days}}.',
+        column: {
+            chance: 'Chance to win',
+            loss: 'If you lose',
+            risk: 'Risk',
+            trade: 'Trade',
+            win: 'If you win',
+        },
         leftOut: 'Trade {trade}: not calculated: {reason}',
         notModeled: 'Trade {trade}: not calculated for this account.',
-        row: 'Trade {trade}, risk {risk} ({unit}), {rr}:1: win {win}, loss {loss}; {chance} chance to win.',
-    },
-    title: 'Advice',
-    tree: {
-        afterLoss: 'After a loss ({chance}): {value}',
-        afterWin: 'After a win ({chance}): {value}',
-        continuation: 'Average of both: {value}',
-        label: 'Value after one trade',
-        now: 'Now: {value}',
-        replacement:
-            'When a loss costs you the account, a new eval of {fee} is counted.',
+        trade: 'Trade {trade}',
     },
     values: {
-        computing: 'Calculating the value',
+        atStop: 'This counts whole contracts at your stop, so it can differ from the value at the top.',
         idle: 'The value cannot be calculated for this account now.',
         noOutcome: 'The calculation gave no value for this account.',
         noTrade: 'You cannot take a trade today.',
         retry: 'Try again',
-        runSettings: 'How this is calculated',
-        runSettingsAndAssumptions: 'How this is calculated',
-        valuationAssumption: 'How this is calculated',
+    },
+    withoutPlan: {
+        outdated:
+            'Your trades for today appear here once you enter today’s balance.',
+        rulesChanged:
+            'There are no trades for today, because the rules of the plan changed since you bought this account.',
+        suspended:
+            'A suspended account gets no advice. Make it active to see advice again.',
     },
 } as const;

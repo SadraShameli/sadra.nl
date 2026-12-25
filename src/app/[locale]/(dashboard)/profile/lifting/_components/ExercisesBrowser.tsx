@@ -1,12 +1,18 @@
 'use client';
-import { useQuery } from '@tanstack/react-query';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Dumbbell } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 
 import { labelColumn } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/labelColumn';
 import { ListLimitNote } from '~/components/ListLimitNote';
 import { LoadNotice } from '~/components/LoadedContent';
-import { StatStrip } from '~/components/StatStrip';
+import {
+    deleteRowAction,
+    editRowAction,
+    rowActionsColumn,
+} from '~/components/RowActionsMenu';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import {
@@ -17,202 +23,224 @@ import {
 import { DataTableFacetSelect } from '~/components/ui/data-table-facet-select';
 import { NoMatchesState } from '~/components/ui/empty-state';
 import { FilterToggle } from '~/components/ui/filter-toggle';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
+import { ExerciseDialog } from './ExerciseDialog';
 import { INITIAL_EXERCISES } from './initialQueries';
 
+const SEARCH_DELAY_MS = 250;
+
+const ExerciseColumn = {
+    Equipment: 'equipment',
+    Muscle: 'primaryMuscle',
+    Name: 'name',
+} as const;
+
 export function ExercisesBrowser() {
-    type ExerciseRow = RouterOutputs['lifting']['exercise']['list'][number];
+    type Exercise = RouterOutputs['lifting']['exercise']['list'][number];
     const { format, t } = useText('lifting');
     const api = useTRPC();
+    const queryClient = useQueryClient();
+    const [editing, setEditing] = useState<Exercise | null>(null);
+    const [isOnlyOwn, setIsOnlyOwn] = useState(false);
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
 
     useEffect(() => {
-        const id = setTimeout(() => setDebouncedSearch(search), 250);
+        const id = setTimeout(
+            () => setDebouncedSearch(search),
+            SEARCH_DELAY_MS,
+        );
         return () => clearTimeout(id);
     }, [search]);
 
-    const exercises = useQuery(
-        api.lifting.exercise.list.queryOptions({
-            ...INITIAL_EXERCISES,
-            search: debouncedSearch,
+    const library = useQuery(
+        api.lifting.exercise.list.queryOptions(INITIAL_EXERCISES),
+    );
+    const found = useQuery(
+        api.lifting.exercise.list.queryOptions(
+            { ...INITIAL_EXERCISES, search: debouncedSearch },
+            { placeholderData: (previous) => previous },
+        ),
+    );
+    const remove = useMutation(
+        api.lifting.exercise.deleteCustom.mutationOptions({
+            onError: (error) => toast.error(error.message),
+            onSuccess: async () => {
+                toast.success(t('exercises.deleted'));
+                await queryClient.invalidateQueries(
+                    api.lifting.exercise.list.pathFilter(),
+                );
+            },
         }),
     );
 
-    const allRows = useMemo(() => exercises.data ?? [], [exercises.data]);
+    const rows = useMemo(
+        () =>
+            (found.data ?? []).filter(
+                (exercise) => !isOnlyOwn || exercise.isCustom,
+            ),
+        [found.data, isOnlyOwn],
+    );
+    const hasOwn = library.data?.some(({ isCustom }) => isCustom) === true;
 
-    const stats = useMemo(() => {
-        const custom = allRows.filter((row) => row.isCustom).length;
-        return {
-            builtin: allRows.length - custom,
-            custom,
-            total: allRows.length,
-        };
-    }, [allRows]);
-
-    const columns = useMemo<DataTableColumn<ExerciseRow>[]>(
+    const columns = useMemo<DataTableColumn<Exercise>[]>(
         () => [
             {
-                accessorKey: 'name',
-                cell: ({ row }) => (
-                    <Link
-                        className="font-medium text-foreground hover:underline"
-                        href={routes.lifting.exercise(row.original.slug)}
-                    >
-                        {row.original.name}
-                    </Link>
+                ...labelColumn(format, (exercise: Exercise) => exercise.name),
+                cell: ({ row: { original } }) => (
+                    <div className="flex items-center justify-between gap-3">
+                        <div className="flex min-w-0 flex-col gap-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Link
+                                    className="font-medium text-foreground hover:underline"
+                                    href={routes.lifting.exercise(
+                                        original.slug,
+                                    )}
+                                >
+                                    {original.name}
+                                </Link>
+                                {original.isCustom && (
+                                    <Badge>{t('shared.custom')}</Badge>
+                                )}
+                            </div>
+                            <p className="m-0 hidden font-normal text-ink-muted table-cards:block">
+                                {t(`labels.muscles.${original.primaryMuscle}`)}
+                                {', '}
+                                {t(`labels.equipment.${original.equipment}`)}
+                            </p>
+                        </div>
+                        {!original.isCustom && (
+                            <ChevronRight
+                                aria-hidden
+                                className="-mr-10 hidden size-4 shrink-0 text-ink-muted table-cards:block"
+                            />
+                        )}
+                    </div>
                 ),
                 header: t('exercises.name'),
-                meta: { isRowHeader: true },
+                id: ExerciseColumn.Name,
+                meta: {
+                    isRowHeader: true,
+                    pending: () => (
+                        <div className="flex flex-col gap-1">
+                            <div>
+                                <SkeletonText className="w-36" />
+                            </div>
+                            <div className="hidden table-cards:block">
+                                <SkeletonText className="w-28" />
+                            </div>
+                        </div>
+                    ),
+                },
             },
             {
-                ...labelColumn(format, (exercise: ExerciseRow) =>
+                ...labelColumn(format, (exercise: Exercise) =>
                     t(`labels.muscles.${exercise.primaryMuscle}`),
-                ),
-                cell: ({ row }) => (
-                    <span className="text-muted-foreground">
-                        {t(`labels.muscles.${row.original.primaryMuscle}`)}
-                    </span>
                 ),
                 filterFn: DataTableFilterFunction.Equals,
                 header: t('exercises.muscle'),
-                id: 'primaryMuscle',
+                id: ExerciseColumn.Muscle,
+                meta: { isHiddenInCards: true },
             },
             {
-                ...labelColumn(format, (exercise: ExerciseRow) =>
+                ...labelColumn(format, (exercise: Exercise) =>
                     t(`labels.equipment.${exercise.equipment}`),
-                ),
-                cell: ({ row }) => (
-                    <span className="text-muted-foreground">
-                        {t(`labels.equipment.${row.original.equipment}`)}
-                    </span>
                 ),
                 filterFn: DataTableFilterFunction.Equals,
                 header: t('exercises.equipment'),
-                id: 'equipment',
-            },
-            {
-                accessorFn: (r) => (r.isCustom ? 1 : 0),
-                cell: ({ row }) =>
-                    row.original.isCustom ? (
-                        <Badge>{t('shared.custom')}</Badge>
-                    ) : (
-                        <span className="text-muted-foreground">
-                            {t('exercises.builtIn')}
-                        </span>
-                    ),
-                filterFn: DataTableFilterFunction.Equals,
-                header: t('exercises.source'),
-                id: 'source',
-            },
-            {
-                cell: ({ row }) => (
-                    <Link
-                        aria-label={t('exercises.openNamed', {
-                            name: row.original.name,
-                        })}
-                        className="flex w-fit items-center text-muted-foreground hover:text-foreground"
-                        href={routes.lifting.exercise(row.original.slug)}
-                    >
-                        <ChevronRight className="size-4" />
-                    </Link>
-                ),
-                enableSorting: false,
-                header: () => (
-                    <span className="sr-only">{t('shared.open')}</span>
-                ),
-                id: 'open',
+                id: ExerciseColumn.Equipment,
                 meta: { isHiddenInCards: true },
             },
+            rowActionsColumn<Exercise>({
+                actionsOf: (exercise) =>
+                    exercise.isCustom
+                        ? [
+                              editRowAction(() => setEditing(exercise)),
+                              deleteRowAction({
+                                  description: t('exercises.deleteDescription'),
+                                  onDelete: () =>
+                                      remove.mutate({ id: exercise.id }),
+                                  title: t('exercises.deleteTitle', {
+                                      name: exercise.name,
+                                  }),
+                              }),
+                          ]
+                        : [],
+                isPendingOf: (exercise) =>
+                    remove.isPending && remove.variables.id === exercise.id,
+                labelOf: (exercise) => exercise.name,
+            }),
         ],
-        [format, t],
+        [format, remove, t],
     );
 
-    if (exercises.isError && exercises.data === undefined) {
-        return <LoadNotice noun={t('exercises.noun')} query={exercises} />;
+    if (found.isError && found.data === undefined) {
+        return <LoadNotice noun={t('exercises.noun')} query={found} />;
     }
 
     return (
-        <div className="flex flex-col gap-6">
-            <LoadNotice noun={t('exercises.noun')} query={exercises} />
-            <StatStrip
-                isLoading={exercises.isPending}
-                items={[
-                    {
-                        id: 'total',
-                        label: t('exercises.total'),
-                        value: stats.total.toString(),
-                    },
-                    {
-                        id: 'custom',
-                        label: t('shared.custom'),
-                        value: stats.custom.toString(),
-                    },
-                    {
-                        id: 'built-in',
-                        label: t('exercises.builtIn'),
-                        value: stats.builtin.toString(),
-                    },
-                ]}
-            />
-
-            <ToolPanel
-                contentClassName="flex flex-col gap-4"
-                title={t('exercises.library')}
-            >
-                <DataTable<ExerciseRow>
-                    columns={columns}
-                    data={allRows}
-                    emptyState={
-                        <NoMatchesState
-                            icon={Dumbbell}
-                            noun={t('exercises.noun')}
+        <ToolPanel title={t('exercises.library')}>
+            <LoadNotice noun={t('exercises.noun')} query={found} />
+            <DataTable<Exercise>
+                columns={columns}
+                data={rows}
+                emptyState={
+                    <NoMatchesState
+                        icon={Dumbbell}
+                        noun={t('exercises.noun')}
+                    />
+                }
+                filterPlaceholder={t('exercises.search')}
+                hasExternalFilters={isOnlyOwn}
+                headerActions={(table) => (
+                    <div className="flex flex-wrap items-center gap-2">
+                        <DataTableFacetSelect
+                            column={table.getColumn(ExerciseColumn.Muscle)}
+                            label={t('exercises.muscle')}
+                            placeholder={t('exercises.allMuscles')}
                         />
-                    }
-                    filterPlaceholder={t('exercises.search')}
-                    headerActions={(table) => {
-                        const sourceColumn = table.getColumn('source');
-                        return (
-                            <div className="flex flex-wrap items-center gap-2">
-                                <DataTableFacetSelect
-                                    column={table.getColumn('primaryMuscle')}
-                                    label={t('exercises.muscle')}
-                                    placeholder={t('exercises.allMuscles')}
-                                />
-                                <DataTableFacetSelect
-                                    column={table.getColumn('equipment')}
-                                    label={t('exercises.equipment')}
-                                    placeholder={t('exercises.allGear')}
-                                />
-                                <FilterToggle
-                                    isPressed={
-                                        sourceColumn?.getFilterValue() === 1
-                                    }
-                                    label={t('exercises.customOnly')}
-                                    onPressedChange={(pressed) =>
-                                        sourceColumn?.setFilterValue(
-                                            pressed ? 1 : undefined,
-                                        )
-                                    }
-                                />
-                            </div>
-                        );
-                    }}
-                    isLoading={exercises.isPending}
-                    rowId={(r) => r.id}
-                    search={{ onChange: setSearch, value: search }}
+                        <DataTableFacetSelect
+                            column={table.getColumn(ExerciseColumn.Equipment)}
+                            label={t('exercises.equipment')}
+                            placeholder={t('exercises.allEquipment')}
+                        />
+                        <FilterToggle
+                            isPressed={isOnlyOwn}
+                            label={t('exercises.customOnly')}
+                            onPressedChange={setIsOnlyOwn}
+                        />
+                    </div>
+                )}
+                initialSorting={[{ desc: false, id: ExerciseColumn.Name }]}
+                isLoading={found.isPending}
+                onResetFilters={() => setIsOnlyOwn(false)}
+                rowId={(exercise) => exercise.id}
+                search={{ onChange: setSearch, value: search }}
+                tableClassName="md:table-fixed md:[&_th:first-child]:w-1/2 md:[&_th:last-child]:w-20"
+                totalRows={library.data?.length}
+            />
+            {isOnlyOwn && !hasOwn && (
+                <p className="m-0 text-sm text-ink-muted">
+                    {t('exercises.noOwn')}
+                </p>
+            )}
+            <ListLimitNote
+                count={rows.length}
+                hint={t('exercises.searchForOthers')}
+                limit={INITIAL_EXERCISES.limit}
+                noun="exercises"
+            />
+            {editing !== null && (
+                <ExerciseDialog
+                    exercise={editing}
+                    onClose={() => setEditing(null)}
                 />
-                <ListLimitNote
-                    count={allRows.length}
-                    hint={t('exercises.searchForOthers')}
-                    limit={INITIAL_EXERCISES.limit}
-                    noun="exercises"
-                />
-            </ToolPanel>
-        </div>
+            )}
+        </ToolPanel>
     );
 }

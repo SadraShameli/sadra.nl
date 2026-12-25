@@ -85,9 +85,9 @@ describe('the pages of a tool in the sidebar', () => {
         expect(links().map((anchor) => anchor.textContent)).toEqual([
             'Import',
             'Visualizations',
-            'Runs',
+            'Imports',
             'Transactions',
-            'Mutations',
+            'Entries',
             'Ledgers',
             'Booking rules',
             'Connections',

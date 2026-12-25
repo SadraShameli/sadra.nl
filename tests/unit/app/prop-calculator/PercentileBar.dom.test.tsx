@@ -17,7 +17,6 @@ it('puts every label at the mark it names and names the dashed line', () => {
     act(() => {
         root.render(
             <PercentileBar
-                description=""
                 formatValue={String}
                 label="Balance at the end"
                 percentiles={{

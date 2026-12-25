@@ -7,16 +7,16 @@ import { RunsBrowser } from '~/app/[locale]/(dashboard)/profile/accounting/_comp
 import { formatDisplayDateTime } from '~/lib/format';
 import { routes } from '~/lib/site/routes';
 
-import { openRowActions, rowActionItem } from '../../components/rowActionsMenu';
-
 const RUN = vi.hoisted(() => ({
     accountingCredentialId: null,
+    bookingsCount: 3,
     createdAt: new Date('2026-10-01T09:30:00Z'),
     id: '00000000-0000-4000-8000-0000000000aa',
     isInterrupted: false,
     startDate: '2026-09-01',
-    status: 'completed',
-    summary: { bookingsCount: 3, totalEur: 42, unknownsCount: 0 },
+    status: 'planned',
+    totals: { inEur: 100, outEur: 58, resultEur: 42 },
+    unknownsCount: 0,
 }));
 
 vi.mock('next/link', () => ({
@@ -78,16 +78,41 @@ describe('the runs table', () => {
         vi.unstubAllGlobals();
     });
 
-    it('opens a run page from the row menu instead of an inline link icon', () => {
+    it('opens a run page from its name, without a menu', () => {
         const created = formatDisplayDateTime(RUN.createdAt);
         expect(
             container.querySelector(':scope tbody th[scope="row"]')
                 ?.textContent,
         ).toBe(created);
-        openRowActions(`Import of ${created}`);
-        expect(rowActionItem('Open').getAttribute('href')).toBe(
-            routes.accounting.run(RUN.id),
+        expect(
+            container
+                .querySelector(':scope tbody th[scope="row"] a')
+                ?.getAttribute('href'),
+        ).toBe(routes.accounting.run(RUN.id));
+        expect(container.querySelector('.app-row-actions')).toBeNull();
+    });
+
+    it('shows money in, money out and the result apart', () => {
+        const row = container.querySelector(':scope tbody tr')?.textContent;
+        expect(row).toContain('€100');
+        expect(row).toContain('€58');
+        expect(row).toContain('+€42');
+        expect(row).not.toContain('€158');
+    });
+
+    it('can filter on the interrupted imports', () => {
+        const filter = container.querySelector<HTMLElement>(
+            ':scope [role="combobox"][aria-label="Status"]',
         );
+        act(() => {
+            filter?.dispatchEvent(
+                new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
+            );
+        });
+        const choices = [...document.querySelectorAll('[role="option"]')].map(
+            ({ textContent }) => textContent,
+        );
+        expect(choices).toContain('Interrupted, check it');
     });
 
     it('counts every run the server holds in the page footer', () => {
@@ -99,10 +124,9 @@ describe('the runs table', () => {
     });
 });
 
-it('renders a stable UTC timestamp and action label before hydration', () => {
+it('renders a stable UTC timestamp before hydration', () => {
     const html = renderToString(<RunsBrowser />);
     expect(html).toContain('1 Oct 2026, 09:30');
-    expect(html).toContain('Import of 1 Oct 2026, 09:30');
 });
 
 it('names an interrupted run in the list', () => {
@@ -110,5 +134,5 @@ it('names an interrupted run in the list', () => {
     Object.assign(RUN, { isInterrupted: true, status: 'posting' });
     const html = renderToString(<RunsBrowser />);
     Object.assign(RUN, { isInterrupted, status });
-    expect(html).toContain('Interrupted, may be posted');
+    expect(html).toContain('Interrupted, check it');
 });

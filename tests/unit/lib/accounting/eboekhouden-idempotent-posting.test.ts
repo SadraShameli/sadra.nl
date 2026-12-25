@@ -84,7 +84,7 @@ describe('eBoekhouden posting', () => {
             { date: '2026-02-01', description, id: 2 },
         );
 
-        await expect(post('12')).rejects.toThrow('2 mutations');
+        await expect(post('12')).rejects.toThrow('2 entries');
         expect(server.mutations).toHaveLength(2);
     });
 
@@ -107,6 +107,21 @@ describe('eBoekhouden posting', () => {
         expect(await post('12')).toBe('1');
         expect(server.mutations).toHaveLength(1);
     });
+
+    it.each([
+        'card-1483250239 | Topstep | 1020 Wise Business EUR',
+        'card-1483250239 | Spaces workspace | 1020 Wise Bus',
+        'card-1483250239 | Topstep | Bank | ',
+    ])(
+        'still finds a booking that was posted earlier as "%s"',
+        async (description) => {
+            const server = serve();
+            server.mutations.push({ date: '2026-02-01', description, id: 1 });
+
+            expect(await post('card-1483250239')).toBe('1');
+            expect(server.mutations).toHaveLength(1);
+        },
+    );
 
     it('posts nothing when the search returns more than it should', async () => {
         const server = serve();

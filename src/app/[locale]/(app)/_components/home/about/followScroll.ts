@@ -26,11 +26,7 @@ export function followScroll({
 }: PhotoStripParts): () => void {
     const width = document.documentElement.clientWidth;
     const height = pinned.offsetHeight;
-    const scroll = new TurningScroll(
-        section.offsetHeight - height,
-        width,
-        height,
-    );
+    const scroll = new TurningScroll(section.offsetHeight - height, height);
     const trail = new PhotoTrail(scroll, width);
     const [first, last] = scroll.bends;
     const crossing = (scrolled: number) =>

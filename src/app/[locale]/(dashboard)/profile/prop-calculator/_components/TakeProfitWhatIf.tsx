@@ -10,34 +10,30 @@ import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(dashboard)/profile/prop-calcula
 import { useDebouncedValue } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation';
 import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
-import { SampledText } from '~/components/SampledText';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
-import { DataTable, DataTableKind } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableColumnKind,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 import { stableJson } from '~/lib/stableJson';
 
+import { SimOutputColumn } from './simOutputColumns';
 import {
     defaultTakeProfitWhatIfInputs,
-    takeProfitWhatIfNonAnchorLabel,
     takeProfitWhatIfRequest,
+    type TakeProfitWhatIfRowView,
     takeProfitWhatIfRowViews,
 } from './takeProfitWhatIfModel';
 
-enum TakeProfitColumn {
-    CycleNet = 'cycle-net',
-    DaysToPass = 'days-to-pass',
-    MonthlyNet = 'monthly-net',
-    Note = 'note',
-    PassProbability = 'pass-probability',
-    Rr = 'rr',
-    WinRate = 'win-rate',
-}
+const NUMBER = { kind: DataTableColumnKind.Number } as const;
 
 export default function TakeProfitWhatIf() {
-    const toolsText = useText('propTools');
-    const { format, t } = toolsText;
+    const { format, t } = useText('propTools');
     const { state: calculatorState } = useCalculatorInputs();
     const { variant } = useBankrollVariant();
     const cardInputs = useMemo(
@@ -57,7 +53,6 @@ export default function TakeProfitWhatIf() {
         worker.state.phase === ToolsWorkerPhase.Succeeded &&
         worker.state.result.kind === ToolsResponseKind.TakeProfitRows
             ? takeProfitWhatIfRowViews(
-                  toolsText,
                   worker.state.result.rows,
                   cardInputs.anchorRrRatio,
               )
@@ -69,6 +64,63 @@ export default function TakeProfitWhatIf() {
     const isComputing =
         isAwaitingToolsResult(worker.state) ||
         requestKey !== debouncedRequestKey;
+
+    const columns = useMemo<DataTableColumn<TakeProfitWhatIfRowView>[]>(
+        () => [
+            {
+                cell: ({ row: { original: row } }) => (
+                    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                        {format.ratio(row.rrRatio)}
+                        {row.isAnchor && (
+                            <Badge>{t('takeProfit.documented')}</Badge>
+                        )}
+                    </span>
+                ),
+                header: t('inputs.rewardToRisk'),
+                id: 'rr',
+                meta: { isRowHeader: true },
+            },
+            {
+                cell: ({ row: { original: row } }) =>
+                    format.currency(row.expectedMonthlyNet),
+                header: t('column.monthlyNet'),
+                id: SimOutputColumn.MonthlyNet,
+                meta: NUMBER,
+            },
+            {
+                cell: ({ row: { original: row } }) =>
+                    format.currency(row.expectedNet),
+                header: t('column.cycleNet'),
+                id: SimOutputColumn.CycleNet,
+                meta: NUMBER,
+            },
+            {
+                cell: ({ row: { original: row } }) =>
+                    format.exactPercent(row.winrate),
+                header: t('inputs.winrate'),
+                id: 'win-rate',
+                meta: NUMBER,
+            },
+            {
+                cell: ({ row: { original: row } }) =>
+                    format.simulatedShare(
+                        row.attemptPassProbability,
+                        row.trials,
+                    ),
+                header: t('column.evalPass'),
+                id: SimOutputColumn.EvalPass,
+                meta: NUMBER,
+            },
+            {
+                cell: ({ row: { original: row } }) =>
+                    format.days(row.daysToPassP50),
+                header: t('column.days'),
+                id: SimOutputColumn.Days,
+                meta: NUMBER,
+            },
+        ],
+        [format, t],
+    );
 
     return (
         <section aria-labelledby="take-profit-what-if-heading">
@@ -84,93 +136,7 @@ export default function TakeProfitWhatIf() {
                     </Alert>
                 ) : (
                     <DataTable
-                        columns={[
-                            {
-                                cell: ({ row: { original: row } }) => (
-                                    <span className="tabular-nums">
-                                        {format.number(row.rrRatio, 2)}
-                                    </span>
-                                ),
-                                header: t('takeProfit.rr'),
-                                id: TakeProfitColumn.Rr,
-                                meta: { isRowHeader: true },
-                            },
-                            {
-                                cell: ({ row: { original: row } }) => (
-                                    <span className="tabular-nums">
-                                        {format.exactPercent(row.winrate)}
-                                    </span>
-                                ),
-                                header: t('takeProfit.winRate'),
-                                id: TakeProfitColumn.WinRate,
-                            },
-                            {
-                                cell: ({ row: { original: row } }) => (
-                                    <span className="tabular-nums">
-                                        {format.simulatedShare(
-                                            row.attemptPassProbability,
-                                            row.trials,
-                                        )}
-                                    </span>
-                                ),
-                                header: t('takeProfit.passProbability'),
-                                id: TakeProfitColumn.PassProbability,
-                            },
-                            {
-                                cell: ({ row: { original: row } }) => (
-                                    <span className="tabular-nums">
-                                        {format.number(row.daysToPassP50, 0)}
-                                    </span>
-                                ),
-                                header: t('takeProfit.daysToPass'),
-                                id: TakeProfitColumn.DaysToPass,
-                            },
-                            {
-                                cell: ({ row: { original: row } }) => (
-                                    <span className="tabular-nums">
-                                        {format.currency(
-                                            row.expectedMonthlyNet,
-                                        )}
-                                    </span>
-                                ),
-                                header: t('column.monthlyNet'),
-                                id: TakeProfitColumn.MonthlyNet,
-                            },
-                            {
-                                cell: ({ row: { original: row } }) => (
-                                    <span className="tabular-nums">
-                                        {format.currency(row.expectedNet)}
-                                    </span>
-                                ),
-                                header: t('takeProfit.cycleNet'),
-                                id: TakeProfitColumn.CycleNet,
-                            },
-                            {
-                                cell: ({ row: { original: row } }) => (
-                                    <Badge className="max-w-full min-w-0 wrap-anywhere whitespace-normal">
-                                        {row.label}
-                                    </Badge>
-                                ),
-                                header: t('takeProfit.note'),
-                                id: TakeProfitColumn.Note,
-                                meta: {
-                                    pending: (index) => (
-                                        <Badge className="max-w-full min-w-0 wrap-anywhere whitespace-normal">
-                                            <SampledText>
-                                                {cardInputs.rrCandidates[
-                                                    index
-                                                ] === cardInputs.anchorRrRatio
-                                                    ? t('takeProfit.documented')
-                                                    : takeProfitWhatIfNonAnchorLabel(
-                                                          toolsText,
-                                                          cardInputs.anchorRrRatio,
-                                                      )}
-                                            </SampledText>
-                                        </Badge>
-                                    ),
-                                },
-                            },
-                        ]}
+                        columns={columns}
                         data={rows === null ? [] : [...rows]}
                         isCurrentRow={(row) => row.isAnchor}
                         isLoading={rows === null}

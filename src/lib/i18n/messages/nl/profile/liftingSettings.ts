@@ -11,6 +11,7 @@ export const dutchProfileLiftingSettingsMessages: Translated<
     defaultRest: 'Standaardrust (seconden)',
     distance: 'Afstand',
     length: 'Lengte',
+    platesMissing: 'Voeg minstens één schijf toe.',
     platesPerSide: 'Schijven per kant ({unit})',
     removePlate: 'Schijf van {weight} {unit} verwijderen',
     restAndWeek: 'Rust en week',

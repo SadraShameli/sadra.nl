@@ -314,11 +314,21 @@ export interface LiveDayRunOptions {
     winrate: Fraction0to1;
 }
 
+export interface LiveEstimates {
+    readonly cumulativeWithdrawalsP50: UncertainValue;
+    readonly expectedAnnualWithdrawalRate: UncertainValue;
+    readonly liveBustProbability: UncertainValue;
+    readonly liveInactivityClosureProbability: UncertainValue;
+    readonly medianDaysToBust: UncertainValue;
+    readonly medianDaysToFirstWithdrawal: UncertainValue;
+}
+
 export interface LiveOutputs {
     cumulativeWithdrawalsAtHorizon: number[];
     cumulativeWithdrawalsP5: number;
     cumulativeWithdrawalsP50: number;
     cumulativeWithdrawalsP95: number;
+    estimates: LiveEstimates;
     expectedAnnualWithdrawalRate: number;
     expectedCapitalReturned: number;
     expectedLiquidationPayout: number;

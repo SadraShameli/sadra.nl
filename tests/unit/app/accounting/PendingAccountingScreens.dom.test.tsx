@@ -22,37 +22,37 @@ const SCREENS: readonly {
     readonly view: ReactNode;
 }[] = [
     {
-        headings: ['Start import'],
+        headings: ['Latest imports'],
         known: ['Start date', 'Sources', 'Read transactions'],
         name: 'import',
         view: <AccountingDashboard />,
     },
     {
-        headings: ['Imports'],
-        known: ['All statuses', 'All targets', 'Created', 'Unknown'],
+        headings: [],
+        known: ['All statuses', 'Created', 'Result', 'Unknown names'],
         name: 'runs',
         view: <RunsBrowser />,
     },
     {
         headings: ['Bookings'],
-        known: ['transactions since', 'Unknown transactions', 'All currencies'],
+        known: ['Transactions from', 'Unknown names', 'All VAT codes'],
         name: 'run detail',
         view: <RunDetail initial={undefined} />,
     },
     {
-        headings: ['Transactions'],
-        known: ['Source: ', 'Accounting: ', 'All directions', 'Merchant'],
+        headings: [],
+        known: ['Source: ', 'Accounting: ', 'In and out', 'Counterpart'],
         name: 'transactions',
         view: <TransactionsBrowser />,
     },
     {
-        headings: ['Mutations'],
+        headings: [],
         known: ['Accounting: ', 'All types', 'Amount'],
         name: 'mutations',
         view: <MutationsBrowser />,
     },
     {
-        headings: ['Ledger accounts'],
+        headings: [],
         known: ['Accounting: ', 'All categories', 'Code'],
         name: 'ledgers',
         view: <LedgersBrowser />,
@@ -65,13 +65,13 @@ const SCREENS: readonly {
     },
     {
         headings: ['Accounting', 'Transaction sources'],
-        known: ['Where bookings are posted.', 'Active'],
+        known: ['Where bookings are posted.', 'your banks, cards'],
         name: 'connections',
         view: <ConnectionsManager />,
     },
     {
-        headings: ['Money in and out', 'Net'],
-        known: ['Date range', 'Chart type', 'Returns', 'Received'],
+        headings: ['Money in and out', 'Running total'],
+        known: ['Period', 'Bars', 'Returns', 'Received'],
         name: 'visualizations',
         view: <PendingVisualizations />,
     },

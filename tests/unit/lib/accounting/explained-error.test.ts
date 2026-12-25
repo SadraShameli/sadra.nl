@@ -58,10 +58,10 @@ describe('ExplainedError', () => {
         const error = new MoneybirdApiError(401, { error: 'invalid_token' });
 
         expect(error.message).toBe(
-            'Moneybird API error (status=401): invalid_token',
+            'Moneybird gave an error (401): invalid_token',
         );
         expect(inDutch(explanationOf(error))).toBe(
-            'Moneybird gaf een fout (status 401): invalid_token',
+            'Moneybird gaf een fout (401): invalid_token',
         );
     });
 
@@ -78,9 +78,9 @@ describe('ExplainedError', () => {
                 explanationOf(new MoneybirdApiError(500, body)),
             );
 
-            expect(error).toContain('Moneybird API error (status=500)');
+            expect(error).toContain('Moneybird gave an error (500)');
             expect(inDutch(keyed ?? '')).toContain(
-                'Moneybird gaf een fout (status 500)',
+                'Moneybird gaf een fout (500)',
             );
             expect(`${error}${keyed}`).not.toContain('hidden0value');
         },

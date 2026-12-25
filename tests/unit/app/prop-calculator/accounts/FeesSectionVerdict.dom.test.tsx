@@ -137,24 +137,21 @@ describe('the fee row shows its price verdict (PT-91, F-V32)', () => {
         vi.unstubAllGlobals();
     });
 
-    it('prints Discounted with the signed difference for a fee below the list price', () => {
+    it('prints the signed difference for a fee below the list price', () => {
         render(PLAN, [
             feeRow('f1', FeeKind.EvalPurchase, LIST_CENTS - 1000, '2026-09-01'),
         ]);
         const text = differenceCell(0);
-        expect(text).toContain('With discount');
         expect(text).toContain(formatUsdCents(usdCents(-1000)));
         expect(formatUsdCents(usdCents(-1000))).toContain('-');
     });
 
-    it('prints At list and Above list for the other two verdicts', () => {
+    it('says when a fee is the list price, and prints what is paid above it', () => {
         render(PLAN, [
             feeRow('f1', FeeKind.EvalPurchase, LIST_CENTS, '2026-09-02'),
             feeRow('f2', FeeKind.EvalPurchase, LIST_CENTS + 1500, '2026-09-01'),
         ]);
         expect(differenceCell(0)).toContain('List price');
-        expect(differenceCell(0)).not.toContain('With discount');
-        expect(differenceCell(1)).toContain('Above the list price');
         expect(differenceCell(1)).toContain(formatUsdCents(usdCents(1500)));
     });
 

@@ -10,10 +10,13 @@ import {
     type RungTableRow,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/RungTable';
 import { type CopyGroupRow } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
-import { ruleSourceListText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/ruleSourceText';
+import { sentenceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
 import { InfoNote } from '~/components/InfoNote';
+import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
+import { Button } from '~/components/ui/button';
+import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { TradingPhase } from '~/lib/prop-calculator';
 import {
@@ -25,6 +28,7 @@ import {
     LiveTriggerCoverage,
 } from '~/lib/prop-calculator/advisor';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
+import { routes } from '~/lib/site/routes';
 
 import { CopyGroupSimulationCard } from './CopyGroupSimulationCard';
 import { type CopyGroupsText } from './copyGroupSimulationModel';
@@ -100,30 +104,19 @@ function ReadyGroupSizing({
         asOf,
         exposure,
         result,
-        simulation,
         staleMembers,
         unreadableMembers,
         unsizedMembers,
-    } = sized;
+    } = section;
     const isFundedGroup =
-        sized.inputs.members.length > 0 &&
-        sized.inputs.members.every(
+        section.inputs.members.length > 0 &&
+        section.inputs.members.every(
             (member) => member.account.kind === TradingPhase.Funded,
         );
     const labelOf = (memberId: string) =>
         row.members.find((member) => member.id === memberId)?.label ?? memberId;
     const namesOf = (memberIds: readonly string[]) =>
         format.conjunctionList(memberIds.map(labelOf));
-    const memberLine =
-        result.kind === CopyGroupSizingResultKind.Rejected
-            ? rejectionMemberLineOf(
-                  text,
-                  engineText,
-                  result.rejection,
-                  labelOf,
-                  namesOf,
-              )
-            : null;
     const [firstRung] =
         result.kind === CopyGroupSizingResultKind.Sized
             ? result.sizing.rungs
@@ -145,9 +138,18 @@ function ReadyGroupSizing({
                 ))}
                 {staleMembers.map((member) => (
                     <StatusRow
-                        detail={t('sizing.enterBalance', {
-                            account: member.label,
-                        })}
+                        actions={
+                            <Button asChild size="sm" variant="outline">
+                                <Link
+                                    href={routes.propCalculator.accounts.detail(
+                                        member.memberId,
+                                    )}
+                                >
+                                    {t('sizing.openAccount')}
+                                </Link>
+                            </Button>
+                        }
+                        detail={t('sizing.enterBalance')}
                         key={member.memberId}
                         title={t('sizing.staleTitle', {
                             account: member.label,
@@ -206,27 +208,13 @@ function ReadyGroupSizing({
             value: format.currency(exposure.maxDailyLoss, 2),
         });
     }
-    const placement =
-        result.kind === CopyGroupSizingResultKind.Sized
-            ? result.contractPlacement
-            : null;
-    if (placement !== null && !placement.isRefused) {
-        figures.push({
-            caption: t('sizing.contractsCaption', {
-                risk: format.currency(placement.riskPerContract, 2),
-            }),
-            id: 'contracts',
-            label: t('sizing.contracts'),
-            value: String(placement.contracts),
-        });
-    }
     return (
         <div className="flex flex-col gap-4">
             {result.kind === CopyGroupSizingResultKind.Rejected && (
-                <StatusRow
-                    detail={memberLine ?? undefined}
-                    title={result.rejection.message}
-                    tone={StatusTone.Warn}
+                <RejectedSizing
+                    labelOf={labelOf}
+                    namesOf={namesOf}
+                    rejection={result.rejection}
                 />
             )}
             {figures.length > 0 && (
@@ -257,6 +245,14 @@ function ReadyGroupSizing({
                                     {term}
                                 </p>
                             ))}
+                            {result.sizing.rungs.length <
+                                result.sizing.maxTrades && (
+                                <p className="m-0">
+                                    {t('sizing.shortLadder', {
+                                        count: result.sizing.rungs.length,
+                                    })}
+                                </p>
+                            )}
                         </div>
                     </>
                 )}
@@ -274,28 +270,63 @@ function ReadyGroupSizing({
                         tone={StatusTone.Warn}
                     />
                 ))}
-            {placement?.isRefused === true && (
-                <StatusRow
-                    detail={t('sizing.refusedDetail', {
-                        risk: format.currency(placement.riskPerContract, 2),
-                    })}
-                    title={t('sizing.refused')}
-                    tone={StatusTone.Warn}
-                />
-            )}
             <UnsizedMembers members={unsizedMembers} />
-            {(isFundedGroup || stopPoints !== null) && (
-                <InstrumentStopEntry
-                    instrument={instrument}
-                    instrumentId={`copy-group-instrument-${row.group.id}`}
-                    onInstrumentChange={setInstrument}
-                    onStopInputChange={setStopInput}
-                    stopId={`copy-group-stop-${row.group.id}`}
-                    stopInput={stopInput}
-                />
+            {isFundedGroup && (
+                <div className="flex flex-col gap-3 border-t border-line pt-4">
+                    <PanelSubheading>
+                        {t('sizing.contractsTitle')}
+                    </PanelSubheading>
+                    <InstrumentStopEntry
+                        instrument={instrument}
+                        instrumentId={`copy-group-instrument-${row.group.id}`}
+                        onInstrumentChange={setInstrument}
+                        onStopInputChange={setStopInput}
+                        stopId={`copy-group-stop-${row.group.id}`}
+                        stopInput={stopInput}
+                    />
+                    {stopPoints === null ? (
+                        <p className="m-0 text-sm text-ink-muted">
+                            {t('sizing.contractsHint')}
+                        </p>
+                    ) : (
+                        <StopSizing
+                            labelOf={labelOf}
+                            namesOf={namesOf}
+                            result={sized.result}
+                        />
+                    )}
+                </div>
             )}
-            <CopyGroupSimulationCard plan={simulation} />
+            <CopyGroupSimulationCard plan={sized.simulation} />
         </div>
+    );
+}
+
+function RejectedSizing({
+    labelOf,
+    namesOf,
+    rejection,
+}: {
+    readonly labelOf: (memberId: string) => string;
+    readonly namesOf: (memberIds: readonly string[]) => string;
+    readonly rejection: CopyGroupSizingRejection;
+}) {
+    const text = useText('propAccountPages.copyGroups');
+    const engineText = useText('propEngine');
+    return (
+        <StatusRow
+            detail={
+                rejectionMemberLineOf(
+                    text,
+                    engineText,
+                    rejection,
+                    labelOf,
+                    namesOf,
+                ) ?? undefined
+            }
+            title={rejection.message}
+            tone={StatusTone.Warn}
+        />
     );
 }
 
@@ -355,9 +386,9 @@ function SizingNotes({
     >;
 }) {
     const { format, t } = useText('propAccountPages.copyGroups');
-    const engineText = useText('propEngine');
     return (
         <>
+            <p>{t('sizing.lowestDecides')}</p>
             {result.divergences.map((divergence) => (
                 <p key={divergence.memberId}>
                     {t('sizing.divergence', {
@@ -368,27 +399,6 @@ function SizingNotes({
                     })}
                 </p>
             ))}
-            {result.sizing.assumptions.length > 0 && (
-                <p>
-                    {result.sizing.assumptions
-                        .map((assumption) =>
-                            engineText.t(
-                                `advisor.assumption.sizing.${assumption}`,
-                            ),
-                        )
-                        .join(' ')}
-                </p>
-            )}
-            {result.sizing.sources.length > 0 && (
-                <p>
-                    {t('sizing.source', {
-                        sources: ruleSourceListText(
-                            engineText,
-                            result.sizing.sources,
-                        ),
-                    })}
-                </p>
-            )}
             {result.liveTriggerCoverage !== null && (
                 <p>
                     {t(
@@ -409,6 +419,66 @@ function SizingNotes({
     );
 }
 
+function StopSizing({
+    labelOf,
+    namesOf,
+    result,
+}: {
+    readonly labelOf: (memberId: string) => string;
+    readonly namesOf: (memberIds: readonly string[]) => string;
+    readonly result: CopyGroupSizingResult;
+}) {
+    const { format, t } = useText('propAccountPages.copyGroups');
+    if (result.kind === CopyGroupSizingResultKind.Rejected) {
+        return (
+            <RejectedSizing
+                labelOf={labelOf}
+                namesOf={namesOf}
+                rejection={result.rejection}
+            />
+        );
+    }
+    const { contractPlacement, sizing } = result;
+    if (contractPlacement === null) return null;
+    const riskPerContract = format.currency(
+        contractPlacement.riskPerContract,
+        2,
+    );
+    if (contractPlacement.isRefused) {
+        return (
+            <StatusRow
+                detail={t('sizing.refusedDetail', { risk: riskPerContract })}
+                title={t('sizing.refused')}
+                tone={StatusTone.Warn}
+            />
+        );
+    }
+    const [firstRung] = sizing.rungs;
+    return (
+        <StatStrip
+            items={[
+                {
+                    caption: t('sizing.contractsCaption', {
+                        risk: riskPerContract,
+                    }),
+                    id: 'contracts',
+                    label: t('sizing.contracts'),
+                    value: format.count(contractPlacement.contracts),
+                },
+                ...(firstRung === undefined
+                    ? []
+                    : [
+                          {
+                              id: 'stop-risk',
+                              label: t('sizing.groupSize'),
+                              value: format.currency(firstRung.risk, 2),
+                          },
+                      ]),
+            ]}
+        />
+    );
+}
+
 function UnsizedMembers({
     members,
 }: {
@@ -420,7 +490,7 @@ function UnsizedMembers({
         <>
             {members.map((member) => (
                 <StatusRow
-                    detail={`${member.reason}.`}
+                    detail={sentenceOf(member.reason)}
                     key={member.memberId}
                     title={t('sizing.unsizedTitle', { account: member.label })}
                     tone={StatusTone.Neutral}

@@ -43,6 +43,9 @@ describe('formatSimulatedShare: no simulated chance reads as certain', () => {
         expect(formatSimulatedShareWithError(0, 0, 500)).toBe('under 0.6%');
         expect(formatSimulatedShareWithError(0.5, 0.02, 500)).toBe('50% ± 2%');
         expect(formatSimulatedShareWithError(0.5, null, 500)).toBe('50%');
+        expect(formatSimulatedShareWithError(0.9998, 0.0002, 5000)).toBe(
+            'over 99.9%',
+        );
     });
 });
 

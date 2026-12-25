@@ -4,25 +4,23 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchAccountingErrorMessages: Translated<
     typeof accountingErrorMessages
 > = {
-    accountingUnreachable:
-        'Koppeling "{label}" kan geen boekhoudpakket bereiken',
-    amountRangeReversed:
-        'Het minimumbedrag mag niet hoger zijn dan het maximumbedrag',
+    accountingUnreachable: 'De koppeling “{label}” heeft geen boekhoudpakket',
+    amountRangeReversed: '“Bedrag vanaf” mag niet hoger zijn dan “Bedrag tot”',
     bookingLock: {
-        posted: 'Deze boeking is al geboekt, dus een wijziging hier komt niet in het boekhoudpakket terecht. Pas de boeking daar aan.',
-        posting: 'Deze run wordt nu geboekt.',
+        posted: 'Al geboekt. Wijzig de boeking in je boekhoudpakket.',
+        posting: 'Deze import wordt nu geboekt.',
         uncertain:
-            'Deze boeking is misschien al geboekt, dus een wijziging hier komt mogelijk niet in het boekhoudpakket terecht. Verstuur eerst de run opnieuw.',
+            'Deze boeking is misschien al geboekt. Boek eerst de import opnieuw.',
     },
     bookingNotUpdated: 'De boeking kon niet worden bijgewerkt',
-    credentialKindUnknown: 'Onbekend type koppeling "{kind}"',
+    credentialKindUnknown: 'Onbekend type koppeling “{kind}”',
     credentialNotFound: 'Koppeling niet gevonden',
     credentialNotSaved: 'De koppeling kon niet worden opgeslagen',
     credentialSecretMissing:
-        '"{label}" heeft geen geheime sleutel om te testen',
-    credentialUntestable: 'Er is geen test voor "{label}"',
+        '“{label}” heeft geen geheime sleutel om te testen',
+    credentialUntestable: 'Er is geen test voor “{label}”',
     credentialWithoutSecret:
-        'Het type koppeling "{kind}" heeft geen geheime sleutel om hier te gebruiken',
+        'Het type koppeling “{kind}” heeft geen geheime sleutel om hier te gebruiken',
     csvColumnMissing: 'In de CSV van {label} ontbreekt de kolom "{column}"',
     currencyUnknown: 'Geen bekende ISO 4217-valutacode',
     dateRangeReversed: 'De einddatum mag niet voor de startdatum liggen',
@@ -30,8 +28,9 @@ export const dutchAccountingErrorMessages: Translated<
         'Er vallen {count} mutaties tussen {start} en {end}. Dat zijn er te veel om op dubbele boekingen te controleren. Boek een kortere periode.',
     duplicateMutationPages:
         'eBoekhouden gaf dubbele mutaties terug op de opgevraagde pagina’s.',
+    eboekhoudenFailed: 'Fout van eBoekhouden ({code}): {reason}',
     eboekhoudenKeyRefused:
-        'e-Boekhouden weigert de sleutel. Voeg een nieuwe toe bij Koppelingen',
+        'Het token is geweigerd door eBoekhouden. Voeg een nieuw token toe bij Koppelingen',
     ecbCurrencyMissing: 'Geen ECB-koersen geladen voor valuta {currency}',
     ecbRateMissing: 'Geen ECB-koers beschikbaar op of voor {date}',
     ecbTimedOut: 'De ECB reageerde niet op tijd',
@@ -48,12 +47,12 @@ export const dutchAccountingErrorMessages: Translated<
     ledgerMovementsUnsupported:
         'Dit boekhoudpakket geeft geen grootboekmutaties door.',
     ledgersReachable:
-        '{count, plural, one {# grootboekrekening} other {# grootboekrekeningen}} bereikbaar',
+        '{count, plural, one {# grootboekrekening} other {# grootboekrekeningen}} gevonden',
     metaFieldRequired:
         '{field, select, moneybirdAdministration {Administratie} wiseProfile {Profiel} other {{field}}} is verplicht',
     moneybirdAdministrationMissing:
         'Voor Moneybird is een administrationId nodig',
-    moneybirdFailed: 'Moneybird gaf een fout (status {status}): {reason}',
+    moneybirdFailed: 'Moneybird gaf een fout ({status}): {reason}',
     optionsNotLoaded: 'De opties konden niet worden geladen',
     payerMissing:
         'De CSV van Plane.com heeft geen betaler: kies welke firm deze export heeft betaald',
@@ -90,19 +89,19 @@ export const dutchAccountingErrorMessages: Translated<
             'Mogelijk dubbel: mutatie {externalId} op {date} heeft hetzelfde bedrag en dezelfde grootboekrekening',
         searchTooWide: 'zoeken naar {text} gaf {count} of meer mutaties terug',
         sentByAnotherRun:
-            'Een andere run heeft deze boeking zojuist verstuurd, dus die is misschien geboekt.',
+            'Een andere import heeft deze boeking zojuist verstuurd, dus die is misschien geboekt.',
         severalMutations:
             '{count} mutaties hebben transactie-id {txnId} ({ids}); verwijder daar eerst de dubbele',
-        timeLimit: 'de tijdslimiet van één run is bereikt',
+        timeLimit: 'de tijdslimiet is bereikt',
         tooManyToCheck:
             'er vallen {count} mutaties tussen {start} en {end}, en dat zijn er te veel om op dubbele boekingen te controleren',
         unconfirmed:
-            '{label} heeft deze boeking niet bevestigd, dus die staat er misschien al: {reason}. Verstuur de run over {minutes} minuten opnieuw; de boeking wordt eerst op id opgezocht.',
+            'Deze boeking is niet bevestigd door {label}, dus die staat er misschien al: {reason}. Boek de import over {minutes} minuten opnieuw; de boeking wordt eerst op id opgezocht.',
     },
     profilesReachable:
-        '{count, plural, one {# profiel} other {# profielen}} bereikbaar',
+        '{count, plural, one {# profiel} other {# profielen}} gevonden',
     providerMissing: 'Er is geen boekhoudpakket geregistreerd',
-    providerNotRegistered: 'Boekhoudpakket "{provider}" is niet geregistreerd',
+    providerNotRegistered: 'Boekhoudpakket “{provider}” is niet geregistreerd',
     requestTimedOut: 'Het verzoek duurde te lang',
     riseAmountUnreadable:
         'De payout van {payer} in de Rise-CSV heeft een onleesbaar bedrag "{amount}"',
@@ -112,71 +111,75 @@ export const dutchAccountingErrorMessages: Translated<
         'De betaling van {payer} in de Rise-geschiedenis heeft een onleesbaar bedrag "{amount}"',
     riseHistoryDateUnreadable:
         'De betaling van {payer} in de Rise-geschiedenis heeft een onleesbare datum "{date}"',
+    ruleAmountWrong: 'Vul een bedrag boven 0 in, met hoogstens 2 decimalen',
     ruleDateRangeReversed: 'De begindatum mag niet na de einddatum liggen',
     ruleNotCreated: 'De regel kon niet worden aangemaakt',
-    rulePatternInvalid: 'De zoektekst is geen geldige reguliere expressie',
+    rulePatternInvalid:
+        'Dit patroon is niet geldig. Controleer de haakjes en tekens',
     rulePatternSlow:
-        'De zoektekst herhaalt een groep die op meer dan één manier kan passen, zoals (a+)+ of (a|b)+, en dat kan een import laten vastlopen. Herhaal in plaats daarvan een tekenklasse zoals [ab]+, of haal de herhaling weg.',
+        'Het patroon herhaalt een groep die op meer dan één manier kan passen, zoals (a+)+ of (a|b)+, en dat kan een import laten vastlopen. Herhaal in plaats daarvan een tekenklasse zoals [ab]+, of haal de herhaling weg.',
     runChanged:
-        'De run is gewijzigd terwijl je aan het bewerken was. Probeer het opnieuw.',
+        'De import is gewijzigd terwijl je aan het bewerken was. Probeer het opnieuw.',
     runInterrupted:
-        'Deze run is onderbroken tijdens het boeken, dus de boekingen zijn misschien geboekt. Ga eerst verder met de run.',
+        'Deze import is tijdens het boeken gestopt, dus deze boeking is misschien geboekt. Ga eerst verder met de import.',
     runLog: {
-        allPosted: 'Elke boeking van deze run was al geboekt.',
+        allPosted: 'Elke boeking van deze import was al geboekt.',
         alreadyPosting:
-            'Deze run of een andere run wordt nu geboekt. Probeer het opnieuw als die klaar is.',
-        apiFetchFailed: '{label}-API ophalen mislukt: {reason}',
-        apiFetchStarted: 'Transacties van {label} ophalen via de API…',
+            'Deze import of een andere wordt nu geboekt. Probeer het opnieuw als die klaar is.',
+        apiFetchFailed:
+            'De transacties van {label} konden niet worden gelezen: {reason}',
+        apiFetchStarted: 'De transacties van {label} worden gelezen…',
         apiReturned:
             '{label}-API gaf {count, plural, one {# transactie} other {# transacties}} terug.',
         apiSourceMissing:
-            'Geen API-bron geregistreerd voor type koppeling "{credentialKind}"; overgeslagen.',
+            'De koppeling “{credentialKind}” heeft geen transacties om te lezen en is overgeslagen.',
         bankAccountsMissing:
             '{skipped, plural, one {# transactie} other {# transacties}} overgeslagen: geen bankrekening ingesteld voor {currencies}. Voeg die toe onder Boekingsregels.',
         bookingsBuilt:
             '{bookings, plural, one {# boeking} other {# boekingen}}, {unknowns, plural, one {# onbekende tegenpartij} other {# onbekende tegenpartijen}}, {skipped} overgeslagen.',
         connectFailed: 'Kan geen verbinding maken met {label}: {reason}',
         credentialWithoutProvider:
-            'Aan type koppeling "{credentialKind}" hangt geen boekhoudpakket.',
+            'De koppeling “{credentialKind}” heeft geen boekhoudpakket.',
         duplicateCheckFailed:
             'Kan {label} niet controleren op bestaande payouts, dus er is niets geboekt: {reason}',
         duplicatePayoutSkipped:
             'Payout uit {source} van {amount} {currency} op {date} ({merchant}) overgeslagen: dezelfde payout is al geïmporteerd uit {keptSource} op {keptDate}.',
         fileParsed:
             'Bestand van {label} bevat {count, plural, one {# transactie} other {# transacties}}.',
-        fileParseFailed: 'Bestand van {label} lezen mislukt: {reason}',
+        fileParseFailed:
+            'Het bestand van {label} kon niet worden gelezen: {reason}',
         fileSourceMissing:
-            'Geen bestandsbron geregistreerd voor type koppeling "{credentialKind}"; overgeslagen.',
+            'De koppeling “{credentialKind}” kan geen bestanden lezen en is overgeslagen.',
         fxSkipped:
-            'Geen boekbare transacties in de periode; wisselkoersen niet opgehaald.',
+            'Er is niets om te rekenen, dus er zijn geen wisselkoersen geladen.',
         nothingToPost: 'Geen boekingen om te boeken.',
         noTransactions: 'Geen transacties gevonden.',
         notRecorded:
-            'Geboekt in {label} als {externalId}, maar hier niet vastgelegd. De run blijft vergrendeld en je kunt er na 15 minuten mee verder; de boeking wordt eerst op id opgezocht.',
+            'Geboekt in {label} als {externalId}, maar hier niet vastgelegd. De import blijft vergrendeld en je kunt er na 15 minuten mee verder; de boeking wordt eerst op id opgezocht.',
         notSentYet:
-            '{count, plural, one {# boeking is} other {# boekingen zijn}} nog niet verstuurd, want {reason}. Verstuur de run opnieuw om verder te gaan.',
+            '{count, plural, one {# boeking is} other {# boekingen zijn}} nog niet verstuurd, want {reason}. Boek de import opnieuw om verder te gaan.',
         otherConnection:
-            'Deze run is gepland voor een andere boekhoudkoppeling. Plan een nieuwe run voor de actieve koppeling.',
+            'Deze import is gemaakt voor een andere boekhoudkoppeling. Start een nieuwe import voor de actieve koppeling.',
         possibleDuplicate:
             'Mogelijk dubbel: {label} heeft al mutatie {externalId} op {date} voor hetzelfde bedrag en dezelfde grootboekrekening. Niet geboekt.',
         postingStarted:
-            '{count, plural, one {# mutatie} other {# mutaties}} boeken in {label}…',
+            '{count, plural, one {# boeking} other {# boekingen}} boeken in {label}…',
         providerNotRegistered:
-            'Boekhoudpakket "{provider}" is niet geregistreerd.',
-        ratesFetchFailed: 'ECB-koersen ophalen mislukt: {reason}',
+            'Boekhoudpakket “{provider}” is niet geregistreerd.',
+        ratesFetchFailed:
+            'De wisselkoersen konden niet worden geladen: {reason}',
         ratesFetchStarted:
-            'ECB-koersen ophalen {start} → {end} voor {currencies}',
-        runNotFound: 'Run {runId} niet gevonden.',
-        runStopped: 'de run is gestopt',
+            'Wisselkoersen laden van {start} tot {end} voor {currencies}',
+        runNotFound: 'De import is niet gevonden.',
+        runStopped: 'de import is gestopt',
         transactionsCollected: 'Totaal transacties: {total}',
         transactionsDeduplicated:
             'Totaal transacties: {total} ({duplicates, plural, one {# dubbele payout} other {# dubbele payouts}} overgeslagen)',
     },
-    runNotCreated: 'De run kon niet worden aangemaakt',
-    runNotFound: 'Run niet gevonden',
-    secretTooShort:
-        'De geheime sleutel moet minstens {min, number} tekens lang zijn',
-    sourceMissing: 'Koppeling "{label}" heeft geen transactiebron',
+    runNotCreated: 'De import kon niet worden opgeslagen',
+    runNotFound: 'Import niet gevonden',
+    secretTooShort: 'Vul het token in, minstens {min, number} tekens',
+    sourceMissing: 'Koppeling “{label}” heeft geen transactiebron',
     streamOpenFailed:
         'De verbinding kon niet worden geopend ({status}). Probeer het opnieuw',
     testProviderNotRegistered: 'Pakket {provider} is niet geregistreerd',
@@ -184,5 +187,5 @@ export const dutchAccountingErrorMessages: Translated<
         'Kies bij Koppelingen een profiel voor je Wise-koppeling.',
     wiseTimedOut: 'Wise reageerde niet op tijd',
     wiseUnavailable:
-        '{status, select, 401 {Wise weigert de sleutel. Voeg een nieuwe toe bij Koppelingen} 403 {Wise weigert de sleutel. Voeg een nieuwe toe bij Koppelingen} other {Wise is nu niet bereikbaar ({status}). Probeer het later opnieuw}}',
+        '{status, select, 401 {Wise weigert het token. Voeg een nieuw token toe bij Koppelingen} 403 {Wise weigert het token. Voeg een nieuw token toe bij Koppelingen} other {Wise is nu niet bereikbaar ({status}). Probeer het later opnieuw}}',
 };

@@ -50,10 +50,12 @@ describe('the hub page note', () => {
         vi.unstubAllGlobals();
     });
 
-    it('tells the user that pinned scenarios and lab results reset when they leave the tools', () => {
+    it('says in one line what the page is for and that the tools share the inputs', () => {
         expect(
             container.querySelector(':scope header p')?.textContent,
-        ).toContain('Work out a challenge with the real rules of each firm.');
+        ).toContain(
+            'Test a challenge with the real rules of each firm; every tool shares your inputs.',
+        );
     });
 
     it('leaves the main landmark to the dashboard and has one h1', () => {

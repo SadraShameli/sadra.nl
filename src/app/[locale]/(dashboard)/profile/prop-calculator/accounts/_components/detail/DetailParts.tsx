@@ -1,7 +1,7 @@
 'use client';
 
 import { Plus, Trash2 } from 'lucide-react';
-import { type ReactNode } from 'react';
+import { type ComponentProps, type ReactNode } from 'react';
 
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
 import {
@@ -27,33 +27,40 @@ export function AddRecordButton({
     isDisabled,
     label,
     onAdd,
+    variant = 'outline',
 }: {
     readonly isDisabled: boolean;
     readonly label: string;
     readonly onAdd: () => void;
+    readonly variant?: ComponentProps<typeof Button>['variant'];
 }) {
     return (
-        <div>
-            <Button
-                disabled={isDisabled}
-                onClick={onAdd}
-                type="button"
-                variant="outline"
-            >
-                <Plus />
-                {label}
-            </Button>
-        </div>
+        <Button
+            disabled={isDisabled}
+            onClick={onAdd}
+            size="sm"
+            type="button"
+            variant={variant}
+        >
+            <Plus />
+            {label}
+        </Button>
     );
 }
 
 export function DetailSection({
+    actions,
     children,
+    description,
     id,
+    info,
     title,
 }: {
+    readonly actions?: ReactNode;
     readonly children: ReactNode;
+    readonly description?: ReactNode;
     readonly id: string;
+    readonly info?: ReactNode;
     readonly title: string;
 }) {
     const headingId = `prop-account-${id}-heading`;
@@ -63,7 +70,10 @@ export function DetailSection({
             className={cn('app-prop-accounts__detail-section')}
         >
             <ToolPanel
+                actions={actions}
                 contentClassName="gap-4"
+                description={description}
+                info={info}
                 title={title}
                 titleId={headingId}
             >

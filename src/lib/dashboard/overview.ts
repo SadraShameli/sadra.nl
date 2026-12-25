@@ -66,6 +66,7 @@ export interface OverviewWorkout {
 export interface ProfileOverview {
     readonly assessments: readonly OverviewAssessment[];
     readonly attention: readonly AttentionEntry[];
+    readonly isPlanToReview: boolean;
     readonly payouts: readonly OverviewPayout[];
     readonly prep: null | OverviewPrep;
     readonly program: null | OverviewProgram;

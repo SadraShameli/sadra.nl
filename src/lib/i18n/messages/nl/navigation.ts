@@ -3,15 +3,16 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
     account: {
-        day: 'Dag',
+        dark: 'Donker',
         language: 'Taal',
+        light: 'Licht',
         logIn: 'Inloggen',
         menu: 'Account en instellingen',
-        night: 'Nacht',
         profile: 'Profiel',
         signingOut: 'Uitloggen…',
         signOut: 'Uitloggen',
         signOutFailed: 'Uitloggen is niet gelukt. Probeer het opnieuw.',
+        signUp: 'Registreren',
         socials: 'Socials',
         theme: 'Thema',
     },
@@ -19,13 +20,11 @@ export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
         bookingRules: 'Boekingsregels',
         connections: 'Koppelingen',
         data: 'Gegevens',
-        description:
-            'Bank- en kaarttransacties, eerst als voorbeeld bekeken en dan geboekt in de boekhouding.',
+        description: 'Bank- en kaarttransacties, gecontroleerd en geboekt.',
         import: 'Importeren',
         ledgers: 'Grootboek',
         mutations: 'Mutaties',
-        runDetail: 'Rundetails',
-        runs: 'Runs',
+        runs: 'Imports',
         setup: 'Inrichting',
         title: 'Boekhouding',
         transactions: 'Transacties',
@@ -33,13 +32,12 @@ export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
     },
     accounts: {
         copyGroups: 'Copy groups',
-        description:
-            'Elk prop-account met zijn fase, zijn uitgaven en de ontvangen payouts.',
+        description: 'Al je prop-accounts met fase, kosten en payouts.',
         edge: 'Edge',
         firms: 'Firms',
         import: 'Importeren',
         ledger: 'Kasboek',
-        nextSlot: 'Volgende plek',
+        nextSlot: 'Volgend account',
         overview: 'Overzicht',
         planning: 'Planning',
         rounds: 'Rondes',
@@ -49,12 +47,9 @@ export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
         weeklyReview: 'Weekreview',
     },
     calculatorGroups: {
-        analyse: 'Analyseren',
-        compare: 'Vergelijken',
-        labs: 'Labs',
-        plan: 'Plannen',
-        simulate: 'Simuleren',
-        size: 'Grootte',
+        choose: 'Plan en risico kiezen',
+        plan: 'Geld plannen',
+        simulate: 'Strategie simuleren',
     },
     calculatorTools: {
         allTools: 'Alle tools',
@@ -88,9 +83,6 @@ export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
         goals: 'Doelen',
         history: 'Geschiedenis',
         log: 'Loggen',
-        manageExercises: 'Oefeningen beheren',
-        managePrograms: 'Programma’s beheren',
-        manageWorkouts: 'Trainingen beheren',
         plans: 'Schema’s',
         programs: 'Programma’s',
         progress: 'Voortgang',
@@ -106,20 +98,18 @@ export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
         contact: 'Contact',
         contactDescription: 'Voor een vraag, of als je iets kwijt wilt.',
         deviceOverview: 'Apparaatoverzicht',
-        deviceOverviewDescription:
-            'De apparaten die ik bouwde, vanbinnen en vanbuiten.',
+        deviceOverviewDescription: 'Mijn apparaten, vanbinnen en vanbuiten.',
         home: 'Home',
         main: 'Hoofdmenu',
         open: 'Menu openen',
-        openPage: 'Pagina openen',
         privacyPolicy: 'Privacybeleid',
         privacyPolicyDescription: 'Wat deze site bewaart, en waarom.',
-        readingsDescription: 'Temperatuur, vochtigheid en geluidssterkte.',
+        readingsDescription: 'Temperatuur, luchtvochtigheid en geluidssterkte.',
         recordingsDescription: 'Geluid dat de apparaten opvangen.',
         selectedProjects: 'Uitgelichte projecten',
+        selectedProjectsDescription: 'Een rit langs wat ik heb gebouwd.',
         termsOfUse: 'Gebruiksvoorwaarden',
         termsOfUseDescription: 'De regels voor het gebruik van de tools.',
-        viewOnHomepage: 'Op de homepage',
     },
     page: {
         sections: 'Onderdelen van de pagina',
@@ -127,14 +117,10 @@ export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
         toTop: 'Naar boven',
     },
     projectLines: {
-        minoMarkt:
-            'De webshop die ik bouwde voor de zaak van mijn broer in Alkmaar.',
-        projectAi:
-            'Volgt een parcours en ontwijkt obstakels, helemaal zelfstandig.',
-        sensorHub:
-            'Drie apparaten verspreid over Nederland die dag en nacht streamen.',
-        tradingBot:
-            'Onderzoekt strategieën en tradet er live mee, met echt kapitaal.',
+        minoMarkt: 'Webshop voor de zaak van mijn broer in Alkmaar.',
+        projectAi: 'Volgt zelfstandig een parcours en ontwijkt obstakels.',
+        sensorHub: 'Drie apparaten in Nederland die dag en nacht meten.',
+        tradingBot: 'Test strategieën en handelt er live mee, met echt geld.',
     },
     projects: {
         minoMarkt: 'Mino Markt',
@@ -145,13 +131,13 @@ export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
     siteTools: {
         checklist: {
             description:
-                'Elke regel afgevinkt vóór een entry. Geen checklist, geen trade.',
+                'Elke regel afgevinkt voordat je instapt. Geen checklist, geen trade.',
             shortTitle: 'Trade-checklist',
             title: 'Trade-checklist',
         },
         lifting: {
             description:
-                'Sets, reps en voortgang uit de gym, gelogd op één plek.',
+                'Sets, herhalingen en voortgang, bijgehouden op één plek.',
             shortTitle: 'Krachttraining',
             title: 'Krachttraining',
         },

@@ -1,5 +1,6 @@
 export const liftingErrorMessages = {
     dateFormat: 'Enter a date like 24 Dec 2026',
+    durationFormat: 'Write it as minutes and seconds, like 12:30',
     enrollFailed: 'Could not enroll',
     enrollmentNotFound: 'Enrollment not found',
     exerciseInUse: 'This exercise is used in a workout, so it stays.',
@@ -8,12 +9,17 @@ export const liftingErrorMessages = {
     exerciseNotFound: 'Exercise not found',
     goalNotCreated: 'Could not create goal',
     measurementNotSaved: 'Could not save measurement',
-    programNotCloned: 'Could not clone program',
+    percentBetween: 'Enter a percentage from 1 to {max, number}',
+    programDaysIncomplete: 'Give every day at least one exercise',
+    programNotCloned: 'Could not copy program',
     programNotCreated: 'Could not create program',
     programNotFound: 'Program not found',
     programWeekInvalid: 'Invalid program week',
+    repsFormat: 'Enter a number, or a range like 8-12',
+    rirRange: '0 to 10',
     routineNotCreated: 'Could not create routine',
     routineUnreadable: 'The exercises of this routine could not be read',
+    rpeRange: '1 to 10',
     scheduleDays:
         'A schedule week has more than the {days, number} days per week the program trains.',
     scheduleWeeks:
@@ -21,8 +27,11 @@ export const liftingErrorMessages = {
     setNotCreated: 'Could not create set',
     setNotFound: 'Set not found',
     setNotYours: 'Set does not belong to current user',
+    setsBetween: 'Enter 1 to {max, number} sets',
     slugFormat: 'Lowercase letters, numbers, and hyphens only.',
     tempoFormat: 'Use 4-0-1-0 format.',
+    workoutEndInvalid:
+        'The end lies before the start of the workout or in the future',
     workoutExerciseNotFound: 'Workout exercise not found',
     workoutExerciseNotYours: 'Workout exercise does not belong to current user',
     workoutNotDuplicated: 'Could not duplicate workout',

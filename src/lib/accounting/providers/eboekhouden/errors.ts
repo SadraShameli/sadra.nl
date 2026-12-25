@@ -27,12 +27,14 @@ export type ApiErrorPayload = z.infer<typeof apiErrorPayloadSchema>;
 export class EBoekhoudenError extends AccountingProviderError {
     readonly payload: ApiErrorPayload;
     constructor(payload: ApiErrorPayload) {
+        const code = payload.code ?? String(payload.status);
         super(
             payload.status === UNAUTHORIZED
                 ? errorText('accounting.eboekhoudenKeyRefused')
-                : withoutSecrets(
-                      `[${payload.code ?? payload.type}] ${payload.title} (status=${payload.status})`,
-                  ),
+                : errorText('accounting.eboekhoudenFailed', {
+                      code: withoutSecrets(code),
+                      reason: withoutSecrets(payload.title),
+                  }),
             payload.status,
         );
         this.name = 'EBoekhoudenError';

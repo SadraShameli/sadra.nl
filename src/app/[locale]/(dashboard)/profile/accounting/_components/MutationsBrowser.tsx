@@ -12,17 +12,17 @@ import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
-import { ToolPanel } from '~/components/ToolPanel';
-import { Badge } from '~/components/ui/badge';
 import {
     DataTable,
-    DataTableAlign,
+    DataTableCardPriority,
     type DataTableColumn,
+    DataTableColumnKind,
 } from '~/components/ui/data-table';
 import { EmptyState } from '~/components/ui/empty-state';
 import { FilterDateRange } from '~/components/ui/filter-date-range';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { SkeletonText } from '~/components/ui/skeleton';
+import { mutationTitle } from '~/lib/accounting/core/BookingDescription';
 import { CredentialRole } from '~/lib/accounting/credentials/index';
 import {
     MUTATION_TYPE_LABEL,
@@ -33,11 +33,15 @@ import { localIsoDate } from '~/lib/localDate';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { ActiveConnectionNote } from './ActiveConnectionNote';
+import { BrowserCard } from './BrowserCard';
 import { NoConnectionPanel } from './NoConnectionPanel';
 import { columnWhenAnyRow, labelledColumn } from './tableColumns';
+import { TruncatedText } from './TruncatedText';
 import { useActiveCredentials } from './useActiveCredentials';
 
 const ALL = '__all__';
+const ID_COLUMN = 'externalId';
+const HIDDEN_AT_FIRST = { [ID_COLUMN]: false };
 
 const MUTATION_LIST_LIMIT = 2000;
 
@@ -136,37 +140,65 @@ export function MutationsBrowser() {
         setDateRange(undefined);
     };
 
+    const hasDescriptions =
+        isLoading || allMutations.some((m) => m.description !== null);
+    const titleOf = useCallback(
+        (mutation: Mutation) =>
+            mutationTitle(mutation) ?? mutationTypeLabel(mutation.type),
+        [mutationTypeLabel],
+    );
+
     const columns = useMemo<DataTableColumn<Mutation>[]>(
         () => [
-            {
-                accessorKey: 'externalId',
-                cell: ({ row }) => (
-                    <span className="text-muted-foreground tabular-nums">
-                        {row.original.externalId}
-                    </span>
-                ),
-                header: t('id'),
-                meta: { isRowHeader: true },
-            },
+            ...(hasDescriptions
+                ? [
+                      {
+                          accessorFn: titleOf,
+                          header: t('description'),
+                          id: 'description',
+                          meta: { isRowHeader: true, isShortened: true },
+                      },
+                  ]
+                : []),
+            ...columnWhenAnyRow<Mutation>(
+                allMutations,
+                (m) => m.amount !== null,
+                {
+                    accessorKey: 'amount',
+                    cell: ({ row }) =>
+                        row.original.amount === null ? (
+                            <MissingValue />
+                        ) : (
+                            format.euros(row.original.amount)
+                        ),
+                    header: t('amount'),
+                    meta: {
+                        cardPriority: DataTableCardPriority.Main,
+                        kind: DataTableColumnKind.Number,
+                    },
+                },
+                isLoading,
+            ),
             {
                 accessorKey: 'date',
-                cell: ({ row }) => (
-                    <span className="tabular-nums">
-                        {format.date(row.original.date)}
-                    </span>
-                ),
-                enableSorting: true,
+                cell: ({ row }) => format.date(row.original.date),
                 header: t('date'),
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Date,
+                },
             },
             labelledColumn<Mutation>({
-                cell: ({ row }) => (
-                    <Badge>{mutationTypeLabel(row.original.type)}</Badge>
-                ),
+                cell: ({ row }) => mutationTypeLabel(row.original.type),
                 codeOf: (row) => row.type,
                 collator: format.collator,
                 header: t('type'),
                 id: 'type',
                 labelOf: mutationTypeLabel,
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    isRowHeader: !hasDescriptions,
+                },
             }),
             {
                 accessorFn: (r) => ledgerLabelById.get(r.ledgerId) ?? '',
@@ -200,35 +232,6 @@ export function MutationsBrowser() {
             },
             ...columnWhenAnyRow<Mutation>(
                 allMutations,
-                (m) => m.amount !== null,
-                {
-                    accessorKey: 'amount',
-                    cell: ({ row }) =>
-                        row.original.amount === null ? (
-                            <MissingValue />
-                        ) : (
-                            <span className="tabular-nums">
-                                {format.euros(row.original.amount)}
-                            </span>
-                        ),
-                    enableSorting: true,
-                    header: t('amount'),
-                    meta: { align: DataTableAlign.End },
-                },
-                isLoading,
-            ),
-            ...columnWhenAnyRow<Mutation>(
-                allMutations,
-                (m) => m.description !== null,
-                {
-                    accessorKey: 'description',
-                    cell: ({ row }) =>
-                        row.original.description ?? <MissingValue />,
-                    header: t('description'),
-                },
-            ),
-            ...columnWhenAnyRow<Mutation>(
-                allMutations,
                 (m) => m.paymentReference !== null,
                 {
                     accessorKey: 'paymentReference',
@@ -236,23 +239,35 @@ export function MutationsBrowser() {
                         row.original.paymentReference === null ? (
                             <MissingValue />
                         ) : (
-                            <span className="text-muted-foreground tabular-nums">
-                                {row.original.paymentReference}
-                            </span>
+                            <TruncatedText
+                                className="max-w-24"
+                                text={row.original.paymentReference}
+                            />
                         ),
                     header: t('reference'),
                 },
             ),
+            {
+                accessorKey: ID_COLUMN,
+                cell: ({ row }) => (
+                    <span className="text-muted-foreground tabular-nums">
+                        {row.original.externalId}
+                    </span>
+                ),
+                header: t('id'),
+            },
         ],
         [
             allMutations,
             format,
+            hasDescriptions,
             isLedgersPending,
             isLoading,
             ledgerLabelById,
             ledgersErrorMessage,
             mutationTypeLabel,
             t,
+            titleOf,
         ],
     );
 
@@ -264,8 +279,8 @@ export function MutationsBrowser() {
         return <NoConnectionPanel role={CredentialRole.Accounting} />;
 
     return (
-        <ToolPanel
-            description={
+        <BrowserCard
+            connections={
                 isConnectionsFailed ? undefined : (
                     <ActiveConnectionNote
                         credential={accounting}
@@ -274,7 +289,6 @@ export function MutationsBrowser() {
                     />
                 )
             }
-            title={t('title')}
         >
             <LoadNotice noun={loads('connections')} query={connections} />
             <StaleDataNotice queries={[mutationsQ]} subject="mutations" />
@@ -304,6 +318,7 @@ export function MutationsBrowser() {
                     />
                 ) : (
                     <DataTable
+                        aria-label={t('title')}
                         columns={columns}
                         data={rows}
                         emptyState={
@@ -333,15 +348,18 @@ export function MutationsBrowser() {
                                             : typeFilter
                                     }
                                 />
-                                <FilterDateRange
-                                    align="end"
-                                    label={t('dateFilter')}
-                                    onChange={setDateRange}
-                                    placeholder={t('anyDate')}
-                                    value={dateRange}
-                                />
+                                <div className="col-span-2 min-w-0 *:w-full md:contents md:*:w-auto">
+                                    <FilterDateRange
+                                        align="end"
+                                        label={t('dateFilter')}
+                                        onChange={setDateRange}
+                                        placeholder={t('anyDate')}
+                                        value={dateRange}
+                                    />
+                                </div>
                             </>
                         }
+                        initialColumnVisibility={HIDDEN_AT_FIRST}
                         initialSorting={[{ desc: true, id: 'date' }]}
                         isLoading={isLoading}
                         onResetFilters={reset}
@@ -349,6 +367,6 @@ export function MutationsBrowser() {
                     />
                 )
             ) : null}
-        </ToolPanel>
+        </BrowserCard>
     );
 }

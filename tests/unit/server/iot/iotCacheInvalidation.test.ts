@@ -2,14 +2,12 @@ import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST as postReadingRoute } from '~/app/(app)/api/reading/route';
-import { POST as postRecordingRoute } from '~/app/(app)/api/recording/[id]/route';
 import { type ContextType } from '~/server/api/trpc';
 import { IotCacheTag, readPublicLocations } from '~/server/iot/IotPublicReads';
 
 const mocks = vi.hoisted(() => ({
     createCaller: vi.fn<(context: ContextType) => unknown>(),
     createReading: vi.fn(),
-    createRecording: vi.fn(),
     revalidateTag: vi.fn(),
 }));
 
@@ -29,13 +27,9 @@ vi.mock('~/server/api/root', () => ({ createCaller: mocks.createCaller }));
 vi.mock('~/server/api/deviceAuthentication', () => ({
     authenticateDevice: () => Promise.resolve({ device_id: 42 }),
 }));
-vi.mock('~/server/helpers/audio', () => ({
-    applyAudioFilters: (buffer: Buffer) => ({ buffer, durationSeconds: 1 }),
-}));
 vi.mock('~/trpc/server', () => ({
     caller: {
         reading: { createReading: mocks.createReading },
-        recording: { createRecording: mocks.createRecording },
     },
 }));
 
@@ -50,20 +44,8 @@ function readingRequest(): NextRequest {
     });
 }
 
-function recordingContext(): RouteContext<'/api/recording/[id]'> {
-    return { params: Promise.resolve({ id: '42' }) };
-}
-
-function recordingRequest(): NextRequest {
-    return new NextRequest('http://localhost/api/recording/42', {
-        body: new Blob([new Uint8Array([1, 2, 3])]),
-        method: 'POST',
-    });
-}
-
 beforeEach(() => {
     mocks.createReading.mockReset();
-    mocks.createRecording.mockReset();
     mocks.revalidateTag.mockReset();
     mocks.createCaller.mockReset();
 });
@@ -95,31 +77,6 @@ describe('POST /api/reading cache invalidation', () => {
     it('leaves the cache alone when the reading is rejected', async () => {
         mocks.createReading.mockResolvedValue({ status: FORBIDDEN });
         const response = await postReadingRoute(readingRequest());
-        expect(response.status).toBe(FORBIDDEN);
-        expect(mocks.revalidateTag).not.toHaveBeenCalled();
-    });
-});
-
-describe('POST /api/recording/[id] cache invalidation', () => {
-    it('marks the cached recordings stale after a stored recording', async () => {
-        mocks.createRecording.mockResolvedValue({ status: CREATED });
-        const response = await postRecordingRoute(
-            recordingRequest(),
-            recordingContext(),
-        );
-        expect(response.status).toBe(CREATED);
-        expect(mocks.revalidateTag).toHaveBeenCalledExactlyOnceWith(
-            IotCacheTag.Recordings,
-            REVALIDATE_PROFILE,
-        );
-    });
-
-    it('leaves the cache alone when the recording is rejected', async () => {
-        mocks.createRecording.mockResolvedValue({ status: FORBIDDEN });
-        const response = await postRecordingRoute(
-            recordingRequest(),
-            recordingContext(),
-        );
         expect(response.status).toBe(FORBIDDEN);
         expect(mocks.revalidateTag).not.toHaveBeenCalled();
     });

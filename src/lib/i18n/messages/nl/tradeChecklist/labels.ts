@@ -9,8 +9,7 @@ export const dutchTradeChecklistLabelsMessages: Translated<
     confluenceGroups: {
         entry: 'Redenen bij de instap',
         liquidity: 'Extra koersdoelen',
-        liquidityHint:
-            'Koersniveaus bij de instap, naast het belangrijkste doel dat je in stap 4 koos.',
+        liquidityHint: 'Extra niveaus naast je doel uit stap 4.',
     },
     deviations: {
         'chased-entry': 'Achter de koers aan gegaan',
@@ -53,6 +52,19 @@ export const dutchTradeChecklistLabelsMessages: Translated<
         take: 'Nemen',
     },
     setupTypes: { continuation: 'Voortzetting', reversal: 'Omkering' },
+    terms: {
+        BB: 'Breaker block',
+        IFVG: 'Inverse fair value gap',
+        NDOG: 'New day opening gap',
+        NWOG: 'New week opening gap',
+        OB: 'Order block',
+        ORG: 'Opening range gap',
+        OTE: 'Optimal trade entry',
+        POC: 'Point of control',
+        'REH/REL': 'Relative equal highs or lows',
+        VAH: 'Value area high',
+        VAL: 'Value area low',
+    },
     weightHints: {
         bias: 'De week-, dag- en lagere grafieken wijzen dezelfde kant op.',
         context:

@@ -16,7 +16,7 @@ export async function SensorHubSection() {
                         className="text-[clamp(44px,min(6.2vw,11svh),92px)]"
                         heading={emphasisHeading(text, 'sensorHub')}
                     />
-                    <p className="m-0 max-w-90 type-body text-ink-soft wide-stage:max-w-[min(22.5rem,45vw)]">
+                    <p className="m-0 w-fit max-w-90 quiet-ground type-body text-ink-soft wide-stage:max-w-[min(22.5rem,45vw)]">
                         {text.t('home.sensorHubBody')}
                     </p>
                 </div>

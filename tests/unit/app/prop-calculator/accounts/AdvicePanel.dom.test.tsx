@@ -33,6 +33,7 @@ import * as advisorValue from '~/lib/prop-calculator/advisor/value';
 import { dialogTitled, findDialogTitled } from '../../../components/formDialog';
 import { chooseRowAction } from '../../../components/rowActionsMenu';
 import { withInfoTexts } from '../infoPopover';
+import { acceptButton, acceptRisk, findPanel, panelOf } from './advicePanels';
 
 const USER_ID = 'user-a';
 const ACCOUNT_ID = 'account-a';
@@ -121,27 +122,6 @@ vi.mock('sonner', () => ({
     toast: { error: vi.fn(), success: vi.fn() },
 }));
 
-const sessionBox = vi.hoisted(() => {
-    const box: {
-        state: {
-            data: null | { user: { id: string } };
-            error: null | { message: string };
-            isPending: boolean;
-        };
-    } = {
-        state: {
-            data: { user: { id: 'user-a' } },
-            error: null,
-            isPending: false,
-        },
-    };
-    return box;
-});
-
-vi.mock('~/lib/auth/client', () => ({
-    useSession: () => sessionBox.state,
-}));
-
 vi.mock('next/navigation', () => ({
     usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -197,13 +177,9 @@ const adviceBox = vi.hoisted(() => {
                   readonly reason: string;
                   readonly source: string;
               }[];
+              readonly optima?: unknown;
               readonly phase: 'ready';
               readonly values?: unknown;
-          }
-        | {
-              readonly phase: 'failed';
-              readonly reason: string;
-              readonly retry: () => void;
           }
         | { readonly phase: 'loading' };
     const box: {
@@ -238,7 +214,12 @@ vi.mock(
                                   }
                               ).advisor.assemble([]),
                           );
-                return { values: { phase: 'idle' }, ...state, advice: derived };
+                return {
+                    optima: { phase: 'ready' },
+                    values: { phase: 'idle' },
+                    ...state,
+                    advice: derived,
+                };
             },
         };
     },
@@ -255,12 +236,11 @@ vi.mock(
     },
 );
 
-const { AccountAdvicePhase } =
+const { AccountAdvicePhase, OptimaPhase } =
     await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/useAccountAdvice');
 const { contractsSizingOf } =
     await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/contractsSizingModel');
-const { AdvicePanel } =
-    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel');
+const { AdvicePanel } = await import('./AdvicePanel');
 const { EvalSizingAdvisor, FundedSizingAdvisor } =
     await import('~/lib/prop-calculator/advisor');
 const { TradingPhase } = await import('~/lib/prop-calculator/core');
@@ -661,11 +641,6 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         });
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.reset();
-        sessionBox.state = {
-            data: { user: { id: USER_ID } },
-            error: null,
-            isPending: false,
-        };
         adviceBox.state = { phase: AccountAdvicePhase.Loading };
         adviceBox.adjust = null;
         adviceBox.inputs = [];
@@ -726,11 +701,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         render();
 
         expect(adviceBox.inputs.filter((input) => input !== null)).toEqual([]);
-        expect(
-            [...container.querySelectorAll('button')].some(
-                (button) => button.textContent === 'Accept this risk',
-            ),
-        ).toBe(false);
+        expect(acceptButton(container)).toBeUndefined();
         expect(container.textContent).toContain('has ended');
     });
 
@@ -753,7 +724,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         render();
 
         expect(adviceBox.inputs.filter((input) => input !== null)).toEqual([]);
-        expect(container.textContent).not.toContain('Accept this risk');
+        expect(acceptButton(container)).toBeUndefined();
         expect(container.textContent).toContain(
             'Your own limits cannot be read, so there is no advice.',
         );
@@ -777,47 +748,17 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         expect(container.textContent).toContain('Lost in total after this');
     });
 
-    it('holds only the space of a notice while the worker is running on an outdated balance', () => {
-        answerEverything({
-            'snapshot.listForAccount': answer([
-                { ...snapshot(), asOf: '2026-09-01' },
-            ]),
-        });
-        render();
-
-        expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
-        expect(container.textContent).not.toContain(
-            'Best choices in the simulation',
-        );
-    });
-
-    it('never announces sizing for a ledger-only account while the session loads', () => {
-        answerEverything({
-            'account.get': answer(
-                account({
-                    externalFirmId: 'external-firm-1',
-                    firmId: null,
-                    planLabel: 'My prop-account',
-                    planSerial: null,
-                    tracking: AccountTracking.LedgerOnly,
-                }),
-            ),
-        });
-        sessionBox.state = { data: null, error: null, isPending: true };
-        render();
-
-        expect(container.textContent).not.toContain(
-            'Best choices in the simulation',
-        );
-        expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
-    });
-
-    it('shows an error state when the advice worker fails', () => {
+    it('keeps the plan for today and says so in the outlook when the simulations fail', () => {
         answerEverything();
         adviceBox.state = {
-            phase: AccountAdvicePhase.Failed,
-            reason: 'the engine refused these inputs',
-            retry: vi.fn(),
+            advice: realFundedAdvice(),
+            failedOptima: [],
+            optima: {
+                phase: OptimaPhase.Failed,
+                reason: 'the engine refused these inputs',
+                retry: vi.fn(),
+            },
+            phase: AccountAdvicePhase.Ready,
         };
         render();
 
@@ -833,9 +774,14 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         answerEverything();
         const retry = vi.fn();
         adviceBox.state = {
-            phase: AccountAdvicePhase.Failed,
-            reason: 'the engine refused these inputs',
-            retry,
+            advice: realFundedAdvice(),
+            failedOptima: [],
+            optima: {
+                phase: OptimaPhase.Failed,
+                reason: 'the engine refused these inputs',
+                retry,
+            },
+            phase: AccountAdvicePhase.Ready,
         };
         render();
 
@@ -882,7 +828,59 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         );
     });
 
-    it('shows a stale state with the reason and no amounts when the advice is stale', () => {
+    it('says what the trades rest on and how many simulations the best choices use', () => {
+        answerEverything();
+        adviceBox.state = {
+            advice: {
+                ...realFundedAdvice(),
+                provenance: {
+                    ...realFundedAdvice().provenance,
+                    seed: 42,
+                    trials: 2000,
+                },
+            },
+            failedOptima: [],
+            phase: AccountAdvicePhase.Ready,
+        };
+        render();
+        expect(
+            withInfoTexts(panelOf(container, 'Your trades for today')),
+        ).toContain('Based on: ');
+        expect(
+            withInfoTexts(panelOf(container, 'Best choices in the simulation')),
+        ).toContain('2,000 simulations (number 42).');
+    });
+
+    it('keeps the steps to a payout and the planner in view while the balance is too old', () => {
+        answerEverything({
+            'account.get': answer(account({ stage: AccountStage.Funded })),
+            'snapshot.listForAccount': answer([
+                {
+                    ...snapshot(),
+                    asOf: '2026-09-01',
+                    highestEodBalanceCents: 5_150_000,
+                    highestIntradayBalanceCents: 5_150_000,
+                    payoutsTaken: 0,
+                    qualifyingDaysSinceLastPayout: 0,
+                },
+            ]),
+        });
+        adviceBox.adjust = (derived) => derived;
+        adviceBox.state = {
+            advice: null,
+            failedOptima: [],
+            phase: AccountAdvicePhase.Ready,
+        };
+        render();
+        expect(container.textContent).toContain(
+            'Your trades for today appear here once you enter today’s balance.',
+        );
+        const payout = panelOf(container, 'Payout');
+        expect(payout.querySelectorAll('li').length).toBeGreaterThan(1);
+        expect(payout.querySelector('a')?.textContent).toBe('Plan a payout');
+    });
+
+    it('shows no trades and nothing to accept when the balance is too old', () => {
         answerEverything();
         const advisor = new EvalSizingAdvisor({
             account: {
@@ -925,8 +923,9 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         render();
 
         expect(container.textContent).toContain(
-            'Enter today’s balance to get advice again.',
+            'Your trades for today appear here once you enter today’s balance.',
         );
+        expect(acceptButton(container)).toBeUndefined();
     });
 
     it('calls decision.create with the snapshot id, the stored stage and the source when "Accept size" is clicked', () => {
@@ -938,13 +937,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         };
         render();
 
-        const button = [...container.querySelectorAll('button')].find(
-            (candidate) => candidate.textContent === 'Accept this risk',
-        );
-        if (button === undefined) throw new Error('no Accept size button');
-        act(() => {
-            button.click();
-        });
+        acceptRisk(container);
 
         const call = harness.mutateOf('decision.create').mock.calls[0]?.[0] as {
             acceptedRungsCents: number[];
@@ -989,7 +982,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         const dialog = dialogTitled(
             'Real risk for the decision of 26 Sep 2026',
         );
-        const input = dialog.querySelector('input[type="number"]');
+        const input = dialog.querySelector('input');
         if (input === null) throw new Error('no actual risk input');
         act(() => {
             Object.getOwnPropertyDescriptor(
@@ -1235,111 +1228,6 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         expect(options?.personalCaps?.maxTradesPerDay).toBe(3);
     });
 
-    describe('the session (PT-34c)', () => {
-        const priorId = 'prior-account';
-
-        function replacementLedger() {
-            answerEverything({
-                'account.get': answer(
-                    account({
-                        purchasedOn: '2026-08-13',
-                        replacesAccountId: priorId,
-                    }),
-                ),
-                'account.list': answer([
-                    account({
-                        purchasedOn: '2026-08-13',
-                        replacesAccountId: priorId,
-                    }),
-                    account({ id: priorId, status: AccountStatus.Busted }),
-                ]),
-                'event.list': answer([
-                    {
-                        accountId: priorId,
-                        createdAt: new Date('2026-08-03T12:00:00Z'),
-                        detail: { changes: [], note: null },
-                        id: 'e-purchased',
-                        kind: AccountEventKind.Purchased,
-                        occurredOn: '2026-08-03',
-                        updatedAt: new Date('2026-08-03T12:00:00Z'),
-                        userId: USER_ID,
-                    },
-                    {
-                        accountId: priorId,
-                        createdAt: new Date('2026-08-10T12:00:00Z'),
-                        detail: { changes: [], note: null },
-                        id: 'e-busted',
-                        kind: AccountEventKind.Busted,
-                        occurredOn: '2026-08-10',
-                        updatedAt: new Date('2026-08-10T12:00:00Z'),
-                        userId: USER_ID,
-                    },
-                ]),
-            });
-        }
-
-        it('shows a loading state and builds no advisor while the session is loading, even with every query answered', () => {
-            const spy = vi.spyOn(advisorLib, 'createSizingAdvisor');
-            replacementLedger();
-            sessionBox.state = { data: null, error: null, isPending: true };
-            render();
-
-            expect(spy).not.toHaveBeenCalled();
-            expect(adviceBox.inputs).toEqual([]);
-            expect(
-                container.querySelector('[aria-busy="true"]'),
-            ).not.toBeNull();
-        });
-
-        it('builds the advisor with the measured rebuy lag once the session resolves', () => {
-            const spy = vi.spyOn(advisorLib, 'createSizingAdvisor');
-            replacementLedger();
-            sessionBox.state = { data: null, error: null, isPending: true };
-            render();
-            expect(spy).not.toHaveBeenCalled();
-
-            sessionBox.state = {
-                data: { user: { id: USER_ID } },
-                error: null,
-                isPending: false,
-            };
-            render();
-
-            expect(spy).toHaveBeenCalledTimes(1);
-            expect(spy.mock.calls[0]?.[1]?.measuredRebuyLag).toEqual({
-                days: 2,
-                samples: 1,
-            });
-            expect(adviceBox.inputs.at(-1)).not.toBeNull();
-        });
-
-        it('says the user is signed out, not loading, and builds no advisor when the session resolved without a user', () => {
-            const spy = vi.spyOn(advisorLib, 'createSizingAdvisor');
-            replacementLedger();
-            sessionBox.state = { data: null, error: null, isPending: false };
-            render();
-
-            expect(spy).not.toHaveBeenCalled();
-            expect(container.querySelector('[aria-busy="true"]')).toBeNull();
-            expect(container.textContent).toContain('Log in');
-            expect(adviceBox.inputs).toEqual([]);
-        });
-
-        it('says the session could not be read, not that the user is signed out, when the session fetch failed', () => {
-            replacementLedger();
-            sessionBox.state = {
-                data: null,
-                error: { message: 'session fetch failed' },
-                isPending: false,
-            };
-            render();
-
-            expect(container.textContent).toContain('session fetch failed');
-            expect(container.textContent).not.toContain('Log in');
-            expect(container.querySelector('[aria-busy="true"]')).toBeNull();
-        });
-    });
-
     describe('a failed query (PT-34c review)', () => {
         it.each([
             ['account.get', 'account'],
@@ -1355,7 +1243,9 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
 
             expect(container.textContent).toContain(`${name} exploded`);
             expect(container.querySelector('[aria-busy="true"]')).toBeNull();
-            expect(adviceBox.inputs).toEqual([]);
+            expect(adviceBox.inputs.filter((input) => input !== null)).toEqual(
+                [],
+            );
         });
 
         it('offers a retry that refetches the failed query', () => {
@@ -1386,7 +1276,9 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             render();
 
             expect(container.textContent).toContain('decisions exploded');
-            expect(container.textContent).toContain('Advice');
+            expect(
+                findPanel(container, 'Your trades for today'),
+            ).not.toBeNull();
         });
     });
 
@@ -1429,7 +1321,9 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             };
             render();
 
-            expect(container.textContent).toContain('Advice');
+            expect(
+                findPanel(container, 'Your trades for today'),
+            ).not.toBeNull();
             expect(container.textContent).toContain(
                 'The payouts could not be refreshed',
             );
@@ -1489,11 +1383,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             expect(container.textContent).toContain(
                 'The advice below uses older data.',
             );
-            const button = [...container.querySelectorAll('button')].find(
-                (candidate) => candidate.textContent === 'Accept this risk',
-            );
-            if (button === undefined) throw new Error('no Accept size button');
-            expect(button.disabled).toBe(true);
+            expect(acceptButton(container)?.disabled).toBe(true);
         });
 
         it('offers Accept size again once no refresh has failed', () => {
@@ -1505,11 +1395,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             };
             render();
 
-            const button = [...container.querySelectorAll('button')].find(
-                (candidate) => candidate.textContent === 'Accept this risk',
-            );
-            if (button === undefined) throw new Error('no Accept size button');
-            expect(button.disabled).toBe(false);
+            expect(acceptButton(container)?.disabled).toBe(false);
         });
 
         it('keeps blocking on a failed query that has no previous data', () => {
@@ -1522,7 +1408,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             render();
 
             expect(container.textContent).toContain('first load exploded');
-            expect(container.textContent).not.toContain('Advice');
+            expect(findPanel(container, 'Your trades for today')).toBeNull();
         });
 
         it('moves today to the next day at midnight without a remount', () => {
@@ -1640,13 +1526,8 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
         return sectionOf('Payout').textContent;
     }
 
-    function sectionOf(heading: string): HTMLElement {
-        const found = [...container.querySelectorAll('h3')].find(
-            (candidate) => candidate.textContent === heading,
-        );
-        const section = found?.parentElement;
-        if (!section) throw new Error(`no section ${heading}`);
-        return section;
+    function sectionOf(title: string): Element {
+        return panelOf(container, title);
     }
 
     function setField(label: string, text: string) {
@@ -1679,19 +1560,19 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             expect(values?.payoutStake).toBeNull();
         });
 
-        it('shows win and loss EV per rung, the one-step tree and the one-step candidates with the documented rung marked', () => {
+        it('shows what a win and a loss do per trade, and the compared risks with your rule marked', () => {
             const risk = documentedRisk();
 
             readyWith(valuesFor(risk));
 
             const section = sectionOf('What the next trade can do').textContent;
-            expect(section).toContain('win +$400');
-            expect(section).toContain('loss -$300');
-            expect(
-                container.querySelector('[aria-label="Value after one trade"]'),
-            ).not.toBeNull();
+            expect(section).toContain('+$400 ± $14');
+            expect(section).toContain('-$300 ± $13');
+            expect(section).toContain(
+                'The account is worth $1,000 now and on average $980 ±',
+            );
             const candidates = sectionOf('Other risks compared').textContent;
-            expect(candidates).toContain('compared for one trade');
+            expect(candidates).toContain('Your rule stays your plan.');
             expect(candidates).toContain('Your rule');
         });
 
@@ -1701,7 +1582,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             readyWith(valuesFor(risk));
 
             const section = sectionOf('Other risks compared');
-            expect(section.textContent).toContain(
+            expect(withInfoTexts(section)).toContain(
                 'In an eval you take the largest risk the plan allows. This table is no advice to take less.',
             );
             expect(
@@ -1711,24 +1592,14 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             ).not.toContain('Rank');
         });
 
-        it('fills the daily card with V now and the values after a win and a loss', () => {
-            const risk = documentedRisk();
-
-            readyWith(valuesFor(risk));
-
-            expect(sectionOf('Today').textContent).toContain(
-                'The account is worth $1,000 now, $1,400 after a win and $700 after a loss.',
-            );
-        });
-
         it('does not append a flat-risk reason for an eval account, where the documented rung is the maximum', () => {
             const risk = documentedRisk();
 
             readyWith(valuesFor(risk));
 
-            expect(sectionOf('Why').textContent).not.toContain(
-                'Your rule always risks',
-            );
+            expect(
+                withInfoTexts(sectionOf('Best choices in the simulation')),
+            ).not.toContain('Your rule always risks');
         });
 
         it('states the session boundary the swing is valued at under the next trade value, on an eval account', () => {
@@ -1845,10 +1716,13 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
 
             expect(container.textContent).toContain('Your rule');
             expect(
-                container.querySelectorAll(
-                    '[aria-label="Calculating the value"]',
+                sectionOf('What the next trade can do').getAttribute(
+                    'aria-busy',
                 ),
-            ).toHaveLength(2);
+            ).toBe('true');
+            expect(
+                sectionOf('Other risks compared').getAttribute('aria-busy'),
+            ).toBe('true');
         });
 
         it('states a failed value run and retries it, keeping the advice', () => {
@@ -1921,11 +1795,50 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
 
             readyWith(valuesFor(risk));
 
-            expect(
-                [...container.querySelectorAll('h3')].some(
-                    (heading) => heading.textContent === 'Ask for a payout',
-                ),
-            ).toBe(false);
+            expect(container.textContent).not.toContain(
+                'Ask for it now or keep trading',
+            );
+        });
+
+        it('puts the amounts of a payout you can ask for above the steps that are already met', () => {
+            const values = valuesFor(documentedRisk());
+            answerEverything({
+                'account.get': answer(account({ stage: AccountStage.Funded })),
+                'snapshot.listForAccount': answer([
+                    {
+                        ...snapshot(),
+                        highestEodBalanceCents: 5_150_000,
+                        highestIntradayBalanceCents: 5_150_000,
+                        payoutsTaken: 0,
+                        qualifyingDaysSinceLastPayout: 0,
+                    },
+                ]),
+            });
+            readyWith(values, (derived) => ({
+                ...(derived as object),
+                payoutAdvice: {
+                    assumptions: [],
+                    caps: [],
+                    documented: {
+                        kind: 'request',
+                        notice: null,
+                        requestAmount: 500,
+                        retainedCushion: 2000,
+                        retainedCushionBasis: 'rulebook-size',
+                        sources: [],
+                    },
+                    engineHorizonCredit: null,
+                    netAfterSplit: 450,
+                    ruleCappedWithdrawable: 500,
+                },
+            }));
+            const text = sectionOf('Payout').textContent;
+            const steps = sectionOf('Payout').querySelectorAll('li');
+            expect(steps.length).toBeGreaterThan(1);
+            expect(text.indexOf('$450')).toBeGreaterThan(-1);
+            expect(text.indexOf('$450')).toBeLessThan(
+                text.indexOf(steps[0]?.textContent ?? ''),
+            );
         });
 
         it('shows the request-payout banner with the documented rungs unchanged when a payout can be requested', () => {
@@ -1970,10 +1883,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
                 }),
             );
 
-            const headings = [...container.querySelectorAll('h3')].map(
-                (heading) => heading.textContent,
-            );
-            expect(headings).toContain('Ask for a payout');
+            expect(sectionOf('Payout').textContent).toContain('Ask for $500');
             expect(container.textContent).toContain(
                 'Ask for it now or keep trading',
             );
@@ -1981,7 +1891,9 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
                 'Keep trading with a risk of',
             );
             expect(
-                sectionOf('Today').querySelectorAll(':scope tbody tr'),
+                sectionOf('Your trades for today').querySelectorAll(
+                    ':scope tbody tr',
+                ),
             ).toHaveLength(rungsBefore ?? -1);
         });
 
@@ -2016,19 +1928,23 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
                 vi.advanceTimersByTime(5000);
             });
 
-            expect(sectionOf('Today').textContent).toMatch(/\d+ NQ/);
+            expect(sectionOf('Your trades for today').textContent).toMatch(
+                /\d+ NQ/,
+            );
         });
 
         it('renders a lock once the entered trades of the day have fired the stop', () => {
             const risk = documentedRisk();
             readyWith(valuesFor(risk));
-            expect(sectionOf('Today').textContent).not.toContain(
-                'Stop for today:',
-            );
+            expect(
+                sectionOf('Your trades for today').textContent,
+            ).not.toContain('Stop for today:');
 
             setField('Losses today', '50');
 
-            expect(sectionOf('Today').textContent).toContain('Stop for today:');
+            expect(sectionOf('Your trades for today').textContent).toContain(
+                'Stop for today:',
+            );
         });
 
         it('says a risk within the documented plan is within plan and offers no violation log', () => {
@@ -2326,16 +2242,15 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             render();
 
             const text = container.textContent;
-            expect(text).toContain('This account is suspended');
+            expect(text).toContain('A suspended account gets no advice.');
             expect(text).not.toContain('This cannot be calculated:');
             expect(text).not.toContain('No advice');
             expect(text).not.toContain(
                 'There is no advice for this stage now.',
             );
-            const headings = [...container.querySelectorAll('h3')].map(
-                (heading) => heading.textContent,
-            );
-            expect(headings).toEqual([]);
+            expect(findPanel(container, 'Check a risk first')).toBeNull();
+            expect(findPanel(container, 'Payout')).toBeNull();
+            expect(acceptButton(container)).toBeUndefined();
         });
 
         it('still renders the sizing sections for an Active account', () => {
@@ -2349,13 +2264,11 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             render();
 
             expect(container.textContent).not.toContain(
-                'This account is suspended',
+                'A suspended account gets no advice.',
             );
             expect(
-                [...container.querySelectorAll('h3')].map(
-                    (heading) => heading.textContent,
-                ),
-            ).toContain('What the next trade can do');
+                findPanel(container, 'What the next trade can do'),
+            ).not.toBeNull();
         });
 
         it('still sizes an Active account', () => {
@@ -2454,7 +2367,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
     });
 
     describe('PT-108: the payout card states the withdrawable and the caps (F-128)', () => {
-        it('names the rule-capped withdrawable and the cap that limits it beside the engine horizon credit and the net after the split', () => {
+        it('names what can be taken out, the cap that limits it and what you receive', () => {
             const text = payoutAdviceWith({
                 caps: [
                     {
@@ -2478,27 +2391,27 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
                 ruleCappedWithdrawable: dollars(2000),
             });
 
-            expect(text).toContain(
-                'You can take out $2,000, because of the limit of $2,000 per payout',
-            );
+            expect(text).toContain('You can take out now$2,000');
             expect(text).toContain(
                 'At most $2,000 per payout (this holds you back)',
             );
             expect(text).toContain('At most 50% of the profit: $4,000');
             expect(text).toContain('2 payouts left');
-            expect(text).toContain('Still open at the end: $1,500');
-            expect(text).toContain('You receive $1,800');
+            expect(text).toContain('You receive$1,800');
+            expect(text).not.toContain('The cushion you keep sets');
+            expect(withInfoTexts(sectionOf('Payout'))).toContain(
+                'Still open at the end of the simulation: $1,500.',
+            );
         });
 
-        it('names the post-payout floor and the retained cushion when no cap limits the withdrawable', () => {
+        it('names what can be taken out when no cap limits it', () => {
             const text = payoutAdviceWith({
                 caps: [],
                 ruleCappedWithdrawable: dollars(900),
             });
 
-            expect(text).toContain(
-                'You can take out $900, because of the cushion you keep',
-            );
+            expect(text).toContain('You can take out now$900');
+            expect(text).toContain('The cushion you keep sets this amount.');
         });
 
         it('says one payout remaining in the singular', () => {
@@ -2522,7 +2435,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
                 ruleCappedWithdrawable: null,
             });
 
-            expect(text).not.toContain('Rule-capped withdrawable');
+            expect(text).not.toContain('You can take out now');
         });
     });
 
@@ -2591,22 +2504,10 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             render();
 
             const text = container.textContent;
-            expect(text).toContain('Best risk per trade');
+            expect(text).toContain('Saved calculation of the best risk');
             expect(text).toContain('Not checked');
             expect(text).toContain('Out of date');
             expect(text).toContain('Trade 1: $450, in whole contracts $400');
-        });
-
-        it('says no solve is stored when the account has none', () => {
-            readyFundedAdviceWith({ 'dpAdvice.listForAccount': answer([]) });
-            render();
-
-            expect(container.textContent).toContain(
-                'There is no saved calculation of the best risk per trade for this account.',
-            );
-            expect(container.textContent).toContain(
-                'The calculation takes long, so it does not run on this page.',
-            );
         });
 
         it('says the stored solves could not be loaded without hiding the rest of the advice', () => {
@@ -2619,21 +2520,20 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
                 'The saved calculations could not be loaded',
             );
             expect(container.textContent).toContain('dp exploded');
-            expect(container.textContent).toContain('Advice');
+            expect(
+                findPanel(container, 'Your trades for today'),
+            ).not.toBeNull();
         });
 
-        it('shows no empty state while the stored solves are pending', () => {
+        it('leaves the saved calculations out while they load', () => {
             readyFundedAdviceWith({
                 'dpAdvice.listForAccount': pendingQuery(),
             });
             render();
 
-            const section = [...container.querySelectorAll('section')].find(
-                (candidate) =>
-                    candidate.querySelector('p[aria-busy="true"]') !== null,
-            );
-            expect(section).toBeDefined();
-            expect(section?.querySelector('[data-slot="empty"]')).toBeNull();
+            expect(
+                findPanel(container, 'Saved calculation of the best risk'),
+            ).toBeNull();
         });
 
         it('does not show the DP solves on the stale advice view', () => {
@@ -2656,7 +2556,9 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             });
             render();
 
-            expect(container.textContent).not.toContain('Best risk per trade');
+            expect(container.textContent).not.toContain(
+                'Saved calculation of the best risk',
+            );
         });
     });
 });

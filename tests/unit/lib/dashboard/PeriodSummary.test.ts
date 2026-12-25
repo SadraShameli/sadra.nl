@@ -139,4 +139,28 @@ describe('summarizePeriod', () => {
         expect(paidIn(OverviewPeriod.Days28)).toBe(135_000);
         expect(paidIn(OverviewPeriod.Days90)).toBe(225_000);
     });
+
+    it('starts every weekly bar on Monday and loses no trade at the edges', () => {
+        const assessments = [
+            assessment({ createdAt: new Date(2026, 10, 27, 9) }),
+            assessment({ createdAt: new Date(2026, 10, 29, 9) }),
+            assessment({ createdAt: new Date(2026, 10, 30, 9) }),
+            assessment({ createdAt: at(24) }),
+        ];
+        const { adherence, isWeekly, judged } = summarizePeriod(
+            { ...NOTHING, assessments },
+            OverviewPeriod.Days28,
+            NOW,
+        );
+        expect(isWeekly).toBe(true);
+        expect(adherence.map(({ date }) => date)).toEqual([
+            new Date(2026, 10, 23),
+            new Date(2026, 10, 30),
+            new Date(2026, 11, 7),
+            new Date(2026, 11, 14),
+            new Date(2026, 11, 21),
+        ]);
+        expect(adherence.map(({ total }) => total)).toEqual([2, 1, 0, 0, 1]);
+        expect(judged).toBe(4);
+    });
 });

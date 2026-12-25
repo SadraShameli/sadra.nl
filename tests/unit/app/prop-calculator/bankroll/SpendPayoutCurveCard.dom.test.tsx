@@ -21,6 +21,7 @@ import { TopStepVariant } from '~/lib/prop-calculator/core';
 import { EconomicsReason } from '~/lib/prop-calculator/economics';
 
 import { withMessages } from '../../../../stubs/withMessages';
+import { CardWithFields } from './CardWithFields';
 
 const toolsWorkerBox = vi.hoisted(() => ({
     instances: [] as {
@@ -210,7 +211,7 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
 
     it('requests and shows nothing until budgets are typed', () => {
         act(() => {
-            root.render(<SpendPayoutCurveCard />);
+            root.render(<CardWithFields card={SpendPayoutCurveCard} />);
         });
 
         expect(
@@ -223,7 +224,7 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
 
     it('requests a SpendPayoutCurve for the typed budgets on the shared variant', () => {
         act(() => {
-            root.render(<SpendPayoutCurveCard />);
+            root.render(<CardWithFields card={SpendPayoutCurveCard} />);
         });
         typeBudgets('5000, 10000, 20000');
 
@@ -240,7 +241,7 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
 
     it('does not request for a list that is not all positive amounts', () => {
         act(() => {
-            root.render(<SpendPayoutCurveCard />);
+            root.render(<CardWithFields card={SpendPayoutCurveCard} />);
         });
         typeBudgets('5000, abc');
 
@@ -249,17 +250,17 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
 
     it('refuses more than ten budgets with a message and sends nothing', () => {
         act(() => {
-            root.render(<SpendPayoutCurveCard />);
+            root.render(<CardWithFields card={SpendPayoutCurveCard} />);
         });
         typeBudgets('1,2,3,4,5,6,7,8,9,10,11');
 
         expect(toolsWorkerBox.instances[0]?.runSpy).not.toHaveBeenCalled();
-        expect(container.textContent).toContain('Enter at most 10 budgets.');
+        expect(container.textContent).toContain('Enter at most 10 values.');
     });
 
     it('draws the chart and a table with a row per budget, a reason for a budget it could not price', async () => {
         act(() => {
-            root.render(<SpendPayoutCurveCard />);
+            root.render(<CardWithFields card={SpendPayoutCurveCard} />);
         });
         typeBudgets('5000, 10000, 50');
         act(() => {
@@ -289,7 +290,7 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
             ),
         ];
         expect(rows).toHaveLength(3);
-        const first = rows[0]?.textContent ?? '';
+        const first = rows[1]?.textContent ?? '';
         expect(first).toContain('$5,000');
         expect(first).toContain('30');
         expect(first).toContain('$4,950');
@@ -298,18 +299,18 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
         expect(first).toContain('-$3,000');
         expect(first).toContain('$5,200');
         expect(first).toContain('31% ± 0.5%');
-        expect(rows[1]?.textContent).toContain('20%');
-        expect(rows[1]?.textContent).not.toContain('SE');
-        expect(rows[2]?.textContent).toContain('$50');
-        expect(rows[2]?.textContent).toContain(
+        expect(rows[2]?.textContent).toContain('20%');
+        expect(rows[2]?.textContent).not.toContain('SE');
+        expect(rows[0]?.textContent).toContain('$50');
+        expect(rows[0]?.textContent).toContain(
             'a figure is missing or not possible',
         );
-        expect(rows[2]?.textContent).not.toContain('n/a');
+        expect(rows[0]?.textContent).not.toContain('n/a');
     });
 
     it('shows the worker failure reason once budgets are typed', () => {
         act(() => {
-            root.render(<SpendPayoutCurveCard />);
+            root.render(<CardWithFields card={SpendPayoutCurveCard} />);
         });
         typeBudgets('5000');
         act(() => {
@@ -326,7 +327,7 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
 
     it('drops the table when the budgets are cleared', () => {
         act(() => {
-            root.render(<SpendPayoutCurveCard />);
+            root.render(<CardWithFields card={SpendPayoutCurveCard} />);
         });
         typeBudgets('5000, 10000, 50');
         act(() => {
@@ -352,7 +353,12 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
         ['312,50; 400', [312.5, 400]],
     ])('compares the Dutch budgets %s', (typed, budgets) => {
         act(() => {
-            root.render(withMessages(Locale.Dutch, <SpendPayoutCurveCard />));
+            root.render(
+                withMessages(
+                    Locale.Dutch,
+                    <CardWithFields card={SpendPayoutCurveCard} />,
+                ),
+            );
         });
         act(() => {
             setInputValue(
@@ -369,19 +375,24 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
 
     it('marks an unreadable Dutch list instead of dropping it silently', () => {
         act(() => {
-            root.render(withMessages(Locale.Dutch, <SpendPayoutCurveCard />));
+            root.render(
+                withMessages(
+                    Locale.Dutch,
+                    <CardWithFields card={SpendPayoutCurveCard} />,
+                ),
+            );
         });
         const input = requireInput(
             container.querySelector('#bankroll-curve-budgets'),
         );
-        expect(input.placeholder).toBe('Bijvoorbeeld 5000; 10000; 20000');
+        expect(input.placeholder).toBe('Bijv. 5000; 10000; 20000');
         act(() => {
             setInputValue(input, '1,2,3');
         });
         expect(toolsWorkerBox.instances[0]?.runSpy).not.toHaveBeenCalled();
         expect(input.getAttribute('aria-invalid')).toBe('true');
         expect(container.textContent).toContain(
-            'Vul getallen boven 0 in, met puntkomma’s ertussen.',
+            'Vul getallen van 1 tot en met 10.000.000 in, met puntkomma’s ertussen.',
         );
     });
 });

@@ -1,16 +1,21 @@
 'use client';
 
+import { useId, useState } from 'react';
+
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { TypedNumberInput } from '~/components/TypedNumberInput';
+import { Button } from '~/components/ui/button';
 import {
     Field,
     FieldDescription,
     FieldError,
     FieldLabel,
+    FieldRow,
 } from '~/components/ui/field';
 import InfoPopover from '~/components/ui/info-popover';
 import { IsoDatePicker } from '~/components/ui/iso-date-picker';
 import { WarningNote } from '~/components/WarningNote';
+import { TypedNumberUnit } from '~/lib/i18n/typedNumber';
 import { useText } from '~/lib/i18n/useText';
 import {
     AccountTracking,
@@ -20,10 +25,11 @@ import {
     SnapshotInputKind,
 } from '~/lib/prop-accounts';
 import { snapshotFieldLabel } from '~/lib/prop-accounts/snapshots';
+import { cn } from '~/lib/utilities';
 
 import { type AccountDetailText } from './AccountDetailText';
 import { QueryErrorNotice } from './QueryErrorNotice';
-import { MONEY_UNIT, RequirementLabel } from './RequirementLabel';
+import { RequirementLabel } from './RequirementLabel';
 import {
     ledgerOnlySnapshotRules,
     type SnapshotFieldIssue,
@@ -35,7 +41,10 @@ export enum SnapshotHintDisplay {
     Popover = 'popover',
 }
 
+const FULL_ROW = 4;
+
 interface SnapshotFieldsEntry {
+    readonly areOptionalFieldsFolded?: boolean;
     readonly fieldWarnings: readonly SnapshotFieldIssue[];
     readonly formIssues: readonly string[];
     readonly formWarnings: readonly string[];
@@ -44,6 +53,7 @@ interface SnapshotFieldsEntry {
     readonly isReadOnly?: boolean;
     readonly issues: readonly SnapshotFieldIssue[];
     readonly labelOf?: (field: SnapshotField) => string;
+    readonly noteOf?: (field: SnapshotField) => null | string;
     readonly onChange: (field: SnapshotField, value: string) => void;
     readonly values: SnapshotFormValues;
 }
@@ -64,7 +74,10 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
     const text = useText('propAccountDetail');
     const { t, writeError } = text;
     const accountsText = useText('propAccounts');
+    const [isUnfolded, setIsUnfolded] = useState(false);
+    const optionalId = useId();
     const {
+        areOptionalFieldsFolded = false,
         fieldWarnings,
         formIssues,
         formWarnings,
@@ -73,6 +86,7 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
         isReadOnly = false,
         issues,
         labelOf = (field) => snapshotFieldLabel(accountsText, field),
+        noteOf,
         onChange,
         values,
     } = properties;
@@ -88,16 +102,125 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
     const visible = rules.filter(
         (rule) => rule.requirement !== SnapshotFieldRequirement.Hidden,
     );
+    const isFolded = (rule: SnapshotFieldRule) =>
+        areOptionalFieldsFolded &&
+        rule.requirement === SnapshotFieldRequirement.Optional &&
+        !issueByField.has(rule.field) &&
+        !warningByField.has(rule.field);
+    const shown = visible.filter((rule) => !isFolded(rule));
+    const folded = visible.filter(isFolded);
+    const fieldOf = (rule: SnapshotFieldRule) => {
+        const id = `${idRoot}-${rule.field}`;
+        const issue = issueByField.get(rule.field);
+        const warning = warningByField.get(rule.field);
+        const hintId = `${id}-hint`;
+        const errorId = `${id}-error`;
+        const warningId = `${id}-warning`;
+        const hint =
+            rule.hint === null
+                ? null
+                : accountsText.t(`snapshotHint.${rule.hint}`);
+        const inlineHint =
+            hintDisplay === SnapshotHintDisplay.Inline ? hint : null;
+        const popoverHint =
+            hintDisplay === SnapshotHintDisplay.Popover ? hint : null;
+        const note = noteOf?.(rule.field) ?? null;
+        const noteId = `${id}-note`;
+        const describedBy = [
+            note === null ? null : noteId,
+            inlineHint === null || issue !== undefined ? null : hintId,
+            issue === undefined ? null : errorId,
+            warning === undefined ? null : warningId,
+        ]
+            .filter((part) => part !== null)
+            .join(' ');
+        return (
+            <Field data-invalid={issue !== undefined} key={rule.field}>
+                <div>
+                    <FieldLabel
+                        className="inline after:content-['\00a0']"
+                        htmlFor={id}
+                    >
+                        <RequirementLabel
+                            label={labelOf(rule.field)}
+                            requirement={requirementText(
+                                text,
+                                rule.requirement,
+                            )}
+                        />
+                    </FieldLabel>
+                    {popoverHint !== null && (
+                        <InfoPopover
+                            className="align-[-0.15em]"
+                            title={labelOf(rule.field)}
+                        >
+                            {popoverHint}
+                        </InfoPopover>
+                    )}
+                </div>
+                {rule.input === SnapshotInputKind.Date ? (
+                    <IsoDatePicker
+                        aria-describedby={
+                            describedBy === '' ? undefined : describedBy
+                        }
+                        aria-invalid={issue !== undefined}
+                        disabled={isReadOnly}
+                        id={id}
+                        onChange={(isoDate) => {
+                            onChange(rule.field, isoDate);
+                        }}
+                        value={values[rule.field]}
+                    />
+                ) : (
+                    <TypedNumberInput
+                        aria-describedby={
+                            describedBy === '' ? undefined : describedBy
+                        }
+                        aria-invalid={issue !== undefined}
+                        id={id}
+                        inputMode={inputModeOf(rule.input)}
+                        isGrouped={rule.input === SnapshotInputKind.Money}
+                        onChange={(value) => {
+                            if (isReadOnly) return;
+                            onChange(rule.field, value);
+                        }}
+                        readOnly={isReadOnly}
+                        unit={
+                            rule.input === SnapshotInputKind.Money
+                                ? TypedNumberUnit.Dollar
+                                : undefined
+                        }
+                        value={values[rule.field]}
+                    />
+                )}
+                {issue !== undefined && (
+                    <FieldError id={errorId}>{issue}</FieldError>
+                )}
+                {inlineHint !== null && issue === undefined && (
+                    <FieldDescription id={hintId}>
+                        {inlineHint}
+                    </FieldDescription>
+                )}
+                {note !== null && (
+                    <FieldDescription id={noteId}>{note}</FieldDescription>
+                )}
+                {warning !== undefined && (
+                    <WarningNote className="text-sm/normal" id={warningId}>
+                        {writeError(warning)}
+                    </WarningNote>
+                )}
+            </Field>
+        );
+    };
     return (
-        <div className="app-prop-accounts__snapshot-fields grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="app-prop-accounts__snapshot-fields flex flex-col gap-4">
             {isLedgerOnly && (
-                <p className="text-sm text-muted-foreground md:col-span-2 lg:col-span-3">
+                <p className="text-sm text-muted-foreground">
                     {t('form.snapshot.ledgerOnlyNotice')}
                 </p>
             )}
             {formIssues.length > 0 && (
                 <QueryErrorNotice
-                    className="md:col-span-2 lg:col-span-3"
                     items={formIssues.map((message) => ({
                         key: message,
                         text: message,
@@ -107,7 +230,6 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
             )}
             {formWarnings.length > 0 && (
                 <StatusRow
-                    className="md:col-span-2 lg:col-span-3"
                     detail={formWarnings.map((message, index) => (
                         <span className="block" key={String(index)}>
                             {writeError(message)}
@@ -117,99 +239,37 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
                     tone={StatusTone.Warn}
                 />
             )}
-            {visible.map((rule) => {
-                const id = `${idRoot}-${rule.field}`;
-                const issue = issueByField.get(rule.field);
-                const warning = warningByField.get(rule.field);
-                const hintId = `${id}-hint`;
-                const errorId = `${id}-error`;
-                const warningId = `${id}-warning`;
-                const hint =
-                    rule.hint === null
-                        ? null
-                        : accountsText.t(`snapshotHint.${rule.hint}`);
-                const inlineHint =
-                    hintDisplay === SnapshotHintDisplay.Inline ? hint : null;
-                const popoverHint =
-                    hintDisplay === SnapshotHintDisplay.Popover ? hint : null;
-                const describedBy = [
-                    inlineHint === null ? null : hintId,
-                    issue === undefined ? null : errorId,
-                    warning === undefined ? null : warningId,
-                ]
-                    .filter((part) => part !== null)
-                    .join(' ');
-                return (
-                    <Field data-invalid={issue !== undefined} key={rule.field}>
-                        <div className="flex items-center gap-1.5">
-                            <FieldLabel htmlFor={id}>
-                                <RequirementLabel
-                                    label={labelOf(rule.field)}
-                                    requirement={requirementText(
-                                        text,
-                                        rule.requirement,
-                                    )}
-                                    unit={
-                                        rule.input === SnapshotInputKind.Money
-                                            ? MONEY_UNIT
-                                            : undefined
-                                    }
-                                />
-                            </FieldLabel>
-                            {popoverHint !== null && (
-                                <InfoPopover title={labelOf(rule.field)}>
-                                    {popoverHint}
-                                </InfoPopover>
-                            )}
-                        </div>
-                        {rule.input === SnapshotInputKind.Date ? (
-                            <IsoDatePicker
-                                aria-describedby={
-                                    describedBy === '' ? undefined : describedBy
-                                }
-                                aria-invalid={issue !== undefined}
-                                disabled={isReadOnly}
-                                id={id}
-                                onChange={(isoDate) => {
-                                    onChange(rule.field, isoDate);
-                                }}
-                                value={values[rule.field]}
-                            />
-                        ) : (
-                            <TypedNumberInput
-                                aria-describedby={
-                                    describedBy === '' ? undefined : describedBy
-                                }
-                                aria-invalid={issue !== undefined}
-                                id={id}
-                                inputMode={inputModeOf(rule.input)}
-                                onChange={(value) => {
-                                    if (isReadOnly) return;
-                                    onChange(rule.field, value);
-                                }}
-                                readOnly={isReadOnly}
-                                value={values[rule.field]}
-                            />
-                        )}
-                        {inlineHint !== null && (
-                            <FieldDescription id={hintId}>
-                                {inlineHint}
-                            </FieldDescription>
-                        )}
-                        {issue !== undefined && (
-                            <FieldError id={errorId}>{issue}</FieldError>
-                        )}
-                        {warning !== undefined && (
-                            <WarningNote
-                                className="text-sm/normal"
-                                id={warningId}
-                            >
-                                {writeError(warning)}
-                            </WarningNote>
-                        )}
-                    </Field>
-                );
-            })}
+            <FieldRow columns={shown.length === FULL_ROW ? FULL_ROW : 3}>
+                {shown.map((rule) => fieldOf(rule))}
+            </FieldRow>
+            {folded.length > 0 && (
+                <>
+                    <Button
+                        aria-controls={optionalId}
+                        aria-expanded={isUnfolded}
+                        className="self-start"
+                        onClick={() => {
+                            setIsUnfolded(!isUnfolded);
+                        }}
+                        size="sm"
+                        type="button"
+                        variant="outline"
+                    >
+                        {isUnfolded
+                            ? t('form.snapshot.hideOptional')
+                            : t('form.snapshot.showOptional', {
+                                  count: folded.length,
+                              })}
+                    </Button>
+                    <FieldRow
+                        className={cn(!isUnfolded && 'hidden')}
+                        columns={3}
+                        id={optionalId}
+                    >
+                        {folded.map((rule) => fieldOf(rule))}
+                    </FieldRow>
+                </>
+            )}
         </div>
     );
 }
@@ -231,19 +291,17 @@ function inputModeOf(input: SnapshotInputKind): 'decimal' | 'numeric' | 'text' {
 function requirementText(
     { t }: AccountDetailText,
     requirement: SnapshotFieldRequirement,
-): string {
+): string | undefined {
     switch (requirement) {
-        case SnapshotFieldRequirement.Hidden: {
-            return '';
+        case SnapshotFieldRequirement.Hidden:
+        case SnapshotFieldRequirement.Required: {
+            return undefined;
         }
         case SnapshotFieldRequirement.OneOf: {
             return t('shared.requirement.oneOf');
         }
         case SnapshotFieldRequirement.Optional: {
             return t('shared.requirement.optional');
-        }
-        case SnapshotFieldRequirement.Required: {
-            return t('shared.requirement.required');
         }
     }
 }

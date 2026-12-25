@@ -4,10 +4,8 @@ import { useTranslations } from 'next-intl';
 import { type ReactNode } from 'react';
 
 import { InputsBesideResults } from '~/components/InputsBesideResults';
-import { LabelWithInfo } from '~/components/LabelWithInfo';
-import { Card } from '~/components/ui/card';
-import { Field, FieldGroup } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
+import { ToolPanel } from '~/components/ToolPanel';
+import { FieldRow } from '~/components/ui/field';
 import { Separator } from '~/components/ui/separator';
 import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
 
@@ -20,20 +18,21 @@ import {
     useCalculatorInputs,
 } from './CalculatorProvider';
 import FirmPlanPicker from './FirmPlanPicker';
-import PlanStatsBadges from './PlanStatsBadges';
+import PlanStats from './PlanStats';
+import { RuleNumberField } from './RuleNumberField';
 import { tradingInputBounds } from './tradingInputBounds';
 import TradingInputs from './TradingInputs';
 import { useToolRulebook } from './useToolRulebook';
 
-const REBUY_LAG_STEP = 0.5;
-
 interface CalculatorInputsFormProperties {
     aside?: ReactNode;
+    asideOnPhone?: ReactNode;
     evalLadderScope?: EvalLadderScope;
 }
 
 export function CalculatorInputsForm({
     aside,
+    asideOnPhone,
     evalLadderScope = EvalLadderScope.Applied,
 }: CalculatorInputsFormProperties) {
     const t = useTranslations('propTools');
@@ -52,6 +51,7 @@ export function CalculatorInputsForm({
             firmDisplayName={state.firm.displayName}
             idleDayProbability={state.idleDayProbability}
             instrument={state.instrument}
+            isInWindow={aside === undefined}
             linkActivationDiscount={state.linkActivationDiscount}
             liveTransferHazard={state.liveTransferHazard}
             maxAttempts={state.maxAttempts}
@@ -113,66 +113,64 @@ export function CalculatorInputsForm({
             winrate={state.winrate}
         >
             <Separator />
-            <FieldGroup className="gap-4">
-                <Field>
-                    <LabelWithInfo
-                        htmlFor="funded-horizon-days"
-                        info={t('inputs.fundedHorizonInfo')}
-                        label={t('fieldLabel.fundedHorizonDays')}
-                    />
-                    <Input
-                        id="funded-horizon-days"
-                        max={bounds.fundedHorizonDays.max}
-                        min={bounds.fundedHorizonDays.min}
-                        onChange={(event) =>
-                            actions.setFundedHorizonDays(
-                                Number(event.target.value),
-                            )
-                        }
-                        step={bounds.fundedHorizonDays.step}
-                        type="number"
-                        value={state.fundedHorizonDays}
-                    />
-                </Field>
-                <Field>
-                    <LabelWithInfo
-                        htmlFor="rebuy-lag-days"
-                        info={t('inputs.rebuyLagInfo')}
-                        label={t('fieldLabel.rebuyLagDays')}
-                    />
-                    <Input
-                        id="rebuy-lag-days"
-                        max={CALCULATOR_SCALAR_BOUNDS.rebuyLag.max}
-                        min={CALCULATOR_SCALAR_BOUNDS.rebuyLag.min}
-                        onChange={(event) =>
-                            actions.setRebuyLagDays(Number(event.target.value))
-                        }
-                        step={REBUY_LAG_STEP}
-                        type="number"
-                        value={state.rebuyLagDays}
-                    />
-                </Field>
-            </FieldGroup>
+            <FieldRow columns={2} isPairedOnPhone>
+                <RuleNumberField
+                    id="funded-horizon-days"
+                    info={t('inputs.fundedHorizonInfo')}
+                    label={t('fieldLabel.fundedHorizonDays')}
+                    onValid={actions.setFundedHorizonDays}
+                    rule={{ ...bounds.fundedHorizonDays, isWhole: true }}
+                    value={state.fundedHorizonDays}
+                />
+                <RuleNumberField
+                    id="rebuy-lag-days"
+                    info={t('inputs.rebuyLagInfo')}
+                    label={t('fieldLabel.rebuyLagDays')}
+                    onValid={actions.setRebuyLagDays}
+                    rule={CALCULATOR_SCALAR_BOUNDS.rebuyLag}
+                    value={state.rebuyLagDays}
+                />
+            </FieldRow>
         </TradingInputs>
+    );
+
+    const planInputs = (
+        <>
+            <FirmPlanPicker
+                firm={state.firm}
+                firms={firms}
+                onFirmChange={actions.setFirm}
+                onPlanChange={actions.setPlan}
+                plan={state.plan}
+            />
+            <PlanStats plan={state.plan} />
+        </>
     );
 
     return (
         <>
             <AppliedEvalLadderNotice scope={evalLadderScope} />
-            <Card className="flex flex-col gap-4 p-6">
-                <FirmPlanPicker
-                    firm={state.firm}
-                    firms={firms}
-                    onFirmChange={actions.setFirm}
-                    onPlanChange={actions.setPlan}
-                    plan={state.plan}
-                />
-                <PlanStatsBadges plan={state.plan} />
-            </Card>
             {aside === undefined ? (
-                tradingInputs
+                <>
+                    {planInputs}
+                    <Separator />
+                    {tradingInputs}
+                </>
             ) : (
-                <InputsBesideResults inputs={tradingInputs} results={aside} />
+                <>
+                    <ToolPanel title={t('inputs.planTitle')}>
+                        {planInputs}
+                    </ToolPanel>
+                    <InputsBesideResults
+                        inputs={
+                            <>
+                                {tradingInputs}
+                                {asideOnPhone}
+                            </>
+                        }
+                        results={aside}
+                    />
+                </>
             )}
         </>
     );

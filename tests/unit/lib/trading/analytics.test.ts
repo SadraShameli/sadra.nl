@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    calendarWeeks,
     componentScoreCorrelation,
     computeStreaks,
     cumulativeRSeries,
+    dayCellGrid,
     drawdownStats,
     equityCurveFromR,
     expectancyR,
     type LightAssessment,
+    outcomeDistribution,
     outcomeTally,
+    perWindowStats,
+    tradeTotals,
     winRateByGrade,
 } from '~/lib/trading/analytics';
 
@@ -246,5 +251,142 @@ describe('outcomeTally', () => {
             sample: tally.withR,
             winRate: tally.winRateWithR,
         });
+    });
+});
+
+function cellOf(rows: LightAssessment[], date: string) {
+    return dayCellGrid('2026-12', rows)
+        .flat()
+        .find((cell) => cell.date === date);
+}
+
+function on(
+    createdAt: string,
+    outcome: LightAssessment['outcome'],
+    outcomeR: null | number = null,
+): LightAssessment {
+    return {
+        ...assessment(0, outcomeR, outcome),
+        createdAt,
+        id: `${createdAt}-${String(outcome)}`,
+    };
+}
+
+describe('dayCellGrid', () => {
+    it('counts every trade of a day once, also open ones and trades that were not taken', () => {
+        const cell = cellOf(
+            [
+                on('2026-12-02T15:00:00Z', 'loss', -1),
+                on('2026-12-02T15:10:00Z', null),
+                on('2026-12-02T15:20:00Z', 'no-trade'),
+                on('2026-12-02T15:30:00Z', 'win', 2),
+                on('2026-12-02T15:40:00Z', 'breakeven', 0),
+            ],
+            '2026-12-02',
+        );
+        expect(cell).toMatchObject({
+            breakevens: 1,
+            losses: 1,
+            noTrades: 1,
+            open: 1,
+            total: 5,
+            wins: 1,
+        });
+    });
+
+    it('adds up only the R of results and says how many had one', () => {
+        expect(
+            cellOf(
+                [
+                    on('2026-12-11T15:00:00Z', null),
+                    on('2026-12-11T15:10:00Z', 'no-trade', 3),
+                ],
+                '2026-12-11',
+            ),
+        ).toMatchObject({ rSum: 0, withR: 0 });
+        expect(
+            cellOf(
+                [
+                    on('2026-12-15T15:00:00Z', 'win', 2),
+                    on('2026-12-15T15:10:00Z', 'loss', -1.5),
+                    on('2026-12-15T15:20:00Z', 'loss'),
+                ],
+                '2026-12-15',
+            ),
+        ).toMatchObject({ rSum: 0.5, withR: 2 });
+    });
+});
+
+describe('perWindowStats', () => {
+    it('lists the windows in the order of the day, unknown ones last', () => {
+        const windows = [
+            { end: '10:10', id: 'w1', label: 'AM first', start: '09:50' },
+            { end: '11:10', id: 'w2', label: 'AM second', start: '10:50' },
+            { end: '14:10', id: 'w3', label: 'PM first', start: '13:50' },
+        ];
+        const rows = ['gone', 'w2', 'w3', 'w1'].map((windowId, index) => ({
+            ...assessment(index, 1),
+            planSnapshotWindows: windows,
+            windowId,
+        }));
+        expect(perWindowStats(rows).map(({ windowId }) => windowId)).toEqual([
+            'w1',
+            'w2',
+            'w3',
+            'gone',
+        ]);
+    });
+});
+
+describe('outcomeDistribution', () => {
+    it('takes the shares over the same trades as the win rate', () => {
+        const rows = [
+            assessment(0, 1, 'win'),
+            assessment(1, -1, 'loss'),
+            assessment(2, null, 'no-trade'),
+            assessment(3, null, 'no-trade'),
+            assessment(4, null, null),
+        ];
+        expect(outcomeDistribution(rows)).toEqual([
+            { count: 1, outcome: 'win', share: outcomeTally(rows).winRate },
+            { count: 1, outcome: 'loss', share: 0.5 },
+            { count: 0, outcome: 'breakeven', share: 0 },
+            { count: 2, outcome: 'no-trade', share: null },
+        ]);
+    });
+});
+
+describe('calendarWeeks', () => {
+    const rows = [
+        on('2026-08-01T15:00:00Z', 'win', 1),
+        on('2026-08-03T15:00:00Z', 'loss', -1),
+        on('2026-08-09T23:30:00Z', 'win', 2),
+        on('2026-07-31T15:00:00Z', 'win', 9),
+    ];
+
+    it('keeps trades of the weekend in the total of their week', () => {
+        const weeks = calendarWeeks('2026-08', rows);
+        expect(weeks.every(({ days }) => days.length === 5)).toBe(true);
+        expect(
+            weeks.map(({ weekend }) => weekend.map(({ date }) => date)),
+        ).toEqual([['2026-08-01'], ['2026-08-09'], [], [], [], []]);
+        expect(weeks[1]?.totals).toMatchObject({
+            losses: 1,
+            rSum: 1,
+            total: 2,
+            wins: 1,
+        });
+    });
+
+    it('adds up to the month, without the days of the month before', () => {
+        expect(
+            tradeTotals(
+                calendarWeeks('2026-08', rows).map(({ totals }) => totals),
+            ),
+        ).toMatchObject({ rSum: 2, total: 3 });
+    });
+
+    it('leaves out a week that only has an empty weekend', () => {
+        expect(calendarWeeks('2026-08', [])).toHaveLength(5);
     });
 });

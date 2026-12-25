@@ -50,6 +50,9 @@ export const routes = {
         index: '/profile/lifting',
         log: '/profile/lifting/log',
         program: (slug: string) => `/profile/lifting/programs/${slug}` as const,
+        programEdit: (slug: string) =>
+            `/profile/lifting/programs/${slug}/edit` as const,
+        programNew: '/profile/lifting/programs/new',
         programs: '/profile/lifting/programs',
         routines: '/profile/lifting/routines',
         settings: '/profile/lifting/settings',
@@ -57,13 +60,10 @@ export const routes = {
     },
     profile: {
         account: '/profile/account',
-        exercises: '/profile/exercises',
         index: '/profile',
-        programs: '/profile/programs',
         sensorHub: '/profile/sensor-hub',
         tradingPlans: '/profile/trading-plans',
         users: '/profile/users',
-        workouts: '/profile/workouts',
     },
     propCalculator: {
         accounts: {

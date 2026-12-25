@@ -14,15 +14,16 @@ import type {
 import { LoadNotice } from '~/components/LoadedContent';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
-import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import {
     DataTable,
-    DataTableAlign,
+    DataTableCardPriority,
     type DataTableColumn,
+    DataTableColumnKind,
     hasActiveTableFilter,
 } from '~/components/ui/data-table';
+import { DATA_TABLE_BAR_MINIMUM } from '~/components/ui/data-table-page-size';
 import { EmptyState } from '~/components/ui/empty-state';
 import { FILTER_CONTROL_CLASS } from '~/components/ui/filter-control';
 import { FilterDateRange } from '~/components/ui/filter-date-range';
@@ -36,19 +37,25 @@ import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
 
 import { ActiveConnectionNote } from './ActiveConnectionNote';
+import { BrowserCard } from './BrowserCard';
 import {
     directedAmount,
-    DirectionBadge,
     useDirectionLabel,
     useDirectionOptions,
 } from './DirectionBadge';
 import { NoConnectionPanel } from './NoConnectionPanel';
 import { columnWhenAnyRow, labelledColumn } from './tableColumns';
+import { TruncatedText } from './TruncatedText';
 import { useActiveCredentials } from './useActiveCredentials';
 
 const MATCHED = '__matched__';
 const UNKNOWN = '__unknown__';
 const LOOKBACK_DAYS = 90;
+const DIRECTION_COLUMN = 'direction';
+const ID_COLUMN = 'txnId';
+const HIDDEN_AT_FIRST = { [DIRECTION_COLUMN]: false, [ID_COLUMN]: false };
+const MATCH_CELL_CLASS =
+    'flex min-h-10 min-w-0 flex-col justify-center table-cards:min-h-0 table-cards:items-end';
 
 const lookbackUntil = (to: Date): DateRange => {
     const from = new Date(to);
@@ -114,62 +121,32 @@ export function TransactionsBrowser() {
     const columns = useMemo<DataTableColumn<TxnRow>[]>(
         () => [
             {
-                accessorKey: 'txnId',
-                cell: ({ row }) => (
-                    <span className="text-muted-foreground tabular-nums">
-                        {row.original.txnId}
-                    </span>
-                ),
-                header: t('id'),
-            },
-            {
-                accessorKey: 'date',
-                cell: ({ row }) => (
-                    <span className="tabular-nums">
-                        {format.date(row.original.date)}
-                    </span>
-                ),
-                enableSorting: true,
-                header: t('date'),
-            },
-            labelledColumn<TxnRow>({
-                cell: ({ row }) => (
-                    <DirectionBadge direction={row.original.direction} />
-                ),
-                codeOf: (row) => row.direction,
-                collator: format.collator,
-                header: t('directionColumn'),
-                id: 'direction',
-                labelOf: directionLabel,
-            }),
-            {
                 accessorKey: 'merchant',
-                cell: ({ row }) => (
-                    <Badge className="w-fit">{row.original.merchant}</Badge>
-                ),
                 header: t('merchant'),
                 meta: { isRowHeader: true },
             },
             {
-                accessorKey: 'sourceAmount',
-                cell: ({ row }) => (
-                    <span className="tabular-nums">
-                        {format.signedAmount(
-                            directedAmount(
-                                row.original.direction,
-                                row.original.sourceAmount,
-                            ),
-                            row.original.sourceCurrency,
-                        )}
-                    </span>
-                ),
+                accessorFn: (row) =>
+                    directedAmount(row.direction, row.sourceAmount),
+                cell: ({ row }) =>
+                    format.signedAmount(
+                        directedAmount(
+                            row.original.direction,
+                            row.original.sourceAmount,
+                        ),
+                        row.original.sourceCurrency,
+                    ),
                 header: t('amount'),
-                meta: { align: DataTableAlign.End },
+                id: 'amount',
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Number,
+                },
             },
             ...columnWhenAnyRow<TxnRow>(rows, (r) => r.sourceFee !== 0, {
                 accessorKey: 'sourceFee',
                 cell: ({ row }) => (
-                    <span className="text-muted-foreground tabular-nums">
+                    <span className="text-muted-foreground">
                         {format.amount(
                             row.original.sourceFee,
                             row.original.sourceFeeCurrency ??
@@ -178,23 +155,22 @@ export function TransactionsBrowser() {
                     </span>
                 ),
                 header: t('fee'),
-                meta: { align: DataTableAlign.End },
+                meta: { kind: DataTableColumnKind.Number },
             }),
             {
-                accessorFn: (row) => row.match?.display ?? t('unknown'),
-                cell: ({ row }) => {
-                    const match = row.original.match;
-                    return match ? (
-                        <div className="flex flex-col items-start gap-0.5">
-                            <Badge>{match.display}</Badge>
-                            <span className="text-muted-foreground tabular-nums">
-                                {match.ledgerLabel}
-                            </span>
-                        </div>
-                    ) : (
-                        <Badge>{t('unknown')}</Badge>
-                    );
+                accessorKey: 'date',
+                cell: ({ row }) => format.date(row.original.date),
+                header: t('date'),
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Date,
                 },
+            },
+            {
+                accessorFn: (row) => row.match?.display ?? t('unknown'),
+                cell: ({ row }) => (
+                    <TransactionMatchCell match={row.original.match} />
+                ),
                 filterFn: (row, _columnId, filterValue: string) => {
                     const match = row.original.match;
                     return filterValue === MATCHED
@@ -204,17 +180,36 @@ export function TransactionsBrowser() {
                 header: t('match'),
                 id: 'match',
                 meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    isLongText: false,
                     pending: () => (
-                        <div className="flex flex-col items-start gap-0.5">
-                            <Badge className="h-5.5">
-                                <SkeletonText className="w-16" />
-                            </Badge>
+                        <span className={MATCH_CELL_CLASS}>
                             <span>
-                                <SkeletonText className="w-48" />
+                                <SkeletonText className="w-24" />
                             </span>
-                        </div>
+                            <span>
+                                <SkeletonText className="w-40" />
+                            </span>
+                        </span>
                     ),
                 },
+            },
+            labelledColumn<TxnRow>({
+                cell: ({ row }) => directionLabel(row.original.direction),
+                codeOf: (row) => row.direction,
+                collator: format.collator,
+                header: t('direction'),
+                id: DIRECTION_COLUMN,
+                labelOf: directionLabel,
+            }),
+            {
+                accessorKey: ID_COLUMN,
+                cell: ({ row }) => (
+                    <span className="text-muted-foreground tabular-nums">
+                        {row.original.txnId}
+                    </span>
+                ),
+                header: t('id'),
             },
         ],
         [directionLabel, format, rows, t],
@@ -224,10 +219,10 @@ export function TransactionsBrowser() {
         return <NoConnectionPanel role={CredentialRole.Transactions} />;
 
     return (
-        <ToolPanel
-            description={
+        <BrowserCard
+            connections={
                 isConnectionsFailed ? undefined : (
-                    <span className="inline-flex flex-wrap gap-x-4">
+                    <>
                         <ActiveConnectionNote
                             credential={source}
                             isLoading={isCredentialsLoading}
@@ -238,10 +233,9 @@ export function TransactionsBrowser() {
                             isLoading={isCredentialsLoading}
                             role={CredentialRole.Accounting}
                         />
-                    </span>
+                    </>
                 )
             }
-            title={t('title')}
         >
             <LoadNotice noun={loads('connections')} query={connections} />
             <StaleDataNotice queries={[txnsQ]} subject="transactions" />
@@ -253,7 +247,12 @@ export function TransactionsBrowser() {
                 />
             ) : isLoading || credentialId ? (
                 <DataTable
-                    areFiltersPermanent
+                    areFiltersPermanent={
+                        !isLoading &&
+                        !hasExternalFilters &&
+                        rows.length < DATA_TABLE_BAR_MINIMUM
+                    }
+                    aria-label={t('title')}
                     columns={columns}
                     data={rows}
                     emptyState={(table) =>
@@ -281,14 +280,14 @@ export function TransactionsBrowser() {
                                 label={t('direction')}
                                 onValueChange={(v) =>
                                     table
-                                        .getColumn('direction')
+                                        .getColumn(DIRECTION_COLUMN)
                                         ?.setFilterValue(v)
                                 }
                                 options={directionOptions}
                                 placeholder={t('allDirections')}
                                 value={
                                     table
-                                        .getColumn('direction')
+                                        .getColumn(DIRECTION_COLUMN)
                                         ?.getFilterValue() as string | undefined
                                 }
                             />
@@ -323,22 +322,48 @@ export function TransactionsBrowser() {
                                     <SkeletonText className="w-40" />
                                 </Button>
                             ) : (
-                                <FilterDateRange
-                                    align="end"
-                                    label={t('dateFilter')}
-                                    onChange={setChosenDateRange}
-                                    placeholder={t('anyDate')}
-                                    value={dateRange}
-                                />
+                                <div className="col-span-2 min-w-0 *:w-full md:contents md:*:w-auto">
+                                    <FilterDateRange
+                                        align="end"
+                                        label={t('dateFilter')}
+                                        onChange={setChosenDateRange}
+                                        placeholder={t('anyDate')}
+                                        value={dateRange}
+                                    />
+                                </div>
                             )}
                         </div>
                     )}
+                    initialColumnVisibility={HIDDEN_AT_FIRST}
                     initialSorting={[{ desc: true, id: 'date' }]}
                     isLoading={isLoading}
                     onResetFilters={() => setChosenDateRange(null)}
                     rowId={(r) => r.txnId}
                 />
             ) : null}
-        </ToolPanel>
+        </BrowserCard>
+    );
+}
+
+function TransactionMatchCell({
+    match,
+}: {
+    readonly match: null | TransactionMatch;
+}) {
+    const t = useTranslations('accounting.browsers.transactions');
+    return (
+        <div className={MATCH_CELL_CLASS}>
+            {match === null ? (
+                <Badge className="w-fit">{t('unknown')}</Badge>
+            ) : (
+                <>
+                    <span>{match.display}</span>
+                    <TruncatedText
+                        className="max-w-72"
+                        text={match.ledgerLabel}
+                    />
+                </>
+            )}
+        </div>
     );
 }

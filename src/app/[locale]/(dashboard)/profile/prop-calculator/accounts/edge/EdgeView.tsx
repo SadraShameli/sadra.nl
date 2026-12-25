@@ -12,19 +12,18 @@ import { PendingBadge } from '~/app/[locale]/(dashboard)/profile/prop-calculator
 import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingSentence';
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/QueryErrorNotice';
 import { FilterToolbar } from '~/components/FilterToolbar';
-import { InfoNote } from '~/components/InfoNote';
 import { MissingValue } from '~/components/MissingValue';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
-import { ToolSectionHeading } from '~/components/ToolSectionHeading';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { ClearFiltersButton } from '~/components/ui/clear-filters-button';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { FieldError } from '~/components/ui/field';
 import { FilterIsoDateRange } from '~/components/ui/filter-iso-date-range';
+import InfoPopover from '~/components/ui/info-popover';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { Link } from '~/lib/i18n/navigation';
 import { type TextContext } from '~/lib/i18n/Translator';
@@ -48,12 +47,16 @@ import {
     DEFAULT_RULEBOOK,
     type SampleThresholds,
 } from '~/lib/prop-calculator/advisor';
-import { type WilsonInterval } from '~/lib/prop-calculator/stats';
 import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
 import { type PathWithQuery, routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 type EdgeReport = RouterOutputs['propAccounts']['edge']['summary'];
+
+interface IntervalText {
+    readonly lower: string;
+    readonly upper: string;
+}
 
 const EARLIEST_DATE = `${String(MIN_ACCOUNT_DATE_YEAR)}-01-01`;
 const LATEST_DATE = `${String(MAX_ACCOUNT_DATE_YEAR)}-12-31`;
@@ -65,6 +68,7 @@ export function EdgeView() {
     const [to, setTo] = useState('');
     const range = edgeRange(from, to);
     const rangeCheck = checkEdgeRange(range);
+    const hasRange = from !== '' || to !== '';
     const summaryQuery = useQuery(
         api.propAccounts.edge.summary.queryOptions(range, {
             enabled: rangeCheck.isValid,
@@ -76,73 +80,53 @@ export function EdgeView() {
     const sampleThresholds =
         rulebookQuery.data?.samples ?? DEFAULT_RULEBOOK.samples;
 
+    const isJournalEmpty =
+        !hasRange && summaryQuery.data?.summary.sampleSize === 0;
+
     return (
-        <section
-            aria-labelledby="prop-accounts-edge-heading"
-            className="app-prop-accounts__edge-view flex flex-col gap-6"
-        >
-            <ToolSectionHeading
-                className="sr-only"
-                id="prop-accounts-edge-heading"
-            >
-                {t('title')}
-            </ToolSectionHeading>
-            <div className="flex flex-col gap-2">
-                <FilterToolbar label={t('filters.label')}>
-                    <FilterIsoDateRange
-                        label={t('filters.days')}
-                        max={LATEST_DATE}
-                        min={EARLIEST_DATE}
-                        onChange={(next) => {
-                            setFrom(next.from ?? '');
-                            setTo(next.to ?? '');
-                        }}
-                        placeholder={t('filters.daysPlaceholder')}
-                        value={{
-                            from: from === '' ? null : from,
-                            to: to === '' ? null : to,
-                        }}
-                    />
-                    <ClearFiltersButton
-                        active={from !== '' || to !== ''}
-                        onReset={() => {
-                            setFrom('');
-                            setTo('');
-                        }}
-                    />
-                </FilterToolbar>
-                <InfoNote
-                    info={
-                        <>
-                            <p>
-                                {t('driftInfo.flagged', {
-                                    standardErrors: String(
-                                        DRIFT_STANDARD_ERRORS,
-                                    ),
-                                })}
-                            </p>
-                            <p>
-                                {t('driftInfo.minimum', {
-                                    minimum: String(
-                                        MIN_EXPECTED_WINS_AND_LOSSES,
-                                    ),
-                                })}
-                            </p>
-                        </>
-                    }
-                    infoTitle={t('driftInfo.title')}
-                >
-                    {t('readOnly')}
-                </InfoNote>
-                {[...rangeCheck.issues].map(([field, issue]) => (
-                    <FieldError
-                        className="text-xs first-letter:uppercase"
-                        key={field}
-                    >
-                        {issue}
-                    </FieldError>
-                ))}
-            </div>
+        <div className="app-prop-accounts__edge-view flex flex-col gap-6">
+            {!isJournalEmpty && (
+                <div className="flex flex-col gap-2">
+                    <div className="flex flex-col gap-x-4 gap-y-3 md:flex-row-reverse md:items-center md:justify-between">
+                        <FilterToolbar
+                            className="md:flex-row-reverse"
+                            label={t('filters.label')}
+                        >
+                            <FilterIsoDateRange
+                                label={t('filters.days')}
+                                max={LATEST_DATE}
+                                min={EARLIEST_DATE}
+                                onChange={(next) => {
+                                    setFrom(next.from ?? '');
+                                    setTo(next.to ?? '');
+                                }}
+                                placeholder={t('filters.daysPlaceholder')}
+                                value={{
+                                    from: from === '' ? null : from,
+                                    to: to === '' ? null : to,
+                                }}
+                            />
+                            <ClearFiltersButton
+                                active={hasRange}
+                                onReset={() => {
+                                    setFrom('');
+                                    setTo('');
+                                }}
+                            />
+                        </FilterToolbar>
+                        <SampleLine
+                            isLevelPending={rulebookQuery.isPending}
+                            sampleSize={
+                                summaryQuery.data?.summary.sampleSize ?? null
+                            }
+                            thresholds={sampleThresholds}
+                        />
+                    </div>
+                    {[...rangeCheck.issues].map(([field, issue]) => (
+                        <FieldError key={field}>{issue}</FieldError>
+                    ))}
+                </div>
+            )}
             {rangeCheck.isValid && summaryQuery.isPending && (
                 <PendingEdgeResult />
             )}
@@ -154,12 +138,9 @@ export function EdgeView() {
                 />
             )}
             {summaryQuery.data !== undefined && (
-                <EdgeResult
-                    report={summaryQuery.data}
-                    sampleThresholds={sampleThresholds}
-                />
+                <EdgeResult hasRange={hasRange} report={summaryQuery.data} />
             )}
-        </section>
+        </div>
     );
 }
 
@@ -167,48 +148,53 @@ function EdgeMetricPanel({
     description,
     format,
     formatError,
-    intervalText = null,
+    interval = null,
     metric,
     title,
 }: {
     readonly description: ReactNode;
     readonly format: (value: number) => string;
     readonly formatError: (value: number) => string;
-    readonly intervalText?: null | string;
+    readonly interval?: IntervalText | null;
     readonly metric: EdgeMetric;
     readonly title: string;
 }) {
     const { t } = useText('propAccountPages.edge');
-    const captionLines = [
-        {
-            id: 'standard-error',
-            text:
-                metric.standardError === null
-                    ? null
-                    : t('metric.standardError', {
-                          error: formatError(metric.standardError),
-                      }),
-        },
-        { id: 'interval', text: intervalText },
-    ].filter(({ text }) => text !== null);
     return (
         <ToolPanel
-            actions={<Badge>{t(`drift.${metric.drift}`)}</Badge>}
+            actions={
+                <span className="flex items-center gap-2">
+                    <Badge>{t(`drift.${metric.drift}`)}</Badge>
+                    <InfoPopover title={t('driftInfo.title')}>
+                        <p>
+                            {t('driftInfo.flagged', {
+                                standardErrors: String(DRIFT_STANDARD_ERRORS),
+                            })}
+                        </p>
+                        <p>
+                            {t('driftInfo.minimum', {
+                                minimum: String(MIN_EXPECTED_WINS_AND_LOSSES),
+                            })}
+                        </p>
+                        <p>{t('readOnly')}</p>
+                    </InfoPopover>
+                </span>
+            }
             description={description}
             title={title}
-            titleAs="h3"
         >
             <StatStrip
                 items={[
                     {
                         caption:
-                            captionLines.length === 0
+                            metric.standardError === null
                                 ? undefined
-                                : captionLines.map(({ id, text }) => (
-                                      <span className="block" key={id}>
-                                          {text}
-                                      </span>
-                                  )),
+                                : t('metric.standardError', {
+                                      error: formatError(metric.standardError),
+                                      hasInterval: String(interval !== null),
+                                      lower: interval?.lower ?? '',
+                                      upper: interval?.upper ?? '',
+                                  }),
                         id: 'observed',
                         label: t('metric.observed'),
                         value:
@@ -237,11 +223,11 @@ function edgeRange(from: string, to: string): EdgeRange {
 }
 
 function EdgeResult({
+    hasRange,
     report,
-    sampleThresholds,
 }: {
+    readonly hasRange: boolean;
     readonly report: EdgeReport;
-    readonly sampleThresholds: SampleThresholds;
 }) {
     const text = useText('propAccountPages.edge');
     const { format, t } = text;
@@ -251,11 +237,6 @@ function EdgeResult({
     );
     const edgeRewardToRisk =
         measuredRewardToRisk?.value ?? summary.rewardToRisk;
-    const sampleLevel = sampleAdequacy(
-        SampleKind.Trades,
-        summary.sampleSize,
-        sampleThresholds,
-    );
     const truncationNotice = truncated && (
         <StatusRow
             detail={t('truncatedDetail', { limit: String(MAX_EDGE_TRADES) })}
@@ -265,57 +246,56 @@ function EdgeResult({
     );
     if (summary.sampleSize === 0) {
         return (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-6">
                 {truncationNotice}
-                <EmptyStatePanel
-                    action={
-                        <Button asChild variant="outline">
-                            <Link href={routes.tradeChecklist.journal}>
-                                {t('openJournal')}
-                            </Link>
-                        </Button>
-                    }
-                    description={t('emptyDescription')}
-                    icon={NotebookPen}
-                    title={t('emptyTitle')}
-                />
+                {hasRange ? (
+                    <EmptyStatePanel
+                        description={t('emptyRange.description')}
+                        icon={NotebookPen}
+                        title={t('emptyRange.title')}
+                    />
+                ) : (
+                    <EmptyStatePanel
+                        action={
+                            <Button asChild>
+                                <Link href={routes.tradeChecklist.index}>
+                                    {t('runChecklist')}
+                                </Link>
+                            </Button>
+                        }
+                        description={t('emptyDescription')}
+                        icon={NotebookPen}
+                        title={t('emptyTitle')}
+                    />
+                )}
             </div>
         );
     }
     return (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
             {truncationNotice}
-            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <p>
-                    {t.rich('basis', {
-                        count: summary.sampleSize,
-                        sampleSize: String(summary.sampleSize),
-                        strong: (chunks) => (
-                            <span className="font-semibold text-foreground tabular-nums">
-                                {chunks}
-                            </span>
-                        ),
-                    })}
-                </p>
-                <SampleBadge level={sampleLevel} />
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-6 md:grid-cols-2">
                 <EdgeMetricPanel
                     description={t('winRate.description')}
                     format={(value) => format.percent(value)}
                     formatError={(value) => format.percent(value)}
-                    intervalText={winRateIntervalText(
-                        text,
-                        summary.winRateInterval,
-                        summary.sampleSize,
-                    )}
+                    interval={
+                        summary.winRateInterval === null
+                            ? null
+                            : {
+                                  lower: format.percent(
+                                      summary.winRateInterval.lower,
+                                  ),
+                                  upper: format.percent(
+                                      summary.winRateInterval.upper,
+                                  ),
+                              }
+                    }
                     metric={summary.winRate}
                     title={t('winRate.title')}
                 />
                 <EdgeMetricPanel
-                    description={t('expectancy.description', {
-                        rr: format.exact(summary.rewardToRisk),
-                    })}
+                    description={t('expectancy.description')}
                     format={(value) => format.r(value)}
                     formatError={(value) => `${format.number(value, 2)}R`}
                     metric={summary.expectancyR}
@@ -384,24 +364,20 @@ function measuredRewardToRiskWithinCalculatorBounds(
 }
 
 function PendingEdgeMetricPanel({
-    className,
     description,
     title,
 }: {
-    readonly className?: string;
     readonly description: ReactNode;
     readonly title: string;
 }) {
     const { t } = useText('propAccountPages.edge');
     return (
         <ToolPanel
-            actions={<PendingBadge className="w-16" />}
+            actions={<PendingBadge className="w-32" />}
             description={description}
             title={title}
-            titleAs="h3"
         >
             <StatStrip
-                className={className}
                 isLoading
                 items={[
                     {
@@ -424,30 +400,14 @@ function PendingEdgeMetricPanel({
 function PendingEdgeResult() {
     const { t } = useText('propAccountPages.edge');
     return (
-        <div aria-busy="true" className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <p>
-                    {t.rich('basis', {
-                        count: 2,
-                        sampleSize: '',
-                        strong: () => <SkeletonText className="w-6" />,
-                    })}
-                </p>
-                <PendingBadge className="w-24" />
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
+        <div aria-busy="true" className="flex flex-col gap-6">
+            <div className="grid gap-6 md:grid-cols-2">
                 <PendingEdgeMetricPanel
-                    className="pb-4"
                     description={t('winRate.description')}
                     title={t('winRate.title')}
                 />
                 <PendingEdgeMetricPanel
-                    description={
-                        <PendingSentence
-                            className="w-6"
-                            write={(rr) => t('expectancy.description', { rr })}
-                        />
-                    }
+                    description={t('expectancy.description')}
                     title={t('expectancy.title')}
                 />
             </div>
@@ -471,16 +431,43 @@ function PendingEdgeResult() {
     );
 }
 
-function winRateIntervalText(
-    { format, t }: TextContext<'propAccountPages.edge'>,
-    interval: null | WilsonInterval,
-    sampleSize: number,
-): null | string {
-    return interval === null
-        ? null
-        : t('metric.interval', {
-              lower: format.percent(interval.lower),
-              sampleSize: String(sampleSize),
-              upper: format.percent(interval.upper),
-          });
+function SampleLine({
+    isLevelPending,
+    sampleSize,
+    thresholds,
+}: {
+    readonly isLevelPending: boolean;
+    readonly sampleSize: null | number;
+    readonly thresholds: SampleThresholds;
+}) {
+    const { t } = useText('propAccountPages.edge');
+    return (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+            <p className="m-0">
+                {t.rich('basis', {
+                    count: sampleSize ?? 2,
+                    sampleSize: String(sampleSize ?? ''),
+                    strong: (chunks) =>
+                        sampleSize === null ? (
+                            <SkeletonText className="w-6" />
+                        ) : (
+                            <span className="font-semibold text-ink tabular-nums">
+                                {chunks}
+                            </span>
+                        ),
+                })}
+            </p>
+            {sampleSize === null || isLevelPending ? (
+                <PendingBadge className="w-24" />
+            ) : (
+                <SampleBadge
+                    level={sampleAdequacy(
+                        SampleKind.Trades,
+                        sampleSize,
+                        thresholds,
+                    )}
+                />
+            )}
+        </div>
+    );
 }

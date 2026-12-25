@@ -2,11 +2,10 @@
 
 import { createContext } from 'react';
 
-import { type NavEntryId, type NavLink } from './siteNavigation';
+import { type NavEntryId } from './siteNavigation';
 
 interface NavSelection {
     readonly activeId: NavEntryId;
-    readonly overview: NavLink | undefined;
     readonly select: (id: NavEntryId) => void;
 }
 

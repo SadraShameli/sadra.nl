@@ -7,8 +7,8 @@ import { routes } from '~/lib/site/routes';
 import { hrefOf, render, unmountAll } from '../auth/authScreen';
 
 const PAGES = [
-    ['privacy policy', PrivacyPage, 'Privacy policy.'],
-    ['terms of use', TermsPage, 'Terms of use.'],
+    ['privacy policy', PrivacyPage, 'Privacy policy'],
+    ['terms of use', TermsPage, 'Terms of use'],
 ] as const;
 
 function headings(): { level: number; text: string }[] {
@@ -68,24 +68,29 @@ describe('legal pages', () => {
         },
     );
 
-    it('dates the policy and names where the database is', async () => {
+    it('dates both pages and names where the database is', async () => {
         await render(await PrivacyPage());
         const text = document.body.textContent;
-        expect(text).toContain('Last updated: 24 Dec 2026');
+        expect(text).toContain('Last updated: 25 Dec 2026');
         expect(text).toContain(
             'The site runs on Vercel. The database is hosted by Neon in the EU (Frankfurt).',
         );
         expect(text).not.toContain('Aiven');
+        await unmountAll();
+        await render(await TermsPage());
+        expect(document.body.textContent).toContain(
+            'Last updated: 25 Dec 2026',
+        );
     });
 
-    it('lists every kind of data with its own coin', async () => {
+    it('lists every kind of data with its own icon', async () => {
         await render(await PrivacyPage());
         const items = [...document.querySelectorAll('.legal-list > li')];
         const names = items.map(
             (item) => item.querySelector(':scope strong')?.textContent,
         );
         expect(new Set(names).size).toBe(items.length);
-        expect(document.querySelectorAll('.legal-coin svg')).toHaveLength(
+        expect(document.querySelectorAll('.legal-list svg')).toHaveLength(
             items.length,
         );
     });

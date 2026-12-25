@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { payoutPathStepText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
     type OverviewOutcome,
     OverviewOutcomeKind,
@@ -12,11 +11,11 @@ import {
     type ValueChainStepFigures,
     ValueChainStepOutcomeKind,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/overviewWorkerMessages';
+import { payoutPathItemsOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/payoutPathItems';
 import {
     ChainPositionViewKind,
     chainPositionViewOf,
     fromStateDetailRequestsOf,
-    payoutPathLinesOf,
     RetireViewKind,
     retireViewOf,
     valueChainPositionOf,
@@ -529,8 +528,8 @@ describe('the from-state next payout projection applies the personal daily loss 
     });
 });
 
-describe('payoutPathLinesOf (PT-37)', () => {
-    it('lists the payout path steps of a funded account at the documented request and retained cushion', () => {
+describe('payoutPathItemsOf (PT-37)', () => {
+    it('lists the payout path steps of a funded account at the documented request and retained cushion, what is still open first', () => {
         const requests = requestsFor(FUNDED);
         if (requests === null) throw new Error('no requests');
         const account = AccountReconstruction.rebuild(
@@ -560,11 +559,15 @@ describe('payoutPathLinesOf (PT-37)', () => {
                 spec.enginePolicy,
                 spec.rulebook.payout,
             ),
-        ).map((step) => payoutPathStepText(TOOL_PAGES_TEXT, step));
+        );
+        const items = payoutPathItemsOf(TOOL_PAGES_TEXT, account, spec);
+        expect(items).toHaveLength(expected.length);
         expect(expected.length).toBeGreaterThan(0);
-        expect(
-            payoutPathLinesOf(TOOL_PAGES_TEXT, ENGINE_TEXT, account, spec),
-        ).toEqual(expected);
+        expect(items.map(({ isMet }) => isMet)).toEqual(
+            expected
+                .map(({ satisfied }) => satisfied)
+                .toSorted((a, b) => Number(a) - Number(b)),
+        );
     });
 
     it('has no payout path for an eval account', () => {
@@ -585,13 +588,8 @@ describe('payoutPathLinesOf (PT-37)', () => {
             DEFAULT_RULEBOOK.live.cushionPercent,
         );
         expect(
-            payoutPathLinesOf(
-                TOOL_PAGES_TEXT,
-                ENGINE_TEXT,
-                account,
-                requests.account.spec,
-            ),
-        ).toBeNull();
+            payoutPathItemsOf(TOOL_PAGES_TEXT, account, requests.account.spec),
+        ).toEqual([]);
     });
 });
 
@@ -655,8 +653,14 @@ describe('retireViewOf (PT-37, QV-19 information)', () => {
         );
         if (view.kind !== RetireViewKind.Ready)
             throw new Error('expected ready');
-        expect(view.model.keepRate).toBe('$12.35 ± $0.40 per day');
-        expect(view.model.switchRate).toBe('$14.20 ± $0.60 per day');
+        expect(view.model.keepRate).toEqual({
+            amount: '$12.35',
+            margin: 'per day, ± $0.40',
+        });
+        expect(view.model.switchRate).toEqual({
+            amount: '$14.20',
+            margin: 'per day, ± $0.60',
+        });
         expect(view.model.switchCost).toBe('$150');
         expect(view.model.remainingDays).toBe('200 days');
         expect(view.model.verdict.toLowerCase()).toContain('keep');
@@ -754,8 +758,10 @@ describe('valueChainPositionOf (PT-37, F-V18)', () => {
             valueOf(1800),
             chain,
         );
-        expect(position.above).toEqual(['New eval', 'New funded account']);
-        expect(position.below).toEqual([
+        expect(position.steps.map(({ label }) => label)).toEqual([
+            'New eval',
+            'New funded account',
+            null,
             'First payout ready',
             'After the first payout',
         ]);
@@ -769,39 +775,11 @@ describe('valueChainPositionOf (PT-37, F-V18)', () => {
             valueOf(5000),
             chain,
         );
-        expect(position.below).toEqual([]);
-        expect(position.above).toHaveLength(4);
+        expect(position.steps).toHaveLength(5);
+        expect(position.steps.at(-1)?.isAccount).toBe(true);
     });
 
-    it.each([
-        {
-            above: 'New eval',
-            below: 'none',
-            text: 'This account is worth more than New eval.',
-        },
-        {
-            above: 'none',
-            below: 'New eval',
-            text: 'This account is worth at most as much as New eval.',
-        },
-        {
-            above: 'New eval',
-            below: 'First payout ready',
-            text: 'This account is worth more than New eval and at most as much as First payout ready.',
-        },
-    ])(
-        'names only the steps there are, above $above and below $below',
-        ({ above, below, text }) => {
-            expect(
-                ACCOUNT_DETAIL_TEXT.t('fromState.chain.position', {
-                    above,
-                    below,
-                }),
-            ).toBe(text);
-        },
-    );
-
-    it('lists a step the engine could not start from as unavailable with its reason, never as above or below', () => {
+    it('lists a step the engine could not start from as unavailable with its reason, never among the steps', () => {
         const position = valueChainPositionOf(
             TOOL_PAGES_TEXT,
             ENGINE_TEXT,
@@ -827,8 +805,9 @@ describe('valueChainPositionOf (PT-37, F-V18)', () => {
                 step: 'After the first payout',
             },
         ]);
-        expect(position.above).not.toContain('After the first payout');
-        expect(position.below).not.toContain('After the first payout');
+        expect(position.steps.map(({ label }) => label)).not.toContain(
+            'After the first payout',
+        );
     });
 });
 
@@ -934,8 +913,11 @@ describe('chainPositionViewOf (PT-37, F-V18)', () => {
         if (view.kind !== ChainPositionViewKind.Ready) {
             throw new Error('expected ready');
         }
-        expect(view.model.above).toEqual(['New eval']);
-        expect(view.model.below).toEqual(['New funded account']);
+        expect(view.model.steps.map(({ label }) => label)).toEqual([
+            'New eval',
+            null,
+            'New funded account',
+        ]);
     });
 
     it('is unavailable with the engine text when the chain run was refused', () => {

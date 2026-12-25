@@ -9,16 +9,10 @@ import { useForm, useFormState, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { type z } from 'zod';
 
-import { EditDialogContent } from '~/components/EditDialogContent';
+import { FormDialog } from '~/components/FormDialog';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
-import {
-    Dialog,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '~/components/ui/dialog';
+import { Dialog, DialogTrigger } from '~/components/ui/dialog';
 import {
     type CredentialDescriptor,
     CredentialRegistry,
@@ -41,7 +35,7 @@ export function NewCredentialDialog() {
     if (!first) {
         return (
             <Button disabled>
-                <Plus className="size-4" /> {t('add')}
+                <Plus /> {t('add')}
             </Button>
         );
     }
@@ -50,7 +44,7 @@ export function NewCredentialDialog() {
         <Dialog onOpenChange={setOpen} open={open}>
             <DialogTrigger asChild>
                 <Button>
-                    <Plus className="size-4" /> {t('add')}
+                    <Plus /> {t('add')}
                 </Button>
             </DialogTrigger>
             {open && (
@@ -71,7 +65,7 @@ function NewCredentialForm({
     readonly onClose: () => void;
 }) {
     const t = useTranslations('accounting.connections.form');
-    const submitLabels = useDialogSubmitLabels(DialogMode.Create);
+    const { pendingLabel } = useDialogSubmitLabels(DialogMode.Create);
     const api = useTRPC();
     const descriptors = useMemo(() => CredentialRegistry.instance.list(), []);
     const onCreated = useRefreshCredentials();
@@ -92,7 +86,7 @@ function NewCredentialForm({
         resolver: zodResolver(credentialCreateSchema),
     });
 
-    const { errors, isDirty, isSubmitted } = useFormState({
+    const { errors, isSubmitted } = useFormState({
         control: form.control,
     });
     const kind = useWatch({ control: form.control, name: 'kind' });
@@ -102,7 +96,7 @@ function NewCredentialForm({
     const descriptor =
         descriptors.find((d) => d.id === kind) ?? initialDescriptor;
 
-    const onSubmit = form.handleSubmit(async (values) => {
+    const save = async (values: CredentialCreateInput) => {
         try {
             await creationMutation.mutateAsync({
                 kind: values.kind,
@@ -110,94 +104,71 @@ function NewCredentialForm({
                 meta: values.meta,
                 secret: values.secret?.trim(),
             });
-            toast.success(t('created'));
-            onClose();
-            await onCreated();
-        } catch (error) {
-            toast.error(
-                error instanceof Error ? error.message : t('saveFailed'),
-            );
+        } catch {
+            return;
         }
-    });
+        toast.success(t('created'));
+        onClose();
+        await onCreated();
+    };
 
     return (
-        <EditDialogContent
-            isDirty={isDirty}
-            isSaving={creationMutation.isPending}
-            onDiscard={onClose}
+        <FormDialog
+            form={form}
+            onCancel={onClose}
+            onSubmit={save}
+            pending={creationMutation.isPending}
+            pendingLabel={pendingLabel}
+            submitLabel={t('add')}
+            title={t('add')}
         >
-            <DialogHeader>
-                <DialogTitle>{t('newTitle')}</DialogTitle>
-            </DialogHeader>
+            <CredentialFormFields
+                descriptor={descriptor}
+                descriptors={descriptors}
+                errors={errors}
+                kindEditable
+                label={label}
+                meta={meta}
+                onKindChange={(id) => {
+                    const next = descriptors.find((d) => d.id === id);
+                    form.setValue('kind', id, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                    });
+                    form.setValue('meta', next ? defaultMetaFor(next) : {}, {
+                        shouldDirty: true,
+                    });
+                    form.clearErrors('meta');
+                }}
+                onLabelChange={(v) =>
+                    form.setValue('label', v, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                    })
+                }
+                onMetaChange={(v) =>
+                    form.setValue('meta', v, {
+                        shouldDirty: true,
+                        shouldValidate: isSubmitted,
+                    })
+                }
+                onSecretChange={(v) =>
+                    form.setValue('secret', v, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                    })
+                }
+                secret={secret ?? ''}
+            />
 
-            <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-                <CredentialFormFields
-                    descriptor={descriptor}
-                    descriptors={descriptors}
-                    errors={errors}
-                    kindEditable
-                    label={label}
-                    meta={meta}
-                    onKindChange={(id) => {
-                        const next = descriptors.find((d) => d.id === id);
-                        form.setValue('kind', id, {
-                            shouldDirty: true,
-                            shouldValidate: true,
-                        });
-                        form.setValue(
-                            'meta',
-                            next ? defaultMetaFor(next) : {},
-                            { shouldDirty: true },
-                        );
-                        form.clearErrors('meta');
-                    }}
-                    onLabelChange={(v) =>
-                        form.setValue('label', v, {
-                            shouldDirty: true,
-                            shouldValidate: true,
-                        })
-                    }
-                    onMetaChange={(v) =>
-                        form.setValue('meta', v, {
-                            shouldDirty: true,
-                            shouldValidate: isSubmitted,
-                        })
-                    }
-                    onSecretChange={(v) =>
-                        form.setValue('secret', v, {
-                            shouldDirty: true,
-                            shouldValidate: true,
-                        })
-                    }
-                    secret={secret ?? ''}
-                    secretRequired={descriptor.requiresSecret !== false}
-                />
-
-                {creationMutation.error && (
-                    <Alert variant="destructive">
-                        <AlertCircle className="size-4" />
-                        <AlertDescription>
-                            {creationMutation.error.message}
-                        </AlertDescription>
-                    </Alert>
-                )}
-
-                <DialogFooter>
-                    <Button
-                        disabled={creationMutation.isPending}
-                        onClick={onClose}
-                        type="button"
-                        variant="ghost"
-                    >
-                        {t('cancel')}
-                    </Button>
-                    <Button disabled={creationMutation.isPending} type="submit">
-                        {creationMutation.isPending
-                            ? submitLabels.pendingLabel
-                            : submitLabels.submitLabel}
-                    </Button>
-                </DialogFooter>
-            </form>
-        </EditDialogContent>
+            {creationMutation.error && (
+                <Alert variant="destructive">
+                    <AlertCircle className="size-4" />
+                    <AlertDescription>
+                        {creationMutation.error.message}
+                    </AlertDescription>
+                </Alert>
+            )}
+        </FormDialog>
     );
 }

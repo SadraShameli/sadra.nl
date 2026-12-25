@@ -11,7 +11,7 @@ export function ConversionNotes({
     const summary = ConversionNote.summarize(text, notes);
     if (summary.descriptions.length === 0) return <MissingValue />;
     return (
-        <span className="flex flex-col gap-0.5 text-xs">
+        <span className="flex flex-col gap-0.5">
             {summary.descriptions.map((description) => (
                 <span key={description}>{description}</span>
             ))}

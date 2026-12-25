@@ -17,29 +17,16 @@
         color-scheme: light;
     }
 
-    .dark {
-        color-scheme: dark;
+    @media screen {
+        .dark {
+            color-scheme: dark;
+        }
     }
 
     iframe,
     img,
     video {
         filter: grayscale(1);
-    }
-
-    @media print {
-        @page {
-            margin: 10mm 0;
-            size: a4 portrait;
-        }
-
-        @page:first {
-            margin: 0 0 10mm;
-        }
-
-        * {
-            break-before: avoid;
-        }
     }
 
     body {

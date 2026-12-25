@@ -15,12 +15,11 @@ const CARD: DailyPlanCardViewModel = {
     dailyLossCap: {
         amount: 1000.5,
         constraint: SizingConstraint.DailyLossCap,
-        text: 'Vanwege de limiet voor dagverlies.',
+        text: 'Limiet voor dagverlies',
     },
     dailyLossRoom: null,
     dailyProfitCeiling: null,
     emptyText: '',
-    maxTradesPerWindow: 1,
     oneContractRisk: 620,
     profitCeiling: null,
     rungPlacements: [
@@ -43,10 +42,7 @@ const CARD: DailyPlanCardViewModel = {
     ],
     stopCappedByText: [],
     stopReasonText: 'Alle stappen van de ladder zijn gebruikt.',
-    valueAfterLoss: 800,
-    valueAfterWin: 1900,
-    valueNow: 1400,
-    windowRuleText: 'Hoogstens één trade per venster',
+    tradesPerWindow: 1,
 };
 
 describe('the daily plan card in Dutch', () => {
@@ -83,14 +79,9 @@ describe('the daily plan card in Dutch', () => {
         const text = container.textContent.replaceAll('\u{A0}', ' ');
 
         expect(text).toContain('Je trades voor vandaag');
-        expect(text).toContain(
-            'Je kunt vandaag hoogstens $ 1.000,50 verliezen. Vanwege de limiet voor dagverlies.',
-        );
+        expect(text).toContain('$ 1.000,50 (Limiet voor dagverlies)');
         expect(text).toContain(
             'Stop voor vandaag: Je regel zegt: stop voor vandaag.',
-        );
-        expect(text).toContain(
-            'Het account is nu $ 1.400 waard, $ 1.900 na winst en $ 800 na verlies.',
         );
         expect(text).toContain(
             'Trades 1 en 2: te klein voor één contract bij deze stop, dat $ 620 riskeert.',

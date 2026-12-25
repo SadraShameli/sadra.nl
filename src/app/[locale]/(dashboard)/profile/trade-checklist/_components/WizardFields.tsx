@@ -1,24 +1,21 @@
 'use client';
 
-import { Check } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 
 import { CheckboxCard } from '~/components/ToggleCard';
 import {
-    Field,
     FieldDescription,
-    FieldLabel,
+    FieldError,
     FieldLegend,
     FieldSet,
 } from '~/components/ui/field';
-import { Input, NUMBER_INPUT_CLASS } from '~/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { cn } from '~/lib/utilities';
 
-export const WIZARD_CARD_CLASS = 'rounded-md border border-line px-4 py-3';
+const OPTION_GAP = 2;
 
 const CHOICE_CARD_CLASS =
-    'h-full w-full flex-col items-start gap-0.5 rounded-md px-4 py-3 text-left whitespace-normal';
+    'h-auto min-h-10 w-full flex-col justify-center gap-0.5 rounded-md px-2 py-2.5 text-center whitespace-normal hyphens-auto wrap-anywhere md:h-auto';
 
 export interface ChoiceOption<T extends string> {
     hint?: ReactNode;
@@ -28,6 +25,7 @@ export interface ChoiceOption<T extends string> {
 
 export function ChoiceCards<T extends string>({
     className,
+    error,
     legend,
     onClear,
     onValueChange,
@@ -35,6 +33,7 @@ export function ChoiceCards<T extends string>({
     value,
 }: {
     className?: string;
+    error?: { readonly message?: string };
     legend: string;
     onClear?: () => void;
     onValueChange: (value: T) => void;
@@ -42,50 +41,46 @@ export function ChoiceCards<T extends string>({
     value: null | T;
 }) {
     return (
-        <FieldSet>
+        <FieldSet className="min-w-0 gap-3">
             <FieldLegend variant="label">{legend}</FieldLegend>
             <ToggleGroup
                 aria-label={legend}
-                className={cn('grid grid-cols-2 gap-2', className)}
+                className={cn(
+                    'grid w-full grid-cols-2 items-stretch',
+                    className,
+                )}
                 onValueChange={(selected) => {
                     const option = options.find((o) => o.value === selected);
                     if (option) onValueChange(option.value);
                     else if (onClear) onClear();
                 }}
+                spacing={OPTION_GAP}
                 type="single"
                 value={value ?? ''}
                 variant="outline"
             >
                 {options.map((option) => (
-                    <div className="relative" key={option.value}>
-                        <ToggleGroupItem
-                            className={CHOICE_CARD_CLASS}
-                            value={option.value}
-                        >
-                            <span className="text-sm">{option.label}</span>
-                            {option.hint !== undefined && (
-                                <span className="text-xs opacity-75">
-                                    {option.hint}
-                                </span>
-                            )}
-                        </ToggleGroupItem>
-                        {option.value === value && (
-                            <span
-                                aria-hidden
-                                className="pointer-events-none absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground"
-                            >
-                                <Check className="size-3" strokeWidth={3} />
+                    <ToggleGroupItem
+                        aria-invalid={error !== undefined}
+                        className={CHOICE_CARD_CLASS}
+                        key={option.value}
+                        value={option.value}
+                    >
+                        <span className="text-sm">{option.label}</span>
+                        {option.hint !== undefined && (
+                            <span className="text-xs font-normal text-ink-muted">
+                                {option.hint}
                             </span>
                         )}
-                    </div>
+                    </ToggleGroupItem>
                 ))}
             </ToggleGroup>
+            <FieldError errors={[error]} />
         </FieldSet>
     );
 }
 
 export function MultiChoiceCards<T extends string>({
-    actions,
     className,
     description,
     legend,
@@ -93,7 +88,6 @@ export function MultiChoiceCards<T extends string>({
     options,
     value,
 }: {
-    actions?: ReactNode;
     className?: string;
     description?: ReactNode;
     legend: ReactNode;
@@ -103,15 +97,12 @@ export function MultiChoiceCards<T extends string>({
 }) {
     const idPrefix = useId();
     return (
-        <FieldSet>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <FieldLegend className="mb-0" variant="label">
-                    {legend}
-                </FieldLegend>
-                {actions}
-            </div>
+        <FieldSet className="min-w-0 gap-3">
+            <FieldLegend variant="label">{legend}</FieldLegend>
             {description !== undefined && (
-                <FieldDescription>{description}</FieldDescription>
+                <FieldDescription className="-mt-2">
+                    {description}
+                </FieldDescription>
             )}
             <div className={cn('grid grid-cols-2 gap-2', className)}>
                 {options.map((option, index) => (
@@ -136,42 +127,5 @@ export function MultiChoiceCards<T extends string>({
                 ))}
             </div>
         </FieldSet>
-    );
-}
-
-export function NumberCard({
-    description,
-    id,
-    label,
-    onValueChange,
-    step,
-    value,
-}: {
-    description?: ReactNode;
-    id: string;
-    label: ReactNode;
-    onValueChange: (value: number) => void;
-    step: number;
-    value: number;
-}) {
-    return (
-        <Field className={cn(WIZARD_CARD_CLASS, 'gap-2')}>
-            <FieldLabel htmlFor={id}>{label}</FieldLabel>
-            <Input
-                className={cn(NUMBER_INPUT_CLASS, 'tabular-nums')}
-                id={id}
-                inputMode="decimal"
-                onChange={(event) => {
-                    const n = Number(event.target.value);
-                    onValueChange(Number.isFinite(n) ? n : 0);
-                }}
-                step={step}
-                type="number"
-                value={Number.isFinite(value) ? value : ''}
-            />
-            {description !== undefined && (
-                <FieldDescription>{description}</FieldDescription>
-            )}
-        </Field>
     );
 }

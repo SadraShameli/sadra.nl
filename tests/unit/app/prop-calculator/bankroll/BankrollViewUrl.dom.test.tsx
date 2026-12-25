@@ -83,8 +83,8 @@ function lastPageQuery(): URLSearchParams {
     return new URLSearchParams(properties?.pageQuery ?? '');
 }
 
-function typeBudget(container: HTMLElement): void {
-    const budget = container.querySelector('#bankroll-budget');
+function typeBankroll(container: HTMLElement): void {
+    const budget = container.querySelector('#bankroll-bankroll');
     if (!(budget instanceof HTMLInputElement)) {
         throw new TypeError('no budget input');
     }
@@ -104,7 +104,7 @@ describe('BankrollView URL state', () => {
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.headingProps = [];
-        harness.query = `${BankrollUrlParameter.Start}=2000&wr=0.4`;
+        harness.query = `${BankrollUrlParameter.HorizonDays}=200&wr=0.4`;
         window.history.replaceState(
             null,
             '',
@@ -127,16 +127,18 @@ describe('BankrollView URL state', () => {
     });
 
     it('writes a typed bankroll input into the page URL, keeping the calculator inputs', () => {
-        typeBudget(container);
+        typeBankroll(container);
         const search = new URLSearchParams(window.location.search);
         expect(search.get(BankrollUrlParameter.Budget)).toBe('5000');
-        expect(search.get(BankrollUrlParameter.Start)).toBe('2000');
+        expect(search.get(BankrollUrlParameter.HorizonDays)).toBe('200');
         expect(search.get('wr')).toBe('0.4');
     });
 
     it('hands the bankroll inputs to the share link', () => {
-        typeBudget(container);
+        typeBankroll(container);
         expect(lastPageQuery().get(BankrollUrlParameter.Budget)).toBe('5000');
-        expect(lastPageQuery().get(BankrollUrlParameter.Start)).toBe('2000');
+        expect(lastPageQuery().get(BankrollUrlParameter.HorizonDays)).toBe(
+            '200',
+        );
     });
 });

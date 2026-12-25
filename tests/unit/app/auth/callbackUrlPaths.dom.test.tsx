@@ -129,7 +129,13 @@ const AUTH_PATHS: readonly AuthPath[] = [
         isMailed: false,
         name: 'the OAuth buttons',
         run: async () => {
-            await render(<OAuthButtons providers={[OAuthProvider.Google]} />);
+            await render(
+                <OAuthButtons
+                    onFailure={vi.fn()}
+                    onStart={vi.fn()}
+                    providers={[OAuthProvider.Google]}
+                />,
+            );
             await clickButton(/google/i);
         },
         sent: auth.social,

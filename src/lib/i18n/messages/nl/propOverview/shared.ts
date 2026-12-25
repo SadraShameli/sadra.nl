@@ -8,26 +8,26 @@ export const dutchPropOverviewSharedMessages: Translated<
         '{count, plural, one {{count, number, ::group-off} poging} other {{count, number, ::group-off} pogingen}}',
     counting: {
         accounts:
-            '{count, plural, one {{count, number} account} other {{count, number} accounts}}, {independent} los van elkaar',
+            '{count, plural, one {{count, number} account} other {{count, number} accounts}}{independent, select, same {} other { ({independent} zonder kopieën)}}',
         attempts:
-            '{count, plural, one {{count, number, ::group-off} poging} other {{count, number, ::group-off} pogingen}}, {independent} los van elkaar',
+            '{count, plural, one {{count, number, ::group-off} poging} other {{count, number, ::group-off} pogingen}}{independent, select, same {} other { ({independent} zonder kopieën)}}',
+        number: '{count}{independent, select, same {} other { ({independent})}}',
     },
     engineFailure: 'Sommige cijfers konden niet worden berekend: {error}',
-    modeledSessions: '{value} handelsdagen ± {error}',
+    leftOut: 'Niet in deze tabel',
+    modeledSessions: '{value} dagen ± {error}',
     noModeledAccount: 'Nog geen account met een plan',
     notAvailable: 'Niet beschikbaar',
     pending: 'Wordt berekend',
     pooledRate:
         '{value} ({error, select, none {} other {± {error}, }}{lower, select, none {} other {tussen {lower} en {upper}, }}uit {n})',
+    rateFrom:
+        'Een percentage verschijnt vanaf {attempts} pogingen, of vanaf {accounts} funded accounts.',
     sampledAmount:
         '{value}{lower, select, none {} other { (tussen {lower} en {upper})}}, uit {n}',
-    sampleLevel: {
-        adequate: 'Genoeg resultaten',
-        low: 'Weinig resultaten',
-        none: 'Geen resultaten',
-    },
+    sampledCount: '{value}, uit {n}',
     sessions:
-        '{value} handelsdagen ({error, select, none {} other {± {error}, }}uit {n})',
+        '{value} dagen ({error, select, none {} other {± {error}, }}uit {n})',
     source: {
         accounts: 'accounts',
         copyGroups: 'copy groups',
@@ -42,6 +42,7 @@ export const dutchPropOverviewSharedMessages: Translated<
         transfers: 'stortingen en opnames',
         violations: 'overtredingen',
     },
+    tooFew: 'Te weinig resultaten voor een percentage.',
     trials: '{trials} simulaties',
     undatedPaidPayouts:
         '{count, plural, one {{count, number} payout heeft} other {{count, number} payouts hebben}} geen datum en {count, plural, one {telt} other {tellen}} hier niet mee.',

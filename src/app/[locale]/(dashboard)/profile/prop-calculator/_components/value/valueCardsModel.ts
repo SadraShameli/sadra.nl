@@ -165,19 +165,6 @@ export function parseFundedValueSampleSizeField(raw: string): null | number {
     return parsed.success ? parsed.data : null;
 }
 
-export function sampleRangeCaption(
-    { t }: ToolPagesText,
-    engineText: EngineText,
-    range: FundedValueSampleRange | null | undefined,
-): string {
-    return range === null || range === undefined
-        ? t('fundedValue.tooFewTrials')
-        : t('fundedValue.rangeCaption', {
-              caption: engineText.t('advisor.value.sampleRange'),
-              count: String(range.sampleSize),
-          });
-}
-
 export function sampleRangeText(
     { format, t }: ToolPagesText,
     range: FundedValueSampleRange | null,

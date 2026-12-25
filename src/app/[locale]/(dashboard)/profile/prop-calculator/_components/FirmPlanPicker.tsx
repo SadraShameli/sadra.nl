@@ -22,6 +22,7 @@ import { type ToolsText } from './ToolsText';
 interface FirmPlanPickerProperties {
     firm: TradingFirm;
     firms: readonly TradingFirm[];
+    isStacked?: boolean;
     onFirmChange: (firm: TradingFirm) => void;
     onPlanChange: (plan: Plan) => void;
     plan: Plan;
@@ -30,6 +31,7 @@ interface FirmPlanPickerProperties {
 export default function FirmPlanPicker({
     firm,
     firms,
+    isStacked = false,
     onFirmChange,
     onPlanChange,
     plan,
@@ -40,7 +42,8 @@ export default function FirmPlanPicker({
         <div
             className={cn(
                 'app-prop-calculator__firm-plan-picker',
-                'grid gap-4 md:grid-cols-2',
+                'grid gap-4',
+                !isStacked && 'md:grid-cols-2',
             )}
         >
             <Field>

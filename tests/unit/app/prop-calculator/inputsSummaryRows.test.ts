@@ -42,7 +42,7 @@ function valueOf(state: CalculatorState, field: InputsSummaryField): string {
 }
 
 describe('inputsSummaryRows', () => {
-    it('lists firm, plan, opt-ins, winrate, RR, trades per day, risk and horizon in order', () => {
+    it('lists firm, plan, winrate, RR, trades per day, risk and horizon in order', () => {
         const rows = inputsSummaryRows(
             TOOLS_TEXT,
             ACCOUNTS_TEXT,
@@ -51,7 +51,6 @@ describe('inputsSummaryRows', () => {
         expect(rows.map((row) => row.field)).toEqual([
             InputsSummaryField.Firm,
             InputsSummaryField.Plan,
-            InputsSummaryField.OptIns,
             InputsSummaryField.Winrate,
             InputsSummaryField.RewardToRisk,
             InputsSummaryField.TradesPerDay,
@@ -111,9 +110,7 @@ describe('inputsSummaryRows', () => {
             formatRatio(2.75),
         );
         expect(valueOf(state, InputsSummaryField.TradesPerDay)).toBe('3');
-        expect(valueOf(state, InputsSummaryField.FundedHorizon)).toBe(
-            formatDays(123),
-        );
+        expect(valueOf(state, InputsSummaryField.FundedHorizon)).toBe('123');
     });
 
     it('shows dollar risk in dollar mode', () => {
@@ -149,7 +146,11 @@ describe('inputsSummaryRows', () => {
             takesFundedReset: false,
             takesOneTimeEarlyWithdrawal: false,
         };
-        expect(valueOf(state, InputsSummaryField.OptIns)).toBe('None');
+        expect(
+            inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state).map(
+                (row) => row.field,
+            ),
+        ).not.toContain(InputsSummaryField.OptIns);
     });
 
     it('lists each taken opt-in by its shared label', () => {
@@ -198,15 +199,15 @@ describe('describeDayStopRule', () => {
         ],
         [
             { kind: DayStopRuleKind.DayGreen },
-            'When in profit',
+            'When the day is in profit',
             'stops once the day is in profit',
         ],
         [
             { kind: DayStopRuleKind.FirstWin },
-            'After a win',
+            'After the first win',
             'stops after the first win',
         ],
-        [{ kind: DayStopRuleKind.None }, 'No stop', 'no day stop'],
+        [{ kind: DayStopRuleKind.None }, 'No day stop', 'no day stop'],
     ])('describes %o compactly and in prose', (rule, compact, prose) => {
         expect(
             describeDayStopRule(TOOLS_TEXT, rule, DayStopRuleStyle.Compact),
@@ -225,7 +226,7 @@ describe('describeDayStopRule', () => {
             [DayStopRuleKind.AfterTarget]: 'At a profit in $',
             [DayStopRuleKind.DayGreen]: 'When the day is in profit',
             [DayStopRuleKind.FirstWin]: 'After the first win',
-            [DayStopRuleKind.None]: 'No stop',
+            [DayStopRuleKind.None]: 'No day stop',
         });
     });
 });

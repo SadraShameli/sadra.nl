@@ -11,6 +11,13 @@ export enum RulebookSource {
     UserOutdated = 'user-outdated',
 }
 
+export interface PayoutBasis {
+    readonly cushion: number;
+    readonly isEntered: boolean;
+    readonly payout: number;
+    readonly source: RulebookSource;
+}
+
 export interface RulebookSourceInputs {
     readonly hasRulebook: boolean;
     readonly hasSession: boolean;
@@ -30,6 +37,24 @@ export function copySplitFundedSourceOf(
     return isUserRulebook(source)
         ? CopySplitFundedSource.UserRulebook
         : CopySplitFundedSource.DefaultRulebook;
+}
+
+export function payoutBasisText(
+    text: ToolPagesText,
+    { cushion, isEntered, payout, source }: PayoutBasis,
+    marked: (figure: string) => string = (figure) => figure,
+): string {
+    const { format, t } = text;
+    const cushionText = format.wholeOrCentsCurrency(cushion);
+    const payoutText = format.wholeOrCentsCurrency(payout);
+    const owner = isEntered
+        ? t('bankroll.rulebook.owner.inputs')
+        : rulebookOwnerText(text, source);
+    return t('bankroll.rulebook.payoutBasis', {
+        cushion: marked(cushionText),
+        owner: marked(owner),
+        payout: marked(payoutText),
+    });
 }
 
 export function rulebookOwnerText(

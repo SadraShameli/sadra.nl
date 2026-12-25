@@ -1,4 +1,5 @@
 export const roundsPageMessages = {
+    addAccount: 'Add account',
     bankrollConsequence:
         'Option B uses the budget of option A until your bankroll is loaded.',
     bankrollLoadFailed: 'Your bankroll could not be loaded',
@@ -6,9 +7,7 @@ export const roundsPageMessages = {
         columns: {
             closed: 'Closed',
             firm: 'Firm',
-            maxMultiple: 'Best return so far',
             meanMultiple: 'Average return so far',
-            minMultiple: 'Worst return so far',
             rounds: 'Rounds',
             sample: 'Results',
             sharePositive: 'Rounds with profit',
@@ -17,34 +16,53 @@ export const roundsPageMessages = {
         sharePositive: '{share} of {sampleSize}',
         sharePositiveWithInterval:
             '{share} of {sampleSize} (between {lower} and {upper})',
+        spread: '{worst} to {best}',
         title: 'Rounds by firm',
         withoutFirm:
             '{rounds, select, 1 {1 round} other {{rounds} rounds}} without a firm, not in this table',
     },
+    close: {
+        action: 'Close round',
+        closed: '{name} closed.',
+        date: 'End date',
+        description:
+            'Its accounts stay in it. You cannot add accounts or open it again.',
+        title: 'Close “{name}”?',
+        tooEarly: 'Choose {date} or later, the round starts on that day.',
+    },
+    delete: {
+        deleted: '{name} deleted.',
+        description:
+            '{count, plural, =0 {The round has no accounts.} one {Its account stays, but is no longer in a round.} other {Its {accounts} accounts stay, but are no longer in a round.}} You cannot undo this.',
+        title: 'Delete “{name}”?',
+    },
     form: {
-        assignFailed:
-            'The round was added, but one account could not be put in it: {reason}',
-        budget: 'Budget (optional)',
-        budgetHint: 'Leave it empty if you have no budget.',
+        accounts: 'Accounts',
+        accountsClosed:
+            'This round is closed. You can take accounts out, but not add any.',
+        accountsHint:
+            'Accounts that are already in another round are not listed.',
+        add: 'Add round',
+        budget: 'Budget',
         chooseFirm: 'Choose a firm',
         couldNotSave: 'Could not save',
-        created: '{label} added.',
+        created: '{name} added.',
+        edit: 'Edit round',
         firm: 'Firm',
-        label: 'Name',
-        name: 'Add round',
+        name: 'Name',
+        noAccounts: 'No accounts to choose from.',
         openedOn: 'Start date',
-        submit: 'Add round',
-        title: 'Add round',
+        overrideBudget: 'Allow more than the budget',
+        overrideBudgetHint:
+            'The budget is used up. Turn this on to add accounts anyway.',
+        purchasedOn: 'Bought on {date}',
+        save: 'Save round',
+        saved: '{name} saved.',
     },
     lead: 'A round is a group of accounts that you buy together with one budget.',
     loadFailed: 'Your rounds could not be loaded',
-    metaDescription:
-        'A round is a group of accounts that you buy together with one budget.',
-    metaTitle: 'Rounds',
     missing: {
         closedRound: 'No closed round at this firm has a result yet.',
-        cycle: 'No payout in this round yet.',
-        endedAccount: 'No account of this round has ended yet.',
         spend: 'Nothing was spent in this round.',
     },
     nextRound: {
@@ -72,40 +90,49 @@ export const roundsPageMessages = {
     },
     rounds: {
         budgetOf: '{spent} of {budget}',
-        budgetSpent: '{spent} spent, no budget',
-        closedForm: 'Quick estimate: {chance}',
+        budgetSpent: '{spent}, no budget',
+        chanceBasis:
+            '{count, plural, one {{attempts} attempt} other {{attempts} attempts}}',
+        chanceBasisWithEstimate:
+            '{count, plural, one {{attempts} attempt} other {{attempts} attempts}}, quick estimate {estimate}',
+        chanceKnown:
+            'The chance of a loss comes from {draws} draws from your own ended attempts.',
+        chanceMissing: 'No chance of a loss yet: {reason}.',
+        closedOn: 'Closed {date}',
         columns: {
-            budget: 'Budget',
-            cycle: 'Cycle',
-            firm: 'Firm',
-            inProgress: 'Active accounts',
+            budget: 'Spent',
+            chance: 'Chance of a loss',
+            inProgress: 'Active',
             label: 'Name',
-            likeThisNetNegative: 'Chance of a loss',
             net: 'Net',
             payouts: 'Payouts',
-            realizedMultiple: 'Return of ended accounts',
+            started: 'Started',
             status: 'Status',
             toDateMultiple: 'Return so far',
         },
         cycleDays: '{count, plural, one {{days} day} other {{days} days}}',
-        emptyDescription: 'Add a round, or use a suggestion.',
+        emptyDescription:
+            'Put accounts that you buy together in a round to see what they cost and bring in.',
         emptyTitle: 'No rounds yet',
-        inProgress: '{accounts} active',
-        likeThis:
-            '{chance} ({count, plural, one {{attempts} attempt} other {{attempts} attempts}}, {resamples} draws)',
-        noneInProgress: 'None',
+        emptyWithoutAccounts:
+            'Add your first account. After that you can group accounts that you bought together.',
+        endedMultiple: 'Ended accounts {multiple}',
+        inDays: 'in {days}',
+        infoCycle:
+            'The days below a return run from the first fee to the last payout of a closed round.',
+        infoReturn:
+            'Return so far: payouts for every dollar spent, so 1× means that you got your money back. “Ended accounts” counts only the accounts that are lost or closed.',
         table: 'Rounds',
         title: 'Your rounds',
     },
     suggestions: {
+        accept: 'Add this round',
         description:
             'You bought these accounts together, but they are not in a round.',
-        prefill: 'Add this round',
         purchasedBetween:
             '{accounts, select, 1 {1 account} other {{accounts} accounts}} bought {range}',
         purchasedOn:
             '{accounts, select, 1 {1 account} other {{accounts} accounts}} bought on {date}',
         title: 'Suggestions',
     },
-    title: 'Rounds',
 } as const;

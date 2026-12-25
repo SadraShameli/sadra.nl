@@ -1,12 +1,15 @@
 import { desc, eq } from 'drizzle-orm';
-import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
+import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
 import {
     JournalView,
     PendingJournal,
 } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/JournalView';
-import { PageHeader } from '~/components/PageHeader';
+import { DashboardPage } from '~/components/dashboard';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
@@ -15,26 +18,22 @@ import { shownAssessment, shownPlanName } from '~/lib/trading/planText';
 import { readStoredAssessment } from '~/lib/trading/readStoredRecords';
 import { db, tradeAssessments, tradingPlans } from '~/server/db';
 
-export async function generateMetadata(): Promise<Metadata> {
-    const { t } = await serverText('tradeChecklist');
-    return {
-        description: t('pages.journal.metaDescription'),
-        title: t('pages.journal.metaTitle'),
-    };
-}
+export const generateMetadata = () =>
+    pageMetadata(routes.tradeChecklist.journal);
 
 export default async function TradeJournalPage() {
     const { t } = await serverText('tradeChecklist');
     return (
         <PageTransition>
             <div className="app-trade-checklist__journal-view">
-                <PageHeader
-                    lead={t('pages.journal.lead')}
-                    title={t('pages.journal.title')}
-                />
-                <Suspense fallback={<PendingJournal />}>
-                    <TradeJournalContent />
-                </Suspense>
+                <DashboardPage
+                    description={t('pages.journal.lead')}
+                    title={await readPageName(routes.tradeChecklist.journal)}
+                >
+                    <Suspense fallback={<PendingJournal />}>
+                        <TradeJournalContent />
+                    </Suspense>
+                </DashboardPage>
             </div>
         </PageTransition>
     );

@@ -15,17 +15,9 @@ export default function ForgotPasswordPage({
     return <ForgotPasswordScreen isSent={wasLinkSent(searchParams)} />;
 }
 
-export async function generateMetadata({
-    searchParams,
-}: ForgotPasswordPageProperties): Promise<Metadata> {
-    const { t } = await serverText('auth');
-    return {
-        title: t(
-            (await wasLinkSent(searchParams))
-                ? 'verifyRequest.title'
-                : 'forgotPassword.title',
-        ),
-    };
+export async function generateMetadata(): Promise<Metadata> {
+    const { t } = await serverText('auth.forgotPassword');
+    return { title: t('title') };
 }
 
 async function wasLinkSent(

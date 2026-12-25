@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { payoutBlockReasonText as plannerPayoutBlockReasonText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { accountActionFor } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/accountActionModel';
 import {
     AdviceDisplayKind,
     adviceViewModel,
     leftOutOptimumRow,
+    OptimumFigureKind,
     OptimumRowStatus,
     payoutBlockReasonText,
     type PersonalLimits,
@@ -58,8 +60,6 @@ import { ADVICE_TEXTS } from '../../../../stubs/adviceTexts';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { TOOL_PAGES_TEXT } from '../../../../stubs/toolPagesText';
 import { NO_PERSONAL_LIMITS } from './personalLimitsFixture';
-
-const STALE_ADVICE_MESSAGE = 'Enter today’s balance to get advice again.';
 
 const TOPSTEP_STANDARD_ID: PlanId = {
     accountSize: 50_000,
@@ -207,12 +207,49 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
 
         const view = adviceViewModel(ADVICE_TEXTS, advice, NO_PERSONAL_LIMITS);
 
-        expect(view.kind).toBe(AdviceDisplayKind.Ready);
+        if (view.kind !== AdviceDisplayKind.Ready) {
+            throw new Error('expected ready advice');
+        }
         expect(view.headline).toContain('Your rule');
         expect(view.headline).toContain('26 Sep 2026');
     });
 
-    it('shows a stale message and withholds amounts when advice is stale', () => {
+    it(
+        'gives the same trades, payout and next action before the simulations are done as after them',
+        () => {
+            const { advisor, results } = fundedOptimumResults();
+
+            const before = advisor.assemble([]);
+            const after = advisor.assemble(results);
+
+            expect(before.documented).toEqual(after.documented);
+            expect(before.dailyPlanCard).toEqual(after.dailyPlanCard);
+            expect(before.payoutAdvice?.documented).toEqual(
+                after.payoutAdvice?.documented,
+            );
+            expect(before.payoutAdvice?.netAfterSplit).toEqual(
+                after.payoutAdvice?.netAfterSplit,
+            );
+            expect(before.payoutAdvice?.ruleCappedWithdrawable).toEqual(
+                after.payoutAdvice?.ruleCappedWithdrawable,
+            );
+            expect(accountActionFor(before)).toEqual(accountActionFor(after));
+        },
+        HEAVY_TEST_TIMEOUT_MS,
+    );
+
+    it('gives the same trades of an evaluation before and after the ladder search', () => {
+        const advisor = evalAdvisor();
+
+        const before = advisor.assemble([]);
+        const after = advisor.assemble(smallLadderResults(advisor));
+
+        expect(before.documented).toEqual(after.documented);
+        expect(before.dailyPlanCard).toEqual(after.dailyPlanCard);
+        expect(accountActionFor(before)).toEqual(accountActionFor(after));
+    });
+
+    it('withholds every amount when advice is stale', () => {
         const advisor = new FundedSizingAdvisor({
             account: fundedAccount(),
             fundedHorizonDays: 252,
@@ -226,16 +263,11 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
 
         const view = adviceViewModel(ADVICE_TEXTS, advice, NO_PERSONAL_LIMITS);
 
-        if (view.kind !== AdviceDisplayKind.Stale) {
-            throw new Error('expected stale advice');
-        }
-        expect(view.message).toBe(STALE_ADVICE_MESSAGE);
-        expect(view.reasonTexts.length).toBeGreaterThan(0);
-        expect(
-            view.reasonTexts.some((text) =>
-                text.includes('Your last balance is too old.'),
-            ),
-        ).toBe(true);
+        expect(view).toStrictEqual({
+            kind: AdviceDisplayKind.Stale,
+            provenance: advice.provenance,
+            stage: advice.stage,
+        });
     });
 
     it(
@@ -258,7 +290,9 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
                 (row) => row.source === AdviceSource.FundedSweepFresh,
             );
             expect(fresh?.status).toBe(OptimumRowStatus.Ready);
-            expect(fresh?.text).toContain('Expected per month');
+            expect(fresh?.figures.map((figure) => figure.kind)).toContain(
+                OptimumFigureKind.MonthlyNet,
+            );
             expect(fresh?.value).not.toBeNull();
             const fromState = view.optima.find(
                 (row) => row.source === AdviceSource.FundedSweepFromState,
@@ -519,9 +553,12 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
             (row) => row.source === AdviceSource.LadderSearchFresh,
         );
         expect(ladderRow?.status).toBe(OptimumRowStatus.Ready);
-        expect(ladderRow?.text).toContain(
-            'Fastest ladder: $300, $200. 65% chance to pass, 30.5 days, $265 per funded account.',
-        );
+        expect(ladderRow?.text).toBe('Fastest ladder: $300, $200.');
+        expect(ladderRow?.figures.map((figure) => figure.valueText)).toEqual([
+            '65%',
+            '30.5',
+            '$265',
+        ]);
     });
 
     it('describes the payout advice with an assumption bias of optimistic for live triggers', () => {
@@ -551,28 +588,7 @@ describe('adviceViewModel next action and daily card values (PT-67)', () => {
             NO_PERSONAL_LIMITS,
         );
 
-        expect(view.action).toBe(AccountAction.Trade);
-    });
-
-    it('carries EnterSnapshot, not an amount, for stale advice', () => {
-        const advisor = new FundedSizingAdvisor({
-            account: fundedAccount(),
-            fundedHorizonDays: 252,
-            rulebook: DEFAULT_RULEBOOK,
-            snapshotAsOf: '2026-01-01',
-            substate: null,
-            today: '2026-09-26',
-            trials: 20,
-        });
-
-        const view = adviceViewModel(
-            ADVICE_TEXTS,
-            advisor.assemble([]),
-            NO_PERSONAL_LIMITS,
-        );
-
-        expect(view.kind).toBe(AdviceDisplayKind.Stale);
-        expect(view.action).toBe(AccountAction.EnterSnapshot);
+        expect(view).toMatchObject({ action: AccountAction.Trade });
     });
 
     it('carries StopForToday when the daily card has no rung', () => {
@@ -586,48 +602,8 @@ describe('adviceViewModel next action and daily card values (PT-67)', () => {
         };
 
         expect(
-            adviceViewModel(ADVICE_TEXTS, stopped, NO_PERSONAL_LIMITS).action,
-        ).toBe(AccountAction.StopForToday);
-    });
-
-    it('leaves the daily card values null until the value run fills them', () => {
-        const view = adviceViewModel(
-            ADVICE_TEXTS,
-            fundedAdvisor().assemble([]),
-            NO_PERSONAL_LIMITS,
-        );
-
-        if (view.kind !== AdviceDisplayKind.Ready) {
-            throw new Error('expected ready advice');
-        }
-        expect(view.dailyPlanCard?.valueNow).toBeNull();
-        expect(view.dailyPlanCard?.valueAfterWin).toBeNull();
-        expect(view.dailyPlanCard?.valueAfterLoss).toBeNull();
-    });
-
-    it('shows the daily card values the value run filled in', () => {
-        const advice = fundedAdvisor().assemble([]);
-        const filled = {
-            ...advice,
-            dailyPlanCard:
-                advice.dailyPlanCard === null
-                    ? null
-                    : {
-                          ...advice.dailyPlanCard,
-                          valueAfterLoss: 700,
-                          valueAfterWin: 1400,
-                          valueNow: 1000,
-                      },
-        };
-
-        const view = adviceViewModel(ADVICE_TEXTS, filled, NO_PERSONAL_LIMITS);
-
-        if (view.kind !== AdviceDisplayKind.Ready) {
-            throw new Error('expected ready advice');
-        }
-        expect(view.dailyPlanCard?.valueNow).toBe(1000);
-        expect(view.dailyPlanCard?.valueAfterWin).toBe(1400);
-        expect(view.dailyPlanCard?.valueAfterLoss).toBe(700);
+            adviceViewModel(ADVICE_TEXTS, stopped, NO_PERSONAL_LIMITS),
+        ).toMatchObject({ action: AccountAction.StopForToday });
     });
 });
 

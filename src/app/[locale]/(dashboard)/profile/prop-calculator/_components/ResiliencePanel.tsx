@@ -7,6 +7,7 @@ import { knownCaption, StatStrip } from '~/components/StatStrip';
 import {
     DataTable,
     type DataTableColumn,
+    DataTableColumnKind,
     DataTableKind,
 } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
@@ -76,9 +77,14 @@ export default function ResiliencePanel({
                 rows={data?.rows ?? null}
                 skeletonRows={listedStreaks(baseInputs).length}
             />
+            <p className="m-0 text-sm text-pretty text-ink-muted">
+                {t('resilience.damageLimit', {
+                    amount: format.currency(baseInputs.plan.drawdown.amount),
+                })}
+            </p>
 
             {data === null ? (
-                <p className="m-0 text-xs">
+                <p className="m-0 text-sm">
                     <SampledText>
                         {t.rich('resilience.safeRisk', {
                             losses: '10',
@@ -94,11 +100,19 @@ export default function ResiliencePanel({
                 </p>
             ) : (
                 data.p95 > 0 && (
-                    <p className="m-0 text-xs text-muted-foreground">
+                    <p className="m-0 text-sm text-ink-muted">
                         {t.rich('resilience.safeRisk', {
                             losses: String(data.p95),
-                            percent: format.percent(data.safeRiskPct / 100, 2),
-                            risk: format.wholeOrCentsCurrency(data.safeRisk),
+                            percent: format.exactPercent(
+                                Math.round(data.safeRiskPct * 100) / 10_000,
+                            ),
+                            risk: data.isJustUnderSplit
+                                ? t('resilience.justUnder', {
+                                      amount: format.wholeOrCentsCurrency(
+                                          data.evenSplit,
+                                      ),
+                                  })
+                                : format.wholeOrCentsCurrency(data.safeRisk),
                             strong: (chunks) => (
                                 <span className="font-semibold text-foreground tabular-nums">
                                     {chunks}
@@ -158,6 +172,7 @@ function ResilienceTable({
                           ),
                           header: t('resilience.occurs'),
                           id: 'prob',
+                          meta: { kind: DataTableColumnKind.Number },
                           sortUndefined: 'last',
                       } satisfies DataTableColumn<ResilienceRow>,
                   ]
@@ -167,6 +182,7 @@ function ResilienceTable({
                 cell: ({ row }) => format.currency(row.original.damage),
                 header: t('resilience.damage'),
                 id: 'damage',
+                meta: { kind: DataTableColumnKind.Number },
             },
             {
                 accessorFn: (r) => (r.survives ? 1 : 0),
@@ -174,7 +190,7 @@ function ResilienceTable({
                     t(
                         row.original.survives
                             ? 'resilience.yes'
-                            : 'resilience.bust',
+                            : 'resilience.no',
                     ),
                 header: t('resilience.survives'),
                 id: 'survives',

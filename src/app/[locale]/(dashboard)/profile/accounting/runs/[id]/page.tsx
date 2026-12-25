@@ -1,32 +1,47 @@
 import { type Metadata } from 'next';
+import { cache, Suspense } from 'react';
 
 import { accountingRunMetadata } from '~/app/[locale]/(dashboard)/profile/accounting/_components/accountingMetadata';
-import { AccountingPageFrame } from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingPageFrame';
-import { AccountingSection } from '~/app/[locale]/(dashboard)/profile/accounting/_components/AccountingSection';
 import { RunDetail } from '~/app/[locale]/(dashboard)/profile/accounting/_components/RunDetail';
+import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 import { requireRootUser } from '~/lib/auth/guards';
 import { loadOrNotFound, routeIdOrNotFound } from '~/trpc/loadOrNotFound';
 import { caller, HydrateClient, prefetch, trpc } from '~/trpc/server';
+
+const loadRun = cache((id: string) =>
+    loadOrNotFound(() =>
+        caller.accounting.runs.get({ id: routeIdOrNotFound(id) }),
+    ),
+);
 
 export default function AccountingRunDetailPage({
     params,
 }: PageProps<'/[locale]/profile/accounting/runs/[id]'>) {
     return (
-        <AccountingPageFrame
-            className="app-accounting__run-detail"
-            pending={<RunDetail initial={undefined} />}
-            section={AccountingSection.RunDetail}
-        >
-            <AccountingRunDetailContent params={params} />
-        </AccountingPageFrame>
+        <PageTransition>
+            <div className="app-accounting__run-detail">
+                <Suspense
+                    fallback={
+                        <PendingPage>
+                            <RunDetail initial={undefined} />
+                        </PendingPage>
+                    }
+                >
+                    <AccountingRunDetailContent params={params} />
+                </Suspense>
+            </div>
+        </PageTransition>
     );
 }
 
 export async function generateMetadata({
     params,
 }: PageProps<'/[locale]/profile/accounting/runs/[id]'>): Promise<Metadata> {
+    await requireRootUser();
     const { id } = await params;
-    return accountingRunMetadata(id);
+    const { createdAt } = await loadRun(id);
+    return accountingRunMetadata(createdAt);
 }
 
 async function AccountingRunDetailContent({
@@ -35,9 +50,7 @@ async function AccountingRunDetailContent({
     await requireRootUser();
     const { id } = await params;
     const [run] = await Promise.all([
-        loadOrNotFound(() =>
-            caller.accounting.runs.get({ id: routeIdOrNotFound(id) }),
-        ),
+        loadRun(id),
         prefetch(trpc.accounting.credentials.list.queryOptions()),
     ]);
     return (

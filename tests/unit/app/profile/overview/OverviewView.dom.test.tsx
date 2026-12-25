@@ -64,6 +64,7 @@ const FULL: ProfileOverview = {
             kind: AttentionKind.MissingOutcome,
         },
     ],
+    isPlanToReview: false,
     payouts: [
         {
             accountLabel: 'Funded 50K',
@@ -87,6 +88,7 @@ const FULL: ProfileOverview = {
 const EMPTY: ProfileOverview = {
     assessments: [],
     attention: [],
+    isPlanToReview: true,
     payouts: [],
     prep: null,
     program: null,
@@ -202,7 +204,7 @@ describe('OverviewView', () => {
 
     it('lists what needs doing and what was lifted', () => {
         const text = show(FULL);
-        expect(text).toContain('3 of 7 done today.');
+        expect(text).toContain('3 of 7 doneToday');
         expect(text).toContain('Record 2 outcomes');
         expect(text).toContain('Week 5, day 3');
         expect(text).toContain('20 sets, 1 h 15 min');
@@ -221,7 +223,7 @@ describe('OverviewView', () => {
         show(FULL);
         expect(router.refresh).not.toHaveBeenCalled();
         const text = show({ ...FULL, prep: { ...PREP, date: '2026-12-22' } });
-        expect(text).toContain('3 of 7 done for 22 Dec.');
+        expect(text).toContain('3 of 7 done22 Dec');
         expect(router.refresh).toHaveBeenCalledTimes(1);
     });
 
@@ -231,12 +233,12 @@ describe('OverviewView', () => {
             attention: [],
             prep: { ...PREP, openChecks: [] },
         });
-        expect(text).not.toContain('Finish today’s preparation');
+        expect(text).not.toContain('Finish your preparation');
         expect(text).toContain('Nothing to do');
     });
 
     it('switches the chart', () => {
-        expect(show(FULL)).toContain('Your trades added up, in R.');
+        expect(show(FULL)).toContain('R is your risk per trade.');
         expect(chooseChart('Plan followed')).toContain(
             'Most common deviation: Entered late.',
         );
@@ -246,27 +248,57 @@ describe('OverviewView', () => {
     it('reads in Dutch on the Dutch site', () => {
         const text = showInDutch(FULL);
         for (const expected of [
-            'Woensdag 23 dec 2026',
-            'Vandaag 3 van de 7 gedaan.',
+            'Woensdag 23 dec 2026: je trading en training.',
+            '3 van de 7 gedaan',
             '92,5 kg voor 5 herhalingen',
         ]) {
             expect(text).toContain(expected);
         }
     });
 
-    it('shows calm empty states without a division by zero', () => {
+    it('gives a new account its first steps and no figures', () => {
         const text = show(EMPTY);
         for (const expected of [
-            'Add a trading plan',
-            'No workouts yet',
-            'Nothing in this period',
+            'Welcome. Start with the first step under To do.',
+            'Review your starter plan',
+            'No workouts yetYour workouts and records appear here.Start workout',
             'No trades yet',
-            'None added yet',
-            'No payout in 90 days',
+            'Run the checklist',
         ]) {
             expect(text).toContain(expected);
         }
-        expect(text).not.toContain('NaN');
+        for (const wrong of [
+            'NaN',
+            'Win rate',
+            'Paid out',
+            'Result per day',
+            'Progress',
+            'Last 28 days',
+        ]) {
+            expect(text).not.toContain(wrong);
+        }
         expect(skeletons(container)).toBe(0);
+    });
+
+    it('shows the figures and charts of lifting only when there are no trades', () => {
+        const text = show({
+            ...EMPTY,
+            workouts: FULL.workouts,
+        });
+        expect(text).toContain('Progress');
+        expect(text).toContain('Workouts');
+        expect(text).not.toContain('Win rate');
+        expect(text).not.toContain('Result per day');
+        expect(container.querySelector('[role="radio"]')).toBeNull();
+    });
+
+    it('asks to look at the starter plan next to the preparation', () => {
+        expect(show(FULL)).not.toContain('Review your starter plan');
+        const text = show({ ...FULL, isPlanToReview: true });
+        expect(text).toContain('Review your starter plan');
+        expect(text).toContain('Finish your preparation');
+        expect(
+            container.querySelector('a[href="/profile/trading-plans"]'),
+        ).not.toBeNull();
     });
 });

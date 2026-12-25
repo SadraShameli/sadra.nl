@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 
+import { evalEndDayOf } from './sampledPaths';
 import { SampledPathsChart } from './SampledPathsChart';
 
 interface Properties {
@@ -25,6 +26,7 @@ export default function EquityCurveChartView({ result }: Properties) {
         <SampledPathsChart
             className="app-prop-calculator__equity-curve-chart"
             curves={result.sampleEquityCurves}
+            evalEndDay={evalEndDayOf(result)}
             limits={limits}
             medianLabel={t('series.medianPath')}
             sampleLabel={t('series.samplePath')}

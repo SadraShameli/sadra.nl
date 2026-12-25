@@ -44,6 +44,7 @@ export interface LiveToolCalculatorInputs {
     readonly seed: number;
     readonly stopPoints: null | number;
     readonly tradesPerDay: number;
+    readonly trials: number;
     readonly winrate: number;
 }
 
@@ -52,7 +53,7 @@ export type LiveToolModel =
 
 export interface LiveToolModeled {
     readonly notes: readonly LiveToolNote[];
-    readonly simInputs: LiveSimInputs;
+    readonly simInputs: LiveToolSimInputs;
     readonly status: LiveToolStatus.Modeled;
 }
 
@@ -68,7 +69,8 @@ export interface LiveToolRefused {
 
 export type LiveToolRulebook = Pick<RulebookParameters, 'payout'>;
 
-export const LIVE_TOOL_TRIALS = 200;
+export type LiveToolSimInputs = LiveSimInputs &
+    Required<Pick<LiveSimInputs, 'payoutRequestSize' | 'retainedCushion'>>;
 
 export function buildLiveToolModel(
     inputs: LiveToolCalculatorInputs,
@@ -125,6 +127,7 @@ export function liveToolModelCacheKey(
         seed: inputs.seed,
         stopPoints: inputs.stopPoints,
         tradesPerDay: inputs.tradesPerDay,
+        trials: inputs.trials,
         winrate: inputs.winrate,
     });
 }
@@ -164,7 +167,7 @@ export function modeledLiveTool(
         };
     }
     const payoutRequestSize = effectivePayoutRequest(plan, requestedPayout);
-    const simInputs: LiveSimInputs = {
+    const simInputs: LiveToolSimInputs = {
         horizonDays: TRADING_DAYS_PER_YEAR,
         instrument: inputs.instrument,
         payoutRequestSize,
@@ -174,7 +177,7 @@ export function modeledLiveTool(
         seed: inputs.seed,
         stopPoints: inputs.stopPoints,
         tradesPerDay: inputs.tradesPerDay,
-        trials: LIVE_TOOL_TRIALS,
+        trials: inputs.trials,
         winrate: inputs.winrate,
     };
     return {

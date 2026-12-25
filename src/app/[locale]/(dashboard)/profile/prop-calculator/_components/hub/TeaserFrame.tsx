@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-import { Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { ToolPanel } from '~/components/ToolPanel';
@@ -17,17 +16,12 @@ export function TeaserFrame({
 }) {
     const t = useTranslations('propToolPages.hub.accounts');
     return (
-        <section aria-labelledby={TEASER_HEADING_ID} className="mt-10">
+        <section aria-labelledby={TEASER_HEADING_ID}>
             <ToolPanel
                 actions={action}
                 className={cn('app-prop-calculator__accounts-teaser')}
-                contentClassName="gap-6"
-                title={
-                    <span className="flex items-center gap-2">
-                        <Wallet aria-hidden className="size-4 text-primary" />
-                        {t('title')}
-                    </span>
-                }
+                contentClassName="min-h-64 gap-4 md:min-h-18.75"
+                title={t('title')}
                 titleId={TEASER_HEADING_ID}
             >
                 {children}

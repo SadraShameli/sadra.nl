@@ -44,7 +44,7 @@ export const dutchFirmEngagementReasonMessages: Translated<
     other: 'Anders',
     'payout-issue': 'Probleem met een payout',
     'rules-changed': 'Regels gewijzigd',
-    'sent-live': 'Live gezet',
+    'sent-live': 'Live gegaan',
 };
 
 export const dutchFirmEngagementStatusMessages: Translated<
@@ -129,7 +129,7 @@ export const dutchAccountEventKindMessages: Translated<
     edited: 'Bewerkt',
     'eval-passed': 'Eval geslaagd',
     'funded-reset': 'Funded reset',
-    'moved-live': 'Live gezet',
+    'moved-live': 'Live gegaan',
     purchased: 'Gekocht',
     refunded: 'Terugbetaald',
     reopened: 'Heropend',

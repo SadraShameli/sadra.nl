@@ -154,7 +154,6 @@ export interface WeeklyReviewResult {
     readonly asOf: string;
     readonly corruptRows: readonly WeeklyReviewCorruptRow[];
     readonly ledgerOnlyExcludedCount: number;
-    readonly nothingToRecordNotice: string;
     readonly notUpdatedCount: number;
     readonly notUpdatedNotice: null | string;
     readonly rows: readonly WeeklyReviewRow[];
@@ -374,7 +373,6 @@ export function buildWeeklyReview(
         corruptRows,
         ledgerOnlyExcludedCount:
             input.accounts.filter(isActiveLedgerOnly).length,
-        nothingToRecordNotice: nothingToRecordNoticeOf(text, rows),
         notUpdatedCount: rows.filter(isNotUpdated).length,
         notUpdatedNotice: notUpdatedNoticeOf(text, rows),
         rows,
@@ -534,14 +532,6 @@ function brandedCentsOrNull(cents: null | number) {
     return cents === null ? null : usdCents(cents);
 }
 
-function canRecordUnchanged(row: WeeklyReviewRow): boolean {
-    return (
-        row.entryKind === WeeklyReviewEntryKind.Unchanged &&
-        !row.isBlocked &&
-        row.unchangedBlockReason === null
-    );
-}
-
 function decisionEntryFor(
     row: WeeklyReviewRow,
     acceptedAccountIds: ReadonlySet<string>,
@@ -612,16 +602,6 @@ function entryOf(
         sizedAsOf: previous.asOf,
         unchangedSince: isAlreadyRecorded ? null : previous.asOf,
     };
-}
-
-function headlineLabelOf(
-    { t }: WeeklyReviewText,
-    engineText: EngineText,
-    rulebook: RulebookParameters,
-): string {
-    return t('sizing.headline', {
-        rule: documentedRuleLabel(engineText, rulebookDeviation(rulebook)),
-    });
 }
 
 function isActiveLedgerOnly(account: WeeklyReviewAccountInput): boolean {
@@ -775,30 +755,14 @@ function missingFieldLabelsFor(
     ];
 }
 
-function nothingToRecordNoticeOf(
-    { t }: WeeklyReviewText,
-    rows: readonly WeeklyReviewRow[],
-): string {
-    return rows.some(canRecordUnchanged)
-        ? t('nothingToRecordUnchanged', { option: t('recordUnchanged') })
-        : t('nothingToRecord');
-}
-
 function notUpdatedNoticeOf(
     { t }: WeeklyReviewText,
     rows: readonly WeeklyReviewRow[],
 ): null | string {
-    const notUpdated = rows.filter(isNotUpdated);
-    const count = notUpdated.length;
-    if (count === 0) return null;
-    const accounts = String(count);
-    return notUpdated.some(canRecordUnchanged)
-        ? t('notUpdatedUnchanged', {
-              accounts,
-              count,
-              option: t('recordUnchanged'),
-          })
-        : t('notUpdated', { accounts, count });
+    const count = rows.filter(isNotUpdated).length;
+    return count === 0
+        ? null
+        : t('notUpdated', { accounts: String(count), count });
 }
 
 function payoutsOf(
@@ -845,7 +809,6 @@ function previousAcceptedRiskCents(
     if (missingFieldLabelsFor(text, accountsText, rules, previous).length > 0)
         return null;
     const sizing = sizingFor(
-        text,
         engineText,
         account,
         plan,
@@ -946,7 +909,6 @@ function reviewRowFor(
         : unchangedBlockReason !== null && hasSameDayPayout
           ? { kind: WeeklyReviewSizingKind.NewBalanceNeeded as const }
           : sizingFor(
-                text,
                 engineText,
                 account,
                 plan,
@@ -1025,7 +987,6 @@ function reviewRowFor(
 }
 
 function sizingFor(
-    text: WeeklyReviewText,
     engineText: EngineText,
     account: WeeklyReviewAccountInput,
     plan: Plan,
@@ -1086,10 +1047,9 @@ function sizingFor(
         return headlineRiskCents === undefined
             ? { kind: WeeklyReviewSizingKind.ReconstructionFailed }
             : {
-                  headlineLabel: headlineLabelOf(
-                      text,
+                  headlineLabel: documentedRuleLabel(
                       engineText,
-                      input.rulebook,
+                      rulebookDeviation(input.rulebook),
                   ),
                   headlineRiskCents,
                   kind: WeeklyReviewSizingKind.Ready,

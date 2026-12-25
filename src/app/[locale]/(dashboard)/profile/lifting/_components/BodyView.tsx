@@ -1,119 +1,182 @@
 'use client';
-import { zodResolver } from '@hookform/resolvers/zod';
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { subDays } from 'date-fns';
-import { LineChart, Plus, Ruler } from 'lucide-react';
-import { useEffect, useId, useMemo, useState } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Ruler } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import { labelColumn } from '~/app/[locale]/(dashboard)/profile/lifting/_components/shared/labelColumn';
 import { ChartSkeleton } from '~/components/ChartSkeleton';
-import { FilterToolbar } from '~/components/FilterToolbar';
-import { LoadedContent, LoadNotice } from '~/components/LoadedContent';
+import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import { deleteRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
-import { Button } from '~/components/ui/button';
-import { ChartEmpty } from '~/components/ui/chart/chart-empty';
 import { unitTicks } from '~/components/ui/chart/tick-text';
 import {
     DataTable,
+    DataTableCardPriority,
     type DataTableColumn,
+    DataTableColumnKind,
     DataTableFilterFunction,
-    type DataTableSlot,
 } from '~/components/ui/data-table';
 import { DataTableDateRange } from '~/components/ui/data-table-date-range';
 import { DataTableFacetSelect } from '~/components/ui/data-table-facet-select';
-import { DatePicker } from '~/components/ui/date-picker';
-import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
-import { Field, FieldError, FieldLabel } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '~/components/ui/select';
-import { SkeletonText } from '~/components/ui/skeleton';
-import { Textarea } from '~/components/ui/textarea';
+import { EmptyStatePanel, NoMatchesState } from '~/components/ui/empty-state';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import {
     useDisplayDate,
     useDisplayDateTime,
 } from '~/components/useDisplayDateTime';
 import { useToday } from '~/components/useToday';
-import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
-import { type TextContext, type Translator } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import { MeasurementUnitConversion } from '~/lib/lifting/format';
-import {
-    type CreateMeasurementInput,
-    measurementInputSchema,
-} from '~/lib/lifting/schemas';
+import { calendarWeekStart } from '~/lib/lifting/localWeek';
 import {
     MEASUREMENT_KIND_VALUES,
-    MEASUREMENT_UNIT_VALUES,
     type MeasurementKind,
-    type MeasurementUnit,
     type UnitLength,
     type UnitWeight,
+    type WeekStart,
 } from '~/lib/lifting/types';
-import { type RouterOutputs, useTRPC } from '~/trpc/react';
+import { useTRPC } from '~/trpc/react';
 
-import { INITIAL_MEASUREMENT_KIND } from './initialQueries';
+import { AddMeasurement } from './AddMeasurement';
+import {
+    measurementKindName,
+    measurementLabel,
+    type MeasurementRow,
+    measurementUnitFor,
+    measurementValue,
+} from './measurementText';
 import { TrendChart } from './TrendChart';
 
-type MeasurementRow = RouterOutputs['lifting']['measurement']['list'][number];
+const CHANGE_DAYS = 30;
+const EXPECTED_MEASUREMENTS = 6;
 
-const TAPE_KINDS: ReadonlySet<MeasurementKind> = new Set([
-    'arm_l',
-    'arm_r',
-    'calf_l',
-    'calf_r',
-    'chest',
-    'hip',
-    'neck',
-    'thigh_l',
-    'thigh_r',
-    'waist',
-]);
-
-const MEASUREMENT_FRACTION_DIGITS = 3;
-
-interface Stats {
-    bodyfat: MeasurementRow | undefined;
-    total: number;
-    weight: MeasurementRow | undefined;
-    weightDelta30d: null | number;
+interface WeightChange {
+    readonly from: MeasurementRow;
+    readonly value: number;
 }
 
 export function BodyView() {
     const { t } = useText('lifting');
-    const today = useToday();
     const api = useTRPC();
-    const queryClient = useQueryClient();
     const settings = useQuery(api.lifting.settings.get.queryOptions());
     const unitWeight = settings.data?.unitWeight ?? 'kg';
-    const unitLength = settings.data?.unitLength ?? 'cm';
-
     const measurements = useQuery(
         api.lifting.measurement.list.queryOptions({}),
     );
+    const rows = useMemo(() => measurements.data ?? [], [measurements.data]);
+    const isLoading = measurements.isPending || settings.isPending;
+    const isUnavailable =
+        measurements.isError && measurements.data === undefined;
 
-    const create = useMutation(
-        api.lifting.measurement.create.mutationOptions({
-            onError: (error) => toast.error(error.message),
-            onSuccess: async () => {
-                toast.success(t('body.saved'));
-                await queryClient.invalidateQueries(
-                    api.lifting.measurement.list.pathFilter(),
-                );
-            },
-        }),
+    return (
+        <div className="flex flex-col gap-6">
+            <LoadNotice noun={t('nouns.unitSettings')} query={settings} />
+            <LoadNotice noun={t('body.noun')} query={measurements} />
+            {isUnavailable ? null : measurements.data?.length === 0 ? (
+                <EmptyStatePanel
+                    action={<AddMeasurement />}
+                    description={t('body.emptyDescription')}
+                    icon={Ruler}
+                    title={t('body.emptyTitle')}
+                />
+            ) : (
+                <>
+                    <BodyFigures
+                        isLoading={isLoading}
+                        rows={rows}
+                        unitWeight={unitWeight}
+                    />
+                    <MeasurementTrend
+                        isLoading={isLoading}
+                        rows={rows}
+                        unitLength={settings.data?.unitLength ?? 'cm'}
+                        unitWeight={unitWeight}
+                    />
+                    <ToolPanel title={t('body.measurements')}>
+                        <MeasurementsTable
+                            isLoading={isLoading}
+                            rows={rows}
+                            weekStart={settings.data?.weekStart}
+                        />
+                    </ToolPanel>
+                </>
+            )}
+        </div>
     );
+}
+
+function BodyFigures({
+    isLoading,
+    rows,
+    unitWeight,
+}: {
+    readonly isLoading: boolean;
+    readonly rows: readonly MeasurementRow[];
+    readonly unitWeight: UnitWeight;
+}) {
+    const formatDate = useDisplayDate();
+    const { format, t } = useText('lifting');
+    const change = useMemo(
+        () => weightChangeOf(rows, unitWeight),
+        [rows, unitWeight],
+    );
+    const latest = (kind: MeasurementKind, label: string) => {
+        const row = rows.find((candidate) => candidate.kind === kind);
+        return {
+            caption: row ? formatDate(row.takenAt) : '\u{A0}',
+            id: kind,
+            label,
+            value: row ? measurementValue(format, row) : <MissingValue />,
+        };
+    };
+    return (
+        <StatStrip
+            isLoading={isLoading}
+            items={[
+                latest('weight', t('body.latestWeight')),
+                {
+                    caption: change
+                        ? t('body.changeFrom', {
+                              weight: measurementValue(format, change.from),
+                          })
+                        : '\u{A0}',
+                    id: 'change',
+                    label: t('body.change'),
+                    value: change ? (
+                        format.withUnit(
+                            format.signed(change.value, 1),
+                            unitWeight,
+                        )
+                    ) : (
+                        <MissingValue reason={t('body.changeMissing')} />
+                    ),
+                },
+                latest('bodyfat', t('body.latestBodyfat')),
+                latest('waist', t('body.latestWaist')),
+            ]}
+        />
+    );
+}
+
+function MeasurementsTable({
+    isLoading,
+    rows,
+    weekStart,
+}: {
+    readonly isLoading: boolean;
+    readonly rows: MeasurementRow[];
+    readonly weekStart: undefined | WeekStart;
+}) {
+    const formatDateTime = useDisplayDateTime();
+    const { format, t } = useText('lifting');
+    const today = useToday();
+    const api = useTRPC();
+    const queryClient = useQueryClient();
     const remove = useMutation(
         api.lifting.measurement.delete.mutationOptions({
             onError: (error) => toast.error(error.message),
@@ -123,620 +186,195 @@ export function BodyView() {
                 ),
         }),
     );
-
-    const rows = useMemo(() => measurements.data ?? [], [measurements.data]);
-    const stats = useStats(rows, unitWeight);
-    const areMeasurementsUnavailable =
-        measurements.isError && measurements.data === undefined;
-
-    return (
-        <div className="flex flex-col gap-6">
-            <LoadNotice noun={t('nouns.unitSettings')} query={settings} />
-            <AddMeasurementCard
-                isUnitPending={settings.isPending}
-                onCreate={(v) => create.mutate(v)}
-                pending={create.isPending}
-                unitLength={unitLength}
-                unitWeight={unitWeight}
-            />
-
-            {!areMeasurementsUnavailable && (
-                <BodyStatStrip
-                    isLoading={measurements.isPending}
-                    stats={stats}
-                    unitWeight={unitWeight}
-                />
-            )}
-
-            <MeasurementTrendChart
-                unitLength={unitLength}
-                unitWeight={unitWeight}
-            />
-
-            <ToolPanel
-                contentClassName="flex flex-col gap-4"
-                title={t('body.history')}
-            >
-                <LoadedContent noun={t('body.noun')} query={measurements}>
-                    {!measurements.isPending && rows.length === 0 ? (
-                        <EmptyState
-                            description={t('body.emptyDescription')}
-                            icon={Ruler}
-                            title={t('body.emptyTitle')}
-                        />
-                    ) : (
-                        <MeasurementsHistoryTable
-                            headerActions={(table) => (
-                                <>
-                                    <DataTableFacetSelect
-                                        column={table.getColumn('kind')}
-                                        label={t('shared.kind')}
-                                        placeholder={t('shared.allKinds')}
-                                    />
-                                    <DataTableFacetSelect
-                                        column={table.getColumn('unit')}
-                                        label={t('body.unit')}
-                                        placeholder={t('body.allUnits')}
-                                    />
-                                    <DataTableDateRange
-                                        column={table.getColumn('takenAt')}
-                                        label={t('body.loggedDate')}
-                                        maxDate={today}
-                                        placeholder={t('shared.anyTime')}
-                                    />
-                                </>
-                            )}
-                            isLoading={measurements.isPending}
-                            onDelete={(id) => remove.mutate({ id })}
-                            rows={rows}
-                        />
-                    )}
-                </LoadedContent>
-            </ToolPanel>
-        </div>
-    );
-}
-
-function AddMeasurementCard({
-    isUnitPending,
-    onCreate,
-    pending,
-    unitLength,
-    unitWeight,
-}: {
-    isUnitPending: boolean;
-    onCreate: (v: CreateMeasurementInput) => void;
-    pending: boolean;
-    unitLength: UnitLength;
-    unitWeight: UnitWeight;
-}) {
-    const { t } = useText('lifting');
-    const today = useToday();
-    const form = useForm<CreateMeasurementInput>({
-        defaultValues: {
-            kind: 'weight',
-            notes: '',
-            unit: defaultUnitFor('weight', unitWeight, unitLength),
-            valueNumeric: 0,
-        },
-        resolver: zodResolver(measurementInputSchema),
-    });
-    const formId = useId();
-
-    const kind = useWatch({ control: form.control, name: 'kind' });
-
-    useEffect(() => {
-        form.setValue('unit', defaultUnitFor(kind, unitWeight, unitLength));
-    }, [kind, unitWeight, unitLength, form]);
-
-    useEffect(() => {
-        form.setValue('takenAt', new Date());
-    }, [form]);
-
-    const onSubmit = form.handleSubmit((values) => {
-        onCreate({
-            ...values,
-            notes: values.notes?.trim() ? values.notes : null,
-        });
-        form.reset({
-            kind: values.kind,
-            notes: '',
-            takenAt: new Date(),
-            unit: values.unit,
-            valueNumeric: 0,
-        });
-    });
-
-    return (
-        <ToolPanel title={t('body.add')}>
-            <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-                    <Controller
-                        control={form.control}
-                        name="kind"
-                        render={({ field, fieldState }) => (
-                            <Field data-invalid={fieldState.invalid}>
-                                <FieldLabel
-                                    className="text-xs text-muted-foreground"
-                                    htmlFor={`${formId}-kind`}
-                                >
-                                    {t('shared.kind')}
-                                </FieldLabel>
-                                <Select
-                                    onValueChange={field.onChange}
-                                    value={field.value}
-                                >
-                                    <SelectTrigger
-                                        aria-invalid={fieldState.invalid}
-                                        id={`${formId}-kind`}
-                                    >
-                                        <SelectValue>
-                                            {measurementKindName(
-                                                t,
-                                                field.value,
-                                            )}
-                                        </SelectValue>
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {MEASUREMENT_KIND_VALUES.map((k) => (
-                                            <SelectItem key={k} value={k}>
-                                                {measurementKindName(t, k)}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <FieldError errors={[fieldState.error]} />
-                            </Field>
-                        )}
-                    />
-                    <Controller
-                        control={form.control}
-                        name="valueNumeric"
-                        render={({ field, fieldState }) => (
-                            <Field data-invalid={fieldState.invalid}>
-                                <FieldLabel
-                                    className="text-xs text-muted-foreground"
-                                    htmlFor={`${formId}-valueNumeric`}
-                                >
-                                    {t('body.value')}
-                                </FieldLabel>
-                                <Input
-                                    aria-invalid={fieldState.invalid}
-                                    id={`${formId}-valueNumeric`}
-                                    inputMode="decimal"
-                                    onChange={(event) => {
-                                        const n = Number(event.target.value);
-                                        field.onChange(
-                                            Number.isFinite(n) ? n : 0,
-                                        );
-                                    }}
-                                    ref={field.ref}
-                                    step="any"
-                                    type="number"
-                                    value={field.value}
-                                />
-                                <FieldError errors={[fieldState.error]} />
-                            </Field>
-                        )}
-                    />
-                    <Controller
-                        control={form.control}
-                        name="unit"
-                        render={({ field, fieldState }) => (
-                            <Field data-invalid={fieldState.invalid}>
-                                <FieldLabel
-                                    className="text-xs text-muted-foreground"
-                                    htmlFor={`${formId}-unit`}
-                                >
-                                    {t('body.unit')}
-                                </FieldLabel>
-                                <Select
-                                    onValueChange={field.onChange}
-                                    value={field.value}
-                                >
-                                    <SelectTrigger
-                                        aria-invalid={fieldState.invalid}
-                                        id={`${formId}-unit`}
-                                    >
-                                        <SelectValue>
-                                            {isUnitPending ? (
-                                                <SkeletonText className="w-8" />
-                                            ) : (
-                                                field.value
-                                            )}
-                                        </SelectValue>
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {MEASUREMENT_UNIT_VALUES.map((u) => (
-                                            <SelectItem key={u} value={u}>
-                                                {u}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <FieldError errors={[fieldState.error]} />
-                            </Field>
-                        )}
-                    />
-                    <Controller
-                        control={form.control}
-                        name="takenAt"
-                        render={({ field, fieldState }) => (
-                            <Field data-invalid={fieldState.invalid}>
-                                <FieldLabel
-                                    className="text-xs text-muted-foreground"
-                                    htmlFor={`${formId}-takenAt`}
-                                >
-                                    {t('body.when')}
-                                </FieldLabel>
-                                <DatePicker
-                                    className="w-full"
-                                    id={`${formId}-takenAt`}
-                                    maxDate={today}
-                                    onChange={(d) =>
-                                        field.onChange(d ?? undefined)
-                                    }
-                                    placeholder={
-                                        field.value === undefined &&
-                                        !fieldState.isDirty
-                                            ? ''
-                                            : undefined
-                                    }
-                                    value={field.value}
-                                />
-                                <FieldError errors={[fieldState.error]} />
-                            </Field>
-                        )}
-                    />
-                </div>
-                <Controller
-                    control={form.control}
-                    name="notes"
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel
-                                className="text-xs text-muted-foreground"
-                                htmlFor={`${formId}-notes`}
-                            >
-                                {t('body.notesOptional')}
-                            </FieldLabel>
-                            <Textarea
-                                aria-invalid={fieldState.invalid}
-                                className="min-h-16 text-sm"
-                                id={`${formId}-notes`}
-                                placeholder={t('body.notesPlaceholder')}
-                                {...field}
-                                value={field.value ?? ''}
-                            />
-                            <FieldError errors={[fieldState.error]} />
-                        </Field>
-                    )}
-                />
-                <div className="flex justify-end">
-                    <Button className="gap-2" disabled={pending} type="submit">
-                        <Plus className="size-4" />
-                        {t(pending ? 'shared.saving' : 'body.add')}
-                    </Button>
-                </div>
-            </form>
-        </ToolPanel>
-    );
-}
-
-function BodyStatStrip({
-    isLoading,
-    stats,
-    unitWeight,
-}: {
-    isLoading: boolean;
-    stats: Stats;
-    unitWeight: UnitWeight;
-}) {
-    const formatDate = useDisplayDate();
-    const { format, t } = useText('lifting');
-    const deltaLabel =
-        stats.weightDelta30d === null ? (
-            <MissingValue reason={t('body.deltaMissing')} />
-        ) : (
-            format.withUnit(format.signed(stats.weightDelta30d, 1), unitWeight)
-        );
-    return (
-        <StatStrip
-            isLoading={isLoading}
-            items={[
-                {
-                    id: 'entries',
-                    label: t('body.entries'),
-                    value: stats.total.toString(),
-                },
-                {
-                    caption: stats.weight
-                        ? formatDate(stats.weight.takenAt)
-                        : '\u{A0}',
-                    id: 'latest-weight',
-                    label: t('body.latestWeight'),
-                    value: stats.weight ? (
-                        measurementValue(format, stats.weight)
-                    ) : (
-                        <MissingValue />
-                    ),
-                },
-                {
-                    caption: stats.bodyfat
-                        ? formatDate(stats.bodyfat.takenAt)
-                        : '\u{A0}',
-                    id: 'latest-bodyfat',
-                    label: t('body.latestBodyfat'),
-                    value: stats.bodyfat ? (
-                        measurementValue(format, stats.bodyfat)
-                    ) : (
-                        <MissingValue />
-                    ),
-                },
-                {
-                    caption: t('body.deltaCaption'),
-                    id: 'weight-30-day',
-                    label: t('body.weightDelta'),
-                    value: deltaLabel,
-                },
-            ]}
-        />
-    );
-}
-
-function defaultUnitFor(
-    kind: MeasurementKind,
-    unitWeight: UnitWeight,
-    unitLength: UnitLength,
-): MeasurementUnit {
-    if (kind === 'bodyfat') return '%';
-    return TAPE_KINDS.has(kind) ? unitLength : unitWeight;
-}
-
-function measurementKindName(t: Translator<'lifting'>, value: string): string {
-    const known = MEASUREMENT_KIND_VALUES.find((kind) => kind === value);
-    return known === undefined ? value : t(`labels.measurementKinds.${known}`);
-}
-
-function measurementLabel(
-    { format, t }: TextContext<'lifting'>,
-    measurement: MeasurementRow,
-): string {
-    return `${measurementKindName(t, measurement.kind)} ${measurementValue(format, measurement)}`;
-}
-
-function MeasurementsHistoryTable({
-    headerActions,
-    isLoading,
-    onDelete,
-    rows,
-}: {
-    headerActions?: DataTableSlot<MeasurementRow>;
-    isLoading: boolean;
-    onDelete: (id: string) => void;
-    rows: MeasurementRow[];
-}) {
-    const formatDateTime = useDisplayDateTime();
-    const { format, t } = useText('lifting');
     const columns = useMemo<DataTableColumn<MeasurementRow>[]>(
         () => [
             {
-                ...labelColumn(format, (r: MeasurementRow) =>
-                    measurementKindName(t, r.kind),
+                ...labelColumn(format, (row: MeasurementRow) =>
+                    measurementKindName(t, row.kind),
                 ),
-                cell: ({ row }) => measurementKindName(t, row.original.kind),
                 filterFn: DataTableFilterFunction.Equals,
                 header: t('shared.kind'),
                 id: 'kind',
                 meta: { isRowHeader: true },
             },
             {
-                accessorFn: (r) => r.valueNumeric,
+                accessorFn: ({ valueNumeric }) => valueNumeric,
                 cell: ({ row }) => (
-                    <span className="font-semibold tabular-nums">
+                    <span className="font-semibold">
                         {measurementValue(format, row.original)}
                     </span>
                 ),
                 header: t('body.value'),
                 id: 'value',
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Number,
+                },
             },
             {
-                accessorFn: (r) => r.unit,
-                filterFn: DataTableFilterFunction.Equals,
-                header: t('body.unit'),
-                id: 'unit',
-            },
-            {
-                accessorFn: (r) => new Date(r.takenAt).getTime(),
-                cell: ({ row }) => (
-                    <span className="text-muted-foreground tabular-nums">
-                        {formatDateTime(row.original.takenAt)}
-                    </span>
-                ),
+                accessorFn: ({ takenAt }) => new Date(takenAt).getTime(),
+                cell: ({ row }) => formatDateTime(row.original.takenAt),
                 filterFn: DataTableFilterFunction.InNumberRange,
                 header: t('body.logged'),
                 id: 'takenAt',
+                meta: {
+                    cardPriority: DataTableCardPriority.Main,
+                    kind: DataTableColumnKind.Date,
+                },
             },
             {
-                accessorFn: (r) => r.notes ?? '',
-                cell: ({ row }) =>
-                    row.original.notes ? (
-                        <span className="text-muted-foreground">
-                            {row.original.notes}
-                        </span>
-                    ) : (
-                        <MissingValue />
-                    ),
+                accessorFn: ({ notes }) => notes ?? undefined,
+                cell: ({ row }) => row.original.notes ?? <MissingValue />,
                 header: t('body.notes'),
                 id: 'notes',
+                meta: { cardPriority: DataTableCardPriority.Main },
             },
             rowActionsColumn<MeasurementRow>({
                 actionsOf: (measurement) => [
                     deleteRowAction({
-                        description: t('body.deleteDescription', {
+                        description: t('body.deleteDescription'),
+                        onDelete: () => remove.mutate({ id: measurement.id }),
+                        title: t('body.deleteTitle', {
+                            date: format.date(measurement.takenAt),
                             measurement: measurementLabel(
                                 { format, t },
                                 measurement,
                             ),
                         }),
-                        onDelete: () => onDelete(measurement.id),
-                        title: t('body.deleteTitle'),
                     }),
                 ],
+                isPendingOf: ({ id }) =>
+                    remove.isPending && remove.variables.id === id,
                 labelOf: (measurement) =>
                     measurementLabel({ format, t }, measurement),
             }),
         ],
-        [format, formatDateTime, onDelete, t],
+        [format, formatDateTime, remove, t],
     );
-
     return (
         <DataTable<MeasurementRow>
             columns={columns}
             data={rows}
             emptyState={<NoMatchesState icon={Ruler} noun={t('body.noun')} />}
-            headerActions={headerActions}
-            initialColumnVisibility={{ unit: false }}
+            filterPlaceholder={t('body.search')}
+            headerActions={(table) => (
+                <>
+                    <DataTableFacetSelect
+                        column={table.getColumn('kind')}
+                        label={t('shared.kind')}
+                        placeholder={t('shared.allKinds')}
+                    />
+                    <DataTableDateRange
+                        column={table.getColumn('takenAt')}
+                        label={t('shared.anyTime')}
+                        maxDate={today}
+                        placeholder={t('shared.anyTime')}
+                        weekStartsOn={calendarWeekStart(weekStart)}
+                    />
+                </>
+            )}
+            initialSorting={[{ desc: true, id: 'takenAt' }]}
             isLoading={isLoading}
-            rowId={(r) => r.id}
+            rowId={({ id }) => id}
+            skeletonRows={EXPECTED_MEASUREMENTS}
         />
     );
 }
 
-function MeasurementTrendChart({
+function MeasurementTrend({
+    isLoading,
+    rows,
     unitLength,
     unitWeight,
 }: {
-    unitLength: UnitLength;
-    unitWeight: UnitWeight;
+    readonly isLoading: boolean;
+    readonly rows: readonly MeasurementRow[];
+    readonly unitLength: UnitLength;
+    readonly unitWeight: UnitWeight;
 }) {
     const { format, t } = useText('lifting');
-    const api = useTRPC();
-    const [chartKind, setChartKind] = useState<MeasurementKind>(
-        INITIAL_MEASUREMENT_KIND,
-    );
-
-    const trendData = useQuery(
-        api.lifting.measurement.list.queryOptions({
-            kind: chartKind,
-        }),
-    );
-
-    const displayUnit = defaultUnitFor(chartKind, unitWeight, unitLength);
-
-    const chartPoints = useMemo(
+    const [chosenKind, setChosenKind] = useState<MeasurementKind>();
+    const kinds = useMemo(() => {
+        const measured = new Set(rows.map(({ kind }) => kind));
+        return MEASUREMENT_KIND_VALUES.filter((kind) => measured.has(kind));
+    }, [rows]);
+    const kind =
+        kinds.find((candidate) => candidate === chosenKind) ??
+        kinds[0] ??
+        'weight';
+    const unit = measurementUnitFor(kind, { unitLength, unitWeight });
+    const points = useMemo(
         () =>
-            (trendData.data ?? [])
-                .toReversed()
-                .filter((r) =>
-                    MeasurementUnitConversion.canDisplay(r.unit, displayUnit),
+            rows
+                .filter(
+                    (row) =>
+                        row.kind === kind &&
+                        MeasurementUnitConversion.canDisplay(row.unit, unit),
                 )
-                .map((r) => ({
-                    at: new Date(r.takenAt).getTime(),
+                .map((row) => ({
+                    at: new Date(row.takenAt).getTime(),
                     value: MeasurementUnitConversion.toDisplay(
-                        r.valueNumeric,
-                        r.unit,
-                        displayUnit,
+                        row.valueNumeric,
+                        row.unit,
+                        unit,
                     ),
-                })),
-        [displayUnit, trendData.data],
+                }))
+                .toSorted((first, second) => first.at - second.at),
+        [kind, rows, unit],
     );
-
     return (
-        <ToolPanel title={t('body.trend')}>
-            <FilterToolbar label={t('shared.trendFilters')}>
+        <ToolPanel
+            actions={
                 <ToolbarSelect
+                    disabled={isLoading}
                     label={t('body.trendMeasurement')}
-                    onValueChange={(v) => {
-                        const kind = MEASUREMENT_KIND_VALUES.find(
-                            (k) => k === v,
-                        );
-                        if (kind) setChartKind(kind);
-                    }}
-                    options={MEASUREMENT_KIND_VALUES.map((k) => ({
-                        label: measurementKindName(t, k),
-                        value: k,
-                    }))}
-                    value={chartKind}
+                    onValueChange={(value) =>
+                        setChosenKind(
+                            kinds.find((candidate) => candidate === value),
+                        )
+                    }
+                    options={(kinds.length === 0 ? [kind] : kinds).map(
+                        (value) => ({
+                            label: measurementKindName(t, value),
+                            value,
+                        }),
+                    )}
+                    value={kind}
                 />
-            </FilterToolbar>
-            <LoadedContent noun={t('nouns.trend')} query={trendData}>
-                {trendData.isPending ? (
-                    <ChartSkeleton />
-                ) : chartPoints.length === 0 ? (
-                    <ChartEmpty
-                        description={t('body.trendEmptyDescription')}
-                        icon={LineChart}
-                        title={t('shared.noDataYet')}
-                    />
-                ) : (
-                    <TrendChart
-                        label={measurementKindName(t, chartKind)}
-                        points={chartPoints}
-                        tickTextOf={(scale) =>
-                            unitTicks(format, scale, displayUnit)
-                        }
-                        valueText={(valueNumeric) =>
-                            measurementValue(format, {
-                                unit: displayUnit,
-                                valueNumeric,
-                            })
-                        }
-                    />
-                )}
-            </LoadedContent>
+            }
+            title={t('body.trend')}
+        >
+            {isLoading ? (
+                <ChartSkeleton />
+            ) : (
+                <TrendChart
+                    label={measurementKindName(t, kind)}
+                    points={points}
+                    tickTextOf={(scale) => unitTicks(format, scale, unit)}
+                    valueText={(valueNumeric) =>
+                        measurementValue(format, { unit, valueNumeric })
+                    }
+                />
+            )}
         </ToolPanel>
     );
 }
 
-function measurementValue(
-    format: LocaleFormat,
-    { unit, valueNumeric }: Pick<MeasurementRow, 'unit' | 'valueNumeric'>,
-): string {
-    return format.withUnit(
-        format.number(valueNumeric, MEASUREMENT_FRACTION_DIGITS),
-        unit,
+function weightChangeOf(
+    rows: readonly MeasurementRow[],
+    unitWeight: UnitWeight,
+): null | WeightChange {
+    const weights = rows.filter(
+        ({ kind, unit }) =>
+            kind === 'weight' &&
+            MeasurementUnitConversion.canDisplay(unit, unitWeight),
     );
-}
-
-function useStats(rows: MeasurementRow[], unitWeight: UnitWeight): Stats {
-    return useMemo(() => {
-        const latestByKind = new Map<MeasurementKind, MeasurementRow>();
-        for (const r of rows) {
-            if (!latestByKind.has(r.kind)) {
-                latestByKind.set(r.kind, r);
-            }
-        }
-        const weight = latestByKind.get('weight');
-        const bodyfat = latestByKind.get('bodyfat');
-
-        const inDisplayUnit = (row: MeasurementRow): number =>
-            MeasurementUnitConversion.toDisplay(
-                row.valueNumeric,
-                row.unit,
-                unitWeight,
-            );
-        let weightDelta30d: null | number = null;
-        if (
-            weight &&
-            MeasurementUnitConversion.canDisplay(weight.unit, unitWeight)
-        ) {
-            const cutoff = subDays(new Date(weight.takenAt), 30);
-            const past = rows
-                .filter(
-                    (r) =>
-                        r.kind === 'weight' &&
-                        MeasurementUnitConversion.canDisplay(
-                            r.unit,
-                            unitWeight,
-                        ),
-                )
-                .find((r) => new Date(r.takenAt) <= cutoff);
-            if (past) {
-                weightDelta30d = inDisplayUnit(weight) - inDisplayUnit(past);
-            }
-        }
-
-        return { bodyfat, total: rows.length, weight, weightDelta30d };
-    }, [rows, unitWeight]);
+    const [latest] = weights;
+    if (latest === undefined) return null;
+    const cutoff = subDays(new Date(latest.takenAt), CHANGE_DAYS);
+    const from = weights.find(({ takenAt }) => new Date(takenAt) <= cutoff);
+    if (from === undefined) return null;
+    const shown = ({ unit, valueNumeric }: MeasurementRow) =>
+        MeasurementUnitConversion.toDisplay(valueNumeric, unit, unitWeight);
+    return { from, value: shown(latest) - shown(from) };
 }

@@ -234,9 +234,7 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'error',
-            message: errorText('accounting.runLog.runNotFound', {
-                runId: input.runId,
-            }),
+            message: errorText('accounting.runLog.runNotFound'),
         };
         yield { kind: 'done' };
         return;

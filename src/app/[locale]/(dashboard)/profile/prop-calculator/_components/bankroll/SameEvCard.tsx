@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 
 import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 import {
@@ -11,11 +11,10 @@ import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { useText } from '~/lib/i18n/useText';
-import { type Dollars } from '~/lib/prop-calculator';
 import { LOSS_RISK_DRAWS } from '~/lib/prop-calculator/economics';
 import { stableJson } from '~/lib/stableJson';
 
-import { BankrollField } from './BankrollField';
+import { BankrollNumberId } from './bankrollFields';
 import {
     bankrollSameEvRequest,
     bankrollVariantWithRisk,
@@ -26,19 +25,15 @@ import {
 } from './BankrollRunStatus';
 import { BankrollSection } from './BankrollSection';
 import { readyValue } from './bankrollStatItems';
-import { parseBankrollDollarsField } from './bankrollUrlState';
-import { StrategyBRiskField } from './StrategyBRiskField';
+import { type BankrollFields } from './useBankrollFields';
 import { useBankrollVariant } from './useBankrollVariant';
 import { useToolsRequest } from './useToolsRequest';
 
-const RISK_B_CONFLICT_MESSAGE_ID = 'bankroll-same-ev-risk-b-conflict';
-
-export function SameEvCard() {
+export function SameEvCard({ fields }: { readonly fields: BankrollFields }) {
     const { t } = useText('propToolPages.bankroll.sameEv');
     const { variant: variantA } = useBankrollVariant();
 
-    const [riskB, setRiskB] = useState<Dollars | null>(null);
-    const [bankroll, setBankroll] = useState<Dollars | null>(null);
+    const { bankroll, riskB } = fields.values;
 
     const variantB =
         riskB === null ? null : bankrollVariantWithRisk(variantA, riskB);
@@ -67,48 +62,32 @@ export function SameEvCard() {
         <BankrollSection
             headingId="bankroll-same-ev-heading"
             info={t('info')}
-            inputs={
-                <>
-                    <BankrollField
-                        id="bankroll-same-ev-bankroll"
-                        info={t('bankrollInfo')}
-                        label={t('bankroll')}
-                        onChange={(raw) =>
-                            setBankroll(parseBankrollDollarsField(raw))
-                        }
-                        placeholder={t('bankrollPlaceholder')}
-                    />
-                    <StrategyBRiskField
-                        conflictId={RISK_B_CONFLICT_MESSAGE_ID}
-                        id="bankroll-same-ev-risk-b"
-                        onChange={setRiskB}
-                        risk={riskB}
-                    />
-                </>
-            }
             isComputing={isAwaitingRequestedResult(canRun, worker.state)}
-            results={
-                results === null ? (
-                    <BankrollRunStatus
-                        emptyText={t('empty')}
-                        isRequested={canRun}
-                        skeleton={
-                            <>
-                                <StrategyOutcome label="A" outcome={null} />
-                                <StrategyOutcome label="B" outcome={null} />
-                            </>
-                        }
-                        state={worker.state}
-                    />
-                ) : (
-                    <>
-                        <StrategyOutcome label="A" outcome={results[0]} />
-                        <StrategyOutcome label="B" outcome={results[1]} />
-                    </>
-                )
-            }
             title={t('title')}
-        />
+        >
+            {results === null ? (
+                <BankrollRunStatus
+                    emptyText={t('empty')}
+                    isRefused={fields.hasRefused([
+                        BankrollNumberId.Bankroll,
+                        BankrollNumberId.RiskB,
+                    ])}
+                    isRequested={canRun}
+                    skeleton={
+                        <>
+                            <StrategyOutcome label="A" outcome={null} />
+                            <StrategyOutcome label="B" outcome={null} />
+                        </>
+                    }
+                    state={worker.state}
+                />
+            ) : (
+                <>
+                    <StrategyOutcome label="A" outcome={results[0]} />
+                    <StrategyOutcome label="B" outcome={results[1]} />
+                </>
+            )}
+        </BankrollSection>
     );
 }
 

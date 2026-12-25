@@ -97,7 +97,7 @@ describe('fullKellyFraction', () => {
             ENGINE_TEXT.t(
                 `economics.disclosure.${EconomicsDisclosure.KellyNotPropSizing}`,
             ),
-        ).toBe('For your own money, not for prop accounts');
+        ).toBe('Kelly is for your own money, not for prop accounts');
     });
 
     it('is undefined for a non-positive reward ratio', () => {

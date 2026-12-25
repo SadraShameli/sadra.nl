@@ -8,10 +8,12 @@ export function Chapter({
     children,
     className,
     id,
+    partOf,
 }: {
     readonly children: ReactNode;
     readonly className?: string;
     readonly id?: HomeSectionId;
+    readonly partOf?: HomeSectionId;
 }) {
     return (
         <section
@@ -21,6 +23,7 @@ export function Chapter({
                 'relative',
                 className,
             )}
+            data-home-section={partOf}
             id={id}
         >
             {children}

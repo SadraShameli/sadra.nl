@@ -5,18 +5,18 @@ export const dutchPropToolsPlanningMessages: Translated<
     typeof propToolsPlanningMessages
 > = {
     cashFlow: {
-        accounts: 'Accounts (hoogstens {max})',
+        accounts: 'Accounts',
         accountsAllowed:
             '{firm} staat op dit plan hoogstens {max, plural, one {# funded account} other {# funded accounts}} tegelijk toe',
+        basis: '{trials} simulaties van {accounts, select, 1 {1 account} other {{accounts} accounts}}, {trades, select, 1 {1 trade} other {{trades} trades}} per dag.',
         breakEvenDistribution: 'Maand waarin je break-even bent',
         cappedDetail: 'Zo blijft de pagina snel.',
         cappedTitle:
             'Berekend met {cap} trades per dag in plaats van {setting}',
-        description: 'Gebruikt een eigen aantal simulaties en accounts',
+        description: 'Deze instellingen gelden alleen voor deze grafiek.',
         everBreakEven: 'Kans op break-even',
-        everBreakEvenCaption: 'Binnen deze periode',
-        footnote:
-            '{trials} simulaties, {accounts, select, 1 {1 account} other {{accounts} accounts}}, {trades, select, 1 {1 trade} other {{trades} trades}} per dag. In de band liggen 8 van de 10 uitkomsten, de lijn is de middelste.',
+        everBreakEvenCaption:
+            'Hoeveel simulaties hun kosten binnen deze periode terugverdienen.',
         horizon: 'Periode',
         horizonOption: {
             'one-year': '1 jaar',
@@ -25,31 +25,31 @@ export const dutchPropToolsPlanningMessages: Translated<
             'two-years': '2 jaar',
         },
         medianBreakEven: 'Break-even na',
-        medianBreakEvenCaption: 'De helft van de simulaties is sneller',
-        medianFinalNet: 'Netto aan het einde',
+        medianBreakEvenCaption:
+            'De helft van de simulaties die break-even komen, doet het sneller.',
+        medianCaption:
+            'De helft van de simulaties eindigt hoger, de helft lager.',
+        medianFinalNet: 'Netto, midden',
         months: '{months} maanden',
         netNegative: 'Kans op verlies',
-        netNegativeCaption: 'Netto onder nul aan het einde',
+        netNegativeCaption: 'Hoeveel simulaties onder nul eindigen.',
         noBreakEven:
             'Geen enkele simulatie komt in deze periode op break-even.',
         options: 'Opties voor cashflow',
-        p10: 'Slecht scenario',
-        p10Caption: '1 op 10 eindigt lager',
-        p90: 'Goed scenario',
-        p90Caption: '1 op 10 eindigt hoger',
+        p10: 'Netto, slecht scenario',
+        p10Caption: '1 op de 10 simulaties eindigt lager.',
+        p90: 'Netto, goed scenario',
+        p90Caption: '1 op de 10 simulaties eindigt hoger.',
         roiOnSpend: 'Rendement op je uitgaven',
-        roiOnSpendCaption: 'Netto aan het einde gedeeld door uitgaven',
+        roiOnSpendCaption: 'Netto aan het einde gedeeld door je uitgaven.',
         spendVsPayout: 'Uitgaven en payouts',
-        through: 'Over {horizon}',
         title: 'Netto in de tijd',
         trials: 'Simulaties',
     },
     copySplit: {
-        contracts: 'Contracten',
         contractsPlaced:
-            '{contracts, plural, one {# contract} other {# contracten}} op de evallimiet: {perAccount} per account, {group} voor de groep',
+            '{contracts, plural, one {# contract} other {# contracten}} per account op de evallimiet: elk {perAccount}, samen {group}',
         cycleNet: 'Netto per cyclus, groep',
-        daysToPass: 'Dagen tot geslaagd',
         fallback:
             'Deze tabel is gesorteerd op netto per maand, omdat je doel hier geen invloed heeft.',
         fundedRisk: 'Funded risico ($)',
@@ -59,7 +59,6 @@ export const dutchPropToolsPlanningMessages: Translated<
         info: 'Is het beter om hetzelfde totale risico op één account te nemen of het over meerdere gekopieerde accounts te verdelen?',
         monthlyNet: 'Netto per maand, groep',
         netPerFee: 'Netto per $ 1 kosten',
-        noise: 'Marge',
         noiseNote:
             'Rijen met “ongeveer gelijk” zijn even goed als de beste rij.',
         refused: 'Niet mogelijk: {reason}',
@@ -69,13 +68,13 @@ export const dutchPropToolsPlanningMessages: Translated<
         splits: 'Aantallen accounts',
         splitsInfo:
             'Aantallen om te vergelijken, met puntkomma’s ertussen, zoals 1; 2; 5; 10.',
-        title: 'Eén account of meerdere',
-        titleObjective: 'Eén account of meerdere, doel: {objective}',
-        totalFees: 'Totale kosten',
+        title: 'Eén groot account of meerdere kleine?',
         totalRisk: 'Totaal risico ($)',
         totalRiskInfo:
             'Risico per trade van alle accounts samen. Het wordt gelijk verdeeld.',
         trials: '{trials} simulaties per rij, met de payoutgrootte uit het regelboek als je er zelf geen hebt ingevuld.',
+        unchanged:
+            'Dit zijn de laatste cijfers; verbeter het gemarkeerde veld om ze bij te werken.',
         withinNoise: 'Ongeveer gelijk',
         withStandardError: '{value} ± {error}',
     },
@@ -84,8 +83,9 @@ export const dutchPropToolsPlanningMessages: Translated<
         attempts: 'Pogingen',
         averagePayout: 'Gemiddelde payout ($)',
         fees: 'Kosten',
+        fundedWorth:
+            'Een funded account betaalt gemiddeld {worth} uit, met één payout per account. Een poging kost {cost}.',
         hint: 'Vul alle vijf velden in om het resultaat te zien.',
-        invalid: 'Vul in alle vijf velden een getal in.',
         legend: 'Probeer je eigen cijfers',
         net: 'Netto',
         paid: 'Uitbetaald',
@@ -97,37 +97,42 @@ export const dutchPropToolsPlanningMessages: Translated<
         payouts: 'Payouts',
     },
     portfolio: {
-        accountsCapped: 'Accounts (hoogstens {max} bij {firm})',
+        accountsMax: 'Hoogstens {max} bij {firm}.',
+        accountsOf: '{count} van {max}',
         add: 'Firm toevoegen',
         addSubmit: 'Firm toevoegen',
         addTitle: 'Firm toevoegen',
         clearAll: 'Alles verwijderen',
+        clearDescription:
+            'Je begint met een lege planner. Dit kun je niet ongedaan maken.',
+        clearTitle:
+            '{count, plural, one {# firm} other {Alle # firms}} verwijderen?',
         combinedMonthlyNet: 'Samen netto per maand',
         combinedMonthlyNetInfo:
             'Wat alle accounts samen naar verwachting per maand opleveren, na kosten.',
-        combinedNet: 'Samen netto',
         contractSizing: 'Grootte volgens de contractlimiet',
-        costPerAccount: 'Kosten per account',
-        coupon: 'Kortingscode',
-        couponApplied: 'Toegepast',
-        couponDiscounts: 'Kortingen van een kortingscode',
-        couponNone: 'Geen',
+        costPerAccount: 'Kosten elk',
+        coupon: 'met korting',
+        couponDiscounts: 'Kortingen',
         editTitle: 'Firm bewerken',
         emptyDescription: 'Voeg firms toe om te zien wat ze samen opleveren.',
         emptyTitle: 'Nog geen firms',
+        fundedSurvival: 'Houdt het account',
         globalSizing: 'Mijn invoer gebruiken',
-        netPerAccount: 'Netto per account',
+        medianDays: 'Dagen (midden)',
+        netPerAccount: 'Netto elk',
+        netPerMonth: 'Netto per maand',
+        noContractLimit: 'geen contractlimiet gebruikt',
         notSimulated: 'Niet berekend. De melding boven de totalen zegt waarom.',
+        passed: 'Geslaagd',
         refused: 'Niet in de totalen, {label}: {issue}',
         remove: 'Verwijderen',
         removeDescription: 'De firm wordt uit de planner verwijderd.',
         removeTitle: '{label} verwijderen?',
         resetDiscounts: 'Kortingen wissen',
-        roiCaption: 'Netto per jaar gedeeld door de evalkosten',
         roiInfo:
             'Verwacht netto per jaar als percentage van alle evalkosten. Boven 0% verdien je meer dan je uitgeeft.',
         save: 'Opslaan',
-        sizing: 'Positiegrootte',
         sizingGlobal: '{sizing} (uit je invoer)',
         sizingStop: '{instrument}, stop {stop} punten',
         title: 'Je firms',
@@ -141,12 +146,14 @@ export const dutchPropToolsPlanningMessages: Translated<
     },
     savedScenarios: {
         accountHeading: 'Opgeslagen in je account',
-        clearAll: 'Alles verwijderen',
+        clearAll: 'Alle scenario’s verwijderen',
         clearAllTitle: 'Alle opgeslagen scenario’s verwijderen?',
         clearFailed:
             'Je opgeslagen scenario’s konden niet worden verwijderd: {error}',
+        clearLocalWarning:
+            'Elk scenario in deze browser wordt definitief verwijderd, ook die van andere tools.',
         clearWarning:
-            'Elk scenario in je account wordt definitief verwijderd, ook wat je op een ander apparaat hebt opgeslagen.',
+            'Elk scenario in je account wordt definitief verwijderd, ook die van andere tools en wat je op een ander apparaat hebt opgeslagen.',
         deleteDescription:
             'Dit opgeslagen scenario wordt definitief verwijderd.',
         deleteTitle: '“{name}” verwijderen?',
@@ -162,6 +169,7 @@ export const dutchPropToolsPlanningMessages: Translated<
         loading: 'Opgeslagen scenario’s laden',
         localHeading: 'Opgeslagen',
         name: 'Naam',
+        nameTaken: 'Een andere tool gebruikt deze naam al. Kies een andere.',
         refreshFailed:
             'De opgeslagen scenario’s konden niet worden vernieuwd: {error}',
         replace: 'Vervangen door de huidige invoer',
@@ -169,7 +177,7 @@ export const dutchPropToolsPlanningMessages: Translated<
         replaceDescription:
             'De opgeslagen invoer wordt vervangen door de huidige.',
         replaceTitle: '“{name}” vervangen door de huidige invoer?',
-        save: 'Scenario opslaan',
+        save: 'Opslaan',
         saveTitle: 'Scenario opslaan',
         signInUnknown:
             'Kon niet controleren of je bent ingelogd, dus opgeslagen scenario’s zijn niet beschikbaar.',

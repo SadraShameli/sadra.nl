@@ -2,6 +2,7 @@ import { accountDetailAccountsMessages } from './accounts';
 import { accountDetailAdvicePanelMessages } from './advicePanel';
 import { accountDetailAdviceValueMessages } from './adviceValue';
 import { accountDetailAdviceViewMessages } from './adviceView';
+import { accountDetailFiguresRunMessages } from './figuresRun';
 import { accountDetailFormMessages } from './form';
 import { accountDetailFromStateMessages } from './fromState';
 import { accountDetailLedgerRecordsMessages } from './ledgerRecords';
@@ -18,6 +19,7 @@ export const propAccountDetailMessages = {
     advicePanel: accountDetailAdvicePanelMessages,
     adviceValue: accountDetailAdviceValueMessages,
     adviceView: accountDetailAdviceViewMessages,
+    figuresRun: accountDetailFiguresRunMessages,
     form: accountDetailFormMessages,
     fromState: accountDetailFromStateMessages,
     ledgerRecords: accountDetailLedgerRecordsMessages,

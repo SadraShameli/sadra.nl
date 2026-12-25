@@ -16,7 +16,13 @@ import { effectivePayoutRequest } from '~/lib/prop-calculator/core/PayoutRequest
 import { type PositionSizingConfig } from '~/lib/prop-calculator/core/PositionSizing';
 import { resolveLiveRiskAt } from '~/lib/prop-calculator/core/TradeRiskResolution';
 import { mulberry32, type Rng } from '~/lib/prop-calculator/rng';
-import { median, percentile } from '~/lib/prop-calculator/stats';
+import {
+    binomialStandardError,
+    meanStandardError,
+    medianEstimate,
+    percentile,
+    type UncertainValue,
+} from '~/lib/prop-calculator/stats';
 
 import {
     PercentSizingScope,
@@ -25,6 +31,7 @@ import {
 import { SIM_DEFAULTS } from './SimDefaults';
 import {
     type LiveDayRunOptions,
+    type LiveEstimates,
     type LiveOutputs,
     type LiveSimInputs,
     type LiveTransferContinuation,
@@ -371,6 +378,7 @@ export function simulateLiveAccount(inputs: LiveSimInputs): LiveOutputs {
     const daysToFirstWithdrawalValues: number[] = [];
     const cumulativeWithdrawalsAtHorizon: number[] = [];
     let recurringWithdrawnSum = 0;
+    let recurringWithdrawnSquaredSum = 0;
     let capitalReturnedSum = 0;
     let liquidationPayoutSum = 0;
 
@@ -400,30 +408,59 @@ export function simulateLiveAccount(inputs: LiveSimInputs): LiveOutputs {
         }
         cumulativeWithdrawalsAtHorizon.push(result.totalWithdrawn);
         recurringWithdrawnSum += result.recurringWithdrawn;
+        recurringWithdrawnSquaredSum += result.recurringWithdrawn ** 2;
         capitalReturnedSum += result.capitalReturned;
         liquidationPayoutSum += result.liquidationPayout;
     }
 
-    const expectedAnnualWithdrawalRate =
-        (recurringWithdrawnSum / trials / horizonDays) * TRADING_DAYS_PER_YEAR;
+    const yearsPerHorizon = horizonDays / TRADING_DAYS_PER_YEAR;
+    const shareEstimate = (count: number): UncertainValue => ({
+        standardError: binomialStandardError(count / trials, trials),
+        value: count / trials,
+    });
+    const estimates: LiveEstimates = {
+        cumulativeWithdrawalsP50: medianEstimate(
+            cumulativeWithdrawalsAtHorizon,
+        ),
+        expectedAnnualWithdrawalRate: {
+            standardError:
+                trials < 2
+                    ? null
+                    : meanStandardError(
+                          recurringWithdrawnSum,
+                          recurringWithdrawnSquaredSum,
+                          trials,
+                      ) / yearsPerHorizon,
+            value:
+                (recurringWithdrawnSum / trials / horizonDays) *
+                TRADING_DAYS_PER_YEAR,
+        },
+        liveBustProbability: shareEstimate(bustedCount),
+        liveInactivityClosureProbability: shareEstimate(inactivityClosureCount),
+        medianDaysToBust: medianEstimate(daysToBustValues),
+        medianDaysToFirstWithdrawal: medianEstimate(
+            daysToFirstWithdrawalValues,
+        ),
+    };
 
     return {
         cumulativeWithdrawalsAtHorizon,
         cumulativeWithdrawalsP5: percentile(cumulativeWithdrawalsAtHorizon, 5),
-        cumulativeWithdrawalsP50: percentile(
-            cumulativeWithdrawalsAtHorizon,
-            50,
-        ),
+        cumulativeWithdrawalsP50: estimates.cumulativeWithdrawalsP50.value,
         cumulativeWithdrawalsP95: percentile(
             cumulativeWithdrawalsAtHorizon,
             95,
         ),
-        expectedAnnualWithdrawalRate,
+        estimates,
+        expectedAnnualWithdrawalRate:
+            estimates.expectedAnnualWithdrawalRate.value,
         expectedCapitalReturned: capitalReturnedSum / trials,
         expectedLiquidationPayout: liquidationPayoutSum / trials,
-        liveBustProbability: bustedCount / trials,
-        liveInactivityClosureProbability: inactivityClosureCount / trials,
-        medianDaysToBust: median(daysToBustValues),
-        medianDaysToFirstWithdrawal: median(daysToFirstWithdrawalValues),
+        liveBustProbability: estimates.liveBustProbability.value,
+        liveInactivityClosureProbability:
+            estimates.liveInactivityClosureProbability.value,
+        medianDaysToBust: estimates.medianDaysToBust.value,
+        medianDaysToFirstWithdrawal:
+            estimates.medianDaysToFirstWithdrawal.value,
     };
 }

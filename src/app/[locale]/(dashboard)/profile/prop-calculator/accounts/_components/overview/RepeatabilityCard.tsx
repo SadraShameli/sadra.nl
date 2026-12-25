@@ -1,21 +1,37 @@
 import { CalendarRange } from 'lucide-react';
 import { memo } from 'react';
 
-import {
-    hasFigure,
-    PENDING_FIGURE,
-} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
-import { PanelSubheading } from '~/components/PanelSubheading';
+import { FigureText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
+import { hasFigure } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
 import { useIsPagePending } from '~/components/PendingPage';
-import { StatStrip } from '~/components/StatStrip';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import {
+    DataTableAlign,
+    type DataTableColumn,
+    DataTableKind,
+    DataTableNarrowLayout,
+} from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
 import { type RepeatabilityCardModel } from './overviewModel';
 import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
+import { type OverviewText } from './OverviewText';
 
-type RepeatabilityStatsRow = NonNullable<RepeatabilityCardModel['overall']>;
+enum RepeatabilityColumn {
+    Figure = 'figure',
+    Overall = 'overall',
+    PerSlot = 'per-slot',
+}
+
+interface RepeatabilityLine {
+    readonly key: string;
+    readonly label: string;
+    readonly overall: string;
+    readonly perSlot: string;
+}
+
+const PENDING_LINES = 6;
 
 export const RepeatabilityCard = memo(function RepeatabilityCard({
     model,
@@ -23,7 +39,8 @@ export const RepeatabilityCard = memo(function RepeatabilityCard({
     readonly model: RepeatabilityCardModel;
 }) {
     const isPending = useIsPagePending();
-    const { t } = useText('propOverview');
+    const text = useText('propOverview');
+    const { t } = text;
     if (!isPending && model.overall === null && model.perSlot === null) {
         return (
             <OverviewEmptyPanel
@@ -38,81 +55,91 @@ export const RepeatabilityCard = memo(function RepeatabilityCard({
             info={model.basisNote}
             section={OverviewSectionId.Repeatability}
         >
-            <div className="grid gap-6 md:grid-cols-2">
-                <RepeatabilityGroup
-                    label={t('repeatability.overall')}
-                    stats={model.overall}
-                />
-                <RepeatabilityGroup
-                    label={t('repeatability.perSlot')}
-                    stats={model.perSlot}
-                />
-            </div>
+            <OverviewTable
+                columns={[
+                    {
+                        cell: ({ row }) => row.original.label,
+                        header: t('repeatability.figure'),
+                        id: RepeatabilityColumn.Figure,
+                        meta: { isLongText: true, isRowHeader: true },
+                    },
+                    figureColumn(
+                        t('repeatability.overall'),
+                        RepeatabilityColumn.Overall,
+                        t('shared.tooFew'),
+                        (row) => row.overall,
+                    ),
+                    figureColumn(
+                        t('repeatability.perSlot'),
+                        RepeatabilityColumn.PerSlot,
+                        t('shared.tooFew'),
+                        (row) => row.perSlot,
+                    ),
+                ]}
+                data={linesOf(text, model)}
+                kind={DataTableKind.Sequence}
+                narrowLayout={DataTableNarrowLayout.Scroll}
+                rowId={(row) => row.key}
+                skeletonRows={PENDING_LINES}
+            />
         </OverviewPanel>
     );
 });
 
-function RepeatabilityGroup({
-    label,
-    stats,
-}: {
-    readonly label: string;
-    readonly stats: null | RepeatabilityStatsRow;
-}) {
-    const isPending = useIsPagePending();
-    const { format, t } = useText('propOverview');
-    return (
-        <div className="flex flex-col gap-2">
-            <PanelSubheading>{label}</PanelSubheading>
-            {!isPending && stats === null ? (
-                <EmptyState
-                    icon={CalendarRange}
-                    size={EmptyStateSize.Compact}
-                    title={t('repeatability.emptyTitle')}
-                />
-            ) : (
-                <StatStrip
-                    items={[
-                        {
-                            id: 'months',
-                            label: t('repeatability.months'),
-                            value: stats?.count ?? PENDING_FIGURE,
-                        },
-                        {
-                            id: 'mean',
-                            label: t('repeatability.mean'),
-                            value: stats?.mean ?? PENDING_FIGURE,
-                        },
-                        {
-                            id: 'standard-deviation',
-                            label: t('repeatability.deviation'),
-                            value: stats?.standardDeviation ?? PENDING_FIGURE,
-                        },
-                        {
-                            id: 'worst',
-                            label: t('repeatability.worst'),
-                            value: stats?.worst ?? PENDING_FIGURE,
-                        },
-                        {
-                            id: 'best',
-                            label: t('repeatability.best'),
-                            value: stats?.best ?? PENDING_FIGURE,
-                        },
-                        {
-                            id: 'share-positive',
-                            label: t('repeatability.sharePositive'),
-                            value: stats?.sharePositive ?? PENDING_FIGURE,
-                        },
-                        {
-                            id: 'share-at-or-above-target',
-                            label: t('repeatability.shareTarget'),
-                            value:
-                                stats?.shareAtOrAboveTarget ??
-                                format.notApplicable,
-                        },
-                    ].filter((item) => isPending || hasFigure(item.value))}
-                />
-            )}
-        </div>
-    );
+function figureColumn(
+    header: string,
+    id: RepeatabilityColumn,
+    reason: string,
+    textOf: (row: RepeatabilityLine) => string,
+): DataTableColumn<RepeatabilityLine> {
+    return {
+        cell: ({ row }) => (
+            <FigureText reason={reason} text={textOf(row.original)} />
+        ),
+        header,
+        id,
+        meta: { align: DataTableAlign.End },
+    };
+}
+
+function linesOf(
+    { format, t }: OverviewText,
+    { overall, perSlot }: RepeatabilityCardModel,
+): RepeatabilityLine[] {
+    type RepeatabilityStatsRow = NonNullable<RepeatabilityCardModel['overall']>;
+    const line = (
+        key: string,
+        label: string,
+        figureOf: (stats: RepeatabilityStatsRow) => null | string,
+    ): RepeatabilityLine => ({
+        key,
+        label,
+        overall:
+            (overall === null ? null : figureOf(overall)) ??
+            format.notApplicable,
+        perSlot:
+            (perSlot === null ? null : figureOf(perSlot)) ??
+            format.notApplicable,
+    });
+    return [
+        line('mean', t('repeatability.mean'), (stats) => stats.mean),
+        line('best', t('repeatability.best'), (stats) => stats.best),
+        line('worst', t('repeatability.worst'), (stats) => stats.worst),
+        line(
+            'deviation',
+            t('repeatability.deviation'),
+            (stats) => stats.standardDeviation,
+        ),
+        line(
+            'share-positive',
+            t('repeatability.sharePositive'),
+            (stats) => stats.sharePositive,
+        ),
+        line(
+            'share-target',
+            t('repeatability.shareTarget'),
+            (stats) => stats.shareAtOrAboveTarget,
+        ),
+        line('months', t('repeatability.months'), (stats) => stats.count),
+    ].filter((row) => hasFigure(row.overall) || hasFigure(row.perSlot));
 }

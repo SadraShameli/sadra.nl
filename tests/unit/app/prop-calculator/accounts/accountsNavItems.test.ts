@@ -55,7 +55,7 @@ describe('ACCOUNTS_NAV_ITEMS', () => {
             [
                 'Planning',
                 [
-                    ['Next slot', accounts.nextSlot],
+                    ['Next account', accounts.nextSlot],
                     ['Rounds', accounts.rounds],
                     ['Copy groups', accounts.copyGroups],
                     ['Edge', accounts.edge],
@@ -156,7 +156,7 @@ describe('the current accounts nav item', () => {
     });
 
     it('is the page itself inside a group', () => {
-        expect(currentItems(accounts.nextSlot)).toEqual(['Next slot']);
+        expect(currentItems(accounts.nextSlot)).toEqual(['Next account']);
         expect(currentItems(accounts.edge)).toEqual(['Edge']);
         expect(currentItems(accounts.rulebook)).toEqual(['Rulebook']);
         expect(currentItems(accounts.import)).toEqual(['Import']);

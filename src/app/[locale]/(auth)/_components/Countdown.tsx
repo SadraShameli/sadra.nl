@@ -6,15 +6,17 @@ export function Countdown({ seconds }: { readonly seconds: number }) {
         .map((part) => String(part).padStart(2, '0'))
         .join(':');
     return (
-        <time
-            aria-label={t('countdown', { time: text })}
-            className="app-auth__countdown"
-            dateTime={`PT${seconds}S`}
-            role="timer"
-        >
-            {Array.from(text, (digit, index) => (
-                <span key={`${index}${digit}`}>{digit}</span>
-            ))}
-        </time>
+        <p className="app-auth__countdown">
+            <span aria-hidden>{t('expiresIn')}</span>
+            <time
+                aria-label={t('countdown', { time: text })}
+                dateTime={`PT${seconds}S`}
+                role="timer"
+            >
+                {Array.from(text, (digit, index) => (
+                    <span key={`${index}${digit}`}>{digit}</span>
+                ))}
+            </time>
+        </p>
     );
 }

@@ -4,6 +4,7 @@ export const accountDetailValuesMessages = {
         exact: 'Losing this account costs you {amount}',
         freshWorthMore:
             'A new eval is worth more than this account ({amount}), so losing it costs {zero}. {disclosure}',
+        label: 'Cost if you lose it',
         unavailable: 'What you lose with the account is not known: {reason}',
     },
     endedNotValued:
@@ -14,7 +15,6 @@ export const accountDetailValuesMessages = {
         basisFundedRealized: 'Payouts: from {n} of your own accounts.',
         basisPassModeled: 'Chance to pass: from the simulation.',
         basisPassRealized: 'Chance to pass: from {n} of your own attempts.',
-        label: 'Expected per attempt:',
         note: 'Does not count how long an attempt takes.',
         value: 'Expected per attempt: {amount}',
     },
@@ -27,8 +27,10 @@ export const accountDetailValuesMessages = {
     mixedUsers: 'Not calculated.',
     nextAction: {
         basis: 'Based on: {basis}.',
-        documentedRisk: 'Risk per trade: {risk}.',
         noSizing: 'Your rulebook has no risk for this account.',
+        payoutAfterBalance: 'You had a payout after your last balance.',
+        planRulesChanged:
+            'The rules of the plan changed since you bought this account.',
         reasonTitle: 'Why',
         request: 'Ask for {amount}; {cushion} stays in the account.',
         requestWithNet:
@@ -36,19 +38,23 @@ export const accountDetailValuesMessages = {
         sizingUnchanged: 'Your risk per trade stays {risk}.',
         staleSnapshot: 'Your last balance ({date}) is too old.',
         stopForToday: 'Your rules allow no more risk today.',
+        trade: 'Trade with a risk of {risk}',
     },
     nextPayout: {
+        about: 'About {days}',
         averaged: 'The average of the simulations with a payout.',
         breach: 'Chance that the payout itself costs you the account: {share}.',
+        chance: '{share} chance, about {days}',
         days: '{days, select, 1 {1 day} other {{days} days}}',
-        daysWithError:
-            '{days, select, 1 {1 day} other {{days} days}} ± {standardError}',
         eligibleNow:
             'According to your latest balance and your rules; {caveat}.',
         evidence: '{evidence}.',
         lost: 'Chance to lose the account first: {share}.',
+        margin: 'Margin of error of the days: {margin}.',
+        newBalance: 'Enter balance first',
         none: 'Not calculated for this account.',
         notFunded: 'Not funded yet',
+        share: '{share} chance.',
         soon: 'Soon',
         soonRule:
             '“Soon” means within {days} days, in at least {share} of the simulations.',

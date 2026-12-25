@@ -21,6 +21,7 @@ export enum ChartType {
     Equity = 'equity',
     FinalBalanceHistogram = 'final-balance-hist',
     PassRate = 'pass-rate',
+    PayoutCount = 'payout-count',
 }
 
 export enum LabLinkStatus {

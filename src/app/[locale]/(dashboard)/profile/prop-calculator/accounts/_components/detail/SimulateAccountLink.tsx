@@ -17,6 +17,8 @@ import {
     type SizingStage,
 } from '~/lib/prop-calculator/advisor';
 
+import { DetailSection } from './DetailParts';
+
 export function SimulateAccountLink({
     measuredRebuyLag = null,
     personalMaxRiskPerTrade,
@@ -52,11 +54,7 @@ export function SimulateAccountLink({
         };
     }, [measuredRebuyLag, personalMaxRiskPerTrade, plan, rulebook, stage]);
     if (rulebook === undefined) {
-        return rulebookError === null ? (
-            <p className="text-sm text-muted-foreground">
-                {t('state.simulate.rulebookPending')}
-            </p>
-        ) : (
+        return rulebookError === null ? null : (
             <SimulationFailureNotice
                 message={t('state.simulate.rulebookFailed', {
                     reason: rulebookError,
@@ -64,47 +62,44 @@ export function SimulateAccountLink({
             />
         );
     }
-    if (link === null) {
-        return (
-            <p className="text-sm text-muted-foreground">
-                {t('state.simulate.live')}
-            </p>
-        );
-    }
+    if (link === null) return null;
     return (
-        <div className="flex flex-col gap-2">
-            <div>
-                <Button asChild variant="outline">
-                    <Link href={link.href}>{t('state.simulate.button')}</Link>
-                </Button>
-            </div>
-            <p className="text-xs text-muted-foreground">
-                {t('state.simulate.freshStart')}
-            </p>
-            {measuredLink !== null && measuredRebuyLag !== null && (
+        <DetailSection
+            actions={
                 <>
-                    <div>
-                        <Button asChild variant="outline">
+                    <Button asChild size="sm" variant="outline">
+                        <Link href={link.href}>
+                            {t('state.simulate.button')}
+                        </Link>
+                    </Button>
+                    {measuredLink !== null && (
+                        <Button asChild size="sm" variant="outline">
                             <Link href={measuredLink.href}>
                                 {t('state.simulate.withMeasuredLag')}
                             </Link>
                         </Button>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                        {t('state.simulate.lag', {
-                            days: format.number(measuredRebuyLag.days, 1),
-                            samples: String(measuredRebuyLag.samples),
-                        })}
-                    </p>
+                    )}
                 </>
-            )}
-            {link.flags.length > 0 && (
-                <ul className="flex list-disc flex-col gap-1 pl-5 text-xs">
-                    {link.flags.map((flag) => (
-                        <li key={flag}>{t(`state.simulate.flag.${flag}`)}</li>
-                    ))}
-                </ul>
-            )}
-        </div>
+            }
+            id="simulate"
+            title={t('state.section.simulate')}
+        >
+            <p className="text-sm text-ink-muted">
+                {[
+                    t('state.simulate.freshStart'),
+                    ...link.flags.map((flag) =>
+                        t(`state.simulate.flag.${flag}`),
+                    ),
+                    ...(measuredRebuyLag === null
+                        ? []
+                        : [
+                              t('state.simulate.lag', {
+                                  days: format.number(measuredRebuyLag.days, 1),
+                                  samples: String(measuredRebuyLag.samples),
+                              }),
+                          ]),
+                ].join(' ')}
+            </p>
+        </DetailSection>
     );
 }

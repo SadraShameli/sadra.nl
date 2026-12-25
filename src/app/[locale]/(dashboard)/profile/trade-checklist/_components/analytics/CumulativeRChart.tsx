@@ -14,6 +14,7 @@ import {
     cumulativeRSeries,
     type LightAssessment,
 } from '~/lib/trading/analytics';
+import { planDateTime } from '~/lib/trading/planTime';
 
 export function CumulativeRChart({
     assessments,
@@ -46,7 +47,7 @@ export function CumulativeRChart({
             label={t('analytics.cumulativeR')}
             points={points}
             tickTextOf={(scale) => rTicks(format, scale)}
-            timeText={format.dateTime}
+            timeText={(at) => planDateTime(format, new Date(at))}
             valueText={(value) => format.r(value, 1)}
         />
     );

@@ -4,7 +4,6 @@ import { memo } from 'react';
 import { StepList, StepRow } from '~/components/dashboard';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
-import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Progress } from '~/components/ui/progress';
 import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
@@ -14,9 +13,10 @@ import { useText } from '~/lib/i18n/useText';
 import { type SetupChecklistCardModel, SetupRowStatus } from './overviewModel';
 import { OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
-import { SetupAccountsTable } from './SetupAccountsTable';
 
 type SetupStepModel = SetupChecklistCardModel['steps'][number];
+
+const LINK_CLASS = 'font-medium text-ink underline underline-offset-4';
 
 const OPEN_STATUSES: ReadonlySet<SetupRowStatus> = new Set([
     SetupRowStatus.Failed,
@@ -57,6 +57,22 @@ export function SetupChecklistCompact({
             <SetupBar model={model} />
             <SetupStepList steps={model.steps} />
         </section>
+    );
+}
+
+function DoneSteps({ steps }: { readonly steps: readonly SetupStepModel[] }) {
+    const { t } = useText('propOverview');
+    if (steps.length === 0) return null;
+    return (
+        <StepRow
+            detail={steps
+                .map(({ detail, label }) =>
+                    detail === null ? `${label}.` : `${label}. ${detail}.`,
+                )
+                .join(' ')}
+            icon={<StepIcon status={SetupRowStatus.Done} />}
+            title={t('setup.status.done')}
+        />
     );
 }
 
@@ -104,11 +120,31 @@ function SetupProgress({ model }: { readonly model: SetupChecklistCardModel }) {
 function SetupStepDetail({ step }: { readonly step: SetupStepModel }) {
     const isPending = useIsPagePending();
     if (isPending) return <SkeletonText className="w-56" />;
+    const links = [...step.accounts, ...step.items];
     return (
         <>
             {step.detail !== null && <p className="m-0">{step.detail}</p>}
             {step.status === SetupRowStatus.NotApplicable && (
                 <p className="m-0">{step.statusLabel}</p>
+            )}
+            {links.length > 0 && (
+                <ul className="mt-1 flex flex-col gap-1">
+                    {step.accounts.map((account) => (
+                        <li key={account.key}>
+                            <Link className={LINK_CLASS} href={account.href}>
+                                {account.label}
+                            </Link>
+                            {account.note !== null && `: ${account.note}`}
+                        </li>
+                    ))}
+                    {step.items.map((item) => (
+                        <li key={item.key}>
+                            <Link className={LINK_CLASS} href={item.href}>
+                                {item.label}
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
             )}
         </>
     );
@@ -121,15 +157,7 @@ function SetupStepItem({ step }: { readonly step: SetupStepModel }) {
         <StepRow
             action={
                 isOpen ? (
-                    <Button
-                        asChild
-                        size="sm"
-                        variant={
-                            step.status === SetupRowStatus.Missing
-                                ? 'outline'
-                                : 'ghost'
-                        }
-                    >
+                    <Button asChild size="sm" variant="outline">
                         <Link href={step.href}>{step.actionLabel}</Link>
                     </Button>
                 ) : undefined
@@ -148,25 +176,7 @@ function SetupStepItem({ step }: { readonly step: SetupStepModel }) {
                     {step.label}
                 </>
             }
-        >
-            {step.accounts.length > 0 && (
-                <SetupAccountsTable accounts={step.accounts} />
-            )}
-            {step.items.length > 0 && (
-                <ul className="flex flex-wrap gap-1.5 pl-7">
-                    {step.items.map((item) => (
-                        <li key={item.key}>
-                            <Badge
-                                asChild
-                                className="font-medium hover:bg-accent"
-                            >
-                                <Link href={item.href}>{item.label}</Link>
-                            </Badge>
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </StepRow>
+        />
     );
 }
 
@@ -175,30 +185,35 @@ function SetupStepList({
 }: {
     readonly steps: readonly SetupStepModel[];
 }) {
+    const isPending = useIsPagePending();
+    const isDone = (step: SetupStepModel) =>
+        !isPending && step.status === SetupRowStatus.Done;
     return (
         <StepList>
-            {steps.map((step) => (
-                <SetupStepItem key={step.key} step={step} />
-            ))}
+            {steps
+                .filter((step) => !isDone(step))
+                .map((step) => (
+                    <SetupStepItem key={step.key} step={step} />
+                ))}
+            <DoneSteps steps={steps.filter((step) => isDone(step))} />
         </StepList>
     );
 }
 
 function StepIcon({ status }: { readonly status: SetupRowStatus }) {
-    const className = 'size-4 shrink-0';
     switch (status) {
         case SetupRowStatus.Done: {
-            return <CircleCheck aria-hidden className={className} />;
+            return <CircleCheck aria-hidden className="text-ink-muted" />;
         }
         case SetupRowStatus.Failed: {
-            return <CircleX aria-hidden className={className} />;
+            return <CircleX aria-hidden />;
         }
         case SetupRowStatus.Missing: {
-            return <CircleAlert aria-hidden className={className} />;
+            return <CircleAlert aria-hidden />;
         }
         case SetupRowStatus.NotApplicable:
         case SetupRowStatus.NotChecked: {
-            return <CircleDashed aria-hidden className={className} />;
+            return <CircleDashed aria-hidden />;
         }
     }
 }

@@ -25,11 +25,11 @@ const ACCOUNT_ADVICE_HOOK = path.join(
 const DETAIL_ROOT = path.join('accounts', '_components', 'detail');
 const RENDER_TIME_TODAY = /(?:utc|local)IsoDate\(new Date\(\)\)/;
 const TODAY_HOOK_USERS = [
-    path.join('accounts', '_components', 'advice', 'AdvicePanel.tsx'),
+    path.join('accounts', '_components', 'advice', 'AdviceProvider.tsx'),
     path.join(DETAIL_ROOT, 'AccountDetailView.tsx'),
+    path.join(DETAIL_ROOT, 'BalanceDialog.tsx'),
     path.join(DETAIL_ROOT, 'EventsSection.tsx'),
     path.join(DETAIL_ROOT, 'FeesSection.tsx'),
-    path.join(DETAIL_ROOT, 'LedgerOnlySnapshotForm.tsx'),
     path.join(DETAIL_ROOT, 'PayoutsSection.tsx'),
     path.join(DETAIL_ROOT, 'ViolationsSection.tsx'),
     path.join('accounts', 'rounds', 'RoundsView.tsx'),

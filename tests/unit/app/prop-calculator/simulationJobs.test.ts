@@ -203,6 +203,7 @@ it('rebuilds live inputs with the original payout policy', () => {
             seed: 1,
             stopPoints: 10,
             tradesPerDay: 4,
+            trials: 100,
             winrate: 0.4,
         };
         const model = buildLiveToolModel(inputs, DEFAULT_RULEBOOK);

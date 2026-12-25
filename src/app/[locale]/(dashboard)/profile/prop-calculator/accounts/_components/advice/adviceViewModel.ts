@@ -3,6 +3,7 @@ import { payoutBlockReasonText } from '~/app/[locale]/(dashboard)/profile/prop-c
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPagesText';
 import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolsText';
 import { type AccountDetailText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountDetailText';
+import { sentenceOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/sentenceText';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { type Messages } from '~/lib/i18n/messages';
 import {
@@ -25,7 +26,7 @@ import {
     type DailyPlanCard,
     dailyPlanEndText,
     DayStopReason,
-    DifferenceReason,
+    type DifferenceReason,
     differenceReasonText,
     documentedRuleLabel,
     type DocumentedSizing,
@@ -75,7 +76,6 @@ import {
     StartBasis,
     storedDpIneligibilityText,
 } from '~/lib/prop-calculator/advisor';
-import { type FirmOpenItem } from '~/lib/prop-calculator/describe';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import {
     fundedCandidateLabelText,
@@ -142,17 +142,13 @@ export interface DailyPlanCardViewModel {
     readonly dailyLossRoom: null | number;
     readonly dailyProfitCeiling: CappedAmountView | null;
     readonly emptyText: string;
-    readonly maxTradesPerWindow: number;
     readonly oneContractRisk: null | number;
     readonly profitCeiling: CappedAmountView | null;
     readonly rungPlacements: readonly RungPlacement[];
     readonly rungs: readonly RungView[];
     readonly stopCappedByText: readonly string[];
     readonly stopReasonText: string;
-    readonly valueAfterLoss: null | number;
-    readonly valueAfterWin: null | number;
-    readonly valueNow: null | number;
-    readonly windowRuleText: null | string;
+    readonly tradesPerWindow: null | number;
 }
 
 export interface OptimumFigureView {
@@ -179,11 +175,11 @@ export interface PayoutAdviceViewModel {
     readonly capTexts: readonly string[];
     readonly documentedText: string;
     readonly engineHorizonCredit: null | number;
+    readonly isHeldByCushion: boolean;
     readonly netAfterSplit: null | number;
     readonly noticeText: null | string;
     readonly personalOverrideWarningText: null | string;
     readonly ruleCappedWithdrawable: null | number;
-    readonly withdrawableText: null | string;
 }
 
 export interface PersonalLimits {
@@ -191,14 +187,6 @@ export interface PersonalLimits {
     readonly dailyLossLimit: Dollars | null;
     readonly viewContext?: AdviceViewContext;
 }
-
-export interface ProvenanceText {
-    readonly openItems: readonly string[];
-    readonly openItemsSummary: string;
-    readonly parts: readonly string[];
-}
-
-export type ProvenanceView = AdviceProvenance;
 
 export interface ReadyAdviceViewModel {
     readonly action: AccountAction;
@@ -209,7 +197,7 @@ export interface ReadyAdviceViewModel {
     readonly kind: AdviceDisplayKind.Ready;
     readonly optima: readonly OptimumRowView[];
     readonly payoutAdvice: null | PayoutAdviceViewModel;
-    readonly provenance: ProvenanceView;
+    readonly provenance: AdviceProvenance;
     readonly reasons: readonly ReasonView[];
     readonly stage: SizingStage;
 }
@@ -236,7 +224,6 @@ interface PayoutRowFigures {
     readonly figures: readonly OptimumFigureView[];
     readonly headlineStandardError: null | number;
     readonly headlineValue: number;
-    readonly text: string;
 }
 
 interface RungView {
@@ -247,12 +234,8 @@ interface RungView {
 }
 
 interface StaleAdviceViewModel {
-    readonly action: AccountAction;
-    readonly headline: string;
     readonly kind: AdviceDisplayKind.Stale;
-    readonly message: string;
-    readonly provenance: ProvenanceView;
-    readonly reasonTexts: readonly string[];
+    readonly provenance: AdviceProvenance;
     readonly stage: SizingStage;
 }
 
@@ -261,6 +244,8 @@ const DP_CONFIG_KEY_PREFIX_LENGTH = 12;
 const MS_PER_SECOND = 1000;
 
 const NO_VALUE = 'none';
+
+const RECORDED_DAY_PATTERN = /\d{4}-\d{2}-\d{2}/;
 
 export enum DpSamplesViewKind {
     Sampled = 'sampled',
@@ -331,27 +316,16 @@ export function adviceViewModel(
     limits: PersonalLimits,
 ): AdviceViewModel {
     const { detail: text, engine: engineText } = texts;
-    const headline = text.t('adviceView.headline', {
-        date: text.format.date(advice.provenance.snapshotDate),
-        rule: documentedRuleLabel(engineText, advice.headline),
-    });
-    const { action } = accountActionFor(advice);
     if (advice.staleness.kind === AdviceStalenessKind.Stale) {
         return {
-            action,
-            headline,
             kind: AdviceDisplayKind.Stale,
-            message: text.t('adviceView.stale.message'),
             provenance: advice.provenance,
-            reasonTexts: advice.staleness.reasons.map((reason) =>
-                text.t(`adviceView.stale.${reason}`),
-            ),
             stage: advice.stage,
         };
     }
     const context = optimumContextOf(advice, limits);
     return {
-        action,
+        action: accountActionFor(advice).action,
         assumptions: advice.assumptions.map((assumption) =>
             assumptionViewOf(engineText, assumption),
         ),
@@ -360,7 +334,10 @@ export function adviceViewModel(
                 ? null
                 : dailyPlanCardViewOf(text, engineText, advice.dailyPlanCard),
         documented: advice.documented,
-        headline,
+        headline: text.t('adviceView.headline', {
+            date: text.format.date(advice.provenance.snapshotDate),
+            rule: documentedRuleLabel(engineText, advice.headline),
+        }),
         kind: AdviceDisplayKind.Ready,
         optima: [
             ...advice.optima.flatMap((result) =>
@@ -428,14 +405,13 @@ export function ledgerRecordedLadderRowOf(
     row: LedgerLadderRow,
 ): OptimumRowView {
     const { format, t } = text;
+    const recordedOn = recordedOnOf(row.provenance.file);
     const recorded = t('adviceView.ladder.recorded', {
         cost: format.currency(row.costPerFundedAccount),
+        date: recordedOn === null ? NO_VALUE : format.date(recordedOn),
         days: format.number(row.daysToFunded, 1),
-        file: row.provenance.file,
         ladder: ladderText(format, row.ladder),
         passRate: format.percent(row.passRate),
-        row: row.provenance.row,
-        section: row.provenance.section,
     });
     return {
         figures: [],
@@ -465,57 +441,6 @@ export function leftOutOptimumRow(
         status: OptimumRowStatus.LeftOut,
         text: text.t('shared.leftOut', { reason }),
         value: null,
-    };
-}
-
-export function provenanceTextOf(
-    text: AccountDetailText,
-    engineText: EngineText,
-    provenance: ProvenanceView,
-    openItems: readonly FirmOpenItem[],
-): ProvenanceText {
-    const { format, t } = text;
-    return {
-        openItems: openItems.map((item) =>
-            engineText.t(`describe.firmOpenItem.${item}`),
-        ),
-        openItemsSummary:
-            openItems.length === 0
-                ? t('adviceView.provenance.noOpenItems')
-                : t('adviceView.provenance.openItems', {
-                      count: openItems.length,
-                  }),
-        parts: [
-            t(`adviceView.source.${provenance.source}`),
-            t(`adviceView.startBasis.${provenance.startBasis}`),
-            engineText.t(`advisor.objective.text.${provenance.objective}`),
-            t('adviceView.provenance.computed', {
-                date: format.date(provenance.computedAt),
-            }),
-            t('adviceView.provenance.snapshot', {
-                date: format.date(provenance.snapshotDate),
-            }),
-            simulationTextOf(text, provenance),
-            ...(provenance.solverVersion === null
-                ? []
-                : [
-                      t('adviceView.provenance.solver', {
-                          version: provenance.solverVersion,
-                      }),
-                  ]),
-            ...(provenance.planRulesFingerprint === null
-                ? []
-                : [
-                      t('adviceView.provenance.fingerprint', {
-                          fingerprint: provenance.planRulesFingerprint,
-                      }),
-                  ]),
-            provenance.firmDataDate === null
-                ? t('adviceView.provenance.firmDataUnverified')
-                : t('adviceView.provenance.firmData', {
-                      date: format.date(provenance.firmDataDate),
-                  }),
-        ],
     };
 }
 
@@ -551,21 +476,13 @@ function assumptionViewOf(
 }
 
 function cappedAmountViewOf(
-    engineText: EngineText,
+    { t }: AccountDetailText,
     capped: CappedAmount,
 ): CappedAmountView {
     return {
         amount: capped.amount,
         constraint: capped.constraint,
-        text:
-            capped.constraint === SizingConstraint.ConsistencyCap
-                ? differenceReasonText(engineText, {
-                      kind: DifferenceReason.ConsistencyCap,
-                      maxDayProfit: capped.amount,
-                  })
-                : engineText.t(
-                      `advisor.sizing.constraint.${capped.constraint}`,
-                  ),
+        text: t(`adviceView.limitName.${capped.constraint}`),
     };
 }
 
@@ -582,39 +499,33 @@ function dailyPlanCardViewOf(
                       `advisor.sizing.consistencyCeilingNote.${card.consistencyNote}`,
                   ),
         cushion: card.cushion,
-        dailyLossCap: cappedAmountViewOf(engineText, card.dailyLossCap),
+        dailyLossCap: cappedAmountViewOf(text, card.dailyLossCap),
         dailyLossRoom: card.dailyLossRoom,
         dailyProfitCeiling:
             card.dailyProfitCeiling === null
                 ? null
-                : cappedAmountViewOf(engineText, card.dailyProfitCeiling),
+                : cappedAmountViewOf(text, card.dailyProfitCeiling),
         emptyText: emptyCardTextOf(text, card),
-        maxTradesPerWindow: card.maxTradesPerWindow,
         oneContractRisk: card.oneContractRisk,
         profitCeiling:
             card.profitCeiling === null
                 ? null
-                : cappedAmountViewOf(engineText, card.profitCeiling),
+                : cappedAmountViewOf(text, card.profitCeiling),
         rungPlacements: card.rungPlacements,
         rungs: card.rungs.map((rung) => ({
             cappedByText: rung.cappedBy.map((constraint) =>
-                engineText.t(`advisor.sizing.constraint.${constraint}`),
+                text.t(`adviceView.limitName.${constraint}`),
             ),
             risk: rung.risk,
             runningLossAfter: rung.runningLossAfter,
             takeProfit: rung.takeProfit,
         })),
         stopCappedByText: card.stopCappedBy.map((constraint) =>
-            engineText.t(`advisor.sizing.constraint.${constraint}`),
+            text.t(`adviceView.limitName.${constraint}`),
         ),
         stopReasonText: dailyPlanEndText(engineText, card),
-        valueAfterLoss: card.valueAfterLoss,
-        valueAfterWin: card.valueAfterWin,
-        valueNow: card.valueNow,
-        windowRuleText: isWindowLimitBinding(card)
-            ? text.t('adviceView.windowRule', {
-                  count: card.maxTradesPerWindow,
-              })
+        tradesPerWindow: isWindowLimitBinding(card)
+            ? card.maxTradesPerWindow
             : null,
     };
 }
@@ -872,7 +783,7 @@ function figureValueText(
 ): string {
     switch (unit) {
         case FigureUnit.Currency: {
-            return format.currency(value, 2);
+            return format.currency(value);
         }
         case FigureUnit.Days: {
             return format.number(value, 1);
@@ -975,37 +886,6 @@ function ledgerRowsOf(
         'variant' in plan.id ? plan.id.variant : null,
     );
     return row === null ? [] : [ledgerRecordedLadderRowOf(text, row)];
-}
-
-function limitersTextOf(
-    { format, t }: AccountDetailText,
-    caps: readonly PayoutCap[],
-): string {
-    const limiters = caps.flatMap((cap) => {
-        switch (cap.kind) {
-            case PayoutCapKind.BalanceShare: {
-                return cap.limitsWithdrawable
-                    ? t('adviceView.limiter.balanceShare', {
-                          amount: format.currency(cap.amount, 2),
-                          share: format.percent(cap.share, 0),
-                      })
-                    : [];
-            }
-            case PayoutCapKind.RemainingPayouts: {
-                return [];
-            }
-            case PayoutCapKind.RequestCap: {
-                return cap.limitsWithdrawable
-                    ? t('adviceView.limiter.request', {
-                          amount: format.currency(cap.amount, 2),
-                      })
-                    : [];
-            }
-        }
-    });
-    return limiters.length === 0
-        ? t('adviceView.limiter.none')
-        : format.conjunctionList(limiters);
 }
 
 function limitsNoteOf(
@@ -1122,7 +1002,7 @@ function optimumRowsOf(
     context: OptimumContext,
 ): readonly OptimumRowView[] {
     const { detail: text, engine: engineText } = texts;
-    const { format, t } = text;
+    const { t } = text;
     switch (result.source) {
         case AdviceSource.FundedSweepFresh: {
             const { sweep } = result;
@@ -1156,29 +1036,13 @@ function optimumRowsOf(
                             optimum.expectedMonthlyRealizedNetStandardError,
                         ),
                     ],
-                    label: t('adviceView.optimumLabel.candidate', {
-                        candidate: fundedCandidateLabelText(
-                            engineText,
-                            optimum.label,
-                        ),
-                        source: t(`adviceView.source.${result.source}`),
-                    }),
+                    label: t(`adviceView.source.${result.source}`),
                     ladder: null,
                     source: result.source,
                     standardError: optimum.expectedMonthlyNetStandardError,
                     status: OptimumRowStatus.Ready,
                     text: joinedSentences(
                         t('adviceView.assumes.newAccount'),
-                        t('adviceView.fundedMonthlyNet', {
-                            expected: format.currency(
-                                optimum.expectedMonthlyNet,
-                                2,
-                            ),
-                            realized: format.currency(
-                                optimum.expectedMonthlyRealizedNet,
-                                2,
-                            ),
-                        }),
                         fundedWinnerSentence(
                             text,
                             engineText,
@@ -1222,29 +1086,13 @@ function optimumRowsOf(
                             optimum.fromStateExpectedRealizedCashStandardError,
                         ),
                     ],
-                    label: t('adviceView.optimumLabel.candidate', {
-                        candidate: fundedCandidateLabelText(
-                            engineText,
-                            optimum.label,
-                        ),
-                        source: t(`adviceView.source.${result.source}`),
-                    }),
+                    label: t(`adviceView.source.${result.source}`),
                     ladder: null,
                     source: result.source,
                     standardError: optimum.fromStateExpectedCashStandardError,
                     status: OptimumRowStatus.Ready,
                     text: joinedSentences(
                         t('adviceView.assumes.flatRisk'),
-                        t('adviceView.fundedCash', {
-                            expected: format.currency(
-                                optimum.fromStateExpectedCash,
-                                2,
-                            ),
-                            realized: format.currency(
-                                optimum.fromStateExpectedRealizedCash,
-                                2,
-                            ),
-                        }),
                         fundedWinnerSentence(
                             text,
                             engineText,
@@ -1279,6 +1127,13 @@ function payoutAdviceViewOf(
         capTexts: advice.caps.map((cap) => payoutCapText(text, cap)),
         documentedText: payoutRequestDecisionText(texts, documented),
         engineHorizonCredit: advice.engineHorizonCredit,
+        isHeldByCushion:
+            advice.ruleCappedWithdrawable !== null &&
+            advice.caps.every(
+                (cap) =>
+                    cap.kind === PayoutCapKind.RemainingPayouts ||
+                    !cap.limitsWithdrawable,
+            ),
         netAfterSplit: advice.netAfterSplit,
         noticeText:
             documented.kind === PayoutRequestDecisionKind.Request &&
@@ -1293,16 +1148,6 @@ function payoutAdviceViewOf(
                       advice.personalOverrideWarning,
                   ),
         ruleCappedWithdrawable: advice.ruleCappedWithdrawable,
-        withdrawableText:
-            advice.ruleCappedWithdrawable === null
-                ? null
-                : text.t('adviceView.withdrawable', {
-                      amount: text.format.currency(
-                          advice.ruleCappedWithdrawable,
-                          2,
-                      ),
-                      limiters: limitersTextOf(text, advice.caps),
-                  }),
     };
 }
 
@@ -1339,12 +1184,13 @@ function payoutRequestDecisionText(
     const { format, t } = detail;
     switch (decision.kind) {
         case PayoutRequestDecisionKind.NotEligible: {
+            const reasonText = payoutBlockReasonText(
+                toolPages,
+                engine,
+                decision.reason,
+            );
             return t('adviceView.payout.notEligible', {
-                reason: payoutBlockReasonText(
-                    toolPages,
-                    engine,
-                    decision.reason,
-                ),
+                reason: sentenceOf(reasonText),
             });
         }
         case PayoutRequestDecisionKind.Request: {
@@ -1420,14 +1266,6 @@ function payoutRowFiguresOf(
         figures: [monthly, free, bust],
         headlineStandardError: inclusive.standardError,
         headlineValue: inclusive.value,
-        text: text.t(
-            isFresh ? 'adviceView.sweepFresh' : 'adviceView.sweepFromState',
-            {
-                bust: bust.valueText,
-                creditFree: figureTextOf(text, free),
-                expected: figureTextOf(text, monthly),
-            },
-        ),
     };
 }
 
@@ -1452,10 +1290,7 @@ function payoutSizeSweepRowsOf(
     const winnerFigures = payoutRowFiguresOf(text, winner);
     const winnerRow: OptimumRowView = {
         figures: winnerFigures.figures,
-        label: t('adviceView.optimumLabel.request', {
-            amount: winnerSize,
-            source,
-        }),
+        label: source,
         ladder: null,
         source: result.source,
         standardError: winnerFigures.headlineStandardError,
@@ -1467,7 +1302,6 @@ function payoutSizeSweepRowsOf(
                     : 'adviceView.assumes.payoutAmount',
             ),
             t('adviceView.bestPayoutSize', {
-                figures: winnerFigures.text,
                 sensitivity: creditSensitive ? 'sensitive' : 'none',
                 size: winnerSize,
             }),
@@ -1489,10 +1323,7 @@ function payoutSizeSweepRowsOf(
             source: result.source,
             standardError: overrideFigures.headlineStandardError,
             status: OptimumRowStatus.Ready,
-            text: t('adviceView.ownPayoutRequest', {
-                amount: ownSize,
-                figures: overrideFigures.text,
-            }),
+            text: t('adviceView.ownPayoutRequest', { amount: ownSize }),
             value: overrideFigures.headlineValue,
         },
     ];
@@ -1524,6 +1355,10 @@ function payoutWaitText(
     }
 }
 
+function recordedOnOf(file: string): null | string {
+    return RECORDED_DAY_PATTERN.exec(file)?.[0] ?? null;
+}
+
 function scoredLadderRowOf(
     { detail: text, tools }: AdviceTexts,
     result: LadderScoredEngineOptimumResult,
@@ -1545,12 +1380,7 @@ function scoredLadderRowOf(
             isFromState
                 ? 'adviceView.ladder.fastestFromState'
                 : 'adviceView.ladder.fastest',
-            {
-                cost: format.currency(winner.costPerFunded),
-                days: format.number(winner.expectedDaysToFunded, 1),
-                ladder: ladderText(format, winner.ladder),
-                passRate: format.simulatedShare(winner.passRate, winner.trials),
-            },
+            { ladder: ladderText(format, winner.ladder) },
         ),
         ...(fresh === undefined
             ? []
@@ -1618,19 +1448,6 @@ function scoredLadderRowOf(
         text: sentences.join(' '),
         value: winner.expectedDaysToFunded,
     };
-}
-
-function simulationTextOf(
-    { format, t }: AccountDetailText,
-    { seed, trials }: ProvenanceView,
-): string {
-    if (trials === null) return t('adviceView.provenance.noSimulation');
-    return seed === null
-        ? t('adviceView.provenance.simulated', { trials: format.count(trials) })
-        : t('adviceView.provenance.simulatedWithSeed', {
-              seed: String(seed),
-              trials: format.count(trials),
-          });
 }
 
 function withLimitsNote(

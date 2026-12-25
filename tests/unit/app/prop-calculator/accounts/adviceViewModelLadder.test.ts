@@ -238,7 +238,7 @@ describe('the ladder row names the ladder and every standard error (PT-108 step 
         expect(row.figures.map((figure) => figure.standardErrorText)).toEqual([
             '1.1%',
             '0.3',
-            '$12.50',
+            '$13',
         ]);
     });
 

@@ -6,6 +6,7 @@ export const profileLiftingSettingsMessages = {
     defaultRest: 'Default rest (seconds)',
     distance: 'Distance',
     length: 'Length',
+    platesMissing: 'Add at least one plate.',
     platesPerSide: 'Plates per side ({unit})',
     removePlate: 'Remove the {weight} {unit} plate',
     restAndWeek: 'Rest and week',

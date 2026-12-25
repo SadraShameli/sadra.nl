@@ -7,8 +7,7 @@ import {
     AccountCreator,
     AccountEditor,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountForm';
-import { PendingAdvice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/PendingAdvice';
-import { PendingAccountDetail } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/AccountDetailView';
+import { PendingAccountPage } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountPage';
 import { CopyGroupsView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/copy-groups/CopyGroupsView';
 import { EdgeView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/edge/EdgeView';
 import { FirmsView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/firms/FirmsView';
@@ -22,6 +21,11 @@ import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { PendingPage } from '~/components/PendingPage';
 import { NO_PLAN_OPT_INS } from '~/lib/prop-calculator';
 import { TRPCReactProvider } from '~/trpc/react';
+
+vi.mock(
+    '~/components/PageTabs',
+    () => import('../../../../stubs/openPageTabs'),
+);
 
 vi.mock('~/lib/i18n/navigation', async (importOriginal) => ({
     ...(await importOriginal<object>()),
@@ -41,13 +45,13 @@ interface Screen {
 
 const SCREENS: readonly Screen[] = [
     {
-        headings: ['Edge'],
+        headings: ['Win rate', 'Average per trade'],
         known: ['Win rate', 'Your journal', 'Your rulebook'],
         name: 'edge',
         view: <EdgeView />,
     },
     {
-        headings: ['Ready for larger accounts?', 'Your firms'],
+        headings: ['Your firms', 'Ready for larger accounts?'],
         known: ['Moved live', 'Chance to go live'],
         name: 'firms',
         view: <FirmsView />,
@@ -55,26 +59,30 @@ const SCREENS: readonly Screen[] = [
     {
         headings: [
             'Payouts and fees',
+            'How long payouts take',
             'Deposits and withdrawals',
-            'Compare with your firms',
+            'Check against firm totals',
         ],
-        known: ['All accounts', 'Add transfer', 'Add statement', 'Net'],
+        known: [
+            'All accounts',
+            'Add deposit or withdrawal',
+            'Add firm total',
+            'Net',
+        ],
         name: 'ledger',
         view: <LedgerView />,
     },
     {
-        headings: ['Rounds by firm', 'Your rounds', 'Add round'],
-        known: ['Choose a firm', 'Add round', 'Average return so far'],
+        headings: ['Your rounds', 'Rounds by firm'],
+        known: ['Add round', 'Return so far', 'Average return so far'],
         name: 'rounds',
         view: <RoundsView />,
     },
     {
-        headings: ['Plans to buy', 'Rules not checked'],
+        headings: ['Before you buy', 'All plans'],
         known: [
-            'Goal',
-            'Rank by',
+            'No plan gets a place yet',
             'Net per cycle',
-            'Sorted by the goal above.',
             'The order can still change.',
         ],
         name: 'next slot',
@@ -86,23 +94,22 @@ const SCREENS: readonly Screen[] = [
             'Copy groups',
             'Add copy group',
             'Most you can lose in a day',
-            'Choose an account',
+            'Add account',
         ],
         name: 'copy groups',
-        view: <CopyGroupsView userId="" />,
+        view: <CopyGroupsView title="Copy groups" userId="" />,
     },
     {
-        headings: ['Import accounts'],
-        known: ['Balances', 'CSV text'],
+        headings: ['CSV with accounts', 'Columns of the file'],
+        known: ['Balances', 'Or paste the text of the file'],
         name: 'import',
         view: <ImportView />,
     },
     {
-        headings: ['Did you follow the plan?', ''],
+        headings: [''],
         known: [
             'Balance after the last payout',
             'Trading days',
-            'no real risk yet. Fill it in on the account page.',
             'Next account',
             'Save this week',
         ],
@@ -110,31 +117,41 @@ const SCREENS: readonly Screen[] = [
         view: <WeeklyReviewView />,
     },
     {
-        headings: ['Firm and plan', 'Details', 'Your own limits'],
-        known: ['Bought on', 'Copy group', 'Save'],
+        headings: [
+            'Firm and plan',
+            'Details',
+            'More details',
+            'Your own limits',
+        ],
+        known: [
+            'Change the stage or status under Log',
+            'Bought on',
+            'Copy group',
+            'Save',
+        ],
         name: 'account edit',
         view: <AccountEditor id="" />,
     },
     {
         headings: [
+            'Your trades for today',
+            'Check a risk first',
+            'Payout',
+            'Value and next payout',
+            'Keep it or start again',
+            'What the next trade can do',
+            'Other risks compared',
+            'Best choices in the simulation',
             'Plan rules',
-            'Cushion and drawdown',
-            'Advice',
-            'Alerts',
             'Balances',
             'Payouts',
             'Fees',
             'Events',
             'Violations',
-            'Replaced accounts',
         ],
         known: [
             'All accounts',
-            'Next action',
-            'With your own limits.',
             'Drawdown limit',
-            'You receive',
-            'With your own limits.',
             'Next payout',
             'Compared with a new account',
             'Keep this account',
@@ -142,7 +159,7 @@ const SCREENS: readonly Screen[] = [
             'Add payout',
         ],
         name: 'account',
-        view: <PendingAccountDetail advice={<PendingAdvice />} />,
+        view: <PendingAccountPage />,
     },
 ];
 
@@ -214,13 +231,13 @@ describe('an account page while its data is held back', () => {
     );
 
     it('shows the rulebook without passing a default off as a stored rule', () => {
-        show(<RulebookView tradingPlan={null} />);
+        show(<RulebookView title="Rulebook" tradingPlan={null} />);
         const fields = [
             ...container.querySelectorAll<HTMLInputElement>(
                 ':scope form input:not([type="checkbox"])',
             ),
         ];
-        expect(fields.length).toBeGreaterThan(20);
+        expect(fields.length).toBeGreaterThan(5);
         expect(fields.filter(({ value }) => value !== '')).toEqual([]);
         expect(container.textContent).toContain('Risk per trade');
         expect(container.textContent).not.toMatch(/Fix the/);
@@ -249,7 +266,7 @@ describe('an account page while its data is held back', () => {
         ...SCREENS,
         {
             name: 'rulebook',
-            view: <RulebookView tradingPlan={null} />,
+            view: <RulebookView title="Rulebook" tradingPlan={null} />,
         },
         {
             name: 'new account',

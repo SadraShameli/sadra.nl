@@ -7,7 +7,6 @@ export enum OverviewSectionId {
     AttemptEconomics = 'attempt-economics',
     AttemptThroughput = 'attempt-throughput',
     Bankroll = 'bankroll',
-    CapUsage = 'cap-usage',
     Costs = 'costs',
     CushionBoard = 'cushion-board',
     DataNotes = 'notes',
@@ -16,7 +15,6 @@ export enum OverviewSectionId {
     ExpectedNet = 'expected-net',
     Exposure = 'exposure',
     FirmReturns = 'firm-returns',
-    Firms = 'firms',
     FreshStartProjection = 'fresh-start-projection',
     FundedPayouts = 'funded-payouts',
     Funnel = 'funnel',
@@ -30,7 +28,6 @@ export enum OverviewSectionId {
     ProfitConcentration = 'profit-concentration',
     ReadinessBoard = 'readiness-board',
     Repeatability = 'repeatability',
-    Replacement = 'replacement',
     Setup = 'setup',
     Statement = 'statement',
     TiltVariance = 'tilt-variance',
@@ -64,16 +61,14 @@ const OVERVIEW_SECTION_TAB: Readonly<Record<OverviewSectionId, OverviewTab>> = {
     [OverviewSectionId.AttemptEconomics]: OverviewTab.Costs,
     [OverviewSectionId.AttemptThroughput]: OverviewTab.Costs,
     [OverviewSectionId.Bankroll]: OverviewTab.Money,
-    [OverviewSectionId.CapUsage]: OverviewTab.Payouts,
     [OverviewSectionId.Costs]: OverviewTab.Costs,
     [OverviewSectionId.CushionBoard]: OverviewTab.Today,
-    [OverviewSectionId.DataNotes]: OverviewTab.Timeline,
+    [OverviewSectionId.DataNotes]: OverviewTab.Today,
     [OverviewSectionId.Diversification]: OverviewTab.Money,
     [OverviewSectionId.EvSources]: OverviewTab.Money,
     [OverviewSectionId.ExpectedNet]: OverviewTab.Money,
     [OverviewSectionId.Exposure]: OverviewTab.Money,
     [OverviewSectionId.FirmReturns]: OverviewTab.Money,
-    [OverviewSectionId.Firms]: OverviewTab.Money,
     [OverviewSectionId.FreshStartProjection]: OverviewTab.Money,
     [OverviewSectionId.FundedPayouts]: OverviewTab.Payouts,
     [OverviewSectionId.Funnel]: OverviewTab.Costs,
@@ -87,7 +82,6 @@ const OVERVIEW_SECTION_TAB: Readonly<Record<OverviewSectionId, OverviewTab>> = {
     [OverviewSectionId.ProfitConcentration]: OverviewTab.Money,
     [OverviewSectionId.ReadinessBoard]: OverviewTab.Today,
     [OverviewSectionId.Repeatability]: OverviewTab.Costs,
-    [OverviewSectionId.Replacement]: OverviewTab.Costs,
     [OverviewSectionId.Setup]: OverviewTab.Today,
     [OverviewSectionId.Statement]: OverviewTab.Costs,
     [OverviewSectionId.TiltVariance]: OverviewTab.Money,
@@ -96,41 +90,44 @@ const OVERVIEW_SECTION_TAB: Readonly<Record<OverviewSectionId, OverviewTab>> = {
 };
 
 export const OVERVIEW_READY_LAYOUT: readonly OverviewSectionId[] = [
-    OverviewSectionId.Setup,
-    OverviewSectionId.Kpis,
     OverviewSectionId.Alerts,
     OverviewSectionId.Accounts,
+    OverviewSectionId.Kpis,
     OverviewSectionId.CushionBoard,
     OverviewSectionId.ReadinessBoard,
     OverviewSectionId.Violations,
+    OverviewSectionId.DataNotes,
+    OverviewSectionId.Setup,
     OverviewSectionId.Bankroll,
+    OverviewSectionId.FirmReturns,
+    OverviewSectionId.ProfitConcentration,
+    OverviewSectionId.Diversification,
     OverviewSectionId.Exposure,
     OverviewSectionId.ExpectedNet,
     OverviewSectionId.EvSources,
     OverviewSectionId.FreshStartProjection,
-    OverviewSectionId.Firms,
-    OverviewSectionId.FirmReturns,
-    OverviewSectionId.ProfitConcentration,
-    OverviewSectionId.Diversification,
     OverviewSectionId.TiltVariance,
     OverviewSectionId.LiveProximity,
     OverviewSectionId.NextPayout,
-    OverviewSectionId.CapUsage,
-    OverviewSectionId.PooledCaps,
-    OverviewSectionId.PayoutSizes,
     OverviewSectionId.FundedPayouts,
+    OverviewSectionId.PayoutSizes,
     OverviewSectionId.PayoutTiming,
+    OverviewSectionId.PooledCaps,
+    OverviewSectionId.Statement,
     OverviewSectionId.Costs,
     OverviewSectionId.AttemptEconomics,
-    OverviewSectionId.Replacement,
-    OverviewSectionId.Statement,
     OverviewSectionId.Funnel,
     OverviewSectionId.AttemptThroughput,
     OverviewSectionId.Repeatability,
     OverviewSectionId.Outcomes,
     OverviewSectionId.Timeline,
-    OverviewSectionId.DataNotes,
 ];
+
+const SECTIONS_SHOWN_WHEN_FILLED: ReadonlySet<OverviewSectionId> = new Set([
+    OverviewSectionId.DataNotes,
+    OverviewSectionId.LiveProximity,
+    OverviewSectionId.TiltVariance,
+]);
 
 export function overviewSectionAnchor(section: OverviewSectionId): string {
     return `prop-overview-${section}`;
@@ -155,5 +152,13 @@ export function overviewTabSections(
 ): readonly OverviewSectionId[] {
     return OVERVIEW_READY_LAYOUT.filter(
         (section) => OVERVIEW_SECTION_TAB[section] === tab,
+    );
+}
+
+export function pendingTabSections(
+    tab: OverviewTab,
+): readonly OverviewSectionId[] {
+    return overviewTabSections(tab).filter(
+        (section) => !SECTIONS_SHOWN_WHEN_FILLED.has(section),
     );
 }

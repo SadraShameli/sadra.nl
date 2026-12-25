@@ -253,7 +253,7 @@ describe('CopyGroupSimulationCard', () => {
         finish(simulated());
         expect(container.querySelector('[role="status"]')).toBe(region);
         expect(region?.textContent).toContain('At least one account lost');
-        expect(region?.textContent).toContain('23% ± 0.7%');
+        expect(region?.textContent).toContain('23%Margin ± 0.7%');
     });
 
     it('shows every figure with its standard error and a label saying what it is', () => {
@@ -263,16 +263,16 @@ describe('CopyGroupSimulationCard', () => {
         const text = container.textContent;
 
         expect(text).toContain('At least one account lost');
-        expect(text).toContain('23% ± 0.7%');
+        expect(text).toContain('23%Margin ± 0.7%');
         expect(text).toContain('All accounts lost on the same day');
-        expect(text).toContain('12% ± 0.6%');
-        expect(text).toContain('Payouts of the group');
-        expect(text).toContain('$4,567 ± $88');
+        expect(text).toContain('12%Margin ± 0.6%');
+        expect(text).toContain('Payouts in 30 days');
+        expect(text).toContain('$4,567Margin ± $88');
         expect(text).toContain('Still to ask for at the end');
-        expect(text).toContain('$1,234 ± $21');
+        expect(text).toContain('$1,234Margin ± $21');
         expect(text).toContain('Still to ask for at the end');
         expect(text).toContain('Days until the first account is lost');
-        expect(text).toContain('9.5 days ± 0.4');
+        expect(text).toContain('10 daysMargin ± 0.4');
         expect(container.querySelector('[aria-busy="true"]')).toBeNull();
     });
 
@@ -302,8 +302,8 @@ describe('CopyGroupSimulationCard', () => {
                 },
             }),
         );
-        expect(container.textContent).toContain('9.5 d');
-        expect(container.textContent).not.toContain('9.5 days ±');
+        expect(container.textContent).toContain('10 days');
+        expect(container.textContent).not.toContain('10 daysMargin');
     });
 
     it('states the sizing and the shared trades it assumed', () => {
@@ -464,10 +464,10 @@ describe('CopyGroupSimulationCard', () => {
             render(READY);
             click(runButton());
             finish(simulated());
-            expect(container.textContent).toContain('23% ± 0.7%');
+            expect(container.textContent).toContain('23%Margin ± 0.7%');
 
             render({ ...READY, request: { ...REQUEST, seed: 43 } });
-            expect(container.textContent).not.toContain('23% ± 0.7%');
+            expect(container.textContent).not.toContain('23%Margin ± 0.7%');
             expect(container.textContent).toMatch(/The group changed/i);
 
             click(runButton());
@@ -476,7 +476,7 @@ describe('CopyGroupSimulationCard', () => {
                 simulated({ pAnyBust: { standardError: 0.01, value: 0.4 } }),
                 2,
             );
-            expect(container.textContent).toContain('40% ± 1%');
+            expect(container.textContent).toContain('40%Margin ± 1%');
         });
     });
 

@@ -13,11 +13,10 @@ import {
     accountTagOptions,
     alertSubjectView,
     buildAccountListRows,
+    compareAccountRows,
     DEFAULT_ACCOUNT_LIST_FILTERS,
     filterAccountRows,
     hasActiveAccountFilters,
-    orderAccountRows,
-    PayoutReadinessTier,
     readOnlyAccountNotice,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import { portfolioAlerts } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
@@ -318,10 +317,6 @@ describe('buildAccountListRows', () => {
         expectTypeOf(row?.latestSnapshot?.balanceCents).toEqualTypeOf<
             undefined | UsdCents
         >();
-    });
-
-    it('leaves readiness empty until payout gates are computed', () => {
-        for (const row of ROWS) expect(row.readiness).toBeNull();
     });
 
     it('resolves the plan and keeps resolvable rows editable', () => {
@@ -854,8 +849,16 @@ describe('filterAccountRows', () => {
     });
 });
 
-describe('orderAccountRows', () => {
-    it('orders by label, ignoring case, while no readiness is known', () => {
+function idsInOrder(rows: readonly AccountListRow[]): readonly string[] {
+    return ids(
+        rows.toSorted((left, right) =>
+            compareAccountRows(ACCOUNT_DETAIL_TEXT.format, left, right),
+        ),
+    );
+}
+
+describe('compareAccountRows', () => {
+    it('orders by label, ignoring case', () => {
         const rows = buildAccountListRows(
             ACCOUNT_DETAIL_TEXT,
             ACCOUNTS_TEXT,
@@ -866,10 +869,7 @@ describe('orderAccountRows', () => {
             ],
             [],
         );
-        expect(ids(orderAccountRows(ACCOUNT_DETAIL_TEXT.format, rows))).toEqual(
-            ['a', 'b', 'c'],
-        );
-        expect(ids(rows)).toEqual(['c', 'a', 'b']);
+        expect(idsInOrder(rows)).toEqual(['a', 'b', 'c']);
     });
 
     it('breaks a tie on the label by id', () => {
@@ -879,9 +879,24 @@ describe('orderAccountRows', () => {
             [account('b', { label: 'Same' }), account('a', { label: 'Same' })],
             [],
         );
-        expect(ids(orderAccountRows(ACCOUNT_DETAIL_TEXT.format, rows))).toEqual(
-            ['a', 'b'],
+        expect(idsInOrder(rows)).toEqual(['a', 'b']);
+    });
+
+    it('puts an account that ended or is archived below the ones you still trade', () => {
+        const rows = buildAccountListRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
+            [
+                account('lost', { label: 'A', status: AccountStatus.Busted }),
+                account('archived', {
+                    archivedAt: new Date('2026-09-01T00:00:00Z'),
+                    label: 'B',
+                }),
+                account('active', { label: 'Z' }),
+            ],
+            [],
         );
+        expect(idsInOrder(rows)).toEqual(['active', 'lost', 'archived']);
     });
 });
 
@@ -1087,65 +1102,6 @@ describe('buildAccountListRows with the cushion and payout readiness boards (F-8
         expect(byId.get('bravo')?.cushionCents).toBeNull();
         expect(byId.get('charlie')?.cushionCents).toBeNull();
         expect(byId.get('delta')?.cushionCents).toBeNull();
-    });
-
-    it('ranks readiness in tiers: eligible, waiting with an estimate, then blocked with none', () => {
-        expect(byId.get('alpha')?.readiness).toBe(PayoutReadinessTier.Eligible);
-        expect(byId.get('bravo')?.readiness).toBe(PayoutReadinessTier.Waiting);
-        expect(byId.get('charlie')?.readiness).toBe(
-            PayoutReadinessTier.Blocked,
-        );
-        expect(byId.get('delta')?.readiness).toBeNull();
-    });
-
-    it('identifies the readiness tiers by name, so reordering them cannot change a sort', () => {
-        expect(
-            Object.values(PayoutReadinessTier).toSorted((a, b) =>
-                a.localeCompare(b),
-            ),
-        ).toEqual(['blocked', 'eligible', 'waiting']);
-    });
-
-    it('counts a pending payout request as waiting, since it resolves without more profit', () => {
-        const pending: AccountListBoards = {
-            ...boards,
-            readiness: {
-                notApplicable: [],
-                rows: [
-                    blockedRow('alpha', {
-                        pendingAmountCents: usdCents(50_000),
-                        reason: { kind: PayoutBlockReasonKind.PayoutPending },
-                    }),
-                ],
-            },
-        };
-        const [first] = buildAccountListRows(
-            ACCOUNT_DETAIL_TEXT,
-            ACCOUNTS_TEXT,
-            ACCOUNTS,
-            SNAPSHOTS,
-            pending,
-        );
-        expect(first?.readiness).toBe(PayoutReadinessTier.Waiting);
-    });
-
-    it('orders by readiness with the most ready first and unranked rows last', () => {
-        const reversed = rows.toReversed();
-        expect(
-            ids(orderAccountRows(ACCOUNT_DETAIL_TEXT.format, reversed)),
-        ).toEqual(['alpha', 'bravo', 'charlie', 'delta']);
-    });
-
-    it('has no readiness while no boards are given', () => {
-        const without = buildAccountListRows(
-            ACCOUNT_DETAIL_TEXT,
-            ACCOUNTS_TEXT,
-            ACCOUNTS,
-            SNAPSHOTS,
-        );
-        expect(
-            without.find((row) => row.account.id === 'alpha')?.readiness,
-        ).toBeNull();
     });
 });
 

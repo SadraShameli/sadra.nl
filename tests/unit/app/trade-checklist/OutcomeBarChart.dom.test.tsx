@@ -44,15 +44,20 @@ describe('the bars of the trade analytics on a phone', () => {
         vi.unstubAllGlobals();
     });
 
-    function textsOf(selector: string): string[] {
-        return [...container.querySelectorAll(selector)].map((element) =>
+    function names(): string[] {
+        return [
+            ...container.querySelectorAll(
+                ':scope .recharts-xAxis-tick-labels text',
+            ),
+        ].map((element) =>
             [...element.querySelectorAll('tspan')]
                 .map((line) => line.textContent)
-                .join(' '),
+                .join(' ')
+                .replaceAll(/\s+/gu, ' '),
         );
     }
 
-    it('gives every bar its name', () => {
+    it('gives every bar its name and its number of trades', () => {
         act(() => {
             root.render(
                 <OutcomeBarChart
@@ -62,14 +67,13 @@ describe('the bars of the trade analytics on a phone', () => {
                         value: index / 4,
                     }))}
                     measure={OutcomeMeasure.WinRate}
+                    nameLabel="Grade"
                 />,
             );
         });
-        expect(
-            textsOf('.recharts-xAxis-tick-labels text').map((text) =>
-                text.replaceAll(/\s+/gu, ' '),
-            ),
-        ).toEqual(WINDOWS);
+        expect(names()).toEqual(
+            WINDOWS.map((name, index) => `${name} (${String(index + 1)})`),
+        );
     });
 
     it('writes the value at every bar, also at zero, and none without trades', () => {
@@ -82,6 +86,7 @@ describe('the bars of the trade analytics on a phone', () => {
                         { count: 0, name: 'C', value: 0 },
                     ]}
                     measure={OutcomeMeasure.AverageR}
+                    nameLabel="Grade"
                 />,
             );
         });
@@ -89,6 +94,27 @@ describe('the bars of the trade analytics on a phone', () => {
             [...container.querySelectorAll('[data-slot="bar-label"]')].map(
                 (label) => label.firstElementChild?.textContent,
             ),
-        ).toEqual(['+0.7R', '0R']);
+        ).toEqual(['+0.7', '0']);
+    });
+
+    it('writes 0% at a grade that only lost, so it does not look like no trades', () => {
+        act(() => {
+            root.render(
+                <OutcomeBarChart
+                    bars={[
+                        { count: 12, name: 'A', value: 0.5 },
+                        { count: 2, name: 'D', value: 0 },
+                    ]}
+                    measure={OutcomeMeasure.WinRate}
+                    nameLabel="Grade"
+                />,
+            );
+        });
+        expect(
+            [...container.querySelectorAll('[data-slot="bar-label"]')].map(
+                (label) => label.firstElementChild?.textContent,
+            ),
+        ).toEqual(['50%', '0%']);
+        expect(names()).toEqual(['A (12)', 'D (2)']);
     });
 });

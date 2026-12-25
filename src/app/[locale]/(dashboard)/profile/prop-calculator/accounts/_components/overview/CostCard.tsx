@@ -1,29 +1,36 @@
 import { Receipt } from 'lucide-react';
 import { memo } from 'react';
 
+import { type ToolsText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolsText';
 import {
+    type FigureColumn,
     figureColumns,
-    FigureText,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
+import { StatStrip } from '~/components/StatStrip';
 import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
+import { FeeKind } from '~/lib/prop-accounts/core';
 
-import { type CostCardModel } from './overviewModel';
+import {
+    type CostCardModel,
+    feeKindLabel,
+    type ReplacementCardModel,
+} from './overviewModel';
 import { infoLinesOf, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
 import { OverviewTable } from './OverviewTable';
-import { SampleBadge } from './SampleBadge';
+import { type OverviewText } from './OverviewText';
 
-enum AttemptsByFirmColumn {
-    Attempts = 'attempts',
-    CostPerAttempt = 'cost-per-attempt',
-    Firm = 'firm',
-    ImpliedAttempts = 'implied-attempts',
-    ResetsAndRebuys = 'resets-and-rebuys',
-}
+const FEWEST_SIZES = 2;
+
+const PENDING_FEE_KINDS: readonly FeeKind[] = [
+    FeeKind.EvalPurchase,
+    FeeKind.Activation,
+    FeeKind.Subscription,
+];
 
 enum CostByAccountSizeColumn {
     AccountSize = 'account-size',
@@ -32,18 +39,9 @@ enum CostByAccountSizeColumn {
     DecidedSpend = 'decided-spend',
 }
 
-enum CostByFeeKindColumn {
-    Amount = 'amount',
-    FeeKind = 'fee-kind',
-}
-
-enum CostByFirmColumn {
-    Firm = 'firm',
-    NetSpend = 'net-spend',
-}
-
 enum CostByPlanColumn {
     Attempts = 'attempts',
+    AttemptsPerFunded = 'attempts-per-funded',
     CostPerAttempt = 'cost-per-attempt',
     DecidedSpend = 'decided-spend',
     Funded = 'funded',
@@ -54,472 +52,283 @@ enum CostByPlanColumn {
     Plan = 'plan',
     RealizedCostPerFunded = 'realized-cost-per-funded',
     RealizedMinusModeled = 'realized-minus-modeled',
+    RebuyLag = 'rebuy-lag',
+    ReplacementsNotMeasured = 'replacements-not-measured',
 }
 
-enum FeeCheckColumn {
-    DiscountVsListPrice = 'discount-vs-list-price',
-    FeesChecked = 'fees-checked',
-    Firm = 'firm',
+interface PlanCostLine extends PlanCostRow {
+    readonly replacement: ReplacementCardModel['rows'][number] | undefined;
 }
+
+type PlanCostRow = CostCardModel['perPlan'][number];
+
+const HIDDEN_AT_FIRST: Readonly<Partial<Record<CostByPlanColumn, false>>> = {
+    [CostByPlanColumn.AttemptsPerFunded]: false,
+    [CostByPlanColumn.DecidedSpend]: false,
+    [CostByPlanColumn.Funded]: false,
+    [CostByPlanColumn.ImpliedAttempts]: false,
+    [CostByPlanColumn.OpenEvalAttempts]: false,
+    [CostByPlanColumn.PendingSpend]: false,
+    [CostByPlanColumn.ReplacementsNotMeasured]: false,
+};
 
 export const CostCard = memo(function CostCard({
     model,
+    replacement,
 }: {
     readonly model: CostCardModel;
+    readonly replacement: ReplacementCardModel;
 }) {
     const isPending = useIsPagePending();
-    const { t } = useText('propOverview');
+    const text = useText('propOverview');
+    const { t } = text;
     const { t: toolsT } = useText('propTools');
+    const accountsText = useText('propAccounts');
+    const lines: PlanCostLine[] = model.perPlan.map((row) => ({
+        ...row,
+        replacement: replacement.rows.find(({ key }) => key === row.key),
+    }));
     return (
         <OverviewPanel
-            contentClassName="gap-6"
-            info={infoLinesOf(model.disclosures)}
+            hasCalculatedFigures
+            info={infoLinesOf([
+                ...model.disclosures,
+                ...(model.discountsNote === null ? [] : [model.discountsNote]),
+                t('replacement.basis'),
+            ])}
             section={OverviewSectionId.Costs}
         >
-            <div className="flex flex-col gap-2">
-                <PanelSubheading>{t('costs.netSpendByFirm')}</PanelSubheading>
-                {!isPending && model.byFirm.length === 0 ? (
-                    <EmptyState
-                        icon={Receipt}
-                        size={EmptyStateSize.Compact}
-                        title={t('costs.noFee')}
-                    />
-                ) : (
-                    <OverviewTable
-                        columns={figureColumns(
-                            [
-                                {
-                                    header: t('columns.firm'),
-                                    id: CostByFirmColumn.Firm,
-                                    isRowHeader: true,
-                                    sortValueOf: (row) => row.firm,
-                                    textOf: (row) => row.firm,
-                                },
-                                {
-                                    align: DataTableAlign.End,
-                                    header: t('costs.netSpend'),
-                                    id: CostByFirmColumn.NetSpend,
-                                    sortValueOf: (row) => row.sortValues.amount,
-                                    textOf: (row) => row.amount,
-                                },
-                            ],
-                            model.byFirm,
-                            { isLoading: isPending },
-                        )}
-                        data={[...model.byFirm]}
-                        kind={DataTableKind.Comparison}
-                        rowId={(row) => row.key}
-                    />
-                )}
-            </div>
-            {(isPending || model.byKind.length > 0) && (
-                <div className="flex flex-col gap-2">
-                    <PanelSubheading>
-                        {t('costs.netSpendByKind')}
-                    </PanelSubheading>
-                    <OverviewTable
-                        columns={figureColumns(
-                            [
-                                {
-                                    header: t('costs.feeKind'),
-                                    id: CostByFeeKindColumn.FeeKind,
-                                    isRowHeader: true,
-                                    sortValueOf: (row) => row.kind,
-                                    textOf: (row) => row.kind,
-                                },
-                                {
-                                    align: DataTableAlign.End,
-                                    header: t('columns.amount'),
-                                    id: CostByFeeKindColumn.Amount,
-                                    sortValueOf: (row) => row.sortValues.amount,
-                                    textOf: (row) => row.amount,
-                                },
-                            ],
-                            model.byKind,
-                            { isLoading: isPending },
-                        )}
-                        data={[...model.byKind]}
-                        kind={DataTableKind.Comparison}
-                        rowId={(row) => row.key}
-                    />
-                </div>
+            <PanelSubheading>{t('costs.netSpendByKind')}</PanelSubheading>
+            {!isPending && model.byKind.length === 0 ? (
+                <EmptyState
+                    icon={Receipt}
+                    size={EmptyStateSize.Compact}
+                    title={t('costs.noFee')}
+                />
+            ) : (
+                <StatStrip
+                    items={
+                        isPending
+                            ? PENDING_FEE_KINDS.map((kind) => ({
+                                  id: kind,
+                                  label: feeKindLabel(accountsText, kind),
+                                  value: '',
+                              }))
+                            : model.byKind
+                                  .toSorted(
+                                      (left, right) =>
+                                          (right.sortValues.amount ?? 0) -
+                                          (left.sortValues.amount ?? 0),
+                                  )
+                                  .map((row) => ({
+                                      id: row.key,
+                                      label: row.kind,
+                                      value: row.amount,
+                                  }))
+                    }
+                />
             )}
-            <div className="flex flex-col gap-2">
-                <PanelSubheading>{t('costs.costPerFunded')}</PanelSubheading>
-                {!isPending && model.perPlan.length === 0 ? (
-                    <EmptyState
-                        icon={Receipt}
-                        size={EmptyStateSize.Compact}
-                        title={t('shared.noModeledAccount')}
-                    />
-                ) : (
-                    <OverviewTable
-                        columns={[
-                            {
-                                accessorFn: (row) => row.plan,
-                                cell: ({ row }) => (
-                                    <FigureText text={row.original.plan} />
-                                ),
-                                header: t('columns.plan'),
-                                id: CostByPlanColumn.Plan,
-                                meta: { isRowHeader: true },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    row.sortValues.acquisitionSpend,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        text={row.original.acquisitionSpend}
-                                    />
-                                ),
-                                header: t('costs.decidedSpend'),
-                                id: CostByPlanColumn.DecidedSpend,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) => row.sortValues.attempts,
-                                cell: ({ row }) => (
-                                    <>
-                                        <span className="inline-flex items-center gap-1.5">
-                                            {row.original.attempts}
-                                            <SampleBadge
-                                                level={
-                                                    row.original
-                                                        .attemptsSampleLevel
-                                                }
-                                            />
-                                        </span>
-                                    </>
-                                ),
-                                header: t('columns.attempts'),
-                                id: CostByPlanColumn.Attempts,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    row.sortValues.costPerAttempt,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        reason={toolsT(
-                                            'missingReason.attemptCost',
-                                        )}
-                                        text={row.original.costPerAttempt}
-                                    />
-                                ),
-                                header: t('columns.costPerAttempt'),
-                                id: CostByPlanColumn.CostPerAttempt,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    row.sortValues.impliedAttempts,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        reason={toolsT(
-                                            'missingReason.impliedAttempts',
-                                        )}
-                                        text={row.original.impliedAttempts}
-                                    />
-                                ),
-                                header: t('columns.impliedAttempts'),
-                                id: CostByPlanColumn.ImpliedAttempts,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    row.sortValues.fundedAccounts,
-                                cell: ({ row }) => (
-                                    <>
-                                        <span className="inline-flex items-center gap-1.5">
-                                            {row.original.fundedAccounts}
-                                            <SampleBadge
-                                                level={
-                                                    row.original
-                                                        .fundedSampleLevel
-                                                }
-                                            />
-                                        </span>
-                                    </>
-                                ),
-                                header: t('columns.funded'),
-                                id: CostByPlanColumn.Funded,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    row.sortValues.costPerFunded,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        reason={toolsT(
-                                            'missingReason.fundedCost',
-                                        )}
-                                        text={row.original.costPerFunded}
-                                    />
-                                ),
-                                header: t('costs.realizedCostHeader'),
-                                id: CostByPlanColumn.RealizedCostPerFunded,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    row.sortValues.pendingSpend,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        text={row.original.pendingSpend}
-                                    />
-                                ),
-                                header: t('costs.pendingSpend'),
-                                id: CostByPlanColumn.PendingSpend,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    row.sortValues.pendingEvalAccounts,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        text={row.original.pendingEvalAccounts}
-                                    />
-                                ),
-                                header: t('costs.openEvalAttempts'),
-                                id: CostByPlanColumn.OpenEvalAttempts,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) => row.sortValues.modeled,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        className="text-muted-foreground"
-                                        reason={toolsT('missingReason.engine')}
-                                        text={row.original.modeled}
-                                    />
-                                ),
-                                header: t('costs.modeledCostHeader'),
-                                id: CostByPlanColumn.ModeledCostPerFunded,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    row.sortValues.realizedMinusModeled,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        reason={toolsT('missingReason.engine')}
-                                        text={row.original.realizedMinusModeled}
-                                    />
-                                ),
-                                header: t('costs.realizedMinusModeled'),
-                                id: CostByPlanColumn.RealizedMinusModeled,
-                                meta: { align: DataTableAlign.End },
-                            },
-                        ]}
-                        data={[...model.perPlan]}
-                        kind={DataTableKind.Comparison}
-                        rowId={(row) => row.key}
-                    />
-                )}
-            </div>
-            {(isPending || model.byAccountSize.length > 0) && (
-                <div className="flex flex-col gap-2">
+            {model.byAccountSize.length >= FEWEST_SIZES && (
+                <>
                     <PanelSubheading>
                         {t('costs.byAccountSize')}
                     </PanelSubheading>
-                    <OverviewTable
-                        columns={[
-                            {
-                                accessorFn: (row) => row.sortValues.accountSize,
-                                cell: ({ row }) => (
-                                    <span className="tabular-nums">
-                                        {row.original.accountSize}
-                                    </span>
-                                ),
-                                header: t('columns.accountSize'),
-                                id: CostByAccountSizeColumn.AccountSize,
-                                meta: { isRowHeader: true },
-                            },
-                            {
-                                accessorFn: (row) => row.sortValues.attempts,
-                                cell: ({ row }) => (
-                                    <>
-                                        <span className="inline-flex items-center gap-1.5">
-                                            {row.original.attempts}
-                                            <SampleBadge
-                                                level={
-                                                    row.original
-                                                        .attemptsSampleLevel
-                                                }
-                                            />
-                                        </span>
-                                    </>
-                                ),
-                                header: t('columns.attempts'),
-                                id: CostByAccountSizeColumn.Attempts,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    row.sortValues.costPerAttempt,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        reason={toolsT(
-                                            'missingReason.attemptCost',
-                                        )}
-                                        text={row.original.costPerAttempt}
-                                    />
-                                ),
-                                header: t('columns.costPerAttempt'),
-                                id: CostByAccountSizeColumn.CostPerAttempt,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) => row.sortValues.spend,
-                                cell: ({ row }) => (
-                                    <FigureText text={row.original.spend} />
-                                ),
-                                header: t('costs.decidedSpend'),
-                                id: CostByAccountSizeColumn.DecidedSpend,
-                                meta: { align: DataTableAlign.End },
-                            },
-                        ]}
-                        data={[...model.byAccountSize]}
-                        initialSorting={[
-                            {
-                                desc: false,
-                                id: CostByAccountSizeColumn.AccountSize,
-                            },
-                        ]}
-                        kind={DataTableKind.Comparison}
-                        rowId={(row) => row.key}
-                    />
-                </div>
+                    <AccountSizeTable rows={model.byAccountSize} />
+                </>
             )}
-            {(isPending || model.byFirmAttemptCost.length > 0) && (
-                <div className="flex flex-col gap-2">
-                    <PanelSubheading>{t('costs.byFirm')}</PanelSubheading>
-                    <OverviewTable
-                        columns={[
-                            {
-                                accessorFn: (row) => row.firm,
-                                cell: ({ row }) => (
-                                    <FigureText text={row.original.firm} />
-                                ),
-                                header: t('columns.firm'),
-                                id: AttemptsByFirmColumn.Firm,
-                                meta: { isRowHeader: true },
-                            },
-                            {
-                                accessorFn: (row) => row.sortValues.attempts,
-                                cell: ({ row }) => (
-                                    <>
-                                        <span className="inline-flex items-center gap-1.5">
-                                            {row.original.attempts}
-                                            <SampleBadge
-                                                level={
-                                                    row.original
-                                                        .attemptsSampleLevel
-                                                }
-                                            />
-                                        </span>
-                                    </>
-                                ),
-                                header: t('columns.attempts'),
-                                id: AttemptsByFirmColumn.Attempts,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    row.sortValues.costPerAttempt,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        reason={toolsT(
-                                            'missingReason.attemptCost',
-                                        )}
-                                        text={row.original.costPerAttempt}
-                                    />
-                                ),
-                                header: t('columns.costPerAttempt'),
-                                id: AttemptsByFirmColumn.CostPerAttempt,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    row.sortValues.impliedAttempts,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        reason={toolsT(
-                                            'missingReason.impliedAttempts',
-                                        )}
-                                        text={row.original.impliedAttempts}
-                                    />
-                                ),
-                                header: t('columns.impliedAttempts'),
-                                id: AttemptsByFirmColumn.ImpliedAttempts,
-                                meta: { align: DataTableAlign.End },
-                            },
-                            {
-                                accessorFn: (row) =>
-                                    row.sortValues.retryFeeAttempts,
-                                cell: ({ row }) => (
-                                    <FigureText
-                                        text={row.original.retryFeeAttempts}
-                                    />
-                                ),
-                                header: t('costs.retries'),
-                                id: AttemptsByFirmColumn.ResetsAndRebuys,
-                                meta: { align: DataTableAlign.End },
-                            },
-                        ]}
-                        data={[...model.byFirmAttemptCost]}
-                        kind={DataTableKind.Comparison}
-                        rowId={(row) => row.key}
-                    />
-                </div>
-            )}
-            {(model.discountsByFirm.length > 0 ||
-                model.discountsNote !== null) && (
-                <div className="flex flex-col gap-2">
-                    <PanelSubheading>{t('costs.discounts')}</PanelSubheading>
-                    {model.discountsByFirm.length > 0 && (
-                        <OverviewTable
-                            columns={figureColumns(
-                                [
-                                    {
-                                        header: t('columns.firm'),
-                                        id: FeeCheckColumn.Firm,
-                                        isRowHeader: true,
-                                        sortValueOf: (row) => row.firm,
-                                        textOf: (row) => row.firm,
-                                    },
-                                    {
-                                        align: DataTableAlign.End,
-                                        header: t('costs.discount'),
-                                        id: FeeCheckColumn.DiscountVsListPrice,
-                                        sortValueOf: (row) =>
-                                            row.sortValues.discount,
-                                        textOf: (row) => row.discount,
-                                    },
-                                    {
-                                        align: DataTableAlign.End,
-                                        header: t('costs.feesChecked'),
-                                        id: FeeCheckColumn.FeesChecked,
-                                        sortValueOf: (row) =>
-                                            row.sortValues.feesChecked,
-                                        textOf: (row) => row.feesChecked,
-                                    },
-                                ],
-                                model.discountsByFirm,
-                                { isLoading: isPending },
-                            )}
-                            data={[...model.discountsByFirm]}
-                            kind={DataTableKind.Comparison}
-                            rowId={(row) => row.key}
-                        />
+            <PanelSubheading>{t('costs.costPerFunded')}</PanelSubheading>
+            {!isPending && lines.length === 0 ? (
+                <EmptyState
+                    icon={Receipt}
+                    size={EmptyStateSize.Compact}
+                    title={t('shared.noModeledAccount')}
+                />
+            ) : (
+                <OverviewTable
+                    columns={figureColumns(
+                        planCostColumns(text, toolsT),
+                        lines,
+                        { isLoading: isPending },
                     )}
-                    {model.discountsNote !== null && (
-                        <p className="text-xs text-muted-foreground">
-                            {model.discountsNote}
-                        </p>
-                    )}
-                </div>
+                    data={lines}
+                    hasColumnsMenu
+                    initialColumnVisibility={HIDDEN_AT_FIRST}
+                    initialSorting={[
+                        { desc: false, id: CostByPlanColumn.Plan },
+                    ]}
+                    kind={DataTableKind.Comparison}
+                    rowId={(row) => row.key}
+                />
             )}
         </OverviewPanel>
     );
 });
+
+function AccountSizeTable({
+    rows,
+}: {
+    readonly rows: CostCardModel['byAccountSize'];
+}) {
+    const { t } = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
+    return (
+        <OverviewTable
+            columns={figureColumns(
+                [
+                    {
+                        header: t('columns.accountSize'),
+                        id: CostByAccountSizeColumn.AccountSize,
+                        isRowHeader: true,
+                        sortValueOf: (row) => row.sortValues.accountSize,
+                        textOf: (row) => row.accountSize,
+                    },
+                    {
+                        align: DataTableAlign.End,
+                        header: t('columns.attempts'),
+                        id: CostByAccountSizeColumn.Attempts,
+                        sortValueOf: (row) => row.sortValues.attempts,
+                        textOf: (row) => row.attempts,
+                    },
+                    {
+                        align: DataTableAlign.End,
+                        header: t('columns.costPerAttempt'),
+                        id: CostByAccountSizeColumn.CostPerAttempt,
+                        missingReason: toolsT('missingReason.attemptCost'),
+                        sortValueOf: (row) => row.sortValues.costPerAttempt,
+                        textOf: (row) => row.costPerAttempt,
+                    },
+                    {
+                        align: DataTableAlign.End,
+                        header: t('costs.decidedSpend'),
+                        id: CostByAccountSizeColumn.DecidedSpend,
+                        sortValueOf: (row) => row.sortValues.spend,
+                        textOf: (row) => row.spend,
+                    },
+                ],
+                rows,
+            )}
+            data={[...rows]}
+            initialSorting={[
+                { desc: false, id: CostByAccountSizeColumn.AccountSize },
+            ]}
+            kind={DataTableKind.Comparison}
+            rowId={(row) => row.key}
+        />
+    );
+}
+
+function planCostColumns(
+    { format, t }: OverviewText,
+    toolsT: ToolsText['t'],
+): readonly FigureColumn<PlanCostLine>[] {
+    const align = DataTableAlign.End;
+    return [
+        {
+            header: t('columns.plan'),
+            id: CostByPlanColumn.Plan,
+            isRowHeader: true,
+            sortValueOf: (row) => row.plan,
+            textOf: (row) => row.plan,
+        },
+        {
+            align,
+            header: t('costs.realizedCostHeader'),
+            id: CostByPlanColumn.RealizedCostPerFunded,
+            missingReason: toolsT('missingReason.fundedCost'),
+            sortValueOf: (row) => row.sortValues.costPerFunded,
+            textOf: (row) => row.costPerFunded,
+        },
+        {
+            align,
+            header: t('costs.modeledCostHeader'),
+            id: CostByPlanColumn.ModeledCostPerFunded,
+            missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.sortValues.modeled,
+            textOf: (row) => row.modeled,
+        },
+        {
+            align,
+            header: t('costs.realizedMinusModeled'),
+            id: CostByPlanColumn.RealizedMinusModeled,
+            missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.sortValues.realizedMinusModeled,
+            textOf: (row) => row.realizedMinusModeled,
+        },
+        {
+            align,
+            header: t('columns.attempts'),
+            id: CostByPlanColumn.Attempts,
+            sortValueOf: (row) => row.sortValues.attempts,
+            textOf: (row) => row.attempts,
+        },
+        {
+            align,
+            header: t('columns.costPerAttempt'),
+            id: CostByPlanColumn.CostPerAttempt,
+            missingReason: toolsT('missingReason.attemptCost'),
+            sortValueOf: (row) => row.sortValues.costPerAttempt,
+            textOf: (row) => row.costPerAttempt,
+        },
+        {
+            align,
+            header: t('replacement.lagHeader'),
+            id: CostByPlanColumn.RebuyLag,
+            missingReason: toolsT('missingReason.rebuyLag'),
+            sortValueOf: (row) => row.replacement?.sortValues.lag,
+            textOf: (row) => row.replacement?.lag ?? format.notApplicable,
+        },
+        {
+            align,
+            header: t('costs.decidedSpend'),
+            id: CostByPlanColumn.DecidedSpend,
+            sortValueOf: (row) => row.sortValues.acquisitionSpend,
+            textOf: (row) => row.acquisitionSpend,
+        },
+        {
+            align,
+            header: t('columns.impliedAttempts'),
+            id: CostByPlanColumn.ImpliedAttempts,
+            missingReason: toolsT('missingReason.impliedAttempts'),
+            sortValueOf: (row) => row.sortValues.impliedAttempts,
+            textOf: (row) => row.impliedAttempts,
+        },
+        {
+            align,
+            header: t('columns.funded'),
+            id: CostByPlanColumn.Funded,
+            sortValueOf: (row) => row.sortValues.fundedAccounts,
+            textOf: (row) => row.fundedAccounts,
+        },
+        {
+            align,
+            header: t('replacement.attemptsPerFunded'),
+            id: CostByPlanColumn.AttemptsPerFunded,
+            missingReason: toolsT('missingReason.fundedCost'),
+            sortValueOf: (row) => row.replacement?.sortValues.attemptsPerFunded,
+            textOf: (row) =>
+                row.replacement?.attemptsPerFunded ?? format.notApplicable,
+        },
+        {
+            align,
+            header: t('costs.pendingSpend'),
+            id: CostByPlanColumn.PendingSpend,
+            sortValueOf: (row) => row.sortValues.pendingSpend,
+            textOf: (row) => row.pendingSpend,
+        },
+        {
+            align,
+            header: t('costs.openEvalAttempts'),
+            id: CostByPlanColumn.OpenEvalAttempts,
+            sortValueOf: (row) => row.sortValues.pendingEvalAccounts,
+            textOf: (row) => row.pendingEvalAccounts,
+        },
+        {
+            align,
+            header: t('replacement.unmeasured'),
+            id: CostByPlanColumn.ReplacementsNotMeasured,
+            sortValueOf: (row) => row.replacement?.sortValues.unmeasured,
+            textOf: (row) =>
+                row.replacement?.unmeasured ?? format.notApplicable,
+        },
+    ];
+}

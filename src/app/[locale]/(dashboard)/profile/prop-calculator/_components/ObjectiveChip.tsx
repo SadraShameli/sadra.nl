@@ -3,9 +3,9 @@
 import { useId } from 'react';
 import { z } from 'zod';
 
+import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
-import { Field, FieldLabel } from '~/components/ui/field';
-import InfoPopover from '~/components/ui/info-popover';
+import { Field, FieldDescription } from '~/components/ui/field';
 import {
     Select,
     SelectContent,
@@ -13,13 +13,18 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
+import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
 import { CENTS_PER_DOLLAR } from '~/lib/prop-calculator';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
+import {
+    objectiveApplicability,
+    RankingSurface,
+} from '~/lib/prop-calculator/advisor/actions';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
-import { cn } from '~/lib/utilities';
 
 import {
+    type AutomaticObjectiveBasis,
     type ObjectiveChoice,
     ObjectiveQueryFailure,
     useCalculatorActions,
@@ -27,108 +32,131 @@ import {
     useObjectiveChoice,
 } from './CalculatorProvider';
 import { CalculatorActionType } from './calculatorReducer';
-import { objectiveOptions, riskTableObjective } from './objectiveRanking';
+import { objectiveOptions } from './objectiveRanking';
 import { type ToolsText } from './ToolsText';
 
 const objectiveSchema = z.enum(SizingObjective);
 
-interface ObjectiveNotesProperties {
-    choiceNotes?: readonly string[];
-    note?: null | string;
+const NOTE_ROOM_CLASS: Readonly<Record<GoalSurface, string>> = {
+    [RankingSurface.Compare]: 'min-h-16 md:min-h-5',
+    [RankingSurface.DocumentedRules]: 'min-h-22 md:min-h-11',
+};
+
+export type GoalSurface =
+    RankingSurface.Compare | RankingSurface.DocumentedRules;
+
+export interface ObjectiveNote {
+    readonly isWarning: boolean;
+    readonly text: string;
 }
 
 interface ObjectiveSelectProperties {
-    objective: SizingObjective;
-    onChange: (objective: SizingObjective) => void;
+    readonly note: ObjectiveNote;
+    readonly objective: SizingObjective;
+    readonly onChange: (objective: SizingObjective) => void;
+    readonly surface: GoalSurface;
 }
 
-export function CalculatorObjectiveChip({ className }: { className?: string }) {
-    const { objective, onChange } = useCalculatorObjectiveChip();
+export function CalculatorObjectiveChip({
+    surface,
+}: {
+    readonly surface: GoalSurface;
+}) {
+    const toolsText = useText('propTools');
+    const engineText = useText('propEngine');
+    const { state } = useCalculatorInputs();
+    const { dispatch } = useCalculatorActions();
+    const choice = useObjectiveChoice();
     return (
-        <div className={cn('app-prop-calculator__objective-chip', className)}>
-            <ObjectiveSelect objective={objective} onChange={onChange} />
-        </div>
+        <ObjectiveSelect
+            note={objectiveNote(
+                toolsText,
+                engineText,
+                choice,
+                state.objective,
+                surface,
+            )}
+            objective={state.objective}
+            onChange={(objective) =>
+                dispatch({
+                    objective,
+                    type: CalculatorActionType.SetObjective,
+                })
+            }
+            surface={surface}
+        />
     );
 }
 
-export function CalculatorObjectiveNotes() {
-    const { choiceNotes, note } = useCalculatorObjectiveChip();
-    return <ObjectiveNotes choiceNotes={choiceNotes} note={note} />;
-}
-
-export function objectiveChoiceNotes(
+export function objectiveNote(
     toolsText: ToolsText,
     engineText: EngineText,
     choice: ObjectiveChoice,
     objective: SizingObjective,
-    effective: SizingObjective = riskTableObjective(
-        toolsText,
-        engineText,
-        objective,
-    ).effective,
-): readonly string[] {
-    const { format, t } = toolsText;
-    const notes: string[] = [];
-    if (choice.automaticBasis !== null) {
-        const { availableCents, switchCents } = choice.automaticBasis;
-        const threshold =
-            switchCents === null
-                ? t('objective.threshold')
-                : t('objective.thresholdAmount', {
-                      amount: format.currency(switchCents / CENTS_PER_DOLLAR),
-                  });
-        notes.push(
-            t('objective.automatic', {
-                available: format.currency(availableCents / CENTS_PER_DOLLAR),
-                scope: automaticScope(
-                    toolsText,
-                    engineText,
-                    objective,
-                    effective,
-                ),
-                threshold,
-            }),
-        );
-    }
+    surface: GoalSurface,
+): ObjectiveNote {
+    const { t } = toolsText;
     if (choice.queryFailure !== null) {
-        notes.push(objectiveQueryFailureNote(toolsText, choice.queryFailure));
+        return {
+            isWarning: true,
+            text: objectiveQueryFailureNote(toolsText, choice.queryFailure),
+        };
     }
-    return notes;
+    const { effectiveObjective } = objectiveApplicability(objective, surface);
+    const automatic =
+        choice.automaticBasis === null
+            ? null
+            : automaticNote(toolsText, choice.automaticBasis);
+    if (effectiveObjective !== objective) {
+        const aim = t('objective.stillAims', {
+            effective: engineText.t(
+                `advisor.objective.label.${effectiveObjective}`,
+            ),
+            objective: engineText.t(`advisor.objective.label.${objective}`),
+        });
+        return {
+            isWarning: false,
+            text: automatic === null ? aim : `${automatic} ${aim}`,
+        };
+    }
+    return {
+        isWarning: false,
+        text: automatic ?? t(`objective.hint.${surface}.${objective}`),
+    };
 }
 
 export function ObjectiveNotes({
-    choiceNotes = [],
-    note = null,
-}: ObjectiveNotesProperties) {
-    return (
-        <>
-            {note === null ? null : (
-                <StatusRow title={note} tone={StatusTone.Warn} />
-            )}
-            {choiceNotes.map((choiceNote) => (
-                <StatusRow
-                    key={choiceNote}
-                    title={choiceNote}
-                    tone={StatusTone.Warn}
-                />
-            ))}
-        </>
-    );
+    choiceNotes,
+}: {
+    readonly choiceNotes: readonly string[];
+}) {
+    return choiceNotes.map((choiceNote) => (
+        <StatusRow
+            key={choiceNote}
+            title={choiceNote}
+            tone={StatusTone.Neutral}
+        />
+    ));
 }
 
 export function ObjectiveSelect({
+    note,
     objective,
     onChange,
+    surface,
 }: ObjectiveSelectProperties) {
     const { t } = useText('propTools');
     const engineText = useText('propEngine');
     const selectId = useId();
+    const noteId = useId();
+    const options = objectiveOptions(engineText);
     return (
-        <Field
-            className="app-prop-calculator__objective-select w-auto max-w-full min-w-0 gap-2"
-            orientation="horizontal"
-        >
-            <FieldLabel htmlFor={selectId}>{t('objective.select')}</FieldLabel>
+        <Field className="app-prop-calculator__objective-select">
+            <LabelWithInfo
+                htmlFor={selectId}
+                info={engineText.t(`advisor.objective.text.${objective}`)}
+                label={t('objective.select')}
+            />
             <Select
                 onValueChange={(value) => {
                     const chosen = objectiveSchema.safeParse(value);
@@ -136,17 +164,21 @@ export function ObjectiveSelect({
                 }}
                 value={objective}
             >
-                <SelectTrigger className="w-auto min-w-0" id={selectId}>
+                <SelectTrigger
+                    aria-describedby={noteId}
+                    className="md:w-80"
+                    id={selectId}
+                >
                     <SelectValue>
                         {
-                            objectiveOptions(engineText).find(
+                            options.find(
                                 (option) => option.objective === objective,
                             )?.label
                         }
                     </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                    {objectiveOptions(engineText).map((option) => (
+                    {options.map((option) => (
                         <SelectItem
                             key={option.objective}
                             value={option.objective}
@@ -156,52 +188,34 @@ export function ObjectiveSelect({
                     ))}
                 </SelectContent>
             </Select>
-            <InfoPopover title={t('objective.select')}>
-                {engineText.t(`advisor.objective.text.${objective}`)}
-            </InfoPopover>
+            <FieldDescription
+                className={NOTE_ROOM_CLASS[surface]}
+                id={noteId}
+                role="status"
+            >
+                {note.isWarning ? (
+                    <WarningNote>{note.text}</WarningNote>
+                ) : (
+                    note.text
+                )}
+            </FieldDescription>
         </Field>
     );
 }
 
-export function useCalculatorObjectiveChip(): ObjectiveSelectProperties &
-    Required<ObjectiveNotesProperties> {
-    const toolsText = useText('propTools');
-    const engineText = useText('propEngine');
-    const { state } = useCalculatorInputs();
-    const { dispatch } = useCalculatorActions();
-    const choice = useObjectiveChoice();
-    const view = riskTableObjective(toolsText, engineText, state.objective);
-    return {
-        choiceNotes: objectiveChoiceNotes(
-            toolsText,
-            engineText,
-            choice,
-            state.objective,
-        ),
-        note: view.note,
-        objective: state.objective,
-        onChange: (objective) =>
-            dispatch({
-                objective,
-                type: CalculatorActionType.SetObjective,
-            }),
-    };
-}
-
-function automaticScope(
-    { t }: ToolsText,
-    engineText: EngineText,
-    objective: SizingObjective,
-    effective: SizingObjective,
+function automaticNote(
+    { format, t }: ToolsText,
+    { availableCents, switchCents }: AutomaticObjectiveBasis,
 ): string {
-    return effective === objective
-        ? t('objective.scopeRank', {
-              objective: engineText.t(`advisor.objective.label.${objective}`),
-          })
-        : t('objective.scopePlan', {
-              effective: engineText.t(`advisor.objective.label.${effective}`),
-              objective: engineText.t(`advisor.objective.label.${objective}`),
-          });
+    return t('objective.automatic', {
+        available: format.currency(availableCents / CENTS_PER_DOLLAR),
+        threshold:
+            switchCents === null
+                ? t('objective.threshold')
+                : t('objective.thresholdAmount', {
+                      amount: format.currency(switchCents / CENTS_PER_DOLLAR),
+                  }),
+    });
 }
 
 function objectiveQueryFailureNote(

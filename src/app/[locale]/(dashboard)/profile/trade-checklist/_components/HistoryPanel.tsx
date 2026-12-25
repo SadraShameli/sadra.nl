@@ -1,66 +1,30 @@
 'use client';
 
-import { ClipboardList, MoreHorizontal, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { ClipboardList, NotebookText, Trash2 } from 'lucide-react';
 
 import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 
-import { ListLimitNote } from '~/components/ListLimitNote';
+import { BlockableLink } from '~/components/NavigationBlocker';
 import { useIsPagePending } from '~/components/PendingPage';
 import { RelativeTime } from '~/components/RelativeTime';
-import { deleteRowAction, RowActionsMenu } from '~/components/RowActionsMenu';
+import {
+    deleteRowAction,
+    RowActionKind,
+    RowActionsMenu,
+} from '~/components/RowActionsMenu';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
-import { ConfirmDialog } from '~/components/ui/confirm-dialog';
 import { EmptyState } from '~/components/ui/empty-state';
-import {
-    Item,
-    ItemContent,
-    ItemDescription,
-    ItemGroup,
-    ItemMedia,
-    ItemTitle,
-} from '~/components/ui/item';
-import { ScrollArea } from '~/components/ui/scroll-area';
 import { SkeletonText } from '~/components/ui/skeleton';
-import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
-import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { useText } from '~/lib/i18n/useText';
-import { cn, parseEnum } from '~/lib/utilities';
+import { routes } from '~/lib/site/routes';
+import { planDateTime } from '~/lib/trading/planTime';
 
 import { assessmentLabel, GradeTile, OutcomeBadge } from './AssessmentBadges';
 import { RECENT_ASSESSMENT_LIMIT } from './recentAssessments';
 
-const GRADE_ORDER: Partial<Record<string, number>> = {
-    A: 1,
-    'A+': 0,
-    'A-': 2,
-    B: 4,
-    'B+': 3,
-    'B-': 5,
-    C: 7,
-    'C+': 6,
-    'C-': 8,
-    D: 9,
-    F: 10,
-};
-
-enum SortMode {
-    Grade = 'grade',
-    Newest = 'newest',
-    Oldest = 'oldest',
-}
-
-const SORT_MODES: readonly SortMode[] = [
-    SortMode.Newest,
-    SortMode.Oldest,
-    SortMode.Grade,
-];
-
-const PENDING_ROWS = 8;
-
-const HISTORY_ITEM_CLASS =
-    'h-auto min-w-0 flex-1 justify-start rounded-lg border-line text-left font-normal whitespace-normal hover:bg-muted/40';
+const ROW_CLASS =
+    'relative flex items-center gap-3 py-2.5 first:pt-0 last:pb-0';
 
 export function HistoryPanel({
     history,
@@ -68,45 +32,68 @@ export function HistoryPanel({
     onDelete,
     onDeleteAll,
     onSelect,
+    total,
 }: {
-    history: StoredAssessment[];
-    isDeletePending: boolean;
-    onDelete: (id: string) => void;
-    onDeleteAll: () => void;
-    onSelect: (row: StoredAssessment) => void;
+    readonly history: readonly StoredAssessment[];
+    readonly isDeletePending: boolean;
+    readonly onDelete: (id: string) => void;
+    readonly onDeleteAll: () => void;
+    readonly onSelect: (row: StoredAssessment) => void;
+    readonly total: number;
 }) {
     const { t } = useText('tradeChecklist');
-    const [sortMode, setSortMode] = useState(SortMode.Newest);
     const isPending = useIsPagePending();
-    const count = history.length;
-    const isEmpty = !isPending && count === 0;
+    const isEmpty = !isPending && history.length === 0;
 
     return (
         <ToolPanel
             actions={
                 !isEmpty && (
-                    <ConfirmDialog
-                        confirmLabel={t('history.deleteAll')}
-                        description={t('history.deleteAllDescription')}
+                    <RowActionsMenu
+                        actions={[
+                            {
+                                icon: NotebookText,
+                                kind: RowActionKind.Link,
+                                label: t('history.openJournal'),
+                                link: (content) => (
+                                    <BlockableLink
+                                        href={routes.tradeChecklist.journal}
+                                    >
+                                        {content}
+                                    </BlockableLink>
+                                ),
+                            },
+                            {
+                                confirm: {
+                                    confirmLabel: t('history.deleteAll'),
+                                    description: t(
+                                        'history.deleteAllDescription',
+                                    ),
+                                    title: t('history.deleteAllTitle', {
+                                        count: total,
+                                    }),
+                                },
+                                icon: Trash2,
+                                isDestructive: true,
+                                kind: RowActionKind.Select,
+                                label: t('history.deleteAll'),
+                                onSelect: onDeleteAll,
+                            },
+                        ]}
                         isPending={isDeletePending}
-                        onConfirm={onDeleteAll}
-                        title={t('history.deleteAllTitle')}
-                    >
-                        <Button
-                            disabled={isDeletePending}
-                            size="sm"
-                            type="button"
-                            variant="outline"
-                        >
-                            <Trash2 data-icon="inline-start" />
-                            {t('history.clearAll')}
-                        </Button>
-                    </ConfirmDialog>
+                        label={t('history.manage')}
+                    />
                 )
             }
             className="app-trade-checklist__history"
             description={
-                isPending ? <SkeletonText /> : t('history.count', { count })
+                isPending ? (
+                    <SkeletonText className="w-28" />
+                ) : isEmpty ? undefined : total > history.length ? (
+                    t('history.newest', { shown: history.length, total })
+                ) : (
+                    t('history.count', { count: total })
+                )
             }
             title={t('history.recent')}
         >
@@ -118,55 +105,33 @@ export function HistoryPanel({
                 />
             ) : (
                 <>
-                    <ToggleGroup
-                        aria-label={t('history.sort')}
-                        className="justify-start"
-                        onValueChange={(selected) => {
-                            const mode = parseEnum(SortMode, selected);
-                            if (mode !== null) setSortMode(mode);
-                        }}
-                        size="sm"
-                        type="single"
-                        value={sortMode}
-                        variant="outline"
-                    >
-                        {SORT_MODES.map((mode) => (
-                            <ToggleGroupItem key={mode} value={mode}>
-                                {t(`history.sorts.${mode}`)}
-                            </ToggleGroupItem>
-                        ))}
-                    </ToggleGroup>
-                    <ScrollArea className="-mx-1 *:data-radix-scroll-area-viewport:max-h-115">
-                        <ItemGroup
-                            className={cn(
-                                'app-trade-checklist__history-list',
-                                'gap-2 px-1',
+                    <ul className="app-trade-checklist__history-list m-0 list-none divide-y divide-line p-0">
+                        {isPending &&
+                            Array.from(
+                                { length: RECENT_ASSESSMENT_LIMIT },
+                                (_, index) => <PendingHistoryRow key={index} />,
                             )}
-                        >
-                            {isPending &&
-                                Array.from(
-                                    { length: PENDING_ROWS },
-                                    (_, index) => (
-                                        <PendingHistoryRow key={index} />
-                                    ),
-                                )}
-                            {sortedRows(history, sortMode).map((row) => (
-                                <HistoryRow
-                                    key={row.id}
-                                    onDelete={onDelete}
-                                    onSelect={onSelect}
-                                    row={row}
-                                />
-                            ))}
-                        </ItemGroup>
-                    </ScrollArea>
-                    <ListLimitNote
-                        className={isPending ? 'invisible' : undefined}
-                        count={isPending ? RECENT_ASSESSMENT_LIMIT : count}
-                        hint={t('history.journalHasAll')}
-                        limit={RECENT_ASSESSMENT_LIMIT}
-                        noun="assessments"
-                    />
+                        {history.map((row) => (
+                            <HistoryRow
+                                key={row.id}
+                                onDelete={onDelete}
+                                onSelect={onSelect}
+                                row={row}
+                            />
+                        ))}
+                    </ul>
+                    <p className="m-0 text-sm text-ink-muted">
+                        {t.rich('history.allInJournal', {
+                            link: (chunks) => (
+                                <BlockableLink
+                                    className="text-ink underline underline-offset-4"
+                                    href={routes.tradeChecklist.journal}
+                                >
+                                    {chunks}
+                                </BlockableLink>
+                            ),
+                        })}
+                    </p>
                 </>
             )}
         </ToolPanel>
@@ -178,112 +143,63 @@ function HistoryRow({
     onSelect,
     row,
 }: {
-    onDelete: (id: string) => void;
-    onSelect: (row: StoredAssessment) => void;
-    row: StoredAssessment;
+    readonly onDelete: (id: string) => void;
+    readonly onSelect: (row: StoredAssessment) => void;
+    readonly row: StoredAssessment;
 }) {
     const { format, t } = useText('tradeChecklist');
-    const displayDateTime = useDisplayDateTime();
+    const time = planDateTime(format, row.createdAt);
     return (
-        <div className="flex items-center gap-1">
-            <Item
-                asChild
-                className={HISTORY_ITEM_CLASS}
-                size="sm"
-                variant="outline"
-            >
+        <li className={ROW_CLASS}>
+            <GradeTile grade={row.grade} />
+            <div className="flex min-h-10.5 min-w-0 flex-1 flex-col items-start justify-center gap-1">
                 <Button
-                    className="app-trade-checklist__history-item"
+                    className="app-trade-checklist__history-item min-w-0 flex-wrap justify-start text-left tabular-nums after:absolute after:inset-0"
                     onClick={() => onSelect(row)}
+                    size={null}
                     type="button"
-                    variant="ghost"
+                    variant={null}
                 >
-                    <ItemMedia>
-                        <GradeTile grade={row.grade} />
-                    </ItemMedia>
-                    <ItemContent className="min-w-0">
-                        <ItemTitle className="flex-wrap">
-                            <span className="tabular-nums">
-                                {format.score(row.score)}
-                            </span>
-                            {row.outcome !== null && (
-                                <OutcomeBadge
-                                    outcome={row.outcome}
-                                    outcomeR={row.outcomeR}
-                                />
-                            )}
-                        </ItemTitle>
-                        <ItemDescription>
-                            <RelativeTime value={row.createdAt} />
-                        </ItemDescription>
-                    </ItemContent>
+                    {format.score(row.score)}
+                    {row.outcome !== null && (
+                        <OutcomeBadge
+                            outcome={row.outcome}
+                            outcomeR={row.outcomeR}
+                        />
+                    )}
                 </Button>
-            </Item>
-            <RowActionsMenu
-                actions={[
-                    deleteRowAction({
-                        description: t('history.deleteDescription'),
-                        onDelete: () => onDelete(row.id),
-                        title: t('history.deleteTitle'),
-                    }),
-                ]}
-                label={assessmentLabel({ format, t }, row, displayDateTime)}
-            />
-        </div>
+                <span className="text-xs text-ink-muted tabular-nums">
+                    <RelativeTime text={time} value={row.createdAt} />
+                </span>
+            </div>
+            <div className="relative z-1 -mr-2">
+                <RowActionsMenu
+                    actions={[
+                        deleteRowAction({
+                            description: t('history.deleteDescription'),
+                            onDelete: () => onDelete(row.id),
+                            title: t('history.deleteTitle', { date: time }),
+                        }),
+                    ]}
+                    label={assessmentLabel({ format, t }, row, () => time)}
+                />
+            </div>
+        </li>
     );
 }
 
 function PendingHistoryRow() {
     return (
-        <div className="flex items-center gap-1">
-            <Item className={HISTORY_ITEM_CLASS} size="sm" variant="outline">
-                <ItemMedia>
-                    <GradeTile grade="" />
-                </ItemMedia>
-                <ItemContent className="min-w-0">
-                    <ItemTitle className="flex-wrap">
-                        <span>
-                            <SkeletonText />
-                        </span>
-                    </ItemTitle>
-                    <ItemDescription>
-                        <SkeletonText className="w-20" />
-                    </ItemDescription>
-                </ItemContent>
-            </Item>
-            <Button
-                aria-hidden
-                size="icon-sm"
-                tabIndex={-1}
-                type="button"
-                variant="ghost"
-            >
-                <MoreHorizontal />
-            </Button>
-        </div>
+        <li className={ROW_CLASS}>
+            <GradeTile grade="" />
+            <div className="flex min-h-10.5 min-w-0 flex-1 flex-col justify-center gap-1">
+                <span className="text-sm">
+                    <SkeletonText className="w-24" />
+                </span>
+                <span className="text-xs">
+                    <SkeletonText className="w-32" />
+                </span>
+            </div>
+        </li>
     );
-}
-
-function sortedRows(
-    history: StoredAssessment[],
-    mode: SortMode,
-): StoredAssessment[] {
-    switch (mode) {
-        case SortMode.Grade: {
-            return history.toSorted((a, b) => {
-                const ga = GRADE_ORDER[a.grade] ?? 99;
-                const gb = GRADE_ORDER[b.grade] ?? 99;
-                return ga === gb
-                    ? new Date(b.createdAt).getTime() -
-                          new Date(a.createdAt).getTime()
-                    : ga - gb;
-            });
-        }
-        case SortMode.Newest: {
-            return history;
-        }
-        case SortMode.Oldest: {
-            return history.toReversed();
-        }
-    }
 }

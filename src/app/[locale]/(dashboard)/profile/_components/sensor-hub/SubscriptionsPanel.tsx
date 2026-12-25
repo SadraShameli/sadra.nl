@@ -4,8 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     Activity,
     AlertTriangle,
-    Bell,
-    BellOff,
     Cpu,
     type LucideIcon,
     MapPin,
@@ -16,13 +14,16 @@ import { useMemo } from 'react';
 import { toast } from 'sonner';
 
 import {
-    MutedCell,
     PrimaryCell,
     sortByText,
 } from '~/app/[locale]/(dashboard)/profile/_components/ProfileTable';
 import { LoadedContent } from '~/components/LoadedContent';
-import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    DataTableAlign,
+    type DataTableColumn,
+} from '~/components/ui/data-table';
+import { Switch } from '~/components/ui/switch';
 import { useLocaleFormat } from '~/lib/i18n/useText';
 import { EVENT_TYPES, type EventType } from '~/lib/notify/types';
 import { useTRPC } from '~/trpc/react';
@@ -61,13 +62,20 @@ export function SubscriptionsPanel() {
         }),
     );
 
+    const saving = notificationPrefMutation.isPending
+        ? notificationPrefMutation.variables
+        : undefined;
+
     const rows = useMemo<SubscriptionRow[]>(
         () =>
             EVENT_TYPES.map((eventType) => ({
-                enabled: prefs.data?.[eventType] ?? false,
+                enabled:
+                    (saving?.eventType === eventType
+                        ? saving.enabled
+                        : prefs.data?.[eventType]) ?? false,
                 eventType,
             })),
-        [prefs.data],
+        [prefs.data, saving],
     );
 
     const columns = useMemo<DataTableColumn<SubscriptionRow>[]>(
@@ -91,44 +99,26 @@ export function SubscriptionsPanel() {
                 sortFn: sortByText(format),
             },
             {
+                accessorFn: (row) => t(row.enabled ? 'on' : 'off'),
                 cell: ({ row }) => (
-                    <MutedCell>
-                        {t(row.original.enabled ? 'on' : 'off')}
-                    </MutedCell>
+                    <Switch
+                        aria-label={t('switchLabel', {
+                            event: t(`events.${row.original.eventType}`),
+                        })}
+                        checked={row.original.enabled}
+                        disabled={notificationPrefMutation.isPending}
+                        onCheckedChange={(enabled) =>
+                            notificationPrefMutation.mutate({
+                                enabled,
+                                eventType: row.original.eventType,
+                            })
+                        }
+                    />
                 ),
-                enableSorting: false,
                 header: t('email'),
                 id: 'email',
+                meta: { align: DataTableAlign.End },
             },
-            {
-                cell: ({ row }) => (
-                    <MutedCell>
-                        {t(`triggers.${row.original.eventType}`)}
-                    </MutedCell>
-                ),
-                enableSorting: false,
-                header: t('sent'),
-                id: 'description',
-            },
-            rowActionsColumn<SubscriptionRow>({
-                actionsOf: (subscription) => [
-                    {
-                        icon: subscription.enabled ? BellOff : Bell,
-                        kind: RowActionKind.Select,
-                        label: t(
-                            subscription.enabled ? 'unsubscribe' : 'subscribe',
-                        ),
-                        onSelect: () =>
-                            notificationPrefMutation.mutate({
-                                enabled: !subscription.enabled,
-                                eventType: subscription.eventType,
-                            }),
-                    },
-                ],
-                isPendingOf: () => notificationPrefMutation.isPending,
-                labelOf: (subscription) =>
-                    t(`events.${subscription.eventType}`),
-            }),
         ],
         [format, notificationPrefMutation, t],
     );
@@ -140,6 +130,7 @@ export function SubscriptionsPanel() {
                 <DataTable
                     columns={columns}
                     data={rows}
+                    initialSorting={[{ desc: false, id: 'event' }]}
                     isLoading={prefs.isPending}
                     rowId={(r) => r.eventType}
                     skeletonRows={EVENT_TYPES.length}

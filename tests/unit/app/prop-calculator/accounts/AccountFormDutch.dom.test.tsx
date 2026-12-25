@@ -1,6 +1,5 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AccountCreator } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountForm';
@@ -114,11 +113,11 @@ describe('the account form in Dutch', () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
         expect(container.textContent).toContain(
-            'Vul een label in om dit account te herkennen, zoals “Apex 50K 1”.',
+            'Vul een naam voor dit account in, zoals “Apex 50K 1”.',
         );
         expect(container.textContent).not.toContain('error-text:');
-        expect(toast.error).toHaveBeenCalledWith(
-            'Verbeter eerst de gemarkeerde velden.',
+        expect(container.textContent).toMatch(
+            /veld(?:en)? klop(?:t|pen) nog niet/u,
         );
         expect(create).not.toHaveBeenCalled();
     });
@@ -141,12 +140,12 @@ describe('the account form in Dutch', () => {
     }
 
     it.each([
-        ['personal-rule-maxRiskPerTradeCents', '1.450,50'],
-        ['personal-rule-maxRiskPerTradeCents', '450.50'],
-        ['snapshot-balanceCents', '50.450,50'],
-    ])('accepts in %s the Dutch amount %s', async (id, typed) => {
+        ['personal-rule-maxRiskPerTradeCents', '1.450,50', '1.450,50'],
+        ['personal-rule-maxRiskPerTradeCents', '450.50', '450,50'],
+        ['snapshot-balanceCents', '50450,50', '50.450,50'],
+    ])('accepts in %s the Dutch amount %s', async (id, typed, shown) => {
         typeInto(field(id), typed);
-        expect(field(id).value).toBe(typed);
+        expect(field(id).value).toBe(shown);
         await submit();
         expect(field(id).getAttribute('aria-invalid')).toBe('false');
     });
@@ -155,7 +154,7 @@ describe('the account form in Dutch', () => {
         [
             'personal-rule-maxRiskPerTradeCents',
             '1,2,3',
-            'Vul een dollarbedrag met maximaal 2 decimalen in',
+            'Gebruik een komma voor centen en maximaal 2 decimalen',
         ],
         [
             'personal-rule-maxRiskPerTradeCents',

@@ -160,7 +160,7 @@ describe('AccountManagement row menu', () => {
         vi.unstubAllGlobals();
     });
 
-    it('keeps role pickers out of the table and offers the role change in the menu', async () => {
+    it('asks before it changes a role from the menu', async () => {
         await renderAs(ROLE.ROOT);
         expect(
             container.querySelector(':scope tbody [role="combobox"]'),
@@ -171,11 +171,18 @@ describe('AccountManagement row menu', () => {
         expect(rowActionLabels()).toEqual(['Change role to User', 'Delete']);
         clickRowAction('Change role to User');
         await act(settle);
+        expect(harness.roles).toEqual([]);
+        expect(
+            document.querySelector('[role="alertdialog"]')?.textContent,
+        ).toContain('Change the role of “Ada Admin” to User?');
+        confirmRowAction('Change role to User');
+        await act(settle);
         expect(harness.roles).toEqual([
             { role: ROLE.USER, userId: 'user-admin' },
         ]);
 
         chooseRowAction('Ulla User', 'Change role to Admin');
+        confirmRowAction('Change role to Admin');
         await act(settle);
         expect(harness.roles).toEqual([
             { role: ROLE.USER, userId: 'user-admin' },
@@ -251,6 +258,7 @@ describe('AccountManagement row menu', () => {
         await renderAs(ROLE.ROOT);
         harness.isListFailing = true;
         chooseRowAction('Ulla User', 'Change role to Admin');
+        confirmRowAction('Change role to Admin');
         await act(settle);
         await act(settle);
         expect(

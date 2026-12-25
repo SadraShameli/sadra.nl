@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ObjectiveSelect } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ObjectiveChip';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
+import { RankingSurface } from '~/lib/prop-calculator/advisor/actions';
 
 import { objectiveSelect } from './objectiveSelect';
 
@@ -12,7 +13,7 @@ vi.mock(
     () => ({}),
 );
 
-describe('ObjectiveSelect on a narrow screen', () => {
+describe('ObjectiveSelect', () => {
     let container: HTMLDivElement;
     let root: Root;
 
@@ -24,8 +25,10 @@ describe('ObjectiveSelect on a narrow screen', () => {
         act(() => {
             root.render(
                 <ObjectiveSelect
+                    note={{ isWarning: false, text: 'A note.' }}
                     objective={SizingObjective.MonthlyNet}
                     onChange={vi.fn()}
+                    surface={RankingSurface.DocumentedRules}
                 />,
             );
         });
@@ -39,12 +42,13 @@ describe('ObjectiveSelect on a narrow screen', () => {
         vi.unstubAllGlobals();
     });
 
-    it('lets the trigger shrink inside its row, so a long objective truncates and the chevron stays inside the pill', () => {
+    it('puts the note directly under the choice, in room that is always there', () => {
         const trigger = objectiveSelect(container);
-        const field = trigger.closest('[data-slot="field"]');
-        expect(field?.classList.contains('max-w-full')).toBe(true);
-        expect(field?.classList.contains('min-w-0')).toBe(true);
-        expect(trigger.classList.contains('min-w-0')).toBe(true);
-        expect(trigger.lastElementChild?.tagName.toLowerCase()).toBe('svg');
+        const note = document.querySelector(
+            `#${CSS.escape(trigger.getAttribute('aria-describedby') ?? '')}`,
+        );
+        expect(note?.textContent).toBe('A note.');
+        expect(trigger.nextElementSibling).toBe(note);
+        expect(note?.classList.contains('min-h-22')).toBe(true);
     });
 });

@@ -5,11 +5,8 @@ export const dutchPropOverviewViolationsMessages: Translated<
     typeof propOverviewViolationsMessages
 > = {
     cost: 'Kosten',
-    count: 'Aantal',
-    detected: 'Gevonden in je journal',
     emptyTitle: 'Nog geen overtredingen',
     kind: 'Soort',
-    logged: 'Door jou toegevoegd',
-    shareOfNetCash: 'Deel van je netto',
-    totalCost: 'Totale kosten',
+    noCost: 'Geen bedrag ingevuld.',
+    total: 'Samen {cost}{share, select, none {} other {, {share} van je netto}}.',
 };

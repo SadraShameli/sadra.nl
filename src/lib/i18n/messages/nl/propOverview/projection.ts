@@ -4,13 +4,11 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchPropOverviewProjectionMessages: Translated<
     typeof propOverviewProjectionMessages
 > = {
-    accounts:
-        '{count, plural, one {{count, number} account} other {{count, number} accounts}} gesimuleerd',
-    accountsCapped:
-        '{simulated} van {requested} accounts gesimuleerd, het meeste dat dit plan toestaat',
+    accounts: '{count, number}',
+    accountsCapped: '{simulated} van {requested} (limiet van het plan)',
     breakEven: '{months, select, 1 {1 maand} other {{months} maanden}}',
     breakEvenHeader: 'Break-even na',
-    chartTitle: '{plan}: netto per maand',
+    chartTitle: 'Netto per maand',
     creditBasis: 'Telt alleen payouts die je ontvangt.',
     disclosure: {
         freshStart:
@@ -31,10 +29,11 @@ export const dutchPropOverviewProjectionMessages: Translated<
     finalNetP10: 'Slecht scenario',
     finalNetP90: 'Goed scenario',
     horizon: '{days} handelsdagen',
+    lessExact:
+        'Bij een intraday trailing drawdown is deze grafiek minder precies.',
     medianPayouts: 'Payouts',
     medianSpend: 'Uitgaven',
     noPlans: 'Geen van je plannen is te berekenen.',
-    notHonoured: 'Niet meegeteld voor {plan}',
     notReached: 'Niet in deze periode',
     rulebookFailed: 'Niet berekend: je {sources} is niet geladen.',
     rulebookPending: 'Wordt berekend zodra je {sources} is geladen.',

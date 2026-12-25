@@ -1,210 +1,185 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, type UseFormRegisterReturn, useWatch } from 'react-hook-form';
-import { z } from 'zod';
+import { useState } from 'react';
 
 import { ValueOrMissing } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ValueOrMissing';
-import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { StatStrip } from '~/components/StatStrip';
-import {
-    Field,
-    FieldDescription,
-    FieldError,
-    FieldLegend,
-    FieldSet,
-} from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
-import { Separator } from '~/components/ui/separator';
-import { sentenceOf } from '~/lib/i18n/sentenceOf';
+import { ToolPanel } from '~/components/ToolPanel';
+import { FieldRow } from '~/components/ui/field';
 import { useText } from '~/lib/i18n/useText';
-import { dollars, floorToWholeCents, fraction } from '~/lib/prop-calculator';
 import {
-    attemptEconomics,
-    type EconomicsDisclosure,
+    dollars,
+    type Dollars,
+    floorToWholeCents,
+    fraction,
+} from '~/lib/prop-calculator';
+import {
     fundedValueFrom,
-    type FundedValueToAttemptCost,
-    fundedValueToAttemptCostLabel,
     funnelWhatIf,
     type FunnelWhatIf,
 } from '~/lib/prop-calculator/economics';
 
-const WHAT_IF_VALIDATION_MESSAGE_ID = 'cash-flow-what-if-validation-message';
+import { CheckedField } from './CheckedField';
+import { checkNumber, type NumberRule, numberRuleText } from './numberRule';
+
+enum FunnelField {
+    AttemptCost = 'attemptCost',
+    Attempts = 'attempts',
+    AveragePayout = 'averagePayout',
+    PassRate = 'passRate',
+    PayoutRate = 'payoutRate',
+}
 
 export interface FunnelWhatIfFormResult {
-    disclosures: readonly EconomicsDisclosure[];
-    fundedValueToAttemptCost: FundedValueToAttemptCost | null;
+    fundedValue: Dollars;
     result: FunnelWhatIf;
 }
 
-export interface FunnelWhatIfFormValues {
-    attemptCost: string;
-    attempts: string;
-    averagePayout: string;
-    passRate: string;
-    payoutRate: string;
-}
+export type FunnelWhatIfFormValues = Readonly<Record<FunnelField, string>>;
 
 const EMPTY_WHAT_IF_FORM: FunnelWhatIfFormValues = {
-    attemptCost: '',
-    attempts: '',
-    averagePayout: '',
-    passRate: '',
-    payoutRate: '',
+    [FunnelField.AttemptCost]: '',
+    [FunnelField.Attempts]: '',
+    [FunnelField.AveragePayout]: '',
+    [FunnelField.PassRate]: '',
+    [FunnelField.PayoutRate]: '',
 };
 
-const numericText = z.string().transform(Number);
+const PERCENT_RULE: NumberRule = { max: 100, min: 0 };
+const MONEY_RULE: NumberRule = { max: 1_000_000, min: 0 };
 
-const percentField = numericText.pipe(z.number().min(0).max(100));
+const FIELD_RULES: Readonly<Record<FunnelField, NumberRule>> = {
+    [FunnelField.AttemptCost]: MONEY_RULE,
+    [FunnelField.Attempts]: { isWhole: true, max: 100_000, min: 1 },
+    [FunnelField.AveragePayout]: MONEY_RULE,
+    [FunnelField.PassRate]: PERCENT_RULE,
+    [FunnelField.PayoutRate]: PERCENT_RULE,
+};
 
-const funnelWhatIfFormSchema = z.object({
-    attemptCost: numericText
-        .pipe(z.number().nonnegative())
-        .transform(floorToWholeCents),
-    attempts: numericText.pipe(z.number().int().positive()),
-    averagePayout: numericText
-        .pipe(z.number().nonnegative())
-        .transform(floorToWholeCents),
-    passRate: percentField,
-    payoutRate: percentField,
-});
+const FIELD_EXAMPLES: Readonly<Record<FunnelField, number>> = {
+    [FunnelField.AttemptCost]: 150,
+    [FunnelField.Attempts]: 40,
+    [FunnelField.AveragePayout]: 1500,
+    [FunnelField.PassRate]: 30,
+    [FunnelField.PayoutRate]: 50,
+};
+
+const FIELD_ORDER = [
+    FunnelField.Attempts,
+    FunnelField.PassRate,
+    FunnelField.PayoutRate,
+    FunnelField.AveragePayout,
+    FunnelField.AttemptCost,
+] as const;
+
+const FIELD_IDS: Readonly<Record<FunnelField, string>> = {
+    [FunnelField.AttemptCost]: 'cash-flow-what-if-attempt-cost',
+    [FunnelField.Attempts]: 'cash-flow-what-if-attempts',
+    [FunnelField.AveragePayout]: 'cash-flow-what-if-average-payout',
+    [FunnelField.PassRate]: 'cash-flow-what-if-pass-rate',
+    [FunnelField.PayoutRate]: 'cash-flow-what-if-payout-rate',
+};
+
+const WHOLE_COUNT_FROM = 10;
 
 export function funnelWhatIfFromForm(
     values: FunnelWhatIfFormValues,
 ): FunnelWhatIfFormResult | null {
-    const parsed = funnelWhatIfFormSchema.safeParse(values);
-    if (!parsed.success) return null;
-    const attemptCost = dollars(parsed.data.attemptCost);
-    const averagePayout = dollars(parsed.data.averagePayout);
-    const passProbability = fraction(parsed.data.passRate / 100);
-    const payoutProbabilityGivenFunded = fraction(parsed.data.payoutRate / 100);
+    const read = (field: FunnelField) =>
+        checkNumber(values[field], FIELD_RULES[field]).value;
+    const attempts = read(FunnelField.Attempts);
+    const cost = read(FunnelField.AttemptCost);
+    const passRate = read(FunnelField.PassRate);
+    const payout = read(FunnelField.AveragePayout);
+    const payoutRate = read(FunnelField.PayoutRate);
+    if (
+        attempts === null ||
+        cost === null ||
+        passRate === null ||
+        payout === null ||
+        payoutRate === null
+    ) {
+        return null;
+    }
+    const attemptCost = dollars(floorToWholeCents(cost));
+    const averagePayout = dollars(floorToWholeCents(payout));
+    const passProbability = fraction(passRate / 100);
+    const payoutProbabilityGivenFunded = fraction(payoutRate / 100);
     const funnel = funnelWhatIf({
         attemptCost,
-        attempts: parsed.data.attempts,
+        attempts,
         averagePayout,
         passProbability,
         payoutProbabilityGivenFunded,
     });
-    if (funnel.value === null) return null;
     const fundedValue = fundedValueFrom({
         averagePayout,
         payoutProbabilityGivenFunded,
         payoutsPerPaidFunded: 1,
     });
-    const economics =
-        fundedValue.value === null
-            ? null
-            : attemptEconomics({
-                  attemptCost,
-                  fundedValue: fundedValue.value,
-                  passProbability,
-              });
-    return {
-        disclosures: funnel.disclosures,
-        fundedValueToAttemptCost:
-            economics?.value?.fundedValueToAttemptCost.value ?? null,
-        result: funnel.value,
-    };
+    return funnel.value === null || fundedValue.value === null
+        ? null
+        : { fundedValue: fundedValue.value, result: funnel.value };
 }
 
 export default function FunnelWhatIfSection() {
     const { format, t } = useText('propTools');
-    const engineText = useText('propEngine');
-    const whatIfForm = useForm<FunnelWhatIfFormValues>({
-        defaultValues: EMPTY_WHAT_IF_FORM,
-        mode: 'onChange',
-        resolver: zodResolver(funnelWhatIfFormSchema, undefined, {
-            raw: true,
-        }),
-    });
-    const { isValid } = whatIfForm.formState;
-    const [attemptCost, attempts, averagePayout, passRate, payoutRate] =
-        useWatch({
-            control: whatIfForm.control,
-            name: [
-                'attemptCost',
-                'attempts',
-                'averagePayout',
-                'passRate',
-                'payoutRate',
-            ],
-        });
-    const values: FunnelWhatIfFormValues = {
-        attemptCost,
-        attempts,
-        averagePayout,
-        passRate,
-        payoutRate,
-    };
-    const isFilled = [
-        values.attemptCost,
-        values.attempts,
-        values.averagePayout,
-        values.passRate,
-        values.payoutRate,
-    ].every((value) => value.trim() !== '');
-    const outcome = isFilled && isValid ? funnelWhatIfFromForm(values) : null;
-    const isInvalid = isFilled && outcome === null;
+    const pagesText = useText('propToolPages');
+    const [values, setValues] = useState(EMPTY_WHAT_IF_FORM);
+    const outcome = funnelWhatIfFromForm(values);
+    const countText = (count: number) =>
+        format.number(count, count < WHOLE_COUNT_FROM ? 1 : 0);
 
     return (
-        <div className="flex flex-col gap-3">
-            <Separator />
-            <FieldSet className="gap-3">
-                <FieldLegend variant="label">{t('funnel.legend')}</FieldLegend>
-                <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
-                    <WhatIfField
-                        id="cash-flow-what-if-attempts"
-                        invalid={isInvalid}
-                        label={t('funnel.attempts')}
-                        registration={whatIfForm.register('attempts')}
-                    />
-                    <WhatIfField
-                        id="cash-flow-what-if-pass-rate"
-                        invalid={isInvalid}
-                        label={t('funnel.passRate')}
-                        registration={whatIfForm.register('passRate')}
-                    />
-                    <WhatIfField
-                        id="cash-flow-what-if-payout-rate"
-                        info={t('funnel.payoutRateInfo')}
-                        invalid={isInvalid}
-                        label={t('funnel.payoutRate')}
-                        registration={whatIfForm.register('payoutRate')}
-                    />
-                    <WhatIfField
-                        id="cash-flow-what-if-average-payout"
-                        invalid={isInvalid}
-                        label={t('funnel.averagePayout')}
-                        registration={whatIfForm.register('averagePayout')}
-                    />
-                    <WhatIfField
-                        id="cash-flow-what-if-attempt-cost"
-                        invalid={isInvalid}
-                        label={t('funnel.attemptCost')}
-                        registration={whatIfForm.register('attemptCost')}
-                    />
-                </div>
-                {isInvalid ? (
-                    <FieldError id={WHAT_IF_VALIDATION_MESSAGE_ID}>
-                        {t('funnel.invalid')}
-                    </FieldError>
-                ) : isFilled ? null : (
-                    <FieldDescription>{t('funnel.hint')}</FieldDescription>
-                )}
-            </FieldSet>
-            {outcome === null ? null : (
+        <ToolPanel title={t('funnel.legend')} titleAs="h3">
+            <FieldRow className="md:grid-cols-3 lg:grid-cols-5" isPairedOnPhone>
+                {FIELD_ORDER.map((field) => {
+                    const rule = FIELD_RULES[field];
+                    return (
+                        <CheckedField
+                            error={
+                                checkNumber(values[field], rule).isRefused
+                                    ? numberRuleText(pagesText, rule)
+                                    : null
+                            }
+                            id={FIELD_IDS[field]}
+                            info={
+                                field === FunnelField.PayoutRate
+                                    ? t('funnel.payoutRateInfo')
+                                    : undefined
+                            }
+                            isWhole={rule.isWhole}
+                            key={field}
+                            label={t(`funnel.${field}`)}
+                            onTextChange={(text) =>
+                                setValues((current) => ({
+                                    ...current,
+                                    [field]: text,
+                                }))
+                            }
+                            placeholder={pagesText.t('numberRule.example', {
+                                value: format.exact(FIELD_EXAMPLES[field]),
+                            })}
+                            text={values[field]}
+                        />
+                    );
+                })}
+            </FieldRow>
+            {outcome === null ? (
+                <p className="m-0 text-sm text-ink-muted">{t('funnel.hint')}</p>
+            ) : (
                 <>
                     <StatStrip
                         items={[
                             {
                                 id: 'passed',
                                 label: t('funnel.passed'),
-                                value: format.number(outcome.result.passed, 1),
+                                value: countText(outcome.result.passed),
                             },
                             {
                                 id: 'paid',
                                 label: t('funnel.paid'),
-                                value: format.number(outcome.result.paid, 1),
+                                value: countText(outcome.result.paid),
                             },
                             {
                                 id: 'fees',
@@ -242,58 +217,16 @@ export default function FunnelWhatIfSection() {
                             },
                         ]}
                     />
-                    <p className="text-xs text-muted-foreground">
-                        {[
-                            ...outcome.disclosures.map((disclosure) =>
-                                engineText.t(
-                                    `economics.disclosure.${disclosure}`,
-                                ),
+                    <p className="m-0 text-sm text-ink-muted">
+                        {t('funnel.fundedWorth', {
+                            cost: format.wholeOrCentsCurrency(
+                                Number(values.attemptCost),
                             ),
-                            ...(outcome.fundedValueToAttemptCost === null
-                                ? []
-                                : [
-                                      fundedValueToAttemptCostLabel(
-                                          engineText,
-                                          outcome.fundedValueToAttemptCost
-                                              .netToOne,
-                                      ),
-                                  ]),
-                        ]
-                            .map((note) => sentenceOf(note))
-                            .join(' ')}
+                            worth: format.currency(outcome.fundedValue),
+                        })}
                     </p>
                 </>
             )}
-        </div>
-    );
-}
-
-function WhatIfField({
-    id,
-    info,
-    invalid = false,
-    label,
-    registration,
-}: {
-    id: string;
-    info?: string;
-    invalid?: boolean;
-    label: string;
-    registration: UseFormRegisterReturn;
-}) {
-    return (
-        <Field data-invalid={invalid}>
-            <LabelWithInfo htmlFor={id} info={info} label={label} />
-            <Input
-                {...registration}
-                aria-describedby={
-                    invalid ? WHAT_IF_VALIDATION_MESSAGE_ID : undefined
-                }
-                aria-invalid={invalid}
-                id={id}
-                inputMode="decimal"
-                type="number"
-            />
-        </Field>
+        </ToolPanel>
     );
 }

@@ -2,7 +2,6 @@ export const accountDetailAdviceValueMessages = {
     boundary: '{assumption}.',
     boundaryContinues:
         'You go on after a loss, but the value after a loss does not count the other trades of today.',
-    candidateBasis: 'with the last open payout and the time it takes',
     contracts:
         '{count, plural, one {{count, number} contract} other {{count, number} contracts}}',
     creditOrder: 'Counting only what you receive, {risk} would come first.',
@@ -19,7 +18,6 @@ export const accountDetailAdviceValueMessages = {
     },
     liveTransferUnknownPlan:
         'It is not known whether the chance to go live counts here.',
-    noLiveValue: 'Not calculated for live accounts.',
     requestNowTransfer:
         'Asking now also counts the chance that this payout moves you to live.',
     runBasis:

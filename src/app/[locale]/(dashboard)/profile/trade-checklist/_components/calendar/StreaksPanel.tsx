@@ -1,9 +1,10 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
-import { StatStrip, StatStripSize } from '~/components/StatStrip';
+import { streakText } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/tradeText';
+import { StatStrip } from '~/components/StatStrip';
+import { useText } from '~/lib/i18n/useText';
 import { computeStreaks, type LightAssessment } from '~/lib/trading/analytics';
 
 export function StreaksPanel({
@@ -11,7 +12,7 @@ export function StreaksPanel({
 }: {
     assessments: LightAssessment[];
 }) {
-    const t = useTranslations('tradeChecklist');
+    const { format, t } = useText('tradeChecklist');
     const stats = useMemo(() => computeStreaks(assessments), [assessments]);
 
     return (
@@ -19,37 +20,26 @@ export function StreaksPanel({
             className="app-trade-checklist__streaks-panel"
             items={[
                 {
-                    caption: t('calendar.currentWinRun'),
-                    id: 'win-streak',
-                    label: t('calendar.winStreak'),
-                    value: String(stats.currentWin),
+                    id: 'current-streak',
+                    label: t('calendar.currentStreak'),
+                    value: streakText({ t }, stats),
                 },
                 {
-                    caption: t('calendar.currentLossRun'),
-                    id: 'loss-streak',
-                    label: t('calendar.lossStreak'),
-                    value: String(stats.currentLoss),
-                },
-                {
-                    caption: t('calendar.bestEver'),
                     id: 'longest-win',
                     label: t('calendar.longestWin'),
-                    value: String(stats.bestWin),
+                    value: format.count(stats.bestWin),
                 },
                 {
-                    caption: t('calendar.worstEver'),
                     id: 'longest-loss',
                     label: t('calendar.longestLoss'),
-                    value: String(stats.bestLoss),
+                    value: format.count(stats.bestLoss),
                 },
                 {
-                    caption: t('calendar.weekdaysInARow'),
                     id: 'trading-days',
                     label: t('calendar.tradingDays'),
-                    value: String(stats.consecutiveTradingDays),
+                    value: format.count(stats.consecutiveTradingDays),
                 },
             ]}
-            size={StatStripSize.Large}
         />
     );
 }

@@ -3,7 +3,7 @@ import type { Answers, TradeAssessmentRow } from '~/lib/trading/types';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 import { scoreAssessment } from '~/lib/trading/scoring';
 
-const ANSWERS: Answers = {
+export const ANSWERS: Answers = {
     bias: {
         conviction: 8,
         daily: 'bullish',

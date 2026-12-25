@@ -7,7 +7,6 @@ export const dutchAccountDetailAdviceValueMessages: Translated<
     boundary: '{assumption}.',
     boundaryContinues:
         'Je gaat door na een verlies, maar de waarde na verlies telt de andere trades van vandaag niet mee.',
-    candidateBasis: 'met de laatste open payout en de tijd die het kost',
     contracts:
         '{count, plural, one {{count, number} contract} other {{count, number} contracten}}',
     creditOrder:
@@ -25,7 +24,6 @@ export const dutchAccountDetailAdviceValueMessages: Translated<
     },
     liveTransferUnknownPlan:
         'Het is niet bekend of de kans om live te gaan hier meetelt.',
-    noLiveValue: 'Niet berekend voor live accounts.',
     requestNowTransfer:
         'Nu aanvragen telt ook de kans mee dat deze payout je live zet.',
     runBasis:

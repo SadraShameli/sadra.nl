@@ -1,7 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo } from 'react';
 
-import { Badge } from '~/components/ui/badge';
 import {
     BOOKING_DIRECTIONS,
     type BookingDirection,
@@ -17,11 +16,6 @@ export function directedAmount(
     amount: number,
 ): number {
     return direction === 'OUT' ? -amount : amount;
-}
-
-export function DirectionBadge({ direction }: { direction: BookingDirection }) {
-    const t = useTranslations('accounting.labels.directions');
-    return <Badge>{t(direction)}</Badge>;
 }
 
 export function useDirectionLabel(): (value: string) => string {

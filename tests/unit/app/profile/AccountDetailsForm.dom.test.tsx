@@ -237,7 +237,7 @@ describe('AccountDetailsForm', () => {
         typeInto(input('confirm'), PASSWORDS.next);
         await click('Save');
         await eventually(() => {
-            expect(toast.error).toHaveBeenCalledWith('Invalid password');
+            expect(toast.error).toHaveBeenCalledWith('Invalid password.');
         });
         expect(auth.updateUser).not.toHaveBeenCalled();
     });

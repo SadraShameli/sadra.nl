@@ -95,6 +95,11 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock(
+    '~/components/PageTabs',
+    () => import('../../../../stubs/openPageTabs'),
+);
+
+vi.mock(
     '~/components/PendingPage',
     () => import('../../../../stubs/pendingPage'),
 );
@@ -196,8 +201,8 @@ function answerEverything() {
     harness.queries.set('externalFirm.list', answer([]));
 }
 
-function chooseSelectValue(scope: ParentNode, value: string) {
-    const select = [...scope.querySelectorAll('select')].find((candidate) =>
+function chooseSelectValue(value: string) {
+    const select = [...document.querySelectorAll('select')].find((candidate) =>
         [...candidate.options].some((option) => option.value === value),
     );
     if (select === undefined) throw new Error(`no select offering ${value}`);
@@ -207,6 +212,16 @@ function chooseSelectValue(scope: ParentNode, value: string) {
             'value',
         )?.set?.call(select, value);
         select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+}
+
+async function clickUpgrade() {
+    await act(async () => {
+        const button =
+            document.querySelector<HTMLButtonElement>('#account-upgrade');
+        if (button === null) throw new Error('no upgrade button');
+        button.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
     });
 }
 
@@ -268,13 +283,13 @@ describe('the upgrade-to-modeled form offers the account’s own plan, even disc
         vi.unstubAllGlobals();
     });
 
-    async function clickUpgrade() {
-        await act(async () => {
-            const button =
-                container.querySelector<HTMLButtonElement>('#account-upgrade');
-            if (button === null) throw new Error('no upgrade button');
+    function openUpgrade() {
+        const button = [...container.querySelectorAll('button')].find(
+            ({ textContent }) => textContent === 'Choose a plan',
+        );
+        if (button === undefined) throw new Error('no button for a plan');
+        act(() => {
             button.click();
-            await new Promise((resolve) => setTimeout(resolve, 0));
         });
     }
 
@@ -283,11 +298,14 @@ describe('the upgrade-to-modeled form offers the account’s own plan, even disc
         act(() => {
             root.render(<AccountDetailView id={ACCOUNT_ID} userId={USER_ID} />);
         });
-        const optionValues = [...container.querySelectorAll('option')].map(
+        openUpgrade();
+        chooseSelectValue(DISCONTINUED.firm.id);
+        chooseSelectValue(String(DISCONTINUED.plan.id.accountSize));
+        const optionValues = [...document.querySelectorAll('option')].map(
             (option) => option.value,
         );
         expect(optionValues).toContain(serializePlanId(DISCONTINUED.plan.id));
-        expect(container.textContent).toContain('No longer sold');
+        expect(document.body.textContent).toContain('No longer sold');
     });
 
     it('can save the upgrade onto the account’s own discontinued plan', async () => {
@@ -295,7 +313,10 @@ describe('the upgrade-to-modeled form offers the account’s own plan, even disc
         act(() => {
             root.render(<AccountDetailView id={ACCOUNT_ID} userId={USER_ID} />);
         });
-        chooseSelectValue(container, serializePlanId(DISCONTINUED.plan.id));
+        openUpgrade();
+        chooseSelectValue(DISCONTINUED.firm.id);
+        chooseSelectValue(String(DISCONTINUED.plan.id.accountSize));
+        chooseSelectValue(serializePlanId(DISCONTINUED.plan.id));
         await clickUpgrade();
         expect(
             harness.mutateAsyncOf('account.upgradeToModeled'),

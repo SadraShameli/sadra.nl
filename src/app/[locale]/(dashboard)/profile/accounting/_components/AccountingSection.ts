@@ -4,7 +4,6 @@ import {
     subnavGroup,
     type SubnavPage,
 } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
-import { type PageHeaderBackLink } from '~/components/PageHeader';
 import { routes } from '~/lib/site/routes';
 
 export enum AccountingSection {
@@ -13,7 +12,6 @@ export enum AccountingSection {
     Ledgers = 'ledgers',
     Mutations = 'mutations',
     Rules = 'rules',
-    RunDetail = 'run-detail',
     Runs = 'runs',
     Transactions = 'transactions',
     Visualizations = 'visualizations',
@@ -22,17 +20,8 @@ export enum AccountingSection {
 export const ACCOUNTING_TITLE_KEY = 'accounting.title' satisfies NavigationKey;
 
 export interface AccountingSectionPage {
-    readonly backLink?: AccountingBackLink;
     readonly titleKey: NavigationKey;
 }
-
-interface AccountingBackLink extends Omit<PageHeaderBackLink, 'label'> {
-    readonly labelKey: NavigationKey;
-}
-
-const RUNS_PAGE: AccountingSectionPage = {
-    titleKey: 'accounting.runs',
-};
 
 const PAGES: Readonly<Record<AccountingSection, AccountingSectionPage>> = {
     [AccountingSection.Connections]: {
@@ -50,14 +39,9 @@ const PAGES: Readonly<Record<AccountingSection, AccountingSectionPage>> = {
     [AccountingSection.Rules]: {
         titleKey: 'accounting.bookingRules',
     },
-    [AccountingSection.RunDetail]: {
-        backLink: {
-            href: routes.accounting.runs,
-            labelKey: RUNS_PAGE.titleKey,
-        },
-        titleKey: 'accounting.runDetail',
+    [AccountingSection.Runs]: {
+        titleKey: 'accounting.runs',
     },
-    [AccountingSection.Runs]: RUNS_PAGE,
     [AccountingSection.Transactions]: {
         titleKey: 'accounting.transactions',
     },

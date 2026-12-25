@@ -753,7 +753,10 @@ describe('propAccounts video record buckets and rejections', () => {
             'prop_external_firm_user_name_idx',
             'One of your firms already has this name',
         ],
-        ['prop_round_user_label_idx', 'A round with this label already exists'],
+        [
+            'prop_round_user_label_idx',
+            'You already have a round with this name',
+        ],
         [
             'prop_firm_engagement_user_firm_idx',
             'This firm already has a status; change that one instead',

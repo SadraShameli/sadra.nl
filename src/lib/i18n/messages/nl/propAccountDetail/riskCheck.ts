@@ -4,6 +4,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchAccountDetailRiskCheckMessages: Translated<
     typeof accountDetailRiskCheckMessages
 > = {
+    accountLost: 'Verlies je deze trade, dan verlies je het account.',
     basis: {
         entered:
             'Met vandaag {wins, plural, one {{wins, number} gewonnen trade} other {{wins, number} gewonnen trades}} en {losses, plural, one {{losses, number} verloren trade} other {{losses, number} verloren trades}}.',
@@ -23,6 +24,8 @@ export const dutchAccountDetailRiskCheckMessages: Translated<
     placement: 'Jouw regel {reason}.',
     recordedRisk: 'Je echte risico was {risk}',
     recordedViolations: 'je overtredingen',
+    remaining:
+        'Verlies je deze trade, dan is er nog {amount} van je buffer over.',
     verdict: {
         aboveRung: '{excess} meer dan jouw regel van {rung}.',
         aboveStoppedPlan:
@@ -32,4 +35,5 @@ export const dutchAccountDetailRiskCheckMessages: Translated<
         withinPlan: 'Binnen je regels.',
     },
     violationRecorded: 'Overtreding toegevoegd.',
+    waiting: 'Vul een risico in om te zien of het binnen je regels past.',
 };

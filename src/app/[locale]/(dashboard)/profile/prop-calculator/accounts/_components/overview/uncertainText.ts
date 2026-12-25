@@ -8,7 +8,8 @@ export function estimateCurrency(
     estimate: UncertainValue,
     amount: (value: number) => string = currency,
 ): string {
-    return estimate.standardError === null
+    return estimate.standardError === null ||
+        currency(estimate.standardError) === currency(0)
         ? amount(estimate.value)
         : `${amount(estimate.value)} ± ${currency(estimate.standardError)}`;
 }

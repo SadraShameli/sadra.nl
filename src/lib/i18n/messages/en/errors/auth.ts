@@ -3,7 +3,7 @@ export const authErrorMessages = {
     codes: {
         ACCOUNT_NOT_FOUND: 'Account not found',
         BANNED_USER:
-            'You have been banned from this application. Please contact support if you believe this is an error.',
+            'Your account has been blocked. Get in touch if you think this is a mistake.',
         CREDENTIAL_ACCOUNT_NOT_FOUND: 'Credential account not found',
         EMAIL_CAN_NOT_BE_UPDATED:
             'This email address cannot be used. Try another one.',
@@ -35,6 +35,7 @@ export const authErrorMessages = {
         YOU_ARE_NOT_ALLOWED_TO_LIST_USERS: 'You are not allowed to list users',
         YOU_CANNOT_REMOVE_YOURSELF: 'You cannot remove yourself',
     },
+    confirmPasswordRequired: 'Enter the password again',
     currentPasswordRequired: 'Enter your current password',
     passwordDigit: 'Must contain a digit',
     passwordLowercase: 'Must contain a lowercase letter',
@@ -42,7 +43,8 @@ export const authErrorMessages = {
     passwordsDiffer: 'Passwords do not match',
     passwordTooShort: 'Password must be at least {min, number} characters',
     passwordUppercase: 'Must contain an uppercase letter',
-    passwordWeak: 'Password is too weak or too common',
+    passwordWeak:
+        'This password is too easy to guess. Make it longer or use a few unrelated words.',
     resetTokenRequired: 'This link no longer works. Ask for a new one.',
     tooManyRequests: 'Too many requests. Please try again later.',
 } as const;

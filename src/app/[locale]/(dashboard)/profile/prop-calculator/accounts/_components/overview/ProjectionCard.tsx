@@ -1,19 +1,15 @@
 import { TrendingUp } from 'lucide-react';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 
-import CashFlowBandChartView, {
-    cashFlowScaleOf,
-} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/charts/CashFlowBandChartView';
+import CashFlowBandChartView from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/charts/CashFlowBandChartView';
 import { SimulationFailureNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SimulationFailureNotice';
 import { figureColumns } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/FigureText';
-import { isPendingFigure } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
-import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingSentence';
 import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
-import { type ValueScale } from '~/components/ui/chart/value-scale';
 import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { SkeletonText } from '~/components/ui/skeleton';
+import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { useText } from '~/lib/i18n/useText';
 
 import { ModelFailureNote, ModelStatusPanel } from './ModelStatusPanel';
@@ -39,6 +35,14 @@ enum ProjectionCardColumn {
     Plan = 'plan',
 }
 
+const HIDDEN_AT_FIRST: Readonly<Partial<Record<ProjectionCardColumn, false>>> =
+    {
+        [ProjectionCardColumn.BreakEvenMonth]: false,
+        [ProjectionCardColumn.ChanceOfEverBeingCashPositive]: false,
+        [ProjectionCardColumn.MedianPayouts]: false,
+        [ProjectionCardColumn.MedianSpend]: false,
+    };
+
 export const ProjectionCard = memo(function ProjectionCard({
     model,
 }: {
@@ -62,11 +66,9 @@ export const ProjectionCard = memo(function ProjectionCard({
             />
         );
     }
-    const scale = cashFlowScaleOf(
-        model.rows.flatMap(({ result }) => (result === null ? [] : [result])),
-    );
     return (
         <OverviewPanel
+            hasCalculatedFigures
             info={
                 <InfoStack>
                     {model.rows.map((row) => (
@@ -81,9 +83,6 @@ export const ProjectionCard = memo(function ProjectionCard({
                     ))}
                     <InfoLines lines={model.disclosures} />
                 </InfoStack>
-            }
-            isComputing={
-                !isPending && model.status === ExpectedNetStatus.Pending
             }
             section={OverviewSectionId.FreshStartProjection}
         >
@@ -102,18 +101,11 @@ export const ProjectionCard = memo(function ProjectionCard({
                             textOf: (row) => row.plan,
                         },
                         {
+                            align: DataTableAlign.End,
                             header: t('columns.accounts'),
                             id: ProjectionCardColumn.Accounts,
                             sortValueOf: (row) => row.sortValues.accounts,
                             textOf: (row) => row.accounts,
-                        },
-                        {
-                            align: DataTableAlign.End,
-                            header: t('projection.finalNetP10'),
-                            id: ProjectionCardColumn.FinalNetP10,
-                            missingReason: toolsT('missingReason.projection'),
-                            sortValueOf: (row) => row.sortValues.finalNetP10,
-                            textOf: (row) => row.finalNet.p10,
                         },
                         {
                             align: DataTableAlign.End,
@@ -122,6 +114,14 @@ export const ProjectionCard = memo(function ProjectionCard({
                             missingReason: toolsT('missingReason.projection'),
                             sortValueOf: (row) => row.sortValues.finalNetP50,
                             textOf: (row) => row.finalNet.p50,
+                        },
+                        {
+                            align: DataTableAlign.End,
+                            header: t('projection.finalNetP10'),
+                            id: ProjectionCardColumn.FinalNetP10,
+                            missingReason: toolsT('missingReason.projection'),
+                            sortValueOf: (row) => row.sortValues.finalNetP10,
+                            textOf: (row) => row.finalNet.p10,
                         },
                         {
                             align: DataTableAlign.End,
@@ -179,16 +179,16 @@ export const ProjectionCard = memo(function ProjectionCard({
                     { isLoading: model.rows.length === 0 },
                 )}
                 data={[...model.rows]}
+                hasColumnsMenu
+                initialColumnVisibility={HIDDEN_AT_FIRST}
+                initialSorting={[
+                    { desc: false, id: ProjectionCardColumn.Plan },
+                ]}
                 isLoading={model.rows.length === 0}
                 kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
             />
-            <div className="grid gap-6 lg:grid-cols-2">
-                {model.rows.length === 0 && <PendingProjectionDetail />}
-                {model.rows.map((row) => (
-                    <ProjectionDetail key={row.key} row={row} scale={scale} />
-                ))}
-            </div>
+            <ProjectionChart rows={model.rows} />
             {model.refused.map((refusal) => (
                 <SimulationFailureNotice
                     key={refusal.key}
@@ -199,77 +199,56 @@ export const ProjectionCard = memo(function ProjectionCard({
     );
 });
 
-function PendingAssumptions() {
-    return (
-        <p className="text-xs">
-            <SkeletonText className="w-full" />{' '}
-            <SkeletonText className="w-full md:hidden" />{' '}
-            <SkeletonText className="w-40 md:hidden" />
-        </p>
-    );
-}
-
-function PendingProjectionDetail() {
-    const { t } = useText('propOverview');
-    return (
-        <div className="flex min-w-0 flex-col gap-2">
-            <PanelSubheading>
-                <PendingSentence
-                    className="w-40"
-                    write={(plan) => t('projection.chartTitle', { plan })}
-                />
-            </PanelSubheading>
-            <PendingAssumptions />
-            <ChartSkeleton />
-        </div>
-    );
-}
-
-function ProjectionDetail({
-    row,
-    scale,
+function ProjectionChart({
+    rows,
 }: {
-    readonly row: ProjectionRow;
-    readonly scale: ValueScale;
+    readonly rows: readonly ProjectionRow[];
 }) {
     const { t } = useText('propOverview');
+    const isPending = useIsPagePending();
+    const [chosen, setChosen] = useState<null | string>(null);
+    const row = rows.find(({ key }) => key === chosen) ?? rows[0];
+    if (row === undefined && !isPending) return null;
     return (
-        <div className="flex min-w-0 flex-col gap-2">
-            {row.result === null && isPendingFigure(row.finalNet.p50) && (
-                <>
-                    <PanelSubheading>
-                        {t('projection.chartTitle', { plan: row.plan })}
-                    </PanelSubheading>
-                    <PendingAssumptions />
-                    <ChartSkeleton />
-                </>
-            )}
-            {row.result !== null && (
-                <>
-                    <PanelSubheading>
-                        {t('projection.chartTitle', { plan: row.plan })}
-                    </PanelSubheading>
-                    {row.assumptions !== null && (
-                        <p className="text-xs text-muted-foreground">
-                            {row.assumptions}
-                        </p>
-                    )}
-                    <CashFlowBandChartView
-                        result={row.result}
-                        scale={scale}
-                        size={ChartSize.Standard}
+        <div className="flex min-w-0 flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <PanelSubheading>{t('projection.chartTitle')}</PanelSubheading>
+                {row === undefined ? (
+                    <ToolbarSelect
+                        disabled
+                        label={t('columns.plan')}
+                        onValueChange={setChosen}
+                        options={[]}
+                        value=""
                     />
-                </>
+                ) : (
+                    <ToolbarSelect
+                        className="max-w-full"
+                        label={t('columns.plan')}
+                        onValueChange={setChosen}
+                        options={rows.map(({ key, plan }) => ({
+                            label: plan,
+                            value: key,
+                        }))}
+                        value={row.key}
+                    />
+                )}
+            </div>
+            {row?.result == null ? (
+                <ChartSkeleton />
+            ) : (
+                <CashFlowBandChartView
+                    result={row.result}
+                    size={ChartSize.Standard}
+                />
             )}
-            {row.notHonoured.length > 0 && (
-                <ul
-                    aria-label={t('projection.notHonoured', { plan: row.plan })}
-                    className="flex list-disc flex-col gap-1 pl-5 text-xs"
-                >
-                    {row.notHonoured.map((text) => (
-                        <li key={text}>{text}</li>
-                    ))}
-                </ul>
+            <p className="min-h-8 text-xs text-muted-foreground md:min-h-4">
+                {row?.assumptions ?? <SkeletonText className="w-80" />}
+            </p>
+            {row !== undefined && row.notHonoured.length > 0 && (
+                <p className="text-xs text-muted-foreground">
+                    {t('projection.lessExact')}
+                </p>
             )}
         </div>
     );

@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import 'server-only';
 import { z } from 'zod';
 
@@ -14,6 +14,7 @@ import { roundBudgetStatus } from '~/lib/prop-accounts/bankroll';
 import { signedFeeCents } from '~/lib/prop-accounts/metrics';
 import {
     PropAccountRepo,
+    type PropDatabase,
     PropQuotaGuard,
     readAccount,
 } from '~/lib/prop-accounts/server';
@@ -50,6 +51,20 @@ import {
     PropRouterBucket,
     returnedRowOrThrow,
 } from './mutationGuard';
+
+interface RoundMembersChange {
+    readonly accountIds: readonly string[];
+    readonly memberIds: readonly string[];
+    readonly overrideRoundBudget: boolean;
+    readonly round: PropRoundRow;
+}
+
+interface RoundMembersContext {
+    readonly quotas: PropQuotaGuard;
+    readonly repo: PropAccountRepo;
+    readonly tx: PropDatabase;
+    readonly userId: string;
+}
 
 const mutation = propMutationProcedure(PropRouterBucket.Round);
 const ROUND_NOT_OWNED = errorText('propAccounts.notOwned.round');
@@ -138,16 +153,29 @@ export const propRoundRouter = createTRPCRouter({
                 const repo = new PropAccountRepo(tx, ctx.userId);
                 await assertExternalFirmOwned(repo, input.externalFirmId);
                 await quotas.assertWithin(PropQuota.Rounds, 1);
+                const { accountIds, overrideRoundBudget, ...values } = input;
                 const [row] = await tx
                     .insert(propRound)
                     .values({
-                        ...input,
+                        ...values,
                         closedOn: null,
                         status: RoundStatus.Open,
                         userId: ctx.userId,
                     })
                     .returning();
-                return returnedRowOrThrow(row, PropRecord.Round);
+                const round = returnedRowOrThrow(row, PropRecord.Round);
+                if (accountIds !== undefined) {
+                    await moveRoundMembers(
+                        { quotas, repo, tx, userId: ctx.userId },
+                        {
+                            accountIds,
+                            memberIds: [],
+                            overrideRoundBudget,
+                            round,
+                        },
+                    );
+                }
+                return round;
             }),
         ),
 
@@ -162,16 +190,19 @@ export const propRoundRouter = createTRPCRouter({
         .output(okOutputSchema)
         .mutation(({ ctx, input }) =>
             ctx.db.transaction(async (tx) => {
+                const quotas = await PropQuotaGuard.acquire(tx, ctx.userId);
                 const repo = new PropAccountRepo(tx, ctx.userId);
                 const round = await repo.loadOwnedRoundOrThrow(input.id, true);
-                if (await repo.isRoundInUse(round.id)) {
-                    throw new PropMutationRejectionError(
-                        PropMutationRejection.RecordInUse,
-                        errorText('propAccounts.round.inUse', {
-                            round: round.label,
-                        }),
-                    );
-                }
+                const members = await repo.listAccountRefsInRound(round.id);
+                await moveRoundMembers(
+                    { quotas, repo, tx, userId: ctx.userId },
+                    {
+                        accountIds: [],
+                        memberIds: members.map((member) => member.id),
+                        overrideRoundBudget: false,
+                        round,
+                    },
+                );
                 await tx
                     .delete(propRound)
                     .where(ownedRound(round.id, ctx.userId));
@@ -184,6 +215,7 @@ export const propRoundRouter = createTRPCRouter({
         .output(propRoundOutputSchema)
         .mutation(({ ctx, input }) =>
             ctx.db.transaction(async (tx) => {
+                const quotas = await PropQuotaGuard.acquire(tx, ctx.userId);
                 const repo = new PropAccountRepo(tx, ctx.userId);
                 const round = await repo.loadOwnedRoundOrThrow(input.id, true);
                 await assertExternalFirmOwned(repo, input.externalFirmId);
@@ -207,7 +239,20 @@ export const propRoundRouter = createTRPCRouter({
                     })
                     .where(ownedRound(round.id, ctx.userId))
                     .returning();
-                return returnedRowOrThrow(row, PropRecord.Round);
+                const updated = returnedRowOrThrow(row, PropRecord.Round);
+                if (input.accountIds !== undefined) {
+                    const members = await repo.listAccountRefsInRound(round.id);
+                    await moveRoundMembers(
+                        { quotas, repo, tx, userId: ctx.userId },
+                        {
+                            accountIds: input.accountIds,
+                            memberIds: members.map((member) => member.id),
+                            overrideRoundBudget: input.overrideRoundBudget,
+                            round: updated,
+                        },
+                    );
+                }
+                return updated;
             }),
         ),
 });
@@ -248,12 +293,7 @@ export async function loadOpenOwnedRoundOrThrow(
         () => repo.loadOwnedRoundOrThrow(roundId, true),
         ROUND_NOT_OWNED,
     );
-    if (round.status !== RoundStatus.Open) {
-        throw new PropMutationRejectionError(
-            PropMutationRejection.RoundClosed,
-            errorText('propAccounts.round.closed', { round: round.label }),
-        );
-    }
+    assertRoundOpen(round);
     return round;
 }
 
@@ -273,8 +313,66 @@ function assertClosesAfterOpening(
     );
 }
 
+function assertRoundOpen(round: Pick<PropRoundRow, 'label' | 'status'>): void {
+    if (round.status === RoundStatus.Open) return;
+    throw new PropMutationRejectionError(
+        PropMutationRejection.RoundClosed,
+        errorText('propAccounts.round.closed', { round: round.label }),
+    );
+}
+
+async function moveRoundMembers(
+    { quotas, repo, tx, userId }: RoundMembersContext,
+    { accountIds, memberIds, overrideRoundBudget, round }: RoundMembersChange,
+): Promise<void> {
+    const wanted = new Set(accountIds);
+    const current = new Set(memberIds);
+    const leaving = [...current.difference(wanted)];
+    const joining = [...wanted.difference(current)];
+    if (leaving.length + joining.length === 0) return;
+    const accounts = await repo.loadOwnedAccountsOrThrow([
+        ...leaving,
+        ...joining,
+    ]);
+    await quotas.assertWithin(PropQuota.Events, accounts.size);
+    if (joining.length > 0) assertRoundOpen(round);
+    const now = new Date();
+    if (leaving.length > 0) {
+        await tx
+            .update(propAccount)
+            .set({ roundId: null, updatedAt: now })
+            .where(ownedAccounts(leaving, userId));
+    }
+    if (joining.length > 0) {
+        if (!overrideRoundBudget) await assertRoundWithinBudget(repo, round);
+        await tx
+            .update(propAccount)
+            .set({ roundId: round.id, updatedAt: now })
+            .where(ownedAccounts(joining, userId));
+    }
+    const edits = accounts.values().map((account) => ({
+        accountId: account.id,
+        changes: [
+            {
+                field: 'roundId',
+                from: account.roundId,
+                to: wanted.has(account.id) ? round.id : null,
+            },
+        ],
+        purchasedOn: account.purchasedOn,
+    }));
+    await repo.recordEdits(edits.toArray(), now);
+}
+
 function ownedAccount(id: string, userId: string) {
     return and(eq(propAccount.id, id), eq(propAccount.userId, userId));
+}
+
+function ownedAccounts(ids: readonly string[], userId: string) {
+    return and(
+        inArray(propAccount.id, [...ids]),
+        eq(propAccount.userId, userId),
+    );
 }
 
 function ownedRound(id: string, userId: string) {

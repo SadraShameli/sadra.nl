@@ -14,20 +14,26 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
         fee: 'Kosten {amount}',
         unsupported: 'Niet-ondersteunde valuta {currency}',
     },
+    currencyPicker: {
+        any: 'Elke valuta',
+        empty: 'Geen valuta gevonden.',
+        placeholder: 'Kies valuta…',
+        search: 'Zoeken',
+    },
     dialogs: {
         create: { pending: 'Toevoegen…', submit: 'Toevoegen' },
         edit: { pending: 'Opslaan…', submit: 'Wijzigingen opslaan' },
     },
     directions: { IN: 'In', OUT: 'Uit' },
     leads: {
-        connections: 'Je banken, kaarten en boekhoudpakket.',
+        connections:
+            'Je banken, kaarten en boekhoudpakket. Sleutels worden versleuteld bewaard.',
         dashboard:
             'Lees je transacties in, controleer de boekingen en boek ze.',
         ledgers: 'De grootboekrekeningen in je boekhoudpakket.',
         mutations: 'Alles wat al in je boekhoudpakket is geboekt.',
-        rules: 'Hoe elke tegenpartij wordt geboekt.',
-        'run-detail': 'De boekingen van deze import.',
-        runs: 'Alle imports, de nieuwste eerst.',
+        rules: 'Op welke grootboekrekening en btw-code elke tegenpartij komt.',
+        runs: 'Alle imports, met wat er is klaargezet en geboekt.',
         transactions:
             'Alle transacties van je banken en kaarten, nog niet geboekt.',
         visualizations: 'Je inkomsten, uitgaven en boekingen in grafieken.',
@@ -48,7 +54,7 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
     ledgerPicker: {
         empty: 'Geen grootboekrekening gevonden.',
         placeholder: 'Kies grootboekrekening…',
-        search: 'Grootboekrekeningen zoeken',
+        search: 'Zoeken',
     },
     loads: {
         bankAccounts: 'de bankrekeningen',
@@ -64,24 +70,19 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
         run: 'deze import',
         vatCodes: 'de btw-codes',
     },
-    metadata: {
-        index: 'Boekhouding',
-        page: '{page} · Boekhouding',
-        run: 'Import {id} · Boekhouding',
-    },
     mutationKinds: {
         [MutationKind.GeneralJournal]: 'Memoriaalboeking',
-        [MutationKind.InvoicePaymentReceived]: 'Factuurbetaling ontvangen',
-        [MutationKind.InvoicePaymentSent]: 'Factuurbetaling verstuurd',
+        [MutationKind.InvoicePaymentReceived]: 'Factuurbetaling in',
+        [MutationKind.InvoicePaymentSent]: 'Factuurbetaling uit',
         [MutationKind.InvoiceReceived]: 'Factuur ontvangen',
         [MutationKind.InvoiceSent]: 'Factuur verstuurd',
         [MutationKind.MoneyReceived]: 'Geld ontvangen',
         [MutationKind.MoneySent]: 'Geld uitgegeven',
         [MutationKind.Other]: 'Overige mutatie',
     },
-    runInterrupted: 'Onderbroken, misschien geboekt',
     runStatus: {
         failed: 'Mislukt',
+        interrupted: 'Onderbroken, controleer',
         partial: 'Deels geboekt',
         planned: 'Gepland',
         posted: 'Geboekt',

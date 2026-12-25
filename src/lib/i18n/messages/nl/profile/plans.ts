@@ -4,11 +4,11 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchProfilePlansMessages: Translated<
     typeof profilePlansMessages
 > = {
+    actions: 'Acties',
     activate: 'Activeren',
     active: 'Actief',
     allPlans: 'Alle plannen',
     checklist: 'Checklist starten',
-    create: 'Plan toevoegen',
     creating: 'Toevoegen…',
     deleteDescription:
         'Opgeslagen beoordelingen houden de instellingen van toen.',
@@ -25,7 +25,7 @@ export const dutchProfilePlansMessages: Translated<
     new: 'Plan toevoegen',
     newDescription:
         'Het begint met de standaardinstellingen. Die kun je daarna aanpassen.',
-    newTitle: 'Plan toevoegen',
+    order: 'Volgorde',
     plan: 'Plan',
     reorder: '{name} verplaatsen',
     requestFailures: {
@@ -36,6 +36,10 @@ export const dutchProfilePlansMessages: Translated<
         reorder:
             'De nieuwe volgorde van de plannen kon niet worden opgeslagen.',
     },
+    starterAction: 'Plan nakijken',
+    starterDetail:
+        'Open het en vul je eigen regels in voordat je de checklist gebruikt.',
+    starterTitle: '“{name}” is een startplan met standaardregels',
     status: 'Status',
     successes: {
         plan_activated: 'Plan geactiveerd.',

@@ -505,13 +505,11 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         expect(splits?.getAttribute('aria-invalid')).toBe('true');
         expect(total?.getAttribute('aria-invalid')).toBeNull();
         expect(describedAlert(splits)).toContain(
-            'A split appears more than once',
+            'Enter each number only once.',
         );
         typeInto(total, 'abc');
         expect(total?.getAttribute('aria-invalid')).toBe('true');
-        expect(describedAlert(total)).toContain(
-            'Total risk must be a positive dollar amount',
-        );
+        expect(describedAlert(total)).toContain('Enter an amount above 0.');
         typeInto(fundedRiskInput(), 'abc');
         expect(fundedRiskInput()?.getAttribute('aria-invalid')).toBe('true');
         expect(describedAlert(fundedRiskInput())).toContain(
@@ -537,16 +535,14 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
             splits.dispatchEvent(new Event('input', { bubbles: true }));
         });
         expect(harness.requestKey).toBeNull();
-        expect(container.textContent).toContain(
-            'A split appears more than once',
-        );
+        expect(container.textContent).toContain('Enter each number only once.');
     });
 
-    it('names the objective in the header and shows the whole-group figures per split', () => {
+    it('asks the question of the block in its title and shows the whole-group figures per split', () => {
         harness.result = succeeded();
         render();
         const text = container.textContent;
-        expect(text).toContain('One account or several, goal: Net per month');
+        expect(text).toContain('One large account or several small ones?');
         expect(text).toContain('2 accounts at $1,000');
         expect(text).toContain('$300 ± $15');
         expect(text).toContain('$150 ± $20');
@@ -578,7 +574,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
             row.textContent.startsWith('2 accounts at $1,000'),
         );
         expect(two?.textContent).not.toContain('About equal');
-        expect(withInfoTexts(container)).toContain(
+        expect(container.textContent).toContain(
             'Rows marked “about equal” are as good as the best row.',
         );
     });
@@ -598,14 +594,15 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         expect(hasComputingIndicator(container)).toBe(false);
     });
 
-    it('drops the Contracts column when no split places contracts, instead of a column of n/a', () => {
+    it('has no Contracts and no Margin column: both stand under the name of the row', () => {
         harness.result = succeeded();
         render();
         const headers = [...container.querySelectorAll(':scope thead th')].map(
             (header) => header.textContent.trim(),
         );
         expect(headers).not.toContain('Contracts');
-        expect(headers).toContain('Margin');
+        expect(headers).not.toContain('Margin');
+        expect(headers).toContain('Average cost');
         expect(container.textContent).not.toContain('n/a');
     });
 
@@ -621,7 +618,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         ).toBeGreaterThan(0);
     });
 
-    it('hides a stale result and header while the inputs are invalid', () => {
+    it('keeps the last table in place, dimmed and named as such, while the inputs are invalid', () => {
         harness.result = succeeded();
         render();
         expect(container.textContent).toContain('2 accounts at $1,000');
@@ -640,13 +637,16 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
             descriptor?.set?.call(splits, '2,2');
             splits.dispatchEvent(new Event('input', { bubbles: true }));
         });
+        expect(container.textContent).toContain('Enter each number only once.');
+        expect(container.textContent).toContain('2 accounts at $1,000');
         expect(container.textContent).toContain(
-            'A split appears more than once',
+            'These are the last figures; correct the marked field to update them.',
         );
-        expect(container.textContent).not.toContain('2 accounts at $1,000');
-        expect(container.textContent).not.toContain(
-            'simulations per row, with the funded risk and payouts from the rulebook.',
-        );
+        expect(
+            container
+                .querySelector('[data-slot="data-table"]')
+                ?.classList.contains('opacity-50'),
+        ).toBe(true);
     });
 
     it('shows the fallback note when RuinFirst was requested', () => {

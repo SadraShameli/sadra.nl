@@ -136,7 +136,7 @@ function rowsOf(
 }
 
 describe('the ledger-recorded ladder is a row of the eval advice (PT-108 step 12, F-156)', () => {
-    it('adds one row for an eval account with the ladder, its source file, section and row', () => {
+    it('adds one row for an eval account with the ladder and the date it was found, without the source file', () => {
         const [row, ...rest] = rowsOf(evalAdvisor().assemble([]), WITH_PLAN);
 
         expect(rest).toEqual([]);
@@ -144,13 +144,12 @@ describe('the ledger-recorded ladder is a row of the eval advice (PT-108 step 12
         expect(row?.label).toBe('Ladder found earlier');
         expect(row?.ladder).toEqual(recordedRow().ladder);
         const text = row?.text ?? '';
-        expect(text).toContain('Ladder found earlier: $800, $200, $100, $800.');
+        expect(text).toContain('$800, $200, $100, $800.');
         expect(text).toContain('41% chance to pass');
         expect(text).toContain('8.5 days');
         expect(text).toContain('$1,535 per funded account');
-        expect(text).toContain(LEDGER_FILE);
-        expect(text).toContain(LEDGER_SECTION);
-        expect(text).toContain(recordedRow().provenance.row);
+        expect(text).not.toContain(LEDGER_FILE);
+        expect(text).not.toContain(LEDGER_SECTION);
     });
 
     it('puts the ledger row after the engine rows', () => {

@@ -12,10 +12,6 @@ import {
 import { Button } from '~/components/ui/button';
 import { cn } from '~/lib/utilities';
 
-export const STICKY_ACTION_BAR_PROPS = {
-    'data-sticky-action-bar': true,
-} as const;
-
 const FOOTER_SELECTOR = 'footer';
 
 export default function ScrollToTop() {
@@ -25,10 +21,15 @@ export default function ScrollToTop() {
 
     useEffect(() => {
         let frame = 0;
+        let lastScrollY = window.scrollY;
+        let isScrollingUp = false;
         const update = () => {
             frame = 0;
             const button = buttonReference.current;
             if (button === null) return;
+            const { scrollY } = window;
+            if (scrollY !== lastScrollY) isScrollingUp = scrollY < lastScrollY;
+            lastScrollY = scrollY;
             setIsVisible(
                 isScrollToTopVisible({
                     footerTop:
@@ -36,7 +37,8 @@ export default function ScrollToTop() {
                             .querySelector(FOOTER_SELECTOR)
                             ?.getBoundingClientRect().top ?? null,
                     hasActionUnderButton: hasActionUnder(button),
-                    scrollY: window.scrollY,
+                    isScrollingUp,
+                    scrollY,
                     viewportHeight: window.innerHeight,
                 }),
             );
@@ -60,7 +62,6 @@ export default function ScrollToTop() {
             className={cn(
                 'app-scroll',
                 'fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 size-12 md:right-10 md:bottom-10 md:size-14',
-                '[body:has([data-sticky-action-bar])_&]:bottom-[calc(5rem+env(safe-area-inset-bottom))] md:[body:has([data-sticky-action-bar])_&]:bottom-24',
                 'btn-transition ease-in-out hover:scale-110',
                 isVisible
                     ? 'translate-y-0 opacity-100'

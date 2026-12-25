@@ -11,24 +11,23 @@ export const dutchPropOverviewBoardsMessages: Translated<
             live: 'Live',
         },
         disclosure:
-            'Accounts die het dichtst bij de drawdownlimiet zitten staan bovenaan, per fase. Het getal toont hoeveel verliezen het account overleeft.',
+            'Per fase staan de accounts die het dichtst bij de drawdownlimiet zitten bovenaan. “Verliezende trades over” is de buffer gedeeld door het risico van je volgende trade.',
         emptyDescription:
             'Je ziet hier welke accounts het dichtst bij verlies zijn.',
         emptyTitle: 'Vul eerst saldo’s in',
         floor: 'Drawdownlimiet',
-        rank: 'Plaats',
-        ratio: '{ratio} × {amount} {basis, select, eval {(evaldrawdown)} funded {(funded risico)} live {(buffer voor live)} other {(je eigen risico per trade)}}',
-        ratioHeader: 'Verliezen die het overleeft',
+        lossesLeft: 'Verliezende trades over',
+        lossesUnknown:
+            'Je regelboek heeft geen risico per trade voor dit account.',
     },
     readiness: {
-        blocked: 'Nog niet',
         disclosure:
             'Wat je nu kunt aanvragen, en wat je na de winstverdeling ontvangt.',
-        eligible: 'Klaar',
         emptyTitle: 'Nog geen funded accounts',
         enterBalancesTitle: 'Vul eerst saldo’s in',
         firmMinimum:
             'Het minimum van de firm is {minimum}, meer dan jouw {request}.',
+        live: '{count, plural, one {{accounts} is live en staat niet in deze tabel. Je krijgt een melding als het kan uitbetalen.} other {{accounts} zijn live en staan niet in deze tabel. Je krijgt een melding als ze kunnen uitbetalen.}}',
         liveTriggersNotChecked:
             'Controleer bij de firm of deze payout het account live zet.',
         netAfterSplit: 'Je ontvangt',
@@ -38,7 +37,6 @@ export const dutchPropOverviewBoardsMessages: Translated<
             '{count, plural, one {{count, number} account is niet funded en heeft dus geen payouts.} other {{count, number} accounts zijn niet funded en hebben dus geen payouts.}}',
         ready: 'Nu klaar',
         requested: 'Je kunt aanvragen',
-        status: 'Status',
         unlock: 'Wat nog nodig is',
     },
 };

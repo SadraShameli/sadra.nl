@@ -8,6 +8,7 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPlanOptions';
 import * as accountPlanOptionsModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPlanOptions';
 import { AccountPlanPicker } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountPlanPicker';
+import { planNameOf } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/planName';
 import {
     ALL_FIRMS,
     findFirm,
@@ -16,6 +17,8 @@ import {
     serializePlanId,
     type TradingFirm,
 } from '~/lib/prop-calculator';
+
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 
 interface FirmPlan {
     readonly firm: TradingFirm;
@@ -147,9 +150,11 @@ describe('AccountPlanPicker', () => {
             AccountPlanIntent.ExistingAccount,
             selectionOf(DISCONTINUED.plan, firm),
         );
-        expect(container.textContent.includes(DISCONTINUED.plan.label)).toBe(
-            true,
-        );
+        expect(
+            container.textContent.includes(
+                planNameOf(ACCOUNTS_TEXT, DISCONTINUED.plan.label),
+            ),
+        ).toBe(true);
     });
 
     it('never defaults to a discontinued plan after switching firms for a new purchase (PT-71e)', () => {

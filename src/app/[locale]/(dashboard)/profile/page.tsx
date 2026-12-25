@@ -1,10 +1,12 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
+import { pageMetadata } from '~/app/[locale]/(dashboard)/_components/readPageName';
 import { ScopedMessages } from '~/components/ScopedMessages';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { loadProfileOverview } from '~/lib/dashboard/loadProfileOverview';
 import { serverText } from '~/lib/i18n/serverText';
+import { routes } from '~/lib/site/routes';
 
 import {
     OverviewView,
@@ -12,8 +14,11 @@ import {
 } from './_components/overview/OverviewView';
 
 export async function generateMetadata(): Promise<Metadata> {
-    const { t } = await serverText('profile.pages.overview');
-    return { description: t('description'), title: t('title') };
+    const [{ t }, metadata] = await Promise.all([
+        serverText('profile.pages.overview'),
+        pageMetadata(routes.profile.index),
+    ]);
+    return { ...metadata, description: t('description') };
 }
 
 export default function ProfileOverviewPage() {
@@ -28,12 +33,13 @@ export default function ProfileOverviewPage() {
 
 async function OverviewContent() {
     const user = await requireSessionUser();
-    const [accounts, lifting] = await Promise.all([
+    const [accounts, checklist, lifting] = await Promise.all([
         serverText('propAccounts'),
+        serverText('tradeChecklist'),
         serverText('lifting'),
     ]);
     const overview = await loadProfileOverview(
-        { accounts, lifting },
+        { accounts, checklist, lifting },
         { now: new Date(), userId: user.id },
     );
     return <OverviewView overview={overview} />;

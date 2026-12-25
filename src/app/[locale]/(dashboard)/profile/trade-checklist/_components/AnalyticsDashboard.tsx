@@ -1,12 +1,12 @@
 'use client';
 
-import { ChartColumn, ClipboardCheck } from 'lucide-react';
+import { ChartColumn, ClipboardCheck, NotebookPen } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
-import type { LightAssessment } from '~/lib/trading/analytics';
+import type { WeightCategory } from '~/lib/trading/types';
 
-import { FilterToolbar } from '~/components/FilterToolbar';
+import { DashboardActions } from '~/components/dashboard';
 import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -15,9 +15,13 @@ import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { Link } from '~/lib/i18n/navigation';
 import { routes } from '~/lib/site/routes';
+import { hasOutcome, type LightAssessment } from '~/lib/trading/analytics';
 import { cn } from '~/lib/utilities';
 
-import { ComponentCorrelationChart } from './analytics/ComponentCorrelationChart';
+import {
+    ComponentCorrelationChart,
+    ComponentSelect,
+} from './analytics/ComponentCorrelationChart';
 import { CumulativeRChart } from './analytics/CumulativeRChart';
 import { ExecutionImpactPanel } from './analytics/ExecutionImpactPanel';
 import { GradeCalibrationChart } from './analytics/GradeCalibrationChart';
@@ -32,8 +36,6 @@ interface AnalyticsDashboardProperties {
     unreadableCount: number;
 }
 
-const ALL_PLANS = 'all';
-
 export function AnalyticsDashboard({
     assessments,
     plans,
@@ -41,96 +43,128 @@ export function AnalyticsDashboard({
 }: AnalyticsDashboardProperties) {
     const t = useTranslations('tradeChecklist');
     const isPending = useIsPagePending();
-    const [planFilter, setPlanFilter] = useState<string>(ALL_PLANS);
+    const [planId, setPlanId] = useState<string>();
+    const [category, setCategory] = useState<WeightCategory>('entry');
 
-    const filtered = useMemo(() => {
-        return planFilter === ALL_PLANS
-            ? assessments
-            : assessments.filter((a) => a.planId === planFilter);
-    }, [assessments, planFilter]);
+    const filtered = useMemo(
+        () =>
+            planId === undefined
+                ? assessments
+                : assessments.filter((a) => a.planId === planId),
+        [assessments, planId],
+    );
 
-    return !isPending && assessments.length === 0 ? (
-        <EmptyStatePanel
-            action={
-                <Button asChild>
-                    <Link href={routes.tradeChecklist.index}>
-                        <ClipboardCheck data-icon="inline-start" />
-                        {t('shared.runChecklist')}
-                    </Link>
-                </Button>
-            }
-            description={t('analytics.emptyDescription')}
-            icon={ChartColumn}
-            title={t('shared.noAssessmentsYet')}
-        />
-    ) : (
+    return (
         <div
             className={cn(
                 'app-trade-checklist__analytics-dashboard',
                 'flex flex-col gap-6',
             )}
         >
-            {(isPending || plans.length > 0) && (
-                <FilterToolbar label={t('analytics.filters')}>
+            {plans.length > 1 && assessments.length > 0 && (
+                <DashboardActions>
                     <FilterSelect
                         label={t('shared.plan')}
-                        onValueChange={(v) => setPlanFilter(v ?? ALL_PLANS)}
-                        options={plans.map((p) => ({
-                            label: p.name,
-                            value: p.id,
+                        onValueChange={setPlanId}
+                        options={plans.map(({ id, name }) => ({
+                            label: name,
+                            value: id,
                         }))}
                         placeholder={t('shared.allPlans')}
-                        value={
-                            planFilter === ALL_PLANS ? undefined : planFilter
-                        }
+                        value={planId}
                     />
-                </FilterToolbar>
+                </DashboardActions>
             )}
 
-            <KpiStrip assessments={filtered} />
+            {isPending || filtered.some((row) => hasOutcome(row)) ? (
+                <>
+                    <KpiStrip assessments={filtered} />
 
-            <div className="grid gap-6 lg:grid-cols-2">
-                <ToolPanel title={t('analytics.cumulativeTitle')}>
-                    <CumulativeRChart assessments={filtered} />
-                </ToolPanel>
+                    <div className="grid gap-6 lg:grid-cols-2">
+                        <ToolPanel title={t('analytics.cumulativeTitle')}>
+                            <CumulativeRChart assessments={filtered} />
+                        </ToolPanel>
+                        <ToolPanel
+                            contentClassName="flex-1"
+                            title={t('analytics.distributionTitle')}
+                        >
+                            <OutcomeDistribution assessments={filtered} />
+                        </ToolPanel>
+                    </div>
 
-                <ToolPanel title={t('analytics.distributionTitle')}>
-                    <OutcomeDistribution assessments={filtered} />
-                </ToolPanel>
-            </div>
+                    <ToolPanel title={t('analytics.executionTitle')}>
+                        <ExecutionImpactPanel assessments={filtered} />
+                    </ToolPanel>
 
-            <ToolPanel title={t('analytics.winRateByGradeTitle')}>
-                <WinRateByGradeChart assessments={filtered} />
-            </ToolPanel>
+                    <div className="grid gap-6 lg:grid-cols-2">
+                        <ToolPanel title={t('analytics.winRateByGradeTitle')}>
+                            <WinRateByGradeChart assessments={filtered} />
+                        </ToolPanel>
+                        <ToolPanel title={t('analytics.calibrationTitle')}>
+                            <GradeCalibrationChart assessments={filtered} />
+                        </ToolPanel>
+                        <ToolPanel
+                            contentClassName="flex-1 justify-end"
+                            title={t('analytics.windowsTitle')}
+                        >
+                            <PerWindowChart assessments={filtered} />
+                        </ToolPanel>
+                        <ToolPanel
+                            actions={
+                                <ComponentSelect
+                                    onChange={setCategory}
+                                    value={category}
+                                />
+                            }
+                            info={t('analytics.correlationInfo')}
+                            title={t('analytics.correlationTitle')}
+                        >
+                            <ComponentCorrelationChart
+                                assessments={filtered}
+                                category={category}
+                            />
+                        </ToolPanel>
+                    </div>
 
-            <ToolPanel title={t('analytics.calibrationTitle')}>
-                <GradeCalibrationChart assessments={filtered} />
-            </ToolPanel>
-
-            {unreadableCount > 0 && (
-                <StatusRow
-                    detail={t('analytics.unreadableDetail')}
-                    title={t('analytics.unreadableTitle', {
-                        count: unreadableCount,
-                    })}
-                    tone={StatusTone.Warn}
+                    {unreadableCount > 0 && (
+                        <StatusRow
+                            detail={t('analytics.unreadableDetail')}
+                            title={t('analytics.unreadableTitle', {
+                                count: unreadableCount,
+                            })}
+                            tone={StatusTone.Warn}
+                        />
+                    )}
+                </>
+            ) : filtered.length === 0 ? (
+                <EmptyStatePanel
+                    action={
+                        <Button asChild>
+                            <Link href={routes.tradeChecklist.index}>
+                                <ClipboardCheck data-icon="inline-start" />
+                                {t('shared.runChecklist')}
+                            </Link>
+                        </Button>
+                    }
+                    description={t('analytics.emptyDescription')}
+                    icon={ChartColumn}
+                    title={t('shared.noAssessmentsYet')}
+                />
+            ) : (
+                <EmptyStatePanel
+                    action={
+                        <Button asChild>
+                            <Link href={routes.tradeChecklist.journal}>
+                                <NotebookPen data-icon="inline-start" />
+                                {t('analytics.openJournal')}
+                            </Link>
+                        </Button>
+                    }
+                    description={t('analytics.noOutcomesDescription')}
+                    icon={ChartColumn}
+                    title={t('analytics.noOutcomesYet')}
                 />
             )}
-
-            <ToolPanel title={t('analytics.windowsTitle')}>
-                <PerWindowChart assessments={filtered} />
-            </ToolPanel>
-
-            <ToolPanel
-                info={t('analytics.correlationInfo')}
-                title={t('analytics.correlationTitle')}
-            >
-                <ComponentCorrelationChart assessments={filtered} />
-            </ToolPanel>
-
-            <ToolPanel title={t('analytics.executionTitle')}>
-                <ExecutionImpactPanel assessments={filtered} />
-            </ToolPanel>
         </div>
     );
 }

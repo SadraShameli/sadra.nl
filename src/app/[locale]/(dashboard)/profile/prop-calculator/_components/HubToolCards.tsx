@@ -5,10 +5,8 @@ import { useEffect, useState } from 'react';
 
 import { subnavHref } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
 import { ToolPanel } from '~/components/ToolPanel';
-import { ToolSectionHeading } from '~/components/ToolSectionHeading';
 import { type AppRoute } from '~/lib/i18n/AppRoute';
 import { Link } from '~/lib/i18n/navigation';
-import { cn } from '~/lib/utilities';
 
 import { readLastToolQuery } from './lastToolQuery';
 import {
@@ -33,59 +31,38 @@ export function HubToolCards() {
 
     const groups = toolsByGroup(LINKED_TOOL_CATALOG);
 
-    return (
-        <div className="gap-x-6 md:columns-2">
-            {groups.map(({ group, labelKey, tools }) => (
-                <section
-                    aria-labelledby={`hub-group-${group}`}
-                    className="mb-10 flex break-inside-avoid flex-col gap-4"
-                    key={group}
-                >
-                    <ToolSectionHeading id={`hub-group-${group}`}>
-                        {t(labelKey)}
-                    </ToolSectionHeading>
-                    <ul className="flex flex-col gap-4">
-                        {tools.map((entry) => {
-                            const Icon = entry.icon;
-                            return (
-                                <li key={entry.id}>
-                                    <Link
-                                        className={cn(
-                                            'app-prop-calculator__hub-card',
-                                            'group block h-full rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                                        )}
-                                        href={hubCardHref(
-                                            entry,
-                                            lastQuery ?? undefined,
-                                        )}
-                                        prefetch={false}
-                                    >
-                                        <ToolPanel
-                                            className="h-full gap-3 transition-colors group-hover:border-primary/60"
-                                            title={
-                                                <span className="flex items-center gap-2">
-                                                    <Icon
-                                                        aria-hidden
-                                                        className="size-4 text-primary"
-                                                    />
-                                                    {t(entry.labelKey)}
-                                                </span>
-                                            }
-                                            titleAs="h3"
-                                        >
-                                            <p className="m-0 text-sm text-ink-muted">
-                                                {pagesT(
-                                                    `toolBlurbs.${entry.id}`,
-                                                )}
-                                            </p>
-                                        </ToolPanel>
-                                    </Link>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </section>
-            ))}
-        </div>
-    );
+    return groups.map(({ group, labelKey, tools }) => (
+        <ToolPanel key={group} title={t(labelKey)}>
+            <ul className="-mx-2 -my-1 grid list-none gap-x-6 gap-y-1 p-0 md:grid-cols-2">
+                {tools.map((entry) => {
+                    const Icon = entry.icon;
+                    return (
+                        <li key={entry.id}>
+                            <Link
+                                className="app-prop-calculator__hub-tool hover:bg-surface-muted flex h-full items-start gap-3 rounded-lg p-2 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                href={hubCardHref(
+                                    entry,
+                                    lastQuery ?? undefined,
+                                )}
+                                prefetch={false}
+                            >
+                                <Icon
+                                    aria-hidden
+                                    className="mt-0.5 size-4 shrink-0 text-ink"
+                                />
+                                <span className="flex min-w-0 flex-col">
+                                    <span className="font-medium text-ink">
+                                        {t(entry.labelKey)}
+                                    </span>
+                                    <span className="text-pretty text-ink-muted">
+                                        {pagesT(`toolBlurbs.${entry.id}`)}
+                                    </span>
+                                </span>
+                            </Link>
+                        </li>
+                    );
+                })}
+            </ul>
+        </ToolPanel>
+    ));
 }

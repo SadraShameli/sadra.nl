@@ -3,6 +3,7 @@
 import { ChartColumn } from 'lucide-react';
 import { useMemo } from 'react';
 
+import { gradeText } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AssessmentBadges';
 import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { useIsPagePending } from '~/components/PendingPage';
 import { ChartEmpty } from '~/components/ui/chart/chart-empty';
@@ -27,7 +28,7 @@ export function GradeCalibrationChart({
                 .filter(({ count }) => count > 0)
                 .map(({ avgR, count, grade }) => ({
                     count,
-                    name: grade,
+                    name: gradeText(grade),
                     value: avgR,
                 })),
         [assessments],
@@ -39,13 +40,14 @@ export function GradeCalibrationChart({
         <ChartEmpty
             description={t('analytics.calibrationEmptyDescription')}
             icon={ChartColumn}
-            title={t('analytics.noOutcomesYet')}
+            title={t('analytics.cumulativeEmptyTitle')}
         />
     ) : (
         <OutcomeBarChart
             bars={bars}
             className="app-trade-checklist__grade-calibration-chart"
             measure={OutcomeMeasure.AverageR}
+            nameLabel={t('shared.grade')}
         />
     );
 }

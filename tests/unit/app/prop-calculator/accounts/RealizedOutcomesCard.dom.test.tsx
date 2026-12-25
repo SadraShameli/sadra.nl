@@ -58,7 +58,7 @@ describe('RealizedOutcomesCard', () => {
         act(() => {
             root.render(
                 <RealizedOutcomesCard
-                    model={{ disclosures: [], rows: [row()] }}
+                    model={{ disclosures: [], rateNote: '', rows: [row()] }}
                 />,
             );
         });
@@ -70,12 +70,14 @@ describe('RealizedOutcomesCard', () => {
         act(() => {
             root.render(
                 <RealizedOutcomesCard
-                    model={{ disclosures: [], rows: [row()] }}
+                    model={{ disclosures: [], rateNote: '', rows: [row()] }}
                 />,
             );
         });
-        expect(container.textContent).toContain('Expected days until funded');
-        expect(container.textContent).toContain('12.5 trading days ± 0.4');
+        expect(container.textContent).toContain('Trading days until funded');
+        expect(container.textContent).toContain(
+            'Expected 12.5 trading days ± 0.4',
+        );
     });
 
     it('shows n = 0 and the level none for a rate with no decided attempt', () => {
@@ -84,6 +86,7 @@ describe('RealizedOutcomesCard', () => {
                 <RealizedOutcomesCard
                     model={{
                         disclosures: [],
+                        rateNote: '',
                         rows: [
                             row({
                                 fundedSurvivalCounts: '0 accounts, 0 separate',
@@ -104,7 +107,7 @@ describe('RealizedOutcomesCard', () => {
         act(() => {
             root.render(
                 <RealizedOutcomesCard
-                    model={{ disclosures: [rule], rows: [row()] }}
+                    model={{ disclosures: [rule], rateNote: '', rows: [row()] }}
                 />,
             );
         });

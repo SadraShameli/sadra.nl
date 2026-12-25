@@ -5,8 +5,8 @@ export const dutchProfileSessionsMessages: Translated<
     typeof profileSessionsMessages
 > = {
     activeNoun: 'actieve sessies',
-    allRevoked: 'Overal elders uitgelogd.',
-    current: 'Huidig',
+    allRevoked: 'Andere apparaten zijn uitgelogd.',
+    current: 'Dit apparaat',
     device: '{browser} op {system}',
     emptyTitle: 'Geen actieve sessies',
     filters: {
@@ -14,6 +14,7 @@ export const dutchProfileSessionsMessages: Translated<
         current: 'Alleen de huidige',
         others: 'Andere sessies',
     },
+    hint: 'Elk apparaat dat op je account is ingelogd.',
     ip: 'IP-adres',
     lastRefreshed: 'Laatst actief',
     noun: 'sessies',
@@ -25,7 +26,8 @@ export const dutchProfileSessionsMessages: Translated<
     revokeTitle: '{session} uitloggen?',
     search: 'Sessies zoeken',
     session: 'Sessie',
-    signOutOthers: 'Overal elders uitloggen',
+    signOutOthers: 'Andere apparaten uitloggen',
+    title: 'Actieve sessies',
     unknownBrowser: 'Browser',
     unknownDevice: 'Onbekend apparaat',
     unknownSystem: 'een onbekend systeem',

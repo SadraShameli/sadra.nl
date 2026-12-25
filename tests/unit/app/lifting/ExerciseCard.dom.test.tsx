@@ -61,10 +61,11 @@ const { TooltipProvider } = await import('~/components/ui/tooltip');
 const PENDING_SET_ID = '00000000-0000-4000-8000-000000000041';
 const WORKOUT_EXERCISE_ID = '00000000-0000-4000-8000-000000000043';
 
-function copiedWorkoutExercise() {
+function copiedWorkoutExercise(completedAt: Date | null) {
     return {
         exercise: {
             defaultRestSeconds: 120,
+            equipment: 'barbell',
             name: 'Back squat',
         },
         exerciseId: '00000000-0000-4000-8000-000000000042',
@@ -72,19 +73,20 @@ function copiedWorkoutExercise() {
         order: 1,
         sets: [
             {
-                completedAt: null,
+                completedAt,
                 distanceM: null,
                 durationS: null,
                 id: PENDING_SET_ID,
                 isPr: false,
-                notes: null,
+                notes: 'Belt',
                 order: 1,
                 reps: 5,
                 rir: null,
                 rpe: null,
                 tempo: null,
-                type: 'working',
+                type: 'warmup',
                 weightKg: 100,
+                workoutExerciseId: WORKOUT_EXERCISE_ID,
             },
         ],
         supersetGroup: null,
@@ -115,7 +117,10 @@ describe('ExerciseCard', () => {
         vi.unstubAllGlobals();
     });
 
-    function renderCard(onRequestRest: (seconds: number) => void) {
+    function renderCard(
+        onRequestRest: (seconds: number) => void,
+        completedAt: Date | null = null,
+    ) {
         act(() => {
             root.render(
                 <TooltipProvider>
@@ -126,7 +131,9 @@ describe('ExerciseCard', () => {
                         onRequestRest={onRequestRest}
                         unitDistance="m"
                         unitWeight="kg"
-                        workoutExercise={copiedWorkoutExercise() as never}
+                        workoutExercise={
+                            copiedWorkoutExercise(completedAt) as never
+                        }
                     />
                 </TooltipProvider>,
             );
@@ -145,19 +152,53 @@ describe('ExerciseCard', () => {
             await Promise.resolve();
         });
 
-        expect(harness.updated).toHaveLength(1);
+        expect(harness.updated).toEqual([
+            expect.objectContaining({ notes: 'Belt', type: 'warmup' }),
+        ]);
         expect(harness.completed).toEqual([
             expect.objectContaining({ id: PENDING_SET_ID }),
         ]);
         expect(onRequestRest).toHaveBeenCalledWith(120);
     });
 
+    it('draws the plates for the next open set', () => {
+        renderCard(vi.fn());
+        act(() => {
+            container
+                .querySelector<HTMLElement>(
+                    '[aria-label="Show or hide plates"]',
+                )
+                ?.click();
+        });
+        expect(
+            container.querySelector('[data-slot="plates"]')?.textContent,
+        ).toBe('Per side: 20 + 20. Total with the bar: 100 kg.');
+    });
+
+    it('says how many sets are done and what the last one was', () => {
+        renderCard(vi.fn(), new Date('2026-10-18T09:00:00Z'));
+        expect(container.textContent).toContain(
+            '1 of 1 set done · Last set: 100 kg × 5',
+        );
+    });
+
+    it('starts no rest when a finished set is only corrected', async () => {
+        const onRequestRest = vi.fn();
+        renderCard(onRequestRest, new Date('2026-10-18T09:00:00Z'));
+        await act(async () => {
+            container.querySelector('form')?.requestSubmit();
+            await Promise.resolve();
+        });
+        expect(harness.updated).toHaveLength(1);
+        expect(onRequestRest).not.toHaveBeenCalled();
+    });
+
     it('deletes a set from its row menu only after the delete is confirmed', () => {
         renderCard(vi.fn());
-        chooseRowAction('Set 1', 'Delete');
+        chooseRowAction('Set 1, Warm-up', 'Delete');
         expect(harness.deleted).toEqual([]);
         expect(document.body.textContent).toContain(
-            'Set 1 will be removed permanently.',
+            'Delete “Set 1, Warm-up” of Back squat?',
         );
         confirmRowAction('Delete');
         expect(harness.deleted).toEqual([{ id: PENDING_SET_ID }]);

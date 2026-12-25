@@ -2,12 +2,13 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { DailyPreparationRow } from '~/lib/schemas/tradingRows';
 import type { TradingPlanRow } from '~/lib/trading/types';
 
 import { ChecklistShell } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/ChecklistShell';
 import { PrepView } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/PrepView';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
-import { DEFAULT_PLAN } from '~/lib/trading/defaults';
+import { DEFAULT_PLAN, DEFAULT_WINDOWS } from '~/lib/trading/defaults';
 
 import { typeInto } from '../../components/formDialog';
 import { assessment } from './assessmentFixture';
@@ -29,6 +30,25 @@ vi.mock('~/lib/trading/actions', () => actions);
 
 const AT = new Date('2026-10-01T00:00:00Z');
 const TODAY = '2026-10-15';
+const PAST_PREP: DailyPreparationRow = {
+    checks: {
+        accountRiskReset: true,
+        economicEventsChecked: true,
+        htfBiasConfirmed: true,
+        journalReviewed: false,
+        keyLevelsMarked: true,
+        mentalCheckIn: false,
+        setupPlanWritten: false,
+    },
+    createdAt: AT,
+    date: '2026-10-14',
+    id: 'prep',
+    notes: 'Stay out until the open',
+    planId: 'one',
+    score: 57.142857,
+    updatedAt: AT,
+    userId: 'trader',
+};
 
 function answer(label: string) {
     act(() => {
@@ -42,6 +62,19 @@ function answer(label: string) {
     });
 }
 
+function chooseOtherPlan() {
+    const trigger = [...document.querySelectorAll('button')].find((button) =>
+        button.textContent.includes('Switch plan'),
+    );
+    act(() => {
+        trigger?.focus();
+        trigger?.dispatchEvent(
+            new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
+        );
+    });
+    click('.app-trade-checklist__plan-switch-item', 'Scalping');
+}
+
 function click(selector: string, text = '') {
     const target = [...document.querySelectorAll<HTMLElement>(selector)].find(
         (element) => element.textContent.includes(text),
@@ -50,6 +83,10 @@ function click(selector: string, text = '') {
     act(() => {
         target.click();
     });
+}
+
+function dayNamed(name: string): string {
+    return `.app-trade-checklist__prep-history-day[aria-label^="${name}"]`;
 }
 
 function isAsking(): boolean {
@@ -87,6 +124,7 @@ describe('switching what a changed checklist form belongs to', () => {
                 activePlan={plan('one', 'Funded')}
                 gradeTallies={{}}
                 history={[assessment()]}
+                historyTotal={1}
                 plans={[plan('one', 'Funded'), plan('two', 'Scalping')]}
             />,
         );
@@ -114,7 +152,14 @@ describe('switching what a changed checklist form belongs to', () => {
     });
 
     it('asks before another prep day drops the notes of today', () => {
-        render(<PrepView activePlanId="one" history={[]} today={TODAY} />);
+        render(
+            <PrepView
+                activePlanId="one"
+                history={[PAST_PREP]}
+                today={TODAY}
+                windows={DEFAULT_WINDOWS}
+            />,
+        );
         const notes = container.querySelector('textarea');
         if (notes === null) throw new Error('no notes');
         typeInto(notes, 'Watch the open');
@@ -132,30 +177,46 @@ describe('switching what a changed checklist form belongs to', () => {
     it('asks before another plan restarts a started checklist', () => {
         renderChecklist();
         click('[role="switch"]');
-        click('button', 'Switch plan');
-        click('.app-trade-checklist__plan-switch-item', 'Scalping');
+        chooseOtherPlan();
         expect(isAsking()).toBe(true);
         answer('Cancel');
         expect(actions.setActiveTradingPlan).not.toHaveBeenCalled();
-        click('button', 'Switch plan');
-        click('.app-trade-checklist__plan-switch-item', 'Scalping');
+        chooseOtherPlan();
         answer('Discard');
         expect(actions.setActiveTradingPlan).toHaveBeenCalledOnce();
     });
 
-    it('asks before a past assessment replaces a started checklist', () => {
-        renderChecklist();
-        click('.app-trade-checklist__history-item');
-        expect(isAsking()).toBe(false);
-        expect(container.textContent).toContain('· Risk on this account:');
-        act(() => {
-            root.render(null);
-        });
+    it('keeps a started checklist while a past assessment is open', () => {
         renderChecklist();
         click('[role="switch"]');
         click('.app-trade-checklist__history-item');
-        expect(isAsking()).toBe(true);
-        answer('Discard');
-        expect(container.textContent).toContain('· Risk on this account:');
+        expect(isAsking()).toBe(false);
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        expect(
+            container
+                .querySelector('[role="switch"]')
+                ?.getAttribute('aria-checked'),
+        ).toBe('true');
+    });
+
+    it('shows a past day as it was, without a form, and leads back to today', () => {
+        render(
+            <PrepView
+                activePlanId="one"
+                history={[PAST_PREP]}
+                today={TODAY}
+                windows={DEFAULT_WINDOWS}
+            />,
+        );
+        click(dayNamed('14 Oct 2026'));
+        expect(container.textContent).toContain('4 of 7 done');
+        expect(container.textContent).toContain('Stay out until the open');
+        expect(container.querySelector('form')).toBeNull();
+        click(dayNamed('13 Oct 2026'));
+        expect(container.textContent).toContain(
+            'No preparation on 13 Oct 2026',
+        );
+        click('button', 'Back to today');
+        expect(container.textContent).toContain('Today’s preparation');
     });
 });

@@ -21,7 +21,7 @@ export function StrategyLabView() {
     return (
         <>
             <ToolPageHeading toolId={ToolId.StrategyLab} />
-            <div className="app-prop-calculator__strategy-lab-page mb-10 flex flex-col gap-6">
+            <div className="app-prop-calculator__strategy-lab-page flex flex-col gap-6">
                 <InputsSummary evalLadderScope={EvalLadderScope.NotUsedHere} />
                 <ToolSection
                     id={ToolSectionId.StrategyLab}

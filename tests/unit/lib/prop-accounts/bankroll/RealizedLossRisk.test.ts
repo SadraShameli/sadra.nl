@@ -279,12 +279,8 @@ describe('realizedLossRisk', () => {
         expect(textOfNets(won(5))).toBe(
             'None of your 5 attempts has lost money, so the chance of a loss is not known',
         );
-        expect(textOfNets([-100, 50])).toBe(
-            '2 ended attempts are too few to say something',
-        );
-        expect(textOfNets(lost(4), 6)).toBe(
-            '4 ended attempts are below your minimum of 6, which is too few to say something',
-        );
+        expect(textOfNets([-100, 50])).toBe('2 ended attempts are too few');
+        expect(textOfNets(lost(4), 6)).toBe('4 of 6 ended attempts needed');
     });
 
     it('lets your own minimum win over the built-in one, lower or higher', () => {

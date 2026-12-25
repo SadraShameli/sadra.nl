@@ -83,15 +83,13 @@ vi.mock('~/trpc/react', async () => {
                         items: [
                             {
                                 accountingCredentialId: null,
+                                bookingsCount: 3,
                                 createdAt: new Date('2026-10-01T09:30:00Z'),
                                 id: 'run-1',
                                 startDate: '2026-09-01',
-                                status: 'completed',
-                                summary: {
-                                    bookingsCount: 3,
-                                    totalEur: 42,
-                                    unknownsCount: 0,
-                                },
+                                status: 'posted',
+                                totals: { inEur: 42, outEur: 0, resultEur: 42 },
+                                unknownsCount: 0,
                             },
                         ],
                         totalCount: 1,
@@ -157,14 +155,14 @@ const VIEWS: readonly {
         View: LedgersBrowser,
     },
     {
-        failure: 'Could not fetch mutations',
-        loaded: '901',
-        stale: 'The mutations could not be refreshed',
+        failure: 'Could not fetch the entries',
+        loaded: 'Hosting October',
+        stale: 'The entries could not be refreshed',
         View: MutationsBrowser,
     },
     {
         failure: 'Could not fetch imports',
-        loaded: 'Since 1 Sep 2026',
+        loaded: '+€42',
         stale: 'The imports could not be refreshed',
         View: RunsBrowser,
     },
@@ -175,7 +173,7 @@ const VIEWS: readonly {
         View: TransactionsBrowser,
     },
     {
-        failure: 'Could not load the mutation history.',
+        failure: 'Could not load the entry history.',
         loaded: 'Bookings',
         stale: 'The accounting data could not be refreshed',
         View: AccountingVisualizations,

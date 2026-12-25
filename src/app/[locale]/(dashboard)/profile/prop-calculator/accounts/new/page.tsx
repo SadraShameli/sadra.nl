@@ -1,13 +1,14 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
+import { PageCrumb } from '~/app/[locale]/(dashboard)/_components/PageCrumb';
 import { AccountCreator } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountForm';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import {
     accountPrefillQuery,
     parseAccountPrefill,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountPrefill';
-import { AccountsPageHeader } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountsPageHeader';
+import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
 import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
@@ -32,8 +33,13 @@ export default async function NewPropAccountPage({
     return (
         <PageTransition>
             <div className="app-prop-accounts__new">
-                <AccountsPageHeader
-                    description={t('lead')}
+                <PageCrumb name={t('title')} />
+                <PageHeader
+                    backLink={{
+                        href: routes.propCalculator.accounts.index,
+                        label: t('back'),
+                    }}
+                    lead={t('lead')}
                     title={t('title')}
                 />
                 <Suspense

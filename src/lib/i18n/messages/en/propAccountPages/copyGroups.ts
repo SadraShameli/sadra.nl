@@ -1,18 +1,9 @@
 export const copyGroupsPageMessages = {
     accountsLoadFailed: 'Your accounts could not be loaded',
+    addAccount: 'Add account',
     archived: 'Archived',
-    conflict: {
-        explanation:
-            '{candidate} is in the stage {stage}, but {group} has accounts in another stage: {members}. All accounts in a group must be in the same stage.',
-        member: '{label} ({stage})',
-        memberWithState: '{label} ({stage}, {state})',
-        thisAccount: 'This account',
-        title: '{account} cannot join {group}',
-    },
     create: {
         created: '{name} added.',
-        form: 'Add copy group',
-        name: 'Group name',
         submit: 'Add copy group',
     },
     delete: {
@@ -26,33 +17,32 @@ export const copyGroupsPageMessages = {
     emptyDescription:
         'Add a group for the accounts that your trade copier trades together.',
     emptyTitle: 'No copy groups yet',
+    emptyWithoutAccounts:
+        'Add your accounts first. Then you can put the ones that trade together in a group.',
     lead: 'Accounts that take the same trades through a trade copier.',
     loadFailed: 'Your copy groups could not be loaded',
     members: {
-        accountToAdd: 'Account to add to {group}',
-        add: 'Add account',
-        addForm: 'Add an account to {group}',
-        addTo: 'Add to {group}',
+        account: 'Account',
+        addAccountToGroup: 'Add {account} to a group',
+        addTo: 'Add account to {group}',
+        addToGroup: 'Add to a group',
         choose: 'Choose an account',
-        chooseRequired: 'Choose an account to add.',
+        chooseGroup: 'Choose a group',
+        group: 'Group',
         inactive: 'Inactive or archived accounts',
         inactiveInfo:
             'They do not count for the size of the group, but they must be in the same stage.',
-        inactiveTitle: 'Inactive or archived accounts',
-        option: '{label} ({stage}, {firm})',
+        option: '{label} ({firm})',
         removeFrom: 'Remove from {group}',
     },
-    metaDescription:
-        'Accounts that take the same trades through a trade copier.',
-    metaTitle: 'Copy groups',
     mixedStages: {
         detail: '{summary}. {roster}. Accounts in different stages ({stages}) need different sizes, so keep one stage in this group and take the others off the copier now.',
         title: 'Accounts in different stages',
     },
+    mixedSummary: '{stages} at {firms}',
+    name: 'Group name',
     rename: {
-        button: 'Rename {name}',
-        cancel: 'Cancel',
-        label: 'New name for {name}',
+        button: 'Edit {name}',
         save: 'Save name',
     },
     simulation: {
@@ -76,8 +66,8 @@ export const copyGroupsPageMessages = {
                 note: 'What the remaining accounts could still pay out. You have not received this.',
             },
             'realized-payout': {
-                label: 'Payouts of the group',
-                note: 'What you receive in {days} days, all accounts together.',
+                label: 'Payouts in {days} days',
+                note: 'What you receive, all accounts together.',
             },
             'reset-fees': {
                 label: 'Funded reset fees',
@@ -87,6 +77,7 @@ export const copyGroupsPageMessages = {
         heading: 'When all accounts lose together',
         leftOut:
             'Not included, because no size could be calculated: {accounts}.',
+        margin: 'Margin ± {margin}',
         method: 'The accounts win and lose together. Every account risks {risk} per trade, for {days} days, in {trials} simulations.',
         noBust: 'No account was lost in any simulation',
         noSize: 'This group has no size yet.',
@@ -94,6 +85,7 @@ export const copyGroupsPageMessages = {
         notSimulatedReason: 'Not simulated: {reason}',
         run: 'Simulate group',
         runAgain: 'Run again',
+        running: 'Simulating…',
     },
     sizing: {
         appearsOnceLoaded: 'The size of the group appears here.',
@@ -101,11 +93,12 @@ export const copyGroupsPageMessages = {
             'One contract at this stop risks more than {accounts} may take.',
         contracts: 'Contracts per account',
         contractsCaption: '{risk} per contract at this stop',
+        contractsHint: 'Fill in your stop to see how many contracts fit.',
+        contractsTitle: 'Contracts for your stop',
         countBlock: 'Asking for a payout from {accounts} together: {reason}.',
         divergence:
             '{account} could take {ownRisk} on trade {trade}, but the group takes the lowest amount: {groupRisk}',
-        enterBalance:
-            'Enter today’s balance of {account} to see the size of the group.',
+        enterBalance: 'Enter today’s balance to see the size of the group.',
         exposureInfo:
             'The most the group can lose on one day, all accounts together.',
         failed: 'The size could not be checked',
@@ -120,8 +113,11 @@ export const copyGroupsPageMessages = {
         liveTriggersNotChecked:
             'Not all rules for going live are known here, so check yourself whether a payout moves an account to live.',
         loading: 'The size of the group is still loading.',
+        lowestDecides:
+            'Every account takes the same trade, so the account that may risk the least decides.',
         maxDailyLoss: 'Most you can lose in a day',
         memberStop: '{account}: {reason}',
+        openAccount: 'Open account',
         payoutCountConcurrent:
             'This counts all accounts that are ready for a payout as asking together.',
         payoutCountNotChecked:
@@ -129,13 +125,15 @@ export const copyGroupsPageMessages = {
         refused: 'No position fits this stop',
         refusedDetail: 'One contract already risks {risk}.',
         shareOfCushion: '{share} of the cushion of all accounts',
-        source: 'Source: {sources}.',
+        shortLadder:
+            'The table counts with a loss on every trade. After {count, plural, one {{count, number} loss} other {{count, number} losses}} in a row there is no next trade that day.',
         staleTitle: 'The balance of {account} is from {date}, which is too old',
         stateUnknown: 'the account could not be checked',
         unreadableTitle: 'No size, because {account} could not be checked',
         unsizedTitle: 'No size could be calculated for {account}',
     },
-    stagesAndFirms: '{stages}. Firms: {firms}',
+    summary:
+        '{stage, select, eval {{count, plural, one {{count, number} evaluation account} other {{count, number} evaluation accounts}}} funded {{count, plural, one {{count, number} funded account} other {{count, number} funded accounts}}} other {{count, plural, one {{count, number} live account} other {{count, number} live accounts}}}} at {firms}',
     terms: {
         dailyCeiling: 'Stop at a profit of {amount} on a day.',
         dailyTrigger: 'Stop trading at {amount} on a day.',
@@ -151,7 +149,5 @@ export const copyGroupsPageMessages = {
             none: 'No rule to stop for the day.',
         },
     },
-    title: 'Copy groups',
-    unassignedEmpty: 'Every active account is in a group.',
     unassignedTitle: 'Accounts not in a group',
 } as const;

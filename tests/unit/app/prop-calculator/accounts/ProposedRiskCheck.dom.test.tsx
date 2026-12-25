@@ -8,7 +8,7 @@ import {
     type PayoutStakeView,
     ValueSectionKind,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/adviceValueModel';
-import { PayoutReadyBanner } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/PayoutReadyBanner';
+import { PayoutStake } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/PayoutCard';
 import {
     type RecordedRiskCheck,
     type RiskCheckInputs,
@@ -146,7 +146,7 @@ const STAKE: PayoutStakeView = {
     },
 };
 
-describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
+describe('ProposedRiskCheck and PayoutStake (PT-67)', () => {
     let container: HTMLDivElement;
     let root: Root;
 
@@ -182,12 +182,14 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
                 <ProposedRiskCheck
                     accountId="account-a"
                     check={null}
+                    cushion={null}
                     inputMessage={null}
                     inputs={EMPTY}
                     notRunReason={null}
                     occurredOn="2026-09-27"
                     onChange={onChange}
                     recorded={null}
+                    risk={null}
                     {...props}
                 />,
             );
@@ -219,12 +221,13 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
     }
 
     function renderBanner(
-        props: Partial<React.ComponentProps<typeof PayoutReadyBanner>> = {},
+        props: Partial<React.ComponentProps<typeof PayoutStake>> = {},
     ) {
         act(() => {
             root.render(
-                <PayoutReadyBanner
-                    flag={null}
+                <PayoutStake
+                    excess={0}
+                    isLoading={false}
                     stake={{ kind: ValueSectionKind.Ready, view: STAKE }}
                     {...props}
                 />,
@@ -486,18 +489,14 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
         });
     });
 
-    describe('PayoutReadyBanner', () => {
-        it('headlines Request payout and says the documented rungs stay unchanged', () => {
-            renderBanner();
+    it('says how much stays above the drawdown limit after a loss, and when the loss would end the account', () => {
+        renderCheck({ check: check(), cushion: 1000, risk: 250 });
+        expect(container.textContent).toContain('$750');
+        renderCheck({ check: check(), cushion: 200, risk: 250 });
+        expect(container.textContent).toContain('you lose the account');
+    });
 
-            expect(container.querySelector('h3')?.textContent).toBe(
-                'Ask for a payout',
-            );
-            expect(container.textContent).toContain(
-                'You can ask for a payout now. Your risk for today stays the same.',
-            );
-        });
-
+    describe('PayoutStake', () => {
         it('states the lesson in one line', () => {
             renderBanner();
 
@@ -511,9 +510,8 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
 
             const text = container.textContent;
             expect(text).toContain('Ask for it now or keep trading');
-            expect(text).toContain('Ask for it now: $1,300 ± $9');
-            expect(text).toContain('Keep trading: $1,000 ± $10');
-            expect(text).toContain('You receive $450 now');
+            expect(text).toContain('$1,300 ± $9');
+            expect(text).toContain('$1,000 ± $10');
         });
 
         it('shows the reduced-risk row only as the labelled what-if', () => {
@@ -542,7 +540,7 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
         });
 
         it('turns into a flag when the proposed or recorded risk is above the documented rung', () => {
-            renderBanner({ flag: { excess: 125 } });
+            renderBanner({ excess: 125 });
 
             const flag = container.querySelector('[role="status"]');
             expect(flag?.textContent).toContain('Too much risk');
@@ -571,9 +569,6 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
             expect(container.textContent).not.toContain(
                 'Ask for it now or keep trading',
             );
-            expect(container.querySelector('h3')?.textContent).toBe(
-                'Ask for a payout',
-            );
         });
     });
 
@@ -585,15 +580,18 @@ describe('ProposedRiskCheck and PayoutReadyBanner (PT-67)', () => {
                         <ProposedRiskCheck
                             accountId="account-a"
                             check={ABOVE_AFTER_LOSS}
+                            cushion={2000}
                             inputMessage={null}
                             inputs={{ losses: '1', risk: '375', wins: '' }}
                             notRunReason={null}
                             occurredOn="2026-09-27"
                             onChange={vi.fn()}
                             recorded={recordedOf(ABOVE_AFTER_LOSS)}
+                            risk={375}
                         />
-                        <PayoutReadyBanner
-                            flag={{ excess: 125 }}
+                        <PayoutStake
+                            excess={125}
+                            isLoading={false}
                             stake={{
                                 kind: ValueSectionKind.Ready,
                                 view: STAKE,

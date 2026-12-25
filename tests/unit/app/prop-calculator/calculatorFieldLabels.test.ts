@@ -30,13 +30,9 @@ describe('calculator field labels (PT-67b step 5)', () => {
         expect(CALCULATOR_FIELD_LABELS.retainedCushionRequest).toBe(
             'Cushion you keep at a payout ($)',
         );
-        expect(CALCULATOR_FIELD_LABELS.instrument).toBe(
-            'Instrument (for the contract limit)',
-        );
+        expect(CALCULATOR_FIELD_LABELS.instrument).toBe('Instrument');
         expect(CALCULATOR_FIELD_LABELS.stopPoints).toBe('Stop (points)');
-        expect(CALCULATOR_FIELD_LABELS.rebuyLagDays).toBe(
-            'Trading days until rebuy',
-        );
+        expect(CALCULATOR_FIELD_LABELS.rebuyLagDays).toBe('Rebuy after (days)');
     });
 
     it('renders the rebuy lag label of the visible input from the shared labels', () => {
@@ -48,7 +44,7 @@ describe('calculator field labels (PT-67b step 5)', () => {
             'utf8',
         );
         expect(
-            /<LabelWithInfo\s+htmlFor="rebuy-lag-days"[^>]*\slabel=\{\s*t\('fieldLabel\.rebuyLagDays'\)\s*\}/.test(
+            /<RuleNumberField\s+id="rebuy-lag-days"\s+info=\{[^}]+\}\s+label=\{\s*t\('fieldLabel\.rebuyLagDays'\)\s*\}/.test(
                 form,
             ),
         ).toBe(true);
@@ -65,7 +61,7 @@ describe('calculator field labels (PT-67b step 5)', () => {
         );
 
         expect(
-            /<LabelWithInfo\s+htmlFor="funded-horizon-days"[^>]*\slabel=\{\s*t\('fieldLabel\.fundedHorizonDays'\)\s*\}/.test(
+            /<RuleNumberField\s+id="funded-horizon-days"\s+info=\{[^}]+\}\s+label=\{\s*t\('fieldLabel\.fundedHorizonDays'\)\s*\}/.test(
                 form,
             ),
         ).toBe(true);
@@ -85,7 +81,7 @@ describe('calculator field labels (PT-67b step 5)', () => {
         ).toBe(CALCULATOR_FIELD_LABELS.retainedCushionRequest);
     });
 
-    it('spells the payout request, retained cushion, instrument, funded horizon and rebuy lag labels in one source file only', () => {
+    it('spells the payout request, retained cushion, funded horizon and rebuy lag labels in one source file only', () => {
         const files = sourceFiles(SOURCE_ROOT).map((file) => ({
             file: path.relative(SOURCE_ROOT, file).split(path.sep).join('/'),
             text: readFileSync(file, 'utf8'),
@@ -93,7 +89,6 @@ describe('calculator field labels (PT-67b step 5)', () => {
         for (const label of [
             CALCULATOR_FIELD_LABELS.payoutRequestOverride,
             CALCULATOR_FIELD_LABELS.retainedCushionRequest,
-            CALCULATOR_FIELD_LABELS.instrument,
             CALCULATOR_FIELD_LABELS.fundedHorizonDays,
             CALCULATOR_FIELD_LABELS.rebuyLagDays,
         ]) {

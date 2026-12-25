@@ -1,6 +1,7 @@
 import {
     AccountStage,
     accountStageLabel,
+    compareText,
     describePlanOptIn,
     EntryTextKind,
     offeredPlanOptIns,
@@ -19,7 +20,6 @@ import {
 import { type AccountsText } from '~/lib/prop-accounts/core';
 import {
     ALL_FIRMS,
-    findFirm,
     type FirmId,
     minimumPayoutRequest,
     NO_PLAN_OPT_INS,
@@ -37,11 +37,6 @@ export { usdCentsToText } from '~/lib/prop-accounts';
 export enum AccountPlanIntent {
     ExistingAccount = 'existing-account',
     NewPurchase = 'new-purchase',
-}
-
-export enum AccountPlanMode {
-    LedgerOnly = 'ledger-only',
-    Modeled = 'modeled',
 }
 
 export enum AccountPlanTag {
@@ -148,7 +143,7 @@ export function accountFirmOptions(): readonly AccountFirmOption[] {
     return ALL_FIRMS.map((firm) => ({
         firmId: firm.id,
         label: firm.displayName,
-    }));
+    })).toSorted((left, right) => compareText(left.label, right.label));
 }
 
 export function accountOptInOptions(
@@ -165,9 +160,14 @@ export function accountOptInOptions(
 export function accountPlanOptions(
     firm: TradingFirm,
     intent: AccountPlanIntent = AccountPlanIntent.ExistingAccount,
+    accountSize: null | number = null,
 ): readonly AccountPlanOption[] {
     return firm.plans
-        .filter((plan) => isOfferedForIntent(plan, intent))
+        .filter(
+            (plan) =>
+                isOfferedForIntent(plan, intent) &&
+                (accountSize === null || plan.id.accountSize === accountSize),
+        )
         .map((plan) => ({
             label: plan.label,
             planSerial: serializePlanId(plan.id),
@@ -179,13 +179,18 @@ export function accountSizeOptions(
     { format, t }: AccountDetailText,
     firm: TradingFirm,
     plan: Plan,
-    mode = AccountPlanMode.Modeled,
+    intent = AccountPlanIntent.ExistingAccount,
 ): readonly AccountSizeOption[] {
     const family = variantKey(plan);
     const siblings = new Map<number, Plan>();
     for (const candidate of firm.plans) {
-        if (variantKey(candidate) !== family) continue;
-        siblings.set(candidate.id.accountSize, candidate);
+        const isSibling = variantKey(candidate) === family;
+        const isFirstOfSize =
+            isOfferedForIntent(candidate, intent) &&
+            !siblings.has(candidate.id.accountSize);
+        if (isSibling || isFirstOfSize) {
+            siblings.set(candidate.id.accountSize, candidate);
+        }
     }
     siblings.set(plan.id.accountSize, plan);
     const sizes = new Set([...DISPLAYED_ACCOUNT_SIZES, ...siblings.keys()]);
@@ -198,8 +203,8 @@ export function accountSizeOptions(
                 ? {
                       accountSize,
                       isModeled: false,
-                      isSelectable: mode === AccountPlanMode.LedgerOnly,
-                      label: t(`form.plan.unmodeledSize.${mode}`, {
+                      isSelectable: false,
+                      label: t('form.plan.unmodeledSize', {
                           size: sizeLabel,
                       }),
                       planSerial: null,
@@ -338,25 +343,6 @@ export function planTagLabel(
     tag: AccountPlanTag,
 ): string {
     return t(`form.plan.tag.${tag}`);
-}
-
-export function upgradePlanSelection(
-    firmParameter: null | string,
-    accountSize: number,
-    intent: AccountPlanIntent = AccountPlanIntent.ExistingAccount,
-): AccountPlanSelection {
-    const fallback = initialPlanSelection(firmParameter, null, NO_PLAN_OPT_INS);
-    const sized = findFirm(fallback.firmId)
-        ?.plans.filter((plan) => isOfferedForIntent(plan, intent))
-        .find((plan) => plan.id.accountSize === accountSize);
-    return sized === undefined
-        ? fallback
-        : {
-              accountSize,
-              firmId: fallback.firmId,
-              optIns: NO_PLAN_OPT_INS,
-              planSerial: serializePlanId(sized.id),
-          };
 }
 
 function isOfferedForIntent(plan: Plan, intent: AccountPlanIntent): boolean {

@@ -1,21 +1,23 @@
 export const firmsPageMessages = {
+    addAccount: 'Add account',
     cells: {
+        firstPurchase: 'First bought {date}',
         since: 'Since {date}',
     },
     columns: {
-        active: 'Active',
+        active: 'Open accounts',
         firm: 'Firm',
-        firstPurchase: 'First purchase',
         lastActivity: 'Last activity',
-        lifetime: 'In total',
+        lifetime: 'Accounts',
         movedLive: 'Moved live',
         status: 'Status',
         transferRate: 'Chance to go live',
     },
-    emptyDescription: 'A firm appears here once you add an account at it.',
+    emptyDescription: 'Firms appear here after you add your first account.',
     emptyTitle: 'No firms yet',
     form: {
         changeStatus: 'Change status',
+        chooseReason: 'Choose a reason',
         couldNotSave: 'Could not save',
         description: 'Whether you still buy accounts at this firm.',
         reason: 'Reason',
@@ -24,40 +26,49 @@ export const firmsPageMessages = {
         sentLiveOn: 'Moved to live on',
         since: 'Since',
         status: 'Status',
+        title: 'Status of {firm}',
     },
     lead: 'Your firms, and whether you are ready for larger accounts.',
     loadFailed: 'Your firms could not be loaded',
-    metaDescription:
-        'Your firms, and whether you are ready for larger accounts.',
-    metaTitle: 'Firms',
     missing: {
-        firstPurchase: 'You have not bought an account here yet.',
         lastActivity: 'Nothing has happened here yet.',
     },
     rosterTitle: 'Your firms',
     scaleGate: {
-        allMet: 'You are ready for larger accounts.',
-        thresholdsNotSet:
-            'Fill in your rulebook how many results you want to see before you move to larger accounts.',
-        title: 'Ready for larger accounts?',
-        unmet: {
-            'cohort-multiple-not-above-one':
-                'Your ended accounts have not paid back more than they cost',
-            'cohort-sample-below-threshold': 'Too few ended accounts',
-            'eval-attempts-below-threshold': 'Too few eval attempts',
-            'funded-accounts-below-threshold': 'Too few funded accounts',
-            'pooled-net-not-beyond-noise': 'Your profit can still be luck',
-            'trades-below-threshold': 'Too few trades in your journal',
+        condition: {
+            'cohort-multiple-not-above-one': 'Return of your ended accounts',
+            'cohort-sample-below-threshold': 'Ended accounts',
+            'eval-attempts-below-threshold': 'Eval attempts',
+            'funded-accounts-below-threshold': 'Funded accounts',
+            'pooled-net-not-beyond-noise': 'Profit that is more than luck',
+            'trades-below-threshold': 'Trades in your journal',
         },
+        description:
+            'Meet all six before you buy larger accounts. You set the numbers in your rulebook.',
+        met: 'Met',
+        noProfitYet: 'No funded months yet',
+        noReturnYet: 'No ended accounts yet',
+        notMet: 'Not met yet',
+        notReady: 'Not yet',
+        profit: '{profit} a month per funded account, needs more than {needed}',
+        profitWithoutMargin:
+            '{profit} a month per funded account, needs a second month',
+        progress: '{count} of {needed}',
+        ready: 'Ready',
+        return: '{multiple}, needs more than {needed}',
+        thresholdsNotSet:
+            'Fill in <link>your rulebook</link> how many results you want to see before you buy larger accounts.',
+        title: 'Ready for larger accounts?',
     },
     statusesOutdated:
         'Your firms could not be refreshed, so you cannot save now.',
-    title: 'Firms',
     transferRate: {
         estimate: '{rate}, from {sampleSize}',
         estimateWithInterval:
             '{rate} (between {lower} and {upper}), from {sampleSize}',
-        perFundedAccountMonth: 'Per funded month: {estimate}',
-        perPaidPayout: 'Per payout: {estimate}',
+        minimum:
+            'The chance to go live is shown from {minimum} paid payouts or funded months at a firm.',
+        perFundedAccountMonth: 'Per funded month',
+        perPaidPayout: 'Per payout',
     },
 } as const;

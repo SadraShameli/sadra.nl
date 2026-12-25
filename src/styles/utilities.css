@@ -294,14 +294,6 @@
     text-transform: uppercase;
 }
 
-@utility type-ticker {
-    font-family: var(--font-mono);
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    line-height: 1.2;
-}
-
 @utility type-micro {
     font-size: 10px;
     font-weight: 500;
@@ -329,6 +321,11 @@
     background-image: radial-gradient(var(--line-strong) 1px, transparent 1px);
     background-size: 25px 25px;
     opacity: 0.6;
+}
+
+@utility quiet-ground {
+    background-color: var(--ground);
+    box-shadow: 0 0 0.75rem 0.5rem var(--ground);
 }
 
 @utility glass {

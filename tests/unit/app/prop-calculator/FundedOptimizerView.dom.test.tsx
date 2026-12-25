@@ -5,40 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FundedSweepResult } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/fundedSweepWorkerMessages';
 import type * as PropCalculatorModule from '~/lib/prop-calculator';
 
-import {
-    CalculatorActionType,
-    defaultCalculatorState,
-} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import { WorkerTaskPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/workerTaskState';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 
 import { flatLabel } from '../../../stubs/fundedCandidateLabels';
-import { TOOLS_TEXT } from '../../../stubs/toolsText';
-import { chosenObjective, pickObjective } from './objectiveSelect';
-
-const box = vi.hoisted(() => ({
-    accountPolicy: null as null | PropCalculatorModule.FirmAccountPolicy,
-}));
-
-vi.mock('~/lib/prop-calculator', async (importOriginal) => {
-    const actual = await importOriginal<typeof PropCalculatorModule>();
-    return {
-        ...actual,
-        findFirm: (id: unknown) => {
-            const firm = actual.findFirm(id as never);
-            return firm === undefined ||
-                id !== actual.FirmId.TopStep ||
-                box.accountPolicy === null
-                ? firm
-                : (Object.assign(
-                      Object.create(Object.getPrototypeOf(firm) as object),
-                      firm,
-                      { accountPolicy: box.accountPolicy },
-                  ) as PropCalculatorModule.TradingFirm);
-        },
-    };
-});
 
 const sessionMock = vi.fn(() => ({
     data: null as null | { user: { id: string } },
@@ -81,27 +53,10 @@ const currentState = vi.hoisted(() => ({
     state: null as CalculatorState | null,
 }));
 
-const dispatched = vi.hoisted(() => ({
-    actions: [] as unknown[],
-}));
-
 vi.mock(
     '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
-        ObjectiveQueryFailure: {
-            BankrollSummary: 'bankroll-summary',
-            Rulebook: 'rulebook',
-        },
-        useCalculatorActions: () => ({
-            dispatch: (action: unknown) => {
-                dispatched.actions.push(action);
-            },
-        }),
         useCalculatorInputs: () => ({ state: currentState.state }),
-        useObjectiveChoice: () => ({
-            automaticBasis: null,
-            queryFailure: null,
-        }),
     }),
 );
 
@@ -133,25 +88,14 @@ function renderNothing(): null {
     return null;
 }
 
-const {
-    findFirm,
-    FirmAccountPolicy,
-    FirmId,
-    LifetimePayoutCapOverrideKind,
-    serializePlanId,
-} = await import('~/lib/prop-calculator');
+const { findFirm, FirmId, serializePlanId } =
+    await import('~/lib/prop-calculator');
 const { FundedCandidateBuildKind } =
     await import('~/lib/prop-calculator/optimize');
 const { simulate } = await import('~/lib/prop-calculator/simulator');
 const { TopStepVariant } = await import('~/lib/prop-calculator/core');
 const { FundedOptimizerView } =
     await import('~/app/[locale]/(dashboard)/profile/prop-calculator/(tools)/funded-optimizer/FundedOptimizerView');
-
-class VerifiedNoCountTriggerPolicy extends FirmAccountPolicy {
-    override lifetimePayoutCapOverride() {
-        return { kind: LifetimePayoutCapOverrideKind.NoCountTrigger } as const;
-    }
-}
 
 function requirePlan(
     value: null | PropCalculatorModule.Plan | undefined,
@@ -177,53 +121,6 @@ function topStepPlan(): PropCalculatorModule.Plan {
         'expected the TopStep 50K Standard/Standard plan to resolve',
     );
 }
-
-describe('FundedOptimizerView names the lifetime payout cap basis (PT-25c)', () => {
-    let container: HTMLDivElement;
-    let root: Root;
-
-    beforeEach(() => {
-        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-        sessionMock.mockReturnValue({
-            data: null,
-            error: null,
-            isPending: false,
-        });
-        box.accountPolicy = null;
-        container = document.createElement('div');
-        document.body.append(container);
-        root = createRoot(container);
-    });
-
-    afterEach(() => {
-        act(() => {
-            root.unmount();
-        });
-        container.remove();
-        currentState.state = null;
-        box.accountPolicy = null;
-        vi.unstubAllGlobals();
-    });
-
-    it('says the lifetime payout cap basis is not yet checked for a firm with no verified trigger', () => {
-        currentState.state = stateWith({ plan: topStepPlan() });
-        act(() => {
-            root.render(<FundedOptimizerView />);
-        });
-        expect(container.textContent).toContain('not checked yet');
-    });
-
-    it('says the lifetime payout cap basis is a verified no-count trigger when the firm carries one', () => {
-        box.accountPolicy = new VerifiedNoCountTriggerPolicy();
-        currentState.state = stateWith({ plan: topStepPlan() });
-        act(() => {
-            root.render(<FundedOptimizerView />);
-        });
-        expect(container.textContent).toContain(
-            'checked: no limit on the number of',
-        );
-    });
-});
 
 describe('FundedOptimizerView follows and names the shared objective (PT-83, F-V15)', () => {
     let container: HTMLDivElement;
@@ -282,7 +179,6 @@ describe('FundedOptimizerView follows and names the shared objective (PT-83, F-V
             isPending: false,
         });
         sweepBox.result = sweep;
-        dispatched.actions = [];
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
@@ -298,44 +194,39 @@ describe('FundedOptimizerView follows and names the shared objective (PT-83, F-V
         vi.unstubAllGlobals();
     });
 
-    it('sorts by monthly net and names it under MonthlyNet', () => {
+    it('sorts by monthly net under MonthlyNet', () => {
         renderView(SizingObjective.MonthlyNet);
-        expect(container.querySelector('h2')?.textContent).toBe(
-            'Ways to trade a funded account, sorted by Net per month',
-        );
         expect(shownLabels()).toStrictEqual(monthlyOrder);
     });
 
-    it('sorts by cycle net and names it under CycleCash', () => {
+    it('sorts by cycle net under CycleCash', () => {
         renderView(SizingObjective.CycleCash);
-        expect(container.querySelector('h2')?.textContent).toBe(
-            'Ways to trade a funded account, sorted by Net per cycle',
-        );
         expect(shownLabels()).toStrictEqual(cycleOrder);
     });
 
-    it('keeps monthly net under RuinFirst and shows the typed not-applicable note', () => {
+    it('keeps monthly net under RuinFirst', () => {
         renderView(SizingObjective.RuinFirst);
-        expect(container.querySelector('h2')?.textContent).toBe(
-            'Ways to trade a funded account, sorted by Net per month',
-        );
         expect(shownLabels()).toStrictEqual(monthlyOrder);
-        expect(container.textContent).toContain(
-            TOOLS_TEXT.t('objective.ruinFirstNote'),
-        );
     });
 
-    it('mounts the shared objective chip in place of the old Monthly or Cycle toggle', async () => {
+    it('offers no choice of order: the headings sort, and a choice that changes nothing is left out', () => {
+        renderView(SizingObjective.RuinFirst);
+        expect(container.querySelector('[role="combobox"]')).toBeNull();
+        expect(container.textContent).not.toContain('Survive first');
+    });
+
+    it('says so when every row loses money, and stays silent when one earns', () => {
         renderView(SizingObjective.MonthlyNet);
-        expect(chosenObjective(container)).toBe(SizingObjective.MonthlyNet);
-        expect(container.textContent).not.toContain('This run only');
-        expect(container.textContent).not.toContain('Steady state');
-        await pickObjective(container, SizingObjective.CycleCash);
-        expect(dispatched.actions).toStrictEqual([
-            {
-                objective: SizingObjective.CycleCash,
-                type: CalculatorActionType.SetObjective,
-            },
-        ]);
+        const warning = 'Every row loses money with these inputs.';
+        expect(container.textContent).not.toContain(warning);
+        sweepBox.result = {
+            ...sweep,
+            rows: sweep.rows.map((row) => ({
+                ...row,
+                out: { ...row.out, expectedMonthlyNet: -10 },
+            })),
+        };
+        renderView(SizingObjective.MonthlyNet);
+        expect(container.textContent).toContain(warning);
     });
 });

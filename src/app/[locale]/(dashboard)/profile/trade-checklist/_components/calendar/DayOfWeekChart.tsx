@@ -37,6 +37,7 @@ export function DayOfWeekChart({
             bars={bars}
             className="app-trade-checklist__day-of-week-chart"
             measure={OutcomeMeasure.WinRate}
+            nameLabel={t('calendar.weekday')}
             size={ChartSize.Compact}
         />
     ) : (

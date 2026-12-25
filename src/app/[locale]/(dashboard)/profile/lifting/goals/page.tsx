@@ -1,31 +1,33 @@
-import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
+import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
+import { AddGoal } from '~/app/[locale]/(dashboard)/profile/lifting/_components/AddGoal';
 import { GoalsView } from '~/app/[locale]/(dashboard)/profile/lifting/_components/GoalsView';
-import { LiftingPageHeader } from '~/app/[locale]/(dashboard)/profile/lifting/_components/LiftingPageHeader';
+import { DashboardPage } from '~/components/dashboard';
 import { PageTransition } from '~/components/PageTransition';
 import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
+import { routes } from '~/lib/site/routes';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata() {
     const { t } = await serverText('lifting');
-    return {
-        description: t('pages.goals.metaDescription'),
-        title: t('pages.goals.title'),
-    };
+    return pageMetadata(routes.lifting.goals, t('pages.goals.lead'));
 }
 
 export default async function LiftingGoalsPage() {
     const { t } = await serverText('lifting');
     return (
         <PageTransition>
-            <div className="app-lifting__goals">
-                <LiftingPageHeader
-                    description={t('pages.goals.lead')}
-                    title={t('pages.goals.title')}
-                />
+            <DashboardPage
+                actions={<AddGoal />}
+                description={t('pages.goals.lead')}
+                title={await readPageName(routes.lifting.goals)}
+            >
                 <Suspense
                     fallback={
                         <PendingPage>
@@ -35,7 +37,7 @@ export default async function LiftingGoalsPage() {
                 >
                     <LiftingGoalsContent />
                 </Suspense>
-            </div>
+            </DashboardPage>
         </PageTransition>
     );
 }
@@ -45,6 +47,8 @@ async function LiftingGoalsContent() {
     await Promise.all([
         prefetch(trpc.lifting.settings.get.queryOptions()),
         prefetch(trpc.lifting.goal.list.queryOptions({})),
+        prefetch(trpc.lifting.goal.progress.queryOptions()),
+        prefetch(trpc.lifting.analytics.consistency.queryOptions()),
     ]);
     return (
         <HydrateClient>

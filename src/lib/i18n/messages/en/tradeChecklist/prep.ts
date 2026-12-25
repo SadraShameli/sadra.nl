@@ -1,4 +1,5 @@
 export const tradeChecklistPrepMessages = {
+    backToToday: 'Back to today',
     checks: {
         accountRiskReset: 'Risk for today set',
         economicEventsChecked: 'News calendar checked',
@@ -8,11 +9,14 @@ export const tradeChecklistPrepMessages = {
         mentalCheckIn: 'State of mind checked',
         setupPlanWritten: 'Plan for the setup written',
     },
-    clearDay: 'Delete this day',
     dayScore: '{date} · {score}',
     dayScoreLabel: '{date}: {score}',
+    delete: 'Delete',
+    deleteDescription:
+        'The ticks and the notes of this day are deleted for good.',
     deleteFailed: 'The preparation could not be deleted.',
-    disciplineScore: 'Done today',
+    deleteTitle: 'Delete the preparation of {date}?',
+    done: '{done, number} of {total, number} done',
     hints: {
         accountRiskReset:
             'You know your risk per trade and how many trades you may take.',
@@ -28,17 +32,23 @@ export const tradeChecklistPrepMessages = {
         setupPlanWritten:
             'Price target, what makes you enter and what makes the idea wrong.',
     },
+    historyHint: 'Choose a day to see what you did.',
+    isDone: 'Done',
+    isNotDone: 'Not done',
     last30Days: 'Last 30 days',
+    less: 'Less done',
+    more: 'All done',
     noPrep: 'No preparation',
+    noPrepOn: 'No preparation on {date}',
     notesPlaceholder: 'One thing you watch for today.',
     prepFor: 'Preparation for {date}',
     readOnly: 'You can only look at a past day.',
-    save: 'Save preparation',
+    save: 'Save',
     saveFailed:
         'The preparation could not be saved. Your changes are still here.',
     today: 'Today’s preparation',
     unreadableDetail:
         'They show as not done. The saved score stays until you save again.',
     unreadableTitle: 'Some checks of this day could not be read',
-    update: 'Save changes',
+    unsaved: 'Not saved yet',
 } as const;

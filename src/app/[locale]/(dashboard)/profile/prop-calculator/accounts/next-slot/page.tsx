@@ -1,6 +1,10 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
+import {
+    pageMetadata,
+    readPageName,
+} from '~/app/[locale]/(dashboard)/_components/readPageName';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/accountListFilters';
 import { AccountsPageHeader } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountsPageHeader';
 import {
@@ -21,7 +25,7 @@ import { NextSlotView } from './NextSlotView';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await serverText('propAccountPages.nextSlot');
-    return { description: t('metaDescription'), title: t('metaTitle') };
+    return pageMetadata(routes.propCalculator.accounts.nextSlot, t('lead'));
 }
 
 export default async function PropAccountsNextSlotPage() {
@@ -32,7 +36,9 @@ export default async function PropAccountsNextSlotPage() {
                 <div className="app-prop-accounts__next-slot">
                     <AccountsPageHeader
                         description={t('lead')}
-                        title={t('title')}
+                        title={await readPageName(
+                            routes.propCalculator.accounts.nextSlot,
+                        )}
                     />
                     <Suspense
                         fallback={

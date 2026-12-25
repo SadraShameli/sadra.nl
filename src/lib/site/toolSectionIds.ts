@@ -15,4 +15,5 @@ export enum ToolSectionId {
     Strategy = 'strategy',
     StrategyLab = 'strategy-lab',
     TailRisk = 'tail-risk',
+    Value = 'value',
 }

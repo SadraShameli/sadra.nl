@@ -66,14 +66,6 @@ vi.mock('sonner', () => ({
     toast: { error: vi.fn(), success: vi.fn() },
 }));
 
-vi.mock('~/lib/auth/client', () => ({
-    useSession: () => ({
-        data: { user: { id: 'user-a' } },
-        error: null,
-        isPending: false,
-    }),
-}));
-
 vi.mock('next/navigation', () => ({
     usePathname: () => '/profile/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -132,6 +124,7 @@ vi.mock(
             }) => ({
                 advice: input.advisor.assemble([]),
                 failedOptima: [],
+                optima: { phase: actual.OptimaPhase.Ready },
                 phase: actual.AccountAdvicePhase.Ready,
                 values: { phase: actual.AdviceValuesPhase.Idle },
             }),
@@ -139,8 +132,7 @@ vi.mock(
     },
 );
 
-const { AdvicePanel } =
-    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdvicePanel');
+const { AdvicePanel } = await import('./AdvicePanel');
 
 function account(overrides: Record<string, unknown> = {}) {
     return {
@@ -263,12 +255,12 @@ describe('the advice panel passes the plan rules fingerprint check to the adviso
 
         const text = container.textContent;
         expect(text).toContain(
-            'The rules of the plan changed since you bought this account.',
+            'There are no trades for today, because the rules of the plan changed since you bought this account.',
         );
-        expect(text).toContain('Enter today’s balance to get advice again.');
+        expect(text).not.toContain('enter today’s balance');
     });
 
-    it('shows the fingerprint in the provenance line when the stamp matches the current fingerprint', () => {
+    it('shows the trades for today when the stamp matches the current fingerprint, without printing the code', () => {
         answerWith(
             account({
                 currentPlanRulesFingerprint: 'aaaa1111',
@@ -279,13 +271,12 @@ describe('the advice panel passes the plan rules fingerprint check to the adviso
         render();
 
         const text = container.textContent;
-        expect(text).not.toContain(
-            'The rules of your plan changed since purchase',
-        );
-        expect(text).toContain('version of the plan rules aaaa1111');
+        expect(text).not.toContain('the rules of the plan changed');
+        expect(text).toContain('Accept $');
+        expect(text).not.toContain('aaaa1111');
     });
 
-    it('never marks advice stale for a null stamp and still shows the current fingerprint', () => {
+    it('never marks advice stale for a null stamp', () => {
         answerWith(
             account({
                 currentPlanRulesFingerprint: 'bbbb2222',
@@ -296,10 +287,9 @@ describe('the advice panel passes the plan rules fingerprint check to the adviso
         render();
 
         const text = container.textContent;
-        expect(text).not.toContain(
-            'The rules of your plan changed since purchase',
-        );
-        expect(text).toContain('version of the plan rules bbbb2222');
+        expect(text).not.toContain('the rules of the plan changed');
+        expect(text).toContain('Accept $');
+        expect(text).not.toContain('bbbb2222');
     });
 
     it('shows no fingerprint and no stale view when the plan cannot be fingerprinted', () => {
@@ -313,9 +303,7 @@ describe('the advice panel passes the plan rules fingerprint check to the adviso
         render();
 
         const text = container.textContent;
-        expect(text).not.toContain(
-            'The rules of your plan changed since purchase',
-        );
+        expect(text).not.toContain('the rules of the plan changed');
         expect(text).not.toContain('version of the plan rules');
     });
 });

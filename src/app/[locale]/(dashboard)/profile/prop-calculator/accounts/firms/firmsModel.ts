@@ -1,6 +1,8 @@
 import {
     type ScaleGate,
     scaleGateFromLedger,
+    type ScaleGateInputs,
+    scaleGateInputsOf,
 } from '~/lib/prop-accounts/bankroll';
 import {
     type FirmRoster,
@@ -14,6 +16,7 @@ import { type SampleThresholds } from '~/lib/prop-calculator/advisor';
 export interface FirmsModel {
     readonly roster: FirmRoster;
     readonly scaleGate: ScaleGate;
+    readonly scaleGateInputs: ScaleGateInputs;
     readonly transferRate: LiveTransferRate;
 }
 
@@ -29,6 +32,7 @@ export function firmsModelOf(inputs: FirmsModelInputs): FirmsModel {
     return {
         roster: firmRosterOf(ledger),
         scaleGate: scaleGateFromLedger(ledger, asOf, thresholds, trades),
+        scaleGateInputs: scaleGateInputsOf(ledger, asOf, thresholds, trades),
         transferRate: liveTransferRate(ledger, asOf),
     };
 }

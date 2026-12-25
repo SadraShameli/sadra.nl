@@ -55,7 +55,12 @@ export function StatusRow({
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-ink">
                     <Icon aria-hidden className="size-4.5" />
                 </span>
-                <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
+                <div
+                    className={cn(
+                        'flex min-w-0 flex-1 flex-col gap-0.5',
+                        actions !== undefined && 'basis-48',
+                    )}
+                >
                     <p
                         className={cn(
                             'm-0 text-sm text-pretty text-foreground',

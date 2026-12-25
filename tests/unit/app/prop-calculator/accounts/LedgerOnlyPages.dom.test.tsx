@@ -17,7 +17,6 @@ import {
     AccountEditor,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountForm';
 import { AccountDetailView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/AccountDetailView';
-import { OverviewTab } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewSections';
 import { OverviewView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/OverviewView';
 import { ImportView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/import/ImportView';
 import { LedgerView } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/ledger/LedgerView';
@@ -54,10 +53,9 @@ import {
 
 import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import { typeInto } from '../../../components/formDialog';
-import { infoContent } from '../infoPopover';
+import { dialogTitled } from '../../../components/formDialog';
 import { AccountsTable } from './AccountsTableWithData';
-import { detailListEntries } from './detailListEntries';
-import { openOverviewTab, overviewNavigation } from './overviewTabs';
+import { overviewNavigation } from './overviewTabs';
 import { pickOption } from './pickOption';
 
 const LEDGER_ONLY_SNAPSHOT_NOTICE =
@@ -150,6 +148,11 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock(
+    '~/components/PageTabs',
+    () => import('../../../../stubs/openPageTabs'),
+);
+
+vi.mock(
     '~/components/PendingPage',
     () => import('../../../../stubs/pendingPage'),
 );
@@ -238,6 +241,20 @@ function buttonLabelled(scope: ParentNode, label: string): HTMLButtonElement {
     return button;
 }
 
+function chooseSelectValue(scope: ParentNode, value: string) {
+    const select = [...scope.querySelectorAll('select')].find((candidate) =>
+        [...candidate.options].some((option) => option.value === value),
+    );
+    if (select === undefined) throw new Error(`no select offering ${value}`);
+    act(() => {
+        Object.getOwnPropertyDescriptor(
+            HTMLSelectElement.prototype,
+            'value',
+        )?.set?.call(select, value);
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+}
+
 function element(scope: ParentNode, selector: string): HTMLElement {
     const found = scope.querySelector<HTMLElement>(selector);
     if (found === null) throw new Error(`nothing matches ${selector}`);
@@ -291,6 +308,12 @@ function inputLabelled(scope: ParentNode, label: string): HTMLElement {
     return control;
 }
 
+function lagCard(scope: ParentNode): Element | null | undefined {
+    return [...scope.querySelectorAll('h2')]
+        .find(({ textContent }) => textContent === 'How long payouts take')
+        ?.closest('[data-slot="card"]');
+}
+
 function lagPayout(
     accountId: string,
     id: string,
@@ -313,9 +336,8 @@ function lagPayout(
 }
 
 function lagTableTexts(scope: ParentNode): string[] | undefined {
-    return [...scope.querySelectorAll('h3')]
-        .find(({ textContent }) => textContent === 'How long payouts take')
-        ?.parentElement?.querySelectorAll(':scope tbody :is(td, th)')
+    return lagCard(scope)
+        ?.querySelectorAll(':scope tbody :is(td, th)')
         .values()
         .map(({ textContent }) => textContent)
         .toArray();
@@ -326,9 +348,9 @@ function lagText(estimate: null | SampledEstimate): string {
     const error =
         estimate.standardError === null
             ? ''
-            : ` ± ${ACCOUNTS_TEXT.format.number(estimate.standardError, 1)}`;
+            : `, ± ${ACCOUNTS_TEXT.format.number(estimate.standardError, 1)}`;
     const sample = `${String(estimate.n)} ${estimate.n === 1 ? 'payout' : 'payouts'}`;
-    return `${ACCOUNTS_TEXT.format.number(estimate.value, 1)} days${error} (${sample})`;
+    return `${ACCOUNTS_TEXT.format.number(estimate.value, 1)} days${sample}${error}`;
 }
 
 function ledgerOnlyAccount(overrides: Record<string, unknown> = {}) {
@@ -420,6 +442,13 @@ describe('ledger-only accounts across the accounts pages', () => {
         render(<AccountDetailView id={LEDGER_ID} userId={USER_ID} />);
     }
 
+    function openRecordDialog(section: string, action: string): HTMLElement {
+        act(() => {
+            buttonLabelled(sectionTitled(section), action).click();
+        });
+        return dialogTitled(action);
+    }
+
     function sectionTitled(title: string): HTMLElement {
         const section = [
             ...container.querySelectorAll<HTMLElement>(
@@ -482,6 +511,7 @@ describe('ledger-only accounts across the accounts pages', () => {
                 .mutateAsyncOf('propAccounts.externalFirm.create')
                 .mockResolvedValue({ ...SEAT, notes: null, userId: USER_ID });
             renderCreator();
+            chooseSelectValue(container, 'new');
             typeInto(element(container, '#account-new-firm'), SEAT.name);
             await act(async () => {
                 element(container, '#account-new-firm-add').click();
@@ -524,6 +554,13 @@ describe('ledger-only accounts across the accounts pages', () => {
                     `#snapshot-${SnapshotField.TradingDays}`,
                 ),
             ).toBeNull();
+            chooseSelectValue(
+                container,
+                firmKeyId({
+                    externalFirmId: HOLA.id,
+                    kind: FirmKeyKind.External,
+                }),
+            );
             typeInto(element(container, 'input[name="ledgerSize"]'), '100000');
             typeInto(
                 element(container, 'input[name="planLabel"]'),
@@ -620,7 +657,6 @@ describe('ledger-only accounts across the accounts pages', () => {
     it('names a firm of your own in the detail header and plan summary', () => {
         renderDetail(atHola());
         expect(element(container, 'header').textContent).toContain(HOLA.name);
-        expect(sectionTitled('Plan rules').textContent).toContain(HOLA.name);
         expect(container.textContent).not.toContain(
             ACCOUNTS_TEXT.t('firm.unlisted'),
         );
@@ -666,8 +702,9 @@ describe('ledger-only accounts across the accounts pages', () => {
         expect(container.textContent).not.toContain(
             ACCOUNTS_TEXT.t('firm.unlisted'),
         );
-        openOverviewTab(container, OverviewTab.Costs);
-        expect(sectionTitled('Costs').textContent).toContain(HOLA.name);
+        expect(sectionTitled('Return per firm').textContent).toContain(
+            HOLA.name,
+        );
         expect(container.textContent).not.toContain(
             ACCOUNTS_TEXT.t('firm.unlisted'),
         );
@@ -682,7 +719,7 @@ describe('ledger-only accounts across the accounts pages', () => {
         );
         render(<ImportView />);
         typeInto(
-            inputLabelled(container, 'CSV text'),
+            inputLabelled(container, 'Or paste the text of the file'),
             [
                 'label,firm,plan,accountSize,stage,purchasedOn,tracking',
                 'Hola two,Hola Prime,Hola 100K,100000,funded,2026-09-01,ledger-only',
@@ -690,7 +727,7 @@ describe('ledger-only accounts across the accounts pages', () => {
         );
         await settle();
         expect(container.textContent).toContain(
-            'rows read, all ready to import.',
+            '1 account read, ready to import.',
         );
         expect(container.textContent).not.toContain('add the firm first');
         expect(buttonLabelled(container, 'Import 1 account').disabled).toBe(
@@ -707,7 +744,7 @@ describe('ledger-only accounts across the accounts pages', () => {
         );
     });
 
-    it('lists every account column with its format behind the import info and marks the required ones', () => {
+    it('lists every account column with its format on the page and marks the optional ones', () => {
         harness.queries.set('propAccounts.account.list', answer([]));
         harness.queries.set('propAccounts.snapshot.latestForAll', answer([]));
         harness.queries.set(
@@ -715,17 +752,27 @@ describe('ledger-only accounts across the accounts pages', () => {
             answer([]),
         );
         render(<ImportView />);
-        const entries = detailListEntries(
-            infoContent(container, 'Import accounts'),
+        const more = [...container.querySelectorAll('button')].find((button) =>
+            button.textContent.includes('optional columns'),
         );
-        expect(entries.map(([column]) => column)).toStrictEqual(
-            ACCOUNT_CSV_COLUMNS,
+        act(() => {
+            more?.click();
+        });
+        const entries = [
+            ...container.querySelectorAll(':scope table tbody tr'),
+        ].map((row) =>
+            [...row.querySelectorAll('td')].map((cell) => cell.textContent),
         );
         const required = new Set<string>(REQUIRED_ACCOUNT_CSV_COLUMNS);
-        for (const [column, format] of entries) {
-            expect(format.startsWith('Required')).toBe(required.has(column));
-        }
-        expect(entries).toContainEqual([AccountCsvColumn.Notes, 'Free text.']);
+        expect(entries.map(([column]) => column)).toStrictEqual(
+            ACCOUNT_CSV_COLUMNS.map((column) =>
+                required.has(column) ? column : `${column}(optional)`,
+            ),
+        );
+        expect(entries).toContainEqual([
+            `${AccountCsvColumn.Notes}(optional)`,
+            'Free text.',
+        ]);
     });
 
     it('names a firm of your own in the ledger export', async () => {
@@ -778,11 +825,11 @@ describe('ledger-only accounts across the accounts pages', () => {
         const row = element(container, 'table tbody tr');
         expect(row.textContent).toContain('5 Sep 2026');
         expect(container.textContent).toContain('How long payouts take');
-        expect(container.textContent).toContain('4 days (1 payout)');
-        expect(container.textContent).toContain('9 days (1 payout)');
+        expect(container.textContent).toContain('4 days1 payout');
+        expect(container.textContent).toContain('9 days1 payout');
     });
 
-    it('shows the library payout lag for every firm, the modeled one, the ledger-only one with payouts and the one without', () => {
+    it('shows the library payout lag for the modeled firm and the ledger-only one, and leaves out the one without payouts', () => {
         const modeledFirm = ALL_FIRMS[1];
         const modeledPlan = modeledFirm?.plans[0];
         if (modeledFirm === undefined || modeledPlan === undefined) {
@@ -833,9 +880,7 @@ describe('ledger-only accounts across the accounts pages', () => {
             }),
         ).perFirm;
         expect(expected).toHaveLength(3);
-        const table = [...container.querySelectorAll('h3')]
-            .find((heading) => heading.textContent === 'How long payouts take')
-            ?.parentElement?.querySelector('table');
+        const table = lagCard(container)?.querySelector('table');
         if (table === null || table === undefined) {
             throw new Error('no payout lag table');
         }
@@ -846,11 +891,17 @@ describe('ledger-only accounts across the accounts pages', () => {
                 ),
         );
         expect(rendered).toEqual(
-            expected.map((entry) => [
-                firmKeyLabel(ACCOUNTS_TEXT, entry.firmKey, [HOLA]),
-                lagText(entry.requestToApproval),
-                lagText(entry.requestToPaid),
-            ]),
+            expected
+                .filter(
+                    (entry) =>
+                        entry.requestToApproval !== null ||
+                        entry.requestToPaid !== null,
+                )
+                .map((entry) => [
+                    firmKeyLabel(ACCOUNTS_TEXT, entry.firmKey, [HOLA]),
+                    lagText(entry.requestToApproval),
+                    lagText(entry.requestToPaid),
+                ]),
         );
     });
 
@@ -983,13 +1034,10 @@ describe('ledger-only accounts across the accounts pages', () => {
 
     it('records a bust on a ledger-only account through the plan-free event path', async () => {
         renderDetail(ledgerOnlyAccount());
-        const events = sectionTitled('Events');
-        expect(events.textContent).not.toContain(
+        expect(sectionTitled('Events').textContent).not.toContain(
             'You can add events once the plan can be read again.',
         );
-        expect(events.textContent).toContain(
-            'This account has no plan, so nothing is checked. Record here when it is lost, closed or finished.',
-        );
+        const events = openRecordDialog('Events', 'Add event');
         const trigger = inputLabelled(events, 'Event');
         await pickOption(trigger, 'Lost');
         await act(async () => {
@@ -1009,7 +1057,7 @@ describe('ledger-only accounts across the accounts pages', () => {
 
     it('offers the busted, closed and concluded events on a ledger-only funded account', async () => {
         renderDetail(ledgerOnlyAccount());
-        const events = sectionTitled('Events');
+        const events = openRecordDialog('Events', 'Add event');
         await act(async () => {
             const trigger = inputLabelled(events, 'Event');
             trigger.focus();
@@ -1025,8 +1073,7 @@ describe('ledger-only accounts across the accounts pages', () => {
 
     it('adds a snapshot to a ledger-only account from its snapshot history with only the ledger-only fields', async () => {
         renderDetail(ledgerOnlyAccount());
-        const history = sectionTitled('Balances');
-        expect(history.textContent).toContain(LEDGER_ONLY_SNAPSHOT_NOTICE);
+        const history = openRecordDialog('Balances', 'Add balance');
         expect(
             history.querySelector(`#snapshot-${SnapshotField.TradingDays}`),
         ).toBeNull();
@@ -1055,7 +1102,7 @@ describe('ledger-only accounts across the accounts pages', () => {
 
     it('does not save a ledger-only snapshot without a balance', async () => {
         renderDetail(ledgerOnlyAccount());
-        const history = sectionTitled('Balances');
+        const history = openRecordDialog('Balances', 'Add balance');
         await act(async () => {
             buttonLabelled(history, 'Add balance').click();
             await new Promise((resolve) => setTimeout(resolve, 0));

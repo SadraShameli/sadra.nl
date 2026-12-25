@@ -34,7 +34,11 @@ import { deleteRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { Button } from '~/components/ui/button';
 import { Checkbox } from '~/components/ui/checkbox';
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableColumnKind,
+} from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { NoMatchesState } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
@@ -47,6 +51,7 @@ import { useTRPC } from '~/trpc/react';
 
 import { NewItemAction } from './NewItemAction';
 import { SensorHubScopeFilters, useSensorHubScope } from './SensorHubScope';
+import { useDeviceNames } from './useHubNames';
 
 type SensorMapping = { device_id: number; sensor_id: number };
 type SensorOption = { id: number; name: string; unit: null | string };
@@ -124,10 +129,7 @@ export function ReadingsPanel() {
         () => new Map(sensors.data?.map((s) => [s.id, s])),
         [sensors.data],
     );
-    const deviceMap = useMemo(
-        () => new Map(devices.data?.map((d) => [d.id, d.name])),
-        [devices.data],
-    );
+    const deviceNames = useDeviceNames(devices.data);
 
     const columns = useMemo<DataTableColumn<ReadingRow>[]>(() => {
         const valueWithUnit = (reading: ReadingRow): string => {
@@ -167,6 +169,7 @@ export function ReadingsPanel() {
                     />
                 ),
                 id: 'select',
+                meta: { isHiddenInCards: true },
             },
             {
                 accessorFn: (row) => {
@@ -177,8 +180,16 @@ export function ReadingsPanel() {
                           })
                         : sensorText.nameOf(name);
                 },
-                cell: ({ getValue }) => (
-                    <PrimaryCell>{String(getValue())}</PrimaryCell>
+                cell: ({ getValue, row }) => (
+                    <span className="flex items-center gap-3">
+                        <Checkbox
+                            aria-label={t('readings.selectRow')}
+                            checked={row.getIsSelected()}
+                            className="relative hidden size-5 before:absolute before:-inset-2.5 table-cards:block"
+                            onCheckedChange={(v) => row.toggleSelected(!!v)}
+                        />
+                        <PrimaryCell>{String(getValue())}</PrimaryCell>
+                    </span>
                 ),
                 header: t('readings.sensor'),
                 id: 'sensor',
@@ -187,7 +198,7 @@ export function ReadingsPanel() {
             },
             {
                 accessorFn: (row) =>
-                    deviceMap.get(row.device_id) ??
+                    deviceNames.get(row.device_id) ??
                     t('scope.unknownDevice', { id: String(row.device_id) }),
                 cell: ({ getValue }) => (
                     <MutedCell>{String(getValue())}</MutedCell>
@@ -202,6 +213,7 @@ export function ReadingsPanel() {
                     <MutedCell>{valueWithUnit(row.original)}</MutedCell>
                 ),
                 header: t('readings.value'),
+                meta: { kind: DataTableColumnKind.Number },
             },
             {
                 accessorKey: 'created_at',
@@ -212,6 +224,7 @@ export function ReadingsPanel() {
                     />
                 ),
                 header: t('readings.recordedAt'),
+                meta: { kind: DataTableColumnKind.Date },
             },
             rowActionsColumn<ReadingRow>({
                 actionsOf: (reading) => [
@@ -226,7 +239,7 @@ export function ReadingsPanel() {
                 labelOf: describeReading,
             }),
         ];
-    }, [del, deviceMap, format, sensorMap, sensorText, t]);
+    }, [del, deviceNames, format, sensorMap, sensorText, t]);
 
     return (
         <Dialog onOpenChange={setNewOpen} open={newOpen}>
@@ -273,35 +286,40 @@ export function ReadingsPanel() {
                                 sensors={sensors.data ?? []}
                             />
                         }
+                        initialSorting={[{ desc: true, id: 'created_at' }]}
                         isLoading={readings.isPending}
                         onResetFilters={scope.reset}
                         onRowSelectionChange={setSelected}
                         rowId={(r) => String(r.id)}
                         rowSelection
                         toolbarEnd={
-                            selected.length > 0 ? (
-                                <ConfirmDialog
-                                    confirmLabel={t('readings.deleteConfirm')}
-                                    description={t(
-                                        'readings.deleteManyDescription',
-                                    )}
-                                    onConfirm={() =>
-                                        delBulk.mutate({
-                                            ids: selected.map((r) => r.id),
-                                        })
-                                    }
-                                    title={t('readings.deleteManyTitle', {
+                            <ConfirmDialog
+                                confirmLabel={t('readings.deleteConfirm')}
+                                description={t(
+                                    'readings.deleteManyDescription',
+                                )}
+                                onConfirm={() =>
+                                    delBulk.mutate({
+                                        ids: selected.map((r) => r.id),
+                                    })
+                                }
+                                title={t('readings.deleteManyTitle', {
+                                    count: selected.length,
+                                })}
+                            >
+                                <Button
+                                    aria-label={t('readings.deleteMany', {
                                         count: selected.length,
                                     })}
+                                    className="min-w-12 px-2.5 tabular-nums"
+                                    disabled={selected.length === 0}
+                                    variant="destructive"
                                 >
-                                    <Button size="sm" variant="destructive">
-                                        <Trash2 className="size-4" />
-                                        {t('readings.deleteMany', {
-                                            count: String(selected.length),
-                                        })}
-                                    </Button>
-                                </ConfirmDialog>
-                            ) : undefined
+                                    <Trash2 />
+                                    {selected.length > 0 &&
+                                        format.number(selected.length)}
+                                </Button>
+                            </ConfirmDialog>
                         }
                     />
                 )}
@@ -315,7 +333,7 @@ export function ReadingsPanel() {
             {newOpen && (
                 <NewReadingDialog
                     devices={(devices.data ?? []).map((d) => ({
-                        label: d.name,
+                        label: deviceNames.get(d.id) ?? d.name,
                         value: d.id,
                     }))}
                     devicesQuery={devices}
@@ -361,10 +379,10 @@ function NewReadingDialog({
     sensors: SensorOption[];
     sensorsQuery: LoadedQuery;
 }) {
-    const { t } = useText('sensorHub.readings');
+    const { format, t } = useText('sensorHub.readings');
     const hub = useTranslations('sensorHub');
     const form = useForm<ReadingCreateAdminInput>({
-        defaultValues: { deviceId: 0, sensorId: 0, value: 0 },
+        defaultValues: { deviceId: 0, sensorId: 0, value: NaN },
         resolver: zodResolver(readingCreateAdminSchema),
     });
     const sensorId = useWatch({ control: form.control, name: 'sensorId' });
@@ -398,6 +416,7 @@ function NewReadingDialog({
                 label={t('device')}
                 name="deviceId"
                 onValueChange={(id) => {
+                    form.clearErrors('sensorId');
                     if (!sensorIdsOf(id).has(form.getValues('sensorId')))
                         form.setValue('sensorId', 0);
                 }}
@@ -424,6 +443,7 @@ function NewReadingDialog({
                         : t('value')
                 }
                 name="value"
+                placeholder={format.number(21.5)}
             />
         </FormDialog>
     );

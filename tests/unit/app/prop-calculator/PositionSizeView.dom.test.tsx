@@ -98,7 +98,7 @@ beforeEach(() => {
     harness.session = null;
 });
 
-const FIX_TEXT = 'Correct the marked field to see the position.';
+const FIX_TEXT = 'Correct the marked fields to see the position.';
 
 function typeInto(input: HTMLInputElement, text: string) {
     act(() => {
@@ -215,8 +215,8 @@ describe('PositionSizeView', () => {
         expect(inputs?.querySelector('#position-size-risk')).not.toBeNull();
         expect(results?.contains(positionSection())).toBe(true);
         for (const id of ['position-size-risk', 'position-size-retry-fee']) {
-            const grid = field(id).closest('.grid');
-            expect(grid?.classList.contains('sm:grid-cols-2')).toBe(false);
+            const grid = field(id).closest('[data-slot="field-row"]');
+            expect(grid?.classList.contains('grid-cols-1')).toBe(true);
             expect(grid?.classList.contains('md:grid-cols-2')).toBe(true);
         }
     });
@@ -242,20 +242,42 @@ describe('PositionSizeView', () => {
         const after = field('position-size-retry-fee').value;
         expect(after).not.toBe('');
         expect(after).not.toBe(before);
-        expect(after).toBe(ownQuery().get(PositionSizeUrlParameter.RetryFee));
+        expect(after.replaceAll(',', '')).toBe(
+            ownQuery().get(PositionSizeUrlParameter.RetryFee),
+        );
     });
 
-    it('shows the position again once a plan switch replaces a cleared retry fee', () => {
-        typeInto(field('position-size-retry-fee'), '');
-        expect(positionSection().textContent).toContain(FIX_TEXT);
+    it('keeps the position while only the retry fee is wrong, and leaves out what depends on it', () => {
+        const retryFee = field('position-size-retry-fee');
+        typeInto(retryFee, '');
+        expect(retryFee.getAttribute('aria-invalid')).toBe('true');
+        const text = positionSection().textContent;
+        expect(text).toContain('3 NQ');
+        expect(text).not.toContain(FIX_TEXT);
+        expect(text).not.toContain('a new attempt costs');
+        expect(ownQuery().has(PositionSizeUrlParameter.RetryFee)).toBe(false);
         act(() => {
             container
                 .querySelector('[data-testid="switch-plan"]')
                 ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         });
         expect(field('position-size-retry-fee').value).not.toBe('');
-        expect(positionSection().textContent).not.toContain(FIX_TEXT);
+        expect(positionSection().textContent).toContain('a new attempt costs');
         expect(ownQuery().has(PositionSizeUrlParameter.RetryFee)).toBe(true);
+    });
+
+    it('marks every wrong field at once, each with its own message', () => {
+        typeInto(field('position-size-risk'), '0');
+        typeInto(field('position-size-stop'), '');
+        typeInto(field('position-size-room'), '-5');
+        for (const id of ['risk', 'stop', 'room']) {
+            const input = field(`position-size-${id}`);
+            expect(input.getAttribute('aria-invalid')).toBe('true');
+            expect(
+                container.querySelector(`#position-size-${id}-error`)
+                    ?.textContent,
+            ).toMatch(/^Enter /u);
+        }
     });
 });
 
@@ -482,7 +504,7 @@ describe('PositionSizeView fee-equivalent label, saved unit and room left (PT-92
         );
 
         const text = positionSection().textContent;
-        expect(text).toContain('Dollars');
+        expect(statStripValue(positionSection(), 'Risk')).toBeUndefined();
         expect(text).not.toContain(NEAR_FRESH_EVAL_TEXT);
         expect(ownQuery().get(PositionSizeUrlParameter.Unit)).toBe(
             'account-dollars',
@@ -514,7 +536,7 @@ describe('PositionSizeView fee-equivalent label, saved unit and room left (PT-92
         expect(
             container.querySelector('label[for="position-size-room"]')
                 ?.textContent,
-        ).toBe('What you may still lose today ($)');
+        ).toBe('Room left today ($) (optional)');
         act(() => {
             Reflect.set(HTMLInputElement.prototype, 'value', '300', room);
             room.dispatchEvent(new Event('input', { bubbles: true }));

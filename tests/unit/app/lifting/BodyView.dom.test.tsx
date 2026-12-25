@@ -162,7 +162,7 @@ describe('BodyView', () => {
             },
         ];
         renderView();
-        expect(statValue(container, 'Weight, 30 days')).toBe('0 kg');
+        expect(statValue(container, 'Change in 30 days')).toBe('0 kg');
     });
 
     it('deletes a measurement from its row menu only after the delete is confirmed', () => {
@@ -179,7 +179,9 @@ describe('BodyView', () => {
         renderView();
         chooseRowAction('Waist 82 cm', 'Delete');
         expect(harness.deleted).toEqual([]);
-        expect(document.body.textContent).toContain('Waist 82 cm');
+        expect(document.body.textContent).toContain(
+            'Delete “Waist 82 cm” of 10 Oct 2026?',
+        );
         confirmRowAction('Delete');
         expect(harness.deleted).toEqual([{ id: 'waist-reading' }]);
     });

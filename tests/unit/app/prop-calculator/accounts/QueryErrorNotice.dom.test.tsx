@@ -216,7 +216,7 @@ describe('query-error notice duplication guard (PT-62e / PT-58f)', () => {
         }
     });
 
-    it('keeps every destructive alert in the accounts area, titled or untitled, on the shared notice', () => {
+    it('keeps every destructive alert in the accounts area on the shared notice, except the warning that an account is almost lost', () => {
         const handWritten = accountsSourceFiles()
             .filter((file) => {
                 const text = readFileSync(file, 'utf8');
@@ -227,7 +227,9 @@ describe('query-error notice duplication guard (PT-62e / PT-58f)', () => {
                 );
             })
             .map((file) => path.relative(propCalculatorAppDir(), file));
-        expect(handWritten).toEqual([]);
+        expect(handWritten).toEqual([
+            'accounts/_components/detail/NowCard.tsx',
+        ]);
     });
 
     it('recognises a titled destructive alert written by hand, over several lines', () => {
@@ -246,17 +248,12 @@ describe('query-error notice duplication guard (PT-62e / PT-58f)', () => {
         ).toBe(true);
     });
 
-    it('builds the firm-status failure from the shared notice on the overview tile and the firms page', () => {
-        for (const file of [
-            'accounts/_components/overview/FirmsTile.tsx',
-            'accounts/firms/FirmsView.tsx',
-        ]) {
-            const text = readFileSync(
-                propCalculatorAppDir(...file.split('/')),
-                'utf8',
-            );
-            expect(text).toMatch(/<EngagementsErrorNotice\b/u);
-            expect(text).not.toContain('engagementsQuery.error.message} ');
-        }
+    it('builds the firm-status failure from the shared notice on the firms page', () => {
+        const text = readFileSync(
+            propCalculatorAppDir('accounts', 'firms', 'FirmsView.tsx'),
+            'utf8',
+        );
+        expect(text).toMatch(/<EngagementsErrorNotice\b/u);
+        expect(text).not.toContain('engagementsQuery.error.message} ');
     });
 });

@@ -1,14 +1,22 @@
 'use client';
 
 import { ListChecks } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { executionDeviationLabel } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/AssessmentBadges';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { useIsPagePending } from '~/components/PendingPage';
 import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { Button } from '~/components/ui/button';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableColumnKind,
+    DataTableKind,
+    DataTableNarrowLayout,
+} from '~/components/ui/data-table';
+import { EmptyState } from '~/components/ui/empty-state';
 import { SkeletonText } from '~/components/ui/skeleton';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
@@ -19,86 +27,93 @@ import {
 } from '~/lib/trading/analytics';
 import { cn } from '~/lib/utilities';
 
-const PENDING_DEVIATIONS = 3;
+const SHOWN_DEVIATIONS = 5;
 
-const DEVIATIONS_CLASS = cn(
-    'app-trade-checklist__deviations-list',
-    'divide-y divide-border/40 rounded-md border border-border/40',
-);
+const FEWEST_COMPARED = 3;
 
-const DEVIATION_CLASS =
-    'flex items-center justify-between gap-3 px-3 py-2 text-sm';
+const DEVIATIONS_CLASS = 'min-h-80 md:min-h-76';
+
+const NUMBER_META = {
+    kind: DataTableColumnKind.Number,
+    pending: () => <SkeletonText className="w-8" />,
+} as const;
+
+type Cohort = ReturnType<typeof executionImpactByGrade>[number]['followed'];
 
 export function ExecutionImpactPanel({
     assessments,
 }: {
     assessments: LightAssessment[];
 }) {
-    const { format, t } = useText('tradeChecklist');
+    const text = useText('tradeChecklist');
+    const { format, t } = text;
     const isPending = useIsPagePending();
     const impact = useMemo(
         () => executionImpactByGrade(assessments)[0],
         [assessments],
     );
-    const freq = useMemo(() => deviationFrequency(assessments), [assessments]);
-
-    const hasComparison =
-        impact && impact.followed.count >= 3 && impact.deviated.count >= 3;
+    const deviations = useMemo(
+        () => deviationFrequency(assessments),
+        [assessments],
+    );
+    const [areAllShown, setAreAllShown] = useState(false);
+    const columns = useMemo<
+        DataTableColumn<ReturnType<typeof deviationFrequency>[number]>[]
+    >(
+        () => [
+            {
+                accessorFn: ({ deviation }) =>
+                    executionDeviationLabel(t, deviation),
+                header: t('analytics.deviation'),
+                id: 'deviation',
+                meta: { isRowHeader: true },
+            },
+            {
+                accessorKey: 'count',
+                cell: ({ row }) => format.count(row.original.count),
+                header: t('analytics.trades'),
+                meta: NUMBER_META,
+            },
+            {
+                accessorKey: 'winRate',
+                cell: ({ row }) => format.percent(row.original.winRate),
+                header: t('analytics.winRateShort'),
+                meta: NUMBER_META,
+            },
+        ],
+        [format, t],
+    );
+    const isComparable =
+        isPending ||
+        (impact !== undefined &&
+            impact.followed.count >= FEWEST_COMPARED &&
+            impact.deviated.count >= FEWEST_COMPARED);
 
     return (
         <div
             className={cn(
                 'app-trade-checklist__execution-impact-panel',
-                'flex flex-col gap-4',
+                'grid gap-6 lg:grid-cols-2',
             )}
         >
-            <div className="flex flex-col gap-2">
+            <div className="flex min-h-28 min-w-0 flex-col gap-2">
                 <PanelSubheading>
                     {t('analytics.followedVersusDeviated')}
                 </PanelSubheading>
-                {isPending ? (
+                {impact !== undefined && isComparable ? (
                     <StatStrip
                         items={[
                             {
-                                caption: '',
+                                caption: cohortCaption(text, impact.followed),
                                 id: 'followed-plan',
                                 label: t('analytics.followedPlan'),
-                                value: '',
+                                value: cohortWinRate(text, impact.followed),
                             },
                             {
-                                caption: '',
+                                caption: cohortCaption(text, impact.deviated),
                                 id: 'deviated',
                                 label: t('analytics.deviated'),
-                                value: '',
-                            },
-                        ]}
-                    />
-                ) : hasComparison ? (
-                    <StatStrip
-                        items={[
-                            {
-                                caption: cohortCaption(
-                                    { format, t },
-                                    impact.followed,
-                                ),
-                                id: 'followed-plan',
-                                label: t('analytics.followedPlan'),
-                                value: format.percent(
-                                    impact.followed.winRate,
-                                    0,
-                                ),
-                            },
-                            {
-                                caption: cohortCaption(
-                                    { format, t },
-                                    impact.deviated,
-                                ),
-                                id: 'deviated',
-                                label: t('analytics.deviated'),
-                                value: format.percent(
-                                    impact.deviated.winRate,
-                                    0,
-                                ),
+                                value: cohortWinRate(text, impact.deviated),
                             },
                         ]}
                     />
@@ -111,35 +126,51 @@ export function ExecutionImpactPanel({
                 )}
             </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex min-w-0 flex-col gap-2">
                 <PanelSubheading>
                     {t('analytics.deviationsTitle')}
                 </PanelSubheading>
-                {isPending ? (
-                    <PendingDeviations />
-                ) : freq.length === 0 ? (
+                {!isPending && deviations.length === 0 ? (
                     <EmptyState
+                        className={DEVIATIONS_CLASS}
                         description={t('analytics.deviationsEmptyDescription')}
                         icon={ListChecks}
-                        size={EmptyStateSize.Compact}
                         title={t('analytics.deviationsEmptyTitle')}
                     />
                 ) : (
-                    <ul className={DEVIATIONS_CLASS}>
-                        {freq.map((d) => (
-                            <li className={DEVIATION_CLASS} key={d.deviation}>
-                                <span>
-                                    {executionDeviationLabel(t, d.deviation)}
-                                </span>
-                                <span className="text-xs text-muted-foreground tabular-nums">
-                                    {t('analytics.deviationDetail', {
-                                        count: d.count,
-                                        winRate: format.percent(d.winRate, 0),
+                    <div
+                        className={cn(
+                            'flex flex-col items-start gap-2',
+                            DEVIATIONS_CLASS,
+                        )}
+                    >
+                        <DataTable
+                            aria-label={t('analytics.deviationsTitle')}
+                            columns={columns}
+                            data={
+                                areAllShown
+                                    ? deviations
+                                    : deviations.slice(0, SHOWN_DEVIATIONS)
+                            }
+                            kind={DataTableKind.Sequence}
+                            narrowLayout={DataTableNarrowLayout.Scroll}
+                            rowId={({ deviation }) => deviation}
+                            skeletonRows={SHOWN_DEVIATIONS}
+                        />
+                        {deviations.length > SHOWN_DEVIATIONS &&
+                            !areAllShown && (
+                                <Button
+                                    onClick={() => setAreAllShown(true)}
+                                    size="sm"
+                                    type="button"
+                                    variant="outline"
+                                >
+                                    {t('analytics.showAllDeviations', {
+                                        count: deviations.length,
                                     })}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
+                                </Button>
+                            )}
+                    </div>
                 )}
             </div>
         </div>
@@ -148,30 +179,14 @@ export function ExecutionImpactPanel({
 
 function cohortCaption(
     { format, t }: TextContext<'tradeChecklist'>,
-    {
-        avgR,
-        count,
-    }: {
-        readonly avgR: number;
-        readonly count: number;
-    },
+    { avgR, count }: Cohort,
 ): string {
     return t('analytics.cohortCaption', { averageR: format.r(avgR), count });
 }
 
-function PendingDeviations() {
-    return (
-        <ul className={DEVIATIONS_CLASS}>
-            {Array.from({ length: PENDING_DEVIATIONS }, (_, index) => (
-                <li className={DEVIATION_CLASS} key={index}>
-                    <span>
-                        <SkeletonText className="w-32" />
-                    </span>
-                    <span className="text-xs">
-                        <SkeletonText className="w-20" />
-                    </span>
-                </li>
-            ))}
-        </ul>
-    );
+function cohortWinRate(
+    { format, t }: TextContext<'tradeChecklist'>,
+    { winRate }: Cohort,
+): string {
+    return t('analytics.winRateValue', { winRate: format.percent(winRate) });
 }

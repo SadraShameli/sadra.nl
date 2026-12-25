@@ -141,7 +141,7 @@ describe('AccountMenu', () => {
         vi.stubGlobal('matchMedia', () => ({
             addEventListener: vi.fn(),
             addListener: vi.fn(),
-            matches: true,
+            matches: false,
             removeEventListener: vi.fn(),
             removeListener: vi.fn(),
         }));
@@ -246,10 +246,10 @@ describe('AccountMenu', () => {
     it('switches the theme and stays open', async () => {
         await open(false);
 
-        expect(row('Theme').textContent).toBe('ThemeNight');
-        await pickFrom('Theme', 'Day');
+        expect(row('Theme').textContent).toBe('ThemeDark');
+        await pickFrom('Theme', 'Light');
         expect(document.documentElement.classList.contains('light')).toBe(true);
-        expect(row('Theme').textContent).toBe('ThemeDay');
+        expect(row('Theme').textContent).toBe('ThemeLight');
         expect(isOpen()).toBe(true);
     });
 
@@ -257,10 +257,33 @@ describe('AccountMenu', () => {
         const assign = stubLocationAssign();
         await open(false);
 
-        await pickFrom('Theme', 'Night');
-        expect(row('Theme').textContent).toBe('ThemeNight');
+        await pickFrom('Theme', 'Dark');
+        expect(row('Theme').textContent).toBe('ThemeDark');
         await pickFrom('Language', 'English');
         expect(assign).not.toHaveBeenCalled();
+    });
+
+    it('unfolds the languages below their row on a phone', async () => {
+        vi.stubGlobal('matchMedia', () => ({
+            addEventListener: vi.fn(),
+            addListener: vi.fn(),
+            matches: true,
+            removeEventListener: vi.fn(),
+            removeListener: vi.fn(),
+        }));
+        await open(false);
+        const language = menuItems().find(({ textContent }) =>
+            textContent.startsWith('Language'),
+        );
+        await choose(language);
+
+        expect(language?.getAttribute('aria-expanded')).toBe('true');
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        expect(
+            [...document.querySelectorAll('[role="menuitemradio"]')].map(
+                ({ textContent }) => textContent,
+            ),
+        ).toEqual(['English', 'Nederlands']);
     });
 
     it('speaks Dutch', async () => {

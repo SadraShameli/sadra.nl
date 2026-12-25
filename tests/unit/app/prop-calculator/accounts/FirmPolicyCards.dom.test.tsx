@@ -2,7 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LiveProximityCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/LiveProximityCard';
+import {
+    hasLiveProximity,
+    LiveProximityCard,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/LiveProximityCard';
 import {
     type LiveProximityCardModel,
     type PooledCapCardModel,
@@ -14,9 +17,8 @@ import { infoText } from '../infoPopover';
 
 const POOLED: PooledCapCardModel = {
     countingNote: 'Active and suspended funded accounts count toward a cap.',
-    disclosure:
-        'Not every firm says how it counts accounts, so it can allow fewer than shown.',
     householdNote: null,
+    leftOutNote: null,
     rows: [
         {
             cap: '5',
@@ -41,7 +43,8 @@ const POOLED: PooledCapCardModel = {
             used: '1',
         },
     ],
-    unverifiedFirms: ['Firm B'],
+    scopeNote:
+        'It is not known whether these firms count per plan or for all plans together: Firm B.',
 };
 
 const PROXIMITY: LiveProximityCardModel = {
@@ -152,21 +155,13 @@ describe('PooledCapCard and LiveProximityCard', () => {
             root.render(<PooledCapCard model={POOLED} />);
         });
         expect(rowTexts()).toEqual([
-            'Firm A 50K|All plans together|4|5|0|0',
-            'Firm B 100K|Not known|1|5|Unverified|4',
+            'Firm A 50K|4|5|0|All plans together|0',
+            'Firm B 100K|1|5|4|Not known|Unverified',
         ]);
-        expect(infoText(container, 'Accounts allowed per firm')).toContain(
+        expect(infoText(container, 'Accounts allowed')).toContain(
             POOLED.countingNote,
         );
-        const list = container.querySelector(
-            '[aria-label="Firms that do not say how they count"]',
-        );
-        expect(list?.textContent).toBe(
-            'Firm B: not known how accounts are counted',
-        );
-        expect(infoText(container, 'Accounts allowed per firm')).toContain(
-            POOLED.disclosure,
-        );
+        expect(container.textContent).toContain(POOLED.scopeNote ?? 'missing');
     });
 
     it('says no plan is in use and lists no unverified firm when there are no rows', () => {
@@ -176,18 +171,13 @@ describe('PooledCapCard and LiveProximityCard', () => {
                     model={{
                         ...POOLED,
                         rows: [],
-                        unverifiedFirms: [],
+                        scopeNote: null,
                     }}
                 />,
             );
         });
         expect(container.textContent).toContain('No funded accounts yet');
         expect(container.querySelector('table')).toBeNull();
-        expect(
-            container.querySelector(
-                '[aria-label="Firms that do not say how they count"]',
-            ),
-        ).toBeNull();
     });
 
     it('shows the household disclosure when the model carries one', () => {
@@ -201,7 +191,7 @@ describe('PooledCapCard and LiveProximityCard', () => {
                 />,
             );
         });
-        expect(infoText(container, 'Accounts allowed per firm')).toContain(
+        expect(infoText(container, 'Accounts allowed')).toContain(
             'Firm A counts a household.',
         );
     });
@@ -212,7 +202,6 @@ describe('PooledCapCard and LiveProximityCard', () => {
         });
         expect(rowTexts()).toEqual([
             'Firm A|8|2|2026-09-08|10|0|“firm total quote” https://example.test/b, 2026-09-02',
-            'Firm B|1|0|Always|Unverified|Unverified|Not known',
             'Alpha|Firm A 50K|2|1|3|1|“per account quote” https://example.test/a, 2026-09-01',
         ]);
         const facts = container.querySelector(
@@ -300,70 +289,15 @@ describe('PooledCapCard and LiveProximityCard', () => {
         ]);
     });
 
-    it('says there is nothing to measure when no open funded account exists', () => {
-        act(() => {
-            root.render(
-                <LiveProximityCard
-                    model={{
-                        accounts: [],
-                        disclosure: PROXIMITY.disclosure,
-                        firms: [],
-                        openFundedAccounts: 0,
-                        singleDayFacts: [],
-                        unlistedNote: null,
-                        unmeasuredNote: null,
-                    }}
-                />,
-            );
-        });
-        expect(container.textContent).toContain('No funded accounts');
-        expect(container.querySelector('table')).toBeNull();
-    });
-
-    it('shows the unlisted note and no nothing-to-show line when the only count trigger of the open funded accounts is unconfirmed', () => {
-        act(() => {
-            root.render(
-                <LiveProximityCard
-                    model={{
-                        accounts: [],
-                        disclosure: PROXIMITY.disclosure,
-                        firms: [],
-                        openFundedAccounts: 1,
-                        singleDayFacts: [],
-                        unlistedNote: PROXIMITY.unlistedNote,
-                        unmeasuredNote: null,
-                    }}
-                />,
-            );
-        });
-        expect(container.textContent).toContain(
-            PROXIMITY.unlistedNote ?? 'missing',
-        );
-        expect(container.textContent).not.toContain(
-            'Your firms have no fixed number of payouts',
-        );
-        expect(container.textContent).not.toContain('No funded accounts');
-    });
-
-    it('says no firm of the open funded accounts has a count to show, not that there is no account, when every trigger is of another kind', () => {
-        act(() => {
-            root.render(
-                <LiveProximityCard
-                    model={{
-                        accounts: [],
-                        disclosure: PROXIMITY.disclosure,
-                        firms: [],
-                        openFundedAccounts: 2,
-                        singleDayFacts: [],
-                        unlistedNote: null,
-                        unmeasuredNote: null,
-                    }}
-                />,
-            );
-        });
-        expect(container.textContent).not.toContain('No funded accounts');
-        expect(container.textContent).toContain(
-            'Your firms have no fixed number of payouts',
-        );
+    it('has nothing to show while no firm confirms a number of payouts', () => {
+        expect(hasLiveProximity(PROXIMITY)).toBe(true);
+        expect(
+            hasLiveProximity({
+                ...PROXIMITY,
+                accounts: [],
+                firms: PROXIMITY.firms.filter((firm) => !firm.isVerified),
+                singleDayFacts: [],
+            }),
+        ).toBe(false);
     });
 });

@@ -7,19 +7,21 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         copy: 'Kopiëren',
         create: 'Apparaat toevoegen',
         created: 'Apparaat toegevoegd.',
+        deleteBlocked:
+            'Dit apparaat heeft metingen of opnames verstuurd en kan daarom niet worden verwijderd.',
         deleted: 'Apparaat verwijderd.',
         deleteDescription:
-            'Een apparaat met metingen of opnames kun je niet verwijderen.',
+            'Het apparaat en het token worden definitief verwijderd.',
         deleteTitle: 'Apparaat “{name}” verwijderen?',
         device: 'Apparaat',
         editTitle: 'Apparaat bewerken',
         emptyDescription: 'Voeg een apparaat toe om metingen te verzamelen.',
         interval: 'Interval',
         intervalField: 'Interval (seconden)',
-        intervalSeconds: '{seconds} s',
         issueToken: 'Token maken',
+        lastSent: 'Laatste gegevens',
         location: 'Locatie',
-        loudness: 'Geluidssterkte',
+        loudnessField: 'Geluidsgrens (dB)',
         loudnessThreshold: 'Geluidsgrens',
         manageSensors: 'Sensoren beheren',
         name: 'Naam',
@@ -41,6 +43,12 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         search: 'Apparaten zoeken',
         sensorsFor: 'Sensoren van {name}',
         sensorsUpdated: 'Sensoren opgeslagen.',
+        signals: {
+            never: 'Nog geen gegevens',
+            offline: 'Offline',
+            online: 'Online',
+        },
+        status: 'Status',
         token: 'Token',
         tokenCopied: 'Token gekopieerd.',
         tokenCopyFailed:
@@ -62,9 +70,12 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         create: 'Locatie toevoegen',
         created: 'Locatie toegevoegd.',
         createdAt: 'Toegevoegd',
+        deleteBlockedByData:
+            'Deze locatie heeft metingen of opnames en kan daarom niet worden verwijderd.',
+        deleteBlockedByDevices:
+            'Deze locatie heeft nog {count, plural, one {# apparaat} other {# apparaten}}. Verplaats {count, plural, one {dat} other {die}} eerst naar een andere locatie.',
         deleted: 'Locatie verwijderd.',
-        deleteDescription:
-            'Een locatie met apparaten of metingen kun je niet verwijderen.',
+        deleteDescription: 'De locatie wordt definitief verwijderd.',
         deleteTitle: '“{name}” verwijderen?',
         devices: 'Apparaten',
         displayName: 'Naam',
@@ -72,7 +83,6 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         editTitle: 'Locatie bewerken',
         emptyDescription:
             'Voeg een locatie toe om metingen per plek te groeperen.',
-        id: 'Nummer',
         location: 'Locatie',
         new: 'Locatie toevoegen',
         noun: 'locaties',
@@ -84,10 +94,13 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         updated: 'Locatie opgeslagen.',
     },
     player: {
+        all: 'Alle opnames',
         autoPlay: 'Volgende afspelen',
         download: 'Opname downloaden',
         emptyTitle: 'Nog geen opnames',
         loading: 'Opnames laden',
+        logIn: 'Inloggen',
+        loginNeeded: 'Log in om de opnames te beluisteren.',
         next: 'Volgende',
         noMatches: 'Geen opnames gevonden',
         nowPlaying: 'Speelt nu',
@@ -103,7 +116,6 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         shuffle: 'Willekeurige volgorde',
         speed: 'Afspeelsnelheid',
         unavailable: 'Opnames niet beschikbaar',
-        upNext: 'Hierna',
         volume: 'Volume',
         volumeLevel: 'Afspeelvolume',
     },
@@ -114,7 +126,8 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         deleted: 'Meting verwijderd.',
         deletedMany:
             '{count, plural, one {# meting} other {# metingen}} verwijderd.',
-        deleteMany: '{count} verwijderen',
+        deleteMany:
+            '{count, plural, one {# gekozen meting} other {# gekozen metingen}} verwijderen',
         deleteManyDescription: 'Dit kun je niet ongedaan maken.',
         deleteManyTitle:
             '{count, plural, one {# meting} other {# metingen}} verwijderen?',
@@ -148,16 +161,20 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         duration: 'Duur',
         emptyDescription:
             'Opnames verschijnen hier zodra een apparaat ze verstuurt.',
-        file: 'Bestand',
         fileName: 'Bestandsnaam',
         location: 'Locatie',
         new: 'Opname toevoegen',
         noun: 'opnames',
         onlyWav: 'Kies een .wav-bestand.',
+        pause: '{name} pauzeren',
         pickDevice: 'Kies een apparaat',
+        play: '{name} afspelen',
+        playFailed:
+            'De opname kon niet worden afgespeeld. Probeer het opnieuw.',
         readFailed: 'Het audiobestand kon niet worden gelezen.',
         reading: '{name} lezen…',
         recordedAt: 'Opgenomen',
+        recording: 'Opname',
         rename: 'Naam wijzigen',
         renamed: 'Naam van de opname gewijzigd.',
         renameTitle: 'Naam van de opname wijzigen',
@@ -191,9 +208,10 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         create: 'Sensor toevoegen',
         created: 'Sensor toegevoegd.',
         createdAt: 'Toegevoegd',
+        deleteBlocked:
+            'Deze sensor heeft metingen en kan daarom niet worden verwijderd.',
         deleted: 'Sensor verwijderd.',
-        deleteDescription:
-            'De sensor wordt van de apparaten gehaald. Een sensor met metingen kun je niet verwijderen.',
+        deleteDescription: 'De sensor verdwijnt ook van de apparaten.',
         deleteTitle: 'Sensor “{name}” verwijderen?',
         editTitle: 'Sensor bewerken',
         emptyDescription:
@@ -250,25 +268,15 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         events: {
             device_created: 'Nieuw apparaat',
             location_created: 'Nieuwe locatie',
-            loudness_alert: 'Te veel geluid',
+            loudness_alert: 'Harder dan de geluidsgrens',
             reading_created: 'Nieuwe meting',
             recording_created: 'Nieuwe opname',
         },
         noun: 'e-mailabonnementen',
         off: 'Uit',
         on: 'Aan',
-        sent: 'Verstuurd',
-        subscribe: 'Abonneren',
         subscribed: 'E-mails voor “{event}” staan aan.',
-        triggers: {
-            device_created: 'Als er een apparaat is toegevoegd.',
-            location_created: 'Als er een locatie is toegevoegd.',
-            loudness_alert:
-                'Als een meting boven de geluidsgrens van het apparaat komt.',
-            reading_created: 'Als een apparaat een meting verstuurt.',
-            recording_created: 'Als een apparaat een opname verstuurt.',
-        },
-        unsubscribe: 'Afmelden',
+        switchLabel: 'E-mail voor “{event}”',
         unsubscribed: 'E-mails voor “{event}” staan uit.',
     },
     tabs: {
@@ -283,9 +291,10 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         add: 'Eenheid toevoegen',
         added: 'Eenheid toegevoegd.',
         close: 'Sluiten',
+        deleteBlocked:
+            '{count, plural, one {# sensor gebruikt} other {# sensoren gebruiken}} deze eenheid. Kies daar eerst een andere eenheid.',
         deleted: 'Eenheid verwijderd.',
-        deleteDescription:
-            'Een eenheid die een sensor gebruikt, kun je niet verwijderen.',
+        deleteDescription: 'De eenheid wordt definitief verwijderd.',
         deleteTitle: 'Eenheid “{name}” verwijderen?',
         emptyDescription:
             'Voeg een eenheid toe om die bij sensoren te gebruiken.',

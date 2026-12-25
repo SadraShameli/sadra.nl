@@ -4,9 +4,9 @@ import { type ComponentProps, lazy } from 'react';
 
 import { ChartSize } from '~/components/ChartSkeleton';
 import { NearViewport } from '~/components/NearViewport';
-import { useText } from '~/lib/i18n/useText';
 
 import { PlotPlaceholder } from './charts/PlotPlaceholder';
+import { PRINT_READY_AFTER_MS } from './printReady';
 
 const DistributionChart = lazy(
     () => import('./AccountsPassedDistributionChart'),
@@ -22,15 +22,18 @@ export function DeferredDistributionChart({
 }: Omit<DistributionChartProperties, 'distribution'> & {
     distribution: DistributionChartProperties['distribution'] | null;
 }) {
-    const { t } = useText('propTools');
     const placeholder = (
         <PlotPlaceholder
             size={ChartSize.Compact}
-            xAxisLabel={properties.caption ?? t('accountsPassedChart.caption')}
+            xAxisLabel={properties.caption}
         />
     );
     return (
-        <NearViewport fallback={placeholder} margin={NEAR_PX}>
+        <NearViewport
+            fallback={placeholder}
+            idleAfterMs={PRINT_READY_AFTER_MS}
+            margin={NEAR_PX}
+        >
             {distribution === null ? (
                 placeholder
             ) : (

@@ -10,6 +10,9 @@ vi.mock('~/trpc/react', async () => {
         procedures: {
             lifting: {
                 exercise: {
+                    deleteCustom: {
+                        mutation: () => ({ isPending: false }),
+                    },
                     list: {
                         query: ({ limit }: { limit: number }) => {
                             harness.limits.push(limit);

@@ -23,6 +23,8 @@ import {
     type StageTexture,
 } from '~/lib/site/stage/StageCanvas';
 import { circlePath, extrude } from '~/lib/site/stage/StageGeometry';
+import { metal } from '~/lib/site/stage/StageMaterials';
+import { ColorMode } from '~/lib/theme';
 
 import { block } from './Block';
 import { createDevBoard } from './DevBoard';
@@ -71,6 +73,15 @@ const MICROPHONE_PLACE = [-0.28, -0.42, 0] as const;
 const LEAD_GAP = 0.022;
 const LEAD_LENGTHS = [0.27, 0.2] as const;
 
+const BODY_COLORS: Readonly<Record<ColorMode, string>> = {
+    [ColorMode.Dark]: '#505050',
+    [ColorMode.Light]: '#0a0a0a',
+};
+const CARBON_SHADES: Readonly<Record<ColorMode, number>> = {
+    [ColorMode.Dark]: 1.9,
+    [ColorMode.Light]: 1,
+};
+
 export enum SensorUnitBuild {
     Openable = 'openable',
     Sealed = 'sealed',
@@ -79,11 +90,19 @@ export enum SensorUnitBuild {
 export class SensorUnit {
     private readonly boards: ExplodedLayer | null;
     private readonly materials = new SensorMaterials();
-    private readonly body = this.materials.metal('#0a0a0a', 0.1, 0.55);
+    private readonly body = metal(BODY_COLORS[ColorMode.Light], 0.1, 0.55);
     private readonly layers: readonly ExplodedLayer[];
     private readonly lights: readonly MeshPhysicalMaterial[];
     private readonly silkscreen: Silkscreen;
     private readonly weave = createCarbonWeave();
+    private readonly carbon = new MeshPhysicalMaterial({
+        clearcoat: 1,
+        clearcoatRoughness: 0.06,
+        map: this.weave,
+        metalness: 0.35,
+        roughness: 0.42,
+        roughnessMap: this.weave,
+    });
     readonly group = new MovingPart();
 
     constructor(display: SensorDisplay, font: string, build: SensorUnitBuild) {
@@ -204,17 +223,9 @@ export class SensorUnit {
                 circlePath(LIGHT_X, (1 - index) * LIGHT_PITCH, 0.06),
             ),
         );
-        const carbon = new MeshPhysicalMaterial({
-            clearcoat: 1,
-            clearcoatRoughness: 0.06,
-            map: this.weave,
-            metalness: 0.35,
-            roughness: 0.42,
-            roughnessMap: this.weave,
-        });
         const plate = new Mesh(
             extrude(outline, { bevel: 0.01, depth: 0.06 }),
-            carbon,
+            this.carbon,
         );
         plate.castShadow = true;
         plate.receiveShadow = true;
@@ -274,6 +285,11 @@ export class SensorUnit {
         layer.group.add(part);
         this.group.add(layer.group);
         return layer;
+    }
+
+    applyMode(mode: ColorMode): void {
+        this.body.color.set(BODY_COLORS[mode]);
+        this.carbon.color.setScalar(CARBON_SHADES[mode]);
     }
 
     dispose(): void {

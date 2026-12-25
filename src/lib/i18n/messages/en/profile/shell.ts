@@ -4,6 +4,7 @@ export const profileShellMessages = {
     loadingName: 'Loading the name',
     menu: 'Menu',
     menuDescription: 'Every page of your profile and the tools beside it.',
+    needsLogin: 'Needs a login',
     notFound: {
         description: 'This address does not exist, or the page was removed.',
         title: 'Page not found',

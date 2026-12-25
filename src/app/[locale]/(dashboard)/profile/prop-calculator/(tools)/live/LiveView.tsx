@@ -1,38 +1,62 @@
 'use client';
 
 import { Radio } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 
 import { EvalLadderScope } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/AppliedEvalLadderNotice';
-import { useCalculatorInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
+import { PayoutBasisText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/PayoutBasisText';
+import {
+    useCalculatorActions,
+    useCalculatorInputs,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider';
+import { CheckedField } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CheckedField';
 import { ComputationId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ComputationId';
 import { InputsSummary } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InputsSummary';
+import { InstrumentSelect } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/InstrumentSelect';
 import {
     buildLiveToolModel,
     type LiveToolCalculatorInputs,
     liveToolModelCacheKey,
+    LiveToolRefusal,
     LiveToolStatus,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/live/liveToolModel';
+import {
+    checkNumber,
+    type NumberRule,
+    numberRuleText,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/numberRule';
 import { runSimulation } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/runSimulation';
 import { SimulationFailureNotice } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/SimulationFailureNotice';
 import { ToolId } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPageHeading';
 import { useDebouncedComputation } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useDebouncedSimulation';
-import { useToolRulebook } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolRulebook';
+import {
+    ToolRulebookStatus,
+    useToolRulebook,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolRulebook';
 import { ValueOrMissing } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ValueOrMissing';
 import { packInputs } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/simulationInputs';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { Field, FieldLabel, FieldRow } from '~/components/ui/field';
 import { useText } from '~/lib/i18n/useText';
-import { type LiveOutputs } from '~/lib/prop-calculator';
+import { type LiveOutputs, TRADING_DAYS_PER_YEAR } from '~/lib/prop-calculator';
+import { type UncertainValue } from '~/lib/prop-calculator/stats';
+import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
 
 const LIVE_DEBOUNCE_MS = 550;
 const RESULT_HEADING_ID = 'live-result-heading';
+const STOP_RULE: NumberRule = {
+    max: CALCULATOR_SCALAR_BOUNDS.sp.max,
+    min: CALCULATOR_SCALAR_BOUNDS.sp.min,
+};
 
 export function LiveView() {
-    const { t } = useText('propToolPages.live');
+    const { format, t } = useText('propToolPages.live');
     const { state } = useCalculatorInputs();
-    const { rulebook } = useToolRulebook();
+    const { rulebook, source, status } = useToolRulebook();
+    const isRulebookLoading = status === ToolRulebookStatus.Loading;
 
     const modelInputs: LiveToolCalculatorInputs = {
         instrument: state.instrument,
@@ -42,6 +66,7 @@ export function LiveView() {
         seed: state.seed,
         stopPoints: state.stopPoints,
         tradesPerDay: state.tradesPerDay,
+        trials: state.trials,
         winrate: state.winrate,
     };
     const model = buildLiveToolModel(modelInputs, rulebook);
@@ -73,13 +98,45 @@ export function LiveView() {
                 <section aria-labelledby={RESULT_HEADING_ID}>
                     <ToolPanel
                         description={
-                            model.status === LiveToolStatus.Modeled &&
-                            model.notes.length > 0
-                                ? model.notes
-                                      .map((note) => t(`note.${note}`))
-                                      .join(' ')
-                                : undefined
+                            model.status ===
+                            LiveToolStatus.NotModeled ? undefined : (
+                                <>
+                                    {t('basis', {
+                                        days: format.count(
+                                            TRADING_DAYS_PER_YEAR,
+                                        ),
+                                        trials: format.count(state.trials),
+                                    })}{' '}
+                                    {model.status ===
+                                        LiveToolStatus.Modeled && (
+                                        <>
+                                            <PayoutBasisText
+                                                basis={{
+                                                    cushion:
+                                                        model.simInputs
+                                                            .retainedCushion,
+                                                    isEntered:
+                                                        state.payoutRequestSize !==
+                                                        null,
+                                                    payout: model.simInputs
+                                                        .payoutRequestSize,
+                                                    source,
+                                                }}
+                                                isRulebookLoading={
+                                                    isRulebookLoading
+                                                }
+                                            />{' '}
+                                            {model.notes
+                                                .map((note) =>
+                                                    t(`note.${note}`),
+                                                )
+                                                .join(' ')}
+                                        </>
+                                    )}
+                                </>
+                            )
                         }
+                        info={t('info')}
                         isComputing={
                             model.status === LiveToolStatus.Modeled && pending
                         }
@@ -93,16 +150,26 @@ export function LiveView() {
                                 size={EmptyStateSize.Compact}
                                 title={t('noStage')}
                             />
-                        ) : model.status === LiveToolStatus.Refused ? (
-                            <SimulationFailureNotice
-                                message={t(`refusal.${model.refusal}`)}
-                            />
                         ) : (
-                            <LiveComputationResult
-                                error={error}
-                                pending={pending}
-                                result={result}
-                            />
+                            <>
+                                <LiveSizingFields />
+                                {model.status === LiveToolStatus.Modeled ? (
+                                    <LiveComputationResult
+                                        error={error}
+                                        pending={pending}
+                                        result={result}
+                                    />
+                                ) : model.refusal === LiveToolRefusal.Sizing ? (
+                                    <EmptyState
+                                        size={EmptyStateSize.Compact}
+                                        title={t('refusal.sizing')}
+                                    />
+                                ) : (
+                                    <SimulationFailureNotice
+                                        message={t(`refusal.${model.refusal}`)}
+                                    />
+                                )}
+                            </>
                         )}
                     </ToolPanel>
                 </section>
@@ -128,6 +195,27 @@ function LiveComputationResult({
 
 function LiveResultSummary({ out }: { out: LiveOutputs | null }) {
     const { format, t } = useText('propToolPages.live');
+    const show = (write: (ready: LiveOutputs) => ReactNode) =>
+        out === null ? null : write(out);
+    const amount = ({ standardError, value }: UncertainValue) =>
+        standardError === null
+            ? format.currency(value)
+            : `${format.currency(value)} ± ${format.currency(standardError)}`;
+    const days = ({ standardError, value }: UncertainValue) => {
+        const text = format.days(value);
+        return standardError !== null && value > 0
+            ? `${text} ± ${format.number(standardError, 1)}`
+            : text;
+    };
+    const share = (
+        { standardError, value }: UncertainValue,
+        { cumulativeWithdrawalsAtHorizon }: LiveOutputs,
+    ) =>
+        format.simulatedShareWithError(
+            value,
+            standardError,
+            cumulativeWithdrawalsAtHorizon.length,
+        );
     return (
         <StatStrip
             isLoading={out === null}
@@ -135,66 +223,95 @@ function LiveResultSummary({ out }: { out: LiveOutputs | null }) {
                 {
                     id: 'bust-probability',
                     label: t('bustProbability'),
-                    value:
-                        out === null
-                            ? null
-                            : format.simulatedShare(
-                                  out.liveBustProbability,
-                                  out.cumulativeWithdrawalsAtHorizon.length,
-                              ),
+                    value: show((ready) =>
+                        share(ready.estimates.liveBustProbability, ready),
+                    ),
                 },
                 {
                     id: 'inactivity-closure',
                     label: t('inactivityClosure'),
-                    value:
-                        out === null
-                            ? null
-                            : format.simulatedShare(
-                                  out.liveInactivityClosureProbability,
-                                  out.cumulativeWithdrawalsAtHorizon.length,
-                              ),
+                    value: show((ready) =>
+                        share(
+                            ready.estimates.liveInactivityClosureProbability,
+                            ready,
+                        ),
+                    ),
                 },
                 {
                     id: 'median-days-to-bust',
                     label: t('daysToBust'),
-                    value:
-                        out === null ? null : (
-                            <ValueOrMissing
-                                reason={t('noBust')}
-                                value={format.days(out.medianDaysToBust)}
-                            />
-                        ),
+                    value: show(({ estimates }) => (
+                        <ValueOrMissing
+                            reason={t('noBust')}
+                            value={days(estimates.medianDaysToBust)}
+                        />
+                    )),
                 },
                 {
                     id: 'median-days-to-first-withdrawal',
                     label: t('daysToFirstWithdrawal'),
-                    value:
-                        out === null ? null : (
-                            <ValueOrMissing
-                                reason={t('noWithdrawal')}
-                                value={format.days(
-                                    out.medianDaysToFirstWithdrawal,
-                                )}
-                            />
-                        ),
+                    value: show(({ estimates }) => (
+                        <ValueOrMissing
+                            reason={t('noWithdrawal')}
+                            value={days(estimates.medianDaysToFirstWithdrawal)}
+                        />
+                    )),
                 },
                 {
                     id: 'withdrawals-by-horizon',
                     label: t('withdrawalsByHorizon'),
-                    value:
-                        out === null
-                            ? null
-                            : format.currency(out.cumulativeWithdrawalsP50),
+                    value: show(({ estimates }) =>
+                        amount(estimates.cumulativeWithdrawalsP50),
+                    ),
                 },
                 {
                     id: 'expected-annual-withdrawals',
                     label: t('expectedAnnualWithdrawals'),
-                    value:
-                        out === null
-                            ? null
-                            : format.currency(out.expectedAnnualWithdrawalRate),
+                    value: show(({ estimates }) =>
+                        amount(estimates.expectedAnnualWithdrawalRate),
+                    ),
                 },
             ]}
         />
+    );
+}
+
+function LiveSizingFields() {
+    const text = useText('propToolPages');
+    const toolsText = useText('propTools');
+    const { t } = useText('propToolPages.live');
+    const { state } = useCalculatorInputs();
+    const { setInstrument, setStopPoints } = useCalculatorActions();
+    const [refusedText, setRefusedText] = useState<null | string>(null);
+    return (
+        <FieldRow columns={4}>
+            <Field>
+                <FieldLabel htmlFor="live-instrument">
+                    {t('instrument')}
+                </FieldLabel>
+                <InstrumentSelect
+                    id="live-instrument"
+                    instrument={state.instrument}
+                    noneLabel={t('chooseInstrument')}
+                    onInstrumentChange={setInstrument}
+                />
+            </Field>
+            <CheckedField
+                error={
+                    refusedText === null
+                        ? null
+                        : numberRuleText(text, STOP_RULE)
+                }
+                id="live-stop"
+                label={toolsText.t('fieldLabel.stopPoints')}
+                onTextChange={(next) => {
+                    const { value } = checkNumber(next, STOP_RULE);
+                    setRefusedText(value === null ? next : null);
+                    if (value !== null) setStopPoints(value);
+                }}
+                placeholder={text.t('numberRule.example', { value: '25' })}
+                text={refusedText ?? state.stopPoints?.toString() ?? ''}
+            />
+        </FieldRow>
     );
 }

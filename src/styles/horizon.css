@@ -83,11 +83,7 @@
 }
 
 .horizon__hush {
-    background: radial-gradient(
-        closest-side,
-        color-mix(in oklab, var(--ground) 88%, transparent) 55%,
-        transparent
-    );
+    background: radial-gradient(closest-side, var(--ground) 62%, transparent);
     height: 17rem;
     left: 50%;
     position: absolute;

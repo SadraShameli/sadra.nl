@@ -12,7 +12,7 @@ export const dutchPropOverviewConcentrationMessages: Translated<
         unreadable:
             '{firm}: {unreadable, plural, one {{unreadable, number} account kon} other {{unreadable, number} accounts konden}} niet worden gelezen, dus het bedrag kan verouderd zijn.',
     },
-    emptyTitle: 'Nog geen accounts',
+    emptyTitle: 'Nog geen funded account met winst',
     inProfit: '{count} van {total}',
     inProfitHeader: 'Accounts met winst',
     limits: {
@@ -23,7 +23,7 @@ export const dutchPropOverviewConcentrationMessages: Translated<
     },
     modeledFirmsOnly: 'Accounts zonder plan tellen niet mee.',
     recentPayouts:
-        '{count, plural, one {{count, number} payout} other {{count, number} payouts}}, {amount} in de laatste {days} dagen',
+        '{count, plural, one {{count, number} payout} other {{count, number} payouts}}, {amount} in {days} dagen',
     recentPayoutsHeader: 'Recente payouts',
     sinceLive:
         '{count, plural, one {{count, number} payout} other {{count, number} payouts}}, {amount} {date, select, never {in totaal} other {sinds {date}}}',

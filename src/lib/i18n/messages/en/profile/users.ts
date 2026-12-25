@@ -1,6 +1,7 @@
 export const profileUsersMessages = {
     allRoles: 'All roles',
     changeRole: 'Change role to {role}',
+    changeRoleTitle: 'Change the role of “{name}” to {role}?',
     create: 'Add user',
     created: 'User added.',
     createFailed: 'Could not add the user.',
@@ -18,6 +19,10 @@ export const profileUsersMessages = {
     noun: 'users',
     password: 'Password',
     role: 'Role',
+    roleEffects: {
+        admin: 'An admin can open Users and Sensor Hub, and delete users who are not an admin.',
+        user: 'This person can no longer open Users and Sensor Hub.',
+    },
     roleFailed: 'Could not update role.',
     roles: {
         admin: 'Admin',

@@ -78,7 +78,7 @@ export const dutchPropEngineErrorMessages: Translated<
             'het plafond voor een normale expectancy ({typical, number, exact}R) mag niet boven dat voor een sterke ({strong, number, exact}R) liggen',
         ladderFractionCount: 'Vul 1 tot {max, number} ladderdelen in',
         ladderFractions:
-            'ladderfracties moeten samen 1 zijn, kreeg {total, number, exact}',
+            'De stappen moeten samen 100% zijn, niet {total, number, ::percent .##}',
         retainedCushion:
             'Houd na een payout minstens {minimum, number, usd} over, of sta in het regelboek een lagere buffer toe',
         retainedCushionRequest:

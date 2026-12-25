@@ -75,7 +75,6 @@ export const liftingSetRouter = createTRPCRouter({
                 const [inserted] = await ctx.db
                     .insert(liftingSet)
                     .values({
-                        completedAt: new Date(),
                         distanceM: input.distanceM ?? null,
                         durationS: input.durationS ?? null,
                         notes: input.notes ?? null,

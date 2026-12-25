@@ -115,6 +115,15 @@ describe('the ledgers table', () => {
         expect(headers).not.toContain('Group');
     });
 
+    it('starts sorted by code', () => {
+        render();
+        expect(
+            [...container.querySelectorAll(':scope thead th')]
+                .find((cell) => cell.textContent === 'Code')
+                ?.getAttribute('aria-sort'),
+        ).toBe('ascending');
+    });
+
     it('sends you to Connections when no accounting connection exists', () => {
         harness.credentials = [];
         render();

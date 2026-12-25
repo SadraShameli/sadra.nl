@@ -8,13 +8,13 @@ export const dutchPropOverviewEvSourcesMessages: Translated<
     assumptionsLabel: 'Hoe dit is berekend',
     conversion:
         'Een poging is de kans om te slagen keer de waarde van een nieuw funded account waard, min de kosten.',
-    conversionModeled: 'Verwacht per poging',
+    conversionModeled: 'Waarde per poging',
     conversionRealized: 'Eigen resultaat per poging',
     freshEval: '{plan}, waarde van een nieuwe eval',
     freshFunded: '{plan}, waarde van een nieuw funded account',
     freshFundedValue: 'Waarde van een nieuw funded account',
     fundedAccount: 'Funded account',
-    held: 'Meer dan een nieuw account ({label})',
+    held: 'Meer dan een nieuw account',
     heldLabel: 'wat je kwijt bent als het account verloren gaat',
     heldNote:
         'Het verschil toont hoeveel meer je account nu waard is dan een nieuw funded account.',

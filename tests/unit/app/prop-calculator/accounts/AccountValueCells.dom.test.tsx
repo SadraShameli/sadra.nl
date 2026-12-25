@@ -3,8 +3,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+    ExpectedPayoutsValue,
     NextPayoutFigure,
-    ValueDetailLines,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountValueCells';
 import {
     type AccountValueColumns,
@@ -26,6 +26,8 @@ function pendingColumns(): AccountValueColumns {
         expectedPayouts: { kind: ExpectedPayoutsKind.Pending },
         nextPayout: {
             days: null,
+            detail: null,
+            headline: null,
             isSoon: false,
             kind: NextPayoutKind.Pending,
             note: null,
@@ -35,7 +37,7 @@ function pendingColumns(): AccountValueColumns {
     };
 }
 
-describe('ValueDetailLines', () => {
+describe('the value cells of an account', () => {
     let container: HTMLDivElement;
     let root: Root;
 
@@ -54,28 +56,22 @@ describe('ValueDetailLines', () => {
         vi.unstubAllGlobals();
     });
 
-    it('keeps the computing placeholder of the EV per attempt line out of a paragraph, so the markup stays valid to hydrate', () => {
-        act(() => {
-            root.render(<ValueDetailLines columns={pendingColumns()} />);
-        });
-        expect(container.textContent).toContain('Expected per attempt:');
-        expect(
-            container.querySelector('[data-slot="skeleton"]'),
-        ).not.toBeNull();
-        expect(container.querySelector(':scope p div')).toBeNull();
-    });
-
-    it('keeps the line under the next payout while it is being computed', () => {
+    it('marks a figure that is still being calculated and draws nothing else', () => {
         act(() => {
             root.render(
-                <NextPayoutFigure
-                    isNoteCollapsed
-                    nextPayout={pendingColumns().nextPayout}
-                />,
+                <>
+                    <ExpectedPayoutsValue
+                        expectedPayouts={pendingColumns().expectedPayouts}
+                    />
+                    <NextPayoutFigure
+                        nextPayout={pendingColumns().nextPayout}
+                    />
+                </>,
             );
         });
         expect(
             container.querySelectorAll('[data-slot="skeleton"]'),
         ).toHaveLength(2);
+        expect(container.querySelector('p, button')).toBeNull();
     });
 });

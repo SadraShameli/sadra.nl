@@ -9,6 +9,7 @@ export const dutchCsvFailureMessages: Translated<typeof csvFailureMessages> = {
         'Het bestand heeft {actual, number} bytes; hoogstens {limit, number} mag ({kilobytes, number} KB)',
     'too-many-rows':
         'Het bestand heeft {actual, number} rijen; hoogstens {limit, number} mag',
-    'unknown-columns': 'Deze kolommen zijn niet bekend: {columns}',
+    'unknown-columns':
+        'Deze kolommen zijn niet bekend: {columns}. Je kunt gebruiken: {known}',
     unnamedColumn: '(leeg)',
 };

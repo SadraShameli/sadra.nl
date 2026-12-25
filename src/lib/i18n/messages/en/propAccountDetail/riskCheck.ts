@@ -1,4 +1,5 @@
 export const accountDetailRiskCheckMessages = {
+    accountLost: 'If you lose this trade, you lose the account.',
     basis: {
         entered:
             'With {wins, plural, one {{wins, number} win} other {{wins, number} wins}} and {losses, plural, one {{losses, number} loss} other {{losses, number} losses}} today.',
@@ -18,6 +19,7 @@ export const accountDetailRiskCheckMessages = {
     placement: 'Your rule {reason}.',
     recordedRisk: 'Your real risk was {risk}',
     recordedViolations: 'your violations',
+    remaining: 'If you lose this trade, {amount} of your cushion is left.',
     verdict: {
         aboveRung: '{excess} more than your rule of {rung}.',
         aboveStoppedPlan:
@@ -27,4 +29,5 @@ export const accountDetailRiskCheckMessages = {
         withinPlan: 'Within your rules.',
     },
     violationRecorded: 'Violation added.',
+    waiting: 'Enter a risk to see whether it fits your rules.',
 } as const;

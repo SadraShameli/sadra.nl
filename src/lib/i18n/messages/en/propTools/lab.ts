@@ -7,11 +7,8 @@ export const propToolsLabMessages = {
         triggerSource: '{amount} ({url}, {date})',
     },
     lab: {
-        actualTradesPerDay: 'Trades per day in the simulation',
         add: 'Add scenario',
         addSubmit: 'Add scenario',
-        chartDescription:
-            '{accounts, select, 1 {1 account} other {{accounts} accounts}} · {mode} · {dayStop}',
         column: {
             accounts: 'Accounts',
             allPass: 'All pass',
@@ -25,12 +22,14 @@ export const propToolsLabMessages = {
             expectedMonthlyNoTransfer: 'Expected per month, never live',
             expectedPass: 'Accounts that pass',
             groups: 'Groups',
+            maxLossStreak: 'Most losses in a row',
             mcEvalPass: 'Chance to pass',
             mcSurvive: 'Chance to stay funded',
             mode: 'How accounts trade',
-            risk: 'Risk ($)',
+            risk: 'Risk per trade',
             rr: 'Reward to risk',
             sentLive: 'Go live',
+            simulatedTrades: 'Trades per day, simulated',
             stopPoints: 'Stop (points)',
             theo: 'Chance in theory',
             tradesPerDay: 'Trades per day',
@@ -49,7 +48,6 @@ export const propToolsLabMessages = {
             riskScale: 'More risk',
         },
         edit: 'Edit scenario',
-        expectedMaxLossStreak: 'Most losses in a row',
         field: {
             accounts: 'Accounts',
             dayStop: 'Stop for the day',
@@ -68,26 +66,29 @@ export const propToolsLabMessages = {
         hazardNote:
             'Chance to go live after a payout: {percent} (your own guess).',
         hazardTitle: 'Chance to go live',
-        info: {
-            copy: '<strong>Copied</strong>: all accounts take the same trades and win or lose together.',
-            grouped:
-                '<strong>In groups</strong>: accounts are copied within a group, and the groups are separate.',
-            independent:
-                '<strong>Separate</strong>: every account takes its own trades.',
-            intro: 'Compare ways to trade several accounts.',
-            theory: '“Chance in theory” is a {approximation}.',
-        },
+        info: 'Compares ways to trade several accounts. “Chance in theory” (under Columns) is a {approximation}.',
         lifetimeCapPooled:
             '{plan} pays out at most {cap} to you in total, over all your accounts.',
-        noChart: 'No chart',
+        modeHint: {
+            copy: 'All accounts take the same trades and win or lose together.',
+            grouped: 'Copied within a group; the groups trade separately.',
+            independent: 'Every account takes its own trades.',
+        },
         noGroups: 'Only for accounts in groups.',
         noStop: 'This scenario sets no stop distance.',
         notSimulated: 'Not calculated. The message above the table says why.',
+        oneOutcome:
+            'These accounts pass or fail together, so it is the same as the chance for one account.',
         remove: 'Remove',
         removeDescription: 'The scenario and its results are removed.',
         removeTitle: 'Remove “{label}”?',
         reset: 'Reset',
         save: 'Save',
+        settings: {
+            accounts: '{count, plural, one {# account} other {# accounts}}',
+            risk: '{amount} risk',
+            trades: '{count, plural, one {# trade} other {# trades}} a day',
+        },
         title: 'Scenarios',
         verdict:
             '<strong>{label}</strong> {kind, select, loses {loses the least} other {earns the most}}{scope, select, funded { of the scenarios that usually keep half of your accounts funded} other {}}: {amount} per month.',
@@ -97,20 +98,19 @@ export const propToolsLabMessages = {
             'In {percent} of the simulations fewer than half of your accounts pass and stay funded.',
     },
     ladderLab: {
-        aliasingDetail:
-            'You can lower the highest risk to make the search faster.',
-        aliasingTitle:
-            'Above {limit} many ladders work out the same with a cushion of {cushion}.',
-        apply: 'Use',
+        aliasing:
+            'Above {limit} many ladders work out the same, because {cushion} is all you may lose. Lower the highest risk to calculate faster.',
+        andMore: 'and {count, number} more',
+        apply: 'Use this ladder',
         applyInfo:
             'Your choice for a risk that is too large then also counts for funded trades.',
-        applyInfoTitle: 'What this changes',
         cancel: 'Cancel',
-        cancelled: 'Search stopped',
-        cancelledByNavigation: 'Search stopped because you left the page',
+        cancelled: 'Stopped',
+        cancelledByNavigation: 'Stopped because you left the page',
         cancelledNotice:
-            '{cancelled} after {completed} of {total} ladders. Run the search again to see them all.',
-        clear: 'Clear',
+            '{cancelled} after {completed} of {total} ladders. Calculate again to see the results.',
+        cheapest: 'Cheapest',
+        clear: 'Stop using',
         column: {
             contracts: 'Contracts',
             cost: 'Cost per funded account',
@@ -118,23 +118,30 @@ export const propToolsLabMessages = {
             ladder: 'Ladder',
             minStop: 'Smallest stop',
             sum: 'Total',
+            use: 'Choice',
         },
-        contractsNote: 'Whole contracts at your stop, rounded down.',
         contractsPlaced: '{contracts} contracts, {risks} at risk',
-        elapsed: '{completed} of {total} · {seconds} s',
+        elapsed: '{completed} of {total} ladders calculated',
         elapsedWithRemaining:
-            '{completed} of {total} · {seconds} s · about {remaining} s left',
-        emptyDescription:
-            'Run a search to compare ladders on speed, cost and chance to pass.',
-        emptyTitle: 'No search yet',
+            '{completed} of {total} ladders calculated · about {remaining} s left',
+        empty: 'No result yet.',
+        fastest: 'Fastest',
         field: {
             lo: 'Lowest risk ($)',
             max: 'Highest risk ($)',
+            rungSizing: 'If a risk is too large',
             sims: 'Simulations per ladder',
             slots: 'Trades in the ladder',
-            step: 'Difference between risks ($)',
+            step: 'Step between risks ($)',
         },
-        frontier: 'Best ladders',
+        fieldError: {
+            amount: 'Enter a whole amount above $0.',
+            belowLowest: 'Enter {lowest} or more, the lowest risk.',
+            tooMany: 'That makes more than {max} ladders. Enter fewer trades.',
+        },
+        frontier: 'Speed against cost',
+        frontierNote:
+            'Only the ladders that no other ladder beats on both speed and cost.',
         ignored: {
             idleDays: 'the {percent} chance of a day without a trade',
             maxAttempts: 'the maximum of {attempts} attempts',
@@ -144,28 +151,33 @@ export const propToolsLabMessages = {
         },
         ignoredNote:
             'Not used here: {settings}. {reasons}. The other pages do use this.',
-        info: 'A ladder is a fixed row of risks for one day, such as $200, $300, $450. This page tries many ladders and shows how fast, how cheap and how often each one passes. When the next risk is too large:',
+        info: 'A ladder is a fixed row of risks for one day, such as $200, $300, $450. This page tries many ladders and shows how fast, how cheap and how often each one passes.',
         inputsChanged:
-            'Your inputs changed. Run the search again before you use a ladder.',
+            'Your inputs changed. Calculate again before you use a ladder.',
+        instrumentInfo:
+            'Only shows how many whole contracts each risk pays for at your stop, rounded down. It does not change the result.',
         limitApplied:
             'Each risk stays within the contract limit for {symbol} with a stop of {stop} points.',
         limitNotApplied:
-            'The contract limit is not used. For that, set an instrument and a stop under “Change inputs”. The instrument here only shows how many contracts each risk needs.',
+            'The contract limit is not used. For that, set an instrument and a stop under “Change inputs”.',
         noInstrument: 'Not set',
+        noLadders: 'No ladders match your search.',
         points: '{points} points',
-        progress: 'Search progress',
-        ranked: 'Ladders ({count})',
-        run: 'Run search',
+        progress: 'Progress',
+        ranked: 'Best ladders',
+        rankedNote:
+            'The best on speed, cost and chance to pass. Ladders with the same result share a row.',
+        run: 'Calculate ladders',
         rungOutcome: '{label}: {outcome}',
-        scored: 'Compared {scored} ladders out of {grid} in {seconds} s; {aliases} were the same as another one.',
-        standardErrors: 'What ± means',
+        sameResult:
+            '{count, plural, one {# other, same result} other {# others, same result}}',
+        sameResultTitle: 'Same result',
+        scored: '{scored} ladders calculated in {seconds} s.',
+        searchLadders: 'Search ladders',
+        showResults: 'Show the results',
         standardErrorsInfo:
-            'The real figure is probably within this margin. Two ladders closer together than that are equally good.',
-        star: {
-            cost: 'The star marks the cheapest ladder per funded account.',
-            speed: 'The star marks the fastest ladder to a funded account.',
-        },
-        title: 'Search ladders',
+            '± is the margin of the simulation. The real figure is probably within this margin. Two ladders closer together than that are equally good.',
+        title: 'Compare ladders',
         unscorableAll:
             'All {scored} ladders pass the eval in fewer than {floor} of the simulations. Check your win rate, reward to risk, stop and risks.',
         unscorableSome:

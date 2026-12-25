@@ -232,6 +232,17 @@ export type UnitWeight = (typeof UNIT_WEIGHT_VALUES)[number];
 export type UserProgramStatus = (typeof USER_PROGRAM_STATUS_VALUES)[number];
 export type WeekStart = (typeof WEEK_START_VALUES)[number];
 
+export const EXERCISE_GOAL_KINDS: ReadonlySet<GoalKind> = new Set([
+    'onerepmax',
+    'rep_pr',
+]);
+
+export const WEIGHT_GOAL_KINDS: ReadonlySet<GoalKind> = new Set([
+    'bodyweight',
+    'onerepmax',
+    'volume',
+]);
+
 export const USER_PROGRAM_STATUS = {
     ACTIVE: 'active',
     COMPLETED: 'completed',

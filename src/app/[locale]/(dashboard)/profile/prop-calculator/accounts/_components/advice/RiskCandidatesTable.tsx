@@ -1,12 +1,14 @@
 import { uncertainCurrencyText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/value/valueCardsModel';
 import { type AccountDetailText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountDetailText';
+import { EstimateText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/EstimateText';
+import { StatusBadge, StatusBadgeTone } from '~/components/dashboard';
+import { MissingValue } from '~/components/MissingValue';
 import {
     DataTable,
-    DataTableAlign,
     type DataTableColumn,
+    DataTableColumnKind,
     DataTableKind,
 } from '~/components/ui/data-table';
-import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 
 import {
@@ -20,28 +22,21 @@ enum RiskCandidateColumn {
     Contracts = 'contracts',
     CreditFree = 'credit-free',
     NetOfDurationCharge = 'net-of-duration-charge',
-    Note = 'note',
-    Rank = 'rank',
     Risk = 'risk',
 }
+
+const PENDING_CANDIDATES = 4;
 
 export function PendingRiskCandidates() {
     const text = useText('propAccountDetail');
     return (
-        <div className="flex flex-col gap-2">
-            <p className="text-sm">
-                <SkeletonText className="w-full" />
-            </p>
-            <p className="text-sm text-muted-foreground">
-                {text.t('advicePanel.candidates.documentedStays')}
-            </p>
-            <DataTable
-                columns={riskCandidateColumns(text, true)}
-                data={[]}
-                isLoading
-                kind={DataTableKind.Comparison}
-            />
-        </div>
+        <DataTable
+            columns={riskCandidateColumns(text, { hasContracts: false })}
+            data={[]}
+            isLoading
+            kind={DataTableKind.Comparison}
+            skeletonRows={PENDING_CANDIDATES}
+        />
     );
 }
 
@@ -53,94 +48,84 @@ export function RiskCandidatesTable({
     const text = useText('propAccountDetail');
     const { t } = text;
     return (
-        <div className="flex flex-col gap-2">
-            <p className="text-sm text-muted-foreground">
-                {t('advicePanel.candidates.intro', {
-                    basis: t('adviceValue.candidateBasis'),
-                    label: view.label,
-                })}
-            </p>
-            <p className="text-sm text-muted-foreground">
-                {t('advicePanel.candidates.documentedStays')}
-            </p>
-            {view.creditNote !== null && (
-                <p className="text-sm">{view.creditNote}</p>
-            )}
-            {view.sizingNote !== null && (
-                <p className="text-sm text-muted-foreground">
-                    {view.sizingNote}
-                </p>
-            )}
+        <>
             <DataTable
-                columns={riskCandidateColumns(text, view.isRanked)}
+                columns={riskCandidateColumns(text, {
+                    hasContracts: view.rows.some(
+                        (row) => row.contracts !== null,
+                    ),
+                })}
                 data={[...view.rows]}
-                initialSorting={
-                    view.isRanked
-                        ? [{ desc: false, id: RiskCandidateColumn.Rank }]
-                        : undefined
-                }
+                initialSorting={[
+                    {
+                        desc: true,
+                        id: view.isRanked
+                            ? RiskCandidateColumn.NetOfDurationCharge
+                            : RiskCandidateColumn.Risk,
+                    },
+                ]}
                 kind={DataTableKind.Comparison}
                 rowId={(row) => String(row.rank)}
             />
+            {(view.sizingNote ?? view.creditNote) !== null && (
+                <p className="text-sm text-muted-foreground">
+                    {view.sizingNote ?? view.creditNote}
+                </p>
+            )}
             <LiveTransferNotesList
                 label={t('advicePanel.candidates.hazardLabel')}
                 notes={view.liveTransferNotes}
             />
-        </div>
+        </>
     );
 }
 
 function riskCandidateColumns(
     text: AccountDetailText,
-    isRanked: boolean,
+    { hasContracts }: { readonly hasContracts: boolean },
 ): DataTableColumn<RiskCandidateRowView>[] {
     const { format, t } = text;
-    const rank: DataTableColumn<RiskCandidateRowView>[] = isRanked
-        ? [
-              {
-                  accessorFn: (row) => row.rank,
-                  cell: ({ row: { original: row } }) => row.rank,
-                  header: t('advicePanel.candidates.column.rank'),
-                  id: RiskCandidateColumn.Rank,
-              },
-          ]
-        : [];
     return [
-        ...rank,
         {
             accessorFn: (row) => row.riskDollars,
             cell: ({ row: { original: row } }) => (
-                <>
+                <span className="inline-flex flex-wrap items-center gap-2">
                     {row.risk.text}
-                    <span className="sr-only"> ({row.risk.label})</span>
-                </>
+                    {row.isDocumented && (
+                        <StatusBadge tone={StatusBadgeTone.Attention}>
+                            {t('advicePanel.candidates.documentedRung')}
+                        </StatusBadge>
+                    )}
+                    {row.rank === 1 && (
+                        <StatusBadge>
+                            {t('advicePanel.candidates.best')}
+                        </StatusBadge>
+                    )}
+                </span>
             ),
             header: t('advicePanel.candidates.column.risk'),
             id: RiskCandidateColumn.Risk,
-            meta: { align: DataTableAlign.End, isRowHeader: true },
+            meta: { isRowHeader: true },
         },
-        {
-            accessorFn: (row) => row.contracts ?? undefined,
-            cell: ({ row: { original: row } }) => row.contractsText ?? '',
-            header: t('advicePanel.candidates.column.contracts'),
-            id: RiskCandidateColumn.Contracts,
-            meta: { align: DataTableAlign.End },
-        },
-        {
-            accessorFn: (row) => row.continuation.value,
-            cell: ({ row: { original: row } }) =>
-                uncertainCurrencyText(format, row.continuation),
-            header: t('advicePanel.candidates.column.continuation'),
-            id: RiskCandidateColumn.Continuation,
-            meta: { align: DataTableAlign.End },
-        },
+        ...(hasContracts
+            ? [
+                  {
+                      accessorFn: (row) => row.contracts ?? undefined,
+                      cell: ({ row: { original: row } }) =>
+                          row.contractsText ?? <MissingValue />,
+                      header: t('advicePanel.candidates.column.contracts'),
+                      id: RiskCandidateColumn.Contracts,
+                      meta: { kind: DataTableColumnKind.Number },
+                  } satisfies DataTableColumn<RiskCandidateRowView>,
+              ]
+            : []),
         {
             accessorFn: (row) => row.netOfDurationCharge,
             cell: ({ row: { original: row } }) =>
                 format.currency(row.netOfDurationCharge),
             header: t('advicePanel.candidates.column.netOfDurationCharge'),
             id: RiskCandidateColumn.NetOfDurationCharge,
-            meta: { align: DataTableAlign.End },
+            meta: { kind: DataTableColumnKind.Number },
         },
         {
             accessorFn: (row) => row.creditFreeNetOfDurationCharge,
@@ -148,30 +133,18 @@ function riskCandidateColumns(
                 format.currency(row.creditFreeNetOfDurationCharge),
             header: t('advicePanel.candidates.column.creditFree'),
             id: RiskCandidateColumn.CreditFree,
-            meta: { align: DataTableAlign.End },
+            meta: { kind: DataTableColumnKind.Number },
         },
         {
-            accessorFn: (row) =>
-                rowMarksOf(text, row, isRanked).join('; ') || undefined,
-            cell: ({ row: { original: row } }) =>
-                rowMarksOf(text, row, isRanked).join('; '),
-            header: t('advicePanel.candidates.column.note'),
-            id: RiskCandidateColumn.Note,
+            accessorFn: (row) => row.continuation.value,
+            cell: ({ row: { original: row } }) => (
+                <EstimateText
+                    text={uncertainCurrencyText(format, row.continuation)}
+                />
+            ),
+            header: t('advicePanel.candidates.column.continuation'),
+            id: RiskCandidateColumn.Continuation,
+            meta: { kind: DataTableColumnKind.Number },
         },
-    ];
-}
-
-function rowMarksOf(
-    { t }: AccountDetailText,
-    row: RiskCandidateRowView,
-    isRanked: boolean,
-): readonly string[] {
-    return [
-        ...(row.isDocumented
-            ? [t('advicePanel.candidates.documentedRung')]
-            : []),
-        ...(!isRanked && row.isEngineOptimum
-            ? [t('advicePanel.candidates.engineOptimum')]
-            : []),
     ];
 }

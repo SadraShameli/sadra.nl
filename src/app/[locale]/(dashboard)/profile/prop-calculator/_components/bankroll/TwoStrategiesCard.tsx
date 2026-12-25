@@ -1,33 +1,28 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 
 import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
-import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
-import { Separator } from '~/components/ui/separator';
-import { SkeletonText } from '~/components/ui/skeleton';
+import { FieldDescription, FieldRow } from '~/components/ui/field';
+import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
-import {
-    type Dollars,
-    fraction,
-    type Fraction0to1,
-} from '~/lib/prop-calculator';
 import {
     bankrollPolicyText,
     nothingBoughtText,
-    type ProjectionAssumptions,
     projectionAssumptionsText,
 } from '~/lib/prop-calculator/portfolioTimeline';
 import { stableJson } from '~/lib/stableJson';
 
-import { BankrollField, BankrollFieldKind } from './BankrollField';
+import { BankrollField } from './BankrollField';
+import { BankrollNumberId, SHARED_FIELDS } from './bankrollFields';
 import {
-    bankrollCycleDescription,
+    type BankrollCycleFigure,
     bankrollCycleFigures,
     bankrollCycleInput,
+    bankrollProjectionFields,
     type BankrollProjectionSummary,
     bankrollTwoStrategiesRequest,
     bankrollTwoStrategiesSummary,
@@ -38,89 +33,68 @@ import {
     isAwaitingRequestedResult,
 } from './BankrollRunStatus';
 import { BankrollSection } from './BankrollSection';
-import { growthStatItems, readyValue } from './bankrollStatItems';
 import {
-    type BankrollViewState,
-    parseBankrollDollarsField,
-    parseBankrollMultipleField,
-    parseBankrollPositiveIntField,
-    parseBankrollReinvestFractionField,
-} from './bankrollUrlState';
+    finalBankrollItems,
+    growthStatItems,
+    ownGrowthItem,
+} from './bankrollStatItems';
+import { FoldedFields } from './FoldedFields';
 import { PurchaseOutlookNote } from './PurchaseOutlookNote';
-import { StrategyBRiskField } from './StrategyBRiskField';
+import { type BankrollFields } from './useBankrollFields';
 import { useBankrollVariant } from './useBankrollVariant';
 import { useToolsRequest } from './useToolsRequest';
 
-const RISK_B_CONFLICT_MESSAGE_ID = 'bankroll-two-strategies-risk-b-conflict';
-
-interface TwoStrategiesCardProperties {
-    onChange: (patch: Partial<BankrollViewState>) => void;
-    state: BankrollViewState;
-}
+const CYCLE_FIELDS = [
+    BankrollNumberId.CycleMultipleA,
+    BankrollNumberId.CycleDaysA,
+    BankrollNumberId.CycleMultipleB,
+    BankrollNumberId.CycleDaysB,
+] as const;
 
 export function TwoStrategiesCard({
-    onChange,
-    state,
-}: TwoStrategiesCardProperties) {
+    fields,
+}: {
+    readonly fields: BankrollFields;
+}) {
     const toolText = useText('propToolPages');
-    const toolsText = useText('propTools');
     const engineText = useText('propEngine');
     const { format, t } = useText('propToolPages.bankroll.twoStrategies');
     const { t: cycleText } = useText('propToolPages.bankroll.cycle');
     const { variant: variantA } = useBankrollVariant();
-
-    const [riskB, setRiskB] = useState<Dollars | null>(null);
-    const [start, setStart] = useState<Dollars | null>(null);
-    const [horizonDays, setHorizonDays] = useState<null | number>(null);
-    const [reinvestFraction, setReinvestFraction] =
-        useState<Fraction0to1 | null>(null);
+    const { values } = fields;
+    const {
+        bankroll,
+        cycleDaysA,
+        cycleDaysB,
+        cycleMultipleA,
+        cycleMultipleB,
+        horizonDays,
+        riskB,
+    } = values;
 
     const variantB =
         riskB === null ? null : bankrollVariantWithRisk(variantA, riskB);
-
-    const canRun = variantB !== null && start !== null && horizonDays !== null;
+    const policy = bankrollProjectionFields(values);
+    const canRun = variantB !== null && policy !== null;
     const requestKey = canRun
-        ? stableJson({
-              capacity: state.capacity,
-              horizonDays,
-              monthlyBudget: state.monthlyBudget,
-              payoutLagDays: state.payoutLagDays,
-              reinvestFraction,
-              roundBudget: state.roundBudget,
-              start,
-              variantA,
-              variantB,
-          })
+        ? stableJson({ policy, variantA, variantB })
         : null;
 
     const buildRequest = useCallback(
-        (runId: number) =>
-            variantB === null || start === null || horizonDays === null
+        (runId: number) => {
+            const current = bankrollProjectionFields(values);
+            return current === null || values.riskB === null
                 ? null
                 : bankrollTwoStrategiesRequest(
-                      [variantA, variantB],
-                      {
-                          capacity: state.capacity,
-                          horizonDays,
-                          monthlyBudget: state.monthlyBudget,
-                          payoutLagDays: state.payoutLagDays ?? 0,
-                          reinvestFraction: reinvestFraction ?? fraction(0),
-                          roundBudget: state.roundBudget,
-                          start,
-                      },
+                      [
+                          variantA,
+                          bankrollVariantWithRisk(variantA, values.riskB),
+                      ],
+                      current,
                       runId,
-                  ),
-        [
-            horizonDays,
-            reinvestFraction,
-            start,
-            state.capacity,
-            state.monthlyBudget,
-            state.payoutLagDays,
-            state.roundBudget,
-            variantA,
-            variantB,
-        ],
+                  );
+        },
+        [values, variantA],
     );
     const worker = useToolsRequest(requestKey, buildRequest);
 
@@ -132,252 +106,162 @@ export function TwoStrategiesCard({
     const summaries =
         results === null ? null : bankrollTwoStrategiesSummary(results);
 
-    const cycleA = bankrollCycleInput(
-        state.compareMultipleA,
-        state.compareCycleDaysA,
-    );
-    const cycleB = bankrollCycleInput(
-        state.compareMultipleB,
-        state.compareCycleDaysB,
-    );
+    const cycleA = bankrollCycleInput(cycleMultipleA, cycleDaysA);
+    const cycleB = bankrollCycleInput(cycleMultipleB, cycleDaysB);
     const figures =
         summaries === null ||
         cycleA === null ||
         cycleB === null ||
-        start === null ||
+        bankroll === null ||
         horizonDays === null
-            ? null
-            : bankrollCycleFigures(start, horizonDays, [cycleA, cycleB]);
+            ? []
+            : bankrollCycleFigures(bankroll, horizonDays, [cycleA, cycleB]);
+    const buyingPolicy = results?.[0].buyingPolicy;
 
     return (
         <BankrollSection
             headingId="bankroll-two-strategies-heading"
-            info={t('info')}
-            inputs={
+            info={
                 <>
-                    <BankrollField
-                        id="bankroll-two-strategies-start"
-                        info={t('startInfo')}
-                        label={t('start')}
-                        onChange={(raw) =>
-                            setStart(parseBankrollDollarsField(raw))
-                        }
-                    />
-                    <BankrollField
-                        id="bankroll-two-strategies-horizon"
-                        info={t('horizonInfo')}
-                        kind={BankrollFieldKind.Integer}
-                        label={t('horizon')}
-                        onChange={(raw) =>
-                            setHorizonDays(parseBankrollPositiveIntField(raw))
-                        }
-                    />
-                    <BankrollField
-                        id="bankroll-two-strategies-reinvest"
-                        info={t('reinvestInfo')}
-                        label={t('reinvest')}
-                        onChange={(raw) =>
-                            setReinvestFraction(
-                                parseBankrollReinvestFractionField(raw),
-                            )
-                        }
-                    />
-                    <StrategyBRiskField
-                        conflictId={RISK_B_CONFLICT_MESSAGE_ID}
-                        id="bankroll-two-strategies-risk-b"
-                        onChange={setRiskB}
-                        risk={riskB}
-                    />
-                    <Separator />
-                    <PanelSubheading info={t('cycleInfo')}>
-                        {cycleText('heading')}
-                    </PanelSubheading>
-                    <BankrollField
-                        id="bankroll-two-strategies-cycle-multiple-a"
-                        info={t('cycleMultipleInfo', { label: 'A' })}
-                        initial={state.compareMultipleA}
-                        label={t('cycleMultiple', { label: 'A' })}
-                        onChange={(raw) =>
-                            onChange({
-                                compareMultipleA:
-                                    parseBankrollMultipleField(raw),
-                            })
-                        }
-                    />
-                    <BankrollField
-                        id="bankroll-two-strategies-cycle-days-a"
-                        info={t('cycleDaysInfo', { label: 'A' })}
-                        initial={state.compareCycleDaysA}
-                        kind={BankrollFieldKind.Integer}
-                        label={t('cycleDays', { label: 'A' })}
-                        onChange={(raw) =>
-                            onChange({
-                                compareCycleDaysA:
-                                    parseBankrollPositiveIntField(raw),
-                            })
-                        }
-                    />
-                    <BankrollField
-                        id="bankroll-two-strategies-cycle-multiple-b"
-                        info={t('cycleMultipleInfo', { label: 'B' })}
-                        initial={state.compareMultipleB}
-                        label={t('cycleMultiple', { label: 'B' })}
-                        onChange={(raw) =>
-                            onChange({
-                                compareMultipleB:
-                                    parseBankrollMultipleField(raw),
-                            })
-                        }
-                    />
-                    <BankrollField
-                        id="bankroll-two-strategies-cycle-days-b"
-                        info={t('cycleDaysInfo', { label: 'B' })}
-                        initial={state.compareCycleDaysB}
-                        kind={BankrollFieldKind.Integer}
-                        label={t('cycleDays', { label: 'B' })}
-                        onChange={(raw) =>
-                            onChange({
-                                compareCycleDaysB:
-                                    parseBankrollPositiveIntField(raw),
-                            })
-                        }
-                    />
+                    <p>{t('info')}</p>
+                    {results?.map((result, index) => (
+                        <p key={index === 0 ? 'A' : 'B'}>
+                            {toolText.t('bankroll.strategy.heading', {
+                                label: index === 0 ? 'A' : 'B',
+                            })}
+                            {': '}
+                            {projectionAssumptionsText(
+                                engineText,
+                                result.assumptions,
+                            )}
+                        </p>
+                    ))}
+                    {buyingPolicy !== undefined && (
+                        <p>{bankrollPolicyText(engineText, buyingPolicy)}</p>
+                    )}
                 </>
             }
             isComputing={isAwaitingRequestedResult(canRun, worker.state)}
-            results={
-                <>
-                    {summaries === null ? (
-                        <BankrollRunStatus
-                            emptyText={t('empty')}
-                            isRequested={canRun}
-                            skeleton={
-                                <>
-                                    <p className="text-xs">
-                                        <SkeletonText className="w-full" />
-                                    </p>
-                                    <StrategySummary label="A" summary={null} />
-                                    <StrategySummary label="B" summary={null} />
-                                </>
-                            }
-                            state={worker.state}
-                        />
-                    ) : (
-                        <>
-                            {results === null ? null : (
-                                <>
-                                    <p className="text-xs text-muted-foreground">
-                                        {bankrollPolicyText(
-                                            engineText,
-                                            results[0].buyingPolicy,
-                                        )}
-                                    </p>
-                                    <PurchaseOutlookNote
-                                        policy={results[0].buyingPolicy}
-                                    />
-                                </>
-                            )}
-                            {results !== null &&
-                            nothingBoughtText(
-                                engineText,
-                                results[0].buyingPolicy,
-                            ) !== null ? null : (
-                                <>
-                                    <StrategySummary
-                                        assumptions={results?.[0].assumptions}
-                                        label="A"
-                                        summary={summaries[0]}
-                                    />
-                                    <StrategySummary
-                                        assumptions={results?.[1].assumptions}
-                                        label="B"
-                                        summary={summaries[1]}
-                                    />
-                                </>
-                            )}
-                        </>
-                    )}
-                    {figures === null ? null : (
-                        <ul
-                            aria-label={t('illustrationLabel')}
-                            className="flex flex-col gap-1 text-xs text-muted-foreground"
-                        >
-                            {figures.map((figure, index) => (
-                                <li key={index === 0 ? 'A' : 'B'}>
-                                    {t.rich('illustration', {
-                                        cycle: bankrollCycleDescription(
-                                            toolText,
-                                            figure,
-                                        ),
-                                        figure: () =>
-                                            figure.quantity.value === null ? (
-                                                <MissingValue
-                                                    key="figure"
-                                                    reason={toolsText.t(
-                                                        'missingReason.lossOutcome',
-                                                    )}
-                                                />
-                                            ) : (
-                                                format.currency(
-                                                    figure.quantity.value,
-                                                )
-                                            ),
-                                        label: index === 0 ? 'A' : 'B',
-                                    })}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </>
-            }
             title={t('title')}
-        />
+        >
+            <FieldRow columns={4}>
+                <BankrollField fields={fields} id={BankrollNumberId.RiskB}>
+                    <FieldDescription>
+                        {t('riskA', {
+                            risk: format.wholeOrCentsCurrency(
+                                variantA.base.riskPerTrade,
+                            ),
+                        })}
+                    </FieldDescription>
+                </BankrollField>
+            </FieldRow>
+            {riskB === null ? null : (
+                <WarningNote className="text-sm">{t('conflict')}</WarningNote>
+            )}
+            {summaries === null || buyingPolicy === undefined ? (
+                <BankrollRunStatus
+                    emptyText={t('empty')}
+                    isRefused={fields.hasRefused([
+                        ...SHARED_FIELDS,
+                        BankrollNumberId.RiskB,
+                    ])}
+                    isRequested={canRun}
+                    skeleton={
+                        <>
+                            <StrategySummary
+                                label="A"
+                                risk={variantA.base.riskPerTrade}
+                                summary={null}
+                            />
+                            <StrategySummary
+                                label="B"
+                                risk={riskB ?? 0}
+                                summary={null}
+                            />
+                        </>
+                    }
+                    state={worker.state}
+                />
+            ) : (
+                <>
+                    <PurchaseOutlookNote policy={buyingPolicy} />
+                    {nothingBoughtText(engineText, buyingPolicy) === null ? (
+                        <>
+                            <StrategySummary
+                                figure={figures[0]}
+                                label="A"
+                                risk={variantA.base.riskPerTrade}
+                                summary={summaries[0]}
+                            />
+                            <StrategySummary
+                                figure={figures[1]}
+                                label="B"
+                                risk={riskB ?? 0}
+                                summary={summaries[1]}
+                            />
+                        </>
+                    ) : null}
+                </>
+            )}
+            <FoldedFields
+                isInitiallyOpen={CYCLE_FIELDS.some(
+                    (id) => fields.texts[id] !== '',
+                )}
+                label={cycleText('heading')}
+            >
+                <FieldRow columns={4} isPairedOnPhone>
+                    {CYCLE_FIELDS.map((id) => (
+                        <BankrollField
+                            fields={fields}
+                            id={id}
+                            key={id}
+                            place="compare"
+                        />
+                    ))}
+                </FieldRow>
+            </FoldedFields>
+        </BankrollSection>
     );
 }
 
 function StrategySummary({
-    assumptions,
+    figure,
     label,
+    risk,
     summary,
 }: {
-    readonly assumptions?: ProjectionAssumptions;
+    readonly figure?: BankrollCycleFigure;
     readonly label: string;
+    readonly risk: number;
     readonly summary: BankrollProjectionSummary | null;
 }) {
     const text = useText('propToolPages');
-    const engineText = useText('propEngine');
+    const toolsText = useText('propTools');
     const { format, t } = text;
     return (
         <div className="flex flex-col gap-3">
             <PanelSubheading>
-                {t('bankroll.strategy.heading', { label })}
+                {t('bankroll.strategy.headingWithRisk', {
+                    label,
+                    risk: format.wholeOrCentsCurrency(risk),
+                })}
             </PanelSubheading>
             <StatStrip
                 isLoading={summary === null}
                 items={[
-                    {
-                        id: 'final-bankroll',
-                        label: t('bankroll.twoStrategies.finalBankroll'),
-                        value: readyValue(
-                            summary,
-                            (ready) =>
-                                `${format.currency(ready.finalCashP10)} / ${format.currency(ready.finalCashP50)} / ${format.currency(ready.finalCashP90)}`,
-                        ),
-                    },
+                    ...finalBankrollItems(text, summary),
                     ...growthStatItems(text, summary),
+                    ...(figure === undefined
+                        ? []
+                        : [
+                              ownGrowthItem(
+                                  text,
+                                  figure,
+                                  toolsText.t('missingReason.lossOutcome'),
+                              ),
+                          ]),
                 ]}
             />
-            {summary === null ? (
-                <p className="text-xs">
-                    <SkeletonText className="w-full" />
-                </p>
-            ) : (
-                assumptions !== undefined && (
-                    <p className="text-xs text-muted-foreground">
-                        {projectionAssumptionsText(engineText, assumptions)}
-                    </p>
-                )
-            )}
         </div>
     );
 }

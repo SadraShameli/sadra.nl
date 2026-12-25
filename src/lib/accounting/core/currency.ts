@@ -3,9 +3,11 @@ import { z } from 'zod';
 
 import { errorText } from '~/lib/i18n/ErrorText';
 
-const KNOWN_CURRENCY_CODES = new Set<string>(
-    Object.values(currencies).map((c) => c.code),
-);
+export const CURRENCY_CODES: readonly string[] = Object.values(currencies)
+    .map(({ code }) => code)
+    .toSorted((a, b) => a.localeCompare(b));
+
+const KNOWN_CURRENCY_CODES = new Set(CURRENCY_CODES);
 
 export const currencyCodeSchema = z
     .string()

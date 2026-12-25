@@ -3,6 +3,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { chooseRowAction } from '../../components/rowActionsMenu';
+
 const LEG_DAY_ID = '00000000-0000-4000-8000-000000000301';
 const PULL_DAY_ID = '00000000-0000-4000-8000-000000000302';
 
@@ -14,7 +16,7 @@ const harness = vi.hoisted(() => ({
     isStartPending: false,
     started: [] as unknown[],
     startOptions: undefined as StartOptions | undefined,
-    startVariables: undefined as undefined | { routineId: string },
+    updated: [] as unknown[],
 }));
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
@@ -26,7 +28,9 @@ vi.mock('~/trpc/react', async () => {
     return trpcDoubleReact({
         procedures: {
             lifting: {
+                exercise: { list: { query: () => ({ data: [] }) } },
                 routine: {
+                    create: { mutation: () => ({ isPending: false }) },
                     delete: {
                         mutation: () => ({
                             isPending: false,
@@ -38,17 +42,35 @@ vi.mock('~/trpc/react', async () => {
                         query: () => ({
                             data: [
                                 {
-                                    blocks: [{ exerciseSlug: 'barbell-squat' }],
+                                    blocks: [
+                                        {
+                                            exerciseSlug: 'barbell-squat',
+                                            restSeconds: 90,
+                                            sets: 3,
+                                        },
+                                    ],
                                     id: LEG_DAY_ID,
+                                    lastStartedAt: null,
                                     name: 'Leg day',
                                 },
                                 {
-                                    blocks: [{ exerciseSlug: 'pull-up' }],
+                                    blocks: [
+                                        { exerciseSlug: 'pull-up', sets: 3 },
+                                    ],
                                     id: PULL_DAY_ID,
+                                    lastStartedAt: null,
                                     name: 'Pull day',
                                 },
                             ],
                             isLoading: false,
+                        }),
+                    },
+                    update: {
+                        mutation: () => ({
+                            isPending: false,
+                            mutate: (input: unknown) => {
+                                harness.updated.push(input);
+                            },
                         }),
                     },
                 },
@@ -61,7 +83,6 @@ vi.mock('~/trpc/react', async () => {
                                 mutate: (input: unknown) => {
                                     harness.started.push(input);
                                 },
-                                variables: harness.startVariables,
                             };
                         },
                     },
@@ -84,7 +105,7 @@ describe('RoutinesView start buttons', () => {
         harness.isStartPending = false;
         harness.started.length = 0;
         harness.startOptions = undefined;
-        harness.startVariables = undefined;
+        harness.updated.length = 0;
         vi.mocked(toast.error).mockClear();
         container = document.createElement('div');
         document.body.append(container);
@@ -101,7 +122,11 @@ describe('RoutinesView start buttons', () => {
 
     function render(): void {
         act(() => {
-            root.render(<RoutinesView />);
+            root.render(
+                <RoutinesView
+                    exerciseNames={{ 'barbell-squat': 'Barbell Squat' }}
+                />,
+            );
         });
     }
 
@@ -111,10 +136,50 @@ describe('RoutinesView start buttons', () => {
         );
     }
 
-    it('counts a one-exercise routine in the singular', () => {
+    it('names the exercises of a routine', () => {
         render();
-        expect(document.body.textContent).toContain('1 exercise');
-        expect(document.body.textContent).not.toContain('1 exercises');
+        expect(container.textContent).toContain('Barbell Squat');
+        expect(container.textContent).toContain('Not done yet');
+    });
+
+    it('saves a changed routine and keeps its rest time', async () => {
+        render();
+        chooseRowAction('Leg day', 'Edit');
+        const sets = [
+            ...document.querySelectorAll<HTMLInputElement>(
+                '[role="dialog"] input',
+            ),
+        ].find(({ value }) => value === '3');
+        if (sets === undefined) throw new Error('no field for the sets');
+        act(() => {
+            Object.getOwnPropertyDescriptor(
+                HTMLInputElement.prototype,
+                'value',
+            )?.set?.call(sets, '4');
+            sets.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await act(async () => {
+            document
+                .querySelector<HTMLFormElement>('[role="dialog"] form')
+                ?.requestSubmit();
+            await Promise.resolve();
+        });
+        await vi.waitFor(() =>
+            expect(harness.updated).toEqual([
+                {
+                    blocks: [
+                        {
+                            exerciseSlug: 'barbell-squat',
+                            isCustom: false,
+                            restSeconds: 90,
+                            sets: 4,
+                        },
+                    ],
+                    id: LEG_DAY_ID,
+                    name: 'Leg day',
+                },
+            ]),
+        );
     });
 
     it('starts the chosen routine', () => {
@@ -125,15 +190,13 @@ describe('RoutinesView start buttons', () => {
         expect(harness.started).toEqual([{ routineId: PULL_DAY_ID }]);
     });
 
-    it('disables every start and shows a spinner on the routine being started', () => {
+    it('cannot start twice while a workout is starting', () => {
         harness.isStartPending = true;
-        harness.startVariables = { routineId: LEG_DAY_ID };
         render();
-        const [legDay, pullDay] = startButtons();
-        expect(legDay?.disabled).toBe(true);
-        expect(pullDay?.disabled).toBe(true);
-        expect(legDay?.querySelector('[role="status"]')).not.toBeNull();
-        expect(pullDay?.querySelector('[role="status"]')).toBeNull();
+        const starting = [...container.querySelectorAll('button')].filter(
+            (button) => button.textContent.trim() === 'Starting…',
+        );
+        expect(starting.map(({ disabled }) => disabled)).toEqual([true, true]);
     });
 
     it('shows a toast when the workout could not be started', () => {

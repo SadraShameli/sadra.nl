@@ -4,10 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Booking, ConversionResult } from '~/lib/accounting/core/types';
 
-import {
-    BookingsTable,
-    UnknownsTable,
-} from '~/app/[locale]/(dashboard)/profile/accounting/_components/ResultTables';
+import { BookingsTable } from '~/app/[locale]/(dashboard)/profile/accounting/_components/BookingsTable';
+import { UnknownsTable } from '~/app/[locale]/(dashboard)/profile/accounting/_components/ResultTables';
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
 import { LedgerId } from '~/lib/accounting/core/ids';
@@ -138,7 +136,7 @@ describe('the run result rows', () => {
             container.querySelector(':scope tbody th[scope="row"]')
                 ?.textContent,
         ).toBe('Anthropic Ireland');
-        chooseRowAction('Anthropic Ireland booking card-1', 'Edit');
+        chooseRowAction('Anthropic Ireland, 1 Oct 2026', 'Edit');
         dialogTitled('Edit booking');
         const counterpart = dialogField('Counterpart');
         expect(counterpart.value).toBe('Anthropic Ireland');
@@ -299,10 +297,12 @@ describe('the run result rows', () => {
                 `:scope [aria-label="${CSS.escape(reason)}"]`,
             ),
         ).toHaveLength(1);
-        openRowActions('Anthropic Ireland booking card-1');
-        expect(isRowActionDisabled('Edit')).toBe(true);
-        closeRowActions();
-        openRowActions('Topstep booking card-2');
+        expect(
+            container.querySelector(
+                ':scope button[aria-label="Edit: Anthropic Ireland, 1 Oct 2026"]',
+            ),
+        ).toBeNull();
+        openRowActions('Topstep, 1 Oct 2026');
         expect(isRowActionDisabled('Edit')).toBe(false);
         closeRowActions();
         act(() => {

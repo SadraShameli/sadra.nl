@@ -1,8 +1,4 @@
 export const propOverviewExposureMessages = {
-    basis: {
-        'documented-dollars': 'Your rules, in dollars',
-    },
-    basisHeader: 'Based on',
     combinedCushion: 'Cushion together',
     copyGroup: 'Copy group',
     emptyDescription: 'You see here how much you can lose in one day.',

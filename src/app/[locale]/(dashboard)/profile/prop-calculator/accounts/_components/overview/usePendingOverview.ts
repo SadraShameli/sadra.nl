@@ -20,7 +20,7 @@ const PENDING_DAY = '2000-01-01';
 
 const NO_ROWS = { data: [], error: null };
 
-export const PENDING_LOAD: PortfolioLoad = portfolioLoad({
+const PENDING_LOAD: PortfolioLoad = portfolioLoad({
     [PortfolioSource.Accounts]: NO_ROWS,
     [PortfolioSource.CopyGroups]: NO_ROWS,
     [PortfolioSource.Decisions]: NO_ROWS,

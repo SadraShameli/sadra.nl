@@ -14,13 +14,13 @@ import {
     Dialog,
     DialogContent,
     DialogDescription,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
 } from '~/components/ui/dialog';
 import { useSidebar } from '~/components/ui/sidebar';
 import { useSignOut } from '~/lib/auth/useSignOut';
 import { usePathname } from '~/lib/i18n/navigation';
-import { cn } from '~/lib/utilities';
 
 import { DashboardToolPages } from './DashboardToolPages';
 import {
@@ -30,15 +30,19 @@ import {
     type DashboardLocation,
     dashboardLocation,
 } from './navigationItems';
+import { VisitorButtons } from './VisitorButtons';
+import { VisitorLock } from './VisitorLock';
 
 const ROW_CLASS =
     'flex h-11 w-full items-center gap-2.5 rounded-md text-ink aria-[current=page]:font-semibold';
 
 export function DashboardMenuDialog({
     groups,
+    isVisitor,
     onSearch,
 }: {
     readonly groups: readonly DashboardGroup[];
+    readonly isVisitor: boolean;
     readonly onSearch: () => void;
 }) {
     const t = useTranslations('profile');
@@ -47,7 +51,7 @@ export function DashboardMenuDialog({
     const location = dashboardLocation(usePathname());
     return (
         <Dialog onOpenChange={setOpenMobile} open={openMobile}>
-            <DialogContent className="max-h-[85svh] pb-3 [--dialog-gap:--spacing(3)] [--dialog-pad:--spacing(5)]">
+            <DialogContent className="max-h-[85svh] [--dialog-gap:--spacing(3)] [--dialog-pad:--spacing(5)]">
                 <DialogHeader>
                     <DialogTitle>{t('shell.menu')}</DialogTitle>
                     <DialogDescription className="sr-only">
@@ -82,36 +86,42 @@ export function DashboardMenuDialog({
                                 </p>
                             )}
                             <div>
-                                {group.items.map((entry) => (
-                                    <MenuRow
-                                        entry={entry}
-                                        key={entry.href}
-                                        location={location}
-                                        onChoose={() => setOpenMobile(false)}
-                                    />
-                                ))}
+                                {group.items
+                                    .filter(
+                                        (entry) =>
+                                            !isVisitor ||
+                                            !entry.isInAccountMenu,
+                                    )
+                                    .map((entry) => (
+                                        <MenuRow
+                                            entry={entry}
+                                            key={entry.href}
+                                            location={location}
+                                            onChoose={() =>
+                                                setOpenMobile(false)
+                                            }
+                                        />
+                                    ))}
                             </div>
                         </section>
                     ))}
-                    <div className="mt-3 border-t border-line-faint pt-1">
+                </nav>
+                <DialogFooter>
+                    {isVisitor ? (
+                        <VisitorButtons onChoose={() => setOpenMobile(false)} />
+                    ) : (
                         <Button
-                            className={cn(
-                                ROW_CLASS,
-                                'justify-start px-0! font-normal hover:bg-transparent',
-                            )}
+                            className="w-full"
                             disabled={isPending}
                             onClick={signOut}
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                         >
-                            <LogOut
-                                aria-hidden
-                                className="size-4 text-ink-muted"
-                            />
+                            <LogOut aria-hidden />
                             {signOutLabel}
                         </Button>
-                    </div>
-                </nav>
+                    )}
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     );
@@ -147,6 +157,7 @@ function MenuRow({
                 >
                     <entry.icon aria-hidden className="size-4 text-ink-muted" />
                     {label}
+                    <VisitorLock href={entry.href} />
                 </BlockableLink>
                 {hasPages && (
                     <CollapsibleTrigger asChild>

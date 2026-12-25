@@ -31,7 +31,7 @@ const backend = vi.hoisted(() => ({
     ],
     remove: vi.fn(),
     test: vi.fn(() =>
-        Promise.resolve({ detail: 'reachable', latencyMs: 5, ok: true }),
+        Promise.resolve({ detail: '40 ledgers found', latencyMs: 5, ok: true }),
     ),
     update: vi.fn(() => Promise.resolve({ ok: true })),
 }));
@@ -158,15 +158,26 @@ describe('the connections manager rows', () => {
         );
     });
 
-    it('tests a credential from its row menu and reports the result', async () => {
+    it('keeps the result of a test in the row of its connection', async () => {
         chooseRowAction('Books B', 'Test');
         await flush();
         expect(backend.test).toHaveBeenCalledWith({
             id: backend.credentials[1]?.id,
         });
-        expect(toasts.success).toHaveBeenCalledWith(
-            'Books B: OK · reachable · 5 ms',
+        const row = [...container.querySelectorAll('li')].find((item) =>
+            item.textContent.includes('Books B'),
         );
+        expect(row?.textContent).toContain('Works, 40 ledgers found.');
+        expect(toasts.success).not.toHaveBeenCalled();
+    });
+
+    it('says which connection is not active and never used', () => {
+        const rows = [...container.querySelectorAll('li')].map(
+            ({ textContent }) => textContent,
+        );
+        expect(rows[0]).not.toContain('Inactive');
+        expect(rows[1]).toContain('Inactive');
+        expect(rows[1]).toContain('Never used');
     });
 
     it('asks before deleting a credential', () => {

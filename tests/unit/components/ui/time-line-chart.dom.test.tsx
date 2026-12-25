@@ -111,4 +111,25 @@ describe('the shared chart of measurements in time', () => {
             ?.getAttribute('d');
         expect(path).toMatch(/^M[^C]+$/u);
     });
+
+    it('draws the limit as a second line only where one is known', () => {
+        expect(container.querySelector('.recharts-line-curve')).toBeNull();
+        act(() => {
+            root.render(
+                <TimeLineChart
+                    label="Weight"
+                    limitLabel="Limit"
+                    points={POINTS.map((point, index) => ({
+                        ...point,
+                        limit: index === 0 ? null : 79,
+                    }))}
+                    tickTextOf={() => kilograms}
+                    valueText={kilograms}
+                />,
+            );
+        });
+        const limit = container.querySelector('.recharts-line-curve');
+        expect(limit?.getAttribute('d')).toMatch(/^M[^LM]+L[^LM]+$/u);
+        expect(container.textContent).toContain('79 kg');
+    });
 });

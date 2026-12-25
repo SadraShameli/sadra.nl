@@ -9,7 +9,8 @@ export const propEngineEconomicsMessages = {
     disclosure: {
         'deterministic-illustration': 'an example, not a forecast',
         'discrete-sawtooth': 'the least number of attempts that is safe enough',
-        'kelly-not-prop-sizing': 'For your own money, not for prop accounts',
+        'kelly-not-prop-sizing':
+            'Kelly is for your own money, not for prop accounts',
         'near-fresh-eval-approximation': 'an estimate, best for a new eval',
         'no-payout-ignores-payout-size': 'does not look at the size of payouts',
         'one-payout-per-paying-account': 'one payout per account',

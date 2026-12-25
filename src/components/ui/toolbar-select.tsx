@@ -35,22 +35,22 @@ export function ToolbarSelect({
     options,
     value,
 }: ToolbarSelectProperties) {
+    const shown = options.find((option) => option.value === value)?.label;
     return (
         <Select disabled={disabled} onValueChange={onValueChange} value={value}>
             <SelectTrigger
                 aria-label={label}
                 className={cn(
                     FILTER_CONTROL_CLASS,
-                    'size-auto max-w-64 md:size-auto shrink-0 gap-2',
+                    'size-auto max-w-64 md:size-auto shrink-0 gap-2 [&>span]:truncate',
                     className,
                 )}
                 id={id}
+                title={typeof shown === 'string' ? shown : undefined}
             >
-                <SelectValue>
-                    {options.find((option) => option.value === value)?.label}
-                </SelectValue>
+                <SelectValue>{shown}</SelectValue>
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="max-w-[min(var(--radix-select-content-available-width),28rem)]">
                 {options.map((option) => (
                     <SelectItem
                         disabled={option.disabled}

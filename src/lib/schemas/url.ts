@@ -31,13 +31,7 @@ export const objectiveUrlSchema = withFallback(
 
 export const loginSearchSchema = z.object({
     callbackUrl: z.string().optional(),
-    error: z.string().optional(),
     success: z.string().optional(),
-});
-
-export const signupSearchSchema = z.object({
-    callbackUrl: z.string().optional(),
-    error: z.string().optional(),
 });
 
 export const forgotPasswordSearchSchema = z.object({

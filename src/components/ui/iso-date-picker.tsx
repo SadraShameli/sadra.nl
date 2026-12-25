@@ -10,6 +10,7 @@ import { Input } from '~/components/ui/input';
 import {
     CALENDAR_POPOVER_CLASS,
     Popover,
+    PopoverAnchor,
     PopoverContent,
     PopoverTrigger,
 } from '~/components/ui/popover';
@@ -21,7 +22,6 @@ import { cn } from '~/lib/utilities';
 const ISO_DATE_FORMAT = 'yyyy-MM-dd';
 
 export function IsoDatePicker({
-    align = 'end',
     'aria-describedby': ariaDescribedBy,
     'aria-invalid': ariaInvalid,
     'aria-label': ariaLabel,
@@ -38,7 +38,6 @@ export function IsoDatePicker({
     value,
     weekStartsOn,
 }: {
-    readonly align?: 'center' | 'end' | 'start';
     readonly 'aria-describedby'?: string;
     readonly 'aria-invalid'?: boolean;
     readonly 'aria-label'?: string;
@@ -64,75 +63,75 @@ export function IsoDatePicker({
     const maxDate = parseLocalDate(max);
     const written = selected === undefined ? stored : format.date(selected);
     return (
-        <div className={cn('relative w-full', className)}>
-            <Input
-                aria-describedby={ariaDescribedBy}
-                aria-invalid={ariaInvalid}
-                aria-label={ariaLabel}
-                autoComplete="off"
-                className="pr-11"
-                data-slot="iso-date-input"
-                disabled={disabled}
-                id={id}
-                name={name}
-                onBlur={() => {
-                    setTyped(null);
-                    onBlur?.();
-                }}
-                onChange={({ target }) => {
-                    setTyped(target.value);
-                    onChange(readTypedDate(target.value) ?? target.value);
-                }}
-                placeholder={placeholder ?? t('datePicker.isoPlaceholder')}
-                ref={ref}
-                type="text"
-                value={
-                    typed !== null && (readTypedDate(typed) ?? typed) === stored
-                        ? typed
-                        : written
-                }
-            />
-            <Popover onOpenChange={setIsOpen} open={isOpen}>
-                <PopoverTrigger asChild>
-                    <Button
-                        aria-label={t('datePicker.openCalendar')}
-                        className="absolute top-1/2 right-0.5 size-9 -translate-y-1/2 text-muted-foreground md:size-8"
+        <Popover onOpenChange={setIsOpen} open={isOpen}>
+            <PopoverAnchor asChild>
+                <div className={cn('relative w-full', className)}>
+                    <Input
+                        aria-describedby={ariaDescribedBy}
+                        aria-invalid={ariaInvalid}
+                        aria-label={ariaLabel}
+                        autoComplete="off"
+                        className="pr-11"
+                        data-slot="iso-date-input"
                         disabled={disabled}
-                        size="icon-sm"
-                        type="button"
-                        variant="ghost"
-                    >
-                        <CalendarIcon />
-                    </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                    align={align}
-                    className={CALENDAR_POPOVER_CLASS}
-                >
-                    <Calendar
-                        defaultMonth={selected}
-                        disabled={[
-                            ...(minDate === undefined
-                                ? []
-                                : [{ before: minDate }]),
-                            ...(maxDate === undefined
-                                ? []
-                                : [{ after: maxDate }]),
-                        ]}
-                        mode="single"
-                        onSelect={(date) => {
-                            onChange(
-                                date === undefined
-                                    ? ''
-                                    : formatDate(date, ISO_DATE_FORMAT),
-                            );
-                            setIsOpen(false);
+                        id={id}
+                        name={name}
+                        onBlur={() => {
+                            setTyped(null);
+                            onBlur?.();
                         }}
-                        selected={selected}
-                        weekStartsOn={weekStartsOn}
+                        onChange={({ target }) => {
+                            setTyped(target.value);
+                            onChange(
+                                readTypedDate(target.value) ?? target.value,
+                            );
+                        }}
+                        placeholder={
+                            placeholder ?? t('datePicker.isoPlaceholder')
+                        }
+                        ref={ref}
+                        type="text"
+                        value={
+                            typed !== null &&
+                            (readTypedDate(typed) ?? typed) === stored
+                                ? typed
+                                : written
+                        }
                     />
-                </PopoverContent>
-            </Popover>
-        </div>
+                    <PopoverTrigger asChild>
+                        <Button
+                            aria-label={t('datePicker.openCalendar')}
+                            className="absolute top-1/2 right-0.5 size-9 -translate-y-1/2 text-muted-foreground md:size-8"
+                            disabled={disabled}
+                            size="icon-sm"
+                            type="button"
+                            variant="ghost"
+                        >
+                            <CalendarIcon />
+                        </Button>
+                    </PopoverTrigger>
+                </div>
+            </PopoverAnchor>
+            <PopoverContent align="start" className={CALENDAR_POPOVER_CLASS}>
+                <Calendar
+                    defaultMonth={selected}
+                    disabled={[
+                        ...(minDate === undefined ? [] : [{ before: minDate }]),
+                        ...(maxDate === undefined ? [] : [{ after: maxDate }]),
+                    ]}
+                    mode="single"
+                    onSelect={(date) => {
+                        onChange(
+                            date === undefined
+                                ? ''
+                                : formatDate(date, ISO_DATE_FORMAT),
+                        );
+                        setIsOpen(false);
+                    }}
+                    selected={selected}
+                    weekStartsOn={weekStartsOn}
+                />
+            </PopoverContent>
+        </Popover>
     );
 }

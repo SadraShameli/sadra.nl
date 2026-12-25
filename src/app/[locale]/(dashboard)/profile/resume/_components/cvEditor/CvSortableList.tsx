@@ -26,7 +26,7 @@ interface CvSortableVariantClasses {
 
 export const CV_CARD_HEADER_CLASS = 'min-h-11';
 
-const CARD_CLASS = 'rounded-lg border border-border p-4';
+const CARD_CLASS = 'rounded-lg border border-border bg-card p-4';
 
 const CARD_CONTROLS_CLASS = 'md:self-center';
 
@@ -41,6 +41,7 @@ export function CvSortableList<Item extends { id: string }>({
     onAdd,
     onMove,
     onRemove,
+    renderActions,
     renderItem,
     variant,
 }: {
@@ -49,7 +50,8 @@ export function CvSortableList<Item extends { id: string }>({
     itemNoun: string;
     onAdd: () => void;
     onMove: (from: number, to: number) => void;
-    onRemove: (index: number) => void;
+    onRemove: (index: number) => () => void;
+    renderActions?: (index: number) => ReactNode;
     renderItem: (field: Item, index: number) => ReactNode;
     variant: CvSortableVariant;
 }) {
@@ -114,14 +116,21 @@ export function CvSortableList<Item extends { id: string }>({
                                         >
                                             {renderItem(field, index)}
                                         </div>
-                                        <RemoveItemButton
-                                            className={classes.controls}
-                                            label={numberedItemLabel(
-                                                itemNoun,
-                                                index,
+                                        <div
+                                            className={cn(
+                                                'col-start-3 row-start-1 flex items-center gap-1',
+                                                classes.controls,
                                             )}
-                                            onRemove={() => onRemove(index)}
-                                        />
+                                        >
+                                            {renderActions?.(index)}
+                                            <RemoveItemButton
+                                                label={numberedItemLabel(
+                                                    itemNoun,
+                                                    index,
+                                                )}
+                                                onRemove={() => onRemove(index)}
+                                            />
+                                        </div>
                                     </li>
                                 </SortableItem>
                             ))}

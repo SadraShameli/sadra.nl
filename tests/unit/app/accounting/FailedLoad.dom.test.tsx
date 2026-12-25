@@ -90,7 +90,22 @@ vi.mock('~/trpc/react', async () => {
                 },
                 runs: {
                     get: loads('run', { outcomes: {} }),
-                    list: loads('runs', { items: [], totalCount: 0 }),
+                    list: loads('runs', {
+                        items: [
+                            {
+                                accountingCredentialId: 'books',
+                                bookingsCount: 1,
+                                createdAt: new Date('2026-10-01T09:30:00Z'),
+                                id: 'run-1',
+                                isInterrupted: false,
+                                startDate: '2026-09-01',
+                                status: 'posted',
+                                totals: { inEur: 1, outEur: 0, resultEur: 1 },
+                                unknownsCount: 0,
+                            },
+                        ],
+                        totalCount: 1,
+                    }),
                     updateBooking: idle,
                 },
                 taxCodes: { list: loads('taxCodes', []) },
@@ -124,15 +139,13 @@ const { LedgersBrowser } =
     await import('~/app/[locale]/(dashboard)/profile/accounting/_components/LedgersBrowser');
 const { MutationsBrowser } =
     await import('~/app/[locale]/(dashboard)/profile/accounting/_components/MutationsBrowser');
-const { PushPanel } =
-    await import('~/app/[locale]/(dashboard)/profile/accounting/_components/PushPanel');
+const { PostingHarness } = await import('./PostingHarness');
 const { RulesManager } =
     await import('~/app/[locale]/(dashboard)/profile/accounting/_components/RulesManager');
 const { RunsBrowser } =
     await import('~/app/[locale]/(dashboard)/profile/accounting/_components/RunsBrowser');
 const { TransactionsBrowser } =
     await import('~/app/[locale]/(dashboard)/profile/accounting/_components/TransactionsBrowser');
-const { RunId } = await import('~/lib/accounting/core/ids');
 
 const CONNECTIONS = 'your connections';
 const NAME_SELECT = (
@@ -220,15 +233,7 @@ const CASES: readonly {
         failing: ['run'],
         name: 'the posting status',
         nouns: ['what was already posted'],
-        view: (
-            <PushPanel
-                accountingCredentialId="books"
-                bookings={[]}
-                onCompleted={vi.fn()}
-                runId={RunId('run')}
-                targetLabel="eBoekhouden"
-            />
-        ),
+        view: <PostingHarness bookings={[]} onCompleted={vi.fn()} />,
     },
 ];
 
@@ -247,15 +252,7 @@ function button(label: string): HTMLButtonElement {
 }
 
 function pushPanel(): ReactNode {
-    return (
-        <PushPanel
-            accountingCredentialId="books"
-            bookings={[]}
-            onCompleted={vi.fn()}
-            runId={RunId('run')}
-            targetLabel="eBoekhouden"
-        />
-    );
+    return <PostingHarness bookings={[]} onCompleted={vi.fn()} />;
 }
 
 describe('an accounting view that could not load what it needs', () => {
@@ -299,7 +296,7 @@ describe('an accounting view that could not load what it needs', () => {
 
     it.each([
         ['ledgers', 'ledgers', <LedgersBrowser key="view" />],
-        ['mutations', 'mutations', <MutationsBrowser key="view" />],
+        ['the entries', 'mutations', <MutationsBrowser key="view" />],
         ['transactions', 'transactions', <TransactionsBrowser key="view" />],
         ['imports', 'runs', <RunsBrowser key="view" />],
     ])(
@@ -312,10 +309,14 @@ describe('an accounting view that could not load what it needs', () => {
     );
 
     it('does not start a run from a guessed date', () => {
+        const request = vi.fn(() => new Promise<never>(() => undefined));
+        vi.stubGlobal('fetch', request);
         render(<AccountingDashboard />, ['latestDate']);
-        expect(button('Read transactions').disabled).toBe(true);
-        render(<AccountingDashboard />, []);
-        expect(button('Read transactions').disabled).toBe(false);
+        act(() => {
+            button('Read transactions').click();
+        });
+        expect(container.textContent).toContain('Enter a date like');
+        expect(request).not.toHaveBeenCalled();
     });
 
     it('does not post before it knows what was already posted', () => {

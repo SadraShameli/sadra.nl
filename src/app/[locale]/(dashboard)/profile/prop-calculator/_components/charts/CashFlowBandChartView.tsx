@@ -69,6 +69,7 @@ export default function CashFlowBandChartView({
         >
             <ComposedChart data={data} margin={CHART_MARGIN}>
                 <ChartValueAxis
+                    isZeroLabelAtEnd={(result.netP10.at(-1) ?? 0) > 0}
                     scale={scale}
                     text={currencyTicks(format, scale)}
                     zeroLabel={t('line.breakEven')}

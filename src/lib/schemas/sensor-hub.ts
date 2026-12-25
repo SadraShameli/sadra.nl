@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     formChoiceIdSchema,
     formNonNegativeWholeNumberSchema,
@@ -42,7 +43,7 @@ export type LocationUpdateInput = z.infer<typeof locationUpdateSchema>;
 
 export const deviceCreateSchema = z.object({
     device_id: formPositiveWholeNumberSchema(),
-    location_id: formChoiceIdSchema(),
+    location_id: formChoiceIdSchema(errorText('sensorHub.pickLocation')),
     loudness_threshold: formNonNegativeWholeNumberSchema(),
     name: formNameSchema(256),
     register_interval: formNonNegativeWholeNumberSchema(),
@@ -51,7 +52,7 @@ export type DeviceCreateInput = z.infer<typeof deviceCreateSchema>;
 
 export const deviceUpdateSchema = z.object({
     id: serialIdSchema,
-    location_id: formChoiceIdSchema(),
+    location_id: formChoiceIdSchema(errorText('sensorHub.pickLocation')),
     loudness_threshold: formNonNegativeWholeNumberSchema(),
     name: formNameSchema(256),
     register_interval: formNonNegativeWholeNumberSchema(),
@@ -78,22 +79,17 @@ export const recordingRenameSchema = z.object({
 export type RecordingRenameInput = z.infer<typeof recordingRenameSchema>;
 
 export const readingCreateAdminSchema = z.object({
-    deviceId: formChoiceIdSchema(),
-    sensorId: formChoiceIdSchema(),
+    deviceId: formChoiceIdSchema(errorText('sensorHub.pickDevice')),
+    sensorId: formChoiceIdSchema(errorText('sensorHub.pickSensor')),
     value: formNumberSchema(),
 });
 export type ReadingCreateAdminInput = z.infer<typeof readingCreateAdminSchema>;
 
 export const recordingCreateAdminSchema = z.object({
-    deviceId: formChoiceIdSchema(),
+    deviceId: formChoiceIdSchema(errorText('sensorHub.pickDevice')),
     fileBase64: z.string().min(1).max(50_000_000),
     fileName: z.string().min(1).max(256),
 });
 export type RecordingCreateAdminInput = z.infer<
     typeof recordingCreateAdminSchema
 >;
-
-export const tradingPlanCreateSchema = z.object({
-    name: formNameSchema(256),
-});
-export type TradingPlanCreateInput = z.infer<typeof tradingPlanCreateSchema>;

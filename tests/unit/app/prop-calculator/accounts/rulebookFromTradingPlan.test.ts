@@ -11,11 +11,11 @@ import {
     TEXT_FIELDS,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/rulebook/rulebookFormValues';
 import {
-    describeTradingPlanImportChange,
     rulebookFromTradingPlan,
     type TradingPlanImportChange,
     TradingPlanImportField,
     TradingPlanImportOutcome,
+    tradingPlanImportRow,
     type TradingPlanRisk,
     tradingPlanSourceFrom,
     TradingPlanSourceKind,
@@ -91,7 +91,6 @@ describe('rulebookFromTradingPlan', () => {
             outcome: TradingPlanImportOutcome.Applied,
             planValue: 200,
             rulebookValue: 25_000,
-            source: RuleSource.HardRule5,
         });
         expect(
             changeOf(result.changes, TradingPlanImportField.MaxTradesPerWindow),
@@ -100,7 +99,6 @@ describe('rulebookFromTradingPlan', () => {
             outcome: TradingPlanImportOutcome.Applied,
             planValue: 2,
             rulebookValue: 1,
-            source: RuleSource.HardRule6,
         });
         expect(result.hasChanges).toBe(true);
         expect(rulebookSchema.safeParse(result.rulebook).success).toBe(true);
@@ -149,17 +147,6 @@ describe('rulebookFromTradingPlan', () => {
         expect(imported.rulebook.liveTransfer).toEqual({
             hazardPerPaidPayoutByFirm: { mffu: 0.1 },
         });
-        expect(imported.deviation.after).toEqual(
-            rulebookDeviation({
-                ...base,
-                execution: { maxTradesPerWindow: 3 },
-                funded: {
-                    ...base.funded,
-                    riskCents: 15_000,
-                    takeProfitCents: 30_000,
-                },
-            }),
-        );
     });
 
     it('does not mutate the rulebook it was given', () => {
@@ -185,7 +172,6 @@ describe('rulebookFromTradingPlan', () => {
             field: TradingPlanImportField.EvalRisk,
             outcome: TradingPlanImportOutcome.NotStored,
             planValue: 900,
-            source: RuleSource.HardRule3,
         });
         expect(result.rulebook).toEqual(DEFAULT_RULEBOOK);
         expect(result.hasChanges).toBe(false);
@@ -196,14 +182,17 @@ describe('rulebookFromTradingPlan', () => {
             DEFAULT_RULEBOOK,
             risk({ evalDollars: 900 }),
         );
-        const text = describeTradingPlanImportChange(
-            RULEBOOK_TEXT,
-            changeOf(result.changes, TradingPlanImportField.EvalRisk),
-        );
-        expect(text).toContain(
-            'not used, because in the eval you risk the most that the plan allows',
-        );
-        expect(text).toContain('$900');
+        expect(
+            tradingPlanImportRow(
+                RULEBOOK_TEXT,
+                changeOf(result.changes, TradingPlanImportField.EvalRisk),
+            ),
+        ).toEqual({
+            after: null,
+            note: 'Your plan says $900, but in the eval you risk the most that the plan of the firm allows.',
+            now: null,
+            setting: 'Risk per eval trade',
+        });
     });
 
     it('treats an eval risk of zero as not stored too, not as a zero value', () => {
@@ -233,11 +222,11 @@ describe('rulebookFromTradingPlan', () => {
             expect(change).not.toHaveProperty('importedValue');
         }
         expect(
-            describeTradingPlanImportChange(
+            tradingPlanImportRow(
                 RULEBOOK_TEXT,
                 changeOf(result.changes, TradingPlanImportField.FundedRisk),
             ),
-        ).toContain('$300');
+        ).toMatchObject({ after: '$300', now: '$300' });
     });
 
     it('reports values equal to the rulebook as unchanged', () => {
@@ -272,9 +261,9 @@ describe('rulebookFromTradingPlan', () => {
         expect(row.outcome).toBe(TradingPlanImportOutcome.Rejected);
         expect(row).not.toHaveProperty('importedValue');
         expect(result.rulebook.execution.maxTradesPerWindow).toBe(1);
-        expect(describeTradingPlanImportChange(RULEBOOK_TEXT, row)).toMatch(
-            /cannot be used/,
-        );
+        const shown = tradingPlanImportRow(RULEBOOK_TEXT, row);
+        expect(shown).toMatchObject({ after: '1', now: '1' });
+        expect(shown.note).toContain('Your trading plan has');
     });
 
     it.each([
@@ -381,7 +370,6 @@ describe('rulebookFromTradingPlan funded reward multiple', () => {
             outcome: TradingPlanImportOutcome.Scaled,
             rewardMultiple: 2,
             rulebookValue: 50_000,
-            source: RuleSource.HardRule5,
         });
         expect(rulebookSchema.safeParse(result.rulebook).success).toBe(true);
     });
@@ -428,12 +416,20 @@ describe('rulebookFromTradingPlan funded reward multiple', () => {
             DEFAULT_RULEBOOK,
             risk({ fundedDollars: 200 }),
         );
-        const text = describeTradingPlanImportChange(
-            RULEBOOK_TEXT,
-            changeOf(result.changes, TradingPlanImportField.FundedTakeProfit),
-        );
-        expect(text).toContain('$500 becomes $400');
-        expect(text).toContain('2R');
+        expect(
+            tradingPlanImportRow(
+                RULEBOOK_TEXT,
+                changeOf(
+                    result.changes,
+                    TradingPlanImportField.FundedTakeProfit,
+                ),
+            ),
+        ).toEqual({
+            after: '$400',
+            note: 'You still win 2R per trade.',
+            now: '$500',
+            setting: 'Take profit, funded',
+        });
     });
 
     it('adds no take profit row when the funded risk does not change', () => {
@@ -462,10 +458,10 @@ describe('rulebookFromTradingPlan funded reward multiple', () => {
         expect(row.outcome).toBe(TradingPlanImportOutcome.Rejected);
         expect(
             englishErrorText(
-                describeTradingPlanImportChange(RULEBOOK_TEXT, row),
+                tradingPlanImportRow(RULEBOOK_TEXT, row).note ?? '',
             ),
         ).toContain(
-            '(the funded take profit scaled to keep the reward multiple: ',
+            'the funded take profit scaled to keep the reward multiple: ',
         );
         expect(result.rulebook.funded).toEqual(DEFAULT_RULEBOOK.funded);
         expect(result.hasChanges).toBe(false);
@@ -482,77 +478,27 @@ describe('rulebookFromTradingPlan funded reward multiple', () => {
     });
 });
 
-describe('rulebookFromTradingPlan deviation diff', () => {
-    it('shows the deviations the import adds against the skill defaults', () => {
-        const result = rulebookFromTradingPlan(
-            DEFAULT_RULEBOOK,
-            risk({ fundedDollars: 200, maxTradesPerWindow: 2 }),
-        );
-        expect(result.deviation.before).toEqual([]);
-        expect(result.deviation.after).toEqual(
-            rulebookDeviation(result.rulebook),
-        );
-        expect(result.deviation.added).toEqual([
-            RuleSource.HardRule5,
-            RuleSource.HardRule6,
-        ]);
-        expect(result.deviation.cleared).toEqual([]);
-    });
-
-    it('shows the deviations the import clears when the plan matches the skill', () => {
-        const result = rulebookFromTradingPlan(
-            customRulebook(),
-            DEFAULT_PLAN.risk,
-        );
-        expect(result.deviation.before).toEqual([
-            RuleSource.HardRule5,
-            RuleSource.HardRule6,
-        ]);
-        expect(result.deviation.after).toEqual([]);
-        expect(result.deviation.added).toEqual([]);
-        expect(result.deviation.cleared).toEqual([
-            RuleSource.HardRule5,
-            RuleSource.HardRule6,
-        ]);
-    });
-
-    it('keeps deviations the import does not touch in both before and after', () => {
-        const base: RulebookParameters = {
-            ...structuredClone(DEFAULT_RULEBOOK),
-            payout: { ...DEFAULT_RULEBOOK.payout, requestCents: 100_000 },
-        };
-        const result = rulebookFromTradingPlan(
-            base,
-            risk({ fundedDollars: 200 }),
-        );
-        expect(result.deviation.before).toEqual([RuleSource.PayoutSize]);
-        expect(result.deviation.after).toEqual([
-            RuleSource.HardRule5,
-            RuleSource.PayoutSize,
-        ]);
-        expect(result.deviation.added).toEqual([RuleSource.HardRule5]);
-        expect(result.deviation.cleared).toEqual([]);
-    });
-});
-
-describe('describeTradingPlanImportChange', () => {
+describe('tradingPlanImportRow', () => {
     it('states the plan value and the rulebook value it replaces', () => {
         const result = rulebookFromTradingPlan(
             DEFAULT_RULEBOOK,
             risk({ fundedDollars: 175, maxTradesPerWindow: 3 }),
         );
-        const funded = describeTradingPlanImportChange(
-            RULEBOOK_TEXT,
-            changeOf(result.changes, TradingPlanImportField.FundedRisk),
-        );
-        expect(funded).toContain('$250');
-        expect(funded).toContain('$175');
-        const trades = describeTradingPlanImportChange(
-            RULEBOOK_TEXT,
-            changeOf(result.changes, TradingPlanImportField.MaxTradesPerWindow),
-        );
-        expect(trades).toContain('1');
-        expect(trades).toContain('3');
+        expect(
+            tradingPlanImportRow(
+                RULEBOOK_TEXT,
+                changeOf(result.changes, TradingPlanImportField.FundedRisk),
+            ),
+        ).toMatchObject({ after: '$175', now: '$250' });
+        expect(
+            tradingPlanImportRow(
+                RULEBOOK_TEXT,
+                changeOf(
+                    result.changes,
+                    TradingPlanImportField.MaxTradesPerWindow,
+                ),
+            ),
+        ).toMatchObject({ after: '3', now: '1' });
     });
 
     it('never uses an em dash', () => {
@@ -576,7 +522,7 @@ describe('describeTradingPlanImportChange', () => {
         ]) {
             for (const change of result.changes) {
                 expect(
-                    describeTradingPlanImportChange(RULEBOOK_TEXT, change),
+                    JSON.stringify(tradingPlanImportRow(RULEBOOK_TEXT, change)),
                 ).not.toContain(EM_DASH);
             }
         }
@@ -838,13 +784,13 @@ describe('rulebook form values', () => {
         expect(
             issuePaths({
                 ...values,
-                eval: { ...values.eval, mffSearchFractions: '0.2, 0.3' },
+                eval: { ...values.eval, mffSearchFractions: '20, 30' },
             }),
         ).toEqual(['eval.mffSearchFractions']);
         expect(
             issuePaths({
                 ...values,
-                eval: { ...values.eval, mffSearchFractions: '0.5, -0.5, 1' },
+                eval: { ...values.eval, mffSearchFractions: '50, -50, 100' },
             }),
         ).toEqual(['eval.mffSearchFractions']);
     });
@@ -906,7 +852,7 @@ describe('rulebook form codec module', () => {
             ),
             ok: false,
         });
-        expect(parseText(FieldKind.Fractions, '0.2, 0.8')).toEqual({
+        expect(parseText(FieldKind.Fractions, '20, 80')).toEqual({
             ok: true,
             value: [0.2, 0.8],
         });
@@ -951,7 +897,6 @@ describe('rulebook form codec module', () => {
     it('describes every text field with its kind and skill source', () => {
         expect(TEXT_FIELDS['funded.riskCents']).toMatchObject({
             kind: FieldKind.Money,
-            source: RuleSource.HardRule5,
         });
         expect(
             TEXT_FIELDS['alerts.evalDaysRemainingWarning'].source,

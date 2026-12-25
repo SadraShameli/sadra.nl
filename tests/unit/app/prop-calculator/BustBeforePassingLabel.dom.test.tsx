@@ -21,7 +21,7 @@ import { formatPercent } from '~/lib/format';
 import { type SimOutputs, simulate } from '~/lib/prop-calculator';
 
 import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
-import { statStripValue } from './statStripValue';
+import { statStripCaption } from './statStripValue';
 
 vi.mock('~/components/ui/info-popover', () => ({
     default: ({ children, title }: { children: ReactNode; title: string }) => (
@@ -29,7 +29,7 @@ vi.mock('~/components/ui/info-popover', () => ({
     ),
 }));
 
-describe('the simulator results (PT-93, F-V9, F-V13): "Bust before passing" naming and the attempt economics card', () => {
+describe('the simulator results (PT-93, F-V9, F-V13): the lost evals and the attempt economics card', () => {
     let container: HTMLDivElement;
     let root: Root;
     let result: SimOutputs;
@@ -65,19 +65,12 @@ describe('the simulator results (PT-93, F-V9, F-V13): "Bust before passing" nami
         vi.unstubAllGlobals();
     });
 
-    it('renders the KPI label "Bust before passing" with the bust probability as its value', () => {
+    it('says the share of lost evals once, under the chance to pass', () => {
+        const lost = formatPercent(result.bustProbability);
         expect(
-            statStripValue(container, 'Lost before passing')?.textContent,
-        ).toBe(formatPercent(result.bustProbability));
-    });
-
-    it('titles the KPI info with the same name and the shared description', () => {
-        const info = container.querySelector(
-            '[data-info-title="Lost before passing"]',
-        );
-        expect(info?.textContent).toBe(
-            kpiDescription(TOOL_PAGES_TEXT, 'bustBeforePassing'),
-        );
+            statStripCaption(container, 'Chance to pass')?.textContent,
+        ).toContain(`${lost} lost`);
+        expect(container.textContent).not.toContain('Lost before passing');
     });
 
     it('never says "Risk of ruin" anywhere on the page', () => {

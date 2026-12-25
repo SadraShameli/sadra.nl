@@ -4,15 +4,17 @@ import { lazy, type ReactNode } from 'react';
 
 import { PendingSentence } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/PendingSentence';
 import { ChartSize } from '~/components/ChartSkeleton';
-import { FilterToolbar } from '~/components/FilterToolbar';
 import { NearViewport } from '~/components/NearViewport';
-import { ToolPanel } from '~/components/ToolPanel';
 import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
+import { ToolSectionId } from '~/lib/site/toolSectionIds';
 
 import { PlotPlaceholder } from './charts/PlotPlaceholder';
 import ChartTypeSelector from './ChartTypeSelector';
 import { panelDescription } from './kpiDescriptions';
+import PercentileBar from './PercentileBar';
+import { PRINT_READY_AFTER_MS } from './printReady';
+import { ToolSection } from './ToolSection';
 import { ChartType } from './types';
 
 const DaysToPassHistogramView = lazy(
@@ -31,9 +33,14 @@ const PassRateByDayChartView = lazy(
     () => import('./charts/PassRateByDayChartView'),
 );
 
+const PayoutCountChartView = lazy(
+    () => import('./charts/PayoutCountChartView'),
+);
+
 const NEAR_PX = 300;
 
 interface ChartPanelProperties {
+    accountSize: number;
     chartType: ChartType;
     maxEvalDays: number;
     onChartTypeChange: (next: ChartType) => void;
@@ -47,6 +54,7 @@ const SUBTITLE_COUNTS: Record<ChartType, (result: SimOutputs) => number> = {
     [ChartType.Equity]: (r) => r.sampleEquityCurves.length,
     [ChartType.FinalBalanceHistogram]: (r) => r.finalBalances.length,
     [ChartType.PassRate]: (r) => r.daysToPassValues.length,
+    [ChartType.PayoutCount]: (r) => r.fundedPayoutValues.length,
 };
 
 const X_AXIS_KEY = {
@@ -55,16 +63,18 @@ const X_AXIS_KEY = {
     [ChartType.Equity]: 'axis.tradingDay',
     [ChartType.FinalBalanceHistogram]: 'axis.finalBalance',
     [ChartType.PassRate]: 'axis.tradingDay',
+    [ChartType.PayoutCount]: 'axis.payoutCount',
 } as const satisfies Record<ChartType, string>;
 
 export default function ChartPanel({
+    accountSize,
     chartType,
     maxEvalDays,
     onChartTypeChange,
     result,
     totalTrials,
 }: ChartPanelProperties) {
-    const { t } = useText('propTools');
+    const { format, t } = useText('propTools');
     const pagesText = useText('propToolPages');
     const chartText = useText('propToolPages.chart');
     const placeholder = (
@@ -76,32 +86,40 @@ export default function ChartPanel({
     const subtitle = (count: string) =>
         t(`chart.subtitle.${chartType}`, { count });
     return (
-        <ToolPanel
-            className="app-prop-calculator__chart-panel"
-            description={
-                result === null ? (
-                    <PendingSentence className="w-8" write={subtitle} />
-                ) : (
-                    subtitle(String(SUBTITLE_COUNTS[chartType](result)))
-                )
-            }
-            info={panelDescription(pagesText, chartType)}
-            title={t(`chart.title.${chartType}`)}
-            titleAs="h3"
-        >
-            <FilterToolbar label={t('chart.options')}>
+        <ToolSection
+            actions={
                 <ChartTypeSelector
                     onChange={onChartTypeChange}
                     value={chartType}
                 />
-            </FilterToolbar>
-
-            <NearViewport fallback={placeholder} margin={NEAR_PX}>
+            }
+            description={
+                result === null ? (
+                    <PendingSentence className="w-8" write={subtitle} />
+                ) : (
+                    subtitle(format.count(SUBTITLE_COUNTS[chartType](result)))
+                )
+            }
+            id={ToolSectionId.Charts}
+            info={panelDescription(pagesText, chartType)}
+            isPanel
+            title={t('chart.heading')}
+        >
+            <NearViewport
+                fallback={placeholder}
+                idleAfterMs={PRINT_READY_AFTER_MS}
+                margin={NEAR_PX}
+            >
                 {result === null
                     ? placeholder
                     : chartOf(chartType, result, maxEvalDays, totalTrials)}
             </NearViewport>
-        </ToolPanel>
+            <ChartPercentiles
+                accountSize={accountSize}
+                chartType={chartType}
+                result={result}
+            />
+        </ToolSection>
     );
 }
 
@@ -130,6 +148,67 @@ function chartOf(
                     maxEvalDays={maxEvalDays}
                     result={result}
                     totalTrials={totalTrials}
+                />
+            );
+        }
+        case ChartType.PayoutCount: {
+            return <PayoutCountChartView result={result} />;
+        }
+    }
+}
+
+function ChartPercentiles({
+    accountSize,
+    chartType,
+    result,
+}: Pick<ChartPanelProperties, 'accountSize' | 'chartType' | 'result'>) {
+    const { format, t } = useText('propTools');
+    switch (chartType) {
+        case ChartType.DaysToPassHistogram: {
+            return result?.daysToPassValues.length === 0 ? null : (
+                <PercentileBar
+                    formatValue={format.days}
+                    label={t(`chart.selector.${chartType}`)}
+                    percentiles={
+                        result === null
+                            ? null
+                            : {
+                                  p5: result.daysToPassP5,
+                                  p25: result.daysToPassP25,
+                                  p50: result.daysToPassP50,
+                                  p75: result.daysToPassP75,
+                                  p95: result.daysToPassP95,
+                              }
+                    }
+                />
+            );
+        }
+        case ChartType.Drawdown:
+        case ChartType.Equity:
+        case ChartType.PassRate:
+        case ChartType.PayoutCount: {
+            return null;
+        }
+        case ChartType.FinalBalanceHistogram: {
+            return (
+                <PercentileBar
+                    formatValue={format.compactCurrency}
+                    label={t(`chart.selector.${chartType}`)}
+                    percentiles={
+                        result === null
+                            ? null
+                            : {
+                                  p5: result.finalBalanceP5,
+                                  p25: result.finalBalanceP25,
+                                  p50: result.finalBalanceP50,
+                                  p75: result.finalBalanceP75,
+                                  p95: result.finalBalanceP95,
+                              }
+                    }
+                    referenceLine={{
+                        label: t('chart.startingBalance'),
+                        value: accountSize,
+                    }}
                 />
             );
         }

@@ -2,7 +2,6 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
-import { type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { AuthCard } from '~/app/[locale]/(auth)/_components/AuthCard';
@@ -15,6 +14,7 @@ import { PasswordRules } from '~/app/[locale]/(auth)/_components/PasswordRules';
 import { savePendingEmail } from '~/app/[locale]/(auth)/_components/pendingEmail';
 import { SubmitButton } from '~/app/[locale]/(auth)/_components/SubmitButton';
 import { useAuthAttempt } from '~/app/[locale]/(auth)/_components/useAuthAttempt';
+import { useConfirmRecheck } from '~/app/[locale]/(auth)/_components/useConfirmRecheck';
 import { FormPasswordField, FormTextField } from '~/components/FormFields';
 import { ObjectCardNotice } from '~/components/ObjectCardNotice';
 import { MemberCard } from '~/components/objects';
@@ -22,19 +22,19 @@ import { useOnLeave } from '~/components/useOnLeave';
 import { authClient } from '~/lib/auth/client';
 import { EmailLink } from '~/lib/auth/EmailLink';
 import { useAuthErrorText } from '~/lib/auth/useAuthErrorText';
-import { useRouter } from '~/lib/i18n/navigation';
+import { Link, useRouter } from '~/lib/i18n/navigation';
 import { useMailLinkPath } from '~/lib/i18n/useMailLinkPath';
-import { type SignupInput, signupInputSchema } from '~/lib/schemas/auth';
+import {
+    isListedPasswordError,
+    type SignupInput,
+    signupInputSchema,
+} from '~/lib/schemas/auth';
 import { currentCallbackUrl } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
 
-const EXISTING_USER_CODE = 'USER_ALREADY_EXISTS';
-
 export function SignupForm({
-    notice,
     providers,
 }: {
-    readonly notice?: ReactNode;
     readonly providers: readonly OAuthProvider[];
 }) {
     const t = useTranslations('auth');
@@ -47,10 +47,13 @@ export function SignupForm({
         mode: 'onTouched',
         resolver: zodResolver(signupInputSchema),
     });
-    const { control, formState } = form;
-    const [name, email, password] = useWatch({
+    const { control } = form;
+    const [name, password] = useWatch({
         control,
-        name: ['name', 'email', 'password'],
+        name: ['name', 'password'],
+    });
+    useConfirmRecheck(password, () => {
+        if (form.getFieldState('confirm').invalid) void form.trigger('confirm');
     });
     useOnLeave(() => {
         form.resetField('password');
@@ -66,15 +69,6 @@ export function SignupForm({
                 name: data.name,
                 password: data.password,
             });
-            if (error?.code?.startsWith(EXISTING_USER_CODE)) {
-                form.setError(
-                    'email',
-                    { message: t('signup.taken') },
-                    { shouldFocus: true },
-                );
-                attempt.refuse(null);
-                return null;
-            }
             if (error) return authErrorText(error, t('signup.failed'));
             savePendingEmail({
                 email: data.email,
@@ -103,23 +97,9 @@ export function SignupForm({
                 </>
             }
             heading="signup"
-            object={
-                <MemberCard
-                    email={email}
-                    name={name}
-                    refusals={attempt.refusals}
-                />
-            }
+            object={<MemberCard name={name} refusals={attempt.refusals} />}
             refusals={attempt.refusals}
         >
-            {notice}
-            <ObjectCardNotice>{attempt.failure}</ObjectCardNotice>
-            {providers.length === 0 ? null : (
-                <>
-                    <OAuthButtons providers={providers} />
-                    <OrDivider />
-                </>
-            )}
             <form
                 className="app-auth__form"
                 method="post"
@@ -146,22 +126,44 @@ export function SignupForm({
                     control={control}
                     label={t('fields.password')}
                     name="password"
+                    requirements={{
+                        covers: isListedPasswordError,
+                        list: <PasswordRules password={password} />,
+                    }}
                 />
-                {password !== '' || formState.errors.password ? (
-                    <PasswordRules password={password} />
-                ) : null}
                 <FormPasswordField
                     autoComplete="new-password"
                     control={control}
                     label={t('fields.confirmPassword')}
                     name="confirm"
                 />
+                <ObjectCardNotice>{attempt.failure}</ObjectCardNotice>
                 <SubmitButton
                     isPending={attempt.isPending}
                     label={t('signup.submit')}
                     pendingLabel={t('signup.submitting')}
                 />
+                <p className="app-auth__terms">
+                    {t.rich('signup.terms', {
+                        privacy: (chunks) => (
+                            <Link href={routes.legal.privacy}>{chunks}</Link>
+                        ),
+                        terms: (chunks) => (
+                            <Link href={routes.legal.terms}>{chunks}</Link>
+                        ),
+                    })}
+                </p>
             </form>
+            {providers.length === 0 ? null : (
+                <>
+                    <OrDivider />
+                    <OAuthButtons
+                        onFailure={attempt.refuse}
+                        onStart={attempt.reset}
+                        providers={providers}
+                    />
+                </>
+            )}
         </AuthCard>
     );
 }
