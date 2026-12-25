@@ -39,6 +39,8 @@ export const payoutGateMessages = {
         count: '{gate}: {countText} {count, plural, one {more} other {more}}',
         days: '{gate}: {countText} {count, plural, one {day} other {days}} left',
         dollars: '{gate}: {amount} more needed',
+        dollarsSpread:
+            '{gate}: {amount} more needed, at most {largest} on one day',
     },
     wait: {
         calendarDays:
@@ -46,6 +48,8 @@ export const payoutGateMessages = {
         never: 'This payout is no longer possible',
         noClosedForm: 'You need more profit or time',
         profit: 'You need {amount} more profit',
+        profitSpread:
+            'You need {amount} more profit, at most {largest} on one day',
         qualifyingDays:
             'You need {countText} more {count, plural, one {payout day} other {payout days}}',
         someProfit: 'You still need profit',

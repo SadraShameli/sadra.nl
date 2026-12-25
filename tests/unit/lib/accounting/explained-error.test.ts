@@ -104,6 +104,17 @@ describe('ExplainedError', () => {
         );
     });
 
+    it('keeps the words of the provider in a refusal that an earlier import stored', () => {
+        expect(
+            withoutRawAnswers(
+                '[MUTA_020] The VAT code is not valid (status=422)',
+                inDutch,
+            ),
+        ).toBe(
+            'eBoekhouden accepteert dit niet. Controleer de grootboekrekening, de btw-code, de datum en het bedrag. eBoekhouden meldt: “The VAT code is not valid”.',
+        );
+    });
+
     it.each([
         ['a link', '<a href="/x?state=hidden0value">retry</a>'],
         [

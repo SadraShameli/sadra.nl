@@ -1116,6 +1116,32 @@ describe('CopyGroupsView', () => {
         ]);
     });
 
+    it('keeps one window while it adds a group with an account, and says when only the group was made', async () => {
+        answerWith([], [account('funded-b')]);
+        harness.outcomes.set('copyGroup.create', MAIN);
+        harness.outcomes.set('copyGroup.assign', new Error('Failed to fetch'));
+        harness.held.add('copyGroup.assign');
+        render();
+        chooseRowAction('funded-b', 'Add copy group with this account');
+        typeInto(nameField(), 'Main copy');
+        harness.invalidate.mockImplementationOnce(() => {
+            answerWith([MAIN], [account('funded-b')]);
+            return Promise.resolve();
+        });
+        await submitWindow('Add copy group');
+        render();
+        expect(callsTo('copyGroup.assign')).toEqual([
+            { accountId: 'funded-b', copyGroupId: MAIN.id },
+        ]);
+        expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+        expect(nameField().value).toBe('Main copy');
+
+        releaseHeld();
+        await settle();
+        expect(harness.toastError).toHaveBeenCalledWith('Failed to fetch');
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+    });
+
     it('reports any other assign failure as a toast', async () => {
         answerWith([MAIN], [account('funded-b')]);
         harness.outcomes.set('copyGroup.assign', new Error('Failed to fetch'));

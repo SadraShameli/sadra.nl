@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PENDING_WORKOUT } from '~/app/[locale]/(dashboard)/profile/lifting/_components/pendingRecords';
 import { TooltipProvider } from '~/components/ui/tooltip';
 
+const harness = vi.hoisted((): { read: unknown } => ({ read: undefined }));
+
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('~/trpc/react', async () => {
@@ -26,10 +28,7 @@ vi.mock('~/trpc/react', async () => {
                 workout: {
                     delete: idle,
                     get: {
-                        query: (
-                            _input: unknown,
-                            { initialData }: { initialData: unknown },
-                        ) => ({ data: initialData, isError: false }),
+                        query: () => ({ data: harness.read, isError: false }),
                     },
                 },
             },
@@ -50,6 +49,7 @@ describe('the page of a workout', () => {
 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        harness.read = undefined;
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);

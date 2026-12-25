@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 import { Slider } from '~/components/ui/slider';
 import { useLocaleFormat } from '~/lib/i18n/useText';
@@ -16,6 +16,16 @@ export function RecordingTimeline({
 }) {
     const t = useTranslations('sensorHub.player');
     const format = useLocaleFormat();
+    const isShown = useRef(false);
+    useEffect(() => {
+        isShown.current = true;
+        return () => {
+            isShown.current = false;
+            queueMicrotask(() => {
+                if (!isShown.current) audio.pause();
+            });
+        };
+    }, [audio]);
     const time = useSyncExternalStore(
         (onChange) => {
             const listening = new AbortController();

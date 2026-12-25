@@ -36,7 +36,7 @@ describe('isPurchaseInvoice', () => {
         );
     });
 
-    it('is true for a refund regardless of direction', () => {
+    it('is true for a refund that comes in', () => {
         expect(
             isPurchaseInvoice({
                 ...baseBooking,
@@ -70,7 +70,7 @@ describe('invoicePayload', () => {
 
     it('negates the amount for a refund', () => {
         const payload = invoicePayload(
-            { ...baseBooking, isRefund: true },
+            { ...baseBooking, direction: 'IN', isRefund: true },
             'contact-1',
         );
         expect(payload.detailsAttributes[0]?.price).toBe(-120.5);
@@ -81,6 +81,18 @@ describe('invoicePayload', () => {
         expect(payload.detailsAttributes[0]?.description).toBe(
             'TX-1234567890 | Anthropic Ireland | Wise EUR | EUR+fee0.50',
         );
+    });
+});
+
+describe('an old booking that is money out and still marked as a refund', () => {
+    const booking: Booking = { ...baseBooking, isRefund: true };
+
+    it('is booked as the money out that the table shows', () => {
+        expect(isPurchaseInvoice(booking)).toBe(true);
+        expect(
+            invoicePayload(booking, 'contact-1').detailsAttributes[0]?.price,
+        ).toBe(120.5);
+        expect(paymentPayload(booking).price).toBe(120.5);
     });
 });
 
@@ -97,7 +109,11 @@ describe('paymentPayload', () => {
     });
 
     it('matches the invoice amount sign for a refund', () => {
-        const payload = paymentPayload({ ...baseBooking, isRefund: true });
+        const payload = paymentPayload({
+            ...baseBooking,
+            direction: 'IN',
+            isRefund: true,
+        });
         expect(payload.price).toBe(-120.5);
     });
 });

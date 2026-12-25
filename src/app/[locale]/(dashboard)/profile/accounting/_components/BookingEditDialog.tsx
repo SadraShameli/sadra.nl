@@ -126,7 +126,7 @@ export function BookingEditDialog({
             counterpartLedger: values.counterpartLedger,
             counterpartName,
             direction: values.direction,
-            isRefund: values.isRefund,
+            isRefund: values.direction === 'IN' && values.isRefund,
             taxCode: values.taxCode,
         });
         onClose();

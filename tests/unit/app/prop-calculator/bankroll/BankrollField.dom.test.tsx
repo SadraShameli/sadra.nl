@@ -98,12 +98,12 @@ describe('BankrollField', () => {
     });
 
     it.each([
-        [Locale.English, '8,000', '8,0005', 80_005],
+        [Locale.English, '8,000', '80005', 80_005],
         [Locale.English, '8,000', '56000', 56_000],
-        [Locale.Dutch, '8.000', '8.0005', 80_005],
+        [Locale.Dutch, '8.000', '80005', 80_005],
         [Locale.Dutch, '8.000', '56000,5', 56_000.5],
     ])(
-        'keeps the shown amount while it is edited in %s: %s to %s',
+        'groups the shown amount, but not while it is edited in %s: %s to %s',
         (locale, shown, typed, value) => {
             render(BankrollNumberId.Bankroll, locale);
             typeInto(input(), '8000');
@@ -111,7 +111,7 @@ describe('BankrollField', () => {
             act(() => input().blur());
             expect(input().value).toBe(shown);
             act(() => input().focus());
-            expect(input().value).toBe(shown);
+            expect(input().value).toBe('8000');
             typeInto(input(), typed);
             expect(input().value).toBe(typed);
             expect(container.textContent).toContain(`"bankroll":${value}`);

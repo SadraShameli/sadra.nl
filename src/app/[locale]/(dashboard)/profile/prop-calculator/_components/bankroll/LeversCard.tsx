@@ -68,6 +68,7 @@ const LEVER_LISTS = [
 ] as const;
 
 export function LeversCard({ fields }: { readonly fields: BankrollFields }) {
+    const toolText = useText('propToolPages');
     const { t } = useText('propToolPages.bankroll.levers');
     const { rulebookSource, variant } = useBankrollVariant();
 
@@ -81,7 +82,11 @@ export function LeversCard({ fields }: { readonly fields: BankrollFields }) {
         candidates.tradesPerDay !== null ||
         candidates.requestSizes !== null;
 
-    const canRun = bankroll !== null && hasCandidates;
+    const isRefused = fields.hasRefused([
+        BankrollNumberId.Bankroll,
+        ...LEVER_LISTS,
+    ]);
+    const canRun = bankroll !== null && hasCandidates && !isRefused;
     const requestKey = canRun
         ? stableJson({ bankroll, candidates, variant })
         : null;
@@ -101,6 +106,8 @@ export function LeversCard({ fields }: { readonly fields: BankrollFields }) {
             ? worker.state.result.rows
             : null;
 
+    const hasLadder = variant.evalDayPolicy !== undefined;
+
     return (
         <BankrollSection
             headingId="bankroll-levers-heading"
@@ -116,10 +123,7 @@ export function LeversCard({ fields }: { readonly fields: BankrollFields }) {
             {rows === null ? (
                 <BankrollRunStatus
                     emptyText={t('empty')}
-                    isRefused={fields.hasRefused([
-                        BankrollNumberId.Bankroll,
-                        ...LEVER_LISTS,
-                    ])}
+                    isRefused={isRefused}
                     isRequested={canRun}
                     skeleton={
                         <LeversTable
@@ -139,10 +143,22 @@ export function LeversCard({ fields }: { readonly fields: BankrollFields }) {
                 <>
                     <LeversTable isLoading={false} rows={rows} />
                     <p className="m-0 text-sm text-ink-muted">{t('changes')}</p>
-                    {LEVER_NOTES.filter((label) =>
-                        rows.some(
-                            (row) => row.label === label && !isSameAsBase(row),
-                        ),
+                    {hasLadder && rows.some(isEvalSizingRow) ? (
+                        <p className="m-0 text-sm text-ink-muted">
+                            {toolText.t('bankroll.evalLadder')}
+                        </p>
+                    ) : null}
+                    {LEVER_NOTES.filter(
+                        (label) =>
+                            !(
+                                hasLadder &&
+                                label ===
+                                    BankrollLeverLabel.ConflictsWithHardRule3
+                            ) &&
+                            rows.some(
+                                (row) =>
+                                    row.label === label && !isSameAsBase(row),
+                            ),
                     ).map((label) => (
                         <p className="m-0 text-sm text-ink-muted" key={label}>
                             {t(LEVER_LABEL_KEYS[label], {
@@ -164,6 +180,13 @@ function changeText(
 ): string {
     const { positive, text } = format.delta(current, base, kind);
     return positive === null ? format.count(0) : text;
+}
+
+function isEvalSizingRow({ kind }: BankrollLeverRowSummary): boolean {
+    return (
+        kind === BankrollLeverKind.Risk ||
+        kind === BankrollLeverKind.TradesPerDay
+    );
 }
 
 function isSameAsBase({

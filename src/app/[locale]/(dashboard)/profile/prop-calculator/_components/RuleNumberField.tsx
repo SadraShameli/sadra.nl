@@ -34,7 +34,8 @@ export function RuleNumberField({
         readonly text: string;
         readonly value: null | number;
     }>(null);
-    const wrongText = refused?.value === value ? refused.text : null;
+    if (refused !== null && refused.value !== value) setRefused(null);
+    const wrongText = refused?.text ?? null;
     const isLeftEmpty = value === null && (wrongText ?? '').trim() === '';
     useReportInvalidInput(field.id, wrongText !== null && !isLeftEmpty);
     return (

@@ -2,7 +2,7 @@
 
 import { ListChecks } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 
 import type { StoredAssessment } from '~/lib/trading/storedAssessment';
@@ -32,7 +32,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '~/components/ui/tooltip';
-import { Link, useRouter } from '~/lib/i18n/navigation';
+import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { routes } from '~/lib/site/routes';
 import { filterAssessments } from '~/lib/trading/analytics';
@@ -51,6 +51,8 @@ import {
     JournalFilters,
     type JournalFilterState,
 } from './journal/JournalFilters';
+
+const TYPING_PAUSE_MS = 250;
 
 const HIDDEN_AT_FIRST = { mental: false };
 
@@ -91,19 +93,48 @@ interface Row {
 }
 
 export function JournalView(properties: JournalViewProperties) {
-    const router = useRouter();
     const searchParameters = useSearchParams();
-    const state = useMemo(
+    const addressed = useMemo(
         () =>
             parseStateFromUrl(new URLSearchParams(searchParameters.toString())),
         [searchParameters],
     );
+    const [query, setQuery] = useState(addressed.query);
+    const [writtenQuery, setWrittenQuery] = useState(addressed.query);
+    const [seenQuery, setSeenQuery] = useState(addressed.query);
+    if (seenQuery !== addressed.query) {
+        setSeenQuery(addressed.query);
+        if (addressed.query !== writtenQuery) {
+            setWrittenQuery(addressed.query);
+            setQuery(addressed.query);
+        }
+    }
+    const typing = useRef<ReturnType<typeof setTimeout>>(undefined);
+    useEffect(() => () => clearTimeout(typing.current), []);
+    const state = useMemo(() => ({ ...addressed, query }), [addressed, query]);
+    const write = (next: JournalFilterState) => {
+        const parameters = buildSearchParameters(next);
+        setWrittenQuery(parameters.get('q'));
+        window.history.replaceState(
+            null,
+            '',
+            parameters.size === 0
+                ? window.location.pathname
+                : `?${parameters.toString()}`,
+        );
+    };
     return (
         <JournalScreen
             {...properties}
             onStateChange={(next) => {
-                const query = buildSearchParameters(next).toString();
-                router.replace(query ? `?${query}` : '?', { scroll: false });
+                clearTimeout(typing.current);
+                setQuery(next.query);
+                if (next.query === null || next.query === query) write(next);
+                else
+                    typing.current = setTimeout(
+                        () => write(next),
+                        TYPING_PAUSE_MS,
+                    );
             }}
             state={state}
         />

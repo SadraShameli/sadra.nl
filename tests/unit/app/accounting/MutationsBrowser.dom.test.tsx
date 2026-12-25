@@ -8,6 +8,7 @@ import { Locale } from '~/lib/i18n/Locale';
 import { localeFormat } from '~/lib/i18n/LocaleFormat';
 import { routes } from '~/lib/site/routes';
 
+import { typeInto } from '../../components/formDialog';
 import { pickOption } from '../prop-calculator/accounts/pickOption';
 
 interface Harness {
@@ -17,6 +18,8 @@ interface Harness {
         kind: string;
         label: string;
     }[];
+    entries: null | readonly object[];
+    isLedgersPending: boolean;
     ledgersError: null | { message: string };
     loaded: number;
     totalCount: null | number;
@@ -24,12 +27,15 @@ interface Harness {
 
 const harness = vi.hoisted((): Harness => ({
     credentials: [],
+    entries: null,
+    isLedgersPending: false,
     ledgersError: null,
     loaded: 137,
     totalCount: 137,
 }));
 
 const BANK_LEDGER_ID = '46557223';
+const COSTS_LEDGER_ID = '46557224';
 
 vi.mock('next/link', () => ({
     default: ({
@@ -65,7 +71,8 @@ vi.mock('~/trpc/react', async () => {
                     list: {
                         query: () => ({
                             data:
-                                harness.ledgersError === null
+                                harness.ledgersError === null &&
+                                !harness.isLedgersPending
                                     ? [
                                           {
                                               category: 'BAL',
@@ -74,10 +81,17 @@ vi.mock('~/trpc/react', async () => {
                                               externalId: BANK_LEDGER_ID,
                                               group: null,
                                           },
+                                          {
+                                              category: 'VW',
+                                              code: '0400',
+                                              description: 'Office costs',
+                                              externalId: COSTS_LEDGER_ID,
+                                              group: null,
+                                          },
                                       ]
                                     : undefined,
                             error: harness.ledgersError,
-                            isPending: false,
+                            isPending: harness.isLedgersPending,
                         }),
                     },
                 },
@@ -88,22 +102,24 @@ vi.mock('~/trpc/react', async () => {
                     list: {
                         query: () => {
                             return {
-                                data: Array.from(
-                                    { length: harness.loaded },
-                                    (_, index) => ({
-                                        amount: index === 0 ? 1906.86 : 12,
-                                        date: '2026-10-07',
-                                        description: null,
-                                        externalId: String(index + 1),
-                                        ledgerId: BANK_LEDGER_ID,
-                                        paymentReference: null,
-                                        rows: [],
-                                        type:
-                                            index === 0
-                                                ? MutationType.MoneyReceived
-                                                : MutationType.MoneySent,
-                                    }),
-                                ),
+                                data:
+                                    harness.entries ??
+                                    Array.from(
+                                        { length: harness.loaded },
+                                        (_, index) => ({
+                                            amount: index === 0 ? 1906.86 : 12,
+                                            date: '2026-10-07',
+                                            description: null,
+                                            externalId: String(index + 1),
+                                            ledgerId: BANK_LEDGER_ID,
+                                            paymentReference: null,
+                                            rows: [],
+                                            type:
+                                                index === 0
+                                                    ? MutationType.MoneyReceived
+                                                    : MutationType.MoneySent,
+                                        }),
+                                    ),
                                 error: null,
                                 isPending: false,
                             };
@@ -135,6 +151,8 @@ describe('the mutations table', () => {
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.credentials = [BOOKS];
+        harness.entries = null;
+        harness.isLedgersPending = false;
         harness.ledgersError = null;
         harness.loaded = 137;
         harness.totalCount = 137;
@@ -162,6 +180,78 @@ describe('the mutations table', () => {
         const body = container.querySelector('tbody')?.textContent ?? '';
         expect(body).toContain('1100 Wise EUR');
         expect(body).not.toContain(BANK_LEDGER_ID);
+    });
+
+    function receiveLedgers(): void {
+        harness.isLedgersPending = false;
+        render();
+    }
+
+    function searchForBank(): void {
+        const field = container.querySelector<HTMLInputElement>(
+            ':scope input[type="search"]',
+        );
+        if (field === null) throw new Error('no search field');
+        typeInto(field, 'wise eur');
+    }
+
+    function sortByLedger(): void {
+        const header = [
+            ...container.querySelectorAll<HTMLButtonElement>(
+                ':scope thead button',
+            ),
+        ].find((button) => button.textContent === 'Ledger');
+        act(() => {
+            header?.click();
+        });
+    }
+
+    function firstRow(): string | undefined {
+        return container.querySelector(':scope tbody tr')?.textContent;
+    }
+
+    describe('when the ledgers arrive after the entries', () => {
+        const DRAWN_FIRST = 25;
+
+        beforeEach(() => {
+            harness.entries = Array.from({ length: 40 }, (_, index) => ({
+                amount: 12,
+                date: '2026-10-07',
+                description: `Entry ${String(index + 1)}`,
+                externalId: String(index + 1),
+                ledgerId:
+                    index < DRAWN_FIRST ? BANK_LEDGER_ID : COSTS_LEDGER_ID,
+                paymentReference: null,
+                rows: [],
+                type: MutationType.MoneySent,
+            }));
+            harness.isLedgersPending = true;
+            render();
+        });
+
+        it('finds the entries that were already drawn by their ledger', () => {
+            receiveLedgers();
+            searchForBank();
+            expect(container.textContent).toContain('25 results');
+        });
+
+        it('finds them for a search that was typed before', () => {
+            searchForBank();
+            receiveLedgers();
+            expect(container.textContent).toContain('25 results');
+        });
+
+        it('sorts by the name of the ledger', () => {
+            receiveLedgers();
+            sortByLedger();
+            expect(firstRow()).toContain('0400 Office costs');
+        });
+
+        it('sorts again when the order was chosen before', () => {
+            sortByLedger();
+            receiveLedgers();
+            expect(firstRow()).toContain('0400 Office costs');
+        });
     });
 
     it('blames the failed ledger list instead of calling the ledger unknown', () => {

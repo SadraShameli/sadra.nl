@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { type RequestPurpose } from '~/lib/accounting/core/answerText';
 import { AccountingApiClientBase } from '~/lib/accounting/core/api-client';
 import {
     payloadFromResponse,
@@ -50,7 +51,15 @@ export class EBoekhoudenClient extends AccountingApiClientBase {
         return { Authorization: this.session.token };
     }
 
-    protected raiseError(status: number, body: unknown): never {
-        raiseForPayload(payloadFromResponse(status, body));
+    protected keys(): readonly string[] {
+        return [this.accessToken, this.session?.token ?? ''];
+    }
+
+    protected raiseError(
+        status: number,
+        body: unknown,
+        purpose: RequestPurpose,
+    ): never {
+        raiseForPayload(payloadFromResponse(status, body), purpose);
     }
 }

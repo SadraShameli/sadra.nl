@@ -172,6 +172,7 @@ export function UrlPageTabs<TValue extends string>({
     const search = searchParameters.toString();
     const requested = searchParameters.get(searchParameter);
     const [chosen, setChosen] = useState<ChosenTab<TValue> | null>(null);
+    if (chosen !== null && chosen.search !== search) setChosen(null);
     const addressed =
         tabs.find((tab) => tab.value === requested)?.value ?? defaultValue;
     return (

@@ -1,8 +1,11 @@
+import { toCouponDiscounts } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/couponDiscounts';
 import { riskPercentToDollars } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/riskConversion';
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/ToolPagesText';
 import { type CalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import { SizingMode } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/types';
 import {
+    type AttemptOutcomesToolsRequest,
+    type BankrollAttemptOutcomes,
     type BankrollPlanReference,
     type BankrollPlanVariantInputs,
     type BatchToolsRequest,
@@ -50,10 +53,10 @@ import {
     type BankrollPolicy,
     type BankrollTimelineResult,
 } from '~/lib/prop-calculator/portfolioTimeline';
-import { type SimOutputs } from '~/lib/prop-calculator/simulator';
 import { mean } from '~/lib/prop-calculator/stats';
 
-import { type BankrollValues } from './bankrollFields';
+import { SHARED_FIELDS } from './bankrollFields';
+import { type BankrollFields } from './useBankrollFields';
 
 export enum BankrollSetupStatus {
     NoPositiveEdge = 'no-positive-edge',
@@ -71,19 +74,27 @@ export interface BankrollBudgetPricing {
 
 export type BankrollCalculatorInputs = Pick<
     CalculatorState,
+    | 'activationDiscountPercent'
     | 'commissionPerRoundTrip'
+    | 'copyAccounts'
     | 'dayStop'
+    | 'evalDayPolicy'
+    | 'evalDiscountPercent'
     | 'fundedHorizonDays'
     | 'idleDayProbability'
     | 'instrument'
+    | 'linkActivationDiscount'
     | 'liveTransferHazard'
     | 'maxEvalDays'
+    | 'monthlySubscriptionDiscountPercent'
     | 'payoutRequestSize'
     | 'plan'
+    | 'resetDiscountPercent'
     | 'retainedCushion'
     | 'riskDollars'
     | 'riskPercent'
     | 'rrRatio'
+    | 'rungSizing'
     | 'seed'
     | 'sizingMode'
     | 'stopPoints'
@@ -139,8 +150,15 @@ export interface BankrollSetupSummary {
     readonly trials: number;
 }
 
+export function bankrollAttemptOutcomesRequest(
+    variant: BankrollPlanVariantInputs,
+    runId: number,
+): AttemptOutcomesToolsRequest {
+    return { kind: ToolsRequestKind.AttemptOutcomes, runId, variant };
+}
+
 export function bankrollBudgetPricing(
-    out: SimOutputs,
+    out: BankrollAttemptOutcomes,
     budget: Dollars,
     batch: BatchToolsSummary | null,
 ): BankrollBudgetPricing {
@@ -198,7 +216,7 @@ export function bankrollCycleInput(
 }
 
 export function bankrollDistributionBatchRequest(
-    out: SimOutputs,
+    out: BankrollAttemptOutcomes,
     budget: Dollars,
     seed: number,
     runId: number,
@@ -242,7 +260,7 @@ export function bankrollLeversRequest(
 }
 
 export function bankrollMinimumBudgetForThreshold(
-    out: SimOutputs,
+    out: BankrollAttemptOutcomes,
     lossThreshold: Fraction0to1 | null,
 ): Quantity<BankrollMinimumBudget> {
     return bankrollLossRiskSummary(
@@ -253,15 +271,24 @@ export function bankrollMinimumBudgetForThreshold(
 }
 
 export function bankrollProjectionFields({
-    bankroll,
-    capacity,
-    horizonDays,
-    monthlyBudget,
-    payoutLagDays,
-    reinvestFraction,
-    roundBudget,
-}: BankrollValues): BankrollProjectionFields | null {
-    return bankroll === null || horizonDays === null
+    hasRefused,
+    values,
+}: Pick<
+    BankrollFields,
+    'hasRefused' | 'values'
+>): BankrollProjectionFields | null {
+    const {
+        bankroll,
+        capacity,
+        horizonDays,
+        monthlyBudget,
+        payoutLagDays,
+        reinvestFraction,
+        roundBudget,
+    } = values;
+    return bankroll === null ||
+        horizonDays === null ||
+        hasRefused(SHARED_FIELDS)
         ? null
         : {
               capacity,
@@ -316,7 +343,7 @@ export function bankrollSameEvRequest(
 }
 
 export function bankrollSetupSummary(
-    out: SimOutputs,
+    out: BankrollAttemptOutcomes,
     lossThreshold: Fraction0to1 | null,
 ): BankrollSetupSummary {
     const status =
@@ -422,12 +449,16 @@ export function bankrollVariantFor(
             trials: inputs.trials,
             winrate: inputs.winrate,
         },
+        copyAccounts: inputs.copyAccounts,
+        discounts: toCouponDiscounts(inputs),
+        evalDayPolicy: inputs.evalDayPolicy ?? undefined,
         liveTransferHazard:
             inputs.liveTransferHazard > 0
                 ? inputs.liveTransferHazard
                 : documentedLiveTransferHazard(rulebook, plan.id.firm),
         plan: planReferenceOf(plan),
         policy,
+        rungSizing: inputs.rungSizing,
     };
 }
 

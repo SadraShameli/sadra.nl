@@ -156,6 +156,7 @@ export type PropDatabase = Pick<
     | 'insert'
     | 'select'
     | 'selectDistinctOn'
+    | 'transaction'
     | 'update'
 >;
 

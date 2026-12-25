@@ -94,6 +94,97 @@ describe('URL page tabs', () => {
         expect(tab('Money').getAttribute('aria-selected')).toBe('true');
     });
 
+    function followAddress(search: string): void {
+        window.history.replaceState(null, '', `?${search}`);
+        replaceState.mockClear();
+        rerenderAt(search);
+    }
+
+    function rerenderAt(search: string): void {
+        navigation.search = search;
+        act(() => {
+            root.render(
+                <UrlPageTabs
+                    defaultValue="today"
+                    searchParameter="tab"
+                    tabs={[...TABS]}
+                />,
+            );
+        });
+    }
+
+    function choose(label: string): void {
+        act(() => {
+            tab(label).dispatchEvent(
+                new MouseEvent('mousedown', { bubbles: true, button: 0 }),
+            );
+        });
+        rerenderAt(window.location.search.slice(1));
+    }
+
+    function shownTab(): null | string | undefined {
+        return container.querySelector(
+            ':scope [role="tab"][aria-selected="true"]',
+        )?.textContent;
+    }
+
+    it.each(['tab=money', 'tab=money&view=1'])(
+        'opens the tab of a link to exactly the address %s it was changed on',
+        (address) => {
+            followAddress(address);
+            choose('Today');
+            expect(shownTab()).toBe('Today');
+            followAddress(address);
+            expect(shownTab()).toBe('Money');
+            expect(container.textContent).toContain('Cash by month');
+        },
+    );
+
+    it.each(['', 'view=1'])(
+        'opens the first tab of a link to the page itself at "%s"',
+        (address) => {
+            followAddress(address);
+            choose('Money');
+            expect(shownTab()).toBe('Money');
+            followAddress(address);
+            expect(shownTab()).toBe('Today');
+            choose('Money');
+            expect(shownTab()).toBe('Money');
+            expect(new URLSearchParams(window.location.search).get('tab')).toBe(
+                'money',
+            );
+        },
+    );
+
+    it('follows back and forward over the same addresses again and again', () => {
+        followAddress('');
+        choose('Money');
+        for (const [address, label] of [
+            ['', 'Today'],
+            ['tab=money', 'Money'],
+            ['', 'Today'],
+            ['tab=money', 'Money'],
+        ] as const) {
+            followAddress(address);
+            expect(shownTab()).toBe(label);
+        }
+    });
+
+    it('leaves the address alone for the tab that is already shown', () => {
+        followAddress('tab=money&view=1');
+        choose('Today');
+        followAddress('tab=money&view=1');
+        choose('Money');
+        act(() => {
+            tab('Money').dispatchEvent(
+                new KeyboardEvent('keydown', { bubbles: true, key: ' ' }),
+            );
+        });
+        expect(replaceState).not.toHaveBeenCalled();
+        expect(window.location.search).toBe('?tab=money&view=1');
+        expect(shownTab()).toBe('Money');
+    });
+
     it('is a link before the page is interactive, so an early click still opens the tab', () => {
         const server = document.createElement('div');
         server.innerHTML = renderToString(ADDRESS_TABS);

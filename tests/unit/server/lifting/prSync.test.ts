@@ -9,6 +9,8 @@ import {
     type FakeRow,
     type IssuedQuery,
     readTable,
+    TransactionStep,
+    transactionSteps,
     writeTable,
 } from '../fakeDatabase';
 
@@ -79,6 +81,22 @@ describe('PrSyncService.syncExercise', () => {
         expect(clearing).toHaveLength(1);
         expect(clearing[0]?.params).toContain(FORMER_PR_SET_ID);
     });
+});
+
+it('counts the records of one exercise one calculation at a time', async () => {
+    const { database, queries } = createFakeDatabase(() => []);
+    await new PrSyncService(database).syncExercise(USER_ID, EXERCISE_ID);
+    expect(transactionSteps(queries)).toEqual([
+        TransactionStep.Begin,
+        TransactionStep.Commit,
+    ]);
+    const [, lock, read] = queries;
+    expect(lock?.text).toContain('pg_advisory_xact_lock');
+    expect(String(lock?.params[0])).toContain(USER_ID);
+    expect(String(lock?.params[0])).toContain(EXERCISE_ID);
+    expect(readTable(read ?? { params: [], text: '' })).toBe(
+        'sadranl_lifting_set',
+    );
 });
 
 describe('workout deletions resynchronize personal records', () => {

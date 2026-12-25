@@ -122,6 +122,7 @@ export function ProgramEditor({
         const count = Number.isSafeInteger(length)
             ? Math.min(Math.max(length, 1), MOST_WEEKS)
             : 1;
+        form.setValue('lengthWeeks', count);
         setWeeks([
             first,
             ...Array.from({ length: count - 1 }, () => copyOfWeek(first)),

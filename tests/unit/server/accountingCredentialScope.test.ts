@@ -92,6 +92,14 @@ describe('queries keyed on an accounting credential', () => {
         expectOwnRowsOnly();
     });
 
+    it('stay within the user when earlier imports are checked', async () => {
+        await accounting.runs.unread({ credentialId: CREDENTIAL_ID });
+        expect(
+            fake.queries.some(({ params }) => params.includes(CREDENTIAL_ID)),
+        ).toBe(true);
+        expectOwnRowsOnly();
+    });
+
     it('stay within the user when a rule is created', async () => {
         await accounting.rules.create({
             credentialId: CREDENTIAL_ID,

@@ -9,6 +9,10 @@ import {
     StaleSnapshotRule,
 } from '~/lib/prop-accounts/alerts';
 import { AccountStage, AccountStatus } from '~/lib/prop-accounts/core';
+import {
+    AccountStateKind,
+    AccountStateUnavailableKind,
+} from '~/lib/prop-accounts/metrics';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
 import {
@@ -76,6 +80,30 @@ describe('StaleSnapshotRule', () => {
             ]);
         },
     );
+
+    it('asks for a new balance once the account restarted, however new the last one is', () => {
+        const account = accountFor(ANY_EVAL_PLAN, { stage: AccountStage.Eval });
+        const alerts = alertsOf(rule, {
+            accounts: [account],
+            accountStates: [
+                {
+                    accountId: account.id,
+                    state: {
+                        kind: AccountStateKind.Unavailable,
+                        reason: {
+                            kind: AccountStateUnavailableKind.AccountRestarted,
+                        },
+                    },
+                },
+            ],
+            snapshots: [snapshotFor(account, { asOf: WEDNESDAY })],
+            today: WEDNESDAY,
+        });
+        expect(alerts).toHaveLength(1);
+        expect(alerts[0]?.message).toBe(
+            'The account changed stage or was reset after the last balance. Add a new balance',
+        );
+    });
 
     it('skips the weekend: a Friday eval snapshot is fresh on Monday', () => {
         expect(alertsFor(AccountStage.Eval, FRIDAY, MONDAY).alerts).toEqual([]);

@@ -13,6 +13,7 @@ vi.mock('recharts', async (importOriginal) => {
     };
 });
 
+import { PENDING_FIGURE } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
 import { FundedPayoutsCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/FundedPayoutsCard';
 import { type FundedPayoutsCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 
@@ -109,7 +110,7 @@ describe('FundedPayoutsCard', () => {
         await renderDistributions(
             model([
                 row({
-                    modeledFundedValue: 'Pending',
+                    modeledFundedValue: PENDING_FIGURE,
                     modeledProbabilities: null,
                 }),
             ]),
@@ -131,7 +132,7 @@ describe('FundedPayoutsCard', () => {
             model([
                 row({
                     modeledCounts: null,
-                    modeledFundedValue: 'Pending',
+                    modeledFundedValue: PENDING_FIGURE,
                     modeledProbabilities: null,
                 }),
             ]),

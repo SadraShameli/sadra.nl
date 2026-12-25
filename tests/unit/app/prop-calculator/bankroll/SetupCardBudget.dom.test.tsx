@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import { type SimOutputs } from '~/lib/prop-calculator/simulator';
 
+import { hasComputingIndicator } from '../computingIndicator';
 import { statStripValue } from '../statStripValue';
 import { CardWithFields } from './CardWithFields';
 
@@ -66,16 +67,21 @@ vi.mock('~/trpc/react', async () => {
 vi.mock(
     '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
-        useBaseResult: () => ({
-            error: harness.baseError,
-            isPending: false,
-            result: harness.result,
-        }),
         useCalculatorInputs: () => ({
             state: {
                 ...defaultCalculatorState(),
                 maxAttempts: harness.maxAttempts,
             },
+        }),
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useBankrollAttempts',
+    () => ({
+        useBankrollAttempts: () => ({
+            outcomes: harness.result,
+            state: attemptsState(),
         }),
     }),
 );
@@ -93,6 +99,13 @@ vi.mock(
 
 const { SetupCard } =
     await import('~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/SetupCard');
+
+function attemptsState(): WorkerStateStub {
+    if (harness.baseError !== null) {
+        return { phase: 'failed', reason: harness.baseError };
+    }
+    return { phase: harness.result === null ? 'running' : 'succeeded' };
+}
 
 const TWO_POINT_NETS = [900, -100, -100, -100, -100];
 const NEGATIVE_EDGE_NETS = [100, -100, -100, -100, -100];
@@ -301,6 +314,15 @@ describe('SetupCard budget check (PT-81 steps 1 and 4)', () => {
         render('bkb=500');
         expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
         expect(statStripValue(container, 'Attempt cost')).toBeUndefined();
+        expect(alerts()).toEqual(['the simulation failed']);
+    });
+
+    it('shows 0 attempts without waiting for a price when the bankroll buys none', () => {
+        render('bkb=50&bkt=0.05');
+        expect(
+            statStripValue(container, 'Attempts you can buy')?.textContent,
+        ).toBe('0');
+        expect(hasComputingIndicator(container)).toBe(false);
     });
 
     it('asks for a budget instead of showing n/a budget figures without one', () => {

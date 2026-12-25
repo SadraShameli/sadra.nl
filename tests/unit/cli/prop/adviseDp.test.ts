@@ -870,6 +870,39 @@ describe('prop advise --dp --store (PT-30c step 14, the DB write path)', () => {
         expect(run.stdout).toContain('2 unconverged');
     });
 
+    it('does not store a calculation whose balance was changed while it ran, says so and exits 1', async () => {
+        let isEdited = false;
+        vi.mocked(solveAverageRewardPolicy).mockImplementation(() => {
+            isEdited = true;
+            return stubSolution();
+        });
+        const before = dbResponder();
+        const after = dbResponder({
+            [TABLES.snapshot]: [
+                fundedSnapshotRow({
+                    balance_cents: 5_100_000,
+                    updated_at: '2030-01-01T00:00:00.000Z',
+                }),
+            ],
+        });
+
+        const run = await runAdvise(storeArguments(), (query) =>
+            isEdited ? after(query) : before(query),
+        );
+
+        expect(solverCalls()).toHaveLength(1);
+        expect(insertsInto(run.queries, TABLES.dpAdvice)).toHaveLength(0);
+        expect(run.stdout).toContain(
+            'not stored: the balance was changed or removed during the calculation, so these figures are out of date; run it again',
+        );
+        expect(run.stdout).not.toContain('stored in your DP advice history');
+        expect(run.exitCode).toBe(1);
+        const reads = run.queries.filter(
+            (query) => readTable(query) === TABLES.snapshot,
+        );
+        for (const read of reads) assertUserScopedWhere(read, USER_ID);
+    });
+
     it('skips a row that is already stored for the same snapshot, config key and solver version', async () => {
         const first = await runAdvise(storeArguments(), dbResponder());
         const [firstInsert] = insertsInto(first.queries, TABLES.dpAdvice);

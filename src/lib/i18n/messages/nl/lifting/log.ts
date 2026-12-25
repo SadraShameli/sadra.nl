@@ -25,9 +25,12 @@ export const dutchLiftingLogMessages: Translated<typeof liftingLogMessages> = {
     finish: 'Afronden',
     finishAtLastSet: 'Hij eindigt op het moment van je laatste set, {date}.',
     finishing: 'Afronden…',
+    finishNow: 'Hij eindigt nu en telt dus als {duration}.',
     finishOpenSets:
         '{count, plural, one {# set is} other {# sets zijn}} nog niet afgevinkt.',
     finishTitle: '“{name}” afronden?',
+    finishUnsavedSets:
+        '{count, plural, one {# set heeft} other {# sets hebben}} wijzigingen die niet zijn opgeslagen. Die gaan verloren.',
     finishWorkout: 'Training afronden',
     foldExercise: 'Oefening inklappen',
     increase: '{label} verhogen',
@@ -54,6 +57,8 @@ export const dutchLiftingLogMessages: Translated<typeof liftingLogMessages> = {
     setsDone:
         '{done, number} van {total, number} {total, plural, one {set} other {sets}} afgerond',
     skipRest: 'Rust overslaan',
+    stillOpen:
+        'Deze training staat nog open. Rond die eerst af en start dan je routine.',
     tempo: 'Tempo',
     togglePlates: 'Schijven tonen of verbergen',
     unfoldExercise: 'Oefening uitklappen',

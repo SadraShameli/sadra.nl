@@ -16,6 +16,10 @@ import {
     UNKNOWN_PERSONAL_CUSHION_NOTE,
 } from '~/lib/prop-accounts/core';
 import {
+    AccountStateKind,
+    AccountStateUnavailableKind,
+} from '~/lib/prop-accounts/metrics';
+import {
     ALL_FIRMS,
     DiscretionaryTrigger,
     dollars,
@@ -216,13 +220,31 @@ describe('ConcentratedFirmProfitRule', () => {
             { firmId: plan.id.firm, plan },
             { stage: AccountStage.Funded },
         );
+        const passed = accountFor(
+            { firmId: plan.id.firm, plan },
+            { stage: AccountStage.Funded },
+        );
         const [alert] = alertsOf(rule, {
-            accounts: [fresh.account, stale.account, unread],
-            accountStates: [fresh.entry, stale.entry],
+            accounts: [fresh.account, stale.account, unread, passed],
+            accountStates: [
+                fresh.entry,
+                stale.entry,
+                {
+                    accountId: passed.id,
+                    state: {
+                        kind: AccountStateKind.Unavailable,
+                        reason: {
+                            kind: AccountStateUnavailableKind.AccountRestarted,
+                        },
+                    },
+                },
+            ],
             rulebook: rulebookWith(2, null),
         });
         expect(alert?.message).toContain('1 funded account has an old balance');
         expect(alert?.message).toContain('and 1 account has no balance yet');
+        expect(alert?.message).toContain('and 1 account needs a new balance');
+        expect(alert?.message).not.toContain('could not be read');
     });
 
     it('still warns, and says the rulebook cushion is used, when saved limits cannot be read', () => {

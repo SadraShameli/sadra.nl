@@ -1070,6 +1070,41 @@ describe('AccountDetailView', () => {
         );
     });
 
+    it('records when a payout was approved before it is paid, and drops the date when it is denied', async () => {
+        answerEverything();
+        render();
+        const dialog = openRecordDialog(
+            sectionTitled('Payouts'),
+            'Add payout',
+            'Add payout',
+        );
+        typeInto(inputLabelled(dialog, 'Gross amount'), '2000');
+        typeInto(inputLabelled(dialog, 'Requested on'), '2026-09-20');
+        typeInto(inputLabelled(dialog, 'Approved on'), '2026-09-22');
+        await pickOption(inputLabelled(dialog, 'Status'), 'Payout paid');
+        await pickOption(inputLabelled(dialog, 'Status'), 'Payout requested');
+        await act(async () => {
+            buttonLabelled(dialog, 'Add payout').click();
+        });
+        await flush();
+        expect(harness.mutateAsyncOf('payout.create')).toHaveBeenCalledWith(
+            expect.objectContaining({
+                approvedOn: '2026-09-22',
+                paidOn: null,
+                status: PayoutStatus.Requested,
+            }),
+        );
+
+        const denied = openRecordDialog(
+            sectionTitled('Payouts'),
+            'Add payout',
+            'Add payout',
+        );
+        typeInto(inputLabelled(denied, 'Approved on'), '2026-09-22');
+        await pickOption(inputLabelled(denied, 'Status'), 'Payout denied');
+        expect(denied.textContent).not.toContain('Approved on');
+    });
+
     it('offers only the lifecycle events the stored account accepts', async () => {
         answerEverything();
         render();

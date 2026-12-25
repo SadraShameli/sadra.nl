@@ -23,7 +23,12 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/useTodayIsoDate';
+import { type AccountDetailText } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/AccountDetailText';
 import { BalanceDialog } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/BalanceDialog';
+import {
+    previousValueNoteOf,
+    withoutAskedAgain,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/balanceForm';
 import { ViolationForm } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/detail/ViolationsSection';
 import {
     EVENT_LIST_INPUT,
@@ -129,6 +134,7 @@ export function WeeklyReviewView() {
     const { format, t } = text;
     const engineText = useText('propEngine');
     const accountsText = useText('propAccounts');
+    const detailText = useText('propAccountDetail');
     const api = useTRPC();
     const accountsQuery = useQuery(
         api.propAccounts.account.list.queryOptions({}),
@@ -503,7 +509,11 @@ export function WeeklyReviewView() {
         value: string,
     ) => {
         const next = new Map(valuesByAccount);
-        next.set(accountId, { ...valuesFor(accountId), [field]: value });
+        const values = valuesFor(accountId);
+        next.set(accountId, {
+            ...(next.has(accountId) ? values : withoutAskedAgain(values)),
+            [field]: value,
+        });
         setValuesByAccount(next);
     };
 
@@ -765,18 +775,21 @@ export function WeeklyReviewView() {
                                                     )
                                                 }
                                                 noteOf={(field) =>
-                                                    previousSnapshot !==
-                                                        undefined &&
-                                                    previousValues !== null &&
-                                                    values[field] !== '' &&
-                                                    values[field] ===
-                                                        previousValues[field]
-                                                        ? t('stillFrom', {
-                                                              date: format.date(
-                                                                  previousSnapshot.asOf,
-                                                              ),
+                                                    previousSnapshot ===
+                                                    undefined
+                                                        ? null
+                                                        : entryNoteOf({
+                                                              detailText,
+                                                              field,
+                                                              previous:
+                                                                  previousSnapshot,
+                                                              previousValues,
+                                                              row,
+                                                              text,
+                                                              value: values[
+                                                                  field
+                                                              ],
                                                           })
-                                                        : null
                                                 }
                                                 onChange={(field, value) => {
                                                     onFieldChange(
@@ -789,9 +802,14 @@ export function WeeklyReviewView() {
                                                 tracking={
                                                     AccountTracking.Modeled
                                                 }
-                                                unfoldedFields={filledFieldsOf(
-                                                    row.prefill,
-                                                )}
+                                                unfoldedFields={
+                                                    previousSnapshot ===
+                                                    undefined
+                                                        ? undefined
+                                                        : filledFieldsOf(
+                                                              previousSnapshot,
+                                                          )
+                                                }
                                                 values={values}
                                             />
                                         </div>
@@ -1107,6 +1125,33 @@ function entryFieldLabelOf(
     return entryDate !== reviewAsOf && field === SnapshotField.Balance
         ? t('fieldOnDate', { date: format.date(entryDate), field: label })
         : label;
+}
+
+function entryNoteOf({
+    detailText,
+    field,
+    previous,
+    previousValues,
+    row,
+    text,
+    value,
+}: {
+    readonly detailText: AccountDetailText;
+    readonly field: SnapshotField;
+    readonly previous: WeeklyReviewSnapshotRow;
+    readonly previousValues: null | SnapshotFormValues;
+    readonly row: WeeklyReviewAccountRow;
+    readonly text: WeeklyReviewText;
+    readonly value: string;
+}): null | string {
+    if (value === '') {
+        return row.hasRestarted
+            ? null
+            : previousValueNoteOf(detailText, previous, field);
+    }
+    return value === previousValues?.[field]
+        ? text.t('stillFrom', { date: text.format.date(previous.asOf) })
+        : null;
 }
 
 function errorTextOf(t: WeeklyReviewText['t'], error: unknown): string {

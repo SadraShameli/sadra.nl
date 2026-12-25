@@ -1,17 +1,17 @@
 'use client';
 
 import { useLocale } from 'next-intl';
-import { type ComponentProps, useLayoutEffect, useRef, useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 
 import { Input } from '~/components/ui/input';
 import {
     groupTypedNumber,
-    readTypedNumber,
     TypedNumberShape,
     TypedNumberUnit,
-    typedNumberValue,
     writeTypedNumber,
 } from '~/lib/i18n/typedNumber';
+import { useFieldEditing } from '~/lib/i18n/useFieldEditing';
+import { useTypedNumberDraft } from '~/lib/i18n/useTypedNumberDraft';
 import { cn } from '~/lib/utilities';
 
 const MONEY_PLACEHOLDER = '0.00';
@@ -49,7 +49,9 @@ export function MoneyInput({
 }
 
 export function NumberInput({
+    'aria-invalid': isInvalid,
     emptyValue = NaN,
+    onBlur,
     onChange,
     scale = 1,
     value,
@@ -61,26 +63,45 @@ export function NumberInput({
     readonly value: number;
 }) {
     const locale = useLocale();
-    const [typed, setTyped] = useState('');
-    const valueOf = (text: string) =>
-        text.trim() === ''
+    const { draft, forget, notePaste, readEdit } = useTypedNumberDraft(locale);
+    const [valueBefore, setValueBefore] = useState(value);
+    const typed = draft?.typed ?? '';
+    const draftValue =
+        draft === null || typed.trim() === ''
             ? emptyValue
-            : typedNumberValue(locale, text) / scale;
+            : draft.value / scale;
+    const isAccepted = Object.is(draftValue, value);
+    if (!Object.is(valueBefore, value)) {
+        setValueBefore(value);
+        if (!isAccepted) forget();
+    }
+    const isUnreadable =
+        !isAccepted && draftValue === Infinity && Object.is(valueBefore, value);
+    const shown =
+        isAccepted || isUnreadable
+            ? typed
+            : writeTypedNumber(locale, digitsOf(value, scale));
     return (
         <Input
             autoComplete="off"
             inputMode="decimal"
             {...properties}
-            onChange={(event) => {
-                setTyped(event.target.value);
-                onChange(valueOf(event.target.value));
+            aria-invalid={isUnreadable || isInvalid}
+            onBlur={(event) => {
+                if (isUnreadable) forget();
+                onBlur?.(event);
             }}
+            onChange={({ target }) => {
+                const next = readEdit(target.value, shown, shown);
+                onChange(
+                    target.value.trim() === ''
+                        ? emptyValue
+                        : next.value / scale,
+                );
+            }}
+            onPaste={notePaste}
             type="text"
-            value={
-                Object.is(valueOf(typed), value)
-                    ? typed
-                    : writeTypedNumber(locale, digitsOf(value, scale))
-            }
+            value={shown}
         />
     );
 }
@@ -98,19 +119,16 @@ export function TypedNumberInput({
     ...properties
 }: TypedNumberInputProperties) {
     const locale = useLocale();
-    const [typed, setTyped] = useState('');
-    const [isFocused, setIsFocused] = useState(false);
-    const isPressed = useRef(false);
-    const fieldToSelect = useRef<HTMLInputElement | null>(null);
-    useLayoutEffect(() => {
-        if (!isFocused) return;
-        fieldToSelect.current?.select();
-        fieldToSelect.current = null;
-    }, [isFocused]);
+    const { draft, notePaste, readEdit } = useTypedNumberDraft(locale, shape);
+    const editing = useFieldEditing();
     const written =
-        readTypedNumber(locale, typed, shape) === value
-            ? typed
+        draft?.canonical === value
+            ? draft.typed
             : writeTypedNumber(locale, value, shape);
+    const shown =
+        isGrouped && !editing.isEditing
+            ? groupTypedNumber(locale, value)
+            : written;
     const input = (
         <Input
             {...properties}
@@ -119,30 +137,23 @@ export function TypedNumberInput({
                 className,
             )}
             onBlur={(event) => {
-                isPressed.current = false;
-                setIsFocused(false);
+                if (isGrouped) editing.end();
                 onBlur?.(event);
             }}
-            onChange={(event) => {
-                setTyped(event.target.value);
-                onChange(readTypedNumber(locale, event.target.value, shape));
-            }}
+            onChange={({ target }) =>
+                onChange(readEdit(target.value, shown, value).canonical)
+            }
             onFocus={(event) => {
-                setIsFocused(true);
-                if (isGrouped && !isPressed.current)
-                    fieldToSelect.current = event.currentTarget;
+                if (isGrouped) editing.focus(event);
                 onFocus?.(event);
             }}
+            onPaste={notePaste}
             onPointerDown={(event) => {
-                isPressed.current = true;
+                if (isGrouped) editing.press();
                 onPointerDown?.(event);
             }}
             type="text"
-            value={
-                isGrouped && !isFocused
-                    ? groupTypedNumber(locale, value)
-                    : written
-            }
+            value={shown}
         />
     );
     if (unit === undefined) return input;

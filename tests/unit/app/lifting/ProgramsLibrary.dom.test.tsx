@@ -22,11 +22,12 @@ const harness = vi.hoisted(() => ({
     enrollments: [] as unknown[],
     listMineInvalidate: vi.fn(() => Promise.resolve()),
     mutation:
-        (sink: unknown[]) => (options?: { onSuccess?: () => unknown }) => ({
+        (sink: unknown[], answer?: unknown) =>
+        (options?: { onSuccess?: (data: unknown) => unknown }) => ({
             isPending: false,
             mutate: (input: unknown) => {
                 sink.push(input);
-                void options?.onSuccess?.();
+                void options?.onSuccess?.(answer);
             },
         }),
     unenrolled: [] as unknown[],
@@ -84,7 +85,11 @@ vi.mock('~/trpc/react', async () => {
         procedures: {
             lifting: {
                 program: {
-                    advance: { mutation: mutation(harness.advanced) },
+                    advance: {
+                        mutation: mutation(harness.advanced, {
+                            status: 'active',
+                        }),
+                    },
                     deleteCustom: {
                         mutation: mutation(harness.deleted),
                     },

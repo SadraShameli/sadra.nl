@@ -38,6 +38,7 @@ export const dutchLiftingProgramsMessages: Translated<
     },
     clone: 'Dupliceren',
     cloned: 'Programma gedupliceerd. Pas het aan zoals je wilt.',
+    completed: 'Programma voltooid.',
     copyName: '{name} (kopie)',
     day: 'Dag {day, number}',
     dayDone: 'Klaar',

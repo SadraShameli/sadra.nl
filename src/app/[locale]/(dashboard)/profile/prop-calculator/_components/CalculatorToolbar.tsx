@@ -1,6 +1,9 @@
 'use client';
 
 import { type ReactNode } from 'react';
+import { toast } from 'sonner';
+
+import { useText } from '~/lib/i18n/useText';
 
 import {
     useCalculatorActions,
@@ -11,7 +14,11 @@ import { queryOfToolScenario } from './scenarioTool';
 import { buildShareLink, shareLinkForQuery } from './shareLink';
 import ShareLinkButton from './ShareLinkButton';
 import { type OwnCodecToolId } from './toolCatalog';
-import { decodeState, encodeState } from './urlState';
+import {
+    decodeSavedScenario,
+    encodeSavedScenario,
+    type SavedScenarioRecord,
+} from './urlState';
 
 interface CalculatorToolbarProperties {
     extraAction?: ReactNode;
@@ -59,6 +66,16 @@ export function CalculatorToolbar({
 function CalculatorStateTools({ pageQuery }: { pageQuery: string }) {
     const { encodeOptions, firms, state } = useCalculatorInputs();
     const { applyState } = useCalculatorActions();
+    const { format, t } = useText('propTools.savedScenarios');
+    const loadScenario = ({ params }: SavedScenarioRecord) => {
+        const loaded = decodeSavedScenario(params, firms, state);
+        applyState(loaded.state);
+        if (loaded.cleared.length === 0) return;
+        const parts = loaded.cleared.map((parameter) =>
+            t(`clearedPart.${parameter}`),
+        );
+        toast.info(t('cleared', { parts: format.disjunctionList(parts) }));
+    };
     return (
         <>
             <ShareLinkButton
@@ -73,12 +90,8 @@ function CalculatorStateTools({ pageQuery }: { pageQuery: string }) {
                 }
             />
             <SavedScenarios
-                onLoad={({ params }) =>
-                    applyState(
-                        decodeState(new URLSearchParams(params), firms, state),
-                    )
-                }
-                query={encodeState(state, encodeOptions).toString()}
+                onLoad={loadScenario}
+                query={encodeSavedScenario(state, encodeOptions)}
             />
         </>
     );

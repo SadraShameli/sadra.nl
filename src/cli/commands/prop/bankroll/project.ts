@@ -24,7 +24,7 @@ import {
 import { ui } from '~/cli/ui';
 import {
     formatCurrency,
-    formatPercent,
+    formatExactPercent,
     formatSimulatedShare,
 } from '~/lib/format';
 import {
@@ -93,7 +93,7 @@ const command = defineCommand({
 
             ui.heading(`${plan.label}: bankroll projection`);
             ui.muted(
-                `  start ${formatCurrency(project.start)} | reinvest ${formatPercent(project.reinvest)} | horizon ${project.horizonDays} days | payout lag ${project.payoutLagDays} days | round budget ${project.roundBudget === null ? 'none' : formatCurrency(project.roundBudget)} | ${project.trials} trials\n`,
+                `  start ${formatCurrency(project.start)} | reinvest ${formatExactPercent(project.reinvest)} | horizon ${project.horizonDays} days | payout lag ${project.payoutLagDays} days | round budget ${project.roundBudget === null ? 'none' : formatCurrency(project.roundBudget)} | ${project.trials} trials\n`,
             );
             if (run === null) {
                 printEdgePlausibilityNotes(

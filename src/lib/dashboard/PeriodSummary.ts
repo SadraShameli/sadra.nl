@@ -1,6 +1,6 @@
-import { isSameDay, parseISO, startOfDay } from 'date-fns';
+import { isSameDay, parseISO } from 'date-fns';
 
-import { COUNTED_OUTCOMES } from '~/lib/trading/analytics';
+import { COUNTED_OUTCOMES, dateKey } from '~/lib/trading/analytics';
 import {
     EXECUTION_DEVIATION_VALUES,
     type ExecutionDeviation,
@@ -59,9 +59,11 @@ export function summarizePeriod(
 ): PeriodSummary {
     const span = periodSpan(period, now);
     const parts = periodParts(period, now);
+    const planNow = planDay(now);
+    const planSpan = periodSpan(period, planNow);
     const trades = overview.assessments.filter(
         ({ createdAt, outcome }) =>
-            COUNTED.has(outcome) && isWithin(createdAt, span),
+            COUNTED.has(outcome) && isWithin(planDay(createdAt), planSpan),
     );
     const judged = trades.filter(({ followedPlan }) => followedPlan !== null);
     const workouts = overview.workouts.filter(({ startedAt }) =>
@@ -70,9 +72,9 @@ export function summarizePeriod(
     const finished = workouts.filter(({ endedAt }) => endedAt !== null);
     const resultDays = cumulativeResult(trades);
     return {
-        adherence: parts.map((part) => {
+        adherence: periodParts(period, planNow).map((part) => {
             const inPart = judged.filter(({ createdAt }) =>
-                isWithin(createdAt, part),
+                isWithin(planDay(createdAt), part),
             );
             return {
                 date: part.date,
@@ -115,15 +117,20 @@ function cumulativeResult(
     for (const { createdAt, outcomeR } of oldestFirst) {
         if (outcomeR === null) continue;
         totalR += outcomeR;
+        const date = planDay(createdAt);
         const last = days.at(-1);
-        if (last !== undefined && isSameDay(last.date, createdAt)) days.pop();
-        days.push({ date: startOfDay(createdAt), totalR });
+        if (last !== undefined && isSameDay(last.date, date)) days.pop();
+        days.push({ date, totalR });
     }
     return days;
 }
 
 function followedIn(trades: readonly OverviewAssessment[]): number {
     return trades.filter(({ followedPlan }) => followedPlan === true).length;
+}
+
+function planDay(at: Date): Date {
+    return parseISO(dateKey(at));
 }
 
 function topDeviationIn(

@@ -901,16 +901,17 @@ function unavailableActionKind(
     reason: AccountStateUnavailableReason,
 ): NextActionSourceKind.EnterSnapshot | NextActionSourceKind.NotModeled {
     switch (reason.kind) {
+        case AccountStateUnavailableKind.AccountRestarted:
+        case AccountStateUnavailableKind.ImplausibleSnapshot:
+        case AccountStateUnavailableKind.NoSnapshot:
+        case AccountStateUnavailableKind.ReconstructionError: {
+            return NextActionSourceKind.EnterSnapshot;
+        }
         case AccountStateUnavailableKind.FirmCountUnknown:
         case AccountStateUnavailableKind.LedgerOnly:
         case AccountStateUnavailableKind.UnreadablePersonalRules:
         case AccountStateUnavailableKind.UnresolvedPlan: {
             return NextActionSourceKind.NotModeled;
-        }
-        case AccountStateUnavailableKind.ImplausibleSnapshot:
-        case AccountStateUnavailableKind.NoSnapshot:
-        case AccountStateUnavailableKind.ReconstructionError: {
-            return NextActionSourceKind.EnterSnapshot;
         }
     }
 }

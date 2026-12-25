@@ -54,7 +54,7 @@ describe('the hub page note', () => {
         expect(
             container.querySelector(':scope header p')?.textContent,
         ).toContain(
-            'Test a challenge with the real rules of each firm; every tool shares your inputs.',
+            'Test a challenge with the real rules of each firm; most tools share your inputs.',
         );
     });
 

@@ -236,6 +236,65 @@ describe('ResultsPanel shows EV per attempt beside monthly net when a funded hor
         expect(evIndex).toBe(netIndex + 1);
     });
 
+    function pinToggle(): HTMLButtonElement {
+        const toggle = container.querySelector<HTMLButtonElement>(
+            'button[aria-pressed]',
+        );
+        if (toggle === null) throw new Error('no pin toggle');
+        return toggle;
+    }
+
+    it('cannot pin while a new result is being calculated, but can still unpin', () => {
+        const state = defaultCalculatorState();
+        const result = simulate(calculatorInputs(1));
+        for (const [isPending, pinned, isDisabled] of [
+            [false, null, false],
+            [true, null, true],
+            [true, pinScenario(state, result), false],
+        ] as const) {
+            act(() => {
+                root.render(
+                    <ResultsPanel
+                        isPending={isPending}
+                        onPin={vi.fn()}
+                        onUnpin={vi.fn()}
+                        pinned={pinned}
+                        plan={state.plan}
+                        result={result}
+                    />,
+                );
+            });
+            expect(pinToggle().disabled).toBe(isDisabled);
+        }
+    });
+
+    it('compares no days when one of the two results has nobody who passes', () => {
+        const state = defaultCalculatorState();
+        const passing = simulate(calculatorInputs(1));
+        const nobody = { ...passing, daysToPassP50: 0 };
+        for (const [pinned, result, hasComparison] of [
+            [{ ...passing, daysToPassP50: 12 }, passing, true],
+            [passing, nobody, false],
+            [nobody, passing, false],
+        ] as const) {
+            act(() => {
+                root.render(
+                    <ResultsPanel
+                        isPending={false}
+                        onPin={vi.fn()}
+                        onUnpin={vi.fn()}
+                        pinned={pinScenario(state, pinned)}
+                        plan={state.plan}
+                        result={result}
+                    />,
+                );
+            });
+            expect(
+                /[+\-\u{2212}]\s?[\d.,]+ days/u.test(container.textContent),
+            ).toBe(hasComparison);
+        }
+    });
+
     it('omits EV per attempt when no funded horizon is given, unchanged from before', () => {
         const result = simulate(calculatorInputs(1));
         act(() => {

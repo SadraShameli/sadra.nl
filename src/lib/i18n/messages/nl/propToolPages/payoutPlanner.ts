@@ -45,6 +45,8 @@ export const dutchPayoutGateMessages: Translated<typeof payoutGateMessages> = {
         count: '{gate}: nog {countText}{count, plural, one {} other {}}',
         days: '{gate}: nog {countText} {count, plural, one {dag} other {dagen}}',
         dollars: '{gate}: nog {amount} nodig',
+        dollarsSpread:
+            '{gate}: nog {amount} nodig, hoogstens {largest} op één dag',
     },
     wait: {
         calendarDays:
@@ -52,6 +54,8 @@ export const dutchPayoutGateMessages: Translated<typeof payoutGateMessages> = {
         never: 'Deze payout is niet meer mogelijk',
         noClosedForm: 'Je hebt meer winst of tijd nodig',
         profit: 'Je hebt nog {amount} winst nodig',
+        profitSpread:
+            'Je hebt nog {amount} winst nodig, hoogstens {largest} op één dag',
         qualifyingDays:
             'Je hebt nog {countText} {count, plural, one {payoutdag} other {payoutdagen}} nodig',
         someProfit: 'Je hebt nog winst nodig',

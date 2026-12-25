@@ -19,6 +19,8 @@ export const profileOverviewMessages = {
         day: '{date}: {result}',
         description:
             'Always the last five weeks. Losing days are striped and today has a clearer edge. Choose a day to see its trades.',
+        noResult:
+            '{date}: {count, plural, one {# trade} other {# trades}} without a result in R',
         noTrades: '{date}: no trades',
         title: 'Result per day',
     },

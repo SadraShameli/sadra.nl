@@ -30,6 +30,27 @@ const PAYMENTS: Payment[] = Array.from({ length: 30 }, (_, index) => ({
     ledger: index % 2 === 0 ? 'Software' : 'Payouts',
 }));
 
+function columnsWith(
+    names: ReadonlyMap<string, string>,
+    onRead?: () => void,
+): DataTableColumn<Payment>[] {
+    return [
+        {
+            accessorKey: 'id',
+            header: 'Payment',
+            meta: { isRowHeader: true },
+        },
+        {
+            accessorFn: ({ ledger }) => {
+                onRead?.();
+                return names.get(ledger) ?? '';
+            },
+            header: 'Ledger',
+            id: 'ledger',
+        },
+    ];
+}
+
 describe('the shared table', () => {
     let container: HTMLDivElement;
     let root: Root;
@@ -392,6 +413,84 @@ describe('the shared table', () => {
         expect(() => button('Columns')).toThrow('No Columns button');
         renderWithVisibility({ ledger: false });
         expect(button('Columns')).toBeDefined();
+    });
+
+    describe('with names that arrive after the rows', () => {
+        const LATE = PAYMENTS.map((row, index) => ({
+            ...row,
+            ledger: index < 25 ? 'b' : 'a',
+        }));
+        const NAMES = new Map([
+            ['a', 'Assets'],
+            ['b', 'Bank'],
+        ]);
+
+        function renderWith(columns: DataTableColumn<Payment>[]): void {
+            act(() => {
+                root.render(
+                    <DataTable
+                        columns={columns}
+                        data={LATE}
+                        getRowCanExpand={() => true}
+                        renderExpanded={(row) => `Opened ${row.id}`}
+                        rowId={(row) => row.id}
+                    />,
+                );
+            });
+        }
+
+        it('shows, finds and sorts every row by its name', () => {
+            renderWith(columnsWith(new Map()));
+            renderWith(columnsWith(NAMES));
+            expect(container.textContent).toContain('Bank');
+            typeInto(searchField(), 'bank');
+            expect(footer()).toBe('25 results');
+            typeInto(searchField(), '');
+            press('Ledger');
+            expect(shown()[0]).toBe('P-26');
+        });
+
+        it('applies a search and an order that were already on', () => {
+            renderWith(columnsWith(new Map()));
+            press('Ledger');
+            typeInto(searchField(), 'bank');
+            expect(shown()).toEqual([]);
+            renderWith(columnsWith(NAMES));
+            expect(footer()).toBe('25 results');
+            typeInto(searchField(), '');
+            expect(shown()[0]).toBe('P-26');
+        });
+
+        it('keeps an opened row open when the names arrive', () => {
+            renderWith(columnsWith(new Map()));
+            press('Show details');
+            renderWith(columnsWith(NAMES));
+            expect(container.textContent).toContain('Opened P-1');
+        });
+
+        it('keeps the page and the order when the names arrive', () => {
+            renderWith(columnsWith(new Map()));
+            press('Payment');
+            press('Page 2');
+            const before = shown();
+            renderWith(columnsWith(NAMES));
+            expect(footer()).toBe('26-30 of 30');
+            expect(shown()).toEqual(before);
+        });
+
+        it('reads no value again while the rows and columns stay the same', () => {
+            const onRead = vi.fn();
+            const columns = columnsWith(NAMES, onRead);
+            renderWith(columns);
+            typeInto(searchField(), 'bank');
+            typeInto(searchField(), '');
+            press('Ledger');
+            expect(onRead).toHaveBeenCalledTimes(LATE.length);
+            press('Page 2');
+            renderWith(columns);
+            typeInto(searchField(), 'assets');
+            expect(onRead).toHaveBeenCalledTimes(LATE.length);
+        });
     });
 
     it('leaves the page size out when all rows fit', () => {

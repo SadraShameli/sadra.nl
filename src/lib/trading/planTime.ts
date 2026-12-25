@@ -13,9 +13,17 @@ export function planDateTime(
     format: Pick<LocaleFormat, 'date'>,
     value: Date | string,
 ): string {
+    const { day, time } = planMoment(value);
+    return `${format.date(day)}, ${time}`;
+}
+
+export function planMoment(value: Date | string): {
+    readonly day: string;
+    readonly time: string;
+} {
     const [day = '', time = ''] = PLAN_CLOCK.format(new Date(value)).split(
         ' ',
         2,
     );
-    return `${format.date(day)}, ${time} ${PLAN_ZONE_NAME}`;
+    return { day, time: `${time} ${PLAN_ZONE_NAME}` };
 }

@@ -43,6 +43,8 @@ import {
 import { loadRuleSet } from '~/lib/accounting/rules/load';
 import { bookingLocks } from '~/lib/accounting/runs/edit-policy';
 import { failureOf } from '~/lib/accounting/runs/failureOf';
+import { isUnconfirmedRun } from '~/lib/accounting/runs/outcomes';
+import { postedEarlier } from '~/lib/accounting/runs/postedEarlier';
 import {
     INTERRUPTED_RUN,
     isInterruptedRun,
@@ -54,6 +56,7 @@ import {
     RUN_SORT_KEYS,
     SORT_DIRECTIONS,
 } from '~/lib/accounting/runs/types';
+import { unreadImports } from '~/lib/accounting/runs/unreadImport';
 import {
     type ApiSource,
     type ApiSourceContext,
@@ -400,13 +403,18 @@ const runsListInputSchema = z.object({
 });
 
 const runsUpdateBookingInputSchema = z.object({
-    patch: z.object({
-        counterpartLedger: ledgerReferenceSchema.optional(),
-        counterpartName: z.string().min(1).optional(),
-        direction: z.enum(BOOKING_DIRECTIONS).optional(),
-        isRefund: z.boolean().optional(),
-        taxCode: z.string().min(1).max(32).optional(),
-    }),
+    patch: z
+        .object({
+            counterpartLedger: ledgerReferenceSchema.optional(),
+            counterpartName: z.string().min(1).optional(),
+            direction: z.enum(BOOKING_DIRECTIONS).optional(),
+            isRefund: z.boolean().optional(),
+            taxCode: z.string().min(1).max(32).optional(),
+        })
+        .refine(({ direction, isRefund }) => direction !== 'OUT' || !isRefund, {
+            error: errorText('accounting.refundOut'),
+            path: ['isRefund'],
+        }),
     runId: z.uuid(),
     txnId: z.string().min(1),
 });
@@ -1097,6 +1105,10 @@ export const accountingRouter = createTRPCRouter({
                         ? failureOf(INTERRUPTED_RUN).error
                         : run.errorMessage,
                     isInterrupted,
+                    postedEarlier: postedEarlier(
+                        run.bookings,
+                        await accountingRunRepo.postedBefore(run),
+                    ),
                 };
             }),
         list: rootProcedure
@@ -1128,6 +1140,7 @@ export const accountingRouter = createTRPCRouter({
                         createdAt: r.createdAt,
                         id: r.id,
                         isInterrupted: isInterruptedRun(r),
+                        isUnconfirmed: isUnconfirmedRun(r),
                         startDate: r.startDate,
                         status: r.status,
                         totals: bookingTotals(r.bookings),
@@ -1135,6 +1148,24 @@ export const accountingRouter = createTRPCRouter({
                     })),
                     totalCount,
                 };
+            }),
+        unread: rootProcedure
+            .input(credentialIdInputSchema)
+            .query(async ({ ctx, input }) => {
+                const [imports, connections] = await Promise.all([
+                    accountingRunRepo.recentImports(
+                        UserId(ctx.userId),
+                        CredentialId(input.credentialId),
+                    ),
+                    ctx.db
+                        .select({ id: accountingCredential.id })
+                        .from(accountingCredential)
+                        .where(eq(accountingCredential.userId, ctx.userId)),
+                ]);
+                return unreadImports(
+                    imports,
+                    new Set(connections.map(({ id }) => id)),
+                );
             }),
         updateBooking: rootProcedure
             .input(runsUpdateBookingInputSchema)

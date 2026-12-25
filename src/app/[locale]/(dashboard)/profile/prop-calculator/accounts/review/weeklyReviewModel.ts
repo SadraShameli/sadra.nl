@@ -18,7 +18,9 @@ import {
     AccountTracking,
     compareText,
     type DashboardBalanceConvention,
+    type DatedBalance,
     describeAccountReadIssue,
+    hasRestartedAfter,
     isPaidOnOrBefore,
     missingSnapshotFields,
     payoutDebitedOn,
@@ -164,8 +166,9 @@ export interface WeeklyReviewResult {
     readonly windowEnd: string;
 }
 
-export interface WeeklyReviewSnapshotRow extends WeeklyReviewSnapshotValues {
-    readonly asOf: string;
+export interface WeeklyReviewSnapshotRow
+    extends DatedBalance, WeeklyReviewSnapshotValues {
+    readonly createdAt: Date;
 }
 
 export interface WeeklyReviewSnapshotValues {
@@ -238,6 +241,7 @@ interface WeeklyReviewDecisionSubmitEntry {
 
 interface WeeklyReviewEventRow extends SnapshotEventRow {
     readonly accountId: string;
+    readonly createdAt: Date;
 }
 
 interface WeeklyReviewRow {
@@ -249,6 +253,7 @@ interface WeeklyReviewRow {
     readonly entryKind: WeeklyReviewEntryKind;
     readonly fieldWarnings: readonly SnapshotFieldIssue[];
     readonly formWarnings: readonly string[];
+    readonly hasRestarted: boolean;
     readonly isBlocked: boolean;
     readonly isRecorded: boolean;
     readonly label: string;
@@ -288,16 +293,19 @@ interface WeeklyReviewSnapshotSubmitEntry extends Omit<
     readonly balanceCents: number;
 }
 
-const FIELDS_CHANGED_BY_PAYOUT = {
+const FIELDS_ASKED_AFTER_PAYOUT = {
     balanceAtLastPayoutCents: null,
     balanceCents: null,
     cumulativePayoutCents: null,
     cycleBestDayProfitCents: null,
     dashboardFloorCents: null,
     floorAtLastPayoutCents: null,
+    highestEodBalanceCents: null,
+    highestIntradayBalanceCents: null,
     lastPayoutOn: null,
     payoutsTaken: null,
     qualifyingDaysSinceLastPayout: null,
+    tradingDays: null,
 } as const satisfies Partial<WeeklyReviewSnapshotValues>;
 
 const WEEK_DAYS = 7;
@@ -607,6 +615,13 @@ function entryOf(
     };
 }
 
+function eventsOf(
+    accountId: string,
+    input: WeeklyReviewModelInput,
+): readonly WeeklyReviewEventRow[] {
+    return input.events.filter((event) => event.accountId === accountId);
+}
+
 function headlineLabelOf(
     { t }: WeeklyReviewText,
     engineText: EngineText,
@@ -834,7 +849,12 @@ function previousAcceptedRiskCents(
     const decision = input.latestDecisions.get(account.id);
     if (decision !== undefined) return decision.acceptedRiskCents;
     const previous = input.latestSnapshots.get(account.id);
-    if (previous === undefined) return null;
+    if (
+        previous === undefined ||
+        hasRestartedAfter(account, plan, eventsOf(account.id, input), previous)
+    ) {
+        return null;
+    }
     const rules = snapshotFieldRules(plan, stage);
     if (missingFieldLabelsFor(text, accountsText, rules, previous).length > 0)
         return null;
@@ -914,6 +934,18 @@ function reviewRowFor(
         isInvalid ||
         missingFieldLabelsList.length > 0 ||
         blockedMessages.length > 0;
+    const previous = input.latestSnapshots.get(account.id);
+    const events = eventsOf(account.id, input);
+    const hasRestarted =
+        previous !== undefined &&
+        hasRestartedAfter(account, plan, events, previous);
+    const isBeforeRestart =
+        entryKind === WeeklyReviewEntryKind.Edited
+            ? hasRestartedAfter(account, plan, events, {
+                  asOf: entryDate,
+                  createdAt: null,
+              })
+            : hasRestarted;
     const hasSameDayPayout = payoutsOf(account.id, input).some(
         (payout) =>
             payoutDebitedOn(payout, payoutDebitDayOf(account.firmId)) ===
@@ -921,13 +953,15 @@ function reviewRowFor(
     );
     const unchangedBlockReason =
         entryKind === WeeklyReviewEntryKind.Unchanged
-            ? unchangedBlockReasonOf(
-                  text,
-                  account,
-                  sizedAsOf,
-                  hasSameDayPayout,
-                  input,
-              )
+            ? hasRestarted
+                ? text.t('restarted')
+                : unchangedBlockReasonOf(
+                      text,
+                      account,
+                      sizedAsOf,
+                      hasSameDayPayout,
+                      input,
+                  )
             : null;
     const isRecorded =
         !isBlocked &&
@@ -947,7 +981,7 @@ function reviewRowFor(
                   ? (WeeklyReviewSizingKind.Stale as const)
                   : (WeeklyReviewSizingKind.NotModeled as const),
           }
-        : unchangedBlockReason !== null && hasSameDayPayout
+        : isBeforeRestart || (unchangedBlockReason !== null && hasSameDayPayout)
           ? { kind: WeeklyReviewSizingKind.NewBalanceNeeded as const }
           : sizingFor(
                 text,
@@ -1011,16 +1045,18 @@ function reviewRowFor(
                 ? [text.t('payout.sameDayWarning')]
                 : []),
         ],
+        hasRestarted,
         isBlocked,
         isRecorded,
         label: account.label,
         lastDecision,
         missingFieldLabels: missingFieldLabelsList,
         parseIssues,
-        prefill:
-            unchangedBlockReason === null
-                ? draft
-                : { ...draft, ...FIELDS_CHANGED_BY_PAYOUT },
+        prefill: hasRestarted
+            ? EMPTY_DRAFT
+            : unchangedBlockReason === null
+              ? draft
+              : { ...draft, ...FIELDS_ASKED_AFTER_PAYOUT },
         previousAcceptedRiskCents: previousAccepted,
         sizing,
         stage: account.stage,
@@ -1055,7 +1091,7 @@ function sizingFor(
         plan,
         adapterAccountOf(account),
         { ...toSnapshotEntryValues(snapshot), asOf: snapshotAsOf },
-        input.events.filter((event) => event.accountId === account.id),
+        eventsOf(account.id, input),
         payoutsOf(account.id, input),
         payoutsThrough,
         PENDING_PAYOUT_COUNTS_NOT_CHECKED,

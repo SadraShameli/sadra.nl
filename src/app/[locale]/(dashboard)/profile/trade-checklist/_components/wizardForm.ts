@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
 import type { MessageKey } from '~/lib/i18n/Translator';
-import type { Answers, BiasDirection } from '~/lib/trading/types';
+import type {
+    Answers,
+    BiasDirection,
+    TradingPlanConfig,
+} from '~/lib/trading/types';
 
 import { errorText } from '~/lib/i18n/ErrorText';
 import {
@@ -113,10 +117,42 @@ export const wizardSchema = z.object({
     }),
 });
 
-export function answeredWizard(answers: Answers): WizardValues {
-    return answers.dol.type === 'None'
-        ? { ...answers, dol: { ...answers.dol, distanceR: NaN } }
-        : answers;
+export function answeredWizard(
+    answers: Answers,
+    plan: TradingPlanConfig,
+): WizardValues {
+    const { context, dol, entry } = answers;
+    const lost = answersOutsidePlan(answers, plan);
+    const allowed: ReadonlySet<string> = new Set(plan.setup.allowedConfluences);
+    return {
+        ...answers,
+        context: lost.has('context') ? { ...context, windowId: null } : context,
+        dol: {
+            ...dol,
+            distanceR: dol.type === 'None' ? NaN : dol.distanceR,
+            type: lost.has('dol') ? null : dol.type,
+        },
+        entry: {
+            ...entry,
+            confluences: entry.confluences.filter((code) => allowed.has(code)),
+        },
+    };
+}
+
+export function answersOutsidePlan(
+    { context, dol, entry }: Answers,
+    { setup, windows }: TradingPlanConfig,
+): ReadonlySet<keyof Answers> {
+    const allowed: ReadonlySet<string> = new Set(setup.allowedConfluences);
+    const lost = new Set<keyof Answers>();
+    if (
+        context.windowId !== null &&
+        windows.every(({ id }) => id !== context.windowId)
+    )
+        lost.add('context');
+    if (!setup.allowedDolTypes.includes(dol.type)) lost.add('dol');
+    if (entry.confluences.some((code) => !allowed.has(code))) lost.add('entry');
+    return lost;
 }
 
 export function askedTimeframes(

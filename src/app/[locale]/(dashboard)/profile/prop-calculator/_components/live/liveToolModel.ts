@@ -37,6 +37,7 @@ export enum LiveToolStatus {
 }
 
 export interface LiveToolCalculatorInputs {
+    readonly idleDayProbability: number;
     readonly instrument: InstrumentSymbol | null;
     readonly payoutRequestSize: null | number;
     readonly plan: Plan;
@@ -118,6 +119,7 @@ export function liveToolModelCacheKey(
     rulebook: LiveToolRulebook,
 ): string {
     return JSON.stringify({
+        idleDayProbability: inputs.idleDayProbability,
         instrument: inputs.instrument,
         payoutRequestSize: inputs.payoutRequestSize,
         planId: serializePlanId(inputs.plan.id),
@@ -169,6 +171,7 @@ export function modeledLiveTool(
     const payoutRequestSize = effectivePayoutRequest(plan, requestedPayout);
     const simInputs: LiveToolSimInputs = {
         horizonDays: TRADING_DAYS_PER_YEAR,
+        idleDayProbability: inputs.idleDayProbability,
         instrument: inputs.instrument,
         payoutRequestSize,
         plan,

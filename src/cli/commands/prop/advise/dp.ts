@@ -141,6 +141,7 @@ enum DpSkipReason {
 
 enum DpStorage {
     AlreadyStored = 'already-stored',
+    BalanceChanged = 'balance-changed',
     NotRequested = 'not-requested',
     Stored = 'stored',
 }
@@ -291,6 +292,7 @@ interface DpStoreSink {
 interface DpStoreTarget {
     readonly accountId: string;
     readonly snapshotId: string;
+    readonly snapshotUpdatedAt: Date;
 }
 
 interface DpTarget {
@@ -631,6 +633,12 @@ function dpOutcomeLines(label: string, outcome: DpOutcome): string[] {
             );
             break;
         }
+        case DpStorage.BalanceChanged: {
+            lines.push(
+                'not stored: the balance was changed or removed during the calculation, so these figures are out of date; run it again',
+            );
+            break;
+        }
         case DpStorage.NotRequested: {
             break;
         }
@@ -646,7 +654,8 @@ async function dpStoreSinkFor(
     database: PropDatabase,
     userId: string,
 ): Promise<DpStoreSink> {
-    const { DpAdviceRepo } = await import('~/lib/prop-accounts/server');
+    const { DpAdviceBalanceChangedError, DpAdviceRepo } =
+        await import('~/lib/prop-accounts/server');
     const repo = new DpAdviceRepo(database, userId);
     const known = new Map<string, Promise<ReadonlySet<string>>>();
     const keysOf = (accountId: string): Promise<ReadonlySet<string>> => {
@@ -665,12 +674,22 @@ async function dpStoreSinkFor(
             );
         },
         async record(target, row, values) {
-            const stored = await repo.record(
-                target.accountId,
-                row,
-                values === null ? [] : dpValueSamplesOf(values),
-            );
-            return stored === null ? DpStorage.AlreadyStored : DpStorage.Stored;
+            try {
+                const stored = await repo.record(
+                    target.accountId,
+                    row,
+                    values === null ? [] : dpValueSamplesOf(values),
+                    target.snapshotUpdatedAt,
+                );
+                return stored === null
+                    ? DpStorage.AlreadyStored
+                    : DpStorage.Stored;
+            } catch (error) {
+                if (error instanceof DpAdviceBalanceChangedError) {
+                    return DpStorage.BalanceChanged;
+                }
+                throw error;
+            }
         },
     };
 }
@@ -808,7 +827,11 @@ async function loadDpDatabaseTargets(input: {
                     null,
                 rulebook,
                 store: store
-                    ? { accountId: account.id, snapshotId: owned.id }
+                    ? {
+                          accountId: account.id,
+                          snapshotId: owned.id,
+                          snapshotUpdatedAt: newest.updatedAt,
+                      }
                     : null,
             },
         });
@@ -990,11 +1013,12 @@ const consoleReporter: DpReporter = (() => {
             for (const line of dpOutcomeLines(label, outcome)) {
                 ui.note(line);
             }
-            if (
-                outcome.kind === DpOutcomeKind.Skipped &&
-                (outcome.reason === DpSkipReason.Failed ||
-                    outcome.reason === DpSkipReason.SolveNotConverged)
-            ) {
+            const isFailed =
+                outcome.kind === DpOutcomeKind.Skipped
+                    ? outcome.reason === DpSkipReason.Failed ||
+                      outcome.reason === DpSkipReason.SolveNotConverged
+                    : outcome.storage === DpStorage.BalanceChanged;
+            if (isFailed) {
                 process.exitCode = 1;
             }
         },

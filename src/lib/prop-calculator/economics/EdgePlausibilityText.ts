@@ -52,7 +52,7 @@ export function edgePlausibilityNoteText(
         rr: format.number(inputs.rrRatio, 2),
         strong: format.number(thresholds.strongMaxExpectancyR, 2),
         typical: format.number(thresholds.typicalMaxExpectancyR, 2),
-        winrate: format.number(inputs.winrate * 100, 0),
+        winrate: format.number(inputs.winrate * 100, 2),
     });
     const secondSource = secondSourceText(text, inputs);
     const note =

@@ -34,6 +34,7 @@ function inputsFor(
     overrides: Partial<LiveToolCalculatorInputs> = {},
 ): LiveToolCalculatorInputs {
     return {
+        idleDayProbability: 0,
         instrument: InstrumentSymbol.NQ,
         payoutRequestSize: null,
         plan,
@@ -295,6 +296,25 @@ describe('modeledLiveTool', () => {
     });
 });
 
+describe('the chance of a day without a trade in the live stage', () => {
+    it('reaches the live simulation', () => {
+        const plan = planFor(
+            ({ id }) =>
+                livePlanApplicability(id).kind ===
+                LiveApplicabilityKind.Builder,
+            'with a live stage',
+        );
+        const model = buildLiveToolModel(
+            inputsFor(plan, { idleDayProbability: 0.5 }),
+            DEFAULT_RULEBOOK,
+        );
+        expect(model).toMatchObject({
+            simInputs: { idleDayProbability: 0.5 },
+            status: LiveToolStatus.Modeled,
+        });
+    });
+});
+
 describe('liveToolModelCacheKey', () => {
     const plan = ALL_PLANS[0];
     if (plan === undefined) throw new Error('no registry plan');
@@ -308,6 +328,7 @@ describe('liveToolModelCacheKey', () => {
         ['rrRatio', { rrRatio: 4 } as const],
         ['tradesPerDay', { tradesPerDay: 8 } as const],
         ['seed', { seed: 99 } as const],
+        ['idleDayProbability', { idleDayProbability: 0.5 } as const],
         ['payoutRequestSize', { payoutRequestSize: 1234 } as const],
     ])('changes when %s changes', (_, patch) => {
         const key = liveToolModelCacheKey(

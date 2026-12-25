@@ -37,15 +37,26 @@ describe('parseMoneyText', () => {
         });
     });
 
-    it.each(['1.234', '12.345', 'abc', '1,2,3', '1e5', '5.', '$', '--5'])(
-        'rejects "%s" with the entry message',
-        (text) => {
-            expect(parseMoneyText(text)).toEqual({
-                kind: EntryTextKind.Invalid,
-                message: MONEY_ENTRY_MESSAGE,
-            });
-        },
-    );
+    it.each([
+        '1.234',
+        '12.345',
+        'abc',
+        '1,2,3',
+        '1e5',
+        '5.',
+        '$',
+        '--5',
+        '0,500',
+        '0,125',
+        '000,500',
+        '01,250',
+        '-$0,500',
+    ])('rejects "%s" with the entry message', (text) => {
+        expect(parseMoneyText(text)).toEqual({
+            kind: EntryTextKind.Invalid,
+            message: MONEY_ENTRY_MESSAGE,
+        });
+    });
 
     it.each(['21474836.48', '-21474836.49', '$21,474,836.48'])(
         'rejects "%s", one cent past the storable range, as out of range',

@@ -12,6 +12,7 @@ import {
     lt,
     lte,
     max,
+    notExists,
     sql,
 } from 'drizzle-orm';
 
@@ -140,6 +141,36 @@ export const liftingWorkoutRouter = createTRPCRouter({
             return { ok: true };
         }),
 
+    discard: protectedProcedure
+        .input(idActionSchema)
+        .mutation(async ({ ctx, input }) => {
+            const loggedSets = ctx.db
+                .select({ id: liftingSet.id })
+                .from(liftingSet)
+                .innerJoin(
+                    liftingWorkoutExercise,
+                    eq(liftingWorkoutExercise.id, liftingSet.workoutExerciseId),
+                )
+                .where(eq(liftingWorkoutExercise.workoutId, liftingWorkout.id));
+            const [discarded] = await ctx.db
+                .delete(liftingWorkout)
+                .where(
+                    and(
+                        eq(liftingWorkout.id, input.id),
+                        eq(liftingWorkout.userId, ctx.userId),
+                        notExists(loggedSets),
+                    ),
+                )
+                .returning({ id: liftingWorkout.id });
+            if (discarded === undefined) {
+                throw new TRPCError({
+                    code: 'CONFLICT',
+                    message: errorText('lifting.workoutNotDiscarded'),
+                });
+            }
+            return { ok: true };
+        }),
+
     duplicate: protectedProcedure
         .input(idActionSchema)
         .mutation(async ({ ctx, input }) => {
@@ -231,12 +262,23 @@ export const liftingWorkoutRouter = createTRPCRouter({
                     and(
                         eq(liftingWorkout.id, input.id),
                         eq(liftingWorkout.userId, ctx.userId),
+                        isNull(liftingWorkout.endedAt),
                         lte(liftingWorkout.startedAt, endedAt),
                     ),
                 )
                 .returning({ id: liftingWorkout.id });
-            if (ended === undefined) throw invalidEndError();
-            return { endedAt };
+            if (ended !== undefined) return { endedAt };
+            const [stored] = await ctx.db
+                .select({ endedAt: liftingWorkout.endedAt })
+                .from(liftingWorkout)
+                .where(
+                    and(
+                        eq(liftingWorkout.id, input.id),
+                        eq(liftingWorkout.userId, ctx.userId),
+                    ),
+                );
+            if (!stored?.endedAt) throw invalidEndError();
+            return { endedAt: stored.endedAt };
         }),
 
     get: protectedProcedure

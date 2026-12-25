@@ -6,6 +6,7 @@ import { createContext, use, useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 
 import type { Booking, LedgerReference } from '~/lib/accounting/core/types';
+import type { EarlierPosting } from '~/lib/accounting/runs/postedEarlier';
 
 import {
     LedgerLoadNotice,
@@ -32,6 +33,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '~/components/ui/tooltip';
+import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { useErrorText, useText } from '~/lib/i18n/useText';
 import { isIsoDateInRange } from '~/lib/localDate';
 
@@ -65,7 +67,14 @@ const HIDDEN_AT_FIRST = {
 
 const NO_LOCKS: Readonly<Record<string, string>> = {};
 
+const NONE_POSTED_EARLIER: Readonly<Record<string, EarlierPosting>> = {};
+
 const NO_POSTINGS: ReadonlyMap<string, BookingPosting> = new Map();
+
+const URGENT_STATES: readonly BookingPostingState[] = [
+    BookingPostingState.Failed,
+    BookingPostingState.Unconfirmed,
+];
 
 const STATE_TONE: Readonly<Record<BookingPostingState, StatusBadgeTone>> = {
     [BookingPostingState.Failed]: StatusBadgeTone.Failed,
@@ -81,6 +90,7 @@ export function BookingsTable({
     credentialId,
     ledgerOptions,
     onEdit,
+    postedEarlier = NONE_POSTED_EARLIER,
     postings = NO_POSTINGS,
     rules,
 }: {
@@ -89,6 +99,7 @@ export function BookingsTable({
     credentialId: string;
     ledgerOptions: LedgerReference[];
     onEdit: (txnId: string, patch: Partial<Booking>) => void;
+    postedEarlier?: Readonly<Record<string, EarlierPosting>>;
     postings?: ReadonlyMap<string, BookingPosting>;
     rules: PurchaseRule[];
 }) {
@@ -115,12 +126,9 @@ export function BookingsTable({
         const shown = bookings.filter(({ date }) =>
             isIsoDateInRange(date, dateRange),
         );
-        const isFailed = ({ txnId }: Booking) =>
-            stateOf(txnId) === BookingPostingState.Failed;
-        return [
-            ...shown.filter((booking) => isFailed(booking)),
-            ...shown.filter((booking) => !isFailed(booking)),
-        ];
+        return shown.toSorted(
+            (a, b) => urgencyOf(stateOf(a.txnId)) - urgencyOf(stateOf(b.txnId)),
+        );
     }, [bookings, dateRange, stateOf]);
 
     const columns = useMemo<DataTableColumn<Booking>[]>(
@@ -299,8 +307,17 @@ export function BookingsTable({
                 rowId={(r) => r.txnId}
                 rowNote={({ txnId }) => {
                     const reason = postings.get(txnId)?.reason;
-                    return reason === undefined ? null : (
-                        <FailureNote reason={reason} />
+                    const earlier = postedEarlier[txnId];
+                    return reason === undefined &&
+                        earlier === undefined ? null : (
+                        <>
+                            {reason !== undefined && (
+                                <FailureNote reason={reason} />
+                            )}
+                            {earlier !== undefined && (
+                                <EarlierNote earlier={earlier} />
+                            )}
+                        </>
                     );
                 }}
                 totalRows={bookings.length}
@@ -411,6 +428,19 @@ function BookingLedgerCell({
     );
 }
 
+function EarlierNote({ earlier }: { readonly earlier: EarlierPosting }) {
+    const t = useTranslations('accounting.bookings.table');
+    const formatDateTime = useDisplayDateTime();
+    return (
+        <p className="m-0 text-sm text-pretty text-ink-muted">
+            {t('postedEarlier', {
+                date: formatDateTime(earlier.importedAt),
+                ledger: earlier.ledger,
+            })}
+        </p>
+    );
+}
+
 function FailureNote({ reason }: { readonly reason: string }) {
     const failureText = useFailureText();
     return (
@@ -450,4 +480,9 @@ function LockedName({
             </span>
         </span>
     );
+}
+
+function urgencyOf(state: BookingPostingState): number {
+    const urgency = URGENT_STATES.indexOf(state);
+    return urgency === -1 ? URGENT_STATES.length : urgency;
 }

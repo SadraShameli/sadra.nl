@@ -9,10 +9,12 @@ export type StoredRound =
 export function roundAccountsToChoose(
     accounts: readonly RoundAccount[],
     round: null | StoredRound,
+    suggestedIds: readonly string[],
 ): readonly RoundAccount[] {
     return accounts.filter((account) =>
         account.roundId === null
-            ? account.archivedAt === null && round?.closedOn == null
+            ? suggestedIds.includes(account.id) ||
+              (account.archivedAt === null && round?.closedOn == null)
             : account.roundId === round?.id,
     );
 }

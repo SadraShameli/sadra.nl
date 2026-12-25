@@ -7,7 +7,6 @@ import {
     dollars,
     type Dollars,
     DrawdownKind,
-    type DrawdownState,
     FundedCycleTracker,
     isAtOrBelowWithinCentTolerance,
     type LiveAccountState,
@@ -18,7 +17,6 @@ import {
     PayoutGate,
     payoutRequestSizeSchema,
     Plan,
-    postPayoutThreshold,
 } from '~/lib/prop-calculator/core';
 
 import { type AccountPendingPayoutCounts } from './AccountSnapshotInput';
@@ -36,9 +34,10 @@ import {
     isCycleEndingGate,
     liveTriggerBlockReasonFor,
     type LiveTriggerCountLimit,
+    missingPayoutProfit,
+    payoutRoom,
     type PayoutWait,
     PayoutWaitBasis,
-    profitBasesOf,
 } from './PayoutReadiness';
 import {
     type FirmMinimumAboveRequestNotice,
@@ -53,8 +52,6 @@ import {
 } from './Rulebook';
 import { RuleSource } from './RuleSource';
 import { SizingStage } from './SizingStage';
-
-const MAX_SHORTFALL_SEARCH_CENTS = 100_000_000;
 
 export interface FundedPayoutRuleContext {
     readonly liveTriggerFirmTotalCap: null | number;
@@ -284,49 +281,16 @@ export class PayoutRequestRule extends RulebookRule<PayoutRuleContext> {
         sources: readonly RuleSource[],
     ): PayoutRequestDecision {
         const { plan, state, tracker } = context;
-        const requiredProfit =
-            tracker.payoutsIssued === 0
-                ? plan.minPayoutProfit
-                : (plan.minPayoutProfitPerCycle ?? dollars(0));
-        const { forMinimum } = profitBasesOf(plan, state, tracker);
-        if (forMinimum < requiredProfit) {
-            return waitDecision(
-                {
-                    basis: PayoutWaitBasis.Profit,
-                    profitStillNeeded: Math.max(0, requiredProfit - forMinimum),
-                },
-                sources,
-            );
-        }
-        const isSafeAndEligibleAt = (extraProfitCents: number): boolean => {
-            const hypothetical = replayFundedState(
-                plan,
-                state,
-                extraProfitCents / CENTS_PER_DOLLAR,
-            );
-            const evaluation = evaluateDocumentedPayout({
-                minRetainedCushion: retainedCushion,
-                payoutRequestSize: requestedAmount,
-                plan,
-                state: hypothetical,
-                tracker,
-            });
-            return (
-                evaluation.kind === PayoutEvaluationKind.Eligible &&
-                evaluation.keepsRetainedCushion
-            );
-        };
-        const shortfallCents = searchWholeCentShortfall(isSafeAndEligibleAt);
-        if (shortfallCents === null) {
-            return unreachable(sources);
-        }
-        return waitDecision(
-            {
-                basis: PayoutWaitBasis.Profit,
-                profitStillNeeded: shortfallCents / CENTS_PER_DOLLAR,
-            },
-            sources,
-        );
+        const wait = missingPayoutProfit({
+            minRetainedCushion: retainedCushion,
+            payoutRequestSize: requestedAmount,
+            plan,
+            state,
+            tracker,
+        });
+        return wait === null
+            ? unreachable(sources)
+            : waitDecision(wait, sources);
     }
 
     private decideLive(context: LivePayoutRuleContext): PayoutRequestDecision {
@@ -508,23 +472,9 @@ export function ruleCappedWithdrawable(
     state: AccountState,
     retainedCushion: number,
 ): Dollars {
-    const engineRoom = tracker.withdrawableNow({
-        minRetainedCushion: retainedCushion,
-        plan,
-        state,
-    });
-    const correctThreshold = postPayoutThreshold(
-        plan.fundedDrawdown,
-        state,
-        plan.payoutFloorEffect,
-        plan.accountSize,
+    return dollars(
+        Math.max(0, payoutRoom(plan, tracker, state, retainedCushion)),
     );
-    const correctFloor = plan.payoutBalanceFloor(
-        { ...state, threshold: correctThreshold },
-        retainedCushion,
-    );
-    const correctRoom = state.balance - correctFloor;
-    return dollars(Math.max(0, Math.min(engineRoom, correctRoom)));
 }
 
 function dayGateWait(
@@ -567,52 +517,6 @@ function notEligible(
     sources: readonly RuleSource[],
 ): PayoutRequestDecision {
     return { kind: PayoutRequestDecisionKind.NotEligible, reason, sources };
-}
-
-function replayFundedState(
-    plan: Plan,
-    state: AccountState,
-    extraProfit: number,
-): AccountState {
-    if (extraProfit === 0 || state.thresholdLocked) {
-        return { ...state, balance: dollars(state.balance + extraProfit) };
-    }
-    const copy: DrawdownState = {
-        balance: dollars(state.balance + extraProfit),
-        startingBalance: state.startingBalance,
-        threshold: state.threshold,
-        thresholdLocked: state.thresholdLocked,
-    };
-    plan.fundedDrawdown.onDayClose(copy);
-    return {
-        ...state,
-        balance: copy.balance,
-        threshold: copy.threshold,
-        thresholdLocked: copy.thresholdLocked,
-    };
-}
-
-function searchWholeCentShortfall(
-    isSatisfiedAt: (extraProfitCents: number) => boolean,
-): null | number {
-    if (isSatisfiedAt(0)) return 0;
-    let lo = 0;
-    let hi = 1;
-    while (!isSatisfiedAt(hi)) {
-        if (hi >= MAX_SHORTFALL_SEARCH_CENTS) return null;
-        lo = hi;
-        hi = Math.min(hi * 2, MAX_SHORTFALL_SEARCH_CENTS);
-        if (lo === hi) return null;
-    }
-    while (hi - lo > 1) {
-        const mid = Math.floor((lo + hi) / 2);
-        if (isSatisfiedAt(mid)) {
-            hi = mid;
-        } else {
-            lo = mid;
-        }
-    }
-    return hi;
 }
 
 function unreachable(sources: readonly RuleSource[]): PayoutRequestDecision {

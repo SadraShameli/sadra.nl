@@ -5,12 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as UseAccountAdviceModule from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/useAccountAdvice';
 
 import { advisorWorkerCacheKey } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/advisorWorkerMessages';
+import { writeLastFigures } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/lastFigures';
 import {
     AccountEventKind,
     AccountStage,
     AccountStatus,
     AccountTracking,
     DashboardBalanceConvention,
+    PayoutStatus,
     usdCents,
 } from '~/lib/prop-accounts';
 import {
@@ -96,6 +98,7 @@ const harness = vi.hoisted(() => {
 const adviceBox = vi.hoisted(() => ({
     inputs: [] as unknown[],
     loading: false,
+    values: 'idle',
 }));
 
 vi.mock(
@@ -165,16 +168,19 @@ vi.mock(
         const actual = await importOriginal<typeof UseAccountAdviceModule>();
         return {
             ...actual,
-            useAccountAdvice: (input: {
-                advisor: { assemble: (results: []) => unknown };
-            }) => {
+            useAccountAdvice: (
+                input: null | {
+                    advisor: { assemble: (results: []) => unknown };
+                },
+            ) => {
+                if (input === null) return { phase: 'loading' };
                 adviceBox.inputs.push(input);
                 return {
                     advice: input.advisor.assemble([]),
                     failedOptima: [],
                     optima: { phase: adviceBox.loading ? 'loading' : 'ready' },
                     phase: 'ready',
-                    values: { phase: 'idle' },
+                    values: { phase: adviceBox.values },
                 };
             },
         };
@@ -182,6 +188,10 @@ vi.mock(
 );
 
 const { AdvicePanel } = await import('./AdvicePanel');
+const { AdviceProvider, useAdvice } =
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdviceProvider');
+const { adviceRunOf } =
+    await import('~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/AdviceOutlook');
 
 function account(overrides: Record<string, unknown> = {}) {
     return {
@@ -263,14 +273,41 @@ function cacheKeyOf(input: AdviceInput): string {
     });
 }
 
+function keepFigures(slot: 'optima' | 'values', savedAt: string) {
+    writeLastFigures(
+        [USER_ID, ACCOUNT_ID, AccountStage.Funded, 'en', slot].join(':'),
+        {
+            figures:
+                slot === 'optima'
+                    ? []
+                    : {
+                          boundaryNote: null,
+                          candidates: null,
+                          swings: [],
+                          tree: null,
+                      },
+            savedAt,
+            seconds: 60,
+        },
+    );
+}
+
 function lastInput(): AdviceInput {
     const input = adviceBox.inputs.at(-1) as AdviceInput | undefined;
     if (input === undefined) throw new Error('the panel built no advisor');
     return input;
 }
 
+function leftText(amount: number): string {
+    return `${new Intl.NumberFormat('en', { currency: 'USD', maximumFractionDigits: 0, style: 'currency' }).format(amount)} of your cushion is left`;
+}
+
 function placementsOf(input: AdviceInput): readonly RungPlacement[] {
     return input.advisor.dailyPlanCard()?.rungPlacements ?? [];
+}
+
+function RunProbe() {
+    return <output>{JSON.stringify(adviceRunOf(useAdvice()))}</output>;
 }
 
 function settle() {
@@ -314,6 +351,24 @@ describe('the advice panel passes the entered instrument and stop to the advisor
         });
     }
 
+    function acceptButton() {
+        return container
+            .querySelectorAll('button')
+            .values()
+            .find((button) => button.textContent.startsWith('Accept'));
+    }
+
+    function runOnScreen(): unknown {
+        act(() => {
+            root.render(
+                <AdviceProvider id={ACCOUNT_ID} userId={USER_ID}>
+                    <RunProbe />
+                </AdviceProvider>,
+            );
+        });
+        return JSON.parse(container.querySelector('output')?.textContent ?? '');
+    }
+
     function setField(selector: string, text: string) {
         const input = container.querySelector<HTMLInputElement>(selector);
         if (input === null) throw new Error(`no field ${selector}`);
@@ -332,6 +387,8 @@ describe('the advice panel passes the entered instrument and stop to the advisor
         harness.queries.clear();
         adviceBox.inputs = [];
         adviceBox.loading = false;
+        adviceBox.values = 'idle';
+        localStorage.clear();
         answerEverything();
         container = document.createElement('div');
         document.body.append(container);
@@ -507,6 +564,162 @@ describe('the advice panel passes the entered instrument and stop to the advisor
         ).toBeNull();
     });
 
+    it('leaves out what is left when the balance of today may already hold the losses of today', () => {
+        render();
+        setField('#risk-check-risk', '100');
+        expect(container.textContent).toContain('of your cushion is left');
+
+        setField('#risk-check-losses', '1');
+        expect(container.textContent).toContain('Within your rules.');
+        expect(container.textContent).not.toContain('If you lose this trade');
+    });
+
+    it('takes the trades lost today off the cushion before it says what is left', () => {
+        harness.queries.set(
+            'snapshot.listForAccount',
+            answer([{ ...snapshot(), asOf: '2026-09-25' }]),
+        );
+        render();
+        const [first] = lastInput().advisor.dailyPlanCard()?.rungs ?? [];
+        const cushion = lastInput().advisor.dailyPlanCard()?.cushion ?? null;
+        if (first === undefined || cushion === null) {
+            throw new Error('the plan has no first trade or no cushion');
+        }
+        setField('#risk-check-risk', '100');
+        expect(container.textContent).toContain(leftText(cushion - 100));
+
+        setField('#risk-check-losses', '1');
+        expect(container.textContent).toContain(
+            leftText(cushion - first.risk - 100),
+        );
+
+        setField('#risk-check-risk', String(cushion - first.risk));
+        expect(container.textContent).toContain('you lose the account');
+    });
+
+    it('gives no trades and no risk to accept while a payout after the balance asks for a new one', () => {
+        harness.queries.set(
+            'snapshot.listForAccount',
+            answer([{ ...snapshot(), asOf: '2026-09-25' }]),
+        );
+        render();
+        expect(container.querySelector('#risk-check-risk')).not.toBeNull();
+        expect(acceptButton()).toBeDefined();
+
+        act(() => {
+            root.unmount();
+        });
+        root = createRoot(container);
+        harness.queries.set(
+            'payout.list',
+            answer([
+                {
+                    accountId: ACCOUNT_ID,
+                    approvedOn: '2026-09-28',
+                    grossCents: usdCents(200_000),
+                    id: 'payout-1',
+                    netCents: null,
+                    paidOn: null,
+                    requestedOn: '2026-09-25',
+                    status: PayoutStatus.Requested,
+                    userId: USER_ID,
+                },
+            ]),
+        );
+        render();
+
+        expect(container.querySelector('#risk-check-risk')).toBeNull();
+        expect(acceptButton()).toBeUndefined();
+        expect(
+            panelOf(container, 'Your trades for today').textContent,
+        ).toContain('once you enter today’s balance');
+    });
+
+    it.each([
+        ['the day after', '2026-09-28', '2026-09-28T09:00:00Z'],
+        ['later on the same day', '2026-09-25', '2026-09-25T18:00:00Z'],
+    ])(
+        'gives no trades from the balance of before a reset recorded %s',
+        (_name, occurredOn, createdAt) => {
+            harness.queries.set(
+                'snapshot.listForAccount',
+                answer([
+                    {
+                        ...snapshot(),
+                        asOf: '2026-09-25',
+                        createdAt: new Date('2026-09-25T12:00:00Z'),
+                    },
+                ]),
+            );
+            harness.queries.set(
+                'event.listForAccount',
+                answer([
+                    {
+                        accountId: ACCOUNT_ID,
+                        createdAt: new Date(createdAt),
+                        id: 'event-2',
+                        kind: AccountEventKind.FundedReset,
+                        occurredOn,
+                        userId: USER_ID,
+                    },
+                ]),
+            );
+            render();
+
+            expect(container.querySelector('#risk-check-risk')).toBeNull();
+            expect(container.textContent).toContain(
+                'Add a new balance to get advice',
+            );
+        },
+    );
+
+    it('uses a balance entered on the day of the reset, after the reset was recorded', () => {
+        harness.queries.set(
+            'event.listForAccount',
+            answer([
+                {
+                    accountId: ACCOUNT_ID,
+                    createdAt: new Date(`${TODAY}T09:00:00Z`),
+                    id: 'event-2',
+                    kind: AccountEventKind.FundedReset,
+                    occurredOn: TODAY,
+                    userId: USER_ID,
+                },
+            ]),
+        );
+        render();
+
+        expect(container.querySelector('#risk-check-risk')).not.toBeNull();
+    });
+
+    describe('the notice while new figures are calculated', () => {
+        const OLDER = '2026-09-26T10:00:00.000Z';
+        const NEWER = '2026-09-27T10:00:00.000Z';
+
+        it('names the oldest run whose figures are still shown', () => {
+            keepFigures('optima', NEWER);
+            keepFigures('values', OLDER);
+            adviceBox.loading = true;
+            adviceBox.values = 'loading';
+            expect(runOnScreen()).toMatchObject({ last: { savedAt: OLDER } });
+        });
+
+        it('names no run for figures that are already new', () => {
+            keepFigures('values', OLDER);
+            adviceBox.loading = true;
+            expect(runOnScreen()).toEqual({ last: null });
+        });
+
+        it('does not say that older figures are shown above a payout comparison that is still empty', () => {
+            keepFigures('values', OLDER);
+            adviceBox.values = 'loading';
+            render();
+            const payout = panelOf(container, 'Payout').textContent;
+            expect(payout).toContain('Calculating');
+            expect(payout).not.toContain('26 Sep 2026');
+        });
+    });
+
     it('shows the inline contracts status only once the typed stop is the settled stop', () => {
         render();
 
@@ -530,6 +743,8 @@ describe('an evaluation account is told its placement is not checked (PT-36k rev
         harness.queries.clear();
         adviceBox.inputs = [];
         adviceBox.loading = false;
+        adviceBox.values = 'idle';
+        localStorage.clear();
         answerEverything({
             firstFundedTradeOn: null,
             fundedOn: null,

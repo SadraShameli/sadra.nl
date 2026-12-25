@@ -72,6 +72,7 @@ export type AdviceInput =
 
 export interface ReadyAdviceInput {
     readonly account: ReconstructedAccount;
+    readonly balanceOn: string;
     readonly input: UseAccountAdviceInput;
     readonly kind: AdviceInputKind.Ready;
     readonly limits: PersonalLimits;
@@ -245,6 +246,7 @@ export function adviceInputOf(
             : null;
     return {
         account: view.account,
+        balanceOn: view.asOf,
         input: {
             advisor,
             firmId: plan.id.firm,

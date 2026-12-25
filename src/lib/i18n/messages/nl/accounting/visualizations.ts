@@ -143,6 +143,9 @@ export const dutchVisualizationMessages: Translated<
         noAmountsDescription: 'Betalingen in deze periode verschijnen hier.',
         noAmountsTitle: 'Geen betalingen',
         payments: 'Betaald',
+        paymentsNotShared:
+            'Je boekhoudpakket geeft hier geen betalingen door. De facturen staan bij Boekingen.',
+        paymentsNotSharedTitle: 'Betalingen niet beschikbaar',
         receipts: 'Ontvangen',
         runningDescription:
             'Ontvangen min betaald, opgeteld vanaf het begin van deze periode.',

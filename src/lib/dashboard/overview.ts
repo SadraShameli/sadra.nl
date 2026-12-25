@@ -7,6 +7,9 @@ import type {
     PrepCheckKey,
 } from '~/lib/trading/types';
 
+export const SHOWN_TRADES = 6;
+export const SHOWN_WORKOUTS = 2;
+
 export enum AttentionKind {
     MissingOutcome = 'missing-outcome',
     PlanRulesChanged = 'plan-rules-changed',

@@ -231,3 +231,31 @@ describe('runs.get', () => {
         );
     });
 });
+
+describe('the page of one import', () => {
+    it('knows which bookings an earlier import of the same books posted', async () => {
+        const postedRow = {
+            ...runRow('posted', 0, { 'txn-a': { status: 'posted' } }),
+            accounting_credential_id: OTHER_RUN_ID,
+            bookings: [
+                {
+                    counterpartLedger: { id: '1', label: '4600' },
+                    txnId: 'txn-a',
+                },
+            ],
+        };
+        fake.rows = [postedRow];
+
+        const run = await caller().accounting.runs.get({ id: RUN_ID });
+
+        expect(run.postedEarlier).toMatchObject({
+            'txn-a': { ledger: '4600' },
+        });
+        const earlier = fake.queries.at(-1);
+        expect(earlier?.text).toContain('"created_at" < ');
+        expect(earlier?.text).toContain('"accounting_credential_id" = ');
+        expect(earlier?.params).toEqual(
+            expect.arrayContaining(['user-1', OTHER_RUN_ID]),
+        );
+    });
+});

@@ -1,4 +1,6 @@
 export const accountStateMessages = {
+    accountRestarted:
+        'the account changed stage or was reset after the last balance, so add a new balance',
     alertPortfolio: 'Portfolio',
     exposureLiveNotModeled: 'not calculated for live accounts',
     firmCountUnknown: {

@@ -34,6 +34,7 @@ function loggedSet(changes: Partial<LoggedSet> = {}): LoggedSet {
 describe('SetRow', () => {
     let container: HTMLDivElement;
     let root: Root;
+    const onUnsavedChange = vi.fn<(id: string, isUnsaved: boolean) => void>();
     const onSave = vi.fn<(values: SetValues) => Promise<boolean>>();
 
     beforeEach(() => {
@@ -65,6 +66,7 @@ describe('SetRow', () => {
                     isCardio={isCardio}
                     onDelete={vi.fn()}
                     onSave={onSave}
+                    onUnsavedChange={onUnsavedChange}
                     set={set}
                     unitDistance="m"
                     unitWeight={unitWeight}

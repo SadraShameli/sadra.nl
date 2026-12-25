@@ -16,6 +16,7 @@ import {
 
 const NO_RISK_CHECKS: RiskChecks = {
     flagExcess: 0,
+    lostToday: null,
     parsedRisk: { kind: RiskCheckInputKind.Empty },
     proposed: null,
     recorded: null,

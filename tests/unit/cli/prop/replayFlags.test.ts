@@ -100,6 +100,21 @@ describe('trade replay flags', () => {
         ).toBeGreaterThan(1);
     });
 
+    it('repeats a typed share of the room as it was typed', async () => {
+        await runSim(
+            '--trades',
+            file,
+            '--room-share',
+            '0.125',
+            '--funded-room-share',
+            '0.335',
+        );
+        expect(failures).toEqual([]);
+        expect(lines.join('\n')).toContain(
+            'risks 12.5% of the room left in the evaluation and 33.5% when funded',
+        );
+    });
+
     it('refuses a share of the room without a trade file', async () => {
         await runSim('--room-share', '0.2');
         expect(failures.join('\n')).toContain('--room-share needs --trades');

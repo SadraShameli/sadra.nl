@@ -137,7 +137,7 @@ export const siteMessages = {
         collect: {
             account: {
                 name: 'Account data',
-                text: 'Your email address, name and, if you choose one, a password stored in encrypted form.',
+                text: 'Your email address, name and, if you choose one, a password. Only a hash of it is stored, from which the password cannot be read back.',
             },
             analytics: {
                 name: 'Analytics',
@@ -215,7 +215,7 @@ export const siteMessages = {
             title: 'Your rights (GDPR)',
         },
         storage: {
-            body: 'Logging in sets cookies that keep you logged in and protect the login itself. A cookie remembers your language for a year. Your browser also remembers your color theme, menu layout, recent tools and saved scenarios. Until you close the tab, it keeps your last calculation and the email address you asked a link for.',
+            body: 'Logging in sets cookies that keep you logged in and protect the login itself. A cookie remembers your language for a year. Your browser also remembers your color theme, menu layout, recent tools and saved scenarios. While you are logged in, it also keeps the last calculated figures of your prop accounts, such as risk and expected payout. They are removed when you log out or your account is deleted. Until you close the tab, it keeps your last calculation and the email address you asked a link for.',
             title: 'Cookies and browser storage',
         },
         title: 'Privacy policy',

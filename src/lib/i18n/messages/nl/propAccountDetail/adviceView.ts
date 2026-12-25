@@ -147,6 +147,8 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
             'Wacht nog {count, plural, one {{count, number} dag} other {{count, number} dagen}}.',
         waitNoEstimate: 'Het is niet bekend hoelang je moet wachten.',
         waitProfit: 'Je hebt nog {amount} winst nodig.',
+        waitProfitSpread:
+            'Je hebt nog {amount} winst nodig, hoogstens {largest} op één dag.',
         waitQualifyingDays:
             'Je hebt nog {count, plural, one {{count, number} payoutdag} other {{count, number} payoutdagen}} nodig.',
     },

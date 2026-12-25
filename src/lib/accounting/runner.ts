@@ -69,6 +69,13 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
     const sourcesStart = Date.now();
     yield { kind: 'stage', stage: 'sources', status: 'started' };
     const all: RawTransaction[] = [];
+    const unavailableSources = input.unavailableSources ?? [];
+    const failedSourceIds = unavailableSources.map(
+        ({ credentialId }) => credentialId,
+    );
+    for (const { message } of unavailableSources) {
+        yield { kind: 'log', level: 'error', message };
+    }
 
     const fetches = await Promise.all(
         input.apiCredentials.map((credential) =>
@@ -79,14 +86,21 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
             ),
         ),
     );
-    for (const { events, txns } of fetches) {
+    for (const [index, { events, txns }] of fetches.entries()) {
         for (const event of events) yield event;
+        const credentialId = input.apiCredentials[index]?.id;
+        if (credentialId !== undefined && events.some(isErrorLog)) {
+            failedSourceIds.push(credentialId);
+        }
         all.push(...txns);
     }
 
     for (const fileInput of input.fileInputs) {
         const { events, txns } = parseFromFileInput(fileInput);
         for (const event of events) yield event;
+        if (events.some(isErrorLog)) {
+            failedSourceIds.push(fileInput.credential.id);
+        }
         all.push(...txns);
     }
 
@@ -133,7 +147,7 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
             level: 'warn',
             message: errorText('accounting.runLog.noTransactions'),
         };
-        yield await persistRun(input, result);
+        yield await persistRun(input, result, failedSourceIds);
         yield { kind: 'preview', result };
         yield { kind: 'done' };
         return;
@@ -222,7 +236,7 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
         stage: 'build',
         status: 'finished',
     };
-    yield await persistRun(input, result);
+    yield await persistRun(input, result, failedSourceIds);
     yield { kind: 'preview', result };
     yield { kind: 'done' };
 }
@@ -530,6 +544,10 @@ async function fetchFromApiCredential(
     }
 }
 
+function isErrorLog(event: ImportEvent): boolean {
+    return event.kind === 'log' && event.level === 'error';
+}
+
 function parseFromFileInput(fileInput: FileInput): {
     events: ImportEvent[];
     txns: RawTransaction[];
@@ -583,13 +601,14 @@ function parseFromFileInput(fileInput: FileInput): {
 async function persistRun(
     input: PlanInput,
     result: ConversionResult,
+    failedSourceIds: readonly string[],
 ): Promise<{ kind: 'run'; runId: RunId }> {
     const runId = await accountingRunRepo.create({
         accountingCredentialId: input.accountingCredentialId,
         apiCredentialIds: input.apiCredentials.map((c) => c.id),
         bookings: result.bookings,
         startDate: input.startDate,
-        summary: toRunSummary(result),
+        summary: toRunSummary(result, failedSourceIds, input.sourceIds),
         userId: input.userId,
     });
     return { kind: 'run', runId };
@@ -615,6 +634,7 @@ function postEvent(
                 label,
             }),
             kind: 'failed',
+            mayBePosted: true,
             txnId,
         };
     }
@@ -622,21 +642,28 @@ function postEvent(
         ? {
               error: outcome.errorText ?? outcome.error ?? '',
               kind: 'failed',
+              ...(outcome.mayBePosted && { mayBePosted: true }),
               txnId,
           }
         : { externalId: outcome.externalId, kind: 'posted', txnId };
 }
 
-function toRunSummary(result: ConversionResult): RunSummary {
+function toRunSummary(
+    result: ConversionResult,
+    failedSourceIds: readonly string[],
+    sourceIds: readonly string[],
+): RunSummary {
     const total = result.bookings.reduce(
         (sum, b) => Eur.add(sum, Eur.fromNumber(b.amountEur)),
         Eur.zero(),
     );
     return {
         bookingsCount: result.bookings.length,
+        failedSourceIds: [...failedSourceIds],
         missingBankCurrencies: result.missingBankCurrencies,
         skippedCurrency: result.skippedCurrency,
         skippedNoBank: result.skippedNoBank,
+        sourceIds: [...sourceIds],
         totalEur: Eur.toNumber(total),
         unknownsCount: result.unknowns.length,
     };

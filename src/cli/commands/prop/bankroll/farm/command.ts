@@ -26,6 +26,7 @@ import {
 import { ui } from '~/cli/ui';
 import {
     formatCurrency,
+    formatExactPercent,
     formatPercent,
     formatSimulatedShare,
     formatSimulatedShareWithError,
@@ -242,7 +243,7 @@ function printFarm(
         `${cell.id}: ${cell.monthlyBudget === null ? 'no budget limit' : `${formatCurrency(cell.monthlyBudget)} a month`}, ${settings.horizonDays} trading days from a cold start`,
     );
     ui.muted(
-        `  ${settings.trials} trials, seed ${settings.seed}, blocks of ${settings.blockDays} days; edge share ${cell.edgeShare}${cell.edgeShare < 1 ? ` (${cell.edgeShape})` : ''}; ${formatPercent(cell.refusedShare)} of payouts refused${cell.refusedShare > 0 && cell.refusalCloses ? ', which closes the account' : ''}`,
+        `  ${settings.trials} trials, seed ${settings.seed}, blocks of ${settings.blockDays} days; edge share ${cell.edgeShare}${cell.edgeShare < 1 ? ` (${cell.edgeShape})` : ''}; ${formatExactPercent(cell.refusedShare)} of payouts refused${cell.refusedShare > 0 && cell.refusalCloses ? ', which closes the account' : ''}`,
     );
     ui.muted(`  this way of trading is ${conduct.verdict} by the firms`);
     for (const note of conduct.notes) ui.muted(`    ${note}`);

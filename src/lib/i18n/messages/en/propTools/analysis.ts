@@ -84,7 +84,7 @@ export const propToolsAnalysisMessages = {
         streak: 'Losses',
         survives: 'Survives',
         worstStreak: 'Worst losing streak',
-        worstStreakCaption: 'In 95% of simulations it is shorter',
+        worstStreakCaption: 'In 95% of simulations it is this long or shorter',
         yes: 'Yes',
     },
     ruleStress: {
@@ -124,7 +124,7 @@ export const propToolsAnalysisMessages = {
     },
     strategyAnalysis: {
         annualizedRoi: 'Return per year',
-        annualizedRoiCaption: '{month} a month · {week} a week, before fees',
+        annualizedRoiCaption: '{month} a month · {week} a week, after fees',
         annualizedRoiValue: '{percent} a year',
         averageRisk: 'Average risk',
         averageRiskBasis:
@@ -139,9 +139,9 @@ export const propToolsAnalysisMessages = {
             excellent: 'Excellent',
             good: 'Good',
             healthy: 'Healthy',
-            highPain: 'Long drawdowns',
+            highPain: 'Deep drawdowns',
             losing: 'Losing',
-            lowPain: 'Short drawdowns',
+            lowPain: 'Shallow drawdowns',
             marginal: 'Weak',
             moderate: 'Moderate',
             netAboveDrawdown: 'Net above the largest drawdown',

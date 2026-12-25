@@ -32,8 +32,9 @@ export function findCurrentWindow(
 
 export function scoreAssessment(
     plan: TradingPlanConfig,
-    answers: Answers,
+    given: Answers,
 ): AssessmentResult {
+    const answers = withPlanWindow(plan, given);
     const redFlags: string[] = [
         ...(plan.knockouts.distracted && answers.mental.distracted
             ? [assessmentText('distracted')]
@@ -662,4 +663,11 @@ function targetRoom(distanceR: number): 'enough' | 'far' | 'near' | 'none' {
     if (distanceR <= 0) return 'none';
     if (distanceR < 1.5) return 'near';
     return distanceR > 5 ? 'far' : 'enough';
+}
+
+function withPlanWindow(plan: TradingPlanConfig, answers: Answers): Answers {
+    const { context } = answers;
+    return plan.windows.some(({ id }) => id === context.windowId)
+        ? answers
+        : { ...answers, context: { ...context, windowId: null } };
 }

@@ -45,6 +45,7 @@ vi.mock('~/trpc/react', async () => {
                 mutations: { latestDate: { query: loaded(null) } },
                 runs: {
                     list: { query: loaded({ items: [], totalCount: 0 }) },
+                    unread: { query: loaded([]) },
                 },
                 transactions: {
                     list: {

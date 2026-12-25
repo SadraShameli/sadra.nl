@@ -76,8 +76,10 @@ export const dutchRoundsPageMessages: Translated<typeof roundsPageMessages> = {
         computeFailed: 'De volgende ronde kon niet worden berekend',
         endedAttempts: 'Je eigen pogingen op dit plan: {sample}.',
         leftOut:
-            '{count, plural, one {Eén account heeft} other {Sommige accounts hebben}} een ander plan en {count, plural, one {telt} other {tellen}} niet mee: {accounts}.',
+            '{count, plural, one {Eén account heeft} other {Sommige accounts hebben}} geen plan, of een plan dat niet meer bestaat, en {count, plural, one {telt} other {tellen}} niet mee: {accounts}.',
         medianMonthlyNet: 'Netto per maand',
+        noRecommendation:
+            'Geen aanbeveling: de optie waar je klaar voor bent, levert geen geld op.',
         optionA: 'Optie A: nog een keer hetzelfde budget',
         optionB: 'Optie B: het budget en je payouts',
         pathRuin: 'Kans dat het geld opraakt',

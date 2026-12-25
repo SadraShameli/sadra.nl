@@ -141,7 +141,7 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
         collect: {
             account: {
                 name: 'Accountgegevens',
-                text: 'Je e-mailadres, je naam en, als je er een kiest, een versleuteld opgeslagen wachtwoord.',
+                text: 'Je e-mailadres, je naam en, als je er een kiest, een wachtwoord. Daarvan wordt alleen een hash opgeslagen, waaruit het wachtwoord niet is terug te lezen.',
             },
             analytics: {
                 name: 'Statistieken',
@@ -219,7 +219,7 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
             title: 'Je rechten (AVG)',
         },
         storage: {
-            body: 'Als je inlogt, worden cookies geplaatst die je ingelogd houden en het inloggen zelf beveiligen. Een cookie onthoudt een jaar lang je taal. Je browser onthoudt ook je kleurthema, menu-indeling, recente tools en opgeslagen scenario’s. Tot je het tabblad sluit, bewaart hij je laatste berekening en het e-mailadres waarvoor je een link hebt aangevraagd.',
+            body: 'Als je inlogt, worden cookies geplaatst die je ingelogd houden en het inloggen zelf beveiligen. Een cookie onthoudt een jaar lang je taal. Je browser onthoudt ook je kleurthema, menu-indeling, recente tools en opgeslagen scenario’s. Zolang je bent ingelogd, bewaart hij ook de laatst berekende cijfers van je prop-accounts, zoals risico en verwachte uitbetaling. Die worden verwijderd als je uitlogt of als je account wordt verwijderd. Tot je het tabblad sluit, bewaart hij je laatste berekening en het e-mailadres waarvoor je een link hebt aangevraagd.',
             title: 'Cookies en browseropslag',
         },
         title: 'Privacybeleid',

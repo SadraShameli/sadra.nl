@@ -12,6 +12,12 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/accounting/_components/useRunPosting';
 import { RunId } from '~/lib/accounting/core/ids';
 
+const NEWEST_ENTRY = {
+    isReading: false,
+    isWithinBooks: false,
+    read: () => undefined,
+};
+
 export function PostingHarness({
     bookings,
     onCompleted,
@@ -22,6 +28,7 @@ export function PostingHarness({
     const posting = useRunPosting({
         accountingCredentialId: 'books',
         bookings,
+        isSavingEdits: false,
         onCompleted,
         runId: RunId('run'),
     });
@@ -29,6 +36,7 @@ export function PostingHarness({
         <>
             <PostRunButton
                 bookingCount={bookings.length}
+                newestEntry={NEWEST_ENTRY}
                 posting={posting}
                 question={PostingQuestion.Post}
                 targetLabel="eBoekhouden"

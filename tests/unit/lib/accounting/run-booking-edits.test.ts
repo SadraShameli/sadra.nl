@@ -27,7 +27,12 @@ vi.mock('~/server/db', async () => {
     const runRow = {
         accounting_credential_id: null,
         api_credential_ids: [],
-        bookings: [booking('txn-a'), booking('txn-b')],
+        bookings: [
+            booking('txn-a'),
+            booking('txn-b'),
+            { ...booking('refund'), direction: 'IN', isRefund: true },
+            { ...booking('old'), isRefund: true },
+        ],
         created_at: new Date('2026-01-03T00:00:00Z'),
         error_message: null,
         id: 'run-1',
@@ -75,5 +80,32 @@ describe('accountingRunRepo.updateBooking', () => {
         });
 
         expect(updates().at(-1)?.text).toContain("->> 'mayBePosted'");
+    });
+
+    it.each([
+        ['only the direction of a refund', 'refund', { direction: 'OUT' }],
+        ['only the refund of money out', 'txn-a', { isRefund: true }],
+    ] as const)(
+        'refuses an edit of %s, because together they contradict',
+        async (_name, txnId, patch) => {
+            fake.queries.length = 0;
+
+            await expect(
+                accountingRunRepo.updateBooking(RUN, USER, txnId, patch),
+            ).rejects.toThrow('A refund is money that comes in.');
+            expect(updates()).toEqual([]);
+        },
+    );
+
+    it.each([
+        ['both at once', 'refund', { direction: 'OUT', isRefund: false }],
+        ['a refund', 'refund', { direction: 'IN' }],
+        ['the ledger of an old contradiction', 'old', { taxCode: 'HIGH' }],
+    ] as const)('allows an edit of %s', async (_name, txnId, patch) => {
+        fake.queries.length = 0;
+
+        await accountingRunRepo.updateBooking(RUN, USER, txnId, patch);
+
+        expect(updates()).toHaveLength(1);
     });
 });

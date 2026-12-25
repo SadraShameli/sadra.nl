@@ -10,13 +10,16 @@ import {
     ExposureUnavailableKind,
 } from '~/lib/prop-accounts/metrics';
 import {
+    AlphaFuturesVariant,
     ApexVariant,
     createInitialState,
     dollars,
+    type DrawdownState,
     findFirm,
     FirmAccountPolicy,
     FirmId,
     type LiveTransitionTrigger,
+    LucidVariant,
     type Plan,
     type PlanId,
     PolicySourceKind,
@@ -132,6 +135,130 @@ function registryPlan(id: PlanId): Plan {
 
 const apexPlan = registryPlan(APEX_EOD_ID);
 const topStepPlan = registryPlan(TOPSTEP_STANDARD_ID);
+
+function freshEval(plan: Plan): ReconstructedAccount {
+    const state = createInitialState(
+        plan.accountSize,
+        plan.drawdown.initialThreshold(plan.accountSize),
+    );
+    return {
+        assumptions: [],
+        contractLimit: null,
+        cushion: state.balance - state.threshold,
+        fundedTracker: null,
+        kind: TradingPhase.Eval,
+        plan,
+        resolvedDailyLossLimit: null,
+        state,
+        ...NO_PENDING_PAYOUT_COUNTS,
+    };
+}
+
+describe('losing trades left along the ladder the owner trades', () => {
+    it.each<{
+        readonly days: readonly (readonly number[])[];
+        readonly id: PlanId;
+        readonly name: string;
+    }>([
+        {
+            days: [[400, 600, 900, 100]],
+            id: {
+                accountSize: 50_000,
+                firm: FirmId.Lucid,
+                variant: LucidVariant.Flex,
+            },
+            name: 'Lucid Flex without a daily limit',
+        },
+        {
+            days: [
+                [200, 300, 450, 50],
+                [200, 300, 450, 50],
+            ],
+            id: APEX_EOD_ID,
+            name: 'Apex EOD',
+        },
+        {
+            days: [
+                [200, 300, 450, 50],
+                [200, 300, 450, 50],
+            ],
+            id: {
+                accountSize: 50_000,
+                firm: FirmId.TopStep,
+                variant: TopStepVariant.StandardStandardDll,
+            },
+            name: 'Topstep with the daily limit',
+        },
+        {
+            days: [
+                [200, 300, 450, 50],
+                [200, 300, 450, 50],
+            ],
+            id: {
+                accountSize: 50_000,
+                firm: FirmId.AlphaFutures,
+                variant: AlphaFuturesVariant.Zero,
+            },
+            name: 'Alpha Futures Zero',
+        },
+    ])('$name', ({ days, id }) => {
+        const plan = registryPlan(id);
+        const account = freshEval(plan);
+        const { state } = account;
+        if (state === null) throw new Error('expected a state');
+        const balances: DrawdownState = { ...state };
+        const alive: boolean[] = [];
+        for (const day of days) {
+            for (const risk of day) {
+                balances.balance -= risk;
+                plan.drawdown.onTrade(balances, -risk, 0);
+                alive.push(!plan.drawdown.isBreached(balances));
+            }
+            plan.drawdown.onDayClose(balances);
+        }
+        const trades = days.flat().length;
+        expect(alive).toEqual(
+            Array.from({ length: trades }, (_, index) => index < trades - 1),
+        );
+
+        const [row] = exposureOf(DEFAULT_RULEBOOK, [
+            entry('a', account),
+        ]).accounts;
+        expect(row?.firstTradeRisk).toBe(days[0]?.[0]);
+        expect(row?.losingTradesLeft).toBe(trades);
+    });
+
+    it('counts the smaller last trade of a funded account with one fixed risk', () => {
+        const result = exposureOf(DEFAULT_RULEBOOK, [
+            entry('small', fundedAccount(600)),
+            entry('large', fundedAccount(2000)),
+        ]);
+
+        expect(
+            result.accounts.map(({ losingTradesLeft }) => losingTradesLeft),
+        ).toEqual([3, 8]);
+    });
+
+    it('starts a new day when the own limit of trades a day is used up', () => {
+        const [row] = exposureOf(DEFAULT_RULEBOOK, [
+            entry('a', fundedAccount(1000), null, {
+                personalCaps: { ...NO_PERSONAL_CAPS, maxTradesPerDay: 1 },
+            }),
+        ]).accounts;
+
+        expect(row?.maxDailyLoss).toBe(250);
+        expect(row?.losingTradesLeft).toBe(4);
+    });
+
+    it('has no count when the rulebook gives no trade today', () => {
+        const [row] = exposureOf(DEFAULT_RULEBOOK, [
+            entry('a', fundedAccount(0)),
+        ]).accounts;
+
+        expect(row?.firstTradeRisk).toBe(0);
+        expect(row?.losingTradesLeft).toBeNull();
+    });
+});
 
 describe('exposureOf (PT-26b, F-86)', () => {
     it('reports first-trade risk and the maximum daily loss for a funded account', () => {

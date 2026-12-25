@@ -78,18 +78,17 @@ export function ProjectionCard({
     const { t: cycleText } = useText('propToolPages.bankroll.cycle');
     const { variant } = useBankrollVariant();
     const { bankroll, cycleDaysA, cycleMultipleA, horizonDays } = fields.values;
-    const policy = bankrollProjectionFields(fields.values);
+    const policy = bankrollProjectionFields(fields);
     const requestKey = policy === null ? null : stableJson({ policy, variant });
 
-    const { values } = fields;
     const buildRequest = useCallback(
         (runId: number) => {
-            const current = bankrollProjectionFields(values);
+            const current = bankrollProjectionFields(fields);
             return current === null
                 ? null
                 : bankrollProjectionRequest(variant, current, runId);
         },
-        [values, variant],
+        [fields, variant],
     );
     const worker = useToolsRequest(requestKey, buildRequest);
 

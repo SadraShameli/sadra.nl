@@ -1,29 +1,21 @@
 'use client';
 
-import {
-    type ReactNode,
-    useEffect,
-    useEffectEvent,
-    useRef,
-    useState,
-} from 'react';
+import { type ReactNode, useEffect, useEffectEvent, useRef } from 'react';
 
 import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { Field, FieldDescription, FieldError } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { Locale } from '~/lib/i18n/Locale';
 import {
-    readTypedNumber,
     TypedNumberShape,
+    withoutEnglishGrouping,
     writeTypedNumber,
 } from '~/lib/i18n/typedNumber';
+import { useFieldEditing } from '~/lib/i18n/useFieldEditing';
 import { useLocaleFormat } from '~/lib/i18n/useText';
+import { useTypedNumberDraft } from '~/lib/i18n/useTypedNumberDraft';
 
-import {
-    groupedNumberList,
-    withoutGrouping,
-    withoutListGrouping,
-} from './numberRule';
+import { groupedNumberList, withoutListGrouping } from './numberRule';
 
 interface CheckedFieldProperties {
     readonly children?: ReactNode;
@@ -43,17 +35,6 @@ interface CheckedFieldProperties {
     readonly text: string;
 }
 
-interface Draft {
-    readonly canonical: string;
-    readonly isGrouped: boolean;
-    readonly typed: string;
-}
-
-const GROUP_SEPARATOR: Readonly<Record<Locale, string>> = {
-    [Locale.Dutch]: '.',
-    [Locale.English]: ',',
-};
-
 export function CheckedField({
     children,
     describedBy,
@@ -72,21 +53,33 @@ export function CheckedField({
     text,
 }: CheckedFieldProperties) {
     const format = useLocaleFormat();
-    const [draft, setDraft] = useState<Draft | null>(null);
-    const [isFocused, setIsFocused] = useState(false);
+    const { draft, forget, notePaste, readEdit } = useTypedNumberDraft(
+        format.locale,
+        shape,
+    );
+    const editing = useFieldEditing();
     const isSingle = shape === TypedNumberShape.Single;
     const plain = writeTypedNumber(format.locale, text, shape);
     const isGroupable =
         isSingle && text.trim() !== '' && Number.isFinite(Number(text));
-    const isEditing = draft !== null && isSameNumberText(draft.canonical, text);
-    const shown = isEditing
+    const plainCanonical = (canonical: string) =>
+        format.locale === Locale.English
+            ? (isSingle ? withoutEnglishGrouping : withoutListGrouping)(
+                  canonical,
+              )
+            : canonical;
+    const isDrafted =
+        draft !== null &&
+        isSameNumberText(plainCanonical(draft.canonical), text);
+    const shown = isDrafted
         ? draft.typed
-        : isGroupable
-          ? format.exact(Number(text))
-          : isSingle || isFocused
-            ? plain
-            : groupedNumberList(format, text);
-    const isShownGrouped = isEditing ? draft.isGrouped : isGroupable;
+        : editing.isEditing
+          ? plain
+          : isGroupable
+            ? format.exact(Number(text))
+            : isSingle
+              ? plain
+              : groupedNumberList(format, text);
     const errorId = `${id}-error`;
     const hintId = `${id}-hint`;
     const descriptions = [
@@ -95,21 +88,15 @@ export function CheckedField({
         error === null ? undefined : errorId,
     ].filter((description) => description !== undefined);
     const readTyped = (typed: string) => {
-        const separator = GROUP_SEPARATOR[format.locale];
-        const isGrouped = isShownGrouped && typed.includes(separator);
-        const plainText = isGrouped
-            ? typed.replaceAll(separator, '')
-            : format.locale === Locale.English
-              ? (isSingle ? withoutGrouping : withoutListGrouping)(typed)
-              : typed;
-        const canonical = readTypedNumber(format.locale, plainText, shape);
-        setDraft({ canonical, isGrouped, typed });
-        onTextChange(canonical);
+        editing.start();
+        onTextChange(plainCanonical(readEdit(typed, shown, text).canonical));
     };
     const inputReference = useRef<HTMLInputElement>(null);
     const readEarlyTyping = useEffectEvent(() => {
-        const typed = inputReference.current?.value ?? shown;
-        if (typed !== shown) readTyped(typed);
+        const input = inputReference.current;
+        if (input === null) return;
+        if (input.value !== shown) readTyped(input.value);
+        else if (input === document.activeElement) editing.start();
     });
     useEffect(() => {
         readEarlyTyping();
@@ -125,11 +112,13 @@ export function CheckedField({
             id={id}
             inputMode={isSingle ? (isWhole ? 'numeric' : 'decimal') : undefined}
             onBlur={() => {
-                setDraft(null);
-                setIsFocused(false);
+                forget();
+                editing.end();
             }}
             onChange={({ target }) => readTyped(target.value)}
-            onFocus={() => setIsFocused(true)}
+            onFocus={editing.focus}
+            onPaste={notePaste}
+            onPointerDown={editing.press}
             placeholder={placeholder}
             ref={inputReference}
             type="text"

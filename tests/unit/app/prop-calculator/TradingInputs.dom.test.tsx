@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import TradingInputs from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/TradingInputs';
 import { InstrumentSymbol } from '~/lib/prop-calculator';
 
+import { typeInto } from '../../components/formDialog';
 import { infoText } from './infoPopover';
 import { tradingInputsProperties } from './tradingInputsFixture';
 
@@ -99,6 +100,22 @@ describe('TradingInputs', () => {
         });
         expect(onRiskDollarsChange).toHaveBeenCalledWith(500);
         expect(onSizingModeChange).not.toHaveBeenCalled();
+    });
+
+    it('refuses a cushion above what the calculator keeps, instead of cutting it', () => {
+        const onRetainedCushionChange = vi.fn();
+        render({ onRetainedCushionChange });
+        openMoreSettings();
+        const cushion =
+            container.querySelector<HTMLInputElement>('#retained-cushion');
+        if (cushion === null) throw new Error('no cushion field');
+        typeInto(cushion, '120000');
+        expect(cushion.getAttribute('aria-invalid')).toBe('true');
+        expect(onRetainedCushionChange).not.toHaveBeenCalled();
+        typeInto(cushion, '100000');
+        expect(onRetainedCushionChange).toHaveBeenCalledExactlyOnceWith(
+            100_000,
+        );
     });
 
     it('always shows the stop, switched off until there is an instrument', () => {

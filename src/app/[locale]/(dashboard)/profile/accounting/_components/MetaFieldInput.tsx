@@ -5,6 +5,7 @@ import { useId } from 'react';
 
 import type { CredentialMetaField } from '~/lib/accounting/credentials/index';
 
+import { NumberInput } from '~/components/TypedNumberInput';
 import {
     Field,
     FieldDescription,
@@ -70,40 +71,36 @@ export function MetaFieldInput({
         );
     }
 
-    const stringValue =
-        typeof value === 'string' || typeof value === 'number'
-            ? String(value)
-            : '';
+    const shared = {
+        'aria-describedby': description === undefined ? undefined : hintId,
+        'aria-invalid': error !== undefined,
+        id: fieldId,
+        placeholder: field.placeholder,
+    };
 
     return (
         <Field data-invalid={error !== undefined}>
             <FieldLabel htmlFor={fieldId} isOptional={field.required !== true}>
                 {label}
             </FieldLabel>
-            <Input
-                aria-describedby={
-                    description === undefined ? undefined : hintId
-                }
-                aria-invalid={error !== undefined}
-                id={fieldId}
-                onChange={(event) => {
-                    const raw = event.target.value;
-                    if (raw === '') {
-                        onChange();
-                        return;
+            {field.type === MetaFieldType.Number ? (
+                <NumberInput
+                    {...shared}
+                    onChange={(typed) =>
+                        onChange(Number.isNaN(typed) ? undefined : typed)
                     }
-                    if (field.type === MetaFieldType.Number) {
-                        const parsed = Number(raw);
-                        if (Number.isFinite(parsed)) onChange(parsed);
-                        else onChange();
-                        return;
+                    value={typeof value === 'number' ? value : NaN}
+                />
+            ) : (
+                <Input
+                    {...shared}
+                    onChange={({ target }) =>
+                        onChange(target.value === '' ? undefined : target.value)
                     }
-                    onChange(raw);
-                }}
-                placeholder={field.placeholder}
-                type={field.type === MetaFieldType.Number ? 'number' : 'text'}
-                value={stringValue}
-            />
+                    type="text"
+                    value={typeof value === 'string' ? value : ''}
+                />
+            )}
             {description !== undefined && (
                 <FieldDescription id={hintId}>{description}</FieldDescription>
             )}

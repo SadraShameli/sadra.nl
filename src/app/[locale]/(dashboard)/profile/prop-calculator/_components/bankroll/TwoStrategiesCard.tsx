@@ -75,7 +75,7 @@ export function TwoStrategiesCard({
 
     const variantB =
         riskB === null ? null : bankrollVariantWithRisk(variantA, riskB);
-    const policy = bankrollProjectionFields(values);
+    const policy = bankrollProjectionFields(fields);
     const canRun = variantB !== null && policy !== null;
     const requestKey = canRun
         ? stableJson({ policy, variantA, variantB })
@@ -83,7 +83,7 @@ export function TwoStrategiesCard({
 
     const buildRequest = useCallback(
         (runId: number) => {
-            const current = bankrollProjectionFields(values);
+            const current = bankrollProjectionFields(fields);
             return current === null || values.riskB === null
                 ? null
                 : bankrollTwoStrategiesRequest(
@@ -95,7 +95,7 @@ export function TwoStrategiesCard({
                       runId,
                   );
         },
-        [values, variantA],
+        [fields, values, variantA],
     );
     const worker = useToolsRequest(requestKey, buildRequest);
 
@@ -158,7 +158,11 @@ export function TwoStrategiesCard({
             </FieldRow>
             {riskB === null ? null : (
                 <WarningNote className="text-sm">
-                    {t('conflict', { owner: rulebookOwnerOf(rulebookSource) })}
+                    {variantA.evalDayPolicy === undefined
+                        ? t('conflict', {
+                              owner: rulebookOwnerOf(rulebookSource),
+                          })
+                        : toolText.t('bankroll.evalLadder')}
                 </WarningNote>
             )}
             {summaries === null || buyingPolicy === undefined ? (

@@ -31,6 +31,8 @@ type ActiveWorkout = NonNullable<
 >;
 type Settings = RouterOutputs['lifting']['settings']['get'];
 
+const NO_SETS: ReadonlySet<string> = new Set();
+
 const FORGOTTEN_AFTER_MS = 4 * 60 * 60 * 1000;
 
 export function LogShell({
@@ -56,6 +58,16 @@ export function LogShell({
     );
     const [rest, setRest] = useState<null | Rest>(null);
     const closeRest = useCallback(() => setRest(null), []);
+    const [unsavedSets, setUnsavedSets] = useState(NO_SETS);
+    const markUnsaved = useCallback((setId: string, isUnsaved: boolean) => {
+        setUnsavedSets((current) => {
+            if (current.has(setId) === isUnsaved) return current;
+            const next = new Set(current);
+            if (isUnsaved) next.add(setId);
+            else next.delete(setId);
+            return next;
+        });
+    }, []);
 
     if (!isPagePending && activeWorkout.isPending) {
         return (
@@ -98,7 +110,7 @@ export function LogShell({
     return (
         <div className="flex flex-col gap-6 pb-24">
             <LoadNotice noun={t('nouns.activeWorkout')} query={activeWorkout} />
-            <WorkoutBar workout={workout} />
+            <WorkoutBar unsavedCount={unsavedSets.size} workout={workout} />
             {workout.exercises.length === 0 ? (
                 <EmptyStatePanel
                     action={exercisePicker}
@@ -125,6 +137,7 @@ export function LogShell({
                                             startedAt: Date.now(),
                                         })
                                     }
+                                    onUnsavedChange={markUnsaved}
                                     unitDistance={initialSettings.unitDistance}
                                     unitWeight={initialSettings.unitWeight}
                                     workoutExercise={workoutExercise}
@@ -149,10 +162,12 @@ export function LogShell({
 }
 
 function FinishButton({
-    isForgotten,
+    forgottenFor,
+    unsavedCount,
     workout,
 }: {
-    readonly isForgotten: boolean;
+    readonly forgottenFor: null | string;
+    readonly unsavedCount: number;
     readonly workout: ActiveWorkout;
 }) {
     const { t } = useText('lifting');
@@ -171,8 +186,13 @@ function FinishButton({
         }),
     );
     const discard = useMutation(
-        api.lifting.workout.delete.mutationOptions({
-            onError: (error) => toast.error(error.message),
+        api.lifting.workout.discard.mutationOptions({
+            onError: async (error) => {
+                toast.error(error.message);
+                await queryClient.invalidateQueries(
+                    api.lifting.workout.getActive.pathFilter(),
+                );
+            },
             onSuccess: async () => {
                 toast.success(t('shared.workoutDeleted'));
                 await queryClient.invalidateQueries(api.lifting.pathFilter());
@@ -199,14 +219,18 @@ function FinishButton({
         );
     }
     const openSets = sets.filter(({ completedAt }) => completedAt === null);
-    const lastSetAt = isForgotten ? lastCompletedAt(sets) : undefined;
+    const lastSetAt = forgottenFor === null ? undefined : lastCompletedAt(sets);
     const end = () => finish.mutate({ endedAt: lastSetAt, id: workout.id });
     return (
         <>
             <Button
                 disabled={finish.isPending}
                 onClick={() => {
-                    if (lastSetAt !== undefined || openSets.length > 0)
+                    if (
+                        lastSetAt !== undefined ||
+                        openSets.length > 0 ||
+                        unsavedCount > 0
+                    )
                         setIsAsking(true);
                     else end();
                 }}
@@ -220,10 +244,15 @@ function FinishButton({
                 description={[
                     openSets.length > 0 &&
                         t('log.finishOpenSets', { count: openSets.length }),
+                    unsavedCount > 0 &&
+                        t('log.finishUnsavedSets', { count: unsavedCount }),
                     lastSetAt !== undefined &&
                         t('log.finishAtLastSet', {
                             date: formatDateTime(lastSetAt),
                         }),
+                    forgottenFor !== null &&
+                        lastSetAt === undefined &&
+                        t('log.finishNow', { duration: forgottenFor }),
                 ]
                     .filter(Boolean)
                     .join(' ')}
@@ -247,7 +276,13 @@ function lastCompletedAt(
     return times.length === 0 ? undefined : new Date(Math.max(...times));
 }
 
-function WorkoutBar({ workout }: { readonly workout: ActiveWorkout }) {
+function WorkoutBar({
+    unsavedCount,
+    workout,
+}: {
+    readonly unsavedCount: number;
+    readonly workout: ActiveWorkout;
+}) {
     const { format, t } = useText('lifting');
     const isPending = useIsPagePending();
     const formatDateTime = useDisplayDateTime();
@@ -286,7 +321,15 @@ function WorkoutBar({ workout }: { readonly workout: ActiveWorkout }) {
                     )}
                 </p>
             </div>
-            <FinishButton isForgotten={isForgotten} workout={workout} />
+            <FinishButton
+                forgottenFor={
+                    isForgotten
+                        ? DurationFormat.elapsedSince(format, startedAt, now)
+                        : null
+                }
+                unsavedCount={unsavedCount}
+                workout={workout}
+            />
         </div>
     );
 }

@@ -12,6 +12,7 @@ import {
 import { ui } from '~/cli/ui';
 import {
     formatCurrency,
+    formatExactPercent,
     formatPercent,
     formatSimulatedShare,
     formatSimulatedShareWithError,
@@ -192,5 +193,5 @@ function rateLine(
 ): string {
     return override === null
         ? formatSimulatedShare(modeled, trials)
-        : `${formatPercent(override)} (${OVERRIDE_NOTE}; modeled ${formatSimulatedShare(modeled, trials)})`;
+        : `${formatExactPercent(override)} (${OVERRIDE_NOTE}; modeled ${formatSimulatedShare(modeled, trials)})`;
 }

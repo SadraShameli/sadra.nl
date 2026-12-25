@@ -24,6 +24,11 @@ export {
     validateStageForPlan,
 } from './AccountLifecycle';
 export {
+    type DatedBalance,
+    hasRestartedAfter,
+    type RecordedEvent,
+} from './AccountRestart';
+export {
     type AccountsMessage,
     accountsMessage,
     type AccountsPart,

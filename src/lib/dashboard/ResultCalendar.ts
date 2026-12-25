@@ -1,7 +1,7 @@
 import { addDays, getISODay, parseISO, subDays } from 'date-fns';
 
 import { localIsoDate } from '~/lib/localDate';
-import { dateKey } from '~/lib/trading/analytics';
+import { dateKey, hasOutcome } from '~/lib/trading/analytics';
 
 import type { OverviewAssessment } from './overview';
 
@@ -18,6 +18,7 @@ export interface ResultCell {
     readonly date: string;
     readonly isToday: boolean;
     readonly resultR: null | number;
+    readonly tradeCount: number;
 }
 
 export interface ResultWeek {
@@ -31,9 +32,11 @@ export function resultCalendar(
 ): ResultCalendar {
     const today = dateKey(now);
     const resultByDay = new Map<string, number>();
-    for (const { createdAt, outcomeR } of assessments) {
-        if (outcomeR === null) continue;
+    const tradesByDay = new Map<string, number>();
+    for (const { createdAt, outcome, outcomeR } of assessments) {
         const day = dateKey(createdAt);
+        tradesByDay.set(day, (tradesByDay.get(day) ?? 0) + 1);
+        if (outcomeR === null || !hasOutcome({ outcome })) continue;
         resultByDay.set(day, (resultByDay.get(day) ?? 0) + outcomeR);
     }
     const lastMonday = subDays(parseISO(today), getISODay(parseISO(today)) - 1);
@@ -46,13 +49,14 @@ export function resultCalendar(
                     date,
                     isToday: date === today,
                     resultR: resultByDay.get(date) ?? null,
+                    tradeCount: tradesByDay.get(date) ?? 0,
                 };
             }),
             monday: localIsoDate(monday),
         };
     });
     const hasWeekend = weeks.some(({ days }) =>
-        days.slice(TRADING_DAYS).some(({ resultR }) => resultR !== null),
+        days.slice(TRADING_DAYS).some(({ tradeCount }) => tradeCount > 0),
     );
     const dayCount = hasWeekend ? DAYS_PER_WEEK : TRADING_DAYS;
     return {

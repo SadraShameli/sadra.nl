@@ -1,6 +1,6 @@
 import 'server-only';
 import { TRPCError } from '@trpc/server';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, ne } from 'drizzle-orm';
 
 import { errorText } from '~/lib/i18n/ErrorText';
 import { localeFromHeaders } from '~/lib/i18n/requestLocale';
@@ -207,15 +207,7 @@ export const liftingProgramRouter = createTRPCRouter({
             await ctx.db
                 .update(liftingUserProgram)
                 .set({ status: USER_PROGRAM_STATUS.PAUSED })
-                .where(
-                    and(
-                        eq(liftingUserProgram.userId, ctx.userId),
-                        eq(
-                            liftingUserProgram.status,
-                            USER_PROGRAM_STATUS.ACTIVE,
-                        ),
-                    ),
-                );
+                .where(isActiveFor(ctx.userId));
             const [row] = await ctx.db
                 .insert(liftingUserProgram)
                 .values({
@@ -348,17 +340,45 @@ export const liftingProgramRouter = createTRPCRouter({
 
     updateEnrollment: protectedProcedure
         .input(updateUserProgramInputSchema)
-        .mutation(async ({ ctx, input }) => {
-            const { id, ...rest } = input;
-            await ctx.db
-                .update(liftingUserProgram)
-                .set({ ...rest, updatedAt: new Date() })
-                .where(
-                    and(
-                        eq(liftingUserProgram.id, id),
-                        eq(liftingUserProgram.userId, ctx.userId),
-                    ),
-                );
-            return { ok: true };
-        }),
+        .mutation(async ({ ctx, input }) =>
+            ctx.db.transaction(async (tx) => {
+                const { id, ...rest } = input;
+                const updatedAt = new Date();
+                const [updated] = await tx
+                    .update(liftingUserProgram)
+                    .set({ ...rest, updatedAt })
+                    .where(
+                        and(
+                            eq(liftingUserProgram.id, id),
+                            eq(liftingUserProgram.userId, ctx.userId),
+                        ),
+                    )
+                    .returning({ id: liftingUserProgram.id });
+                if (updated === undefined) {
+                    throw new TRPCError({
+                        code: 'NOT_FOUND',
+                        message: errorText('lifting.enrollmentNotFound'),
+                    });
+                }
+                if (rest.status === USER_PROGRAM_STATUS.ACTIVE) {
+                    await tx
+                        .update(liftingUserProgram)
+                        .set({ status: USER_PROGRAM_STATUS.PAUSED, updatedAt })
+                        .where(
+                            and(
+                                isActiveFor(ctx.userId),
+                                ne(liftingUserProgram.id, id),
+                            ),
+                        );
+                }
+                return { ok: true };
+            }),
+        ),
 });
+
+function isActiveFor(userId: string) {
+    return and(
+        eq(liftingUserProgram.userId, userId),
+        eq(liftingUserProgram.status, USER_PROGRAM_STATUS.ACTIVE),
+    );
+}

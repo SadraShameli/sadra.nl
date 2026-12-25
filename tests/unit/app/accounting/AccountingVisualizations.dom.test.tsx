@@ -174,3 +174,74 @@ it.each([
         }
     },
 );
+
+it.each([
+    [
+        'does not share payments',
+        MutationHistoryCoverage.Invoices,
+        MutationKind.InvoiceSent,
+        0,
+        'Payments not available',
+        'No payments',
+    ],
+    [
+        'has no payments in this period',
+        MutationHistoryCoverage.AllMutations,
+        MutationKind.InvoiceSent,
+        0,
+        'No payments',
+        'Payments not available',
+    ],
+    [
+        'has payments without an amount in euros',
+        MutationHistoryCoverage.AllMutations,
+        MutationKind.MoneyReceived,
+        3,
+        '3 payments have no amount in euros',
+        'No payments',
+    ],
+])(
+    'tells on the overview the truth about software that %s',
+    (_name, coverage, kind, missingAmount, shown, hidden) => {
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        harness.history = {
+            data: {
+                activity: [
+                    {
+                        amount: 0,
+                        count: 3,
+                        date: '2026-01-15',
+                        kind,
+                        ledgerId: null,
+                        missingAmount,
+                    },
+                ],
+                canReadLedgerMovements: false,
+                coverage,
+                ledgerNames: [],
+            },
+            error: null,
+            isPending: false,
+        };
+        const container = document.createElement('div');
+        document.body.append(container);
+        const root = createRoot(container);
+        try {
+            act(() => {
+                root.render(
+                    <QueryClientProvider client={new QueryClient()}>
+                        <AccountingVisualizations />
+                    </QueryClientProvider>,
+                );
+            });
+            expect(container.textContent).toContain(shown);
+            expect(container.textContent).not.toContain(hidden);
+        } finally {
+            act(() => {
+                root.unmount();
+            });
+            container.remove();
+            vi.unstubAllGlobals();
+        }
+    },
+);

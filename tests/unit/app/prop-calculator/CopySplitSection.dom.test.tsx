@@ -73,6 +73,7 @@ interface SectionHarness {
     buildRequest: ((runId: number) => null | ToolsWorkerRequest) | null;
     choice: ObjectiveChoice;
     dispatch: Mock<(action: CalculatorAction) => void>;
+    failure: null | string;
     objective: null | SizingObjective;
     phase: null | ToolsWorkerPhase;
     requestKey: null | string;
@@ -85,6 +86,7 @@ const harness = vi.hoisted((): SectionHarness => ({
     buildRequest: null,
     choice: { automaticBasis: null, queryFailure: null },
     dispatch: vi.fn(),
+    failure: null,
     objective: null,
     phase: null,
     requestKey: null,
@@ -164,14 +166,19 @@ vi.mock(
                 cancel: vi.fn(),
                 run: vi.fn(),
                 state:
-                    harness.phase === ToolsWorkerPhase.Running
-                        ? { phase: ToolsWorkerPhase.Running }
-                        : harness.result === null
-                          ? { phase: ToolsWorkerPhase.Idle }
-                          : {
-                                phase: ToolsWorkerPhase.Succeeded,
-                                result: harness.result,
-                            },
+                    harness.failure === null
+                        ? harness.phase === ToolsWorkerPhase.Running
+                            ? { phase: ToolsWorkerPhase.Running }
+                            : harness.result === null
+                              ? { phase: ToolsWorkerPhase.Idle }
+                              : {
+                                    phase: ToolsWorkerPhase.Succeeded,
+                                    result: harness.result,
+                                }
+                        : {
+                              phase: ToolsWorkerPhase.Failed,
+                              reason: harness.failure,
+                          },
             };
         },
     }),
@@ -285,6 +292,7 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.dispatch.mockReset();
         harness.choice = { automaticBasis: null, queryFailure: null };
+        harness.failure = null;
         harness.objective = SizingObjective.MonthlyNet;
         harness.result = null;
         harness.rulebook = null;
@@ -641,6 +649,23 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         expect(container.textContent).toContain('2 accounts at $1,000');
         expect(container.textContent).toContain(
             'These are the last figures; correct the marked field to update them.',
+        );
+        expect(
+            container
+                .querySelector('[data-slot="data-table"]')
+                ?.classList.contains('opacity-50'),
+        ).toBe(true);
+    });
+
+    it('dims the rows of the earlier inputs and says so when a new calculation fails', () => {
+        harness.result = succeeded();
+        render();
+        harness.failure = 'the worker stopped';
+        render();
+        expect(container.textContent).toContain('the worker stopped');
+        expect(container.textContent).toContain('2 accounts at $1,000');
+        expect(container.textContent).toContain(
+            'These are the last figures, for your earlier inputs.',
         );
         expect(
             container

@@ -23,6 +23,7 @@ import { OUTDATED_CLASS } from './invalidInputs';
 import { kpiDescription } from './kpiDescriptions';
 import { SAMPLE_AMOUNT, SAMPLE_SHARE } from './pendingSamples';
 import { readablePlanName } from './readablePlanName';
+import { measuredPassDays } from './simOutputColumns';
 import { type ToolPagesText } from './ToolPagesText';
 import { type ToolsText } from './ToolsText';
 import { type PinnedScenario } from './useCalculator';
@@ -118,10 +119,12 @@ export default function ResultsPanel({
                   'currency',
               )
             : null;
+    const latestDays = latest === null ? undefined : measuredPassDays(latest);
+    const pinnedDays = pinned === null ? undefined : measuredPassDays(pinned);
     const dDays =
-        pinned && latest
-            ? format.delta(latest.daysToPassP50, pinned.daysToPassP50, 'days')
-            : null;
+        latestDays === undefined || pinnedDays === undefined
+            ? null
+            : format.delta(latestDays, pinnedDays, 'days');
     const dNet =
         pinned && latest
             ? format.delta(
@@ -160,7 +163,10 @@ export default function ResultsPanel({
             actions={
                 <Toggle
                     className="print:hidden"
-                    disabled={latest === null}
+                    disabled={
+                        latest === null ||
+                        (isPending && pinnedScenario === null)
+                    }
                     onPressedChange={(isPressed) =>
                         isPressed ? onPin() : onUnpin()
                     }

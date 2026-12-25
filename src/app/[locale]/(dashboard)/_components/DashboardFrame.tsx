@@ -2,6 +2,7 @@
 
 import { type ReactNode, useState, useSyncExternalStore } from 'react';
 
+import { useCoverAtmosphere } from '~/components/atmosphere/atmosphereCover';
 import { SidebarProvider } from '~/components/ui/sidebar';
 import { useDoesMediaMatch } from '~/components/useDoesMediaMatch';
 import { useIsClient } from '~/components/useIsClient';
@@ -21,6 +22,7 @@ enum SidebarPreference {
 }
 
 export function DashboardFrame({ children }: { readonly children: ReactNode }) {
+    useCoverAtmosphere();
     const stored = useSyncExternalStore(
         subscribeToNothing,
         storedPreference,

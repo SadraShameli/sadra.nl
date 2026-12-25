@@ -24,6 +24,7 @@ const MONEY_ONLY_CONTEXT = {
     account: {
         accountSize: 100_000,
         dashboardConvention: DashboardBalanceConvention.Nominal,
+        firmId: null,
         fundedOn: null,
         liveStartBalanceCents: null,
         purchasedOn: '2026-08-01',

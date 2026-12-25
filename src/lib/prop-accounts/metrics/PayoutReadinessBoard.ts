@@ -20,6 +20,7 @@ import {
     type PayoutWait,
     pendingPayoutCountsOf,
     type ReconstructedFundedOrEvalAccount,
+    ReconstructedLiveKind,
     retainedCushionForStage,
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
@@ -31,6 +32,7 @@ import {
 } from './AccountStates';
 
 export enum PayoutReadinessNotApplicableKind {
+    LiveRulesUnknown = 'live-rules-unknown',
     NotFunded = 'not-funded',
     Unavailable = 'unavailable',
 }
@@ -77,10 +79,14 @@ export interface PayoutReadinessEligibleRow {
 }
 
 export type PayoutReadinessNotApplicable =
-    | { readonly kind: PayoutReadinessNotApplicableKind.NotFunded }
     | {
           readonly kind: PayoutReadinessNotApplicableKind.Unavailable;
           readonly reason: AccountStateUnavailableReason;
+      }
+    | {
+          readonly kind:
+              | PayoutReadinessNotApplicableKind.LiveRulesUnknown
+              | PayoutReadinessNotApplicableKind.NotFunded;
       };
 
 export interface PayoutReadinessNotApplicableRow {
@@ -115,7 +121,12 @@ export function payoutReadinessBoardOf(
             notApplicable.push({
                 accountId: entry.accountId,
                 notApplicable: {
-                    kind: PayoutReadinessNotApplicableKind.NotFunded,
+                    kind:
+                        reconstructed.kind === ReconstructedLiveKind.Live &&
+                        (reconstructed.livePlan === null ||
+                            reconstructed.state === null)
+                            ? PayoutReadinessNotApplicableKind.LiveRulesUnknown
+                            : PayoutReadinessNotApplicableKind.NotFunded,
                 },
             });
             continue;

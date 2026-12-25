@@ -74,6 +74,8 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
         publishesNoThreshold: 'De firm zegt niet wanneer ze accounts live zet.',
         publishesTrigger:
             'Je krijgt een aparte melding als de firm een account live zet.',
+        restartedAccounts:
+            '{count, plural, one {{count, number} account heeft} other {{count, number} accounts hebben}} een nieuw saldo nodig',
         staleAccounts:
             '{count, plural, one {{count, number} funded account heeft} other {{count, number} funded accounts hebben}} een oud saldo',
         unreadableAccounts:
@@ -204,6 +206,8 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
         beforeSession: 'Laatste saldo {asOf}',
         funded: 'Laatste saldo {asOf}, {age} dagen geleden (de grens is {staleDays})',
         missing: 'Nog geen saldo',
+        restarted:
+            'Het account ging na het laatste saldo naar een andere fase of kreeg een reset. Voeg een nieuw saldo toe',
     },
     subscriptionRenewal:
         'De maandkosten van {fee} komen {daysUntil, plural, =0 {vandaag} one {over {daysUntil, number} dag} other {over {daysUntil, number} dagen}} ({renewsOn}), elke {cycleDays} dagen sinds {purchasedOn}',

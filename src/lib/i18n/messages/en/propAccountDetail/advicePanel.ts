@@ -91,7 +91,7 @@ export const accountDetailAdvicePanelMessages = {
     instrument: 'Instrument',
     noSnapshot: {
         description: 'The advice uses your latest balance.',
-        title: 'Enter a balance to get advice',
+        title: 'Add a new balance to get advice',
     },
     notModeled: {
         ledgerOnly: 'You only keep track of the money of this account.',

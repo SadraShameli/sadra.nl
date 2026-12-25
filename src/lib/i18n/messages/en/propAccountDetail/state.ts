@@ -69,7 +69,7 @@ export const accountDetailStateMessages = {
         riskPerTrade: 'Risk per trade',
         yes: 'Yes',
     },
-    locked: 'Does not move any more',
+    locked: 'Does not move',
     moneyOnly: {
         detail: 'The rules of this account are not known here, so there is no advice. Payouts and costs do count.',
         title: 'You only keep track of the money',

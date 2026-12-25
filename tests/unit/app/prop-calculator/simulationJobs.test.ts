@@ -196,6 +196,7 @@ it('rebuilds live inputs with the original payout policy', () => {
     const plans = ALL_FIRMS.flatMap((firm) => firm.plans);
     for (const plan of plans) {
         const inputs = {
+            idleDayProbability: 0,
             instrument: InstrumentSymbol.NQ,
             payoutRequestSize: null,
             plan,

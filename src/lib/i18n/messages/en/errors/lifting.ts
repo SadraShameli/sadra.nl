@@ -42,6 +42,7 @@ export const liftingErrorMessages = {
     workoutExerciseNotFound:
         'This exercise is not in the workout any more. Reload the page.',
     workoutExerciseNotYours: 'This exercise is not in one of your workouts.',
+    workoutNotDiscarded: 'This workout has changed, so it was not deleted.',
     workoutNotDuplicated: 'The workout could not be duplicated. Try again.',
     workoutNotFound: 'This workout was not found. Reload the page.',
     workoutNotStarted: 'The workout could not be started. Try again.',

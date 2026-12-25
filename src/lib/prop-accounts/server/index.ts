@@ -1,6 +1,7 @@
 import 'server-only';
 
 export {
+    DpAdviceBalanceChangedError,
     type DpAdviceRecord,
     DpAdviceRepo,
     MAX_DP_ADVICE_ROWS_PER_ACCOUNT,

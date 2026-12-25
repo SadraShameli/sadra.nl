@@ -57,6 +57,20 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
         run: 'Transacties lezen',
         sources: 'Bronnen',
         startDate: 'Startdatum',
+        startDateInFuture:
+            'Deze datum ligt in de toekomst. Kies vandaag of een eerdere dag.',
+        startDateNote:
+            'Oudere transacties worden niet gelezen. Boekingen die van hieruit zijn geboekt, worden herkend zolang het kenmerk en de omschrijving niet zijn gewijzigd. Wat je met de hand hebt ingevoerd, kan dubbel worden geboekt.',
+        unread: {
+            failedSources:
+                '{count, plural, one {# bron kon} other {# bronnen konden}} niet worden gelezen',
+            skippedNoBank:
+                '{count, plural, one {# transactie had} other {# transacties hadden}} geen bankrekening',
+            startFrom: 'Beginnen vanaf {date}',
+            title: 'De import vanaf {date} sloeg transacties over',
+            unknownNames:
+                '{count, plural, one {# naam had} other {# namen hadden}} geen boekingsregel',
+        },
     },
     progress: {
         log: 'Logboek',
@@ -76,11 +90,13 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
             'Boekingen die al in {target} staan, worden niet opnieuw verstuurd. Heb je daar het kenmerk of de omschrijving gewijzigd, dan wordt die boeking dubbel verstuurd.',
         continuePosting: 'Verder boeken',
         continueTitle: 'Verdergaan met deze import?',
-        counts: '{posted, number} geboekt{failed, plural, =0 {} other {, # mislukt}}',
+        counts: '{posted, number} geboekt{failed, plural, =0 {} other {, # mislukt}}{unconfirmed, plural, =0 {} other {, # niet bevestigd}}',
         done: '{posted, plural, one {# boeking} other {# boekingen}} geboekt.',
+        handWarning:
+            'Wat je met de hand hebt ingevoerd, kan dubbel worden geboekt.',
         nonePosted:
             '{count, plural, one {De boeking is} other {De # boekingen zijn}} nog niet geboekt.',
-        partly: '{posted, number} geboekt, {failed, number} mislukt. De reden staat onder elke boeking.',
+        partly: '{posted, number} geboekt{failed, plural, =0 {} other {, # mislukt}}{unconfirmed, plural, =0 {} other {, # niet bevestigd}}. De reden staat onder elke boeking.',
         postDescription:
             'Ze komen meteen in {target} te staan. Wijzigen of verwijderen kan daarna alleen daar.',
         postingNow: 'Wordt nu geboekt: {posted, number} van {total, number}.',
@@ -88,8 +104,10 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
             '{count, plural, one {# boeking} other {# boekingen}} boeken in {target}?',
         postTo: 'Boeken in {target}',
         progress: '{current, number} van {total, number}',
+        recognizedNote:
+            'Boekingen die van hieruit zijn geboekt, worden herkend zolang het kenmerk en de omschrijving niet zijn gewijzigd.',
         somePosted:
-            '{posted, number} geboekt, nog {left, number} te boeken{failed, plural, =0 {} other { (# mislukt)}}.',
+            '{posted, number} geboekt, nog {left, number} te boeken{failed, plural, =0 {} other { (# mislukt)}}{unconfirmed, plural, =0 {} other {, # niet bevestigd}}.',
         unconfirmed:
             '{posted, number} geboekt, {left, number} nog niet bevestigd.',
     },

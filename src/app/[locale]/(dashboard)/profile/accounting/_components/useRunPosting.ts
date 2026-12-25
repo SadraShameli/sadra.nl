@@ -1,11 +1,12 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ExternalId, RunId } from '~/lib/accounting/core/ids';
 import type { Booking } from '~/lib/accounting/core/types';
 import type { ImportEvent } from '~/lib/accounting/runner-types';
+import type { RunStatus } from '~/lib/accounting/runs/types';
 
 import { type LoadedQuery } from '~/components/LoadedContent';
 import { errorText } from '~/lib/i18n/ErrorText';
@@ -15,6 +16,12 @@ import { useTRPC } from '~/trpc/react';
 import { useImportStream } from './useImportStream';
 
 const CONNECTION_LOST = errorText('accounting.postingConnectionLost');
+
+const FINAL_STATUSES: ReadonlySet<RunStatus> = new Set([
+    'failed',
+    'partial',
+    'posted',
+]);
 
 export enum BookingPostingState {
     Failed = 'failed',
@@ -33,6 +40,7 @@ export interface BookingPosting {
 export interface PostingCounts {
     readonly failed: number;
     readonly posted: number;
+    readonly unconfirmed: number;
 }
 
 export interface RunPosting {
@@ -40,6 +48,8 @@ export interface RunPosting {
     readonly canSend: boolean;
     readonly counts: PostingCounts;
     readonly error: null | string;
+    readonly isCutOff: boolean;
+    readonly isReadAgain: boolean;
     readonly isSending: boolean;
     readonly messages: readonly LogEvent[];
     readonly progress: null | PostingProgress;
@@ -57,15 +67,18 @@ interface PostingProgress {
 export function useRunPosting({
     accountingCredentialId,
     bookings,
+    isSavingEdits,
     onCompleted,
     runId,
 }: {
     accountingCredentialId: string;
     bookings: readonly Booking[];
+    isSavingEdits: boolean;
     onCompleted: (sent: PostingCounts) => void;
     runId: null | RunId;
 }): RunPosting {
     const api = useTRPC();
+    const queryClient = useQueryClient();
     const [progress, setProgress] = useState<null | PostingProgress>(null);
     const stream = useImportStream<ImportEvent>(CONNECTION_LOST);
     const runQ = useQuery(
@@ -78,13 +91,21 @@ export function useRunPosting({
         runQ.data?.status === 'posting' && !runQ.data.isInterrupted;
     const isPosted = runQ.data?.status === 'posted';
 
-    const isInterrupted = runQ.data?.isInterrupted === true;
+    const [versionBefore, setVersionBefore] = useState<Date>();
+    const isSettled =
+        runQ.data !== undefined &&
+        FINAL_STATUSES.has(runQ.data.status) &&
+        (versionBefore === undefined || runQ.data.updatedAt > versionBefore);
+    const isCutOff = !isSettled && stream.isCutOff;
+    const isReadAgain = isSettled && stream.isCutOff;
+    const isUncertain =
+        !stream.running && (isCutOff || runQ.data?.isInterrupted === true);
 
     const byTxnId = useMemo(() => {
         const state = initialState({
-            isInterrupted,
             isPosted,
             isSending: stream.running || isSentElsewhere,
+            isUncertain,
         });
         const map = new Map<string, BookingPosting>(
             bookings.map(({ txnId }) => [txnId, { state }]),
@@ -92,13 +113,15 @@ export function useRunPosting({
         const outcomes = Object.entries(runQ.data?.outcomes ?? {});
         for (const [txnId, outcome] of outcomes) {
             if (!map.has(txnId)) continue;
+            const isPostedBooking = outcome.status === 'posted';
+            const isUnsure = outcome.mayBePosted === true;
+            if (isUncertain && !isPostedBooking && !isUnsure) continue;
             map.set(txnId, {
                 externalId: outcome.externalId,
                 reason: outcome.errorText ?? outcome.error,
-                state:
-                    outcome.status === 'posted'
-                        ? BookingPostingState.Posted
-                        : BookingPostingState.Failed,
+                state: isPostedBooking
+                    ? BookingPostingState.Posted
+                    : failedState(isUnsure),
             });
         }
         for (const event of stream.events) {
@@ -110,16 +133,16 @@ export function useRunPosting({
             } else if (event.kind === 'failed') {
                 map.set(event.txnId, {
                     reason: event.error,
-                    state: BookingPostingState.Failed,
+                    state: failedState(event.mayBePosted === true),
                 });
             }
         }
         return map;
     }, [
         bookings,
-        isInterrupted,
         isPosted,
         isSentElsewhere,
+        isUncertain,
         runQ.data,
         stream.events,
         stream.running,
@@ -146,66 +169,89 @@ export function useRunPosting({
     const send = async () => {
         if (accountingCredentialId === '' || runId === null) return;
         setProgress({ current: 0, total: bookings.length });
+        setVersionBefore(runQ.data?.updatedAt);
         await stream.start({
             body: JSON.stringify({ accountingCredentialId, runId }),
             headers: { 'Content-Type': 'application/json' },
             method: 'POST',
             url: apiRoutes.accounting.post,
         });
+        await queryClient.invalidateQueries({
+            ...api.accounting.runs.pathFilter(),
+            refetchType: 'all',
+        });
+        await queryClient.refetchQueries(
+            api.accounting.mutations.latestDate.queryFilter({
+                credentialId: accountingCredentialId,
+            }),
+        );
     };
-
-    const countOf = (state: BookingPostingState) =>
-        byTxnId
-            .values()
-            .filter((posting) => posting.state === state)
-            .toArray().length;
 
     return {
         byTxnId,
         canSend:
             !stream.running &&
+            !isSavingEdits &&
             accountingCredentialId !== '' &&
             runId !== null &&
             runQ.data !== undefined &&
-            !runQ.isError,
-        counts: {
-            failed: countOf(BookingPostingState.Failed),
-            posted: countOf(BookingPostingState.Posted),
-        },
-        error: stream.error,
+            !runQ.isError &&
+            !runQ.isPaused,
+        counts: countsOf(
+            byTxnId
+                .values()
+                .map(({ state }) => state)
+                .toArray(),
+        ),
+        error: isReadAgain ? null : stream.error,
+        isCutOff,
+        isReadAgain,
         isSending: stream.running,
         messages: stream.events.filter((event) => event.kind === 'log'),
-        progress,
+        progress: isReadAgain ? null : progress,
         run: runQ,
         send,
     };
 }
 
+function countsOf(states: readonly BookingPostingState[]): PostingCounts {
+    const countOf = (state: BookingPostingState) =>
+        states.filter((counted) => counted === state).length;
+    return {
+        failed: countOf(BookingPostingState.Failed),
+        posted: countOf(BookingPostingState.Posted),
+        unconfirmed: countOf(BookingPostingState.Unconfirmed),
+    };
+}
+
+function failedState(isUnsure: boolean): BookingPostingState {
+    return isUnsure
+        ? BookingPostingState.Unconfirmed
+        : BookingPostingState.Failed;
+}
+
 function initialState({
-    isInterrupted,
     isPosted,
     isSending,
+    isUncertain,
 }: {
-    readonly isInterrupted: boolean;
     readonly isPosted: boolean;
     readonly isSending: boolean;
+    readonly isUncertain: boolean;
 }): BookingPostingState {
     if (isPosted) return BookingPostingState.Posted;
-    if (isSending) return BookingPostingState.Waiting;
-    return isInterrupted
-        ? BookingPostingState.Unconfirmed
-        : BookingPostingState.Open;
+    if (isUncertain) return BookingPostingState.Unconfirmed;
+    return isSending ? BookingPostingState.Waiting : BookingPostingState.Open;
 }
 
 function sentOutcomes(events: readonly ImportEvent[]): PostingCounts {
-    const outcomes = events.filter(
-        (event) => event.kind === 'failed' || event.kind === 'posted',
-    );
-    const count = (kind: 'failed' | 'posted') =>
-        new Set(
-            outcomes
-                .filter((outcome) => outcome.kind === kind)
-                .map((outcome) => outcome.txnId),
-        ).size;
-    return { failed: count('failed'), posted: count('posted') };
+    const states = new Map<string, BookingPostingState>();
+    for (const event of events) {
+        if (event.kind === 'posted') {
+            states.set(event.txnId, BookingPostingState.Posted);
+        } else if (event.kind === 'failed') {
+            states.set(event.txnId, failedState(event.mayBePosted === true));
+        }
+    }
+    return countsOf(states.values().toArray());
 }

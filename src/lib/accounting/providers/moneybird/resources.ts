@@ -6,6 +6,7 @@ import type { MoneybirdClient } from '~/lib/accounting/providers/moneybird/clien
 import type { InvoiceFilter } from '~/lib/accounting/providers/moneybird/invoice-filter';
 import type { MoneybirdPage } from '~/lib/accounting/providers/moneybird/page';
 
+import { RequestPurpose } from '~/lib/accounting/core/answerText';
 import {
     contactSchema,
     type CreateContactRequest,
@@ -69,6 +70,7 @@ export abstract class InvoiceResourceBase {
                     reference: input.reference,
                 },
             },
+            purpose: RequestPurpose.Booking,
         });
         return invoiceSchema.parse(body);
     }
@@ -89,6 +91,7 @@ export abstract class InvoiceResourceBase {
                         price: input.price,
                     },
                 },
+                purpose: RequestPurpose.Booking,
             },
         );
         return paymentSchema.parse(body).id ?? null;

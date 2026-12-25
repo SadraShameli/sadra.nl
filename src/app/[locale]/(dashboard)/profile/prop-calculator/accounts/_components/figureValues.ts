@@ -1,7 +1,7 @@
 import { LOCALES } from '~/lib/i18n/Locale';
 import { localeFormat } from '~/lib/i18n/LocaleFormat';
 
-export const PENDING_FIGURE = 'Pending';
+export const PENDING_FIGURE = 'Pending\u{0}';
 
 export const UNAVAILABLE_FIGURE = 'Not available';
 

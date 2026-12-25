@@ -118,7 +118,9 @@ const CASES: readonly {
                 date="2026-10-15"
                 initialChecks={CHECKS}
                 initialNotes=""
+                isDayOver={false}
                 isSaved={false}
+                onUnsavedChange={vi.fn()}
                 planId={null}
             />
         ),

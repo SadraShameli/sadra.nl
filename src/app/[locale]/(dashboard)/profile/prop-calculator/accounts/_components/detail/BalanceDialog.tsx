@@ -39,6 +39,7 @@ import {
     type NewBalanceContext,
     type NewBalanceValues,
     newBalanceValuesOf,
+    previousValueNoteOf,
 } from './balanceForm';
 import { SaveFailureNotice } from './SaveFailureNotice';
 import { useSaveFailure } from './useSaveFailure';
@@ -76,7 +77,8 @@ function BalanceForm({
     onClose,
     onFailure,
 }: BalanceDialogProperties) {
-    const { format, t } = useText('propAccountDetail');
+    const text = useText('propAccountDetail');
+    const { format, t } = text;
     const api = useTRPC();
     const queryClient = useQueryClient();
     const create = useMutation(
@@ -86,11 +88,16 @@ function BalanceForm({
         api.propAccounts.snapshot.update.mutationOptions(),
     );
     const today = useTodayIsoDate();
-    const [{ carriedFrom, values: started }] = useState<NewBalanceValues>(() =>
-        editing === null
-            ? newBalanceValuesOf(context, today)
-            : { carriedFrom: null, values: balanceFormValuesOf(editing) },
-    );
+    const [{ carriedFrom, previous, values: started }] =
+        useState<NewBalanceValues>(() =>
+            editing === null
+                ? newBalanceValuesOf(context, today)
+                : {
+                      carriedFrom: null,
+                      previous: null,
+                      values: balanceFormValuesOf(editing),
+                  },
+        );
     const [initial, setInitial] = useState(started);
     const [values, setValues] = useState(initial);
     useFollowToday({
@@ -151,6 +158,8 @@ function BalanceForm({
         formIssues: invalid?.formIssues ?? [],
         formWarnings: warnings.formWarnings,
         issues: invalid?.issues ?? [],
+        noteOf: (field: SnapshotField) =>
+            previousValueNoteOf(text, previous, field),
         onChange: (field: SnapshotField, value: string) => {
             const next = { ...values, [field]: value };
             setValues(next);

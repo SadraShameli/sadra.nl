@@ -40,6 +40,8 @@ export const bankrollMessages = {
         description: '× {multiple} every {days} trading days',
         heading: 'Compare with your own growth',
     },
+    evalLadder:
+        'Your eval ladder sets the risk in the eval, so another risk or number of trades only changes the funded phase.',
     field: {
         bankroll: {
             info: 'Every card on this page uses this amount. The button fills in what your prop accounts have available.',

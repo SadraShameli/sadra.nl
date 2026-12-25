@@ -3,7 +3,7 @@ import type { ArgsDef } from 'citty';
 import { ui } from '~/cli/ui';
 import {
     formatCurrency,
-    formatPercent,
+    formatExactPercent,
     formatSimulatedShareWithError,
 } from '~/lib/format';
 import {
@@ -56,7 +56,7 @@ export function printSizingPolicies(
 ): void {
     ui.heading('fixed risk and risk by the room left, side by side');
     ui.muted(
-        `  the room policy risks ${formatPercent(shares.evaluation)} of the room left in the evaluation and ${formatPercent(shares.funded)} when funded; every row trades the same days`,
+        `  the room policy risks ${formatExactPercent(shares.evaluation)} of the room left in the evaluation and ${formatExactPercent(shares.funded)} when funded; every row trades the same days`,
     );
     const table = new TablePrinter([
         { align: 'left', label: 'plan', width: 34 },

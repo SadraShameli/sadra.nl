@@ -189,7 +189,9 @@ export function OverviewView({ userId }: { readonly userId: string }) {
     const isRunning = hasPendingValues(values) || isOverviewRunning(calculated);
     const finished = useMemo(
         () =>
-            isRunning || calculated.ledger.kind !== OverviewSectionStatus.Ready
+            isRunning ||
+            engine.failure !== null ||
+            calculated.ledger.kind !== OverviewSectionStatus.Ready
                 ? null
                 : finishedOverviewOf(
                       calculated,
@@ -205,6 +207,7 @@ export function OverviewView({ userId }: { readonly userId: string }) {
         [
             accountsText,
             calculated,
+            engine.failure,
             engineText,
             inputs,
             isRunning,

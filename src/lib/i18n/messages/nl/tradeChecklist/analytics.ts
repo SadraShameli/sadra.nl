@@ -11,6 +11,8 @@ export const dutchTradeChecklistAnalyticsMessages: Translated<
     calibrationTitle: 'Gemiddeld resultaat per beoordeling (R)',
     cohortCaption:
         '{count, plural, one {# trade} other {# trades}} · gemiddeld {averageR}',
+    cohortCaptionWithoutR:
+        '{count, plural, one {# trade} other {# trades}} zonder resultaat in R',
     cohortsMissing:
         'Hiervoor zijn minstens 3 resultaten nodig waarbij je het plan volgde en 3 waarbij je afweek.',
     cohortsMissingDetail:

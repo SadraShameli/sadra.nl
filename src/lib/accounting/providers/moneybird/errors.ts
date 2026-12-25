@@ -1,4 +1,4 @@
-import { answerText } from '~/lib/accounting/core/answerText';
+import { answerText, RequestPurpose } from '~/lib/accounting/core/answerText';
 import { AccountingProviderError } from '~/lib/accounting/core/provider-error';
 
 const LABEL = 'Moneybird';
@@ -6,10 +6,10 @@ const LABEL = 'Moneybird';
 export class MoneybirdApiError extends AccountingProviderError {
     readonly raw: unknown;
 
-    constructor(status: number, body: unknown) {
+    constructor(status: number, body: unknown, purpose = RequestPurpose.Other) {
         const answer = extractMessage(body);
         super(
-            answerText(LABEL, status, answer),
+            answerText(LABEL, status, answer, purpose),
             status,
             `${answer} (status=${status})`,
         );

@@ -96,7 +96,7 @@ export const dutchAccountDetailAdvicePanelMessages: Translated<
     instrument: 'Instrument',
     noSnapshot: {
         description: 'Het advies gebruikt je laatste saldo.',
-        title: 'Vul een saldo in om advies te krijgen',
+        title: 'Voeg een nieuw saldo toe om advies te krijgen',
     },
     notModeled: {
         ledgerOnly: 'Van dit account houd je alleen het geld bij.',

@@ -5,6 +5,10 @@ import {
     AlertActionTarget,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/alertAction';
 import {
+    overviewSectionHref,
+    OverviewSectionId,
+} from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewSections';
+import {
     type AccountAlert,
     AlertKind,
     AlertSeverity,
@@ -55,17 +59,20 @@ describe('alertActionOf', () => {
         expect(alertActionOf(alertOf(kind)).href).toBe(href);
     });
 
-    it('never links to an account when the alert is about all accounts', () => {
-        expect(
-            alertActionOf(
-                alertOf(AlertKind.LargeDayLoss, {
-                    accountIds: ['alpha', 'bravo'],
-                    kind: AlertSubjectKind.Portfolio,
-                }),
-            ),
-        ).toEqual({
-            href: accounts.ledger,
-            target: AlertActionTarget.Ledger,
-        });
-    });
+    it.each([AlertKind.LargeDayLoss, AlertKind.ConductPattern])(
+        'sends %s, which is about several accounts, to the table of the accounts',
+        (kind) => {
+            expect(
+                alertActionOf(
+                    alertOf(kind, {
+                        accountIds: ['alpha', 'bravo'],
+                        kind: AlertSubjectKind.Portfolio,
+                    }),
+                ),
+            ).toEqual({
+                href: overviewSectionHref(OverviewSectionId.Accounts),
+                target: AlertActionTarget.Accounts,
+            });
+        },
+    );
 });

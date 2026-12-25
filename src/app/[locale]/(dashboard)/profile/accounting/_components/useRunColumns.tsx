@@ -10,17 +10,13 @@ import {
     DataTableColumnKind,
 } from '~/components/ui/data-table';
 import { useDisplayDateTime } from '~/components/useDisplayDateTime';
-import {
-    INTERRUPTED_STATUS,
-    type RunListStatus,
-    type RunSortKey,
-} from '~/lib/accounting/runs/types';
+import { type RunSortKey } from '~/lib/accounting/runs/types';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { routes } from '~/lib/site/routes';
 import { type RouterOutputs } from '~/trpc/react';
 
-import { RunStatusBadge } from './RunStatusBadge';
+import { RunStatusBadge, shownStatusOf } from './RunStatusBadge';
 
 export type RunRow =
     RouterOutputs['accounting']['runs']['list']['items'][number];
@@ -87,10 +83,11 @@ export function useRunColumns(): Readonly<
                 meta: { kind: DataTableColumnKind.Date },
             },
             status: {
-                accessorFn: (run) => statusText(listStatusOf(run)),
+                accessorFn: (run) => statusText(shownStatusOf(run)),
                 cell: ({ row }) => (
                     <RunStatusBadge
                         isInterrupted={row.original.isInterrupted}
+                        isUnconfirmed={row.original.isUnconfirmed}
                         status={row.original.status}
                     />
                 ),
@@ -110,8 +107,4 @@ export function useRunColumns(): Readonly<
         }),
         [format, formatDateTime, statusText, t],
     );
-}
-
-function listStatusOf({ isInterrupted, status }: RunRow): RunListStatus {
-    return isInterrupted ? INTERRUPTED_STATUS : status;
 }

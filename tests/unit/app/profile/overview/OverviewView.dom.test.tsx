@@ -226,6 +226,36 @@ describe('OverviewView', () => {
         );
     });
 
+    it('opens a day whose trades have no result in R yet', () => {
+        show({
+            ...FULL,
+            assessments: [
+                assessment({
+                    createdAt: new Date('2026-12-22T15:00:00Z'),
+                    outcome: null,
+                    outcomeR: null,
+                }),
+            ],
+        });
+        const day = container.querySelector(
+            'a[aria-label="22 Dec: 1 trade without a result in R"]',
+        );
+        expect(day?.getAttribute('href')).toBe(
+            '/profile/trade-checklist/journal?date=2026-12-22',
+        );
+    });
+
+    it('writes the time of a trade in New York time, like the checklist', () => {
+        const text = show({
+            ...FULL,
+            assessments: [
+                assessment({ createdAt: new Date('2026-12-23T02:30:00Z') }),
+            ],
+        });
+        expect(text).toContain('22 Dec, 21:30 ET');
+        expect(text).toContain('Latest: B+ trade at 11:05 ET');
+    });
+
     it('names an older prep day and asks for the new one', () => {
         show(FULL);
         expect(router.refresh).not.toHaveBeenCalled();

@@ -2,9 +2,11 @@
 
 import { useMemo } from 'react';
 
-import { useIsClient } from '~/components/useIsClient';
+import { useNow } from '~/components/useNow';
+import { localIsoDate } from '~/lib/localDate';
 
 export function useToday(): Date | undefined {
-    const isClient = useIsClient();
-    return useMemo(() => (isClient ? new Date() : undefined), [isClient]);
+    const now = useNow();
+    const day = now === null ? null : localIsoDate(now);
+    return useMemo(() => (day === null ? undefined : new Date()), [day]);
 }

@@ -54,6 +54,7 @@ async function LiftingWorkoutDetailContent({
     const { id } = await params;
     const [workout] = await Promise.all([
         loadWorkout(id),
+        prefetch(trpc.lifting.workout.get.queryOptions({ id })),
         prefetch(trpc.lifting.settings.get.queryOptions()),
     ]);
     return (

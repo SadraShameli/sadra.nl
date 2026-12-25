@@ -10,6 +10,7 @@ import { overviewSectionHref, OverviewSectionId } from './overviewSections';
 
 export enum AlertActionTarget {
     Account = 'account',
+    Accounts = 'accounts',
     Balance = 'balance',
     Bankroll = 'bankroll',
     Caps = 'caps',
@@ -39,6 +40,12 @@ export function alertActionOf(alert: AccountAlert): AlertAction {
             return accountId === null
                 ? { href: accounts.ledger, target: AlertActionTarget.Ledger }
                 : { href: accounts.detail(accountId), target };
+        }
+        case AlertActionTarget.Accounts: {
+            return {
+                href: overviewSectionHref(OverviewSectionId.Accounts),
+                target,
+            };
         }
         case AlertActionTarget.Balance: {
             return { href: accounts.review, target };
@@ -113,7 +120,6 @@ function alertActionTarget(kind: AlertKind): AlertActionTarget {
         case AlertKind.EvalDayCapNear:
         case AlertKind.IdleSessionLimit:
         case AlertKind.InvalidStoredDate:
-        case AlertKind.LargeDayLoss:
         case AlertKind.LifetimeDollarCapNear:
         case AlertKind.LifetimePayoutCountNear:
         case AlertKind.LiveTriggerNear:
@@ -131,8 +137,8 @@ function alertActionTarget(kind: AlertKind): AlertActionTarget {
             return AlertActionTarget.Concentration;
         }
         case AlertKind.ConductPattern:
-        case AlertKind.LiveExclusivity: {
-            return AlertActionTarget.Firms;
+        case AlertKind.LargeDayLoss: {
+            return AlertActionTarget.Accounts;
         }
         case AlertKind.ConsistencyBroken:
         case AlertKind.ConsistencyNearBreach:
@@ -144,6 +150,9 @@ function alertActionTarget(kind: AlertKind): AlertActionTarget {
         case AlertKind.PayoutCountMismatch:
         case AlertKind.PayoutDollarMismatch: {
             return AlertActionTarget.Ledger;
+        }
+        case AlertKind.LiveExclusivity: {
+            return AlertActionTarget.Firms;
         }
         case AlertKind.MixedStageCopyGroup: {
             return AlertActionTarget.CopyGroups;

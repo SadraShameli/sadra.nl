@@ -394,7 +394,10 @@ function VisualizationDashboard({
                     className={PANEL_CLASS}
                     value={VisualizationTab.Overview}
                 >
-                    <AccountingOverview view={view} />
+                    <AccountingOverview
+                        coverage={history.coverage}
+                        view={view}
+                    />
                 </TabsContent>
                 <TabsContent
                     className={PANEL_CLASS}

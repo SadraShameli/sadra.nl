@@ -5,6 +5,7 @@ import type {
 } from '~/lib/accounting/providers/moneybird/schemas';
 
 import { bookingDescription } from '~/lib/accounting/core/BookingReference';
+import { isRefundBooking } from '~/lib/accounting/core/isRefundBooking';
 import { ManualPaymentAction } from '~/lib/accounting/providers/moneybird/schemas';
 
 export function invoicePayload(
@@ -27,7 +28,7 @@ export function invoicePayload(
 }
 
 export function isPurchaseInvoice(booking: Booking): boolean {
-    return booking.isRefund === true || booking.direction === 'OUT';
+    return isRefundBooking(booking) || booking.direction === 'OUT';
 }
 
 export function paymentPayload(booking: Booking): CreatePaymentRequest {
@@ -40,5 +41,5 @@ export function paymentPayload(booking: Booking): CreatePaymentRequest {
 }
 
 function bookingAmount(booking: Booking): number {
-    return booking.isRefund === true ? -booking.amountEur : booking.amountEur;
+    return isRefundBooking(booking) ? -booking.amountEur : booking.amountEur;
 }

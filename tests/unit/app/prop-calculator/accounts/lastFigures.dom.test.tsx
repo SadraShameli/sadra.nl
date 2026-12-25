@@ -6,6 +6,7 @@ import { z } from 'zod';
 import {
     LAST_FIGURES_LIMIT,
     type LastFigures,
+    oldestRunOf,
     readLastFigures,
     writeLastFigures,
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/advice/lastFigures';
@@ -105,6 +106,15 @@ describe('the last known figures', () => {
         expect(readLastFigures(schema, FIRST_KEY)).toBeNull();
         localStorage.setItem('propAccounts.lastFigures.v1', 'not json');
         expect(readLastFigures(schema, FIRST_KEY)).toBeNull();
+    });
+
+    it('name the oldest of several runs', () => {
+        const older = {
+            ...entryOf('$600'),
+            savedAt: '2026-12-23T10:00:00.000Z',
+        };
+        expect(oldestRunOf([null, entryOf('$691'), older])).toBe(older);
+        expect(oldestRunOf([null])).toBeNull();
     });
 
     it('keep only the newest ones', () => {

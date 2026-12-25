@@ -397,40 +397,35 @@ describe('payoutPath: the remaining six gates through the exported ladder helper
         expect(floor?.satisfied).toBe(false);
     });
 
-    it('caps the early-withdrawal allowance by the requested payout size, matching evaluateEarlyWithdrawal debited amount', () => {
+    it('counts a request below the plan minimum as that minimum, like the answer does', () => {
         const earlyWithdrawalPlan = withOneTimeEarlyWithdrawalTaken(plan, true);
-        const state = fundedState(50_210);
-        const tracker = newFundedCycleTracker({ ...state, balance: 50_000 });
+        for (const balance of [50_210, 50_700, 51_700, 52_000]) {
+            const state = fundedState(balance);
+            const tracker = metCalendarTracker(state);
+            expect(
+                payoutPath(state, earlyWithdrawalPlan, tracker, 0, 50),
+            ).toEqual(
+                payoutPath(
+                    state,
+                    earlyWithdrawalPlan,
+                    tracker,
+                    0,
+                    minimumPayoutRequest(plan),
+                ),
+            );
+        }
+    });
 
-        const withFullAllowance = payoutPath(
+    it('caps the early withdrawal by the request, not by the whole allowance', () => {
+        const earlyWithdrawalPlan = withOneTimeEarlyWithdrawalTaken(plan, true);
+        const state = fundedState(51_950);
+        const path = payoutPath(
             state,
             earlyWithdrawalPlan,
-            tracker,
+            metCalendarTracker(state),
             0,
+            1000,
         );
-        const floorWithFullAllowance = pathStep(
-            withFullAllowance,
-            PayoutGate.EarlyWithdrawalBelowFloor,
-        );
-        expect(floorWithFullAllowance?.satisfied).toBe(false);
-
-        const withSmallRequest = payoutPath(
-            state,
-            earlyWithdrawalPlan,
-            tracker,
-            0,
-            50,
-        );
-        const floorWithSmallRequest = pathStep(
-            withSmallRequest,
-            PayoutGate.EarlyWithdrawalBelowFloor,
-        );
-        const minimumWithSmallRequest = pathStep(
-            withSmallRequest,
-            PayoutGate.EarlyWithdrawalBelowMinimum,
-        );
-        expect(floorWithSmallRequest?.satisfied).toBe(true);
-        expect(minimumWithSmallRequest?.satisfied).toBe(false);
-        expect(minimumWithSmallRequest?.remaining).toBe(950);
+        expect(path.filter(({ satisfied }) => !satisfied)).toEqual([]);
     });
 });

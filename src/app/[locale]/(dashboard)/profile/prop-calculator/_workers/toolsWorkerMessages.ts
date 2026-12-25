@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 import {
     CorrelationMode,
+    type CouponDiscounts,
+    type DayPolicy,
     dollars,
     dollarsSchema,
     FirmId,
@@ -10,6 +12,7 @@ import {
     InstrumentSymbol,
     LiveTransferContinuationKind,
     type MultiAccountResult,
+    percentSchema,
     type PlanOptIns,
     RungSizing,
 } from '~/lib/prop-calculator';
@@ -66,10 +69,12 @@ import {
     type WaitingLimit,
     WaitingLimitKind,
 } from '~/lib/prop-calculator/portfolioTimeline';
+import { type SimOutputs } from '~/lib/prop-calculator/simulator';
 import { type UncertainValue } from '~/lib/prop-calculator/stats';
-import { dayStopRuleSchema } from '~/lib/schemas/url';
+import { dayPolicySchema, dayStopRuleSchema } from '~/lib/schemas/url';
 
 export enum ToolsRequestKind {
+    AttemptOutcomes = 'attempt-outcomes',
     Batch = 'batch',
     CopySplit = 'copy-split',
     DistributionBatch = 'distribution-batch',
@@ -86,6 +91,7 @@ export enum ToolsRequestKind {
 }
 
 export enum ToolsResponseKind {
+    AttemptOutcomes = 'attempt-outcomes',
     Batch = 'batch',
     CopySplit = 'copy-split',
     Failed = 'failed',
@@ -100,6 +106,21 @@ export enum ToolsResponseKind {
     TwoStrategies = 'two-strategies',
     ValueChain = 'value-chain',
 }
+
+export interface AttemptOutcomesToolsRequest {
+    readonly kind: ToolsRequestKind.AttemptOutcomes;
+    readonly runId: number;
+    readonly variant: BankrollPlanVariantInputs;
+}
+
+export type BankrollAttemptOutcomes = Readonly<
+    Pick<SimOutputs, 'attemptPaysProbability' | 'costPerAttempt'>
+> & {
+    readonly estimates: Readonly<
+        Pick<SimOutputs['estimates'], 'attemptPaysProbability'>
+    >;
+    readonly netValues: readonly number[];
+};
 
 export interface BankrollLeverRowSummary {
     readonly deltaAttemptPaysProbability?: number;
@@ -124,9 +145,13 @@ export interface BankrollPlanReference {
 
 export interface BankrollPlanVariantInputs {
     readonly base: BankrollBaseInputs;
+    readonly copyAccounts?: number;
+    readonly discounts?: CouponDiscounts;
+    readonly evalDayPolicy?: DayPolicy | undefined;
     readonly liveTransferHazard?: number | undefined;
     readonly plan: BankrollPlanReference;
     readonly policy: EnginePolicy;
+    readonly rungSizing?: RungSizing;
 }
 
 export interface BatchToolsRequest {
@@ -183,6 +208,7 @@ export interface LabRunInputs {
     readonly commissionPerRoundTrip: number;
     readonly discountPercent: number;
     readonly fundedHorizonDays: number;
+    readonly idleDayProbability?: number;
     readonly linkActivationDiscount: boolean;
     readonly liveTransferHazard?: number;
     readonly maxEvalDays: number;
@@ -317,6 +343,7 @@ export interface TakeProfitRowSummary {
 }
 
 export type ToolsWorkerRequest =
+    | AttemptOutcomesToolsRequest
     | BatchToolsRequest
     | CopySplitToolsRequest
     | DistributionBatchToolsRequest
@@ -332,6 +359,7 @@ export type ToolsWorkerRequest =
     | ValueChainToolsRequest;
 
 export type ToolsWorkerResult =
+    | AttemptOutcomesToolsResult
     | BatchToolsResult
     | CopySplitToolsResult
     | FundedValueEstimateToolsResult
@@ -362,6 +390,12 @@ export interface ValueChainToolsRequest {
     readonly plan: BankrollPlanReference;
     readonly runId: number;
     readonly spec: DocumentedPolicySpec;
+}
+
+interface AttemptOutcomesToolsResult {
+    readonly kind: ToolsResponseKind.AttemptOutcomes;
+    readonly outcomes: BankrollAttemptOutcomes;
+    readonly runId: number;
 }
 
 interface BankrollBaseInputs {
@@ -499,11 +533,23 @@ const bankrollPlanReferenceSchema = z.object({
     planSerial: z.string().min(1),
 }) satisfies z.ZodType<BankrollPlanReference>;
 
+const couponDiscountsSchema = z.object({
+    activationPercent: percentSchema,
+    bundlePercent: percentSchema.optional(),
+    evalPercent: percentSchema,
+    monthlySubscriptionPercent: percentSchema.optional(),
+    resetPercent: percentSchema.optional(),
+}) satisfies z.ZodType<CouponDiscounts>;
+
 const bankrollPlanVariantInputsSchema = z.object({
     base: bankrollBaseInputsSchema,
+    copyAccounts: positiveIntSchema.optional(),
+    discounts: couponDiscountsSchema.optional(),
+    evalDayPolicy: dayPolicySchema.optional(),
     liveTransferHazard: fractionSchema.optional(),
     plan: bankrollPlanReferenceSchema,
     policy: enginePolicySchema,
+    rungSizing: z.enum(RungSizing).optional(),
 }) satisfies z.ZodType<BankrollPlanVariantInputs>;
 
 const labRunInputsSchema = z.object({
@@ -511,6 +557,7 @@ const labRunInputsSchema = z.object({
     commissionPerRoundTrip: finiteNumberSchema,
     discountPercent: finiteNumberSchema,
     fundedHorizonDays: finiteNumberSchema,
+    idleDayProbability: fractionSchema.optional(),
     linkActivationDiscount: z.boolean(),
     liveTransferHazard: fractionSchema.optional(),
     maxEvalDays: finiteNumberSchema,
@@ -731,6 +778,11 @@ const fundedValueEstimateResultSchema = z.object({
 }) satisfies z.ZodType<FundedValueEstimateResult>;
 
 const toolsRequestSchema = z.discriminatedUnion('kind', [
+    z.object({
+        kind: z.literal(ToolsRequestKind.AttemptOutcomes),
+        runId: z.number().int(),
+        variant: bankrollPlanVariantInputsSchema,
+    }),
     z.object({
         attempts: z.number().int().positive(),
         kind: z.literal(ToolsRequestKind.Batch),
@@ -969,7 +1021,24 @@ const sameEvOutcomeSchema = z.object({
     noPayoutTrials: z.union([positiveIntSchema, z.null()]),
 }) satisfies z.ZodType<SameEvOutcome>;
 
+const chanceEstimateSchema = z.object({
+    standardError: finiteNumberSchema.nonnegative(),
+    value: fractionSchema,
+});
+
+const attemptOutcomesSchema = z.object({
+    attemptPaysProbability: fractionSchema,
+    costPerAttempt: finiteNumberSchema.nonnegative(),
+    estimates: z.object({ attemptPaysProbability: chanceEstimateSchema }),
+    netValues: z.array(finiteNumberSchema),
+}) satisfies z.ZodType<BankrollAttemptOutcomes>;
+
 const toolsResultSchema = z.discriminatedUnion('kind', [
+    z.object({
+        kind: z.literal(ToolsResponseKind.AttemptOutcomes),
+        outcomes: attemptOutcomesSchema,
+        runId: z.number().int(),
+    }),
     z.object({
         kind: z.literal(ToolsResponseKind.Batch),
         result: z.object({

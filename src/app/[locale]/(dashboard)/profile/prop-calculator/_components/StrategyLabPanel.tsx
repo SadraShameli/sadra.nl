@@ -113,6 +113,7 @@ interface StrategyLabPanelProperties {
     commissionPerRoundTrip: number;
     evalDiscountPercent: number;
     fundedHorizonDays: number;
+    idleDayProbability?: number;
     labLink: LabLinkOutcome;
     linkActivationDiscount: boolean;
     liveTransferHazard?: number;
@@ -144,6 +145,7 @@ export default function StrategyLabPanel({
     commissionPerRoundTrip,
     evalDiscountPercent,
     fundedHorizonDays,
+    idleDayProbability,
     labLink,
     linkActivationDiscount,
     liveTransferHazard,
@@ -170,6 +172,7 @@ export default function StrategyLabPanel({
         commissionPerRoundTrip,
         discountPercent: evalDiscountPercent,
         fundedHorizonDays,
+        idleDayProbability,
         linkActivationDiscount,
         liveTransferHazard,
         maxEvalDays,

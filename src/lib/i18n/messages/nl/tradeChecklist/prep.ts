@@ -14,6 +14,9 @@ export const dutchTradeChecklistPrepMessages: Translated<
         mentalCheckIn: 'Gemoedstoestand bekeken',
         setupPlanWritten: 'Plan voor de setup uitgeschreven',
     },
+    dayOver: 'Er is een nieuwe dag begonnen',
+    dayOverDetail:
+        'Deze voorbereiding kan niet meer worden opgeslagen. Kopieer wat je wilt bewaren voordat je aan die van vandaag begint.',
     dayScore: '{date} · {score}',
     dayScoreLabel: '{date}: {score}',
     delete: 'Verwijderen',
@@ -50,6 +53,7 @@ export const dutchTradeChecklistPrepMessages: Translated<
     save: 'Opslaan',
     saveFailed:
         'De voorbereiding kon niet worden opgeslagen. Je wijzigingen staan er nog.',
+    startToday: 'Voorbereiding van vandaag starten',
     today: 'Voorbereiding van vandaag',
     unreadableDetail:
         'Ze staan als niet gedaan. De opgeslagen score blijft staan tot je opnieuw opslaat.',

@@ -110,7 +110,11 @@ export function RoundDialog({
         joins &&
         budget.kind === EntryTextKind.Valid &&
         spentCents >= budget.cents;
-    const choices = roundAccountsToChoose(accounts, round).filter(
+    const choices = roundAccountsToChoose(
+        accounts,
+        round,
+        draft.accountIds,
+    ).filter(
         (account) =>
             firmValue === '' ||
             chosenIds.includes(account.id) ||

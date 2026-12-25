@@ -165,6 +165,30 @@ describe('BodyView', () => {
         expect(statValue(container, 'Change in 30 days')).toBe('0 kg');
     });
 
+    it('names the day of the older weight of the change', () => {
+        const weight = {
+            kind: 'weight',
+            notes: null,
+            unit: 'kg',
+        };
+        harness.rows = [
+            {
+                ...weight,
+                id: 'latest',
+                takenAt: '2026-12-10',
+                valueNumeric: 80,
+            },
+            {
+                ...weight,
+                id: 'earlier',
+                takenAt: '2025-01-15',
+                valueNumeric: 90,
+            },
+        ];
+        renderView();
+        expect(container.textContent).toContain('From 90 kg on 15 Jan 2025');
+    });
+
     it('deletes a measurement from its row menu only after the delete is confirmed', () => {
         harness.rows = [
             {

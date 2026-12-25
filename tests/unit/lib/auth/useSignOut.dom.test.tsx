@@ -172,6 +172,21 @@ describe('useSignOut', () => {
         expect(isUnloadPrevented()).toBe(true);
     });
 
+    it.each([
+        ['removes the stored figures of prop accounts', true, null],
+        ['keeps them when signing out fails', false, '[]'],
+    ])('%s', async (_name, success, expected) => {
+        stubLocationAssign();
+        localStorage.setItem('propAccounts.lastFigures.v1', '[]');
+        auth.signOut.mockResolvedValueOnce({ data: { success } });
+        await renderWith(seededClient());
+        await clickSignOut();
+        expect(localStorage.getItem('propAccounts.lastFigures.v1')).toBe(
+            expected,
+        );
+        localStorage.clear();
+    });
+
     it('does not pretend a rejected sign out succeeded', async () => {
         const client = seededClient();
         const assign = stubLocationAssign();

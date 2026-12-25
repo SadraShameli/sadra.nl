@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+    joinedPayoutPath,
     payoutBlockReasonText,
     payoutFirmMinimumMessage,
     payoutPathStepText,
@@ -41,6 +42,7 @@ import {
     PayoutBlockReasonKind,
     type PayoutPathStep,
     PayoutPathStepUnit,
+    type PayoutWait,
     PayoutWaitBasis,
     ReconstructionErrorReason,
     RetainedCushionBasis,
@@ -256,7 +258,7 @@ describe('planPayoutReadiness: readiness at the effective request', () => {
         );
     });
 
-    it('does not say no profit or time reaches a nothing-withdrawable block on the blocked result', () => {
+    it('says how much more profit clears a nothing-withdrawable block on the blocked result', () => {
         const result = planPayoutReadiness(
             TOOL_PAGES_TEXT,
             ENGINE_TEXT,
@@ -272,9 +274,11 @@ describe('planPayoutReadiness: readiness at the effective request', () => {
             gate: PayoutGate.NothingWithdrawable,
             kind: PayoutBlockReasonKind.Gate,
         });
-        expect(result.readiness.wait).toBeNull();
-        expect(result.waitText).not.toContain(NO_FURTHER_TEXT);
-        expect(result.waitText).toMatch(/^You need more profit or time/);
+        expect(result.readiness.wait).toEqual({
+            basis: PayoutWaitBasis.Profit,
+            profitStillNeeded: 750,
+        });
+        expect(result.waitText).toBe('You need $750 more profit');
     });
 
     it('reports the blocking gate text and a "wait" message when the day gate is not met', () => {
@@ -553,6 +557,26 @@ describe('payoutWaitText with a block reason: no false claim that nothing can cl
         ).toContain(NO_FURTHER_TEXT);
     });
 
+    it.each<PayoutWait>([
+        { basis: PayoutWaitBasis.Profit, profitStillNeeded: 750 },
+        { basis: PayoutWaitBasis.QualifyingDays, daysStillNeeded: 3 },
+    ])(
+        'does not say that more of $basis helps when the payout would move the account to live',
+        (wait) => {
+            expect(
+                payoutWaitText(
+                    TOOL_PAGES_TEXT,
+                    wait,
+                    wouldTriggerLiveBlockReason({
+                        payoutsTaken: 2,
+                        scope: LiveTriggerScope.Account,
+                        triggerAtPayoutCount: 3,
+                    }),
+                ),
+            ).toBe(NO_FURTHER_TEXT);
+        },
+    );
+
     it('prefers a computed wait over the reason', () => {
         expect(
             payoutWaitText(
@@ -591,18 +615,14 @@ describe('payoutWaitText', () => {
         expect(
             payoutWaitText(
                 TOOL_PAGES_TEXT,
-                { basis: PayoutWaitBasis.Profit, profitStillNeeded: 0.01 },
+                {
+                    basis: PayoutWaitBasis.Profit,
+                    largestDayProfit: 1039.99,
+                    profitStillNeeded: 2599.5,
+                },
                 REASON,
-                [
-                    {
-                        gate: PayoutGate.BelowMinRequest,
-                        remaining: 2599.5,
-                        satisfied: false,
-                        unit: PayoutPathStepUnit.Dollars,
-                    },
-                ],
             ),
-        ).toBe('You need $2,600 more profit');
+        ).toBe('You need $2,600 more profit, at most $1,039 on one day');
         expect(
             payoutWaitText(
                 TOOL_PAGES_TEXT,
@@ -680,6 +700,49 @@ describe('planPayoutReadiness: payoutPath (F-V19)', () => {
         expect(amountGates.map(({ gate }) => gate)).toEqual([
             PayoutGate.NothingWithdrawable,
         ]);
+    });
+
+    it('names one total for all the money that is missing, the same as the wait, and what one day may add', () => {
+        const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            baseInput(APEX_50K_EOD, {
+                balance: dollars(50_500),
+                cycleBestDayProfit: dollars(500),
+                requestSize: dollars(500),
+            }),
+        );
+        if (result.kind !== PayoutPlannerResultKind.Blocked)
+            throw new Error('expected a blocked payout');
+        expect(result.waitText).toBe(
+            'You need $3,100 more profit, at most $1,800 on one day',
+        );
+        expect(
+            result.path
+                .filter(({ satisfied }) => !satisfied)
+                .map((step) => payoutPathStepText(TOOL_PAGES_TEXT, step)),
+        ).toEqual([
+            'one day has too large a part of the profit (consistency rule): $500 more needed',
+            'the profit is still too low for a payout: $3,100 more needed, at most $1,800 on one day',
+        ]);
+    });
+
+    it('names no amount when no amount of profit gives all of the money', () => {
+        const step = {
+            remaining: 200,
+            satisfied: false,
+            unit: PayoutPathStepUnit.Dollars,
+        };
+        expect(
+            joinedPayoutPath([
+                { ...step, gate: PayoutGate.BelowMinPayoutProfit },
+                {
+                    ...step,
+                    gate: PayoutGate.BelowFullRequest,
+                    remaining: null,
+                },
+            ]).map(({ gate, remaining }) => ({ gate, remaining })),
+        ).toEqual([{ gate: PayoutGate.BelowMinPayoutProfit, remaining: null }]);
     });
 
     it('names a low balance once, not again for the highest balance that was left empty', () => {

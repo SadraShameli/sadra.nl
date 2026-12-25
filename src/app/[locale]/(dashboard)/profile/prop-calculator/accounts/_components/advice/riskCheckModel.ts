@@ -61,6 +61,7 @@ export interface RiskCheckInputs {
 
 export interface RiskChecks {
     readonly flagExcess: number;
+    readonly lostToday: null | number;
     readonly parsedRisk: ParsedRiskCheckInputs;
     readonly proposed: null | RiskCheckView;
     readonly recorded: null | RecordedRiskCheck;
@@ -228,6 +229,8 @@ export function riskChecksOf(
     });
     return {
         flagExcess: payoutFlagExcessOf([proposed, recorded?.view ?? null]),
+        lostToday:
+            dayCounts === null ? null : lostTodayOf(advisor, dayCounts.losses),
         parsedRisk,
         proposed,
         recorded,
@@ -289,6 +292,13 @@ function dayBasisTextOf(
               losses: dayCounts.losses,
               wins: dayCounts.wins,
           });
+}
+
+function lostTodayOf(advisor: SizingAdvisor, losses: number): null | number {
+    const plannedTrades = advisor.dailyPlanCard()?.rungs.length ?? 0;
+    return losses > plannedTrades
+        ? null
+        : dayProgressFromCounts(advisor, 0, losses).runningLoss;
 }
 
 function recordedRiskCheckOf(

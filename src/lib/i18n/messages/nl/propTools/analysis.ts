@@ -91,7 +91,7 @@ export const dutchPropToolsAnalysisMessages: Translated<
         streak: 'Verliezen',
         survives: 'Overleeft',
         worstStreak: 'Slechtste verliesreeks',
-        worstStreakCaption: 'In 95% van de simulaties is die korter',
+        worstStreakCaption: 'In 95% van de simulaties is die zo lang of korter',
         yes: 'Ja',
     },
     ruleStress: {
@@ -131,8 +131,7 @@ export const dutchPropToolsAnalysisMessages: Translated<
     },
     strategyAnalysis: {
         annualizedRoi: 'Rendement per jaar',
-        annualizedRoiCaption:
-            '{month} per maand · {week} per week, voor kosten',
+        annualizedRoiCaption: '{month} per maand · {week} per week, na kosten',
         annualizedRoiValue: '{percent} per jaar',
         averageRisk: 'Gemiddeld risico',
         averageRiskBasis:
@@ -147,9 +146,9 @@ export const dutchPropToolsAnalysisMessages: Translated<
             excellent: 'Uitstekend',
             good: 'Goed',
             healthy: 'Gezond',
-            highPain: 'Lange drawdowns',
+            highPain: 'Diepe drawdowns',
             losing: 'Verliesgevend',
-            lowPain: 'Korte drawdowns',
+            lowPain: 'Ondiepe drawdowns',
             marginal: 'Matig',
             moderate: 'Gemiddeld',
             netAboveDrawdown: 'Netto boven de grootste drawdown',

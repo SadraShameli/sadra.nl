@@ -25,10 +25,12 @@ import {
     ScaleGateStatus,
     ScaleGateUnmetCondition,
 } from '~/lib/prop-accounts/bankroll';
-import { FirmId, fraction } from '~/lib/prop-calculator';
+import { dollars, FirmId, fraction } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK, RebuyLagBasis } from '~/lib/prop-calculator/advisor';
 import {
     type BankrollTimelineResult,
+    PurchaseCostKind,
+    PurchaseLimitKind,
     PurchaseOutlookKind,
     WaitingLimitKind,
 } from '~/lib/prop-calculator/portfolioTimeline';
@@ -909,7 +911,50 @@ describe('nextRoundResultSummaryOf', () => {
         expect(summary.optionB.scaleGateNote).toBe(
             'Not ready for larger accounts',
         );
-        expect(summary.recommended).toBe(NextRoundRecommendation.OptionA);
+        expect(summary.recommended).toBeNull();
+    });
+
+    it.each([
+        ['both options lose money', ScaleGateStatus.Ready, -900, -600, false],
+        [
+            'the option you are ready for loses money',
+            ScaleGateStatus.NotPositiveAfterCost,
+            -900,
+            600,
+            false,
+        ],
+        [
+            'nothing can be bought',
+            ScaleGateStatus.NotPositiveAfterCost,
+            300,
+            0,
+            true,
+        ],
+    ])('recommends nothing when %s', (_name, status, netA, netB, isShort) => {
+        const { buyingPolicy } = bankrollTimelineResult();
+        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, ENGINE_TEXT, {
+            dayBudget: 60,
+            optionABudget: 100,
+            optionAResult: bankrollTimelineResult({
+                buyingPolicy: isShort
+                    ? {
+                          ...buyingPolicy,
+                          purchase: {
+                              available: dollars(50),
+                              cost: PurchaseCostKind.Evaluation,
+                              kind: PurchaseOutlookKind.Nothing,
+                              limit: PurchaseLimitKind.Bankroll,
+                              needed: dollars(100),
+                          },
+                      }
+                    : buyingPolicy,
+                finalNetP50: netA,
+            }),
+            optionBBudget: 300,
+            optionBResult: bankrollTimelineResult({ finalNetP50: netB }),
+            scaleGate: { status, unmetConditions: [] },
+        });
+        expect(summary.recommended).toBeNull();
     });
 
     it('never recommends option B while the scale gate is not ready, even when it has the higher expected monthly net', () => {

@@ -38,6 +38,7 @@ export function useEnrollment(programId: string) {
 export function useProgramActions() {
     type ProgramToast =
         | 'programs.advanced'
+        | 'programs.completed'
         | 'programs.deleted'
         | 'programs.enrolledToast'
         | 'programs.maxes.saved'
@@ -59,7 +60,12 @@ export function useProgramActions() {
         advance: useMutation(
             api.lifting.program.advance.mutationOptions({
                 onError: reportFailure,
-                onSuccess: reportSuccess('programs.advanced'),
+                onSuccess: ({ status }) =>
+                    reportSuccess(
+                        status === USER_PROGRAM_STATUS.COMPLETED
+                            ? 'programs.completed'
+                            : 'programs.advanced',
+                    )(),
             }),
         ),
         enroll: useMutation(

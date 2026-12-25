@@ -65,6 +65,7 @@ export const dutchPropToolsPlanningMessages: Translated<
         netPerFee: 'Netto per $ 1 kosten',
         noiseNote:
             'Bij rijen met “kan toeval zijn” is het verschil met de beste rij te klein om zeker te weten.',
+        previous: 'Dit zijn de laatste cijfers, voor je eerdere invoer.',
         refused: 'Niet mogelijk: {reason}',
         refusedWithoutReason: 'Niet mogelijk:',
         row: '{count, plural, one {# account} other {# accounts}} met {risk}',
@@ -153,6 +154,13 @@ export const dutchPropToolsPlanningMessages: Translated<
         accountHeading: 'Opgeslagen in je account',
         clearAll: 'Alle scenario’s verwijderen',
         clearAllTitle: 'Alle opgeslagen scenario’s verwijderen?',
+        cleared:
+            'In dit oudere scenario staat niet of er {parts} bij hoorde, dus dat is gewist.',
+        clearedPart: {
+            dp: 'een evalladder',
+            ds: 'een stop voor de dag',
+            pf: 'een portfolio',
+        },
         clearFailed:
             'Je opgeslagen scenario’s konden niet worden verwijderd: {error}',
         clearLocalWarning:

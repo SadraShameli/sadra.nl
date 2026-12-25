@@ -7,12 +7,14 @@ export const dutchAccountingErrorMessages: Translated<
     accountingUnreachable: 'De koppeling “{label}” heeft geen boekhoudpakket',
     amountRangeReversed: '“Min. bedrag” mag niet hoger zijn dan “Max. bedrag”',
     answer: {
+        inOwnWords: '{refusal} {label} meldt: “{answer}”.',
         keyRefused:
             '{label} weigert de sleutel. Bewerk de koppeling en vul een nieuwe sleutel in.',
         ledgerBlocked:
             'Deze grootboekrekening is geblokkeerd in {label}. Kies een andere grootboekrekening.',
         notAccepted:
-            '{label} accepteert dit niet. Controleer de grootboekrekening, de datum en het bedrag.',
+            '{label} accepteert dit niet. Controleer de grootboekrekening, de btw-code, de datum en het bedrag.',
+        requestRefused: '{label} accepteert dit verzoek niet.',
         unavailable:
             '{label} is nu niet bereikbaar. Probeer het later opnieuw.',
     },
@@ -64,6 +66,8 @@ export const dutchAccountingErrorMessages: Translated<
     historyUnavailable:
         'De mutaties konden niet uit je boekhoudpakket worden geladen. Probeer het later opnieuw.',
     importFailed: 'De import is mislukt. Probeer het opnieuw.',
+    keyUnreadable:
+        'De opgeslagen sleutel kon niet worden geopend. Bewerk de koppeling en vul een nieuwe sleutel in.',
     ledgerMovementsUnavailable:
         'De grootboekmutaties konden niet uit je boekhoudpakket worden geladen. Probeer het later opnieuw.',
     ledgerMovementsUnsupported:
@@ -75,7 +79,7 @@ export const dutchAccountingErrorMessages: Translated<
     moneybirdAdministrationMissing:
         'Je Moneybird-koppeling heeft geen administratie. Bewerk de koppeling en kies er een.',
     moneybirdFailed:
-        '{status, select, 401 {Moneybird weigert de sleutel. Bewerk de koppeling en vul een nieuwe sleutel in.} 403 {Moneybird weigert de sleutel. Bewerk de koppeling en vul een nieuwe sleutel in.} 408 {Moneybird is nu niet bereikbaar. Probeer het later opnieuw.} 500 {Moneybird is nu niet bereikbaar. Probeer het later opnieuw.} 502 {Moneybird is nu niet bereikbaar. Probeer het later opnieuw.} 503 {Moneybird is nu niet bereikbaar. Probeer het later opnieuw.} 504 {Moneybird is nu niet bereikbaar. Probeer het later opnieuw.} other {Moneybird accepteert dit niet. Controleer de grootboekrekening, de datum en het bedrag.}}',
+        '{status, select, 401 {Moneybird weigert de sleutel. Bewerk de koppeling en vul een nieuwe sleutel in.} 403 {Moneybird weigert de sleutel. Bewerk de koppeling en vul een nieuwe sleutel in.} 408 {Moneybird is nu niet bereikbaar. Probeer het later opnieuw.} 500 {Moneybird is nu niet bereikbaar. Probeer het later opnieuw.} 502 {Moneybird is nu niet bereikbaar. Probeer het later opnieuw.} 503 {Moneybird is nu niet bereikbaar. Probeer het later opnieuw.} 504 {Moneybird is nu niet bereikbaar. Probeer het later opnieuw.} other {Moneybird accepteert dit niet. Controleer de grootboekrekening, de btw-code, de datum en het bedrag.}}',
     noAnswer: 'Er kwam geen antwoord. Probeer het later opnieuw.',
     optionsNotLoaded:
         'De keuzes konden niet worden geladen. Probeer het opnieuw.',
@@ -134,6 +138,8 @@ export const dutchAccountingErrorMessages: Translated<
     providerMissing: 'Deze koppeling heeft geen boekhoudpakket.',
     providerNotRegistered:
         'Dit boekhoudpakket is hier niet bekend: “{provider}”.',
+    refundOut:
+        'Een terugbetaling is geld dat binnenkomt. Kies de richting “In”.',
     requestTimedOut: 'Het antwoord duurde te lang. Probeer het later opnieuw.',
     riseAmountUnreadable:
         'In het bestand van Rise is het bedrag “{amount}” van de payout van {payer} niet te lezen.',
@@ -163,6 +169,8 @@ export const dutchAccountingErrorMessages: Translated<
         apiFetchStarted: 'De transacties van {label} worden gelezen…',
         apiReturned:
             '{count, plural, one {# transactie} other {# transacties}} gelezen uit {label}.',
+        apiSourceGone:
+            'Een gekozen bron bestaat niet meer, dus de transacties ervan zijn niet gelezen. Herlaad deze pagina.',
         apiSourceMissing:
             'De koppeling “{credentialKind}” heeft geen transacties om te lezen en is overgeslagen.',
         bankAccountsMissing:
@@ -181,6 +189,8 @@ export const dutchAccountingErrorMessages: Translated<
             'Bestand van {label} bevat {count, plural, one {# transactie} other {# transacties}}.',
         fileParseFailed:
             'Het bestand van {label} kon niet worden gelezen. {reason}',
+        fileSourceGone:
+            'Een gekozen bron voor een bestand bestaat niet meer, dus het bestand is niet gelezen. Herlaad deze pagina.',
         fileSourceMissing:
             'De koppeling “{credentialKind}” kan geen bestanden lezen en is overgeslagen.',
         fxSkipped:
@@ -215,12 +225,22 @@ export const dutchAccountingErrorMessages: Translated<
     sourceMissing: 'De koppeling “{label}” heeft geen transacties',
     streamOpenFailed:
         'De verbinding kon niet worden geopend. Probeer het opnieuw.',
+    streamRefused: {
+        connection:
+            'Deze koppeling bestaat niet meer of heeft geen sleutel. Controleer die bij Koppelingen.',
+        signedOut:
+            'Je bent niet meer ingelogd, of dit account mag dit niet. Log opnieuw in.',
+        tooOften:
+            'Je hebt dit het afgelopen uur te vaak gedaan. Probeer het over een uur opnieuw.',
+    },
     testProviderNotRegistered:
         'Dit boekhoudpakket is hier niet bekend: “{provider}”.',
     unexpected:
         'Er ging iets onverwachts mis. Herlaad de pagina en probeer het opnieuw.',
     wiseProfileMissing:
         'Je Wise-koppeling heeft geen profiel. Bewerk de koppeling en kies er een.',
+    wiseRequestRefused:
+        'Wise accepteert dit verzoek niet. Bewerk de koppeling en kies het profiel opnieuw.',
     wiseTimedOut: 'Wise reageerde niet op tijd. Probeer het later opnieuw.',
     wiseUnavailable:
         '{status, select, 401 {Wise weigert de sleutel. Bewerk de koppeling en vul een nieuwe sleutel in.} 403 {Wise weigert de sleutel. Bewerk de koppeling en vul een nieuwe sleutel in.} other {Wise is nu niet bereikbaar. Probeer het later opnieuw.}}',

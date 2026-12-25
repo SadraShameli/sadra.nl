@@ -136,7 +136,15 @@ export const liftingGoalRouter = createTRPCRouter({
         .input(updateGoalInputSchema)
         .mutation(async ({ ctx, input }) => {
             const { id, ...rest } = input;
-            if (rest.exerciseId) {
+            const isOwnGoal = and(
+                eq(liftingGoal.id, id),
+                eq(liftingGoal.userId, ctx.userId),
+            );
+            const [stored] = await ctx.db
+                .select({ exerciseId: liftingGoal.exerciseId })
+                .from(liftingGoal)
+                .where(isOwnGoal);
+            if (rest.exerciseId && rest.exerciseId !== stored?.exerciseId) {
                 await assertExerciseVisible(
                     ctx.db,
                     ctx.userId,
@@ -146,18 +154,17 @@ export const liftingGoalRouter = createTRPCRouter({
             await ctx.db
                 .update(liftingGoal)
                 .set({
+                    ...(rest.status !== undefined &&
+                        rest.status !== GOAL_STATUS.ACHIEVED && {
+                            achievedAt: null,
+                        }),
                     exerciseId: rest.exerciseId ?? null,
                     kind: rest.kind,
                     status: rest.status,
                     targetDate: rest.targetDate ?? null,
                     targetValue: rest.targetValue,
                 })
-                .where(
-                    and(
-                        eq(liftingGoal.id, id),
-                        eq(liftingGoal.userId, ctx.userId),
-                    ),
-                );
+                .where(isOwnGoal);
             return { ok: true };
         }),
 });

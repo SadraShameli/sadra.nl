@@ -32,6 +32,10 @@ export function AddItemButton({
     );
 }
 
+export function dismissUndo(): void {
+    toast.dismiss(UNDO_TOAST_ID);
+}
+
 export function DragHandle({
     className,
     label,

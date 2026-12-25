@@ -72,8 +72,10 @@ export const roundsPageMessages = {
         computeFailed: 'The next round could not be calculated',
         endedAttempts: 'Your own attempts on this plan: {sample}.',
         leftOut:
-            '{count, plural, one {One account has} other {Some accounts have}} another plan and {count, plural, one {is} other {are}} left out: {accounts}.',
+            '{count, plural, one {One account has} other {Some accounts have}} no plan, or one that no longer exists, and {count, plural, one {is} other {are}} left out: {accounts}.',
         medianMonthlyNet: 'Net per month',
+        noRecommendation:
+            'No recommendation: the option you are ready for does not make money.',
         optionA: 'Option A: the same budget again',
         optionB: 'Option B: the budget and your payouts',
         pathRuin: 'Chance that the money runs out',

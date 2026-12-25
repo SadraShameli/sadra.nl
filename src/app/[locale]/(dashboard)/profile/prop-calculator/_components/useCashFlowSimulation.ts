@@ -27,6 +27,7 @@ export interface CashFlowSimulationArguments {
     dayStop?: DayStopRule;
     discounts?: CouponDiscounts;
     evalDayPolicy?: DayPolicy;
+    idleDayProbability?: number;
     instrument?: InstrumentSymbol;
     maxEvalDays: number;
     minRetainedCushion?: number;
@@ -82,6 +83,7 @@ export function useCashFlowSimulation(
         dayStop,
         discounts,
         evalDayPolicy,
+        idleDayProbability,
         instrument,
         maxEvalDays,
         minRetainedCushion,
@@ -117,6 +119,7 @@ export function useCashFlowSimulation(
                     dayStop,
                     discounts,
                     evalDayPolicy,
+                    idleDayProbability,
                     instrument,
                     maxEvalDays,
                     minRetainedCushion,

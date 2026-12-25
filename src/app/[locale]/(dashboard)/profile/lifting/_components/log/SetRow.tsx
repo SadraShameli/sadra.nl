@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, ListPlus } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import {
@@ -59,6 +59,7 @@ export function SetRow({
     isCardio,
     onDelete,
     onSave,
+    onUnsavedChange,
     set,
     unitDistance,
     unitWeight,
@@ -68,6 +69,7 @@ export function SetRow({
     readonly isCardio: boolean;
     readonly onDelete: () => void;
     readonly onSave: (values: SetValues) => Promise<boolean>;
+    readonly onUnsavedChange: (setId: string, isUnsaved: boolean) => void;
     readonly set: LoggedSet;
 }) {
     const text = useText('lifting');
@@ -80,6 +82,11 @@ export function SetRow({
     });
     const [hasAllFields, setHasAllFields] = useState(false);
     const { defaultValues, errors, isDirty } = form.formState;
+    const isUnsaved = isDirty && set.completedAt !== null;
+    useEffect(() => {
+        onUnsavedChange(set.id, isUnsaved);
+        return () => onUnsavedChange(set.id, false);
+    }, [isUnsaved, onUnsavedChange, set.id]);
     const mainFields = isCardio ? CARDIO_FIELDS : LIFT_FIELDS;
     const extraFields = ALL_FIELDS.filter(
         (name) =>

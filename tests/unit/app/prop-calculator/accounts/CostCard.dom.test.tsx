@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PENDING_FIGURE } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
 import { CostCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/CostCard';
 import { type CostCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import { FeeKind, SampleLevel } from '~/lib/prop-accounts';
@@ -81,7 +82,7 @@ describe('CostCard', () => {
                         fundedSampleLevel: null,
                         impliedAttempts: '3.53',
                         key: 'plan-a',
-                        modeled: 'Pending',
+                        modeled: PENDING_FIGURE,
                         modeledUnavailableReason: null,
                         pendingEvalAccounts: '0',
                         pendingSpend: '$0.00',

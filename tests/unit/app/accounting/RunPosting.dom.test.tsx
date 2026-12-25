@@ -155,6 +155,48 @@ describe('posting an import', () => {
         expect(onCompleted).toHaveBeenCalledExactlyOnceWith({
             failed: 1,
             posted: 0,
+            unconfirmed: 0,
+        });
+    });
+
+    it('says of a booking that may be posted that it is not confirmed, not that it failed', () => {
+        stream.run = {
+            outcomes: {
+                'card-1': { externalId: '7', status: 'posted' },
+                'card-2': {
+                    error: 'It may be there.',
+                    mayBePosted: true,
+                    status: 'failed',
+                },
+            },
+        };
+        const rows = [...render().querySelectorAll(':scope tbody tr')].map(
+            ({ textContent }) => textContent,
+        );
+        expect(rows[0]).toContain('Not confirmed');
+        expect(rows[1]).toBe('It may be there.');
+        expect(rows.join('')).not.toContain('Failed');
+    });
+
+    it('counts a booking that may be posted apart from a failed one', () => {
+        stream.events = [
+            { current: 1, kind: 'progress', stage: 'post', total: 1 },
+            {
+                error: 'timed out',
+                kind: 'failed',
+                mayBePosted: true,
+                txnId: 'card-1',
+            },
+            { kind: 'done' },
+        ];
+        const onCompleted = vi.fn();
+        expect(render(onCompleted).textContent).toContain(
+            '0 posted, 1 not confirmed',
+        );
+        expect(onCompleted).toHaveBeenCalledExactlyOnceWith({
+            failed: 0,
+            posted: 0,
+            unconfirmed: 1,
         });
     });
 

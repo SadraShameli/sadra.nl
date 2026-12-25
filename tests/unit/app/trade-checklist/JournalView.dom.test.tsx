@@ -6,19 +6,42 @@ import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 
 import { JournalView } from '~/app/[locale]/(dashboard)/profile/trade-checklist/_components/JournalView';
 
+import { typeInto } from '../../components/formDialog';
 import { assessment } from './assessmentFixture';
 
-const address = vi.hoisted(() => ({ query: '' }));
+const address = vi.hoisted(() => ({
+    listeners: new Set<() => void>(),
+    open: (_href: string) => {
+        return;
+    },
+    query: '',
+}));
 
 const actions = vi.hoisted(() => ({
     recordAssessmentOutcome: vi.fn((_input: unknown) => Promise.resolve()),
 }));
 
 vi.mock('~/lib/trading/actions', () => actions);
-vi.mock('next/navigation', () => ({
-    useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }),
-    useSearchParams: () => new URLSearchParams(address.query),
-}));
+vi.mock('next/navigation', async () => {
+    const { useMemo, useSyncExternalStore } = await import('react');
+    address.open = (href) => {
+        address.query = new URL(href, 'https://sadra.nl').search;
+        for (const listener of address.listeners) listener();
+    };
+    return {
+        useRouter: () => ({ refresh: vi.fn(), replace: address.open }),
+        useSearchParams: () => {
+            const query = useSyncExternalStore(
+                (listener) => {
+                    address.listeners.add(listener);
+                    return () => address.listeners.delete(listener);
+                },
+                () => address.query,
+            );
+            return useMemo(() => new URLSearchParams(query), [query]);
+        },
+    };
+});
 
 const NOT_ENTERED = ['Outside window', '-'];
 
@@ -28,6 +51,12 @@ function buttonNamed(name: string): HTMLButtonElement {
     );
     if (button === undefined) throw new TypeError(`no ${name} button`);
     return button;
+}
+
+function searchField(): HTMLInputElement {
+    const field = document.querySelector('input');
+    if (field === null) throw new Error('no search field');
+    return field;
 }
 
 function unreadable(): StoredAssessment {
@@ -89,6 +118,62 @@ describe('the journal assessments table', () => {
         expect(
             document.body.querySelector(':scope [role="dialog"]')?.textContent,
         ).toContain(`${String(Math.round(row.score))}/100`);
+    });
+
+    describe('the search in the notes', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+            vi.spyOn(history, 'replaceState').mockImplementation(
+                (_state, _title, href) => {
+                    address.open(String(href));
+                },
+            );
+            const rows = Array.from({ length: 12 }, (_, index) =>
+                assessment({
+                    id: `row-${String(index)}`,
+                    outcomeNotes: index === 0 ? 'a late entry' : 'calm',
+                }),
+            );
+            act(() => {
+                root.render(<JournalView history={rows} plans={[]} />);
+            });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+            vi.restoreAllMocks();
+        });
+
+        it('keeps the space between two words and finds the note', () => {
+            for (const text of ['late', 'late ', 'late entry']) {
+                typeInto(searchField(), text);
+                expect(searchField().value).toBe(text);
+                act(() => {
+                    vi.advanceTimersByTime(1000);
+                });
+                expect(searchField().value).toBe(text);
+            }
+            expect(address.query).toBe('?q=late+entry');
+            expect(container.querySelectorAll(':scope tbody tr')).toHaveLength(
+                1,
+            );
+        });
+
+        it('finds a note while the space after a word is typed', () => {
+            typeInto(searchField(), 'entry ');
+            expect(container.querySelectorAll(':scope tbody tr')).toHaveLength(
+                1,
+            );
+        });
+
+        it('follows a link to the journal without a search', () => {
+            typeInto(searchField(), 'late');
+            act(() => {
+                vi.advanceTimersByTime(1000);
+            });
+            act(() => address.open('?date=2026-09-10'));
+            expect(searchField().value).toBe('');
+        });
     });
 
     function openFirstRow(): void {

@@ -6,6 +6,7 @@ import { useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { useAskBeforeLeavingSite } from '~/components/NavigationBlocker';
+import { forgetLastFigures } from '~/lib/browserStorage';
 import { routes } from '~/lib/site/routes';
 
 export function useSignOut() {
@@ -23,6 +24,7 @@ export function useSignOut() {
                 return;
             }
             queryClient.clear();
+            forgetLastFigures();
             window.location.assign(routes.home);
         });
     return {

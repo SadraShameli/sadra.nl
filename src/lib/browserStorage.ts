@@ -1,5 +1,11 @@
 export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
+export const LAST_FIGURES_KEY = 'propAccounts.lastFigures.v1';
+
+export function forgetLastFigures(): void {
+    localStorageOrNull()?.removeItem(LAST_FIGURES_KEY);
+}
+
 export function localStorageOrNull(): null | Storage {
     return storageOrNull(() => window.localStorage);
 }

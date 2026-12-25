@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -15,6 +16,7 @@ import { useTRPC } from '~/trpc/react';
 
 import { CvEditorActions } from './CvEditorActions';
 import { CvEditorFields } from './CvEditorFields';
+import { dismissUndo } from './CvListControls';
 
 export function CvEditor({
     cvId,
@@ -34,6 +36,7 @@ export function CvEditor({
         resolver: schemaResolver(cvInputSchema),
     });
     useBlockNavigationWhile(form.formState.isDirty);
+    useEffect(() => dismissUndo, []);
     const refreshList = () =>
         queryClient.invalidateQueries(api.resume.cvs.list.pathFilter());
     const creationMutation = useMutation(
@@ -68,6 +71,7 @@ export function CvEditor({
             noValidate
             onSubmit={form.handleSubmit(
                 (values) => {
+                    dismissUndo();
                     if (cvId === null) creationMutation.mutate(values);
                     else {
                         updateMutation.mutate({
@@ -90,7 +94,10 @@ export function CvEditor({
                 cvId={cvId}
                 isDirty={form.formState.isDirty}
                 isPending={isPending}
-                onCancel={() => form.reset()}
+                onCancel={() => {
+                    dismissUndo();
+                    form.reset();
+                }}
             />
         </form>
     );

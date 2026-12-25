@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { answerText } from '~/lib/accounting/core/answerText';
+import { answerText, RequestPurpose } from '~/lib/accounting/core/answerText';
 import { AccountingProviderError } from '~/lib/accounting/core/provider-error';
 import { SecurityErrorType } from '~/lib/accounting/providers/eboekhouden/enums';
 
@@ -25,9 +25,9 @@ export type ApiErrorPayload = z.infer<typeof apiErrorPayloadSchema>;
 
 export class EBoekhoudenError extends AccountingProviderError {
     readonly payload: ApiErrorPayload;
-    constructor(payload: ApiErrorPayload) {
+    constructor(payload: ApiErrorPayload, purpose = RequestPurpose.Other) {
         super(
-            answerText(LABEL, payload.status, payload.title),
+            answerText(LABEL, payload.status, payload.title, purpose),
             payload.status,
             `[${payload.code ?? payload.type}] ${payload.title} (status=${payload.status})`,
         );
@@ -37,24 +37,24 @@ export class EBoekhoudenError extends AccountingProviderError {
 }
 
 export class ApiError extends EBoekhoudenError {
-    constructor(payload: ApiErrorPayload) {
-        super(payload);
+    constructor(payload: ApiErrorPayload, purpose = RequestPurpose.Other) {
+        super(payload, purpose);
         this.name = 'ApiError';
     }
 }
 
 export class SecurityApiError extends EBoekhoudenError {
     readonly securityType: null | SecurityErrorType;
-    constructor(payload: ApiErrorPayload) {
-        super(payload);
+    constructor(payload: ApiErrorPayload, purpose = RequestPurpose.Other) {
+        super(payload, purpose);
         this.name = 'SecurityApiError';
         this.securityType = payload.securityType ?? null;
     }
 }
 
 export class ValidationApiError extends EBoekhoudenError {
-    constructor(payload: ApiErrorPayload) {
-        super(payload);
+    constructor(payload: ApiErrorPayload, purpose = RequestPurpose.Other) {
+        super(payload, purpose);
         this.name = 'ValidationApiError';
     }
 }
@@ -94,16 +94,19 @@ export function payloadFromResponse(
     };
 }
 
-export function raiseForPayload(payload: ApiErrorPayload): never {
+export function raiseForPayload(
+    payload: ApiErrorPayload,
+    purpose: RequestPurpose,
+): never {
     switch (payload.type) {
         case 'security': {
-            throw new SecurityApiError(payload);
+            throw new SecurityApiError(payload, purpose);
         }
         case 'validation': {
-            throw new ValidationApiError(payload);
+            throw new ValidationApiError(payload, purpose);
         }
         default: {
-            throw new ApiError(payload);
+            throw new ApiError(payload, purpose);
         }
     }
 }

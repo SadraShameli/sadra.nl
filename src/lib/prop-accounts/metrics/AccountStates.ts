@@ -20,6 +20,7 @@ import {
 } from '~/lib/prop-accounts/advice';
 import {
     type AccountReadIssue,
+    hasRestartedAfter,
     isLedgerOnlyAccount,
     latestTwoSnapshots,
     type ModeledAccountRow,
@@ -46,6 +47,7 @@ export enum AccountStateKind {
 }
 
 export enum AccountStateUnavailableKind {
+    AccountRestarted = 'account-restarted',
     FirmCountUnknown = 'firm-count-unknown',
     ImplausibleSnapshot = 'implausible-snapshot',
     LedgerOnly = 'ledger-only',
@@ -70,7 +72,7 @@ export interface AccountStateEntry {
 
 export type AccountStateEventRow = Pick<
     PropAccountEventRow,
-    'accountId' | 'userId'
+    'accountId' | 'createdAt' | 'userId'
 > &
     SnapshotEventRow;
 
@@ -111,6 +113,7 @@ export type AccountStateUnavailableReason =
           readonly issues: readonly SnapshotPlausibilityIssue[];
           readonly kind: AccountStateUnavailableKind.ImplausibleSnapshot;
       }
+    | { readonly kind: AccountStateUnavailableKind.AccountRestarted }
     | {
           readonly kind: AccountStateUnavailableKind.FirmCountUnknown;
           readonly reason: FirmCountUnknownReason;
@@ -316,6 +319,11 @@ function stateFor(
         return unavailable({
             kind: AccountStateUnavailableKind.FirmCountUnknown,
             reason: latestCount.reason,
+        });
+    }
+    if (hasRestartedAfter(tracked, plan, events, latest)) {
+        return unavailable({
+            kind: AccountStateUnavailableKind.AccountRestarted,
         });
     }
     const latestAttempt = attemptSnapshot(

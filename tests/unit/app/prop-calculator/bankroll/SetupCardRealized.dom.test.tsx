@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/calculatorReducer';
 import { AccountEventKind, FeeKind } from '~/lib/prop-accounts/core';
-import { type RulebookParameters } from '~/lib/prop-calculator/advisor';
+import {
+    DEFAULT_RULEBOOK,
+    type RulebookParameters,
+} from '~/lib/prop-calculator/advisor';
 import { type SimOutputs } from '~/lib/prop-calculator/simulator';
 
 import {
@@ -105,10 +108,15 @@ vi.mock('~/trpc/react', async () => {
 vi.mock(
     '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
-        useBaseResult: () => ({
-            error: null,
-            isPending: false,
-            result: {
+        useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useBankrollAttempts',
+    () => ({
+        useBankrollAttempts: () => ({
+            outcomes: {
                 attemptPassProbability: 0.6,
                 attemptPaysProbability: 0.2,
                 costPerAttempt: 100,
@@ -121,8 +129,8 @@ vi.mock(
                 expectedNetPerAttempt: 100,
                 netValues: [900, -100, -100, -100, -100],
             } as unknown as SimOutputs,
+            state: { phase: 'succeeded' },
         }),
-        useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
     }),
 );
 
@@ -277,6 +285,25 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
         expect(realizedValueOf('Bankroll you need')).toContain(
             'Fill in the loss risk you accept.',
         );
+    });
+
+    it('never counts with the threshold of the rulebook while the typed one is refused', () => {
+        harness.rulebook = {
+            ...DEFAULT_RULEBOOK,
+            bankroll: { ...DEFAULT_RULEBOOK.bankroll, lossRiskThreshold: 0.1 },
+        };
+        render('bkb=400');
+        expect(valueOf('Bankroll you need')).toMatch(/^\$[\d,]+ \(/);
+        expect(container.textContent).toContain('You need at least');
+
+        act(() => root.unmount());
+        root = createRoot(container);
+        render('bkb=400&bkt=0.9');
+        expect(valueOf('Bankroll you need')).toContain('Not available');
+        expect(realizedValueOf('Bankroll you need')).toContain(
+            'Fill in the loss risk you accept.',
+        );
+        expect(container.textContent).not.toContain('You need at least');
     });
 
     it('shows no figure for a batch of 0 attempts while the budget is empty', () => {

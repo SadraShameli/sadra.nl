@@ -171,7 +171,8 @@ export default function CopySplitSection() {
     const notes = [header?.noiseNote, header?.note].filter(
         (note) => typeof note === 'string',
     );
-    const isOutdated = !hasRequest && shownResult !== null;
+    const isOutdated =
+        shownResult !== null && (!hasRequest || failureReason !== null);
     const hasEval = !calculatorState.plan.isInstantFunded;
     const columns = useMemo(
         () => copySplitColumns(toolsText, hasEval),
@@ -183,7 +184,11 @@ export default function CopySplitSection() {
             <ToolPanel
                 description={
                     isOutdated
-                        ? t('copySplit.unchanged')
+                        ? t(
+                              hasRequest
+                                  ? 'copySplit.previous'
+                                  : 'copySplit.unchanged',
+                          )
                         : (header?.trialsText ?? (
                               <PendingSentence
                                   className="w-8"

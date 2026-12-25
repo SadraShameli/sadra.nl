@@ -293,6 +293,27 @@ describe('prop bankroll risk', () => {
         expect(row?.[1]).toBe('no positive edge');
     });
 
+    it('repeats a typed --pass-rate as it was typed', () => {
+        const out = simulate(
+            TradingInputs.parse(
+                parseArgs<typeof riskArguments>(SMALL_SIM, riskArguments),
+            ).toSimInputs(rapidEodPlan()),
+        );
+        const rows = riskRows(
+            out,
+            {
+                budget: 5000 as never,
+                lossThreshold: null,
+                passRateOverride: fraction(0.425),
+                payoutRateOverride: null,
+            },
+            1,
+        );
+        expect(
+            rows.find(([label]) => label === 'P(pass per attempt)')?.[1],
+        ).toMatch(/^42\.5% \(/);
+    });
+
     it('shows the modeled rate beside a --pass-rate override with the override note', () => {
         const out = simulate(
             TradingInputs.parse(
@@ -811,7 +832,7 @@ describe('prop bankroll shows the modeled rate beside an override (PT-80)', () =
             1,
         );
         const row = rows.find(([label]) => label === 'P(pass per attempt)');
-        expect(row?.[1]).toContain('91%');
+        expect(row?.[1]).toContain('91.23%');
         expect(row?.[1]).toContain(
             `modeled ${formatPercent(out.attemptPassProbability)}`,
         );
@@ -830,7 +851,7 @@ describe('prop bankroll shows the modeled rate beside an override (PT-80)', () =
             1,
         );
         const row = rows.find(([label]) => label === 'P(attempt pays)');
-        expect(row?.[1]).toContain('91%');
+        expect(row?.[1]).toContain('91.23%');
         expect(row?.[1]).toContain(
             `modeled ${formatPercent(out.attemptPaysProbability)}`,
         );
@@ -1055,6 +1076,16 @@ describe('prop bankroll project month ends and round budget (PT-80)', () => {
             ([label]) => label === 'bankroll (P10 / P50 / P90)',
         );
         expect(summary?.[1]).toBe(last?.slice(2, 5).join(' / '));
+    });
+
+    it('repeats a typed --reinvest as it was typed', async () => {
+        const argv = [...THREE_MONTHS, '--reinvest', '0.125'];
+        const stdout = await plainRun(
+            projectCommand,
+            parseArgs<typeof projectArguments>(argv, projectArguments),
+            argv,
+        );
+        expect(stdout).toContain('| reinvest 12.5% |');
     });
 
     it('prints the month-end table', async () => {

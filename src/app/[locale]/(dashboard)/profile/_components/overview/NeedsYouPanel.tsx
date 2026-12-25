@@ -16,6 +16,7 @@ import {
 } from '~/lib/dashboard';
 import { useText } from '~/lib/i18n/useText';
 import { routes } from '~/lib/site/routes';
+import { planMoment } from '~/lib/trading/planTime';
 
 import { OverviewPanel } from './OverviewPanel';
 import { OverviewRows, PendingOverviewRows } from './OverviewRows';
@@ -70,14 +71,15 @@ function AttentionRow({ entry }: { readonly entry: AttentionEntry }) {
     const { format, t } = useText('profile.overview.attention');
     switch (entry.kind) {
         case AttentionKind.MissingOutcome: {
+            const { day, time } = planMoment(entry.at);
             return (
                 <DashboardRow
                     detail={t('assessmentAt', {
                         count: entry.count,
                         grade: entry.grade,
-                        time: format.time(entry.at),
+                        time,
                     })}
-                    end={format.dayMonth(entry.at)}
+                    end={format.dayMonth(day)}
                     href={routes.tradeChecklist.journal}
                     icon={BookOpen}
                     title={t('recordOutcomes', {

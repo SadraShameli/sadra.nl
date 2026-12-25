@@ -9,6 +9,9 @@ export const tradeChecklistPrepMessages = {
         mentalCheckIn: 'State of mind checked',
         setupPlanWritten: 'Plan for the setup written',
     },
+    dayOver: 'A new day has started',
+    dayOverDetail:
+        'This preparation can no longer be saved. Copy what you want to keep before you start today’s.',
     dayScore: '{date} · {score}',
     dayScoreLabel: '{date}: {score}',
     delete: 'Delete',
@@ -46,6 +49,7 @@ export const tradeChecklistPrepMessages = {
     save: 'Save',
     saveFailed:
         'The preparation could not be saved. Your changes are still here.',
+    startToday: 'Start today’s preparation',
     today: 'Today’s preparation',
     unreadableDetail:
         'They show as not done. The saved score stays until you save again.',

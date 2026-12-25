@@ -45,6 +45,7 @@ import {
 import { ui } from '~/cli/ui';
 import {
     formatCurrency,
+    formatExactPercent,
     formatFiniteCurrency,
     formatOptionalPercent,
     formatPercent,
@@ -350,7 +351,7 @@ export function simHeaderLines(
         : `flat $${inputs.riskPerTrade} x${inputs.tradesPerDay}/day`;
     return [
         `  eval risk ${evalRisk} stop ${describeStopRule(inputs.dayStop)}${whenFunded(` | funded flat $${fundedRisk}${placedFundedRiskNote(inputs, plan)} x${fundedTpd}/day 1:${fundedRr}`)}`,
-        `  ${(inputs.winrate * 100).toFixed(0)}% WR | eval 1:${inputs.rrRatio} | max attempts ${inputs.maxAttempts} | seed ${inputs.seed}${fundedDays}`,
+        `  ${formatExactPercent(inputs.winrate)} WR | eval 1:${inputs.rrRatio} | max attempts ${inputs.maxAttempts} | seed ${inputs.seed}${fundedDays}`,
     ];
 }
 
@@ -680,7 +681,7 @@ function formatMinimumBudget(
     const { minimumBudget } = summary;
     if (threshold !== null && minimumBudget.value !== null) {
         const { attempts, budget } = minimumBudget.value;
-        return `${formatCurrency(budget)} (${attempts} ${unitWord(unit, attempts)}, P(batch net < 0) at or below ${formatPercent(threshold)} from there up to ${MAX_LOSS_TARGET_CAP} ${unitWord(unit, MAX_LOSS_TARGET_CAP)})`;
+        return `${formatCurrency(budget)} (${attempts} ${unitWord(unit, attempts)}, P(batch net < 0) at or below ${formatExactPercent(threshold)} from there up to ${MAX_LOSS_TARGET_CAP} ${unitWord(unit, MAX_LOSS_TARGET_CAP)})`;
     }
     if (minimumBudget.value !== null) {
         return formatQuantityReason(EconomicsReason.InvalidInput);

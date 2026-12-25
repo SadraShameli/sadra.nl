@@ -289,6 +289,18 @@ describe('firmProfitConcentrationOf', () => {
                     }),
                 },
                 {
+                    accountId: 'restarted',
+                    firmId: FirmId.Mffu,
+                    isActive: true,
+                    isStale: false,
+                    movedLiveOn: null,
+                    paidPayouts: [],
+                    personalRulebook: DEFAULT_RULEBOOK,
+                    state: notReconstructed({
+                        kind: AccountStateUnavailableKind.AccountRestarted,
+                    }),
+                },
+                {
                     accountId: 'ended-unread',
                     firmId: FirmId.Mffu,
                     isActive: false,
@@ -321,6 +333,7 @@ describe('firmProfitConcentrationOf', () => {
         expect(firm?.fundedAccounts).toBe(2);
         expect(firm?.staleAccounts).toBe(1);
         expect(firm?.accountsWithoutBalance).toBe(1);
+        expect(firm?.restartedAccounts).toBe(1);
         expect(firm?.unreadableAccounts).toBe(0);
     });
 

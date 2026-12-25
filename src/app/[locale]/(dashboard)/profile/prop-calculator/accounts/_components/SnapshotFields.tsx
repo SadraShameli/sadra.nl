@@ -111,11 +111,14 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
     const isFolded = (rule: SnapshotFieldRule) =>
         areOptionalFieldsFolded &&
         rule.requirement === SnapshotFieldRequirement.Optional &&
-        unfoldedFields?.has(rule.field) !== true &&
-        !issueByField.has(rule.field) &&
-        !warningByField.has(rule.field);
+        unfoldedFields?.has(rule.field) !== true;
     const shown = visible.filter((rule) => !isFolded(rule));
     const folded = visible.filter(isFolded);
+    const isOptionalOpen =
+        isUnfolded ||
+        folded.some(
+            ({ field }) => issueByField.has(field) || warningByField.has(field),
+        );
     const fieldOf = (rule: SnapshotFieldRule, width?: string) => {
         const id = `${idRoot}-${rule.field}`;
         const issue = issueByField.get(rule.field);
@@ -265,7 +268,7 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
                 <>
                     <Button
                         aria-controls={optionalId}
-                        aria-expanded={isUnfolded}
+                        aria-expanded={isOptionalOpen}
                         className="self-start"
                         onClick={() => {
                             setIsUnfolded(!isUnfolded);
@@ -274,7 +277,7 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
                         type="button"
                         variant="outline"
                     >
-                        {isUnfolded
+                        {isOptionalOpen
                             ? t('form.snapshot.hideOptional')
                             : t('form.snapshot.showOptional', {
                                   count: folded.length,
@@ -283,9 +286,12 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
                     <FieldRow
                         className={cn(
                             'md:grid-cols-6',
-                            !isUnfolded && 'hidden',
+                            !isOptionalOpen && 'hidden',
                         )}
                         id={optionalId}
+                        onFocus={() => {
+                            setIsUnfolded(true);
+                        }}
                     >
                         {folded.map((rule, index) =>
                             fieldOf(rule, fieldWidthOf(index, folded.length)),

@@ -141,6 +141,7 @@ function BodyFigures({
                 {
                     caption: change
                         ? t('body.changeFrom', {
+                              date: formatDate(change.from.takenAt),
                               weight: measurementValue(format, change.from),
                           })
                         : '\u{A0}',
@@ -180,9 +181,7 @@ function MeasurementsTable({
         api.lifting.measurement.delete.mutationOptions({
             onError: (error) => toast.error(error.message),
             onSuccess: () =>
-                queryClient.invalidateQueries(
-                    api.lifting.measurement.list.pathFilter(),
-                ),
+                queryClient.invalidateQueries(api.lifting.pathFilter()),
         }),
     );
     const columns = useMemo<DataTableColumn<MeasurementRow>[]>(

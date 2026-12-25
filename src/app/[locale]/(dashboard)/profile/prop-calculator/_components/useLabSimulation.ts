@@ -39,6 +39,7 @@ interface Arguments {
     commissionPerRoundTrip: number;
     discountPercent?: number;
     fundedHorizonDays: number;
+    idleDayProbability?: number;
     linkActivationDiscount?: boolean;
     liveTransferHazard?: number;
     maxEvalDays: number;
@@ -74,6 +75,7 @@ export function useLabSimulation(arguments_: Arguments): {
         commissionPerRoundTrip,
         discountPercent = 0,
         fundedHorizonDays,
+        idleDayProbability,
         linkActivationDiscount = false,
         liveTransferHazard,
         maxEvalDays,
@@ -92,6 +94,7 @@ export function useLabSimulation(arguments_: Arguments): {
         commissionPerRoundTrip,
         discountPercent,
         fundedHorizonDays,
+        idleDayProbability,
         linkActivationDiscount,
         liveTransferHazard,
         maxEvalDays,

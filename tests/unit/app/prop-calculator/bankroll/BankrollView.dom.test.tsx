@@ -13,6 +13,11 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/prop-calculator/_workers/toolsWorkerMessages';
 import { NOT_APPLICABLE } from '~/lib/format';
 import {
+    type DayPolicy,
+    DayStopRuleKind,
+    PolicySizing,
+} from '~/lib/prop-calculator/core';
+import {
     BankrollLeverKind,
     BankrollLeverLabel,
 } from '~/lib/prop-calculator/economics';
@@ -33,6 +38,7 @@ import { infoText } from '../infoPopover';
 import { statStripValue } from '../statStripValue';
 
 const currentState = vi.hoisted(() => ({
+    evalDayPolicy: null as DayPolicy | null,
     isPending: false,
     result: null as null | SimOutputs,
 }));
@@ -94,12 +100,25 @@ vi.mock(
 vi.mock(
     '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/CalculatorProvider',
     () => ({
-        useBaseResult: () => ({
-            error: null,
-            isPending: currentState.isPending,
-            result: currentState.result,
+        useCalculatorInputs: () => ({
+            state: {
+                ...defaultCalculatorState(),
+                evalDayPolicy: currentState.evalDayPolicy,
+            },
         }),
-        useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(dashboard)/profile/prop-calculator/_components/bankroll/useBankrollAttempts',
+    () => ({
+        useBankrollAttempts: () =>
+            currentState.isPending
+                ? { outcomes: null, state: { phase: 'running' } }
+                : {
+                      outcomes: currentState.result,
+                      state: { phase: 'succeeded' },
+                  },
     }),
 );
 
@@ -189,6 +208,15 @@ function monthEndRows() {
     ];
 }
 
+const LADDER: DayPolicy = {
+    ladder: [400, 200],
+    maxLossesPerDay: null,
+    sizing: PolicySizing.ContractCapped,
+    stopRule: { kind: DayStopRuleKind.None },
+};
+const LADDER_NOTE =
+    'Your eval ladder sets the risk in the eval, so another risk or number of trades only changes the funded phase.';
+const EVAL_RULE_NOTE = 'the standard rules for evals.';
 const PROJECTION_TITLE = 'Your bankroll month by month';
 const OWN_GROWTH = 'With your own growth';
 const TAB_COUNT = 4;
@@ -316,6 +344,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         toolsWorkerBox.instances = [];
+        currentState.evalDayPolicy = null;
         currentState.isPending = false;
         currentState.result = fakeSimOutputs();
         container = document.createElement('div');
@@ -620,6 +649,85 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         expect(container.textContent).not.toContain('$910');
     });
 
+    it('shows no look ahead and no risk comparison while a shared limit is refused', () => {
+        renderView(root, container);
+        enterTwoStrategiesInputs();
+        succeedProjection();
+        succeedTwoStrategies();
+        const [projection, strategies] = [vi.fn(), vi.fn()];
+        for (const [index, spy] of [
+            [1, projection],
+            [2, strategies],
+        ] as const) {
+            const instance = toolsWorkerBox.instances[index];
+            if (instance) instance.runSpy = spy;
+        }
+        const figuresOf = (section: string) =>
+            container.querySelectorAll(
+                `:scope section[aria-labelledby="${CSS.escape(section)}"] dd`,
+            ).length;
+
+        for (const [field, refused] of [
+            ['#bankroll-monthly-budget', '0.5'],
+            ['#bankroll-round-budget', '0.5'],
+            ['#bankroll-capacity', '200'],
+            ['#bankroll-payout-lag', '900'],
+            ['#bankroll-reinvest', '150'],
+        ] as const) {
+            for (const section of [
+                'bankroll-projection-heading',
+                'bankroll-two-strategies-heading',
+            ]) {
+                expect(figuresOf(section)).toBeGreaterThan(0);
+            }
+            const input = requireInput(container.querySelector(field));
+            act(() => {
+                setInputValue(input, refused);
+            });
+            for (const section of [
+                'bankroll-projection-heading',
+                'bankroll-two-strategies-heading',
+            ]) {
+                expect(figuresOf(section)).toBe(0);
+                expect(sectionTextOf(container, section)).toContain(
+                    'Correct the marked field',
+                );
+            }
+            act(() => {
+                setInputValue(input, '');
+            });
+        }
+        expect(projection).not.toHaveBeenCalled();
+        expect(strategies).not.toHaveBeenCalled();
+    });
+
+    it('shows no what-if rows while one of their lists is refused', () => {
+        renderView(root, container);
+        for (const [id, value] of [
+            ['#bankroll-bankroll', '5000'],
+            ['#bankroll-levers-risks', '0'],
+        ] as const) {
+            act(() => {
+                setInputValue(requireInput(container.querySelector(id)), value);
+            });
+        }
+        const instance = toolsWorkerBox.instances[4];
+        const runSpy = vi.fn();
+        if (instance) instance.runSpy = runSpy;
+        act(() => {
+            setInputValue(
+                requireInput(
+                    container.querySelector('#bankroll-levers-trades-per-day'),
+                ),
+                '1, 2',
+            );
+        });
+        expect(runSpy).not.toHaveBeenCalled();
+        expect(sectionTextOf(container, 'bankroll-levers-heading')).toContain(
+            'Correct the marked field',
+        );
+    });
+
     it('sends the entered round budget in the projection request (PT-82 step 3)', () => {
         renderView(root, container);
         enterProjectionInputs();
@@ -643,7 +751,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         expect(request.bankroll.roundBudget).toBe(1000);
     });
 
-    it('prices the Setup batch from the shared calculator distribution that sets the affordable attempts', () => {
+    it('prices the Setup batch from the distribution of its own attempts that sets the affordable attempts', () => {
         renderView(root, container);
         const setupInstance = toolsWorkerBox.instances[0];
         const runSpy = vi.fn();
@@ -799,7 +907,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         );
     });
 
-    it('does not request a Batch price while the base simulation has not caught up to the latest inputs (isPending)', () => {
+    it('does not request a Batch price while the attempts are still simulated for the latest inputs', () => {
         renderView(root, container);
         const budgetInput = requireInput(
             container.querySelector('#bankroll-bankroll'),
@@ -862,6 +970,83 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
 
         expect(runSpy).toHaveBeenCalledTimes(1);
     });
+
+    it.each([
+        [null, EVAL_RULE_NOTE, LADDER_NOTE],
+        [LADDER, LADDER_NOTE, EVAL_RULE_NOTE],
+    ])(
+        'names the eval ladder on the two-risk comparison only when one is applied (%#)',
+        (policy, shown, hidden) => {
+            currentState.evalDayPolicy = policy;
+            renderView(root, container);
+            enterTwoStrategiesInputs();
+            const text = sectionTextOf(
+                container,
+                'bankroll-two-strategies-heading',
+            );
+            expect(text).toContain(shown);
+            expect(text).not.toContain(hidden);
+        },
+    );
+
+    it.each([
+        [null, BankrollLeverKind.Risk, EVAL_RULE_NOTE, LADDER_NOTE],
+        [LADDER, BankrollLeverKind.Risk, LADDER_NOTE, EVAL_RULE_NOTE],
+        [LADDER, BankrollLeverKind.TradesPerDay, LADDER_NOTE, EVAL_RULE_NOTE],
+        [
+            LADDER,
+            BankrollLeverKind.RequestSize,
+            'Amounts and points show',
+            LADDER_NOTE,
+        ],
+    ])(
+        'names the eval ladder on the what-if card only when one is applied and a risk or trades row is shown (%#)',
+        (policy, kind, shown, hidden) => {
+            currentState.evalDayPolicy = policy;
+            renderView(root, container);
+            for (const [id, value] of [
+                ['#bankroll-bankroll', '5000'],
+                ['#bankroll-levers-risks', '300'],
+            ] as const) {
+                act(() => {
+                    setInputValue(
+                        requireInput(container.querySelector(id)),
+                        value,
+                    );
+                });
+            }
+            act(() => {
+                toolsWorkerBox.instances[4]?.setState({
+                    phase: RealToolsWorkerPhase.Succeeded,
+                    result: {
+                        kind: ToolsResponseKind.Levers,
+                        rows: [
+                            {
+                                deltaEvPerAttempt: 5,
+                                deltaLossProbability: null,
+                                deltaMonthlyNet: 40,
+                                deltaPassProbability: 0,
+                                evPerAttempt: 50,
+                                kind,
+                                label:
+                                    kind === BankrollLeverKind.RequestSize
+                                        ? null
+                                        : BankrollLeverLabel.ConflictsWithHardRule3,
+                                lossRisk: 0.2,
+                                monthlyNet: 540,
+                                passProbability: 0.6,
+                                value: 3,
+                            },
+                        ],
+                        runId: 1,
+                    },
+                });
+            });
+            const text = sectionTextOf(container, 'bankroll-levers-heading');
+            expect(text).toContain(shown);
+            expect(text).not.toContain(hidden);
+        },
+    );
 
     describe('TwoStrategiesCard (PT-62b)', () => {
         it('requests a TwoStrategies price once both strategies and a start/horizon are typed, says that the alternate risk is not in the rules, and renders both bands', () => {
@@ -1513,6 +1698,7 @@ describe('BankrollView panels: one place per value, skeletons while computing', 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         toolsWorkerBox.instances = [];
+        currentState.evalDayPolicy = null;
         currentState.isPending = false;
         currentState.result = fakeSimOutputs();
         container = document.createElement('div');

@@ -1374,9 +1374,13 @@ function payoutWaitText(
             return t('adviceView.payout.waitNoEstimate');
         }
         case PayoutWaitBasis.Profit: {
-            return t('adviceView.payout.waitProfit', {
-                amount: format.currency(wait.profitStillNeeded, 2),
-            });
+            const amount = format.currency(wait.profitStillNeeded, 2);
+            return wait.largestDayProfit === undefined
+                ? t('adviceView.payout.waitProfit', { amount })
+                : t('adviceView.payout.waitProfitSpread', {
+                      amount,
+                      largest: format.currency(wait.largestDayProfit, 2),
+                  });
         }
         case PayoutWaitBasis.QualifyingDays: {
             return t('adviceView.payout.waitQualifyingDays', {

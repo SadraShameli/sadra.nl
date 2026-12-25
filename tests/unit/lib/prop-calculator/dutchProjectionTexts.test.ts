@@ -41,7 +41,7 @@ describe('the projection texts in Dutch', () => {
         const policy = {
             accountLimit: 3,
             isDefaultLimit: false,
-            liveTransferHazard: fraction(0.1),
+            liveTransferHazard: fraction(0.125),
             purchase: {
                 available: dollars(100),
                 cost: PurchaseCostKind.Activation,
@@ -59,7 +59,7 @@ describe('the projection texts in Dutch', () => {
             'Na het halen van de eval verlies je het account als het 5 handelsdagen niet wordt gebruikt.',
         );
         expect(text).toContain(
-            'Na elke payout is de kans om live te gaan 10%. Geld van live accounts telt niet mee.',
+            'Na elke payout is de kans om live te gaan 12,5%. Geld van live accounts telt niet mee.',
         );
         expect(purchaseOutlookText(DUTCH_ENGINE_TEXT, policy)).toBe(
             'Er wordt niets gekocht: $\u{A0}100 per maand is minder dan de activatie van $\u{A0}149.',

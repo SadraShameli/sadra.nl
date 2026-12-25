@@ -27,7 +27,7 @@ export const dutchDescriptionMessages: Translated<typeof descriptionMessages> =
                 'Wat je gemiddeld uitgeeft, inclusief resets. Het tweede bedrag is genoeg in 9 van de 10 gevallen.',
             finalBalance: 'Waar het saldo in alle simulaties uitkomt.',
             firstPayout:
-                'De gemiddelde kalenderdag van de eerste payout, geteld vanaf het begin van de eval.',
+                'De gemiddelde handelsdag van de eerste payout, geteld vanaf het begin van de eval.',
             fundedSurvival:
                 'Hoeveel simulaties de eval halen en daarna het funded account houden.',
             maxDrawdown:
@@ -82,7 +82,7 @@ export const dutchDescriptionMessages: Translated<typeof descriptionMessages> =
             returnsBreakdown:
                 'Wat je per jaar, maand en week verdient, en wat één gehaalde eval vraagt.',
             riskReturn:
-                'Vergelijkt wat je verdient met hoeveel het saldo beweegt en daalt. Hoger is beter.',
+                'Vergelijkt wat je verdient met hoeveel het saldo beweegt en daalt. Hoger is beter, behalve bij de Ulcer-index: daar is lager beter.',
             ruleStressTest:
                 'Je netto per maand met lagere limieten, een hoger winstdoel en een kleiner deel van de payouts.',
             sensitivityFundedSurvival:

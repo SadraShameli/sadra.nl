@@ -1246,6 +1246,18 @@ describe('prop live states the Lucid Daily credit caveats where it shows the cre
         '25',
     ];
 
+    it('repeats a typed win rate and idle share as they were typed', async () => {
+        const { stdout } = await capturedLiveRun([
+            ...LUCID_RUN,
+            '--winrate',
+            '0.425',
+            '--idle-day-probability',
+            '0.125',
+        ]);
+
+        expect(stdout).toContain('42.5% WR | idle 12.5% |');
+    });
+
     it('prints the shared engine note beside the credit when --transition-profit is given', async () => {
         const { stdout } = await capturedLiveRun([
             ...LUCID_RUN,

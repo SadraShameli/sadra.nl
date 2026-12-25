@@ -265,7 +265,7 @@ export const FirmReturnsCard = memo(function FirmReturnsCard({
                     </Button>
                 </>
             }
-            info={infoLinesOf([t('attempts.countingNote'), ...notices])}
+            info={infoLinesOf([t('attempts.endedNote'), ...notices])}
             section={OverviewSectionId.FirmReturns}
         >
             <OverviewTable

@@ -47,11 +47,19 @@ export type RunStatus = (typeof RUN_STATUSES)[number];
 export interface RunSummary {
     bookingsCount: number;
     errorText?: string;
+    failedSourceIds?: string[];
     missingBankCurrencies: CurrencyCode[];
     skippedCurrency: number;
     skippedNoBank: number;
+    sourceIds?: string[];
     totalEur: number;
     unknownsCount: number;
 }
 
 export type SortDirection = (typeof SORT_DIRECTIONS)[number];
+
+export interface UnreadTransactions {
+    readonly failedSources: number;
+    readonly skippedNoBank: number;
+    readonly unknownNames: number;
+}

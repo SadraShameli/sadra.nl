@@ -35,6 +35,7 @@ export function StrategyLabView() {
                         commissionPerRoundTrip={state.commissionPerRoundTrip}
                         evalDiscountPercent={state.evalDiscountPercent}
                         fundedHorizonDays={state.fundedHorizonDays}
+                        idleDayProbability={state.idleDayProbability}
                         labLink={state.labLink}
                         linkActivationDiscount={state.linkActivationDiscount}
                         liveTransferHazard={state.liveTransferHazard}

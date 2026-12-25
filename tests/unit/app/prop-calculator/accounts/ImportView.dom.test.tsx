@@ -229,6 +229,7 @@ describe('ImportView error notices', () => {
         expect(csvIssues(previewAccountCsv(EXAMPLE_ACCOUNT_CSV, []))).toEqual(
             [],
         );
+        expect(EXAMPLE_ACCOUNT_CSV).toMatch(/^[\n -~]+$/u);
         const [header = ''] = EXAMPLE_SNAPSHOT_CSV.split('\n', 1);
         expect(header.split(',')).toEqual([...REQUIRED_SNAPSHOT_CSV_COLUMNS]);
     });

@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PENDING_FIGURE } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/figureValues';
 import { type OutcomesCardModel } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/overviewModel';
 import { RealizedOutcomesCard } from '~/app/[locale]/(dashboard)/profile/prop-calculator/accounts/_components/overview/RealizedOutcomesCard';
 
@@ -14,8 +15,8 @@ function row(overrides: Partial<Row> = {}): Row {
         fundedSurvival: '100.0% (n = 1)',
         fundedSurvivalCounts: '3 accounts, 1 separate',
         key: 'plan-a',
-        modeledFundedSurvival: 'Pending',
-        modeledPassRate: 'Pending',
+        modeledFundedSurvival: PENDING_FIGURE,
+        modeledPassRate: PENDING_FIGURE,
         modeledSessionsToFunded: '12.5 trading days ± 0.4',
         openFunded: '0',
         passRate: '100.0% (n = 1)',
