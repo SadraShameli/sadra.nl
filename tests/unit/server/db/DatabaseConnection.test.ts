@@ -1,12 +1,26 @@
+import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 import { describe, expect, it } from 'vitest';
 
 import {
+    connectionTimeoutFor,
     databaseConnectionString,
     databaseTls,
 } from '~/server/db/DatabaseConnection';
 
 const NEON_URL =
     'postgres://app:pw@ep-calm-sun-123456.eu-central-1.aws.neon.tech/app?sslmode=require';
+
+describe('connectionTimeoutFor', () => {
+    it('gives a request up quickly', () => {
+        expect(connectionTimeoutFor(undefined)).toBe(5000);
+    });
+
+    it('gives a build on a slow machine more time, with room for one retry in a page', () => {
+        const timeout = connectionTimeoutFor(PHASE_PRODUCTION_BUILD);
+        expect(timeout).toBeGreaterThanOrEqual(20_000);
+        expect(timeout * 2).toBeLessThan(50_000);
+    });
+});
 
 describe('databaseTls', () => {
     it('verifies the server certificate for a remote database', () => {

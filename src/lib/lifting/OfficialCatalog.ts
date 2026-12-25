@@ -9,6 +9,7 @@ import {
     liftingExerciseAlias,
     liftingProgram,
 } from '~/server/db';
+import { retryOnPoolConnectionTimeout } from '~/server/db/retryOnPoolConnectionTimeout';
 
 export type ExerciseRow = typeof liftingExercise.$inferSelect;
 
@@ -30,18 +31,20 @@ export async function loadOfficialExercises(): Promise<OfficialExerciseCatalog> 
     'use cache';
     cacheLife('days');
     cacheTag(LiftingCacheTag.OfficialExercises);
-    const [rows, aliasRows] = await Promise.all([
-        db
-            .select()
-            .from(liftingExercise)
-            .where(isNull(liftingExercise.ownerId)),
-        db
-            .select({
-                alias: liftingExerciseAlias.alias,
-                exerciseId: liftingExerciseAlias.exerciseId,
-            })
-            .from(liftingExerciseAlias),
-    ]);
+    const [rows, aliasRows] = await retryOnPoolConnectionTimeout(() =>
+        Promise.all([
+            db
+                .select()
+                .from(liftingExercise)
+                .where(isNull(liftingExercise.ownerId)),
+            db
+                .select({
+                    alias: liftingExerciseAlias.alias,
+                    exerciseId: liftingExerciseAlias.exerciseId,
+                })
+                .from(liftingExerciseAlias),
+        ]),
+    );
     const aliases: Record<string, string[]> = {};
     for (const a of aliasRows) {
         const list = aliases[a.exerciseId] ?? [];
@@ -62,14 +65,16 @@ export async function loadOfficialPrograms(): Promise<ProgramRow[]> {
     'use cache';
     cacheLife('days');
     cacheTag(LiftingCacheTag.OfficialPrograms);
-    return db
-        .select()
-        .from(liftingProgram)
-        .where(
-            and(
-                eq(liftingProgram.isOfficial, true),
-                isNull(liftingProgram.ownerId),
-            ),
-        )
-        .orderBy(asc(liftingProgram.name));
+    return retryOnPoolConnectionTimeout(() =>
+        db
+            .select()
+            .from(liftingProgram)
+            .where(
+                and(
+                    eq(liftingProgram.isOfficial, true),
+                    isNull(liftingProgram.ownerId),
+                ),
+            )
+            .orderBy(asc(liftingProgram.name)),
+    );
 }
